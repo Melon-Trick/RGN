@@ -22,6 +22,7 @@
 #include <cstddef>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <span>
 #include <stdexcept>
 #include <utility>
@@ -166,16 +167,14 @@ public:
             const auto& definition = document.actors[i];
             if (!definition.enabled)
                 continue;
+            const auto& routing =
+                document.arrivalPlacement.stationaryRouting(definition.incremental);
             if (actors[i].targets.size() != 1 || !actors[i].arrivalSubset
-                || !supportsSourceQuery(definition.query) || !definition.incremental.valid()
-                || definition.incremental.useFineGraph
-                || (definition.incremental.memoryBudget
-                    && definition.incremental.memoryBudget != budget)
+                || !supportsSourceQuery(definition.query) || !routing.valid()
+                || routing.useFineGraph || (routing.memoryBudget && routing.memoryBudget != budget)
                 || !compatible(definition.query.execution))
                 return PathStatus::invalidRequest;
-            if (navigationComputeCapabilities(definition.incremental.computeBackend,
-                                              definition.incremental.algorithm)
-                    .support
+            if (navigationComputeCapabilities(routing.computeBackend, routing.algorithm).support
                 != NavigationComputeSupport::supported)
                 return PathStatus::invalidRequest;
         }
@@ -210,6 +209,7 @@ public:
         }
         maximumChecks_ = document.arrivalPlacement.guidancePairChecks;
         maximumBodies_ = document.arrivalPlacement.maximumAgents;
+        requestedRouting_ = document.arrivalPlacement.guidanceRouting;
         bodies_ = std::move(fixed);
         // For B parked bodies and p pending plans: O(n) snapshot traversal and O(B)
         // shared retained observations, replacing potential O(p*B) body copies. Each
@@ -225,6 +225,7 @@ public:
     }
     void releasePreparation() const noexcept {
         bodies_.reset();
+        requestedRouting_.reset();
     }
     PathStatus prepare(const ActorState& actor,
                        MovementControllerSettings configured,
@@ -236,7 +237,7 @@ public:
         if (!bodies_ || !input.definition || !input.execution)
             return PathStatus::invalidRequest;
         // Own the selected routing/configuration before the first terrain callback.
-        auto routing = input.definition->incremental;
+        auto routing = requestedRouting_.value_or(input.definition->incremental);
         if (routing.memoryBudget && routing.memoryBudget != budget)
             return PathStatus::invalidRequest;
         routing.memoryBudget = budget;
@@ -307,6 +308,9 @@ public:
 
 private:
     mutable std::shared_ptr<const StationaryBodies> bodies_;
+    // Owned configuration read-set for this proposal/prepare call chain. Keep the
+    // optional request, rather than rewriting provider settings or borrowing Document.
+    mutable std::optional<NavigationIncrementalSettings> requestedRouting_;
     mutable std::size_t maximumChecks_{}, maximumBodies_{};
 };
 class StationaryGuidanceOwner final : public IRestedArrivalRetarget {

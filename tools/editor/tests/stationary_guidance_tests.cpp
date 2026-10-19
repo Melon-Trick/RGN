@@ -1,27 +1,41 @@
 #include <rgn/motion/avoidance/avoidance_motion.h>
 #include <rgn/motion/avoidance/avoidance_settings.h>
 #include <rgn/motion/avoidance/physical_avoidance.h>
+#include <rgn/motion/avoidance/physical_avoidance_intents.h>
 #include <rgn/motion/avoidance/prepared_avoidance_intents.h>
+#include <rgn/motion/following/navigation_progress_monitor.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/motion/trajectory/motion_plan_support.h>
 #include <rgn/motion/trajectory/smoothing_mode.h>
 #include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/coordination/navigation_arrival_layout.h>
+#include <rgn/motion/control/navigation_stationary_ground.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/query_options.h>
+#include <rgn/planning/incremental/navigation_incremental_routes.h>
+#include <rgn/planning/incremental/navigation_compute_backend.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 #include <rgn/world/geometry/trajectory_constraint_execution.h>
 
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <functional>
 #include <future>
 #include <iostream>
 #include <memory>
+#include <stdexcept>
 #include <thread>
 #include <utility>
 #include <vector>
 
 #include <rgn_editor/actors/runtime/actor_state.h>
+#include <rgn_editor/actors/body.h>
 #include <rgn_editor/avoidance/runtime.h>
 #include <rgn_editor/coordination/arrival/rested_retarget.h>
 #include <rgn_editor/scene/document.h>
@@ -36,7 +50,7 @@ using editor_tests::require;
 class Ground final : public TrajectoryConstraint, public ConcurrentTrajectoryQueries {
 public:
     mutable std::function<void()> callback;
-    mutable std::atomic_size_t stampCalls{};
+    mutable std::atomic_size_t stampCalls{0};
     std::function<void()> onStamp;
     std::uint64_t revision{1};
     bool allowed{true};
@@ -213,6 +227,54 @@ void refusals() {
                 "refusal does not restart a hidden geometry budget");
     }
 }
+void independentRouting() {
+    for (const auto algorithm : {IncrementalAlgorithm::reverseLpa,
+                                 IncrementalAlgorithm::dStarLite,
+                                 IncrementalAlgorithm::batchBellmanFord}) {
+        for (bool reversed : {false, true}) {
+            Fixture f(1, false, reversed);
+            auto& source = f.document.actors[f.mover].incremental;
+            source.fineGraph().nodes(1);
+            const auto before = source;
+            auto& selected = f.document.arrivalPlacement.guidanceRouting.emplace();
+            selected.strategy(algorithm).fineGraph(false);
+            auto owner = makeStationaryArrivalGuidance(f.document.arrivalPlacement);
+            owner->update(f.document, f.actors, 1.F / 60, true);
+            require(owner->audit().status == PathStatus::success && owner->audit().publications == 1
+                        && f.actors[f.mover].stationaryGuided && source == before,
+                    "independent graph routing preserves provider fine capture and its quotas");
+        }
+    }
+    for (unsigned failure = 0; failure < 4; ++failure) {
+        Fixture f;
+        auto& source = f.document.actors[f.mover].incremental;
+        source.fineGraph();
+        const auto before = source;
+        const auto original = f.actors[f.mover].controller.motionPlan()->sharedPath();
+        auto& selected = f.document.arrivalPlacement.guidanceRouting.emplace();
+        if (failure == 0)
+            selected.nodes(2);
+        if (failure == 1)
+            selected.memory(std::make_shared<RetainedMemoryBudget>(1048576));
+        if (failure == 2)
+            selected.fineGraph();
+        if (failure == 3)
+            selected.compute(NavigationComputeBackend::vulkan)
+                .strategy(IncrementalAlgorithm::reverseLpa);
+        auto owner = makeStationaryArrivalGuidance(f.document.arrivalPlacement);
+        owner->update(f.document, f.actors, 1.F / 60, true);
+        require(
+            owner->audit().publications == 0
+                && owner->audit().status
+                       == (failure == 0 ? PathStatus::budgetExceeded : PathStatus::invalidRequest)
+                && source == before && !f.actors[f.mover].controller.isBraking()
+                && f.actors[f.mover].controller.motionPlan()->sharedPath() == original,
+            "guide quota and unsupported capability cannot borrow a different configuration");
+        if (failure != 0)
+            require(owner->audit().brakingFrames == 0 && owner->audit().brakingForecastSteps == 0,
+                    "incompatible dedicated routing refuses before braking");
+    }
+}
 void retainedQuotaAndControls() {
     using namespace arrival_detail;
     auto budget = std::make_shared<RetainedMemoryBudget>(65536);
@@ -262,6 +324,10 @@ void concurrentQuota() {
     std::atomic_size_t accepted{};
     {
         std::vector<std::jthread> workers;
+        // For W fixture workers, reserve O(W) handle storage once. Launch/join work
+        // and OS allocations are excluded; the same W workers and queries still run.
+        // This reduces vector-growth constants, not asymptotic work or measured CPU.
+        workers.reserve(8);
         for (unsigned worker = 0; worker < 8; ++worker)
             workers.emplace_back([&] {
                 for (unsigned query = 0; query < 100; ++query)
@@ -299,6 +365,9 @@ void executionScope() {
     std::atomic_size_t accepted{};
     {
         std::vector<std::jthread> workers;
+        // Same O(W) handle storage and unchanged worker/query count as above;
+        // reserve excludes repeated growth, not thread launch, join or OS costs.
+        workers.reserve(8);
         for (unsigned worker = 0; worker < 8; ++worker)
             workers.emplace_back([&] {
                 for (unsigned query = 0; query < 100; ++query)
@@ -455,6 +524,7 @@ void sourceQueryRequirements() {
 } // namespace
 int main() {
     try {
+        independentRouting();
         sourceQueryRequirements();
         finalPermissionGate();
         routes();

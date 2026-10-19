@@ -44,9 +44,23 @@ sont atomiques ; aucun verrou n'entoure un callback de terrain.
   un remplacement. Les observations fixes sont partagées. Les anciens plans restent
   présents jusqu'à la publication atomique ; allocations de façade, métadonnées d'allocateur et
   terrain préexistant excluent toute interprétation comme plafond RSS.
-- Le graphe, les expansions, le backend et la stratégie incrémentale de chaque
-  acteur restent choisis par l'utilisateur. `useFineGraph` est incompatible avec
-  ce proposant. Un ledger explicite différent est refusé, jamais remplacé.
+- Le graphe, les expansions, le backend et la stratégie incrémentale restent
+  choisis par l'utilisateur. Sans `arrival_placement.guidance_routing`, chaque
+  acteur transmet sa requête incrémentale, y compris une capture fine incompatible
+  avec ce proposant. Un objet explicite choisit indépendamment le routage de
+  guidance, sans modifier les trajets sources : `{}` utilise les défauts générés
+  de `NavigationIncrementalSettings`, puis les champs fournis les remplacent.
+  Les champs sont `maximumNodes`, `maximumPortals`, `maximumExpansions`,
+  `algorithm`, `useFineGraph` et `computeBackend`. `null` rétablit l'héritage.
+  `useFineGraph=true` reste explicitement refusé pour la guidance ; aucun backend
+  incompatible n'est remplacé par CPU. Un ledger explicite différent est refusé,
+  jamais remplacé. Les plafonds JSON doivent être des entiers positifs représentables.
+- La scène sauvegardée utilise le schéma 5 : un ancien lecteur refuse cette
+  version plutôt que d'ignorer le choix indépendant. Les versions 1 à 4 restent
+  lisibles ; la cadence des réservations introduite au schéma 4 garde sa frontière
+  de migration. Les snapshots et rapports portent la même configuration que le
+  document. Les panneaux d'acteur et de guidance partagent l'adaptateur de
+  contrôles de graphe ; il édite la configuration empruntée sans exécuter d'algorithme.
 - Le graphe minimise la longueur géométrique et ne représente ni coûts de terrain
   pondérés ni états de direction. Une requête source cinématique, une direction
   d'arrivée imposée ou des poids de coût actifs sont refusés avant freinage ; ils

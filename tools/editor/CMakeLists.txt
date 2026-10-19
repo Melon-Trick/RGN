@@ -261,7 +261,7 @@ add_test(NAME rgn.editor-selection COMMAND rgn.editor-selection-tests)
 
 add_library(rgn_editor_interaction STATIC src/application_state.cpp src/application_jobs.cpp src/viewport/input/selection.cpp src/file_dialog.cpp src/agent_capability_panel.cpp src/dynamics_panel.cpp src/runner_panel.cpp src/panels/reservation_cbs_controls.cpp src/panels/reservation_cbs_budget_controls.cpp src/timeline_panel.cpp)
 target_sources(rgn_editor_interaction PRIVATE src/formation_panel.cpp)
-target_sources(rgn_editor_interaction PRIVATE src/avoidance_panel.cpp src/coordination/arrival/panel.cpp)
+target_sources(rgn_editor_interaction PRIVATE src/avoidance_panel.cpp src/coordination/arrival/panel.cpp src/panels/incremental_controls.cpp)
 target_link_libraries(rgn_editor_interaction PUBLIC rgn_editor_model rgn_editor_graphics rgn_editor_camera rgn_editor_selection)
 target_include_directories(rgn_editor_interaction SYSTEM PRIVATE vendor/portable-file-dialogs)
 if(WIN32)

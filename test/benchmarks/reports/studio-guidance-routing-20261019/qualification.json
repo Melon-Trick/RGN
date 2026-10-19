@@ -1,0 +1,175 @@
+{
+  "reference": "a984c889e4c3419149c391932efb320d0cd7bb78",
+  "platforms": {
+    "windows": {
+      "historical": {
+        "history": {
+          "reports": 108,
+          "arrivals": 768,
+          "all_non_CPU_facts_preserved_except_schema": true
+        },
+        "catalogues": {
+          "reports": 27,
+          "arrivals": 96,
+          "all_non_CPU_facts_preserved_except_schema": true
+        },
+        "bounded": {
+          "reports": 8,
+          "arrivals": 192,
+          "all_non_CPU_facts_preserved_except_schema": true
+        }
+      },
+      "scopes": {
+        "contracts-windows": {
+          "report": "contracts-windows/20261019-152520-23d8b92b/regression.json",
+          "tests": 13,
+          "passed": true,
+          "sha256": "9b2c48f2608e9028327768a5cc81cc4726471ded21631a4724aefd802f2efab1"
+        },
+        "final-contracts-windows": {
+          "report": "final-contracts-windows/20261019-153730-eb1a31c0/regression.json",
+          "tests": 2,
+          "passed": true,
+          "sha256": "c792b7463fb364a56f111b4cb29e6ca7cab2514ebcc25c1cb62905a8edacee8e"
+        }
+      },
+      "inherited": 6,
+      "independently_selected": 6,
+      "individual_successes_preserved": true,
+      "terminal_before": [
+        46,
+        64,
+        23,
+        23,
+        28,
+        28
+      ],
+      "terminal_after": [
+        46,
+        64,
+        44,
+        44,
+        43,
+        43
+      ],
+      "arrivals": [
+        26,
+        26,
+        15,
+        15,
+        21,
+        21
+      ]
+    },
+    "linux": {
+      "historical": {
+        "history": {
+          "reports": 108,
+          "arrivals": 768,
+          "all_non_CPU_facts_preserved_except_schema": true
+        },
+        "catalogues": {
+          "reports": 27,
+          "arrivals": 96,
+          "all_non_CPU_facts_preserved_except_schema": true
+        },
+        "bounded": {
+          "reports": 8,
+          "arrivals": 192,
+          "all_non_CPU_facts_preserved_except_schema": true
+        }
+      },
+      "scopes": {
+        "contracts-linux": {
+          "report": "contracts-linux/20261019-152520-ce84ac03/regression.json",
+          "tests": 13,
+          "passed": true,
+          "sha256": "6a13c6e02ea32f3ff34a661ae9a0605de3ee259fc77c56f6587a4b20b14e0894"
+        },
+        "final-contracts-linux": {
+          "report": "final-contracts-linux/20261019-154428-9f851856/regression.json",
+          "tests": 2,
+          "passed": true,
+          "sha256": "20a107e2a1199417130258591160856e799f3f015c4fad6b5abd943ef1c23321"
+        }
+      },
+      "inherited": 6,
+      "independently_selected": 6,
+      "individual_successes_preserved": true,
+      "terminal_before": [
+        46,
+        64,
+        23,
+        23,
+        28,
+        28
+      ],
+      "terminal_after": [
+        46,
+        64,
+        44,
+        44,
+        43,
+        43
+      ],
+      "arrivals": [
+        26,
+        26,
+        15,
+        15,
+        21,
+        21
+      ]
+    }
+  },
+  "exact_optima_excluded_by_accepted_scope": true,
+  "nine_large_local_failures_open": true,
+  "native": {
+    "archive": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Linux\\editor-headless\\native\\librgn_native.a",
+    "sha256": "e1c356b4cd45f58179c2fd3af9f0d3ba40188215b937930176db1c9506595dad",
+    "native_H_identity_preserved": true,
+    "scope": "Native algorithms/ABI unchanged; previous dated native benchmark and FFM qualifications remain inherited, not rerun or newly global."
+  },
+  "passed": true,
+  "strict_checks": {
+    "passed": 7,
+    "total": 8,
+    "retained_inherited_failure": "formation_json.h cognitive complexity 31 > 25; identical reference header"
+  },
+  "GUI_consumer_checks": {
+    "passed": 6,
+    "total": 6
+  },
+  "GUI_interactive_qualification": false,
+  "native_CPU_gain_claim": false,
+  "default_or_budget_increase": false,
+  "source_request_and_schema3_cadence_preserved": true,
+  "visual": {
+    "path": "guidance-routing.png",
+    "sha256": "d60629bfb9bb05a7bed7c790e62e3bcc39141822088dafea5bf1591fe7766bca",
+    "inspected": true,
+    "legend": "Inherited grey; explicit routing blue; same count axis; failed verdicts retained"
+  },
+  "sources": {
+    "docs/frameworks.md": "d1e82e1bc675c099ed1c7b164fd86e55a8c61f93c0087a49ee2a07c1bdd300e4",
+    "docs/studio_stationary_guidance.md": "59b33bba08b81fac3be0d858eec7eb8a0c61762e939d293809b9041f7ba9bb81",
+    "tools/editor/CMakeLists.txt": "a091ace703786ed09a5e22f47772b6adde438eb5d96f3bdce8c6257d96f96de5",
+    "tools/editor/include/rgn_editor/coordination/arrival/placement.h": "fbab7c95f87cc4fa76556825ec75c06d7842736b9246a1dacf7b59fc447c5946",
+    "tools/editor/include/rgn_editor/panels/incremental_controls.h": "03bdd43dfd73623e9542419e482bb46a72a8e46ea41dee2cc52c7ab2b1c5f8d0",
+    "tools/editor/include/rgn_editor/scene/scene_json.h": "494d9657a9fe4302fbbc2b438db268290adffb51b1b43d436dabb36ea69514d3",
+    "tools/editor/src/actor_panel.cpp": "d0872fdfe23c04ecc90be133b5e77b04d8a5341a68806f7d3083b809a6fe3392",
+    "tools/editor/src/coordination/arrival/panel.cpp": "8df8215fbdecbcf47439183c4f253ae9a7f6fab7454c51d61111ff2999445357",
+    "tools/editor/src/coordination/arrival/recovery_policy.h": "3bd975e5212f507e3ba681766df95322828fff196410e6e97110c83d5ad429e4",
+    "tools/editor/src/coordination/arrival/stationary_guidance.cpp": "1d22152ce13f47ccc9ecacbc94061bd8911c722fc7530fb69cae27ee53975872",
+    "tools/editor/src/panels/incremental_controls.cpp": "df5c418e03e5d535299f28ec75bafb99a9777c1715225f613ce77dc871eaca5a",
+    "tools/editor/src/scene/serialization/scene_decode.cpp": "45212d49ab9f8350acb92abcb902c8b1539cd76b43fbcaf1e4c777781ccce35b",
+    "tools/editor/src/serialization/arrival_placement_json.h": "07969a19b1e6bfd7a03bb09a393f879817cca8b02ca3436d59b714a0e2f5a7f1",
+    "tools/editor/src/serialization/settings_json.h": "238526babd661e845adc8d8791bc72833fc9afe1278ded76729f55f40f563fe8",
+    "tools/editor/src/serialization/size_json.h": "9972f1b07129b4a1cb35c885c9c38a6d7b29afbace94d0a18bce407a09ec7790",
+    "tools/editor/tests/actor_codec_tests.cpp": "8c510bd65f02a6631f62ae4a9f5f30868cdd436a0b0b3c776a8bc171cea2b257",
+    "tools/editor/tests/arrival_placement_tests.cpp": "b97a323b43fd276b8f69fdfe5cdcfeeec8ed14b55cea77f118162d0b9ccf9d6b",
+    "tools/editor/tests/reservation_timing_tests.cpp": "d4e23f68b698b8dae18224c4eb9d392e118b2d4681ea3bc2fd0e9c7c22ec03bb",
+    "tools/editor/tests/stationary_guidance_tests.cpp": "6dc629f61372c7d0303b6578efcd88f5a4b36dd5ef930a91bded3550b624838c",
+    "tools/visualization/render_guidance_routing.py": "3e39da606d2a0d7d8efa0f25144578de370d7f3e41b4d933d48957d177ab2d5b"
+  }
+}

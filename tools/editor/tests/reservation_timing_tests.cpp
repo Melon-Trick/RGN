@@ -61,6 +61,11 @@ void contracts(const std::filesystem::path& output) {
         const auto timing = reservationSettings(restored);
         require(timing && timing->delayStepSeconds == cadence && timing->maximumDelaySteps == 80,
                 "chosen cadence and count reach the native table without overrides");
+        auto cadenceVersion = documentJson(fresh);
+        cadenceVersion["editor_schema"] = reservationCadenceSceneSchemaVersion;
+        require(load(cadenceVersion, output / "cadence-version.json").reservationDelayStepSeconds
+                    == cadence,
+                "schema four cadence is not remigrated when guidance format advances");
     }
     for (const auto invalid : {0.,
                                -1.,

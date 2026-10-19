@@ -20,8 +20,8 @@
 #include <rgn_editor/timing.h>
 #include <rgn_editor/view/layer_catalog.h>
 
-#include "../../serialization/avoidance_intents_json.h"
 #include "../../serialization/arrival_placement_json.h"
+#include "../../serialization/avoidance_intents_json.h"
 #include "../../serialization/avoidance_motion_json.h"
 #include "../../serialization/formation_json.h" // IWYU pragma: keep -- ADL formation program codec.
 #include "../../serialization/reservation_cbs_json.h"
@@ -98,7 +98,7 @@ void readRuntimeSettings(const Json& data, Document& result) {
         data.at("formation").get_to(result.formation);
 }
 void readReservations(const Json& data, Document& result) {
-    if (data.at("editor_schema").get<unsigned>() < editorSceneSchemaVersion)
+    if (data.at("editor_schema").get<unsigned>() < reservationCadenceSceneSchemaVersion)
         result.reservationDelayStepSeconds = static_cast<double>(simulationStepSeconds);
     if (data.contains("reservations")) {
         const auto& reservations = data.at("reservations");
@@ -200,6 +200,7 @@ void readView(const Json& data, Document& result) {
 void decodeEditorScene(const Json& data, Document& result) {
     if (data.at("editor_schema") != 1 && data.at("editor_schema") != 2
         && data.at("editor_schema") != actorLocomotionSceneSchemaVersion
+        && data.at("editor_schema") != reservationCadenceSceneSchemaVersion
         && data.at("editor_schema") != editorSceneSchemaVersion)
         throw std::runtime_error("Version de scene inconnue");
     readGeometry(data, result);

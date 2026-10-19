@@ -74,6 +74,48 @@ void persistence(Document& document, const std::filesystem::path& output) {
     saveDocument(document, output / "selected.json");
     require(documentJson(loadDocument(output / "selected.json")).at("arrival_placement") == json,
             "JSON round trip preserves explicit user placement controls");
+    auto independent = documentJson(document);
+    independent["actors"][0]["incremental"]["useFineGraph"] = true;
+    auto routing = independent["actors"][0]["incremental"];
+    routing["useFineGraph"] = false;
+    routing["maximumNodes"] = 31;
+    routing["maximumPortals"] = 97;
+    routing["maximumExpansions"] = 101;
+    routing["algorithm"] = 2;
+    routing["computeBackend"] = 1;
+    independent["arrival_placement"]["guidance_routing"] = routing;
+    std::ofstream(output / "independent-guidance.json") << independent.dump();
+    auto decoded = loadDocument(output / "independent-guidance.json");
+    auto encoded = documentJson(decoded);
+    require(encoded.at("arrival_placement").contains("guidance_routing"),
+            "independent guidance routing must survive persistence");
+    require(encoded.at("arrival_placement").at("guidance_routing") == routing
+                && decoded.actors.front().incremental.useFineGraph
+                && encoded.at("actors").at(0).at("incremental")
+                       == independent.at("actors").at(0).at("incremental")
+                && documentJson(decoded.snapshot()).at("arrival_placement")
+                       == encoded.at("arrival_placement"),
+            "guidance owns its routing while provider choices and worker snapshots persist");
+    for (const auto* field : {"maximumNodes", "maximumPortals", "maximumExpansions"}) {
+        for (const auto& invalid : {nlohmann::json(-1), nlohmann::json(.5), nlohmann::json(true)}) {
+            auto malformed = independent;
+            malformed["arrival_placement"]["guidance_routing"][field] = invalid;
+            std::ofstream(output / "invalid-guidance.json") << malformed.dump();
+            bool rejected{};
+            try {
+                static_cast<void>(loadDocument(output / "invalid-guidance.json"));
+            } catch (const std::exception&) {
+                rejected = true;
+            }
+            require(rejected, "guide budgets reject negative, fractional and boolean counts");
+        }
+    }
+    independent["arrival_placement"]["guidance_routing"] = nullptr;
+    std::ofstream(output / "inherited-guidance.json") << independent.dump();
+    require(!documentJson(loadDocument(output / "inherited-guidance.json"))
+                 .at("arrival_placement")
+                 .contains("guidance_routing"),
+            "explicit null restores actor-routing inheritance");
     auto omitted = documentJson(document);
     omitted.erase("arrival_placement");
     std::ofstream(output / "omitted.json") << omitted.dump();

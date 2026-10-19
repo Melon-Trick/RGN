@@ -2,10 +2,12 @@
 #include <rgn/navigation/configuration/navigation_defaults.h>
 #include <rgn/planning/coordination/navigation_arrival_placement.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/incremental/navigation_incremental_routes.h>
 
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <optional>
 #include <string_view>
 #include <utility>
 namespace rgn_editor {
@@ -17,7 +19,7 @@ inline constexpr std::array arrivalPlacementNames{
 /// Explicit startup placement and independent endpoint/spatial recovery permissions.
 /// Startup placement can precede explicitly enabled reservations. Runtime endpoint
 /// and spatial replacement remain incompatible with reservations. This policy
-/// never enables CBS and owns no retained allocation.
+/// never enables CBS and owns configuration only, not prepared path payloads.
 struct ArrivalPlacementPolicy {
     bool enabled{rgn::configuration::defaults::runtime::arrivalPlacement::enabled};
     bool allowRestedRetarget{
@@ -39,11 +41,21 @@ struct ArrivalPlacementPolicy {
     /// This admits prepared payload and staging, not a scene/process RSS limit.
     std::size_t maximumPreparationBytes{
         rgn::configuration::defaults::runtime::arrivalPlacement::maximumPreparationBytes};
+    /// Optional graph-routing request owned by stationary guidance. Omission preserves
+    /// each actor's routing request, including unsupported provider-only fine capture.
+    /// Explicit settings use their schema-generated defaults and never rewrite the actor.
+    std::optional<rgn::NavigationIncrementalSettings> guidanceRouting;
+    /// Return an owning request so callers may supply temporaries or retain the selection.
+    /// Shared budget ownership is preserved; this does not clone a route or its workspace.
+    [[nodiscard]] rgn::NavigationIncrementalSettings
+    stationaryRouting(const rgn::NavigationIncrementalSettings& actorRouting) const {
+        return guidanceRouting.value_or(actorRouting);
+    }
     [[nodiscard]] bool valid() const noexcept {
         return (!(allowRestedRetarget || allowStationaryGuidance) || enabled)
-               && guidancePairChecks > 0 && option > 0 && option < maximumOptions
-               && std::isfinite(margin) && margin >= 0 && maximumAgents > 0
-               && maximumPreparationBytes > 0;
+               && (!guidanceRouting || guidanceRouting->valid()) && guidancePairChecks > 0
+               && option > 0 && option < maximumOptions && std::isfinite(margin) && margin >= 0
+               && maximumAgents > 0 && maximumPreparationBytes > 0;
     }
 };
 struct ArrivalPlacementAudit {

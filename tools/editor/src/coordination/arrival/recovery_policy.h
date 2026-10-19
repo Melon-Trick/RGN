@@ -40,7 +40,8 @@ struct RecoveryProposal {
 };
 /// Recovery selection/target policy, separate from common braking and group publication.
 /// Calls are serialized on the owner thread. propose() borrows an exactly rested, guarded
-/// complete read-set; it may retain only independently owned immutable support/observations.
+/// complete read-set; it may retain only independently owned immutable configuration,
+/// support and observations.
 /// It writes private subsets, never actors. Refusals publish nothing. Final source/control
 /// checks remain the coordinator's responsibility after all policy/preparation callbacks.
 class IArrivalRecoveryPolicy {

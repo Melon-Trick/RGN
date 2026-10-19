@@ -12,13 +12,13 @@
 
 #include <rgn_editor/actors/behavior/behavior.h>
 #include <rgn_editor/actors/body.h>
+#include <rgn_editor/actors/definition.h>
 #include <rgn_editor/application.h>
+#include <rgn_editor/panels/incremental_controls.h>
 #include <rgn_editor/scene/document.h>
 #include <rgn_editor/scene/editing/scene_edit.h>
 
 #include "rgn/motion/trajectory/smoothing_settings.h"
-#include "rgn/planning/incremental/navigation_compute_backend.h"
-#include "rgn/planning/incremental/navigation_incremental_routes.h"
 
 namespace rgn_editor {
 namespace {
@@ -158,37 +158,10 @@ void drawActorInspector(Application& app) {
             app.changed();
         }
         if (actor->incremental.useFineGraph) {
-            int repair = static_cast<int>(actor->incremental.algorithm);
-            if (ImGui::Combo("Algorithme retenu",
-                             &repair,
-                             "LPA* inverse (CPU)\0D* Lite (CPU)\0Bellman-Ford par lots\0")) {
-                actor->incremental.algorithm = static_cast<rgn::IncrementalAlgorithm>(repair);
-                if (actor->incremental.algorithm != rgn::IncrementalAlgorithm::batchBellmanFord)
-                    actor->incremental.computeBackend = rgn::NavigationComputeBackend::cpu;
+            if (drawIncrementalGraphControls(actor->incremental))
                 app.changed();
-            }
-            ImGui::BeginDisabled(actor->incremental.algorithm
-                                 != rgn::IncrementalAlgorithm::batchBellmanFord);
-            int backend = static_cast<int>(actor->incremental.computeBackend);
-            if (ImGui::Combo("Calcul", &backend, "CPU\0Vulkan\0")) {
-                actor->incremental.computeBackend =
-                    static_cast<rgn::NavigationComputeBackend>(backend);
-                app.changed();
-            }
-            ImGui::EndDisabled();
             if (ImGui::Checkbox("Champ partage", &actor->incrementalFlow))
                 app.changed();
-            const auto quota = [&](const char* label, std::size_t& value) {
-                auto input = static_cast<std::uint64_t>(value);
-                if (ImGui::InputScalar(label, ImGuiDataType_U64, &input) && input > 0
-                    && input <= 1'000'000'000) {
-                    value = static_cast<std::size_t>(input);
-                    app.changed();
-                }
-            };
-            quota("Noeuds max", actor->incremental.maximumNodes);
-            quota("Aretes max", actor->incremental.maximumPortals);
-            quota("Expansions max", actor->incremental.maximumExpansions);
         }
         ImGui::EndDisabled();
         int algorithm = static_cast<int>(actor->query.search.algorithm);

@@ -38,6 +38,21 @@ int main() {
                     == 4096,
                 "old query values preserve Studio corridor capture defaults");
 
+        for (const auto* field : {"maximumNodes", "maximumPortals", "maximumExpansions"}) {
+            for (const auto& invalid :
+                 {nlohmann::json(-1), nlohmann::json(.5), nlohmann::json(true)}) {
+                auto candidate = minimal;
+                candidate["incremental"][field] = invalid;
+                bool rejected{};
+                try {
+                    static_cast<void>(actorFromJson(candidate, false));
+                } catch (const std::exception&) {
+                    rejected = true;
+                }
+                require(rejected, "actor routing counts reject signed wrap and lossy conversion");
+            }
+        }
+
         std::vector<ActorDefinition> actors;
         for (int mode = 0; mode < static_cast<int>(BehaviorKind::count); ++mode) {
             ActorDefinition actor;

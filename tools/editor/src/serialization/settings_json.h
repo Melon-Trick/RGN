@@ -10,10 +10,12 @@
 #include <chrono>
 #include <cstdint>
 #include <stdexcept>
+#include <utility>
 
 #include <nlohmann/json.hpp>
 #include <rgn_editor/actors/capabilities.h>
 
+#include "size_json.h"
 #include "value_json.h"
 
 namespace rgn_editor {
@@ -38,13 +40,27 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(AgentCapabilities,
 // Tool-local serialization of numeric policies. Runtime pointers and plugin registrations
 // belong to the host session and are never serialized as document data.
 namespace rgn {
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(NavigationIncrementalSettings,
-                                                maximumNodes,
-                                                maximumPortals,
-                                                maximumExpansions,
-                                                algorithm,
-                                                useFineGraph,
-                                                computeBackend)
+inline void to_json(nlohmann::json& json, const NavigationIncrementalSettings& settings) {
+    json = {{"maximumNodes", settings.maximumNodes},
+            {"maximumPortals", settings.maximumPortals},
+            {"maximumExpansions", settings.maximumExpansions},
+            {"algorithm", settings.algorithm},
+            {"useFineGraph", settings.useFineGraph},
+            {"computeBackend", settings.computeBackend}};
+}
+inline void from_json(const nlohmann::json& json, NavigationIncrementalSettings& settings) {
+    NavigationIncrementalSettings parsed;
+    // JSON owns numeric policy only; updating it cannot replace the host's ledger.
+    parsed.memoryBudget = settings.memoryBudget;
+    parsed.maximumNodes = rgn_editor::readJsonSize(json, "maximumNodes", parsed.maximumNodes);
+    parsed.maximumPortals = rgn_editor::readJsonSize(json, "maximumPortals", parsed.maximumPortals);
+    parsed.maximumExpansions =
+        rgn_editor::readJsonSize(json, "maximumExpansions", parsed.maximumExpansions);
+    parsed.algorithm = json.value("algorithm", parsed.algorithm);
+    parsed.useFineGraph = json.value("useFineGraph", parsed.useFineGraph);
+    parsed.computeBackend = json.value("computeBackend", parsed.computeBackend);
+    settings = std::move(parsed);
+}
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(NavigationTrafficSettings,
                                                 enabled,
                                                 intervalSeconds,

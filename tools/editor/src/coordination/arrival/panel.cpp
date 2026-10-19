@@ -3,14 +3,15 @@
 #include <cstddef>
 #include <cstdint>
 #include <imgui.h>
-#include <string_view>
+#include <string>
 
 #include <rgn_editor/application.h>
 #include <rgn_editor/coordination/arrival/placement.h>
 #include <rgn_editor/coordination/arrival/rested_retarget.h>
+#include <rgn_editor/panels/incremental_controls.h>
 namespace rgn_editor {
 namespace {
-std::string_view phaseName(RestedRetargetPhase phase) noexcept {
+const char* phaseName(RestedRetargetPhase phase) noexcept {
     switch (phase) {
         case RestedRetargetPhase::idle:
             return "En attente des regions";
@@ -21,7 +22,7 @@ std::string_view phaseName(RestedRetargetPhase phase) noexcept {
     }
     return "Indisponible";
 }
-std::string_view resultName(rgn::PathStatus status) noexcept {
+const char* resultName(rgn::PathStatus status) noexcept {
     switch (status) {
         case rgn::PathStatus::success:
             return "Disponible";
@@ -56,12 +57,29 @@ void drawArrivalPlacementControls(Application& app) {
             "Autorise le freinage du groupe puis le remplacement des places generees "
             "dans les regions demandees, a precision inchangee. Aucun programme "
             "obligatoire ni voisin gare n'est deplace.");
-        changed |= ImGui::Checkbox("Autoriser un detour apres blocage natif", &policy.allowStationaryGuidance);
-        ImGui::TextWrapped("Une tentative au repos contre les corps gares. Buts, precision et "
-                           "alertes de blocage conserves. Graphe grossier requis ; routage, "
-                           "calcul et lissage choisis dans les reglages de chaque acteur. "
-                           "Les requetes cinematiques, couts ponderes et directions d'arrivee "
-                           "imposees ne sont pas pris en charge.");
+        changed |= ImGui::Checkbox("Autoriser un detour apres blocage natif",
+                                   &policy.allowStationaryGuidance);
+        ImGui::TextWrapped(
+            "Une tentative au repos contre les corps gares. Buts, precision et "
+            "alertes de blocage conserves. Graphe de guidance grossier requis ; "
+            "son routage peut etre choisi separement de la capture fine des trajets. "
+            "Les requetes cinematiques, couts ponderes et directions d'arrivee "
+            "imposees ne sont pas pris en charge.");
+        bool independentRouting = policy.guidanceRouting.has_value();
+        if (ImGui::Checkbox("Choisir le routage de guidance separement", &independentRouting)) {
+            if (independentRouting)
+                policy.guidanceRouting.emplace();
+            else
+                policy.guidanceRouting.reset();
+            changed = true;
+        }
+        if (policy.guidanceRouting) {
+            changed |= drawIncrementalGraphControls(*policy.guidanceRouting);
+            if (policy.guidanceRouting->useFineGraph)
+                ImGui::TextUnformatted("Capture fine non prise en charge pour la guidance");
+        } else
+            ImGui::TextWrapped("Routage de chaque acteur conserve ; une capture fine heritee "
+                               "reste refusee par la guidance.");
         const auto current = [&] {
             for (const auto& [value, name] : arrivalPlacementNames)
                 if (value == policy.algorithm)
@@ -70,7 +88,7 @@ void drawArrivalPlacementControls(Application& app) {
         }();
         if (ImGui::BeginCombo("Geometrie", current)) {
             for (const auto& [value, name] : arrivalPlacementNames)
-                if (ImGui::Selectable(name.data(), value == policy.algorithm)) {
+                if (ImGui::Selectable(std::string(name).c_str(), value == policy.algorithm)) {
                     policy.algorithm = value;
                     changed = true;
                 }
@@ -78,7 +96,8 @@ void drawArrivalPlacementControls(Application& app) {
         }
         constexpr auto sizeType =
             sizeof(std::size_t) == sizeof(std::uint64_t) ? ImGuiDataType_U64 : ImGuiDataType_U32;
-        changed |= ImGui::InputScalar("Checks geometriques par plan de detour", sizeType, &policy.guidancePairChecks);
+        changed |= ImGui::InputScalar(
+            "Checks geometriques par plan de detour", sizeType, &policy.guidancePairChecks);
         ImGui::TextWrapped("Quota cumulatif de preparation : proposition et ajustement. "
                            "Ensuite, chaque chord inspecte au plus les corps retenus, bornes "
                            "par le plafond d'acteurs. Quotas des intentions physiques distincts.");
@@ -105,9 +124,9 @@ void drawArrivalPlacementControls(Application& app) {
                     result.preparationBytes);
         if (policy.allowRestedRetarget) {
             const auto& recovery = app.runner.restedRetarget;
-            ImGui::TextUnformatted(resultName(recovery.status).data());
+            ImGui::TextUnformatted(resultName(recovery.status));
             ImGui::Text("Fin de cohorte : %s | publications %zu | places %zu | pic %zu octets",
-                        phaseName(recovery.phase).data(),
+                        phaseName(recovery.phase),
                         recovery.publications,
                         recovery.endpoints,
                         recovery.peakPreparationBytes);
@@ -115,10 +134,12 @@ void drawArrivalPlacementControls(Application& app) {
     }
     if (app.runner.current(app.document) && policy.allowStationaryGuidance) {
         const auto& guidance = app.runner.stationaryGuidance;
-        ImGui::TextUnformatted(resultName(guidance.status).data());
+        ImGui::TextUnformatted(resultName(guidance.status));
         ImGui::Text("Detour : %s | tentatives %zu | plans %zu | observe %zu octets",
-                    phaseName(guidance.phase).data(), guidance.attempts,
-                    guidance.endpoints, guidance.peakPreparationBytes);
+                    phaseName(guidance.phase),
+                    guidance.attempts,
+                    guidance.endpoints,
+                    guidance.peakPreparationBytes);
     }
     if (changed)
         app.changed();

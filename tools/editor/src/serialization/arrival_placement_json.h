@@ -11,6 +11,8 @@
 
 #include <nlohmann/json.hpp>
 #include <rgn_editor/coordination/arrival/placement.h>
+
+#include "settings_json.h"
 namespace rgn_editor {
 inline std::string_view arrivalPlacementName(rgn::NavigationArrivalPlacementAlgorithm algorithm) {
     for (const auto& [value, name] : arrivalPlacementNames)
@@ -19,16 +21,19 @@ inline std::string_view arrivalPlacementName(rgn::NavigationArrivalPlacementAlgo
     throw std::runtime_error("Algorithme de placement inconnu");
 }
 inline nlohmann::json arrivalPlacementJson(const ArrivalPlacementPolicy& policy) {
-    return {{"enabled", policy.enabled},
-            {"allow_rested_retarget", policy.allowRestedRetarget},
-            {"allow_stationary_guidance", policy.allowStationaryGuidance},
-            {"guidance_pair_checks", policy.guidancePairChecks},
-            {"algorithm", arrivalPlacementName(policy.algorithm)},
-            {"option", policy.option},
-            {"maximum_options", policy.maximumOptions},
-            {"margin", policy.margin},
-            {"maximum_agents", policy.maximumAgents},
-            {"maximum_preparation_bytes", policy.maximumPreparationBytes}};
+    nlohmann::json result{{"enabled", policy.enabled},
+                          {"allow_rested_retarget", policy.allowRestedRetarget},
+                          {"allow_stationary_guidance", policy.allowStationaryGuidance},
+                          {"guidance_pair_checks", policy.guidancePairChecks},
+                          {"algorithm", arrivalPlacementName(policy.algorithm)},
+                          {"option", policy.option},
+                          {"maximum_options", policy.maximumOptions},
+                          {"margin", policy.margin},
+                          {"maximum_agents", policy.maximumAgents},
+                          {"maximum_preparation_bytes", policy.maximumPreparationBytes}};
+    if (policy.guidanceRouting)
+        result["guidance_routing"] = *policy.guidanceRouting;
+    return result;
 }
 inline void readArrivalPlacement(const nlohmann::json& source, ArrivalPlacementPolicy& policy) {
     const auto algorithm =
@@ -42,17 +47,23 @@ inline void readArrivalPlacement(const nlohmann::json& source, ArrivalPlacementP
     if (!found)
         throw std::runtime_error("Algorithme de placement inconnu");
     const auto size = [&](const char* name, std::size_t fallback) {
-        const auto value = source.value(name, nlohmann::json(fallback));
-        if (!value.is_number_unsigned() || value.get<std::uint64_t>() == 0
-            || value.get<std::uint64_t>() > std::numeric_limits<std::size_t>::max())
+        const auto value = readJsonSize(source, name, fallback);
+        if (value == 0)
             throw std::runtime_error("Plafond de placement invalide");
-        return value.get<std::size_t>();
+        return value;
     };
     policy.enabled = source.value("enabled", policy.enabled);
     policy.allowRestedRetarget = source.value("allow_rested_retarget", policy.allowRestedRetarget);
     policy.allowStationaryGuidance =
         source.value("allow_stationary_guidance", policy.allowStationaryGuidance);
     policy.guidancePairChecks = size("guidance_pair_checks", policy.guidancePairChecks);
+    if (source.contains("guidance_routing")) {
+        if (source.at("guidance_routing").is_null())
+            policy.guidanceRouting.reset();
+        else
+            policy.guidanceRouting =
+                source.at("guidance_routing").get<rgn::NavigationIncrementalSettings>();
+    }
     policy.option = size("option", policy.option);
     policy.maximumOptions = size("maximum_options", policy.maximumOptions);
     policy.maximumAgents = size("maximum_agents", policy.maximumAgents);
