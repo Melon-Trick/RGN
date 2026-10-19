@@ -318,7 +318,12 @@ consomme le quota restant : s’il est épuisé, le groupe déjà certifié rest
 Une prévision initiale incomplète, périmée ou annulée n’est jamais publiée.
 
 Les commandes ordinaires de tous les participants précèdent le catalogue complet
-de détours. Si ce catalogue ne laisse qu’un maintien collectif, avec vitesses et
+de détours. Une commande ordinaire refusée parce que sa continuation de freinage
+sort du terrain peut essayer ce même catalogue, comme après un conflit corporel.
+Le freinage collectif déjà certifié est conservé tant qu’aucun détour ne passe
+la réentrée, le rollout complet et toutes les paires. Les contrôleurs en freinage
+explicite, erreurs, interruptions et quotas épuisés ne deviennent pas éligibles.
+Si ce catalogue ne laisse qu’un maintien collectif, avec vitesses et
 accélérations observées exactement nulles, une recherche dyadique peut raffiner
 les préférences encore refusées. Elle conserve les directions, limites physiques,
 certificats et quotas existants ; elle ne crée pas un nouveau réglage de vitesse.

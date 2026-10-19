@@ -343,6 +343,7 @@ void exactRestRefinement(Vec3 forward, Vec3 up, float scale, bool reverse, bool 
 }
 } // namespace
 void physicalDetourContracts() {
+    physicalTerrainDetourContracts();
     ordinaryPassPrecedesDetours();
     proposalGuards();
     constexpr std::array forwards{Vec3{1, 0, 0}, Vec3{0, 1, 0}, Vec3{0, 0, 1}};

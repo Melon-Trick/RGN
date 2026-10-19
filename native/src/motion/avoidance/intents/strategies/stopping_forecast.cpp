@@ -251,7 +251,17 @@ bool improveStops(MotionIntentCache& cache,
             return false;
         if (accepted)
             accepted = fitsGroup(candidate, i, cache, settings, result);
-        if (!accepted && result.status == AvoidanceIntentStatus::conflict && !actor.braking)
+        // A certified stop can coexist with a route command whose braking tail
+        // leaves terrain support. It deserves the same optional detour catalog as
+        // a body conflict. This is eligibility only: reentry, the complete terrain
+        // rollout, every pair certificate and the original shared quotas still
+        // decide admission. Keep explicit braking and interruption/error refusals.
+        // Classification adds O(1) time/storage per actor; additional trials retain
+        // improveBlocked's documented costs, without an asymptotic speedup claim.
+        if (!accepted && !actor.braking
+            && (result.status == AvoidanceIntentStatus::conflict
+                || (result.status == AvoidanceIntentStatus::forecastRejected
+                    && result.forecastStatus == PathStatus::noPath)))
             blocked.push_back(i);
         if (accepted)
             std::swap(candidate, actor);

@@ -556,10 +556,18 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   suivante ramenée à 136/638/110 pas, pic admis inférieur à 4 Mo sous 64 Mio, aucun état CBS.
   Les 18 rapports initiaux restent identiques hors temps ; les périmètres à 64 refusent au
   placement et les grilles à 16 au quota de travail CBS. [Trace, contrats et
-  limites](test/benchmarks/reports/catalogue-point-admission-20261019/README.md). Prochaine
-  action : reproduire les deux refus lents des capsules et vérifier leurs contrats de
-  progression/arrivée ; conserver les refus de capacité et ne pas omettre silencieusement des
-  alternatives.
+  limites](test/benchmarks/reports/catalogue-point-admission-20261019/README.md). Détours après refus ordinaire noPath corrigés sous le contrat existant :54 variantes
+  natives,107 contrats par plateforme et FFM/publication,21 contrats/comparatifs et quatre
+  profils sans perte/inconnu. Les24 capsules conservent20 navigations et24 audits sûrs par
+  plateforme, sans arrivée perdue ; les27 rapports Ground sont identiques hors temps,96
+  arrivées/82296 tubes et huit catalogues bornés/192 arrivées conservés. Quatre observations
+  après alerte atteignent32 états terminaux, tous dans les régions courantes, avec28
+  événements d’arrivée et quatre verdicts failed conservés. Le coin dédié n’est rejoué qu’en
+  C++ ; sa parité spécifique C/Java reste sous ARCH-001/PLAN-001. [Contrats, diagnostics et
+  limites](test/benchmarks/reports/ground-terrain-detours-20261019/README.md). Prochaine
+  action : attribuer les refus de commande du rollout de freinage et vérifier les queues
+  retenues avant le raffinement en mouvement ; conserver seuils, retries, capacités et tous
+  les refus.
   La suppression affine avant délai est exclue après contre-exemple natif à0,15s ;
   les séries de bits sont exclues pour leur coût de lecture. Le plat passe le
   microbenchmark ; l'intégration ordinaire est qualifiée ci-dessus. Conserver les
