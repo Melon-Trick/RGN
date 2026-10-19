@@ -12,6 +12,15 @@ réservations communes n'importent pas CBS. La garde CTest
 
 ## Fondations et services natifs
 
+Le propriétaire privé [`IntentControllerCapture`](../native/internal/rgn/motion/avoidance/intents/controller_capture.h)
+appartient aux intentions physiques, sous `motion/avoidance/intents`. Il compose
+le snapshot natif du contrôleur et les admissions existantes des identifiants
+sur les ledgers local/partagé. Les remplacements sont forts et comptent les
+anciens/nouveaux tableaux simultanés ; le contrôleur est détruit avant restitution
+des crédits. Les entrées stables empruntent un propriétaire constant, les rollouts
+leur copie mutable. Aucun algorithme, transport ou réglage n'est ajouté ; le
+contrat `intent-controller-capture` vérifie la durée de vie et les refus.
+
 Le [certificat d’arrondi affine binaire32](../native/internal/rgn/framework/math/binary32_affine_rounding.h)
 compare exactement l’erreur à la même borne des deux opérations, à partir des
 valeurs primitives. Propriétaire : `framework/math`, moteur dyadique borné partagé,

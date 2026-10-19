@@ -6,7 +6,6 @@
 #include <rgn/motion/avoidance/intents/intent_preparation.h>
 #include <rgn/motion/avoidance/physical_avoidance_intents.h>
 #include <rgn/motion/constraints/kinematic_velocity_bounds.h>
-#include <rgn/motion/agent/controller_identifier_storage.h>
 #include <rgn/motion/control/kinematic_position.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
@@ -27,23 +26,6 @@
 namespace rgn::avoidance_detail {
 namespace {
 struct ForecastRefused : std::exception {};
-void admitCapture(IntentForecast& actor,
-                  MotionIntentCache& cache,
-                  const MovementController& source) {
-    const auto bytes = motion_detail::controllerIdentifierStorage(source.agent());
-    if (!bytes)
-        throw foundation_detail::MemoryBudgetExceeded{};
-    auto local = cache.local.tryReserve(*bytes);
-    if (!local)
-        throw foundation_detail::MemoryBudgetExceeded{};
-    actor.localCapture = std::move(*local);
-    if (cache.outer.budget()) {
-        auto shared = cache.outer.budget()->tryReserve(*bytes);
-        if (!shared)
-            throw foundation_detail::MemoryBudgetExceeded{};
-        actor.sharedCapture = std::move(*shared);
-    }
-}
 } // namespace
 
 MotionIntentCache::MotionIntentCache(const AvoidanceIntentSettings& settings, float step)
@@ -64,9 +46,7 @@ MotionIntentCache::MotionIntentCache(const AvoidanceIntentSettings& settings, fl
 bool captureIntentController(IntentForecast& actor,
                              MotionIntentCache& cache,
                              const MovementController& source) {
-    admitCapture(actor, cache, source);
-    actor.snapshot = snapshotMotionController(source);
-    return actor.snapshot.has_value();
+    return actor.capture.capture(source, cache.local, cache.outer.budget().get());
 }
 std::array<float, 7> intentKinematicProfile(const NavigationAgentProfile& p) {
     return {p.radius,
@@ -126,7 +106,7 @@ bool forecastIntentActor(IntentForecast& actor,
         result.forecastStatus = PathStatus::budgetExceeded;
         return false;
     }
-    if (!actor.snapshot && !captureIntentController(actor, cache, *source)) {
+    if (!actor.capture && !captureIntentController(actor, cache, *source)) {
         result.status = AvoidanceIntentStatus::unsupportedCapability;
         return false;
     }
@@ -140,7 +120,7 @@ bool forecastIntentActor(IntentForecast& actor,
     NavigationMotionSchedule forecast;
     try {
         forecast = motion_detail::rolloutMotion(
-            *actor.snapshot,
+            *actor.capture,
             next,
             schedule,
             actor.points,

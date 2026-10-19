@@ -61,9 +61,9 @@ StoppingDetourProposal stoppingDetourCommand(IntentForecast& candidate,
         return {};
     // The source may be a private baseline snapshot already set to braking.
     // Only this optional copy resumes tracking; explicit host braking is preserved.
-    candidate.snapshot->braking(false);
+    candidate.capture->braking(false);
     const auto intent = motion_detail::ControllerIntentAccess::follow(
-        *candidate.snapshot, actor.observation.state, cache.timeStep, false);
+        *candidate.capture, actor.observation.state, cache.timeStep, false);
     if (!intent.valid || intent.desiredVelocity == Vec3{})
         return {};
     const auto forward = intent.desiredVelocity.normalized(0);
@@ -92,7 +92,7 @@ StoppingDetourProposal stoppingDetourCommand(IntentForecast& candidate,
         return {};
     }
     ++result.forecastSteps;
-    if (!motion_detail::ControllerIntentAccess::step(*candidate.snapshot, next, cache.timeStep)
+    if (!motion_detail::ControllerIntentAccess::step(*candidate.capture, next, cache.timeStep)
              .valid)
         return {std::nullopt, exactRest(actor.observation.state)};
     return {command.desiredVelocity, exactRest(actor.observation.state)};

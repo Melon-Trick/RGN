@@ -203,9 +203,7 @@ void retainRefusal(MotionIntentCache& cache, const AvoidanceIntentResult& result
         // trajectory must never reuse the failed forecast as collision evidence.
         std::pmr::vector<NavigationTimedPoint>{&cache.resource}.swap(actor.points);
         std::pmr::vector<MovementState>{&cache.resource}.swap(actor.states);
-        actor.snapshot.reset();
-        actor.localCapture = {};
-        actor.sharedCapture = {};
+        actor.capture.reset();
     }
     cache.refusal = result;
     cache.retryRemaining = cache.retrySteps;
@@ -217,16 +215,16 @@ void retainRefusal(MotionIntentCache& cache, const AvoidanceIntentResult& result
 namespace {
 bool sameController(const IntentForecast& actor, const AvoidanceMotionIntent& source) {
     if (!source.controller)
-        return !actor.snapshot;
-    return actor.snapshot && source.controller->motionPlan()->sharedPath() == actor.plan
+        return !actor.capture;
+    return actor.capture && source.controller->motionPlan()->sharedPath() == actor.plan
            && source.controller->agent().domains.values()
-                  == actor.snapshot->agent().domains.values()
+                  == actor.capture->agent().domains.values()
            && source.controller->agent().domains.allowsAll()
-                  == actor.snapshot->agent().domains.allowsAll()
+                  == actor.capture->agent().domains.allowsAll()
            && source.controller->agent().actions.values()
-                  == actor.snapshot->agent().actions.values()
+                  == actor.capture->agent().actions.values()
            && source.controller->agent().actions.allowsAll()
-                  == actor.snapshot->agent().actions.allowsAll()
+                  == actor.capture->agent().actions.allowsAll()
            && source.controller->isBraking() == actor.braking;
 }
 bool sameTerminalOccupation(const IntentForecast& actor,

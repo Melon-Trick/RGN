@@ -25,10 +25,10 @@ bool stoppingBaseline(IntentForecast& actor,
                       AvoidanceIntentResult& result) {
     auto preferred = actor.observation.preferred;
     if (source) {
-        if (!actor.snapshot && !captureIntentController(actor, cache, *source))
+        if (!actor.capture && !captureIntentController(actor, cache, *source))
             return false;
-        actor.snapshot->braking(true);
-        const auto command = actor.snapshot->update(actor.observation.state, cache.timeStep);
+        actor.capture->braking(true);
+        const auto command = actor.capture->update(actor.observation.state, cache.timeStep);
         if (!command.valid)
             return false;
         preferred = command.desiredVelocity;
@@ -67,7 +67,7 @@ bool fitsGroup(const IntentForecast& candidate,
 void resetTrajectory(IntentForecast& candidate) {
     candidate.points.clear();
     candidate.states.clear();
-    candidate.snapshot.reset();
+    candidate.capture.reset();
     candidate.bounds.reset();
 }
 // A positive trial owns a complete certified trajectory. Refinement follows a

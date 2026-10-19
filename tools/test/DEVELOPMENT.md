@@ -59,6 +59,12 @@ publiés aux milieux binaires, axes/signes/échelles et refus d’endpoints alt�
 avec seulement les modules framework/foundation. Ces contrats ne certifient
 pas à eux seuls la progression collective ni les performances.
 
+`intent-controller-capture`, inclus dans `nearby-arrivals` et `motion-tracking`,
+vérifie le propriétaire privé des snapshots : quotas local/partagé exacts,
+remplacement fort et auto-capture, refus sans crédit retenu, déplacements,
+emprunt constant et destruction du contrôleur avant libération des crédits.
+Ce contrat ne qualifie pas une sélection coopérative de trajectoires.
+
 `framework-core` ne compile et ne teste que le kernel isolé ; utile pour un premier
 retour ou le build minimal, il ne remplace pas les consommateurs et bindings.
 

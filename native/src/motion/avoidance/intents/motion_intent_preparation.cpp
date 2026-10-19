@@ -116,14 +116,14 @@ IntentCapture captureIntentPreparation(IntentRuntime& runtime,
             // Admit the graph actually retained, not only the earlier observation.
             if (forWorker
                 && (!workerCapable(actor.observation.support.get())
-                    || (actor.snapshot
-                        && !workerCapable(actor.snapshot->motionPlan()->constraint())))) {
+                    || (actor.capture
+                        && !workerCapable(actor.capture->motionPlan()->constraint())))) {
                 result.status = AvoidanceIntentStatus::unsupportedCapability;
                 return capture;
             }
             cache->commands[actor.observation.index] = actor.observation.preferred;
             work->sources_.push_back(
-                {actor.id, actor.snapshot ? &*actor.snapshot : nullptr, actor.revision});
+                {actor.id, actor.capture ? &*actor.capture : nullptr, actor.revision});
         }
         if (!unchanged(runtime, *cache)) {
             result.status = AvoidanceIntentStatus::stale;
@@ -133,10 +133,10 @@ IntentCapture captureIntentPreparation(IntentRuntime& runtime,
             for (auto& actor : cache->actors) {
                 if (interruption(settings, result))
                     return capture;
-                if (!actor.snapshot)
+                if (!actor.capture)
                     continue;
                 const auto command =
-                    actor.snapshot->update(actor.observation.state, cache->timeStep);
+                    actor.capture->update(actor.observation.state, cache->timeStep);
                 if (!command.valid) {
                     result.status = AvoidanceIntentStatus::forecastRejected;
                     return capture;
