@@ -1,0 +1,915 @@
+{
+  "passed": true,
+  "scope": "Private Linux single-world causal experiments only; no new production strategy, no closure of nine local failures.",
+  "reference_commit": "5b8b302573f17f91dc05601e1da18d9ac2ed2309",
+  "native_sources_unchanged": {
+    "native/internal/rgn/motion/avoidance/intents/intent_forecast_replacement.h": "f0173b19a50dd17a58a8db6f50069f7283d7e717f1ec4f0369049ed0d1262ab5",
+    "native/src/motion/avoidance/intents/intent_forecast_replacement.cpp": "8319c93173c836eab50651afdec67bb172e1109233d617b33c568077d08ee3ac",
+    "native/tests/intent_forecast_replacement_tests.cpp": "2474c229d9348e5b870e0bc31f9d702da05f6a3a86bc0fb5ef4956434c5c821c"
+  },
+  "variants": {
+    "unrestricted": [
+      {
+        "case": "shuffle-19-counterflow64-placement-guide-and-finish",
+        "steps": 2776,
+        "seconds": 46.26666907966137,
+        "native_verdict": "failed",
+        "terminals": 64,
+        "arrivals": 21,
+        "lost_arrivals": [],
+        "lost_terminals": [],
+        "first_failures_identical": true,
+        "group_sizes": {
+          "1": 38,
+          "2": 18,
+          "3": 11,
+          "4": 13,
+          "5": 4,
+          "8": 1,
+          "10": 1
+        },
+        "attempts": 9424,
+        "generated": 1846512,
+        "unchanged_native_caps": true,
+        "peak_intent_bytes": 437584
+      }
+    ],
+    "unrestricted-forward": [
+      {
+        "case": "forward-counterflow64-placement-guide",
+        "steps": 3600,
+        "seconds": 60.00000312924385,
+        "native_verdict": "failed",
+        "terminals": 45,
+        "arrivals": 25,
+        "lost_arrivals": [
+          11
+        ],
+        "lost_terminals": [
+          3,
+          5,
+          6,
+          21,
+          22,
+          43,
+          53,
+          54
+        ],
+        "first_failures_identical": false,
+        "group_sizes": {
+          "1": 7,
+          "2": 9,
+          "3": 4,
+          "4": 3
+        },
+        "attempts": 8451,
+        "generated": 3822447,
+        "unchanged_native_caps": true,
+        "peak_intent_bytes": 437584
+      },
+      {
+        "case": "forward-counterflow64-placement-guide-and-finish",
+        "steps": 3600,
+        "seconds": 60.00000312924385,
+        "native_verdict": "failed",
+        "terminals": 45,
+        "arrivals": 25,
+        "lost_arrivals": [
+          11
+        ],
+        "lost_terminals": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          21,
+          22,
+          23,
+          26,
+          36,
+          37,
+          38,
+          43,
+          53,
+          54,
+          55,
+          59
+        ],
+        "first_failures_identical": false,
+        "group_sizes": {
+          "1": 7,
+          "2": 9,
+          "3": 4,
+          "4": 3
+        },
+        "attempts": 8451,
+        "generated": 3822447,
+        "unchanged_native_caps": true,
+        "peak_intent_bytes": 437584
+      }
+    ],
+    "quiescent": [
+      {
+        "case": "forward-counterflow64-placement-guide-and-finish",
+        "steps": 1677,
+        "seconds": 27.950001457706094,
+        "native_verdict": "failed",
+        "terminals": 64,
+        "arrivals": 26,
+        "lost_arrivals": [],
+        "lost_terminals": [],
+        "first_failures_identical": true,
+        "group_sizes": {},
+        "attempts": 0,
+        "generated": 0,
+        "unchanged_native_caps": true,
+        "peak_intent_bytes": 437584
+      },
+      {
+        "case": "reverse-counterflow64-placement-guide-and-finish",
+        "steps": 1840,
+        "seconds": 30.666668266057968,
+        "native_verdict": "failed",
+        "terminals": 64,
+        "arrivals": 15,
+        "lost_arrivals": [],
+        "lost_terminals": [],
+        "first_failures_identical": true,
+        "group_sizes": {},
+        "attempts": 0,
+        "generated": 0,
+        "unchanged_native_caps": true,
+        "peak_intent_bytes": 437584
+      },
+      {
+        "case": "shuffle-19-counterflow64-placement-guide-and-finish",
+        "steps": 3600,
+        "seconds": 60.00000312924385,
+        "native_verdict": "failed",
+        "terminals": 46,
+        "arrivals": 21,
+        "lost_arrivals": [],
+        "lost_terminals": [],
+        "first_failures_identical": true,
+        "group_sizes": {
+          "1": 11,
+          "2": 10,
+          "3": 9,
+          "4": 7
+        },
+        "attempts": 12167,
+        "generated": 2418016,
+        "unchanged_native_caps": true,
+        "peak_intent_bytes": 437584
+      }
+    ],
+    "quiescent-pair": [
+      {
+        "case": "shuffle-19-counterflow64-placement-guide-and-finish",
+        "steps": 3600,
+        "seconds": 60.00000312924385,
+        "native_verdict": "failed",
+        "terminals": 46,
+        "arrivals": 21,
+        "lost_arrivals": [],
+        "lost_terminals": [],
+        "first_failures_identical": true,
+        "group_sizes": {
+          "1": 49,
+          "2": 35
+        },
+        "attempts": 21547,
+        "generated": 856385,
+        "unchanged_native_caps": true,
+        "peak_intent_bytes": 437584
+      }
+    ],
+    "stalled-members": [
+      {
+        "case": "forward-counterflow64-placement-guide-and-finish",
+        "steps": 3600,
+        "seconds": 60.00000312924385,
+        "native_verdict": "failed",
+        "terminals": 45,
+        "arrivals": 25,
+        "lost_arrivals": [
+          11
+        ],
+        "lost_terminals": [
+          5,
+          6,
+          7,
+          8,
+          9,
+          22,
+          23,
+          24,
+          25,
+          27,
+          37,
+          38,
+          39,
+          40,
+          42,
+          43,
+          54,
+          55,
+          59
+        ],
+        "first_failures_identical": false,
+        "group_sizes": {
+          "1": 39,
+          "2": 21,
+          "3": 23,
+          "4": 7,
+          "5": 2,
+          "7": 2
+        },
+        "attempts": 8923,
+        "generated": 3513417,
+        "unchanged_native_caps": true,
+        "peak_intent_bytes": 437584
+      },
+      {
+        "case": "reverse-counterflow64-placement-guide-and-finish",
+        "steps": 1911,
+        "seconds": 31.850001661106944,
+        "native_verdict": "failed",
+        "terminals": 64,
+        "arrivals": 15,
+        "lost_arrivals": [],
+        "lost_terminals": [],
+        "first_failures_identical": false,
+        "group_sizes": {
+          "1": 11,
+          "2": 6,
+          "3": 6
+        },
+        "attempts": 5206,
+        "generated": 714337,
+        "unchanged_native_caps": true,
+        "peak_intent_bytes": 437584
+      },
+      {
+        "case": "shuffle-19-counterflow64-placement-guide-and-finish",
+        "steps": 2088,
+        "seconds": 34.80000181496143,
+        "native_verdict": "failed",
+        "terminals": 64,
+        "arrivals": 22,
+        "lost_arrivals": [],
+        "lost_terminals": [],
+        "first_failures_identical": false,
+        "group_sizes": {
+          "1": 17,
+          "2": 9,
+          "3": 10,
+          "4": 3,
+          "5": 2
+        },
+        "attempts": 4223,
+        "generated": 823167,
+        "unchanged_native_caps": true,
+        "peak_intent_bytes": 437584
+      }
+    ],
+    "latched": [
+      {
+        "case": "forward-counterflow64-placement-guide-and-finish",
+        "steps": 1677,
+        "seconds": 27.950001457706094,
+        "native_verdict": "failed",
+        "terminals": 64,
+        "arrivals": 26,
+        "lost_arrivals": [],
+        "lost_terminals": [],
+        "first_failures_identical": true,
+        "group_sizes": {},
+        "attempts": 0,
+        "generated": 0,
+        "unchanged_native_caps": true,
+        "peak_intent_bytes": 437584
+      },
+      {
+        "case": "reverse-counterflow64-placement-guide-and-finish",
+        "steps": 1840,
+        "seconds": 30.666668266057968,
+        "native_verdict": "failed",
+        "terminals": 64,
+        "arrivals": 15,
+        "lost_arrivals": [],
+        "lost_terminals": [],
+        "first_failures_identical": true,
+        "group_sizes": {},
+        "attempts": 0,
+        "generated": 0,
+        "unchanged_native_caps": true,
+        "peak_intent_bytes": 437584
+      },
+      {
+        "case": "shuffle-19-counterflow64-placement-guide-and-finish",
+        "steps": 1849,
+        "seconds": 30.816668273881078,
+        "native_verdict": "failed",
+        "terminals": 64,
+        "arrivals": 21,
+        "lost_arrivals": [],
+        "lost_terminals": [],
+        "first_failures_identical": true,
+        "group_sizes": {
+          "1": 6,
+          "2": 5,
+          "3": 4,
+          "4": 3,
+          "5": 1
+        },
+        "attempts": 551,
+        "generated": 106875,
+        "unchanged_native_caps": true,
+        "peak_intent_bytes": 437584
+      }
+    ]
+  },
+  "observer": {
+    "passed": true,
+    "stages": [
+      {
+        "name": "reference-link",
+        "command": [
+          "/usr/bin/c++",
+          "-O3",
+          "-DNDEBUG",
+          "-pthread",
+          "tools/editor/CMakeFiles/rgn.editor-report.dir/src/report_main.cpp.o",
+          "-o",
+          "/tmp/rgn-latched-observer-kevwm44g/reference",
+          "tools/editor/librgn_editor_jobs.a",
+          "tools/editor/librgn_editor_simulation.a",
+          "tools/editor/librgn_editor_timeline.a",
+          "tools/editor/librgn_editor_reporting.a",
+          "tools/editor/librgn_editor_scene.a",
+          "tools/editor/librgn_editor_view.a",
+          "tools/editor/librgn_editor_io.a",
+          "tools/editor/librgn_editor_actor_codec.a",
+          "tools/editor/librgn_editor_terrain_brush.a",
+          "tools/editor/librgn_editor_actor_motion.a",
+          "tools/editor/librgn_editor_avoidance_runtime.a",
+          "tools/editor/librgn_editor_navigation_build.a",
+          "tools/editor/librgn_editor_actors.a",
+          "tools/editor/librgn_editor_geometry.a",
+          "/tmp/rgn-subgroup-coordination-y5up3qb7/native.a",
+          "-ldl",
+          "dependencies/jolt/libJolt.a"
+        ],
+        "exit": 0
+      },
+      {
+        "name": "observer-link",
+        "command": [
+          "/usr/bin/c++",
+          "-O3",
+          "-DNDEBUG",
+          "-pthread",
+          "/tmp/rgn-guidance-dependencies-build-8bz7cij2/report_main.cpp.o",
+          "-o",
+          "/tmp/rgn-latched-observer-kevwm44g/observer",
+          "tools/editor/librgn_editor_jobs.a",
+          "tools/editor/librgn_editor_simulation.a",
+          "tools/editor/librgn_editor_timeline.a",
+          "tools/editor/librgn_editor_reporting.a",
+          "tools/editor/librgn_editor_scene.a",
+          "tools/editor/librgn_editor_view.a",
+          "tools/editor/librgn_editor_io.a",
+          "tools/editor/librgn_editor_actor_codec.a",
+          "tools/editor/librgn_editor_terrain_brush.a",
+          "tools/editor/librgn_editor_actor_motion.a",
+          "tools/editor/librgn_editor_avoidance_runtime.a",
+          "tools/editor/librgn_editor_navigation_build.a",
+          "tools/editor/librgn_editor_actors.a",
+          "tools/editor/librgn_editor_geometry.a",
+          "/tmp/rgn-subgroup-coordination-y5up3qb7/native.a",
+          "-ldl",
+          "dependencies/jolt/libJolt.a"
+        ],
+        "exit": 0
+      }
+    ],
+    "observer_sha256": "9627712e7dc0cb48d78ee8f7ae6013c08512e7ebfe6be3458a4b1395b55f8416",
+    "reused_observer_client_object_sha256": "6829228a3d49c829f49b1b880c16b0be913364520233ea61b05a7bd931debd36",
+    "reused_client_source_sha256": "849a97cbe88851d95f355f8e37478be20004c81e60f10ed4ccad4ef15b4d4f50",
+    "command": [
+      "/tmp/rgn-latched-observer-kevwm44g/observer",
+      "/tmp/rgn-latched-observer-kevwm44g/scene.json",
+      "/tmp/rgn-latched-observer-kevwm44g/report.json",
+      "3600",
+      "--observe-stalls"
+    ],
+    "exit": 1,
+    "steps": 1849,
+    "all_native_non_CPU_facts_identical": true,
+    "actors": [
+      {
+        "index": 0,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 1,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 2,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 3,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 4,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 5,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 6,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 7,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 8,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 9,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 10,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 11,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 12,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 13,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 14,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 15,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 16,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 17,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 18,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 19,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 20,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 21,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 22,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 23,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 24,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 25,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 26,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 27,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 28,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 29,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 30,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 31,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 32,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 33,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 34,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 35,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 36,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 37,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 38,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 39,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 40,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 41,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 42,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 43,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 44,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 45,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 46,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 47,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 48,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 49,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 50,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 51,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 52,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 53,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 54,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 55,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 56,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 57,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 58,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 59,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 60,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 61,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 62,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      },
+      {
+        "index": 63,
+        "exact_rest": true,
+        "parked": true,
+        "arrived": true,
+        "inside_original_region": true
+      }
+    ],
+    "scope": "Read-only native actor snapshots; same private single-world latched experiment, not production qualification"
+  },
+  "profile": {
+    "command": [
+      "/usr/lib/linux-tools/6.8.0-147-generic/perf",
+      "record",
+      "-m",
+      "1024",
+      "-e",
+      "cpu-clock:u",
+      "-F",
+      "49",
+      "--call-graph",
+      "dwarf,49152",
+      "-o",
+      "/tmp/rgn-subgroup-profile-swwz98zs/perf.data",
+      "--",
+      "/tmp/rgn-subgroup-coordination-y5up3qb7/reporter",
+      "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-guidance-dependencies-20261019/extended/shuffle-19-counterflow64-placement-guide-and-finish/scene.json",
+      "/tmp/rgn-subgroup-profile-swwz98zs/report.json",
+      "3600",
+      "--observe-stalls"
+    ],
+    "exit": 1,
+    "timeout360": false,
+    "wall_seconds": 29.509682308000265,
+    "binary_sha256": "be3e11bd793bc9be1fdebac37987c557151e96af35ee8ce576b74e9ab626a86f",
+    "stack_bytes": 49152,
+    "scope": "Private single-world latched dependency experiment; shuffled64 with both permissions,max3600 steps; unchanged caps; CPU attribution only",
+    "observed_steps": 1849,
+    "cpu_period_ns": 29142856764,
+    "unknown_percent": 0.0,
+    "lost_event_lines": [],
+    "inclusive_percent": {
+      "controller": 37.11484593837535,
+      "stopping": 68.4873949579832,
+      "rollout": 28.291316526610643,
+      "pairs": 14.005602240896359,
+      "pair_improvement": 18.907563025210084,
+      "detours": 0.0,
+      "dependency_search": 9.243697478991596
+    }
+  },
+  "profile_native_facts_identical": true,
+  "production_integration": false,
+  "latched_phase_static_EXCLUDED_FROM_PRODUCTION": true,
+  "cross_world_lifecycle_and_C_Java_parity_not_qualified": true,
+  "CPU_gain_claimed": false,
+  "visual_sources": {
+    "tools/visualization/render_crowd_observations.py": "e243bb8cbbb8bf84827d99737cfad8f6c373477ef9f2a1f2b8fb16e3cf5cb002"
+  },
+  "next_action": "Design per-owner recovery phase capture/admission contract, lifetime/invalidation and combined memory accounting; replace private static, then qualify actual strategy across native/C/Java/Studio and historical cases."
+}
