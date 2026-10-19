@@ -79,6 +79,11 @@ def check(executable, output, key, scene):
     limited["arrival_placement"]["maximum_preparation_bytes"] = placement["preparation_bytes"] - 1
     refusal = capture(executable, output, key + "-refused", limited)["arrival_placement"]
     assert not refusal["applied"] and refusal["status"] == 4 and refusal["prepared_routes"] > 0
+    # The quota one byte below the complete staging peak admits both final path components,
+    # then refuses the final single Vec3 target (three binary32 coordinates, 12 fixture bytes).
+    # The peak must include those successful partial charges even though publication is refused.
+    assert refusal["preparation_bytes"] == placement["preparation_bytes"] - 12, (
+        "refused staging must report its actual admitted partial-route peak")
     return {"case": key, "participants": len(scene["actors"]), "preparation": placement,
             "refusal": refusal, "original_inputs_preserved": True, "safety_passed": True}
 

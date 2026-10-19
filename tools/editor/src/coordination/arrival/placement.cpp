@@ -241,11 +241,16 @@ private:
             pathDynamicStorageBytes(candidate.route.path),
             pathDynamicStorageBytes(candidate.controller.motionPlan()->path()),
             candidate.targets.capacity() * sizeof(Vec3)};
-        for (const auto bytes : components)
+        for (const auto bytes : components) {
             if (bytes > budget_.maximum() - budget_.used()
                 || !paths_->resize(paths_->bytes() + bytes))
                 return false;
-        audit_.preparationBytes = std::max(audit_.preparationBytes, budget_.used());
+            // A later component can be refused after this one has been admitted. Record
+            // that real retained peak before the transaction unwinds; success-only sampling
+            // would hide the last partial route's charge. This is telemetry, not a credit
+            // change: the same reservations, quota checks and rollback remain authoritative.
+            audit_.preparationBytes = std::max(audit_.preparationBytes, budget_.used());
+        }
         return true;
     }
     const Document& document_;

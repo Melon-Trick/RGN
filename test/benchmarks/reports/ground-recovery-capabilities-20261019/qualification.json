@@ -1,0 +1,48 @@
+{
+  "passed": true,
+  "scope": "partial-admission telemetry fix and finite capability diagnosis; no navigation closure",
+  "baseline_commit": "9904cedf6b74225dbfe082cd50652aa4d44e469f",
+  "categories": {
+    "regression": {
+      "platforms": 2,
+      "contracts_each": 5,
+      "storage_variants_each": 4,
+      "reference_red": true
+    },
+    "native_fact_parity": {
+      "replays": 18,
+      "only_two_partial_peaks_changed": true,
+      "native_archive_unchanged": true
+    },
+    "capabilities": {
+      "initial_activations": 18,
+      "geometry_refusals": 12,
+      "memory_refusals": 6,
+      "no_motion_observed": true,
+      "first_alert_before_arrival": 6
+    },
+    "geometry": {
+      "cases": 162,
+      "native_proposals": 7776,
+      "witness_pair_checks": 203472,
+      "fixture_compilers": [
+        "GCC13",
+        "Clang22"
+      ],
+      "same_native_archive": true
+    },
+    "ownership_review": {
+      "observational_runs": 6,
+      "shared_ownership_private_runs": 3,
+      "full_cohorts_admitted": 0,
+      "source_checks": 2,
+      "image_inspected": true
+    }
+  },
+  "limitations": [
+    "All nine original local native failed verdicts remain open.",
+    "No new native/Java global suite, performance gate, flamegraph or GUI session.",
+    "The compact witness certifies geometry only.",
+    "No partial-admission policy, quota or ownership change in production."
+  ]
+}
