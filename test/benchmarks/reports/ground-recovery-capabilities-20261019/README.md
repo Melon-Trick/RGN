@@ -59,11 +59,21 @@ des allocations distinctes, toutes de taille egale a leur capacite ; les ignorer
 ou appeler `shrink_to_fit` ne resout pas leur cout. Sur la premiere route aller,
 chaque chemin contient 122 points de 80 octets et 122 samples de 48 octets.
 
-La grille 8x8 a pas 1 requiert sqrt(3.5^2+3.5^2)+0.25 > 5 aux quatre coins.
+La **fixture minimisee** (corps de rayon 0,2 m) donne une grille 8x8 a pas 1,
+qui requiert sqrt(3.5^2+3.5^2)+0.25 > 5 aux quatre coins.
 Le temoin utilise un reseau entier compact a pas exact 65/64, volontairement
 plus large que la somme des rayons/marges/precisions promus en double :
 sqrt(20)*65/64+0.25 < 5. Aucun epsilon n'autorise un chevauchement.
 Ce temoin de fixture n'est pas un nouveau mode livre ni un solveur complet.
+
+Clarification du 19 octobre : les neuf grands flux consommes utilisent en realite
+un rayon de 0,3 m, une hauteur de 0,6 m et une tolerance de waypoint de 0,25 m.
+Le temoin a rayon 0,2 m prouve une limite generale de la grille, **pas la faisabilite
+des six scenes a but commun de 64 acteurs**. Au pas de 1,2 m derive de leurs
+parametres, le temoin ci-dessus ne certifie plus la contenance. Ni cette observation
+ni les refus finis ne prouvent une impossibilite de packing ou de navigation.
+L'archive d'origine et son SHA restent conserves ; cette precision corrige
+l'interpretation du perimetre, sans modifier ses mesures.
 
 ![Sous-regions natives et temoin](arrival-capacity.png)
 
@@ -81,9 +91,9 @@ leurs contrats existants. Le prototype reutilise le ledger partage, sans registr
 concurrent invente ; il demeure une preuve privee, pas du code mort de production.
 La restauration generale des captures, deja regressive, reste exclue.
 
-Prochaine action : qualifier une proposition compacte sous le contrat commun,
-puis traiter l'ownership des routes observees par Studio sans confondre route
-brute et plan d'execution. Verifier leur equivalence et les consommateurs avant
+Prochaine action : qualifier l'ownership des observations de route Studio,
+en commencant par les samples de corridor dupliques et leurs consommateurs,
+sans confondre route brute et plan d'execution. Verifier leur equivalence et les consommateurs avant
 tout partage ; conserver plafonds, exceptions, publication atomique et donnees
 de rapport. Ces admissions initiales ne remplacent pas le futur contrat de
 guidance/dependances pour les membres encore mobiles.
