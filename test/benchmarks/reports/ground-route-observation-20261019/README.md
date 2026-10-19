@@ -93,14 +93,16 @@ ne sont pas réannoncés comme exécutés par ce lot. Aucun gain CPU global anno
 Les mesures/replays courants utilisent les vrais candidats gelés, distincts
 de la sonde initiale par substitution d'un objet ; identités dans l'archive.
 
-Deux refus Studio asynchrones restent ouverts, sans assertion ni timeout changé :
+Deux refus Studio asynchrones sont conservés dans ce lot, sans assertion ni timeout changé :
 `rgn.editor-intent-job` échoue sur l'admission initiale primée ; un client neuf
 relié à la référence sans correction mémoire reproduit exactement cet échec
 d’assertion. Sa [requalification](../studio-prime-decision-20261019/README.md)
 établit ensuite une comparaison incorrecte de provenance dans le test,
 corrigée sans changer le solveur ni les contrôles physiques.
-`rgn.editor-intent-step-stopping` dépasse 180 s sous Windows ; son attribution
-sur référence isolée reste à faire. Le passage ciblé de ce lot ne qualifie donc
+`rgn.editor-intent-step-stopping` dépassait 180 s sous Windows ; le
+[lot de complétion](../studio-intent-completion-20261019/README.md) attribue
+ensuite ce délai au polling temporisé et passe sous le seuil inchangé.
+Le passage ciblé de ce lot ne qualifie donc
 pas toute la suite Studio. Les résultats négatifs initiaux et repris sont gardés.
 
 Le témoin compact antérieur à rayon0,2 ne démontrait pas la faisabilité des

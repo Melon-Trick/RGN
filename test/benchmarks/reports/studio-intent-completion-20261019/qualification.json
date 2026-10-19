@@ -1,0 +1,92 @@
+{
+  "passed": true,
+  "scope": "Owner-selected completion wait; unchanged physical frame publication and native algorithms",
+  "baseline_commit": "01e01a95",
+  "platforms": {
+    "windows": {
+      "contracts": 9,
+      "stopping_seconds": 62.7037,
+      "destination_seconds": 58.0877,
+      "timeout_seconds": 180,
+      "destination_and_stopping_replays": 16,
+      "prime_replays": 4
+    },
+    "linux": {
+      "contracts": 9,
+      "stopping_seconds": 38.8255,
+      "destination_seconds": 33.9646,
+      "timeout_seconds": 180,
+      "destination_and_stopping_replays": 16,
+      "prime_replays": 4
+    }
+  },
+  "baseline_timeout180": true,
+  "baseline_wall_seconds": 180.20276609999928,
+  "baseline_cpu": {
+    "kernel_seconds": 9.53125,
+    "user_seconds": 42.21875
+  },
+  "native_fact_reports_identical": 14,
+  "complete_current_windows_reports": 16,
+  "profiled_reports_identical": 48,
+  "flamegraph_inspected": true,
+  "strict_checks_passed": 3,
+  "identical_inherited_padding_diagnostic": 1,
+  "native_linux_sha256": "e1c356b4cd45f58179c2fd3af9f0d3ba40188215b937930176db1c9506595dad",
+  "native_sdk_sources_unchanged": true,
+  "profile": {
+    "command": [
+      "/usr/lib/linux-tools/6.8.0-147-generic/perf",
+      "record",
+      "-m",
+      "1024",
+      "-e",
+      "cpu-clock:u",
+      "-F",
+      "99",
+      "--call-graph",
+      "dwarf,49152",
+      "-o",
+      "/tmp/rgn-intent-completion-profile-tflukp6p/perf.data",
+      "--",
+      "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless/tools/editor/rgn.editor-intent-step-tests",
+      "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/tools/editor/examples/campaign",
+      "/tmp/rgn-intent-completion-profile-tflukp6p/reports",
+      "stopping"
+    ],
+    "exit": 0,
+    "timeout180": false,
+    "wall_seconds": 34.844969722000315,
+    "binary_sha256": "f3affb50e54610371318e34c4a851a210dc0ce2494def5b1ddc309e3655b4077",
+    "stack_bytes": 49152,
+    "scope": "Current Linux completion API: full eight-case stopping contract; CPU attribution only",
+    "cpu_period_ns": 22252525030,
+    "unknown_percent": 0.0,
+    "lost_event_lines": [],
+    "inclusive_percent": {
+      "controller": 45.483431684067185,
+      "stopping": 38.44757149341807,
+      "rollout": 37.4489332728098,
+      "pairs": 0.13617793917385385,
+      "thread_start": 38.90149795733091,
+      "wait": 0.13617793917385385
+    },
+    "evidence_folder": "profile-linux-49152-m1024",
+    "complete_unwind_without_observed_loss": true
+  },
+  "rejected_or_partial_profiles": [
+    "profile-linux",
+    "profile-linux-49152",
+    "profile-linux-64k"
+  ],
+  "sources": {
+    "tools/editor/include/rgn_editor/runner.h": "4147081617dba2113e50fe07ec767317d83a97dab90be9d92ce55d618f4dca1a",
+    "tools/editor/include/rgn_editor/runner/intent_step.h": "5af779aacb0b209bec0b9dbf67987598bb829c11a67f35758370cedb121e96e0",
+    "tools/editor/src/runner/intent_step.cpp": "029390778308e4122fcec85bbeede2e83f87ed4654928fe2087f1597ef7f413e",
+    "tools/editor/tests/runner_intent_step_tests.cpp": "2e9f47e5efdf47fa4b09577e319d012266079c86f188c6afe8bf0976a980d7ce",
+    "docs/frameworks.md": "b698829bd4c4df74010bcd23228dd980178029161c25d72921aac6d2a34fd89f"
+  },
+  "global_studio_qualification": false,
+  "cpu_gain_claim": false,
+  "nine_large_local_failures_resolved": false
+}

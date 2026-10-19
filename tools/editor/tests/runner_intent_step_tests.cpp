@@ -8,7 +8,6 @@
 #include <iostream>
 #include <ratio>
 #include <string>
-#include <thread>
 #include <utility>
 #include <vector>
 
@@ -74,7 +73,11 @@ void advance(Runner& ui, const Document& document, Measurements& metrics) {
                         && ui.timeline().frames().size() == frames,
                     "pending frame must expose no body, arrival, event or timeline advance");
             require(Clock::now() - pending < std::chrono::seconds(30), "forecast deadline");
-            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            require(ui.waitForIntentStepUntil(pending + std::chrono::seconds(30)),
+                    "forecast deadline");
+            require(published(ui) == before && ui.seconds == seconds && ui.report().steps == steps
+                        && ui.timeline().frames().size() == frames,
+                    "completion wait publishes no body, arrival, event or timeline frame");
             const auto poll = Clock::now();
             require(ui.step(document), "async completion");
             ++metrics.polls;
@@ -117,15 +120,27 @@ void beginPending(Runner& runner, const Document& document) {
     for (int i = 0; i < 18000 && !runner.intentBusy(); ++i)
         require(runner.step(document), "reach pending frame");
     require(runner.intentBusy(), "cancellation fixture must reach pending work");
+    const auto before = published(runner);
+    const auto seconds = runner.seconds;
+    const auto steps = runner.report().steps;
+    const auto frames = runner.timeline().frames().size();
+    // Readiness may already win at a past deadline. Either outcome is observational;
+    // the still-owned ticket must survive until its normal finish/cancel path.
+    static_cast<void>(runner.waitForIntentStepUntil(Clock::now()));
+    require(runner.intentBusy() && published(runner) == before && runner.seconds == seconds
+                && runner.report().steps == steps && runner.timeline().frames().size() == frames,
+            "expired wait neither consumes nor publishes a pending frame");
 }
 void interruptions(const Document& original) {
     auto document = original;
     Runner runner;
+    require(!runner.waitForIntentStepUntil(Clock::now()), "missing intent step has no completion");
     runner.asynchronousIntents(true);
     require(runner.rebuild(document), "interruption rebuild");
     beginPending(runner, document);
     require(runner.reset(document) && !runner.intentBusy() && runner.seconds == 0,
             "reset joins work before releasing source owners");
+    require(!runner.waitForIntentStepUntil(Clock::now()), "reset removes the completion ticket");
     beginPending(runner, document);
     const auto before = published(runner);
     ++document.revision;

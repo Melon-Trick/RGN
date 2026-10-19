@@ -61,6 +61,13 @@ public:
     [[nodiscard]] bool intentBusy() const noexcept {
         return intentStep_ != nullptr;
     }
+    /// Optional owner-thread completion wait with a caller-selected deadline. Publishes
+    /// nothing: the pending frame still needs step(document), including stale/control checks.
+    /// Returns false when no intent step exists or its wait expires; GUI polling is unchanged.
+    [[nodiscard]] bool
+    waitForIntentStepUntil(std::chrono::steady_clock::time_point deadline) const {
+        return intentStep_ && intentStep_->waitUntilReady(deadline);
+    }
     void cancelIntentStep() noexcept;
     [[nodiscard]] bool trafficBusy() const noexcept {
         return trafficWork_.valid();

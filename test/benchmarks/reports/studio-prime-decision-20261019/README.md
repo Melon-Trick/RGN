@@ -55,8 +55,9 @@ périmée restent conservées. Aucun timeout ou seuil physique modifié.
 ## Limites et suite
 
 `rgn.editor-intent-job` est requalifié dans ce périmètre. Le timeout Windows
-`rgn.editor-intent-step-stopping` à180s reste ouvert : la correction de son
-assertion voisine n'en attribue pas la cause. Les neuf grands flux locaux,
+`rgn.editor-intent-step-stopping` à180s était conservé ouvert dans ce lot.
+Le [lot de complétion](../studio-intent-completion-20261019/README.md)
+l’attribue ensuite au polling temporisé et le requalifie sous le seuil inchangé. Les neuf grands flux locaux,
 la progression universelle, la parité coopérative dédiée et le budget mémoire
 transversal restent ouverts. Aucun gain CPU ni qualification globale Studio.
 

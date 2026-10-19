@@ -2,6 +2,7 @@
 #include <rgn/motion/avoidance/prepared_avoidance_intents.h>
 
 #include <atomic>
+#include <chrono>
 #include <future>
 #include <memory>
 
@@ -21,6 +22,10 @@ public:
     RunnerIntentStep& operator=(RunnerIntentStep&&) = delete;
     void start(bool asynchronous);
     [[nodiscard]] bool ready() const;
+    /// Owner-thread wait for completion only; never consumes/publishes a frame or revokes
+    /// the retained pins. The caller chooses its deadline and must still call finish().
+    /// Returns false for no execution or an expired wait; a ready future wins at any deadline.
+    [[nodiscard]] bool waitUntilReady(std::chrono::steady_clock::time_point deadline) const;
     [[nodiscard]] rgn::AvoidanceIntentResult finish(rgn::IPhysicalAvoidanceStep&,
                                                     std::span<const rgn::AvoidanceMotionIntent>);
 
