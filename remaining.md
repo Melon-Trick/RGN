@@ -552,9 +552,14 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   catalogues bornés/192 arrivées conservés. Les 21 anciens contrats/comparatifs sur clients
   recompilés, quatre mesures réelles, quatre profils et sanitaires ciblés passent. [Contrat,
   mesures et limites](test/benchmarks/reports/trajectory-position-read-20261019/README.md).
-  Prochaine action : tracer la consommation des points et le clamp de prévision dans les refus
-  de préparation64 ; le quota couvre toutes les alternatives, sans le réinterpréter ni
-  attribuer ces refus à la seule mémoire.
+  Refus de préparation des trois grilles à 64 attribués au quota logique de points : prévision
+  suivante ramenée à 136/638/110 pas, pic admis inférieur à 4 Mo sous 64 Mio, aucun état CBS.
+  Les 18 rapports initiaux restent identiques hors temps ; les périmètres à 64 refusent au
+  placement et les grilles à 16 au quota de travail CBS. [Trace, contrats et
+  limites](test/benchmarks/reports/catalogue-point-admission-20261019/README.md). Prochaine
+  action : reproduire les deux refus lents des capsules et vérifier leurs contrats de
+  progression/arrivée ; conserver les refus de capacité et ne pas omettre silencieusement des
+  alternatives.
   La suppression affine avant délai est exclue après contre-exemple natif à0,15s ;
   les séries de bits sont exclues pour leur coût de lecture. Le plat passe le
   microbenchmark ; l'intégration ordinaire est qualifiée ci-dessus. Conserver les
