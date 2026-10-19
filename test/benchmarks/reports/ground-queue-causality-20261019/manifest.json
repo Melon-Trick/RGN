@@ -1,0 +1,27 @@
+{
+  "archive": "evidence.tar.xz",
+  "archive_sha256": "9215bf1dc010a2e86979ec953739cf11419af642ae9456a8dc6b5d450aeaf507",
+  "archive_bytes": 13737220,
+  "members": 882,
+  "uncompressed_bytes": 391375527,
+  "every_member_reread_and_sha256_verified": true,
+  "source_trees": {
+    "native": "34d51029a1e96fc082c4b77ddb6e94baa27b154b",
+    "tools/editor": "1a8e9837c6cb64d5a76420789f07f12133e3560b",
+    "config": "57e6a80d2183c64077c1f7052d3dd80e86ee3815"
+  },
+  "renderer_sha256": "e6f4b53191c2d3bfc6442ab1763aca43b007caeed0227e1e9801ceeebed165f6",
+  "presentation_sha256": {
+    "README.md": "e890f94654f167dff18594380fa7f83cd6fe1edc54b26441271c8781927479c5",
+    "qualification.json": "1370ee4e75a8e76b7f0a3a623133b05d56ea82159900bfb78ca8ab34cc1f4059",
+    "queue.png": "8a24d0a96c8127d702b53c980e8578661d41bee2f8c57d97e51e4fb42d63b34e",
+    "delivery-checks.json": "836b5f74aaf79a044ae127f8215c49b2cda99ef861398f1a4fc6f5c0e3044f84"
+  },
+  "checksum_policy": "Archive and presentation hashes identify raw retained bytes. Git text attributes may change checkout line endings; canonical Git blob content hashes are recorded separately.",
+  "git_blob_content_sha256": {
+    "test/benchmarks/reports/ground-queue-causality-20261019/README.md": "e890f94654f167dff18594380fa7f83cd6fe1edc54b26441271c8781927479c5",
+    "test/benchmarks/reports/ground-queue-causality-20261019/qualification.json": "1370ee4e75a8e76b7f0a3a623133b05d56ea82159900bfb78ca8ab34cc1f4059",
+    "test/benchmarks/reports/ground-queue-causality-20261019/delivery-checks.json": "836b5f74aaf79a044ae127f8215c49b2cda99ef861398f1a4fc6f5c0e3044f84",
+    "tools/visualization/render_ground_queue.py": "e6f4b53191c2d3bfc6442ab1763aca43b007caeed0227e1e9801ceeebed165f6"
+  }
+}

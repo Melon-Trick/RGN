@@ -1,0 +1,56 @@
+{
+  "passed": true,
+  "stages": [
+    {
+      "name": "diff",
+      "command": [
+        "git",
+        "-C",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+        "diff",
+        "--check",
+        "HEAD",
+        "--"
+      ],
+      "passed": true,
+      "elapsed_ms": 90.6171000096947,
+      "exit_code": 0
+    },
+    {
+      "name": "revision",
+      "command": [
+        "git",
+        "-C",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+        "rev-parse",
+        "HEAD"
+      ],
+      "passed": true,
+      "elapsed_ms": 42.58380000828765,
+      "exit_code": 0
+    }
+  ],
+  "kind": "development-feedback",
+  "scope": "docs",
+  "requested_scope": "docs",
+  "changed_files": [
+    "debt.md",
+    "docs/HANDOFF.md",
+    "docs/edgn/steering.txt",
+    "remaining.md",
+    "strat.md",
+    "tickets.md",
+    "tools/visualization/render_ground_queue.py"
+  ],
+  "policy_sha256": "6124346b696d7cfeec7edd44fce2e8657d98dd14b6ba06693ba373d920fa66b7",
+  "selection": {
+    "targets": [],
+    "tests": [],
+    "java": false,
+    "python": false
+  },
+  "performance_gate": false,
+  "publication": false,
+  "head": "9b229bc978bae71c5065398e7421b81d2fa96a95",
+  "elapsed_seconds": 0.4891131999902427
+}
