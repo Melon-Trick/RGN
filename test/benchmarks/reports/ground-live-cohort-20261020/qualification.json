@@ -1,0 +1,309 @@
+{
+  "scope": "Retain native live-cohort evidence without claiming a delivered repair.",
+  "reference": "c891b7ae1b2e7c9ae863a911aa1d8c706013d6df",
+  "archive": {
+    "file": "evidence.zip",
+    "bytes": 8553556,
+    "sha256": "2de92535c46672906a9a3373eb60acafeff5cc3aa414f298ad32d050ac23c1af"
+  },
+  "manifest": [
+    {
+      "name": "capture/capture.h",
+      "bytes": 7005,
+      "sha256": "bac59989ed990c1ae16d156ce8220a59eeaee377e5316301a37a739a08d83568"
+    },
+    {
+      "name": "capture/compile.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "capture/final.json",
+      "bytes": 15343864,
+      "sha256": "2930c2c7d6e2dabd4644f6359846daa7a9e31abdefefaa2f9c7ed71ed41de52b"
+    },
+    {
+      "name": "capture/final.json.probe.json",
+      "bytes": 621013,
+      "sha256": "a18d121c4df011c916347ee8ec19cddb1a08a15bd91bb8fbb2d7c60fe23cdb3e"
+    },
+    {
+      "name": "capture/final.log",
+      "bytes": 402,
+      "sha256": "67b043843d5f259077e9625d94815119b864a26292782c07f10744a29a1d3828"
+    },
+    {
+      "name": "capture/link-catalog.log",
+      "bytes": 653095,
+      "sha256": "a7085bde6cfe927e4198586ae42e49e84aa5d2b989ff4d2b686f3c4227d3dca7"
+    },
+    {
+      "name": "capture/link.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "capture/main.cpp",
+      "bytes": 3353,
+      "sha256": "6643944d6d9baad698a45db850b9da78b5573936744d6e99968f3efd26133077"
+    },
+    {
+      "name": "capture/publication.json",
+      "bytes": 8448987,
+      "sha256": "0541b84c77204243e244c10a19a2f850d7c805532eafea1b39dd3d308d7dbb1e"
+    },
+    {
+      "name": "capture/publication.json.probe.json",
+      "bytes": 2810999,
+      "sha256": "41c6bc087c77a192eee816fd974655a753cdc6dc6efbd0a9f9ecddad73c5c82f"
+    },
+    {
+      "name": "capture/publication.log",
+      "bytes": 807,
+      "sha256": "2910137ed0fe8e4ad66406fe4d7ddda2c89b85824d01c04ded4052f3b96e5b03"
+    },
+    {
+      "name": "capture/qualification.json",
+      "bytes": 3633,
+      "sha256": "d64d29a0639c7917fc6fba06b60f458a194a9fadeead985d2576b02af16f616b"
+    },
+    {
+      "name": "capture-compile-refused/capture.h",
+      "bytes": 7107,
+      "sha256": "306a6ecd80a2b6523d3b41c15edbf0b1e686c2173bc546511abfda1faf5ff129"
+    },
+    {
+      "name": "capture-compile-refused/compile.log",
+      "bytes": 41628,
+      "sha256": "c3e212d136d527a58edd0d698f9182fb4101f7353ef738022d24129635ec33e4"
+    },
+    {
+      "name": "capture-compile-refused/main.cpp",
+      "bytes": 3353,
+      "sha256": "6643944d6d9baad698a45db850b9da78b5573936744d6e99968f3efd26133077"
+    },
+    {
+      "name": "capture-compile-refused/qualification.json",
+      "bytes": 986,
+      "sha256": "e5fad964c7536518929baea095f8c775230f3a70178b5224984e6b5375ac1c37"
+    },
+    {
+      "name": "capture-rest/compile-main.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "capture-rest/compile-runner.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "capture-rest/link.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "capture-rest/qualification.json",
+      "bytes": 4173,
+      "sha256": "1547dda8442eb1ee8673925ae11164a6eabbd104247935db6a71d119ca2e404c"
+    },
+    {
+      "name": "capture-rest/rest.json",
+      "bytes": 8445183,
+      "sha256": "04c3adf571b8fc520ba7b0632252a435e295574c61161896586a397df4dc3534"
+    },
+    {
+      "name": "capture-rest/rest.json.probe.json",
+      "bytes": 2807706,
+      "sha256": "63f361ad0b706afe6ee1959b5030cc2334eff3c97df8f8cb98c48be3964ae922"
+    },
+    {
+      "name": "capture-rest/rest.log",
+      "bytes": 807,
+      "sha256": "4b4bc199a66c946539c8a530ae1102cfb70eaa10e07518cf463a0b8fc58395f4"
+    },
+    {
+      "name": "capture-rest/runner.cpp",
+      "bytes": 3486,
+      "sha256": "0fe54da9f0d2cca863f4b055b86acdcc96df14db8e9d13af735f2439d536065d"
+    },
+    {
+      "name": "coordinate/compile.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "coordinate/coordinate.log",
+      "bytes": 34,
+      "sha256": "5be2de04db4cf360b56b734bdd8968f226fbf83bfdfb7c1baf8a4ea42ed10fad"
+    },
+    {
+      "name": "coordinate/link.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "coordinate/qualification.json",
+      "bytes": 2658,
+      "sha256": "6d6e2009f80c8921d65ecd831b2a813cca6cdf306c06f96217ecab448e4e4003"
+    },
+    {
+      "name": "coordinate/result.json",
+      "bytes": 438,
+      "sha256": "899f38e9bc51868706fb7d72cd7df5455f44c1228eb969e642b196baa667bd9e"
+    },
+    {
+      "name": "overlaps/compile.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "overlaps/final.json",
+      "bytes": 2303,
+      "sha256": "48f14304fd3f6853b93944f3e28faea9d39c41f3aa2a0e6636c3a5c67e513bc7"
+    },
+    {
+      "name": "overlaps/final.log",
+      "bytes": 29,
+      "sha256": "aac740dd09a44b0c02b2be7d8556d7951b197f67acbacd1a323f234702d8790d"
+    },
+    {
+      "name": "overlaps/link.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "overlaps/publication.json",
+      "bytes": 14413,
+      "sha256": "2d599626b2fbf7278e006b2262b3cbab733aecca495dfee6a8b919b1915a8f91"
+    },
+    {
+      "name": "overlaps/publication.log",
+      "bytes": 30,
+      "sha256": "b4a1ca76b9e23f3a3a722a450884d5ae80df1c956a9b7b1f3ed04a59d34ee8bf"
+    },
+    {
+      "name": "overlaps/qualification.json",
+      "bytes": 3664,
+      "sha256": "7bc4a6eb099e72433624bcbeb2a6e52c53dcc14a75c650118d1d3fac2b519483"
+    },
+    {
+      "name": "overlaps/rest.json",
+      "bytes": 12603,
+      "sha256": "6580ee643df562c44f82005bea2169177dc26a89216a285e05c4d8e92e3fde82"
+    },
+    {
+      "name": "overlaps/rest.log",
+      "bytes": 30,
+      "sha256": "076b7e33d7f6bee31f31988751a28248388f1fa302ec6a7e5b4efcf89a3d38ac"
+    },
+    {
+      "name": "overlaps-compile-refused/compile.log",
+      "bytes": 14136,
+      "sha256": "5e9a515d5ec29e6055ae77ca7862e96d17f4636decfc5a1389f7a277ec5ba71f"
+    },
+    {
+      "name": "overlaps-compile-refused/qualification.json",
+      "bytes": 1056,
+      "sha256": "4898568844fc19ca6e5b60d56f3c5708784576a1f9bb688e06968614195f574f"
+    },
+    {
+      "name": "overlaps-first/compile.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "overlaps-first/final.json",
+      "bytes": 1949,
+      "sha256": "5d7ea655ddc86343f0a9faa237551ca138e428f16aa06de3519abcea1b554929"
+    },
+    {
+      "name": "overlaps-first/final.log",
+      "bytes": 29,
+      "sha256": "aac740dd09a44b0c02b2be7d8556d7951b197f67acbacd1a323f234702d8790d"
+    },
+    {
+      "name": "overlaps-first/link.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "overlaps-first/publication.json",
+      "bytes": 10320,
+      "sha256": "d636060196626e1ea0d0b681c5673d5908f94c7bfc6617ce7088efe990578090"
+    },
+    {
+      "name": "overlaps-first/publication.log",
+      "bytes": 30,
+      "sha256": "b4a1ca76b9e23f3a3a722a450884d5ae80df1c956a9b7b1f3ed04a59d34ee8bf"
+    },
+    {
+      "name": "overlaps-first/qualification.json",
+      "bytes": 3152,
+      "sha256": "94198bee4c4de486643987e27619b8902b25cfd40faba8ca57d339d638638d1e"
+    },
+    {
+      "name": "recipes/capture.h",
+      "bytes": 7005,
+      "sha256": "bac59989ed990c1ae16d156ce8220a59eeaee377e5316301a37a739a08d83568"
+    },
+    {
+      "name": "recipes/capture.py",
+      "bytes": 4385,
+      "sha256": "8bbab685579593f2b32cc418aeba10d29878344a7a37a7c54bce95d2f7b2ff52"
+    },
+    {
+      "name": "recipes/capture_rest.py",
+      "bytes": 3355,
+      "sha256": "ba7b9810b7fe4e0329d955523b943c6adaad638ed635c3f73e18166cf506c442"
+    },
+    {
+      "name": "recipes/coordinate.cpp",
+      "bytes": 5997,
+      "sha256": "d2cefa7eba664ee636d15acf71bb53597f6bab006b2fd05b4dca642ab4efc99b"
+    },
+    {
+      "name": "recipes/coordinate.py",
+      "bytes": 2000,
+      "sha256": "3f444ad9cd85b6be06a15fb126f9575ccf79e4de907eb712a98b1fd939801999"
+    },
+    {
+      "name": "recipes/overlaps.cpp",
+      "bytes": 5562,
+      "sha256": "1dc4abc5436b7fe1418bc783b226fe0999794f60f5b3332ff2d5c62989a9bab4"
+    },
+    {
+      "name": "recipes/overlaps.py",
+      "bytes": 2142,
+      "sha256": "d8c3a654d0165b53b9ee6b6e384828ea4603f0b5930c6b365371ce3f723307ca"
+    },
+    {
+      "name": "recipes/package.py",
+      "bytes": 2516,
+      "sha256": "5fcd0b01ef48c6583ade4b7b6674c0c94e6353115039925e52bb7480163dc459"
+    },
+    {
+      "name": "reference/report.json",
+      "bytes": 15343793,
+      "sha256": "39f2ef0e6c0c5c509803698009f9dfc16b7336620c4a0464f8a2229eaf9e8f90"
+    },
+    {
+      "name": "reference/run.log",
+      "bytes": 30,
+      "sha256": "53cbfd9420662a228f52f44621dfc7225ac15465e0daf4215cc1ad60a60fe46b"
+    },
+    {
+      "name": "reference/scene.json",
+      "bytes": 1950060,
+      "sha256": "dbb17d4334069f993545a77c36ff8df2f53dc1c73b163b67b5f523356a92a793"
+    },
+    {
+      "name": "renderer.py",
+      "bytes": 4610,
+      "sha256": "4988ca13adda056e0a52abbf75d7e9cf379b02b2d371646642e9b9bf58876cb0"
+    }
+  ],
+  "image_sha256": "1a9fcb71ddd4d3b48b37584b0a04d65ae48cf56c8028cc2d4f1ed0685553fb49",
+  "navigation_bindings_configuration_unchanged": true,
+  "large_ground_delivery_qualified": false
+}

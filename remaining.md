@@ -578,13 +578,19 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   mathématique et trois propriétaires Clang passent ; aucune qualification globale.
   [Cinq catégories et limites](test/benchmarks/reports/stationary-projected-bound-20261020/README.md). Le [contrat Studio optionnel](test/benchmarks/reports/studio-movement-preparation-20261020/README.md) conserve ses refus initiaux.
 
-  Prochaine action : comparer prévision et suivi des routes publiées pour les trois agents
-  encore non terminaux du cas avant, puis établir le premier refus sous occupations
-  partagées et qualifier réparation/invalidation. Les neuf grands refus Ground restent
-  ouverts ; la préparation ordonnée conserve notamment 23 états terminaux sur le cas
-  inversé et 25 sur le cas mélangé, sous son quota partagé inchangé. Préserver repos
-  exact, corps/régions, crédits cumulatifs et anciennes réussites ; aucun arrêt ne devient
-  une arrivée. Reprendre ensuite incrémental/fields, formations et GPU.
+  Diagnostic de cohorte : quinze prévisions terminent séparément au repos initial, mais
+  quinze paires mobiles s’intersectent. À 60 s, les trois prévisions restantes terminent
+  seules ; deux se croisent et la troisième coupe quatre nouvelles occupations garées.
+  Le CBS natif refuse les tubes élargis déjà superposés au départ avec la marge demandée
+  ; aucun budget ou rayon n’est modifié.
+  [Cinq catégories et limites](test/benchmarks/reports/ground-live-cohort-20261020/README.md).
+
+  Prochaine action : tester une réparation commune depuis le premier blocage réobservé,
+  avec attente certifiée des autres mobiles et nouvelles occupations fixes, sans
+  déplacer les agents déjà garés. Examiner ordre partiel et alternatives spatiales, puis
+  fixer les contrats natifs de publication/exécution avant intégration. Permissions,
+  marges et crédits restent cumulatifs ; aucune relance implicite. Les neuf grands refus
+  Ground restent ouverts, puis reprendre incrémental/fields, formations et GPU.
 
   Le [placement initial réservé](test/benchmarks/reports/ground-initial-reservations-20261018/README.md)
   et le [gain d'intervalles](test/benchmarks/reports/interval-neighbor-20261019/README.md)
