@@ -5,6 +5,7 @@
 #include <rgn/navigation/foundation/planar_orientation.h>
 #include <rgn/planning/core/navigation_corridor.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
+#include <rgn/world/geometry/trajectory_segment_query.h>
 
 #include <algorithm>
 #include <array>
@@ -504,29 +505,35 @@ float GroundTrajectoryConstraint::preferredRoom(Vec3 point, float radius, float 
 }
 
 bool GroundTrajectoryConstraint::permitsSegment(Vec3 start, Vec3 end, float radius) const {
-    if (!implementation_ || !start.finite() || !end.finite() || !std::isfinite(radius)
-        || radius < 0.0F)
-        return false;
+    return classifySegment(start, end, radius) == TrajectorySegmentStatus::permitted;
+}
+TrajectorySegmentStatus
+GroundTrajectoryConstraint::classifySegment(Vec3 start, Vec3 end, float radius) const {
+    if (!implementation_ || !validTrajectorySegmentInput(start, end, radius))
+        return TrajectorySegmentStatus::invalidRequest;
     // A surface with gradient norm L is L-Lipschitz. Cauchy-Schwarz bounds the height error
     // of every point of a 3-D radius-r tube by r*sqrt(1+L^2), including inter-triangle kinks.
     const double margin = implementation_->maximumDeviation
                           - static_cast<double>(radius) * implementation_->heightErrorScale;
     if (margin < 0.0 || !implementation_->covers(start, end, margin))
-        return false;
+        return TrajectorySegmentStatus::rejected;
     // The baked center surface is closed: a zero-extra-radius landing on its edge is supported.
     // covers still requires continuous coverage through real triangle adjacency, so touching
     // disconnected corners or crossing a hole cannot become a shortcut. Positive tubes below
     // retain the strict boundary-distance test.
     if (radius == 0.0F)
-        return true;
+        return TrajectorySegmentStatus::permitted;
     const double squaredRadius = static_cast<double>(radius) * static_cast<double>(radius);
-    return std::ranges::all_of(implementation_->boundary, [&](const BoundaryEdge& edge) {
-        return edgeDistanceSquared(xy(start),
-                                   xy(end),
-                                   boundaryPoint(edge, edge.first),
-                                   boundaryPoint(edge, edge.last))
-               > squaredRadius;
-    });
+    return std::ranges::all_of(implementation_->boundary,
+                               [&](const BoundaryEdge& edge) {
+                                   return edgeDistanceSquared(xy(start),
+                                                              xy(end),
+                                                              boundaryPoint(edge, edge.first),
+                                                              boundaryPoint(edge, edge.last))
+                                          > squaredRadius;
+                               })
+               ? TrajectorySegmentStatus::permitted
+               : TrajectorySegmentStatus::rejected;
 }
 
 } // namespace rgn

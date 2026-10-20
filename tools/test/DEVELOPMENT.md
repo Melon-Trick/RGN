@@ -164,6 +164,13 @@ puis Gradle `check nativeTest` et, avec `--publication`, `build verifyPublicatio
 Le choix de continuation ne constitue pas une préparation multi-politique,
 une qualification des grandes foules ou un certificat d'arrêt hors horizon.
 
+`trajectory-query-status` reprend `motion-prediction` et les contrats de fournisseurs
+retenus, puis ajoute la provenance typée des requêtes de segment C++/C/Java et
+la composition Studio : collision, refus historique non classé, quota, annulation,
+source périmée, identité invalide et compatibilité des anciens descripteurs C.
+Les permissions booléennes historiques restent vérifiées. Ce scope ne qualifie
+ni un préparateur multi-politique ni de nouvelles arrivées collectives.
+
 `post-processing` vérifie les stratégies Volume, la certification partagée, les coûts,
 les extrémités et le post-traitement transactionnel, avec recherche/politiques historiques
 et toute la suite Java FFM. Le raccourcissement précède le Catmull–Rom uniforme ;

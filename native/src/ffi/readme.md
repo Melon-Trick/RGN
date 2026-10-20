@@ -25,6 +25,14 @@ avec cette famille ; réserver `framework` aux mécanismes communs du transport.
 La logique de navigation appartient aux contrats natifs, jamais au binding.
 CMake refuse les nouveaux `.cpp` ou `.h` directement à la racine de `ffi`.
 
+`abi/native_api_provider_dispatch.cpp` assemble les ports publics des services
+fournisseurs, estimations et contraintes retenues. Son contrat privé n'importe
+que l'ABI publique ; le dispatch principal garde version et copie bornée de la
+table. `queries/native_api_provider_services.cpp` transporte aussi le résultat
+typé des segments (ABI 1.133), sans interpréter un ancien refus booléen comme une
+collision. Le port natif et ses limites sont dans
+[`trajectory_query_status.md`](../../../docs/trajectory_query_status.md).
+
 `agents/native_api_movement_policy.cpp` transporte aussi le mode de prévision
 ordinaire. Son champ ABI 1.132 commence après le préfixe complet 1.131 ; le padding
 ancien n'est jamais interprété comme une configuration. Le convertisseur refuse

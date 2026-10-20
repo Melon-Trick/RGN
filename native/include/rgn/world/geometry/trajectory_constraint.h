@@ -2,6 +2,7 @@
 #include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/world/geometry/trajectory_constraint_execution.h>
+#include <rgn/world/geometry/trajectory_segment_query.h>
 
 #include <cstdint>
 #include <memory>
@@ -50,7 +51,7 @@ public:
 /// voxel model, not unvoxelized host geometry, and does not certify acceleration/action execution.
 /// Regression: volume-motion; end-to-end measurement: navigation-engine benchmark.
 class VolumeTrajectoryConstraint final : public TrajectoryConstraint,
-                                         public ConcurrentTrajectoryQueries {
+                                         public ClassifiedTrajectoryQueries {
 public:
     [[nodiscard]] bool concurrentTrajectoryQueries() const noexcept override {
         return static_cast<bool>(snapshot_);
@@ -61,6 +62,9 @@ public:
     [[nodiscard]] TrajectoryConstraintStamp stamp() const override;
     [[nodiscard]] bool contains(Vec3 point) const override;
     [[nodiscard]] bool permitsSegment(Vec3 start, Vec3 end, float radius) const override;
+    /// Same physical kernel, with per-query refusal provenance and no last-error state.
+    [[nodiscard]] TrajectorySegmentStatus
+    classifySegment(Vec3 start, Vec3 end, float radius) const override;
     [[nodiscard]] float preferredRoom(Vec3 point, float radius, float horizon) const override;
 
 private:

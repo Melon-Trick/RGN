@@ -50,16 +50,19 @@ qualifié. Témoin hors ligne : 47 résultats du suivi livré+3 du freinage donn
 50 fins et Recast 1799/1800 ;17 145 cordes/842 170 paires exactement séparées. Aucun
 sélecteur natif ni transfert de contrôleur n’est qualifié.
 [Campagne et limites](../test/benchmarks/reports/ground-stoppable-preview-20261020/README.md).
-Les politiques ordinaires tracking0/brakingPrefix1 sont explicites derrière un
-contrat commun et une table immuable ; même noyau, rollback et quotas. ABI 1.132,
-choix conservé C++/C/Java/Studio et dans les snapshots : 30 contrats Windows/28 Linux, FFM/publication par
-plateforme, cinq unités Clang et
-deux replays d'escalier passent. Le SDK complet conserve 47/50 suivis et produit
-50/50 prévisions conditionnelles de freinage ; Recast incomplet à 1800 dans ce
-mode, sans sélecteur natif ni publication collective qualifiés.
-[Contrats et limites](../test/benchmarks/reports/ground-prediction-modes-20261020/README.md).
+Les politiques ordinaires tracking0/brakingPrefix1 gardent le contrat commun,
+la table immuable, le noyau physique et leurs choix C++/C/Java/Studio. Le port
+optionnel des refus de segment est typé en ABI 1.133 ; anciens préfixes C
+40/48 et permissions booléennes conservés, rétention Java et composition
+Studio. 35 contrats Windows et 35 Linux, FFM/publication par plateforme,
+six unités Clang et Memcheck (22 allocations/libérations, zéro erreur) passent.
+Le SDK complet conserve les100 prévisions conditionnelles bit à bit dans
+huit fichiers : suivi47/50, freinage50/50. Deux replays d’escalier conservent
+724/731 pas et tous les faits d’acteur hors durée de requête. Aucun sélecteur
+natif ni gain collectif livré. [Contrat et limites](../test/benchmarks/reports/trajectory-query-status-20261020/README.md).
+
 Prochaine action : préparation native explicite parmi des comportements
-autorisés, statuts typés des refus d’oracle, quota/ledger/échéance
+autorisés, exploitation des refus typés, quota/ledger/échéance
 cumulatifs, contrôleur conservant son choix et parité C++/C/Java/Studio. Le
 comportement livré reste à 47/50. Puis reprendre la réparation des occupations fixes : ownership, invalidation,
 publication atomique, mêmes corps/régions/permissions et quotas cumulatifs.

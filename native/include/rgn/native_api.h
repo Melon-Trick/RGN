@@ -85,7 +85,7 @@ enum {
     RGN_PRODUCT_VERSION_MINOR = 2,
     RGN_PRODUCT_VERSION_PATCH = 0,
     RGN_NATIVE_ABI_VERSION_MAJOR = 1,
-    RGN_NATIVE_ABI_VERSION_MINOR = 132,
+    RGN_NATIVE_ABI_VERSION_MINOR = 133,
     RGN_NATIVE_ABI_VERSION_PATCH = 0,
     RGN_NATIVE_API_VERSION_MAJOR = RGN_NATIVE_ABI_VERSION_MAJOR,
     RGN_NATIVE_API_VERSION_MINOR = RGN_NATIVE_ABI_VERSION_MINOR,
@@ -1369,6 +1369,19 @@ typedef struct RgnTrajectoryConstraintStamp {
     uint64_t revision;
 } RgnTrajectoryConstraintStamp;
 
+/** Per-query swept-segment provenance; legacy false results remain UNCLASSIFIED_REFUSAL. */
+typedef int32_t RgnTrajectorySegmentStatus;
+enum {
+    RGN_TRAJECTORY_SEGMENT_PERMITTED,
+    RGN_TRAJECTORY_SEGMENT_REJECTED,
+    RGN_TRAJECTORY_SEGMENT_INVALID_REQUEST,
+    RGN_TRAJECTORY_SEGMENT_BUDGET_EXCEEDED,
+    RGN_TRAJECTORY_SEGMENT_STALE_SOURCE,
+    RGN_TRAJECTORY_SEGMENT_CANCELLED,
+    RGN_TRAJECTORY_SEGMENT_TIMED_OUT,
+    RGN_TRAJECTORY_SEGMENT_UNCLASSIFIED_REFUSAL
+};
+
 /** Borrowed synchronous collision oracle. Initialize with RGN_TRAJECTORY_CONSTRAINT_INIT.
  * All callbacks run on the calling thread and must return SUCCESS after writing their output.
  * Contains/sweep write exactly 0 (reject) or 1 (allow). Sweep certifies the ENTIRE swept sphere,
@@ -1388,10 +1401,22 @@ typedef struct RgnTrajectoryConstraint {
     /** Optional ABI 1.66 soft score in [0,horizon]; null uses native bounded probes. */
     RgnNavigationStatus(RGN_NATIVE_CALL* preferred_room)(
         void*, const RgnVec3*, float, float, float*);
+    /** ABI 1.133 optional typed result, consistent with permits_segment permissions.
+     * Return SUCCESS after writing a known identity. Failure/exception aborts the call;
+     * never infer a collision from a legacy false when this callback is absent. */
+    RgnNavigationStatus(RGN_NATIVE_CALL* classify_segment)(
+        void*, const RgnVec3*, const RgnVec3*, float, RgnTrajectorySegmentStatus*);
 } RgnTrajectoryConstraint;
 
 #define RGN_TRAJECTORY_CONSTRAINT_INIT                                                             \
-    {sizeof(RgnTrajectoryConstraint), RGN_NATIVE_STRUCT_VERSION_1, NULL, NULL, NULL, NULL, NULL}
+    {sizeof(RgnTrajectoryConstraint),                                                              \
+     RGN_NATIVE_STRUCT_VERSION_1,                                                                  \
+     NULL,                                                                                         \
+     NULL,                                                                                         \
+     NULL,                                                                                         \
+     NULL,                                                                                         \
+     NULL,                                                                                         \
+     NULL}
 
 /** Accepted movement request metadata. */
 typedef struct RgnNavigationEngineStartInfo {
@@ -3642,6 +3667,14 @@ rgn_navigation_constraint_permits_segment(const RgnRetainedConstraint* value,
                                           const RgnVec3* end,
                                           float radius,
                                           uint32_t* output);
+/** ABI 1.133: one query and an explicit refusal reason; output is unchanged on failure.
+ * Unknown legacy refusals remain unclassified, never a geometric retry permission. */
+RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_constraint_classify_segment(const RgnRetainedConstraint*,
+                                           const RgnVec3*,
+                                           const RgnVec3*,
+                                           float,
+                                           RgnTrajectorySegmentStatus*);
 RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL
 rgn_navigation_constraint_preferred_room(const RgnRetainedConstraint* value,
                                          const RgnVec3* point,
@@ -8330,6 +8363,12 @@ typedef struct RgnNativeApi {
                                                                     RgnStationaryGroundInfo*);
     /** ABI 1.131: structural output capacity, computed by the native seed registry. */
     RgnNavigationStatus(RGN_NATIVE_CALL* stationary_ground_capacity)(uint64_t, uint64_t, uint64_t*);
+    /** ABI 1.133: synchronous typed swept-segment diagnostics. */
+    RgnNavigationStatus(RGN_NATIVE_CALL* constraint_classify_segment)(const RgnRetainedConstraint*,
+                                                                      const RgnVec3*,
+                                                                      const RgnVec3*,
+                                                                      float,
+                                                                      RgnTrajectorySegmentStatus*);
 } RgnNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

@@ -5,7 +5,7 @@
 #include <rgn/motion/control/navigation_stationary_ground.h>
 #include <rgn/planning/core/query_options.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
-#include <rgn/world/geometry/trajectory_constraint_execution.h>
+#include <rgn/world/geometry/trajectory_segment_query.h>
 
 #include <atomic>
 #include <cstddef>
@@ -24,7 +24,7 @@ using StationaryBodies =
 /// not expire a safe plan by spending preparation credits. Counters never reset.
 /// Moving peers remain certified by native physical-intent admission.
 class StationaryGuidanceSupport final : public rgn::TrajectoryConstraint,
-                                        public rgn::ConcurrentTrajectoryQueries {
+                                        public rgn::ClassifiedTrajectoryQueries {
 public:
     StationaryGuidanceSupport(std::shared_ptr<const rgn::TrajectoryConstraint>,
                               std::shared_ptr<const StationaryBodies>,
@@ -43,6 +43,8 @@ public:
     [[nodiscard]] rgn::TrajectoryConstraintStamp stamp() const override;
     [[nodiscard]] bool contains(rgn::Vec3) const override;
     [[nodiscard]] bool permitsSegment(rgn::Vec3, rgn::Vec3, float) const override;
+    [[nodiscard]] rgn::TrajectorySegmentStatus
+    classifySegment(rgn::Vec3, rgn::Vec3, float) const override;
     [[nodiscard]] rgn::PathStatus status() const noexcept {
         return status_.load();
     }
@@ -65,6 +67,9 @@ public:
     }
 
 private:
+    template <class TerrainQuery>
+    [[nodiscard]] rgn::TrajectorySegmentStatus
+    evaluateSegment(rgn::Vec3, rgn::Vec3, float, const TerrainQuery&) const;
     [[nodiscard]] bool check() const;
     [[nodiscard]] bool increment(std::atomic_size_t&, std::size_t maximum) const;
     void refuse(rgn::PathStatus) const;

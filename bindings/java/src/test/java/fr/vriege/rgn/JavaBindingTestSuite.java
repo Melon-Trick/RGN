@@ -72,6 +72,7 @@ public final class JavaBindingTestSuite {
         JavaModifiersTest.run();
         JavaOcclusionTest.run();
         JavaProviderServicesTest.run();
+        JavaTrajectorySegmentTest.run();
         JavaSemanticsTest.run();
         JavaSpatialQueriesTest.run();
         JavaRaycastTest.run();

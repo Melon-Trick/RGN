@@ -12,6 +12,14 @@ réservations communes n'importent pas CBS. La garde CTest
 
 ## Fondations et services natifs
 
+Le [port typé des requêtes de segment](trajectory_query_status.md) complète
+`TrajectoryConstraint` sans modifier son interface booléenne. Ground/Volume
+gardent un noyau unique ; Studio compose la provenance de ses supports. Le
+transport C/Java conserve ce résultat par requête, sans état d'erreur partagé.
+Le dispatch des services fournisseurs possède son assemblage dans
+`ffi/abi/native_api_provider_dispatch.cpp`, derrière `ffi/abi/provider_dispatch.h` ;
+la publication/version de la table complète reste au dispatch principal.
+
 Le propriétaire privé [`IntentControllerCapture`](../native/internal/rgn/motion/avoidance/intents/controller_capture.h)
 appartient aux intentions physiques, sous `motion/avoidance/intents`. Il compose
 le snapshot natif du contrôleur et les admissions existantes des identifiants

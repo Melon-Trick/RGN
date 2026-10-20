@@ -12,6 +12,7 @@ import fr.vriege.rgn.navigation.query.PathResultStatus;
 import fr.vriege.rgn.navigation.trajectory.RetainedTrajectoryConstraint;
 import fr.vriege.rgn.navigation.trajectory.TrajectoryConstraintStamp;
 import fr.vriege.rgn.navigation.trajectory.TrajectoryRoomPreference;
+import fr.vriege.rgn.navigation.trajectory.TrajectorySegmentStatus;
 import fr.vriege.rgn.navigation.world.VolumeConfig;
 import fr.vriege.rgn.runtime.NativeException;
 import fr.vriege.rgn.runtime.NativeStatus;
@@ -136,6 +137,9 @@ final class JavaProviderServicesTest {
         }
         try (captured) {
             check(captured.permitsSegment(start, end, .1F), "captured native alias survives all owners");
+            check(
+                    captured.classifySegment(start, end, .1F) == TrajectorySegmentStatus.PERMITTED,
+                    "native Volume typed certificate survives provider and world owners");
         }
     }
 

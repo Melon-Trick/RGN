@@ -10,6 +10,7 @@
 #include <rgn/planning/core/query_options.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
 #include <rgn/world/geometry/trajectory_constraint_execution.h>
+#include <rgn/world/geometry/trajectory_segment_query.h>
 
 #include <algorithm>
 #include <atomic>
@@ -149,9 +150,57 @@ bool StationaryGuidanceSupport::increment(std::atomic_size_t& value, std::size_t
 bool StationaryGuidanceSupport::contains(Vec3 point) const {
     return permitsSegment(point, point, clearance_);
 }
+namespace {
+TrajectorySegmentStatus segmentFailure(PathStatus status) noexcept {
+    switch (status) {
+        case PathStatus::invalidRequest:
+            return TrajectorySegmentStatus::invalidRequest;
+        case PathStatus::budgetExceeded:
+            return TrajectorySegmentStatus::budgetExceeded;
+        case PathStatus::staleVolume:
+            return TrajectorySegmentStatus::staleSource;
+        case PathStatus::cancelled:
+            return TrajectorySegmentStatus::cancelled;
+        case PathStatus::timedOut:
+            return TrajectorySegmentStatus::timedOut;
+        case PathStatus::noPath:
+            return TrajectorySegmentStatus::rejected;
+        case PathStatus::success:
+        case PathStatus::partial:
+            return TrajectorySegmentStatus::unclassifiedRefusal;
+    }
+    return TrajectorySegmentStatus::unclassifiedRefusal;
+}
+} // namespace
 bool StationaryGuidanceSupport::permitsSegment(Vec3 from, Vec3 to, float radius) const {
-    if (!check() || !from.finite() || !to.finite() || !std::isfinite(radius) || radius < 0)
-        return false;
+    return evaluateSegment(
+               from,
+               to,
+               radius,
+               [](const TrajectoryConstraint& terrain, Vec3 first, Vec3 last, float clearance) {
+                   return terrain.permitsSegment(first, last, clearance)
+                              ? TrajectorySegmentStatus::permitted
+                              : TrajectorySegmentStatus::rejected;
+               })
+           == TrajectorySegmentStatus::permitted;
+}
+TrajectorySegmentStatus
+StationaryGuidanceSupport::classifySegment(Vec3 from, Vec3 to, float radius) const {
+    return evaluateSegment(
+        from,
+        to,
+        radius,
+        [](const TrajectoryConstraint& terrain, Vec3 first, Vec3 last, float clearance) {
+            return classifyTrajectorySegment(terrain, first, last, clearance);
+        });
+}
+template <class TerrainQuery>
+TrajectorySegmentStatus StationaryGuidanceSupport::evaluateSegment(
+    Vec3 from, Vec3 to, float radius, const TerrainQuery& query) const {
+    if (!check())
+        return segmentFailure(status());
+    if (!validTrajectorySegmentInput(from, to, radius))
+        return TrajectorySegmentStatus::invalidRequest;
     const auto before = terrain_->stamp();
     const motion_detail::StationarySphereChord chord(
         from,
@@ -160,7 +209,7 @@ bool StationaryGuidanceSupport::permitsSegment(Vec3 from, Vec3 to, float radius)
         mover_.radius,
         std::max(0., static_cast<double>(radius) - static_cast<double>(clearance_)));
     if (!chord.finite())
-        return false;
+        return TrajectorySegmentStatus::unclassifiedRefusal;
     // O(B*(1+F)+R) local work for B bodies, F control signals and R CAS retries;
     // O(1) scratch. In serialized execution R is absent apart from spurious failures.
     // The shared broad certificate can skip narrow checks but never visits, quotas,
@@ -168,7 +217,7 @@ bool StationaryGuidanceSupport::permitsSegment(Vec3 from, Vec3 to, float radius)
     // Terrain callbacks, fitting, routing and destruction retain their own costs.
     for (const auto& body : *bodies_) {
         if (!check() || !increment(broad_, std::numeric_limits<std::size_t>::max()))
-            return false;
+            return segmentFailure(status());
         const auto pair = chord.pair(body.position, body.centerOffset, body.radius);
         if (pair.broadSeparated())
             continue;
@@ -179,17 +228,17 @@ bool StationaryGuidanceSupport::permitsSegment(Vec3 from, Vec3 to, float radius)
         const auto limit =
             executing_.load() ? std::numeric_limits<std::size_t>::max() : maximumChecks_;
         if (!increment(pairs_, limit))
-            return false;
+            return segmentFailure(status());
         if (!pair.narrowSeparated())
-            return false;
+            return TrajectorySegmentStatus::rejected;
     }
     if (!check() || !increment(terrainQueries_, std::numeric_limits<std::size_t>::max()))
-        return false;
-    const bool permitted = terrain_->permitsSegment(from, to, radius);
+        return segmentFailure(status());
+    const auto permitted = query(*terrain_, from, to, radius);
     if (terrain_->stamp() != before) {
         refuse(PathStatus::staleVolume);
-        return false;
+        return segmentFailure(status());
     }
-    return check() && permitted;
+    return check() ? permitted : segmentFailure(status());
 }
 } // namespace rgn_editor::arrival_detail

@@ -11,6 +11,7 @@
 #include <rgn/native_api.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
+#include <rgn/world/geometry/trajectory_segment_query.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -52,8 +53,7 @@ RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_constraint_create(
     return protect([&] {
         auto lifetime =
             std::make_shared<RetainedHostCallback<RgnRetainedConstraintSettings>>(*settings);
-        auto value =
-            std::make_shared<HostTrajectoryConstraint>(*settings->callbacks, std::move(lifetime));
+        auto value = makeHostTrajectoryConstraint(*settings->callbacks, std::move(lifetime));
         *output = new RgnRetainedConstraint{std::move(value)};
         return RGN_NAVIGATION_SUCCESS;
     });
@@ -100,7 +100,9 @@ void RGN_NATIVE_CALL rgn_navigation_constraint_destroy(RgnRetainedConstraint* va
 RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_constraint_callbacks(
     const RgnRetainedConstraint* value, RgnTrajectoryConstraint* output) {
     if (!value || !value->value
-        || !validStructure(output, offsetof(RgnTrajectoryConstraint, preferred_room)))
+        || !validStructure(output, offsetof(RgnTrajectoryConstraint, preferred_room))
+        || (output->struct_size > offsetof(RgnTrajectoryConstraint, classify_segment)
+            && output->struct_size < sizeof(RgnTrajectoryConstraint)))
         return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid constraint callback view");
     output->user_data = const_cast<RgnRetainedConstraint*>(value);
     output->stamp = [](void* owner, RgnTrajectoryConstraintStamp* result) {
@@ -126,6 +128,17 @@ RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_constraint_callbacks(
                                     float* result) {
             return rgn_navigation_constraint_preferred_room(
                 static_cast<const RgnRetainedConstraint*>(owner), point, radius, horizon, result);
+        };
+    if (hasField(output,
+                 offsetof(RgnTrajectoryConstraint, classify_segment),
+                 sizeof(output->classify_segment)))
+        output->classify_segment = [](void* owner,
+                                      const RgnVec3* start,
+                                      const RgnVec3* end,
+                                      float radius,
+                                      RgnTrajectorySegmentStatus* status) {
+            return rgn_navigation_constraint_classify_segment(
+                static_cast<const RgnRetainedConstraint*>(owner), start, end, radius, status);
         };
     return RGN_NAVIGATION_SUCCESS;
 }
@@ -158,6 +171,21 @@ rgn_navigation_constraint_permits_segment(const RgnRetainedConstraint* value,
         return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid constraint segment");
     return protect([&] {
         *output = value->value->permitsSegment(convert(*start), convert(*end), radius) ? 1 : 0;
+        return RGN_NAVIGATION_SUCCESS;
+    });
+}
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_constraint_classify_segment(const RgnRetainedConstraint* value,
+                                           const RgnVec3* start,
+                                           const RgnVec3* end,
+                                           float radius,
+                                           RgnTrajectorySegmentStatus* output) {
+    if (!value || !value->value || !start || !end || !output)
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid classified constraint query");
+    return protect([&] {
+        const auto status =
+            classifyTrajectorySegment(*value->value, convert(*start), convert(*end), radius);
+        *output = static_cast<RgnTrajectorySegmentStatus>(status);
         return RGN_NAVIGATION_SUCCESS;
     });
 }

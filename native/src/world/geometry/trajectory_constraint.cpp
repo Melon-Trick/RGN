@@ -2,6 +2,8 @@
 #include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
+#include <rgn/world/geometry/trajectory_segment_query.h>
+#include <rgn/world/geometry/volume_segment_query.h>
 #include <rgn/world/volume/volume.h>
 
 #include <algorithm>
@@ -10,6 +12,7 @@
 #include <cstddef>
 #include <limits>
 #include <optional>
+#include <stdexcept>
 
 namespace rgn {
 
@@ -154,39 +157,67 @@ bool VolumeTrajectoryConstraint::contains(Vec3 point) const {
 }
 
 bool VolumeTrajectoryConstraint::permitsSegment(Vec3 start, Vec3 end, float radius) const {
-    const auto* volume_ = volume();
-    if (!volume_ || !start.finite() || !end.finite() || !std::isfinite(radius) || radius < 0.0F
-        || !volume_->contains(start) || !volume_->contains(end))
-        return false;
+    return classifySegment(start, end, radius) == TrajectorySegmentStatus::permitted;
+}
+TrajectorySegmentStatus
+VolumeTrajectoryConstraint::classifySegment(Vec3 start, Vec3 end, float radius) const {
+    return world_detail::classifyVolumeSegment(
+        volume(),
+        start,
+        end,
+        radius,
+        static_cast<std::size_t>(configuration::defaults::volume::query::maximumVisitedVoxels));
+}
+TrajectorySegmentStatus classifyTrajectorySegment(const TrajectoryConstraint& constraint,
+                                                  Vec3 start,
+                                                  Vec3 end,
+                                                  float radius) {
+    if (!validTrajectorySegmentInput(start, end, radius))
+        return TrajectorySegmentStatus::invalidRequest;
+    if (const auto* detailed = dynamic_cast<const ClassifiedTrajectoryQueries*>(&constraint)) {
+        const auto status = detailed->classifySegment(start, end, radius);
+        if (!validTrajectorySegmentStatus(status))
+            throw std::logic_error("invalid classified trajectory result");
+        return status;
+    }
+    return constraint.permitsSegment(start, end, radius)
+               ? TrajectorySegmentStatus::permitted
+               : TrajectorySegmentStatus::unclassifiedRefusal;
+}
+TrajectorySegmentStatus world_detail::classifyVolumeSegment(
+    const Volume* volume_, Vec3 start, Vec3 end, float radius, std::size_t maximumChecks) {
+    if (!volume_ || !validTrajectorySegmentInput(start, end, radius))
+        return TrajectorySegmentStatus::invalidRequest;
+    if (!volume_->contains(start) || !volume_->contains(end))
+        return TrajectorySegmentStatus::rejected;
     // Distance to occupied voxel boxes AND the world boundary is 1-Lipschitz. Advancing by
     // less than clearance-radius certifies the whole swept sphere, not just voxel centers.
     // The half margin is conservative under rounding; work is bounded by the spatial-query
     // budget. Exhaustion rejects this candidate and preserves the discrete route.
     const float horizon = radius + volume_->voxelSize();
     if (!std::isfinite(horizon) || horizon <= radius)
-        return false;
+        return TrajectorySegmentStatus::unclassifiedRefusal;
     const float length = distance(start, end);
     double fraction = 0;
     Vec3 current = start;
     bool checkedBounds = false;
-    for (std::size_t check = 0; check < static_cast<std::size_t>(
-                                    configuration::defaults::volume::query::maximumVisitedVoxels);
-         ++check) {
+    for (std::size_t check = 0; check < maximumChecks; ++check) {
         const float clearance = volume_->clearanceAt(current, horizon);
         const float margin = clearance - radius;
         if (!(margin > 0.0F))
-            return false;
+            return TrajectorySegmentStatus::rejected;
         const float remaining = distance(current, end);
         const float advance = margin * 0.5F;
         if (remaining <= advance)
-            return true;
+            return TrajectorySegmentStatus::permitted;
         // Easy short chords finish using only the clearance queries above. Invoke
         // the bounded broad phase when repeated advancement starts doing extra work.
         if (!checkedBounds && check >= 4) {
             if (!(volume_->clearanceAt(end, horizon) > radius))
-                return false;
+                return TrajectorySegmentStatus::rejected;
             if (const auto certificate = sweptBoundsCertificate(*volume_, start, end, radius))
-                return *certificate;
+                return *certificate ? TrajectorySegmentStatus::permitted
+                                    : TrajectorySegmentStatus::rejected;
             checkedBounds = true;
         }
         // Always evaluate the original segment. Repeated interpolation from current
@@ -194,10 +225,10 @@ bool VolumeTrajectoryConstraint::permitsSegment(Vec3 start, Vec3 end, float radi
         fraction += static_cast<double>(advance) / static_cast<double>(length);
         const Vec3 next = lerp(start, end, static_cast<float>(std::min(fraction, 1.0)));
         if (next == current)
-            return false;
+            return TrajectorySegmentStatus::unclassifiedRefusal;
         current = next;
     }
-    return false;
+    return TrajectorySegmentStatus::budgetExceeded;
 }
 
 } // namespace rgn

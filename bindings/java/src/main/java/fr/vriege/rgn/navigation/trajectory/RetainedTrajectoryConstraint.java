@@ -15,7 +15,8 @@ import java.lang.foreign.MemorySegment;
 
 /** Immutable native oracle retained independently of provider, path and world owners. */
 @SuppressWarnings("exports")
-public final class RetainedTrajectoryConstraint extends NativeResource implements TrajectoryRoomPreference {
+public final class RetainedTrajectoryConstraint extends NativeResource
+        implements TrajectoryRoomPreference, ClassifiedTrajectoryConstraint {
     /** Infrastructure owner.
      * @param runtime library
      * @param handle owned oracle
@@ -66,6 +67,25 @@ public final class RetainedTrajectoryConstraint extends NativeResource implement
             }
         }));
     }
+
+    @Override
+    public TrajectorySegmentStatus classifySegment(Vec3 start, Vec3 end, float radius) {
+        return withBorrowedHandle(owner -> NativeTrajectoryConstraint.checked(() -> {
+            try (var arena = Arena.ofConfined()) {
+                var out = arena.allocate(JAVA_INT);
+                nativeFunctions()
+                        .constraints()
+                        .constraintClassifySegment(
+                                owner,
+                                NativeTopology.point(arena, start),
+                                NativeTopology.point(arena, end),
+                                radius,
+                                out);
+                return TrajectorySegmentStatus.fromNative(out.get(JAVA_INT, 0));
+            }
+        }));
+    }
+
     /** Reads the provider's soft clearance score; it is not a collision certificate.
      * @param point query point
      * @param radius body radius

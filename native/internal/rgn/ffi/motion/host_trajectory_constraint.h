@@ -6,21 +6,25 @@
 #include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
+#include <rgn/world/geometry/trajectory_segment_query.h>
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <stdexcept>
 #include <utility>
 namespace rgn::ffi_detail {
 inline bool validConstraint(const RgnTrajectoryConstraint* value) {
-    return validStructure(value, offsetof(RgnTrajectoryConstraint, preferred_room)) && value->stamp
-           && value->contains && value->permits_segment;
+    return validStructure(value, offsetof(RgnTrajectoryConstraint, preferred_room))
+           && (value->struct_size <= offsetof(RgnTrajectoryConstraint, classify_segment)
+               || value->struct_size >= sizeof(RgnTrajectoryConstraint))
+           && value->stamp && value->contains && value->permits_segment;
 }
 /// The adapter only translates borrowed ABI data. Certification/publication stay in Engine.
-class HostTrajectoryConstraint final : public TrajectoryConstraint {
+class HostTrajectoryConstraint : public TrajectoryConstraint {
 public:
     explicit HostTrajectoryConstraint(const RgnTrajectoryConstraint& callbacks,
                                       std::shared_ptr<void> lifetime = {})
@@ -64,9 +68,24 @@ public:
         return result;
     }
 
+protected:
+    [[nodiscard]] void* context() const noexcept {
+        return callbacks_.user_data;
+    }
+
 private:
     std::shared_ptr<void> lifetime_;
-    RgnTrajectoryConstraint callbacks_ = RGN_TRAJECTORY_CONSTRAINT_INIT;
+    // Admission consumes ABI headers once. Retain only the five callback ports,
+    // not their redundant struct_size/version. O(1) copy/storage; no change to
+    // callback count, ownership, allocation or reclamation semantics. The typed
+    // extension is owned only by its opting-in adapter, never legacy instances.
+    struct CallbackPorts {
+        void* user_data{};
+        decltype(RgnTrajectoryConstraint::stamp) stamp{};
+        decltype(RgnTrajectoryConstraint::contains) contains{};
+        decltype(RgnTrajectoryConstraint::permits_segment) permits_segment{};
+        decltype(RgnTrajectoryConstraint::preferred_room) preferred_room{};
+    } callbacks_;
     static void check(RgnNavigationStatus status) {
         if (status != RGN_NAVIGATION_SUCCESS)
             throw std::runtime_error("host trajectory collision callback failed");
@@ -78,5 +97,45 @@ private:
         return allowed != 0;
     }
 };
+
+/// Optional typed transport; legacy adapters keep their existing boolean calls.
+class ClassifiedHostTrajectoryConstraint final : public HostTrajectoryConstraint,
+                                                 public ClassifiedTrajectoryQueries {
+public:
+    ClassifiedHostTrajectoryConstraint(const RgnTrajectoryConstraint& callbacks,
+                                       std::shared_ptr<void> lifetime)
+        : HostTrajectoryConstraint(callbacks, std::move(lifetime)),
+          classify_(callbacks.classify_segment) {}
+    [[nodiscard]] bool concurrentTrajectoryQueries() const noexcept override {
+        return false;
+    }
+    [[nodiscard]] TrajectorySegmentStatus
+    classifySegment(Vec3 from, Vec3 to, float radius) const override {
+        const auto start = convert(from), end = convert(to);
+        // A successful callback must write a known identity. A missing write must
+        // fail closed, never inherit the zero-valued PERMITTED identity.
+        RgnTrajectorySegmentStatus result = std::numeric_limits<RgnTrajectorySegmentStatus>::max();
+        if (classify_(context(), &start, &end, radius, &result) != RGN_NAVIGATION_SUCCESS)
+            throw std::runtime_error("host classified trajectory callback failed");
+        const auto status = static_cast<TrajectorySegmentStatus>(result);
+        if (!validTrajectorySegmentStatus(status))
+            throw std::runtime_error(
+                "host classified trajectory callback returned an invalid identity");
+        return status;
+    }
+
+private:
+    decltype(RgnTrajectoryConstraint::classify_segment) classify_;
+};
+inline std::shared_ptr<TrajectoryConstraint>
+makeHostTrajectoryConstraint(const RgnTrajectoryConstraint& callbacks,
+                             std::shared_ptr<void> lifetime = {}) {
+    if (hasField(&callbacks,
+                 offsetof(RgnTrajectoryConstraint, classify_segment),
+                 sizeof(callbacks.classify_segment))
+        && callbacks.classify_segment)
+        return std::make_shared<ClassifiedHostTrajectoryConstraint>(callbacks, std::move(lifetime));
+    return std::make_shared<HostTrajectoryConstraint>(callbacks, std::move(lifetime));
+}
 
 } // namespace rgn::ffi_detail

@@ -2,7 +2,7 @@ package fr.vriege.rgn.internal.framework.abi;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.132. */
+/** Canonical 64-bit memory contract for native ABI 1.133. */
 public final class NativeAbi {
     public static final class ReservationRecoveryBuffer {
         public static final int SIZE = 48;
@@ -1727,6 +1727,7 @@ public final class NativeAbi {
     }
 
     public static final class Collision {
+        public static final long CLASSIFY_SEGMENT = 48;
         public static final long PREFERRED_ROOM = 40;
         public static final long USER_DATA = 8;
         public static final long STAMP = 16;
@@ -1770,10 +1771,10 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 4480;
+        public static final int NATIVE_API = 4488;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
-        public static final int TRAJECTORY_CONSTRAINT = 48;
+        public static final int TRAJECTORY_CONSTRAINT = 56;
         public static final int TRAJECTORY_CONSTRAINT_STAMP = 24;
         public static final int CORRIDOR_INFO = 120;
         public static final int CORRIDOR_CELL = 56;
@@ -2442,6 +2443,7 @@ public final class NativeAbi {
         public static final long RESTED_ARRIVALS_PROPOSE = 4456;
         public static final long STATIONARY_GROUND_PROPOSE = 4464;
         public static final long STATIONARY_GROUND_CAPACITY = 4472;
+        public static final long CONSTRAINT_CLASSIFY_SEGMENT = 4480;
 
         public static final long RESERVATIONS_PREVIEW_CBS = 4208;
         public static final long COMPUTE_CAPABILITIES = 4216;
@@ -3749,6 +3751,7 @@ public final class NativeAbi {
                 entry("RgnNativeApi.rested_arrivals_propose", Api.RESTED_ARRIVALS_PROPOSE),
                 entry("RgnNativeApi.stationary_ground_propose", Api.STATIONARY_GROUND_PROPOSE),
                 entry("RgnNativeApi.stationary_ground_capacity", Api.STATIONARY_GROUND_CAPACITY),
+                entry("RgnNativeApi.constraint_classify_segment", Api.CONSTRAINT_CLASSIFY_SEGMENT),
                 entry("RgnStationaryGroundBody.size", StationaryGroundBody.SIZE),
                 entry("RgnStationaryGroundBody.struct_size", StationaryGroundBody.STRUCT_SIZE),
                 entry("RgnStationaryGroundBody.struct_version", StationaryGroundBody.STRUCT_VERSION),
@@ -6081,6 +6084,7 @@ public final class NativeAbi {
                 entry("RgnTrajectoryConstraintStamp.source", CollisionStamp.SOURCE),
                 entry("RgnTrajectoryConstraintStamp.revision", CollisionStamp.REVISION),
                 entry("RgnTrajectoryConstraint.preferred_room", Collision.PREFERRED_ROOM),
+                entry("RgnTrajectoryConstraint.classify_segment", Collision.CLASSIFY_SEGMENT),
                 entry("RgnNavigationProviderSettings.inspect", ProviderSettings.INSPECT),
                 entry("RgnNavigationProviderSettings.capture_constraint", ProviderSettings.CAPTURE_CONSTRAINT),
                 entry("RgnTrajectoryConstraint.size", Size.TRAJECTORY_CONSTRAINT),

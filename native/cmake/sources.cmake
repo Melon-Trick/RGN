@@ -127,6 +127,7 @@ set(RGN_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/abi/native_api_version.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/agents/native_api_movement_policy.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/abi/native_api_dispatch.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/abi/native_api_provider_dispatch.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/engine/native_api_engine.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/engine/native_api_engine_runtime.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/engine/native_api_engine_regions.cpp"

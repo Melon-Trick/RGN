@@ -552,16 +552,19 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   Recast 1799/1800, 17 145 cordes/842 170 paires fixes exactement séparées. Ce témoin
   ne qualifie pas un sélecteur natif,un ledger vivant ni le transfert du contrôleur.
   [Preuves et limites](test/benchmarks/reports/ground-stoppable-preview-20261020/README.md).
-  Les deux politiques ordinaires sont maintenant explicites sous un contrat
-  commun, avec implémentations séparées et même noyau physique. ABI 1.132,
-  configuration/snapshots C++/C/Java et persistance/contrôle Studio : 30 contrats
-  Windows, FFM/publication, cinq unités Clang et deux replays d'escalier passent.
-  Les 28 contrats Linux et FFM/publication passent aussi ; aucun sélecteur
-  n'est encore intégré. SDK complet : 47/50 suivis conservés et 50/50 prévisions
-  de freinage isolées ; Recast reste incomplet avec ce dernier mode à 1800.
-  [Contrats, cinq catégories et limites](test/benchmarks/reports/ground-prediction-modes-20261020/README.md).
+  Les politiques ordinaires tracking0/brakingPrefix1 gardent le contrat commun,
+  la table immuable, le noyau physique et leurs choix C++/C/Java/Studio. Le port
+  optionnel des refus de segment est typé en ABI 1.133 ; anciens préfixes C
+  40/48 et permissions booléennes conservés, rétention Java et composition
+  Studio. 35 contrats Windows et 35 Linux, FFM/publication par plateforme,
+  six unités Clang et Memcheck (22 allocations/libérations, zéro erreur) passent.
+  Le SDK complet conserve les100 prévisions conditionnelles bit à bit dans
+  huit fichiers : suivi47/50, freinage50/50. Deux replays d’escalier conservent
+  724/731 pas et tous les faits d’acteur hors durée de requête. Aucun sélecteur
+  natif ni gain collectif livré. [Contrat et limites](test/benchmarks/reports/trajectory-query-status-20261020/README.md).
+
   Prochaine action : préparation native explicite parmi les comportements
-  autorisés, refus d’oracle typés, quotas/ledger/échéance partagés entre essais
+  autorisés, exploitant les refus typés et les quotas/ledger/échéance partagés entre essais
   et contrôleur conservant le comportement choisi ; parité C++/C/Java/Studio et régressions requises. Puis
   qualifier réparation/invalidation face aux occupations fixes. Préserver corps
   garés, buts/précisions, réussites individuelles, repos exact, quotas logiques/

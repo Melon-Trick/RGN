@@ -195,17 +195,21 @@ Recast. Un témoin hors ligne choisit 47 résultats du suivi livré et trois du
 freinage ; 50 fins et Recast 1799/1800, sans modification des paramètres.
 [Preuves et limitations d’intégration](test/benchmarks/reports/ground-stoppable-preview-20261020/README.md).
 
-Les politiques ordinaires tracking0/brakingPrefix1 sont maintenant explicites,
-derrière un contrat commun et une table immuable ; intégration C++/C/Java/Studio
-en ABI 1.132, mêmes noyau physique et défauts. 30 contrats Windows, FFM/publication,
-28 contrats Linux et FFM/publication passent aussi, avec cinq unités Clang et
-deux replays d'escalier. SDK complet : 47/50 suivis et 50/50 prévisions de freinage
-conditionnelles ; refus Recast du freinage à 1800 conservé.
-[Contrats et limites](test/benchmarks/reports/ground-prediction-modes-20261020/README.md).
+Les politiques ordinaires tracking0/brakingPrefix1 gardent le contrat commun,
+la table immuable, le noyau physique et leurs choix C++/C/Java/Studio. Le port
+optionnel des refus de segment est typé en ABI 1.133 ; anciens préfixes C
+40/48 et permissions booléennes conservés, rétention Java et composition
+Studio. 35 contrats Windows et 35 Linux, FFM/publication par plateforme,
+six unités Clang et Memcheck (22 allocations/libérations, zéro erreur) passent.
+Le SDK complet conserve les100 prévisions conditionnelles bit à bit dans
+huit fichiers : suivi47/50, freinage50/50. Deux replays d’escalier conservent
+724/731 pas et tous les faits d’acteur hors durée de requête. Aucun sélecteur
+natif ni gain collectif livré. [Contrat et limites](test/benchmarks/reports/trajectory-query-status-20261020/README.md).
+
 La prochaine unité est leur préparation native explicite parmi les comportements
 autorisés par la requête : snapshots/budgets partagés, composition centrale et
-identité conservée dans le contrôleur publié. Typer les refus d’oracle avant
-d’autoriser le prochain essai : un booléen peut aussi masquer un quota épuisé.
+identité conservée dans le contrôleur publié. Exploiter le résultat typé avant
+d’autoriser le prochain essai : un booléen historique peut masquer un quota épuisé.
 Partager quota, ledger et échéance absolue entre essais ; aucun remboursement ni relance cachée. Exposer le contrat
 et ses identités en C++/C/Java/Studio, garder les anciens appels et les refus
 explicites. Le témoin ne qualifie ni ce sélecteur, ni son état, ni sa publication.

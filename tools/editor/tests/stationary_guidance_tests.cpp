@@ -3,21 +3,22 @@
 #include <rgn/motion/avoidance/physical_avoidance.h>
 #include <rgn/motion/avoidance/physical_avoidance_intents.h>
 #include <rgn/motion/avoidance/prepared_avoidance_intents.h>
+#include <rgn/motion/control/navigation_stationary_ground.h>
 #include <rgn/motion/following/navigation_progress_monitor.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/motion/trajectory/motion_plan_support.h>
 #include <rgn/motion/trajectory/smoothing_mode.h>
-#include <rgn/navigation/ground/ground_navigation_provider.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/ground/ground_navigation_provider.h>
 #include <rgn/planning/coordination/navigation_arrival_layout.h>
-#include <rgn/motion/control/navigation_stationary_ground.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/query_options.h>
-#include <rgn/planning/incremental/navigation_incremental_routes.h>
 #include <rgn/planning/incremental/navigation_compute_backend.h>
+#include <rgn/planning/incremental/navigation_incremental_routes.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
 #include <rgn/world/geometry/trajectory_constraint_execution.h>
+#include <rgn/world/geometry/trajectory_segment_query.h>
 
 #include <array>
 #include <atomic>
@@ -34,8 +35,8 @@
 #include <utility>
 #include <vector>
 
-#include <rgn_editor/actors/runtime/actor_state.h>
 #include <rgn_editor/actors/body.h>
+#include <rgn_editor/actors/runtime/actor_state.h>
 #include <rgn_editor/avoidance/runtime.h>
 #include <rgn_editor/coordination/arrival/rested_retarget.h>
 #include <rgn_editor/scene/document.h>
@@ -308,6 +309,84 @@ void retainedQuotaAndControls() {
     support.reset();
     require(budget->used() == 0, "retained signal leases retire with their support");
 }
+void typedQueryProvenance() {
+    using namespace arrival_detail;
+    class TypedGround final : public TrajectoryConstraint, public ClassifiedTrajectoryQueries {
+    public:
+        TrajectorySegmentStatus result{TrajectorySegmentStatus::permitted};
+        Ground geometry;
+        bool concurrentTrajectoryQueries() const noexcept override {
+            return false;
+        }
+        TrajectoryConstraintStamp stamp() const override {
+            return geometry.stamp();
+        }
+        bool contains(Vec3 point) const override {
+            return geometry.contains(point);
+        }
+        bool permitsSegment(Vec3 from, Vec3 to, float radius) const override {
+            return classifySegment(from, to, radius) == TrajectorySegmentStatus::permitted;
+        }
+        TrajectorySegmentStatus classifySegment(Vec3, Vec3, float) const override {
+            return result;
+        }
+    };
+    auto budget = std::make_shared<RetainedMemoryBudget>(65536);
+    auto terrain = std::make_shared<TypedGround>();
+    auto bodies = std::make_shared<StationaryBodies>();
+    const Vec3 from{-2, 0, 0}, to{0, 2, 0};
+    {
+        StationaryGuidanceSupport source(terrain, bodies, {{}, {}, {}, {}, .5F}, 0, 20);
+        require(source.configure({}, {}, budget) == PathStatus::success, "typed controls admitted");
+        source.finishProposal();
+        for (const auto result : {TrajectorySegmentStatus::permitted,
+                                  TrajectorySegmentStatus::rejected,
+                                  TrajectorySegmentStatus::invalidRequest,
+                                  TrajectorySegmentStatus::budgetExceeded,
+                                  TrajectorySegmentStatus::staleSource,
+                                  TrajectorySegmentStatus::cancelled,
+                                  TrajectorySegmentStatus::timedOut,
+                                  TrajectorySegmentStatus::unclassifiedRefusal}) {
+            terrain->result = result;
+            require(classifyTrajectorySegment(source, from, to, 0) == result,
+                    "nested terrain result belongs to the current call, not a sticky last error");
+        }
+        auto legacy = std::make_shared<Ground>();
+        legacy->allowed = false;
+        StationaryGuidanceSupport unknown(legacy, bodies, {{}, {}, {}, {}, .5F}, 0, 20);
+        require(unknown.configure({}, {}, budget) == PathStatus::success,
+                "legacy controls admitted");
+        unknown.finishProposal();
+        require(classifyTrajectorySegment(unknown, from, to, 0)
+                    == TrajectorySegmentStatus::unclassifiedRefusal,
+                "nested legacy false stays unknown");
+    }
+    terrain->result = TrajectorySegmentStatus::permitted;
+    bodies->push_back({{}, {}, {}, {}, .5F});
+    for (unsigned failure = 0; failure < 4; ++failure) {
+        QueryControl actor;
+        const auto flag = std::make_shared<std::atomic_bool>(false);
+        actor.addRuntimeCancellationFlag(flag);
+        StationaryGuidanceSupport source(
+            terrain, bodies, {{}, {}, {}, {}, .5F}, 0, failure == 0 ? 0 : 20);
+        require(source.configure(actor, {}, budget) == PathStatus::success,
+                "local controls admitted");
+        source.finishProposal();
+        if (failure == 1)
+            flag->store(true);
+        if (failure == 2)
+            terrain->geometry.onStamp = [&] { ++terrain->geometry.revision; };
+        const auto expected = std::array{TrajectorySegmentStatus::budgetExceeded,
+                                         TrajectorySegmentStatus::cancelled,
+                                         TrajectorySegmentStatus::staleSource,
+                                         TrajectorySegmentStatus::rejected};
+        require(classifyTrajectorySegment(source, from, failure == 3 ? Vec3{2, 0, 0} : to, 0)
+                    == expected[failure],
+                "local resource, cancellation, generation and collision have distinct results");
+        terrain->geometry.onStamp = {};
+    }
+    require(budget->used() == 0, "typed queries retain no per-query allocation");
+}
 void concurrentQuota() {
     using namespace arrival_detail;
     auto budget = std::make_shared<RetainedMemoryBudget>(65536);
@@ -530,6 +609,7 @@ int main() {
         routes();
         refusals();
         retainedQuotaAndControls();
+        typedQueryProvenance();
         concurrentQuota();
         executionScope();
         fittingBoundary();

@@ -107,6 +107,26 @@ class ConfigurationParityTest(unittest.TestCase):
                     self.assertFalse(report["passed"])
                     self.assertTrue(any("MovementPredictionMode" in failure for failure in report["failures"]))
 
+    def test_trajectory_results_preserve_protocol_identities(self):
+        read = parity.source
+        changes = (
+            ("trajectory_segment_query.h", "    rejected,", "    rejected = 42,"),
+            ("TrajectorySegmentStatus.java", "REJECTED(1)", "REJECTED(42)"),
+            ("native_api.h", "    RGN_TRAJECTORY_SEGMENT_REJECTED,", "    RGN_TRAJECTORY_SEGMENT_REJECTED = 42,"),
+        )
+        for filename, old, new in changes:
+            with self.subTest(filename=filename):
+                def changed(path):
+                    text = read(path)
+                    if path.name == filename:
+                        self.assertIn(old, text)
+                        return text.replace(old, new)
+                    return text
+                with patch.object(parity, "source", changed):
+                    report = parity.audit()
+                    self.assertFalse(report["passed"])
+                    self.assertTrue(any("TrajectorySegmentStatus" in item for item in report["failures"]))
+
     def test_arrival_placement_modes_require_registration_and_transport_identities(self):
         read = parity.source
         changes = (

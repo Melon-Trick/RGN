@@ -10,6 +10,7 @@ import fr.vriege.rgn.internal.framework.abi.NativeAbi;
 import fr.vriege.rgn.internal.framework.memory.NativeStructures;
 import fr.vriege.rgn.internal.framework.ownership.NativeCallbackOwner;
 import fr.vriege.rgn.internal.geometry.NativeGeometry;
+import fr.vriege.rgn.navigation.trajectory.ClassifiedTrajectoryConstraint;
 import fr.vriege.rgn.navigation.trajectory.RetainedTrajectoryConstraint;
 import fr.vriege.rgn.navigation.trajectory.TrajectoryConstraint;
 import fr.vriege.rgn.navigation.trajectory.TrajectoryConstraintStamp;
@@ -76,6 +77,16 @@ public final class NativeTrajectoryConstraint {
             MemorySegment.class,
             float.class,
             MemorySegment.class);
+    private static final MemorySegment CLASSIFIED_SEGMENT = NativeCallbackOwner.stub(
+            MethodHandles.lookup(),
+            "classifySegment",
+            int.class,
+            FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, ADDRESS, JAVA_FLOAT, ADDRESS),
+            MemorySegment.class,
+            MemorySegment.class,
+            MemorySegment.class,
+            float.class,
+            MemorySegment.class);
     private static final MemorySegment ROOM = NativeCallbackOwner.stub(
             MethodHandles.lookup(),
             "preferredRoom",
@@ -95,6 +106,8 @@ public final class NativeTrajectoryConstraint {
         descriptor.set(ADDRESS, NativeAbi.Collision.STAMP, STAMP);
         descriptor.set(ADDRESS, NativeAbi.Collision.CONTAINS, CONTAINS);
         descriptor.set(ADDRESS, NativeAbi.Collision.PERMITS_SEGMENT, SEGMENT);
+        if (constraint instanceof ClassifiedTrajectoryConstraint)
+            descriptor.set(ADDRESS, NativeAbi.Collision.CLASSIFY_SEGMENT, CLASSIFIED_SEGMENT);
         if (constraint instanceof TrajectoryRoomPreference)
             descriptor.set(ADDRESS, NativeAbi.Collision.PREFERRED_ROOM, ROOM);
         return descriptor;
@@ -161,6 +174,22 @@ public final class NativeTrajectoryConstraint {
             return NativeStatus.SUCCESS.nativeValue();
         } catch (Throwable exception) {
             return NativeCallbackOwner.failed(token, exception);
+        }
+    }
+
+    private static int classifySegment(
+            MemorySegment token, MemorySegment start, MemorySegment end, float radius, MemorySegment output) {
+        try {
+            var status =
+                    Objects.requireNonNull(NativeCallbackOwner.callback(token, ClassifiedTrajectoryConstraint.class)
+                            .classifySegment(
+                                    NativeGeometry.readVec3(start.reinterpret(NativeAbi.Size.VEC3), 0),
+                                    NativeGeometry.readVec3(end.reinterpret(NativeAbi.Size.VEC3), 0),
+                                    radius));
+            output.reinterpret(JAVA_INT.byteSize()).set(JAVA_INT, 0, status.nativeValue());
+            return NativeStatus.SUCCESS.nativeValue();
+        } catch (Throwable failure) {
+            return NativeCallbackOwner.failed(token, failure);
         }
     }
 

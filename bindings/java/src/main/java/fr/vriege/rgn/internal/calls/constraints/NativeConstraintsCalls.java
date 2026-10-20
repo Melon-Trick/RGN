@@ -26,6 +26,7 @@ public final class NativeConstraintsCalls {
     private final MethodHandle constraintContains;
     private final MethodHandle constraintPermitsSegment;
     private final MethodHandle constraintPreferredRoom;
+    private final MethodHandle constraintClassifySegment;
 
     public NativeConstraintsCalls(NativeCallContext context) {
         this.context = context;
@@ -42,6 +43,11 @@ public final class NativeConstraintsCalls {
                 linker,
                 dispatch,
                 NativeAbi.Api.CONSTRAINT_PERMITS_SEGMENT,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_FLOAT, ADDRESS));
+        constraintClassifySegment = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.CONSTRAINT_CLASSIFY_SEGMENT,
                 ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_FLOAT, ADDRESS));
         constraintPreferredRoom = bind(
                 linker,
@@ -77,6 +83,11 @@ public final class NativeConstraintsCalls {
     public void constraintPermitsSegment(
             MemorySegment value, MemorySegment start, MemorySegment end, float radius, MemorySegment output) {
         this.context.check(intCall(constraintPermitsSegment, value, start, end, radius, output));
+    }
+
+    public void constraintClassifySegment(
+            MemorySegment value, MemorySegment start, MemorySegment end, float radius, MemorySegment output) {
+        this.context.check(intCall(constraintClassifySegment, value, start, end, radius, output));
     }
 
     public void constraintPreferredRoom(

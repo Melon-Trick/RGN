@@ -1,7 +1,7 @@
 #pragma once
 #include <rgn/planning/core/navigation_corridor.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
-#include <rgn/world/geometry/trajectory_constraint_execution.h>
+#include <rgn/world/geometry/trajectory_segment_query.h>
 
 #include <cstddef>
 #include <memory>
@@ -26,7 +26,7 @@ namespace rgn {
 /// maximumTriangles. The immutable snapshot is retained; rebuilding/destroying the provider cannot
 /// change a certificate.
 class GroundTrajectoryConstraint final : public TrajectoryConstraint,
-                                         public ConcurrentTrajectoryQueries {
+                                         public ClassifiedTrajectoryQueries {
 public:
     /// Fits only the selected cells while retaining shared storage for the complete snapshot.
     GroundTrajectoryConstraint(const NavigationCorridorView& view,
@@ -62,6 +62,10 @@ public:
     [[nodiscard]] TrajectoryConstraintStamp stamp() const override;
     [[nodiscard]] bool contains(Vec3 point) const override;
     [[nodiscard]] bool permitsSegment(Vec3 start, Vec3 end, float radius) const override;
+    /// Immutable chord query, using the existing O(T) coverage scratch for T triangles.
+    /// Invalid sources/inputs are not geometric refusals.
+    [[nodiscard]] TrajectorySegmentStatus
+    classifySegment(Vec3 start, Vec3 end, float radius) const override;
     /// Soft XY room inside the selected surface union, independent of vertical support tolerance.
     /// The original radius must still be supported; this score does not certify an enlarged body.
     [[nodiscard]] float preferredRoom(Vec3 point, float radius, float horizon) const override;
