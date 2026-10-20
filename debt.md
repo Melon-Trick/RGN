@@ -126,22 +126,29 @@ le contrat actuel. L’essai dépend du SDK expérimental gelé, pas du HEAD liv
 aucune publication/exécution collective ni admission mémoire globale qualifiée.
 [Ordres, audit de tous les corps et limites](test/benchmarks/reports/ground-serial-feasibility-20261020/README.md).
 
-Diagnostic suivant : le refus du fit reste géométrique (50/413 requêtes),
-sans refus de ressource ; l'observateur conserve tous les faits. Certifier seulement
-le dernier candidat réparé donne trois fins privées mais casse 4 464 observations
-analytiques. Conserver la proposition initiale puis le dernier candidat avec une
-capture O(N) au ledger conserve 72/72 variantes et donne trois fins conditionnelles,
-5 293/8 192 pas et 64 764 audits exacts. Aucun correctif natif de cette ablation
-n'est intégré. [Diagnostic et limites](test/benchmarks/reports/curve-repaired-candidate-20261020/README.md).
-Prochaine action : intégrer sous contrat les deux états non certifiés sans rejouer
-les réparations, ajouter la régression transformée et les refus de mémoire/source,
-puis requalifier les consommateurs. Ensuite définir l’ordre/dépendances et le cycle
-de continuation/publication face aux occupations futures, avec attente certifiée,
-observations/révisions valides et crédits cumulatifs. Conserver la séparation certificat de courbe,
-prévision individuelle et admission collective dans cette intégration.
-Couvrir les modes publics ; ne déplacer aucun agent garé et ne relancer
-implicitement aucune tentative. Les neuf grands refus Ground restent ouverts,
-puis reprendre incrémental/fields, formations et GPU.
+Les deux états non certifiés sont maintenant sélectionnés sous contrat emprunté :
+proposition initiale puis dernier état réparé, sans rejouer le lissage/réparations.
+Les buffers privés existants donnent O(N) temps / O(1) stockage supplémentaire ;
+la capture allouante est rejetée pour sa régression au cap de 2 900 octets,
+restauré à l'identique avant/après. 72 variantes réparées, 72 propositions et
+72 incumbents sont conservés ; 76 contrats puis six contrôles finaux par OS,
+FFM/publication, 24 configurations C et 24 Java par OS, 12 grands replays sûrs
+sans perte et 21 benchmarks passent. Clang, revue ciblée et sanitaires partiels
+passent ; Memcheck libère 11 901 allocations, zéro erreur/fuite. Le proposant
+implicite privé avec le SDK final termine trois prévisions conditionnelles,
+5 293/8 192 pas, 2 016 paires initiales et 64 764 audits mobile/attente : aucune
+publication/exécution collective ou admission mémoire globale n'est qualifiée.
+[Cinq catégories, rejet mémoire et limites](test/benchmarks/reports/curve-repaired-certificate-20261020/README.md).
+L'orchestrateur de fitting hérité reste à décomposer (cognitif 114→120), ainsi
+que la réparation de bordure (34), sous ARCH-001 / KIN-001 / PLAN-001 ; aucun
+seuil ou contrôle relevé, aucune conformité globale revendiquée.
+Prochaine action : définir l'ordre/dépendances et les alternatives spatiales,
+puis contractualiser continuation/publication/exécution face aux occupations
+futures, avec attente certifiée, observations/révisions valides et crédits
+cumulatifs. Séparer certificat de courbe, prévision individuelle et admission
+collective. Ne déplacer aucun agent garé et ne relancer implicitement aucune
+tentative. Les neuf grands refus Ground restent ouverts, puis reprendre
+incrémental/fields, formations et GPU.
 
 La récupération régressive reste retirée :
 [contre-exemple et restauration](test/benchmarks/reports/ground-owned-recovery-20261019/README.md).
@@ -236,6 +243,8 @@ diagnostic ; les corpus Recast versionnés permettent de poursuivre indépendamm
 
 <a id="kin-001"></a>
 ## KIN-001 — Continuité dynamique et certification corporelle
+
+Le sélecteur emprunté des deux candidats partage le certificat géométrique ; aucun stockage ajouté, complexités ciblées 2/3/1. Le fitting hérité (114→120) et la réparation de bordure (34) restent à décomposer sous ARCH-001 / KIN-001 / PLAN-001, sans nouvelle exception de seuil. [Revue et qualification ciblées](test/benchmarks/reports/curve-repaired-certificate-20261020/README.md).
 
 La revue du garde contrôleur conserve trois diagnostics stricts identiques à
 la référence : paramètres Vec3 adjacents de `rotateTowards`/`followTrajectory`
@@ -399,6 +408,8 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
+
+Le sélecteur emprunté des deux candidats partage le certificat géométrique ; aucun stockage ajouté, complexités ciblées 2/3/1. Le fitting hérité (114→120) et la réparation de bordure (34) restent à décomposer sous ARCH-001 / KIN-001 / PLAN-001, sans nouvelle exception de seuil. [Revue et qualification ciblées](test/benchmarks/reports/curve-repaired-certificate-20261020/README.md).
 
 `RouteGraphView` sépare désormais les valeurs/adjacences du noyau de réparation
 partagé, sans copie LPA*/D* ni nouvelle configuration. La représentation implicite

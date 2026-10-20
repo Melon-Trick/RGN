@@ -107,8 +107,9 @@ public:
           SmoothingSettings smoothing = {});
 
     /// Existing certified repairs/baselines remain incumbents. If all configured repairs
-    /// fail geometrically, the original proposed knots may receive tighter swept certificates,
-    /// with no additional knot repair, smoothing callback or refund of oracle/ledger work.
+    /// fail geometrically, tighter swept certificates try the original proposal, then the last
+    /// already repaired state; no additional repair, smoothing callback or work refund occurs.
+    /// Both states reuse existing private fitting buffers, with no added retained allocation.
     /// Same fitter with admission before retained curve/source storage and bounded fitting
     /// scratch allocations. Shared corridors and memory owned by host callbacks are excluded.
     /// Budget refusal throws std::bad_alloc before publication; ordinary calls are unbudgeted.

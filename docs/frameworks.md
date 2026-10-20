@@ -400,13 +400,21 @@ cinq catégories, mouvement-Studio12/CBS-Recast24/FFM et comparatif huit triplet
 
 Le [certificat d'intervalle de courbe](../native/internal/rgn/motion/trajectory/curve_certificate.h)
 emprunte réglages, oracle typé et scratch du fitter ; un même noyau de majorant
-Bezier/balayage sert aux réparations historiques et au passage final plus fin.
-La sélection des incumbents et la publication restent dans `NavigationTrajectory`.
-Seul un refus géométrique permet de subdiviser ; aucun midpoint seul ne certifie
-une courbe. Pas de nouvelle famille sélectionnable, ressource retenue ou défaut.
-[Qualification et limites](../test/benchmarks/reports/curve-incumbent-certificate-20261020/README.md) :
-72 nouvelles certifications, 72 incumbents identiques, 76 contrats par OS,
-FFM/publication et 12 grands replays sans perte ; aucune réparation collective.
+Bezier/balayage sert aux réparations historiques et aux passages finaux plus fins.
+Le [sélecteur de candidats](../native/internal/rgn/motion/trajectory/uncertified_curve_candidate.h)
+emprunte les deux buffers privés stables et disjoints du fitter : original puis
+dernier réparé, après conservation des incumbents. Échanges O(N), stockage ajouté
+O(1), sans allocation/admission ni modification du Path source. Facteurs et
+métadonnées restent possédés par l'appelant ; aucune vue ne survit au fitting.
+Gardes de source, crédits et publication restent dans `NavigationTrajectory`.
+Seul un refus géométrique autorise la subdivision et le candidat suivant ;
+aucun midpoint seul ne certifie une courbe. Pas de famille sélectionnable,
+défaut ou nouvelle surface C/Java ; leurs consommateurs partagent le noyau.
+[Qualification et limites](../test/benchmarks/reports/curve-repaired-certificate-20261020/README.md) :
+72 variantes réparées supplémentaires, 72 originales et 72 incumbents conservés,
+76+6 contrats par OS, FFM/publication et 12 grands replays sans perte ; aucune
+réparation collective. Fitting hérité cognitif 120 et réparation de bordure 34
+restent à décomposer sous ARCH-001 / KIN-001 / PLAN-001.
 
 Le follower consomme les réglages typés de son propriétaire ; ses défauts
 proviennent des groupes runtime.controller/runtime.agent du schéma généré.

@@ -26,6 +26,8 @@ public:
         : settings_(settings), constraint_(constraint), output_(output), refine_(refine),
           geometricRefusalsOnly_(geometricRefusalsOnly) {}
     NavigationTrajectoryBuildStatus validate(const CurveSegment& segment) {
+        if (refine_ && !geometricRefusalsOnly_)
+            return NavigationTrajectoryBuildStatus::noCollisionFreeCurve;
         output_.clear();
         output_.emplace_back(0.0F, segment.start);
         return appendFlattened(segment, 0.0F, segment.start, 1.0F, segment.end);

@@ -467,6 +467,7 @@ rgn_native_test(
     rgn.public-contracts public_contracts_tests.cpp)
 rgn_native_test(
     rgn.trajectory-shape trajectory_shape_tests.cpp)
+target_include_directories(rgn.trajectory-shape PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 set_tests_properties(rgn.trajectory-shape PROPERTIES TIMEOUT 30)
 rgn_native_test(rgn.smoothing smoothing_tests.cpp)
 rgn_native_test(rgn.trajectory-position trajectory_position_tests.cpp)

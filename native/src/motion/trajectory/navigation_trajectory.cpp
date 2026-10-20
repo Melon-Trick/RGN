@@ -22,6 +22,7 @@
 #include "rgn/framework/memory/shared_budget_allocator.h"
 #include "rgn/motion/trajectory/curve_certificate.h"
 #include "rgn/motion/trajectory/smoothing_settings.h"
+#include "rgn/motion/trajectory/uncertified_curve_candidate.h"
 
 namespace rgn {
 namespace {
@@ -335,9 +336,11 @@ NavigationTrajectory::buildCandidate(const Path& path,
                                       && smoothing.mode != SmoothingMode::cubicHermite
                                   ? addBoundaryRuns(points, constraint, settings)
                                   : std::array<bool, 2>{};
-    Path fittingPath;
+    // Private proposal/repair workspace; authored source remains in implementation->source.
+    // Only after ordinary repair closes may candidate selection exchange its positions.
+    Path fittingWorkspace;
     for (const auto point : points)
-        fittingPath.points.push_back({point});
+        fittingWorkspace.points.push_back({point});
     std::vector<std::uint8_t> knotRepairAttempted(points.size(), 0);
     if (boundaryRuns[0])
         knotRepairAttempted[1] = 1;
@@ -349,7 +352,7 @@ NavigationTrajectory::buildCandidate(const Path& path,
     NavigationTrajectoryBuildStatus failure = NavigationTrajectoryBuildStatus::noCollisionFreeCurve;
 
     std::size_t repair{};
-    bool refining{};
+    CurveCertificationCandidates candidates(points, tangentFactors, fittingWorkspace.points);
     for (;;) {
         refreshBoundaryRuns(points, boundaryRuns);
         const auto tangents = trajectory_detail::curveTangents(
@@ -366,12 +369,12 @@ NavigationTrajectory::buildCandidate(const Path& path,
             const CurveSegment segment = CurveSegment{
                 points[index],
                 points[index + 1],
-                tangents[index].second * tangentFactors[index],
-                tangents[index + 1].first * tangentFactors[index + 1],
+                tangents[index].second * candidates.tangentFactor(index),
+                tangents[index + 1].first * candidates.tangentFactor(index + 1),
                 boundaryRun || smoothingCurve(smoothing.mode) == SmoothingCurve::polyline};
             const auto status =
                 CurveIntervalCertificate(
-                    settings, constraint, flattened, refining, geometricRefusalsOnly)
+                    settings, constraint, flattened, candidates.refining(), geometricRefusalsOnly)
                     .validate(segment);
             if (status != NavigationTrajectoryBuildStatus::success) {
                 allValid = false;
@@ -412,8 +415,17 @@ NavigationTrajectory::buildCandidate(const Path& path,
                 return publish(std::move(baseline));
             return {{}, failure, "trajectory sample budget exceeded"};
         }
-        if (refining)
-            break;
+        if (candidates.refining()) {
+            if (!geometricRefusalsOnly)
+                break;
+            if (constraint.stamp() != implementation->stamp)
+                return {{},
+                        NavigationTrajectoryBuildStatus::invalidPath,
+                        "trajectory constraint changed before repaired certification"};
+            if (!candidates.selectRepaired())
+                break;
+            continue;
+        }
         if (repair == settings.maximumRepairIterations) {
             // Keep every previously certified incumbent, including the rounded
             // baseline, before spending any added certificate queries or samples.
@@ -424,24 +436,21 @@ NavigationTrajectory::buildCandidate(const Path& path,
                 return {{},
                         NavigationTrajectoryBuildStatus::invalidPath,
                         "trajectory constraint changed before certification"};
-            // Recover the stored ORIGINAL proposal without calling smoothing again,
-            // adding a repair iteration or resetting callback/ledger credits. For N
-            // knots this restores O(N) values in existing storage and computes O(N)
-            // tangents. With configured sample capacity S and parameter depth P,
-            // each span costs O(S+P) visits: O(N(S+P)) for the final pass in general,
-            // or O(S+NP) on success under the global sample admission. Stack is O(P),
-            // retained knots/samples O(N+S), at the original quota/allocator. Oracle work,
-            // allocation and reclamation are separate; no CPU speedup is claimed.
-            // Evidence: curve-incumbent-certificate-20261020.
-            for (std::size_t index = 0; index < points.size(); ++index)
-                points[index] = fittingPath.points[index].position;
-            std::fill(tangentFactors.begin(), tangentFactors.end(), 1.0F);
-            refining = true;
+            // Exchange existing private fitting buffers to certify the ORIGINAL
+            // proposal first, then its already repaired alternative if needed.
+            // Never rerun smoothing/repairs or refund callback credits. For N knots,
+            // selection costs O(N) time/O(1) added storage without another admission.
+            // At most two O(N(S+P)) certificate passes (O(S+NP) per successful pass
+            // under global sample admission) use sample cap S/parameter depth P.
+            // Stack O(P), existing retained/scratch O(N+S), same quotas/ledger.
+            // Oracle, tangent computation, allocation/destruction costs are separate;
+            // no CPU speedup claimed. Evidence: curve-repaired-certificate-20261020.
+            candidates.selectOriginal();
             continue;
         }
         ++repair;
         if (!smoothing.strategy && smoothingCurve(smoothing.mode) != SmoothingCurve::polyline
-            && repairBoundaryKnots(fittingPath,
+            && repairBoundaryKnots(fittingWorkspace,
                                    points,
                                    invalid,
                                    knotRepairAttempted,

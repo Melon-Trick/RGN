@@ -104,31 +104,39 @@ final class JavaSmoothingStrategyTest {
                 .withStrategy(context -> context.source());
         for (float scale : new float[] {.25F, 1, 4})
             for (float shift : new float[] {0, 7})
-                for (boolean reverse : new boolean[] {false, true}) {
-                    var points = new ArrayList<>(List.of(
-                            point(new Vec3(0, shift, 0)),
-                            point(new Vec3(scale, shift + scale, 0)),
-                            point(new Vec3(2 * scale, shift, 0))));
-                    if (reverse) Collections.reverse(points);
-                    var fitting = new TrajectoryConfig(.0625F * scale, 1, 4 * scale, .5F * scale, 64, 1);
-                    try (var volume = sdk.createVolume(VolumeConfig.defaults(
-                                    new Bounds3(
-                                            new Vec3(-scale, shift - scale, -scale),
-                                            new Vec3(3 * scale, shift + 1.125F * scale, scale)),
-                                    .125F * scale));
-                            var path = sdk.createPath(setup -> setup.points(points));
-                            var curve = volume.createTrajectory(path, fitting, smoothing)) {
-                        check(curve.info().sampleCount() <= fitting.maximumSamples(), "Java adaptive sample quota");
-                        check(
-                                Math.abs(curve.sample(curve.info().length() * .5F)
-                                                        .position()
-                                                        .y()
-                                                - (shift + scale))
-                                        < .001F * scale,
-                                "Java adaptive certificate preserves the unmodified apex");
+                for (boolean reverse : new boolean[] {false, true})
+                    for (boolean repaired : new boolean[] {false, true}) {
+                        var points = new ArrayList<>(List.of(
+                                point(new Vec3(0, shift, 0)),
+                                point(new Vec3(scale, shift + scale, 0)),
+                                point(new Vec3(2 * scale, shift, 0))));
+                        if (repaired) {
+                            points.set(2, point(new Vec3(2 * scale, shift + scale, 0)));
+                            points.add(point(new Vec3(3 * scale, shift, 0)));
+                        }
+                        if (reverse) Collections.reverse(points);
+                        var fitting = new TrajectoryConfig(.0625F * scale, 1, 4 * scale, .5F * scale, 64, 1);
+                        try (var volume = sdk.createVolume(VolumeConfig.defaults(
+                                        new Bounds3(
+                                                new Vec3(-scale, shift - scale, -scale),
+                                                new Vec3(
+                                                        (repaired ? 4 : 3) * scale,
+                                                        shift + (repaired ? 1.140625F : 1.125F) * scale,
+                                                        scale)),
+                                        .125F * scale));
+                                var path = sdk.createPath(setup -> setup.points(points));
+                                var curve = volume.createTrajectory(path, fitting, smoothing)) {
+                            check(curve.info().sampleCount() <= fitting.maximumSamples(), "Java adaptive sample quota");
+                            check(
+                                    Math.abs(curve.sample(curve.info().length() * .5F)
+                                                            .position()
+                                                            .y()
+                                                    - (shift + (repaired ? 1.0625F : 1.F) * scale))
+                                            < .001F * scale,
+                                    "Java certificate preserves the selected original or repaired cubic");
+                        }
+                        ++variants;
                     }
-                    ++variants;
-                }
-        check(variants == 12, "all Java adaptive certificate variants execute");
+        check(variants == 24, "all Java adaptive certificate variants execute");
     }
 }
