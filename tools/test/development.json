@@ -176,7 +176,8 @@
         "rgn_c",
         "rgn.java-abi-layout",
         "rgn.provider-incremental-control",
-        "rgn.incremental-execution"
+        "rgn.incremental-execution",
+        "rgn.incremental-kernel"
       ],
       "tests": [
         "incremental",
@@ -202,7 +203,8 @@
         "configuration-contract",
         "java-import-style",
         "provider-incremental-control",
-        "incremental-execution"
+        "incremental-execution",
+        "incremental-kernel"
       ],
       "java": true,
       "python": false
@@ -2212,6 +2214,16 @@
         "editor-stationary-preparation",
         "editor-domains",
         "editor-reservation-timing"
+      ],
+      "java": false,
+      "python": false
+    },
+    "incremental-kernel": {
+      "targets": [
+        "rgn.incremental-kernel"
+      ],
+      "tests": [
+        "incremental-kernel"
       ],
       "java": false,
       "python": false

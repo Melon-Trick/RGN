@@ -186,15 +186,18 @@ Le [calcul de stockage des identifiants du contrôleur](../native/internal/rgn/m
 appartient au profil d’agent ; prévision/rollout et Studio partagent le même
 compteur d’IDs, sans dépendance vers un consommateur. [Ownership qualifié](../test/benchmarks/reports/controller-identifiers-package-20261018/README.md).
 
-Le [kernel retenu incrémental](../native/internal/rgn/planning/incremental/route_state.h)
-porte la topologie immuable partageable et l’état/file sérialisés de LPA*/D* Lite.
-L’orchestrateur conserve préparation, publication et choix de stratégie ; primitives
-inline, mêmes ledgers, aucun service global. Le port privé
+Le [kernel retenu incrémental](../native/internal/rgn/planning/incremental/route_state_kernel.h)
+porte l’état/file sérialisés communs de LPA*/D* Lite derrière le contrat statique
+`RouteGraphView` : identité stable, coûts, heuristique et adjacences ordonnées.
+L’[adaptateur de snapshot matérialisé](../native/internal/rgn/planning/incremental/route_state.h)
+conserve la topologie immuable partageable ; aucun algorithme n’est recopié dans
+une représentation de graphe. L’orchestrateur conserve préparation, publication
+et choix de stratégie ; primitives inline, mêmes ledgers, aucun service global. Le port privé
 [`RouteExecution`](../native/internal/rgn/planning/incremental/route_execution.h)
 emprunte les contrôles déjà publics du provider pour préparer/réparer/publier,
 sans les retenir dans l’état ; façade directe sans contrôle conservée. Rounds
 CPU complets, safe points GPU et refus sans préfixe sous le même contrat.
-[Qualification et limites](../test/benchmarks/reports/incremental-cooperative-20261018/README.md). [Extraction qualifiée](../test/benchmarks/reports/incremental-state-kernel-20261018/README.md).
+[Qualification et limites](../test/benchmarks/reports/incremental-cooperative-20261018/README.md). [Extraction qualifiée](../test/benchmarks/reports/incremental-state-kernel-20261018/README.md). [Port de graphe et limites](../test/benchmarks/reports/incremental-graph-port-20261020/README.md).
 
 Le contrat public de [guidage Ground stationnaire](../native/include/rgn/motion/control/navigation_stationary_ground.h)
 compose observations immuables, contrainte de terrain, géométrie native et routeur

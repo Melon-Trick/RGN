@@ -92,6 +92,8 @@ foreach(corpus dungeon undulating)
     set_tests_properties(rgn.provider-incremental.${corpus} PROPERTIES
         LABELS "corpus;regression" TIMEOUT 180)
 endforeach()
+rgn_kernel_test(rgn.incremental-kernel incremental_kernel_tests.cpp rgn_framework)
+target_include_directories(rgn.incremental-kernel PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 rgn_native_test(rgn.incremental incremental_tests.cpp)
 rgn_native_test(rgn.stationary-ground-guidance stationary_ground_guidance_tests.cpp)
 target_include_directories(rgn.stationary-ground-guidance PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")

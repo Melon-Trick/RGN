@@ -585,12 +585,20 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   ; aucun budget ou rayon n’est modifié.
   [Cinq catégories et limites](test/benchmarks/reports/ground-live-cohort-20261020/README.md).
 
-  Prochaine action : tester une réparation commune depuis le premier blocage réobservé,
-  avec attente certifiée des autres mobiles et nouvelles occupations fixes, sans
-  déplacer les agents déjà garés. Examiner ordre partiel et alternatives spatiales, puis
-  fixer les contrats natifs de publication/exécution avant intégration. Permissions,
-  marges et crédits restent cumulatifs ; aucune relance implicite. Les neuf grands refus
-  Ground restent ouverts, puis reprendre incrémental/fields, formations et GPU.
+  Le noyau LPA*/D* Lite partage un contrat statique de vue de graphe ; l’adaptateur
+  matérialisé conserve les corps, ordres et quotas historiques. Les 25 contrats par
+  plateforme, FFM/publication, Clang, ASan/UBSan et Memcheck passent ; 21 benchmarks
+  passent, dont 14 binaires identiques et sept comparatifs avec contrôles stables.
+  Le prototype implicite utilise directement ce noyau et conserve son résultat
+  incomplet ; aucune réparation collective livrée ni case nouvellement close.
+  [Cinq catégories et limites](test/benchmarks/reports/incremental-graph-port-20261020/README.md).
+
+  Prochaine action : isoler le refus de fitting/suivi du prototype puis vérifier
+  les alternatives spatiales avec attente certifiée et nouvelles occupations fixes,
+  sans déplacer les agents déjà garés. Couvrir les modes publics et fixer les contrats
+  natifs de publication/exécution avant intégration. Permissions, marges et crédits
+  restent cumulatifs ; aucune relance implicite. Les neuf grands refus Ground restent
+  ouverts, puis reprendre incrémental/fields, formations et GPU.
 
   Le [placement initial réservé](test/benchmarks/reports/ground-initial-reservations-20261018/README.md)
   et le [gain d'intervalles](test/benchmarks/reports/interval-neighbor-20261019/README.md)

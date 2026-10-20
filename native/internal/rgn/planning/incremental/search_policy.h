@@ -1,13 +1,11 @@
 #pragma once
 
+#include <rgn/planning/incremental/frontier_key.h>
 #include <rgn/planning/incremental/navigation_incremental_routes.h>
 
 #include <cstddef>
-#include <limits>
 
 namespace rgn::incremental_detail {
-inline constexpr auto noSearchFocus = std::numeric_limits<std::size_t>::max();
-
 // Policies select preparation for the shared repair or batch kernel. A missing
 // source requests a complete field; policies must preserve that sentinel.
 // Stateless, allocation-free and immutable for the lifetime of a routing context.

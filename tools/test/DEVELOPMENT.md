@@ -82,6 +82,13 @@ ne remplace pas les arrivées complètes, les replays historiques ou les compara
 `framework-core` ne compile et ne teste que le kernel isolé ; utile pour un premier
 retour ou le build minimal, il ne remplace pas les consommateurs et bindings.
 
+`incremental-kernel` lie uniquement le kernel de réparation et le framework mémoire,
+sans provider, topologie concrète ni Engine. Il vérifie deux représentations du
+même graphe, l’oracle exhaustif après mutations, les changements de focus,
+l’interruption/reprise et l’admission/libération au ledger. Ce contrat fait aussi
+partie de `incremental` ; il ne qualifie pas à lui seul une guidance paresseuse
+ou la progression d’une cohorte physique.
+
 `incremental` couvre les politiques LPA* inverse, D* Lite et leurs consommateurs,
 les topologies retenues, les providers et adaptateurs Ground/Surface, y compris
 Dungeon/Undulating, puis les contrats ABI et toute la suite Java. Ce profil exige
