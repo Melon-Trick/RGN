@@ -7,8 +7,8 @@ Les constantes omises viennent du schéma de configuration généré.
 
 La stratégie attend qu'il existe une occupation terminée et que tous les membres
 encore actifs soient classés `stalled` par leur moniteur natif ; au moins un membre
-doit être hors de sa sous-région assignée. Le fait d’être déjà dans la grande
-région originale ne suffit pas à atteindre la place assignée. Elle ne freine pas les membres qui
+doit être hors de sa place attribuée, même s'il est déjà dans la grande région
+originale. Elle ne freine pas les membres qui
 progressent encore. Aucun nouveau seuil de temps ou de distance n'est introduit.
 
 La transaction commune capture tout le groupe, prévisualise son freinage avec les
@@ -32,6 +32,20 @@ sont atomiques ; aucun verrou n'entoure un callback de terrain.
   programmes répétés, actions/modèles et politiques hôtes ne sont pas pris en charge.
   Toute occupation activée doit appartenir au groupe gardé : un corps inconnu ou
   sans programme n'est pas omis du certificat.
+- `guidance_prediction_modes` est une autorisation optionnelle, ordonnée et non
+  vide de politiques natives : suivi `0`, préfixe de freinage `1`. Absence ou
+  `null` signifie absence de cette demande, sans liste implicite. La permission
+  de guidance reste nécessaire ; IDs inconnus, flottants, booléens et débordements
+  sont refusés. Les contrôles permettent de sélectionner et réordonner les modes.
+  La liste est capturée avant tout callback et conservée pendant le freinage.
+  Après le dernier oracle, une révocation ou un changement d'ordre empêche tous
+  les swaps de la cohorte.
+- Cette préparation compose le [SDK natif](movement_preparation.md), avec le pas
+  réel de simulation. Le quota utilisateur
+  `avoidanceIntents.settings.maximumForecastSteps` couvre le freinage prévisualisé
+  puis **tous les essais et tous les membres** ; aucun crédit ou délai n'est remis
+  à zéro. Chaque contrôleur exporté est initial et admis sous le même ledger,
+  ancien/nouveau simultanés compris. Un refus ne publie aucun membre du groupe.
 - `guidance_pair_checks` borne les tests sphériques étroits de **préparation par
   plan**, proposition et ajustement compris. Les crédits consommés restent conservés.
   Après préparation, chaque chord de support est sans recherche et inspecte au plus
@@ -56,12 +70,20 @@ sont atomiques ; aucun verrou n'entoure un callback de terrain.
   `useFineGraph=true` reste explicitement refusé pour la guidance ; aucun backend
   incompatible n'est remplacé par CPU. Un ledger explicite différent est refusé,
   jamais remplacé. Les plafonds JSON doivent être des entiers positifs représentables.
-- La scène sauvegardée utilise le schéma 5 : un ancien lecteur refuse cette
-  version plutôt que d'ignorer le choix indépendant. Les versions 1 à 4 restent
-  lisibles ; la cadence des réservations introduite au schéma 4 garde sa frontière
+- La scène sauvegardée utilise le schéma 6 : un ancien lecteur refuse cette
+  version plutôt que d'ignorer le choix indépendant ou la liste de modes.
+  Les versions 1 à 5 restent lisibles ; la cadence des réservations introduite au schéma 4 garde sa frontière
   de migration. Les snapshots et rapports portent la même configuration que le
   document. Les panneaux d'acteur et de guidance partagent l'adaptateur de
   contrôles de graphe ; il édite la configuration empruntée sans exécuter d'algorithme.
+  Le rapport conserve le diagnostic natif de préparation et le mode actif du
+  contrôleur, distinct de la configuration d'acteur demandée qui reste inchangée.
+- La préparation complète optionnelle peut refuser un groupe que le mode historique
+  publiait sans ce certificat : les pas sont cumulés, pas attribués de nouveau à
+  chaque acteur. Sur les grands cas qualifiés comme refus, le compteur d'arrivées
+  reste inchangé mais certains états au repos sont perdus après refus du groupe.
+  Ce contrat n'est donc pas une qualification de progression collective ;
+  [mesures, comparaisons négatives et limites](../test/benchmarks/reports/studio-movement-preparation-20261020/README.md).
 - Le graphe minimise la longueur géométrique et ne représente ni coûts de terrain
   pondérés ni états de direction. Une requête source cinématique, une direction
   d'arrivée imposée ou des poids de coût actifs sont refusés avant freinage ; ils

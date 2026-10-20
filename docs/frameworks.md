@@ -470,7 +470,13 @@ et son implémentation dans `coordination/arrival`, hors intentions asynchrones.
 La préparation dépend du port privé
 [`IArrivalPlanPreparation`](../tools/editor/src/coordination/arrival/plan_preparation.h),
 avec entrée gardée, configuration possédée par valeur et résultat temporaire
-admis au ledger. La composition injecte le préparateur stateless
+admis au ledger. Son garde pur `configurationCurrent` relit la permission ordonnée
+après le dernier oracle, avant les swaps et sans callback. `ArrivalForecastWork`
+porte les crédits cumulatifs du groupe ; `prepareArrivalMovement` consomme le SDK
+natif, admet une copie initiale du contrôleur sélectionné et conserve le diagnostic
+typé. La liste explicite appartient au propriétaire de guidance pendant tout le
+freinage ; aucune stratégie physique n’est réimplémentée dans Studio.
+La composition injecte le préparateur stateless
 [`RestedEndpointPreparation`](../tools/editor/src/coordination/arrival/rested_endpoint.cpp).
 Le port privé
 [`IArrivalRecoveryPolicy`](../tools/editor/src/coordination/arrival/recovery_policy.h)

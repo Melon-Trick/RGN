@@ -109,9 +109,10 @@ private:
     [[nodiscard]] PathStatus prepare(const Document&,
                                      std::span<const ActorState>,
                                      std::span<const NavigationArrivalSubset>,
+                                     arrival_detail::ArrivalForecastWork&,
                                      foundation_detail::SharedBudgetVector<Prepared>&);
     void advance(const Document&, std::span<ActorState>, float timeStep, bool current);
-    void finish(const Document&, std::span<ActorState>, bool current);
+    void finish(const Document&, std::span<ActorState>, float timeStep, bool current);
     void releaseBraking(std::span<ActorState>) noexcept;
     void releaseSources() noexcept {
         foundation_detail::SharedBudgetVector<Source> empty{
@@ -271,6 +272,7 @@ PathStatus
 NativeRestedArrivalRetarget::prepare(const Document& document,
                                      std::span<const ActorState> actors,
                                      std::span<const NavigationArrivalSubset> subsets,
+                                     arrival_detail::ArrivalForecastWork& forecasts,
                                      foundation_detail::SharedBudgetVector<Prepared>& prepared) {
     const auto pendingCount = static_cast<std::size_t>(
         std::ranges::count_if(sources_, [](const Source& source) { return source.restPending; }));
@@ -295,7 +297,8 @@ NativeRestedArrivalRetarget::prepare(const Document& document,
                                                      source.constraint,
                                                      source.clearance,
                                                      &document.actors[source.index],
-                                                     &document.avoidanceIntents.settings.execution};
+                                                     &document.avoidanceIntents.settings.execution,
+                                                     &forecasts};
         if (const auto status = preparation_.prepare(actor,
                                                      document.actors[source.index].controller,
                                                      input,
@@ -333,6 +336,7 @@ void NativeRestedArrivalRetarget::refuse(std::span<ActorState> actors,
 }
 void NativeRestedArrivalRetarget::finish(const Document& document,
                                          std::span<ActorState> actors,
+                                         float timeStep,
                                          bool current) {
     for (auto& source : sources_) {
         source.restState = actors[source.index].observedMovement();
@@ -350,14 +354,22 @@ void NativeRestedArrivalRetarget::finish(const Document& document,
     }
     foundation_detail::SharedBudgetVector<Prepared> prepared{
         foundation_detail::SharedBudgetAllocator<Prepared>(budget_.get())};
-    if (const auto status = prepare(document, actors, subsets, prepared);
-        status != PathStatus::success) {
+    arrival_detail::ArrivalForecastWork forecasts{
+        timeStep,
+        document.avoidanceIntents.settings.maximumForecastSteps,
+        audit_.brakingForecastSteps};
+    const auto preparedStatus = prepare(document, actors, subsets, forecasts, prepared);
+    audit_.preparationForecastSteps += forecasts.steps - audit_.brakingForecastSteps;
+    audit_.preparationModeAttempts += forecasts.attempts;
+    audit_.lastPreparation = forecasts.last;
+    if (const auto status = preparedStatus; status != PathStatus::success) {
         refuse(actors, status, refusalStatus(status));
         return;
     }
     const bool endpoint = recovery_.endpointReplacement();
     const auto status = currentSources(document, actors);
-    if (!permitted(document.arrivalPlacement)) {
+    if (!permitted(document.arrivalPlacement)
+        || !preparation_.configurationCurrent(document.arrivalPlacement)) {
         refuse(actors, PathStatus::invalidRequest, Proposal::denied);
         return;
     }
@@ -426,7 +438,7 @@ void NativeRestedArrivalRetarget::advance(const Document& document,
             return;
         }
     }
-    finish(document, actors, current);
+    finish(document, actors, timeStep, current);
 }
 void NativeRestedArrivalRetarget::update(const Document& document,
                                          std::span<ActorState> actors,

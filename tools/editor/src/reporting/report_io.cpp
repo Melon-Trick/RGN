@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <stdexcept>
 #include <utility>
@@ -107,14 +108,27 @@ void saveRunReport(const Document& document,
         // Preparation diagnostics only. Native stalled/first_failure and strict safety
         // verdicts are preserved even if later continuation reaches the destination.
         data["stationary_guidance"] = {{"status", static_cast<unsigned>(recovery.status)},
-                                   {"proposal", static_cast<unsigned>(recovery.proposal)},
-                                   {"phase", static_cast<unsigned>(recovery.phase)},
-                                   {"attempts", recovery.attempts},
-                                   {"braking_frames", recovery.brakingFrames},
-                                   {"braking_forecast_steps", recovery.brakingForecastSteps},
-                                   {"publications", recovery.publications},
-                                   {"endpoints", recovery.endpoints},
-                                   {"peak_preparation_bytes", recovery.peakPreparationBytes}};
+                                       {"proposal", static_cast<unsigned>(recovery.proposal)},
+                                       {"phase", static_cast<unsigned>(recovery.phase)},
+                                       {"attempts", recovery.attempts},
+                                       {"braking_frames", recovery.brakingFrames},
+                                       {"braking_forecast_steps", recovery.brakingForecastSteps},
+                                       {"publications", recovery.publications},
+                                       {"endpoints", recovery.endpoints},
+                                       {"peak_preparation_bytes", recovery.peakPreparationBytes}};
+        if (recovery.lastPreparation) {
+            const auto& last = *recovery.lastPreparation;
+            auto& info = data["stationary_guidance"]["movement_preparation"];
+            info = {{"status", static_cast<unsigned>(last.status)},
+                    {"physical_steps", recovery.preparationForecastSteps},
+                    {"mode_attempts", recovery.preparationModeAttempts},
+                    {"last_physical_steps", last.physicalSteps},
+                    {"last_segment_queries", last.segmentQueries}};
+            if (last.selected)
+                info["last_selected_mode"] = static_cast<std::int32_t>(*last.selected);
+            if (last.refusal)
+                info["last_refusal"] = static_cast<unsigned>(*last.refusal);
+        }
     }
     const auto& formed = runner.formationResult;
     data["formation"] = {{"program", document.formation},
@@ -375,10 +389,14 @@ void saveRunReport(const Document& document,
         if (document.arrivalPlacement.allowStationaryGuidance) {
             item["stationary_guided"] = state.stationaryGuided;
             if (state.stationaryGuided) {
+                item["active_prediction_mode"] =
+                    static_cast<std::int32_t>(state.controller.predictionMode());
                 const auto diagnostic = stationaryGuidanceDiagnostics(state.controller);
                 item["stationary_guidance_work"] = {
-                    {"retained", diagnostic.retained}, {"status", static_cast<unsigned>(diagnostic.status)},
-                    {"broad_visits", diagnostic.work.broadVisits}, {"pair_checks", diagnostic.work.pairChecks},
+                    {"retained", diagnostic.retained},
+                    {"status", static_cast<unsigned>(diagnostic.status)},
+                    {"broad_visits", diagnostic.work.broadVisits},
+                    {"pair_checks", diagnostic.work.pairChecks},
                     {"terrain_checks", diagnostic.work.terrainChecks},
                     {"preparation_pair_limit", diagnostic.maximumPairChecks},
                     {"preparation_pair_checks", diagnostic.preparationPairChecks}};

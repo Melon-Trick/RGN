@@ -15,6 +15,7 @@
 #include <rgn_editor/actors/definition.h>
 #include <rgn_editor/application.h>
 #include <rgn_editor/panels/incremental_controls.h>
+#include <rgn_editor/panels/movement_prediction_options.h>
 #include <rgn_editor/scene/document.h>
 #include <rgn_editor/scene/editing/scene_edit.h>
 
@@ -207,12 +208,15 @@ void drawActorInspector(Application& app) {
             actor->controller.predictionSteps(static_cast<std::size_t>(predictionSteps));
             app.changed();
         }
-        auto predictionMode = static_cast<int>(actor->controller.predictionMode);
-        if (ImGui::Combo("Continuation de prevision",
-                         &predictionMode,
-                         "Suivi reactif\0Prefixe de freinage\0")) {
-            actor->controller.prediction(static_cast<rgn::MovementPredictionMode>(predictionMode));
-            app.changed();
+        if (ImGui::BeginCombo("Continuation de prevision",
+                              movementPredictionName(actor->controller.predictionMode).data())) {
+            for (const auto& [mode, name] : movementPredictionOptions) {
+                if (ImGui::Selectable(name.data(), actor->controller.predictionMode == mode)) {
+                    actor->controller.prediction(mode);
+                    app.changed();
+                }
+            }
+            ImGui::EndCombo();
         }
         if (!rgn::movementPredictionSupportsDriven(actor->controller.predictionMode))
             ImGui::TextWrapped("Prefixe ordinaire uniquement ; les modeles physiques pilotes "

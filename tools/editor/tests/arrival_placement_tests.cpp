@@ -75,6 +75,50 @@ void persistence(Document& document, const std::filesystem::path& output) {
     require(documentJson(loadDocument(output / "selected.json")).at("arrival_placement") == json,
             "JSON round trip preserves explicit user placement controls");
     auto independent = documentJson(document);
+    auto explicitModes = independent;
+    explicitModes["arrival_placement"]["guidance_prediction_modes"] = {1, 0};
+    std::ofstream(output / "ordered-guidance.json") << explicitModes.dump();
+    require(documentJson(loadDocument(output / "ordered-guidance.json"))
+                    .at("arrival_placement")
+                    .value("guidance_prediction_modes", nlohmann::json())
+                == explicitModes.at("arrival_placement").at("guidance_prediction_modes"),
+            "explicit ordered guidance modes survive the owning scene codec");
+    require(documentJson(loadDocument(output / "ordered-guidance.json")).at("editor_schema")
+                == editorSceneSchemaVersion,
+            "canonical scene schema prevents older readers from ignoring the mode grant");
+    for (const auto& invalid : {nlohmann::json::array(),
+                                nlohmann::json::array({99}),
+                                nlohmann::json::array({true}),
+                                nlohmann::json::array({.5}),
+                                nlohmann::json::array({4294967296ULL}),
+                                nlohmann::json("tracking")}) {
+        auto malformed = explicitModes;
+        malformed["arrival_placement"]["guidance_prediction_modes"] = invalid;
+        std::ofstream(output / "invalid-modes.json") << malformed.dump();
+        bool rejected{};
+        try {
+            static_cast<void>(loadDocument(output / "invalid-modes.json"));
+        } catch (const std::exception&) {
+            rejected = true;
+        }
+        require(rejected, "unknown, empty or malformed explicit prediction grants are refused");
+    }
+    explicitModes["arrival_placement"]["allow_stationary_guidance"] = false;
+    std::ofstream(output / "orphaned-modes.json") << explicitModes.dump();
+    bool modesDenied{};
+    try {
+        static_cast<void>(loadDocument(output / "orphaned-modes.json"));
+    } catch (const std::exception&) {
+        modesDenied = true;
+    }
+    require(modesDenied, "prediction modes never silently grant stationary guidance");
+    explicitModes["arrival_placement"]["allow_stationary_guidance"] = true;
+    explicitModes["arrival_placement"]["guidance_prediction_modes"] = nullptr;
+    std::ofstream(output / "omitted-modes.json") << explicitModes.dump();
+    require(!documentJson(loadDocument(output / "omitted-modes.json"))
+                 .at("arrival_placement")
+                 .contains("guidance_prediction_modes"),
+            "null removes the grant without authorizing an implicit list");
     independent["actors"][0]["incremental"]["useFineGraph"] = true;
     auto routing = independent["actors"][0]["incremental"];
     routing["useFineGraph"] = false;

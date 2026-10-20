@@ -2158,6 +2158,63 @@
       ],
       "java": true,
       "python": false
+    },
+    "studio-movement-preparation": {
+      "targets": [
+        "rgn.editor-stationary-guidance-tests",
+        "rgn.editor-rested-retarget-tests",
+        "rgn.editor-report",
+        "rgn.editor-arrival-placement-tests",
+        "rgn.editor-report-tests",
+        "rgn.editor",
+        "rgn.editor-stationary-preparation-tests",
+        "rgn.editor-domain-tests",
+        "rgn.editor-reservation-timing-tests"
+      ],
+      "tests": [
+        "editor-stationary-guidance",
+        "editor-rested-retarget",
+        "editor-rested-retarget-replay",
+        "editor-arrival-placement",
+        "editor-reports",
+        "editor-boundaries",
+        "editor-boundaries-guard",
+        "configuration-contract",
+        "numeric-default-baseline",
+        "editor-stationary-preparation",
+        "editor-domains",
+        "editor-reservation-timing"
+      ],
+      "java": false,
+      "python": false
+    },
+    "studio-movement-preparation-headless": {
+      "targets": [
+        "rgn.editor-stationary-guidance-tests",
+        "rgn.editor-rested-retarget-tests",
+        "rgn.editor-report",
+        "rgn.editor-arrival-placement-tests",
+        "rgn.editor-report-tests",
+        "rgn.editor-stationary-preparation-tests",
+        "rgn.editor-domain-tests",
+        "rgn.editor-reservation-timing-tests"
+      ],
+      "tests": [
+        "editor-stationary-guidance",
+        "editor-rested-retarget",
+        "editor-rested-retarget-replay",
+        "editor-arrival-placement",
+        "editor-reports",
+        "editor-boundaries",
+        "editor-boundaries-guard",
+        "configuration-contract",
+        "numeric-default-baseline",
+        "editor-stationary-preparation",
+        "editor-domains",
+        "editor-reservation-timing"
+      ],
+      "java": false,
+      "python": false
     }
   }
 }

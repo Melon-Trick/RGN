@@ -1,7 +1,7 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/agent/agent_profile.h>
-#include <rgn/motion/control/arrival/controller.h>
 #include <rgn/motion/agent/controller_identifier_storage.h>
+#include <rgn/motion/control/arrival/controller.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
 #include <rgn/motion/control/schedule/terminal_preview.h>
@@ -36,9 +36,9 @@
 #include <rgn_editor/coordination/arrival/rested_retarget.h>
 #include <rgn_editor/scene/document.h>
 
-#include "assertions.h"
 #include "../src/coordination/arrival/plan_preparation.h"
 #include "../src/coordination/arrival/recovery_policy.h"
+#include "assertions.h"
 
 namespace {
 using namespace rgn;
@@ -154,7 +154,8 @@ void repeatedSupportOwnership() {
                 path.points = {{{-3, -1, 0}}, {{-1, 0, 0}}, {{.5F, 0, 0}}};
                 auto settings = fixture.document.actors[i].controller.motionPlan;
                 settings.smoothing.mode = SmoothingMode::cubicHermite;
-                const auto source = MotionPlan::buildConstrained(path, fixture.support, 0, settings);
+                const auto source =
+                    MotionPlan::buildConstrained(path, fixture.support, 0, settings);
                 require(source.trajectory() && fixture.actors[i].controller.setMotionPlan(source),
                         "curved source is certified before repeated replacements");
             }
@@ -169,7 +170,8 @@ void repeatedSupportOwnership() {
                         && retired[1].expired(),
                     "each replacement retires its complete previous payload, without a chain");
             for (std::size_t i = 0; i < 2; ++i)
-                require(fixture.actors[i].controller.motionPlan()->constraint() == fixture.support.get(),
+                require(fixture.actors[i].controller.motionPlan()->constraint()
+                            == fixture.support.get(),
                         "every replacement preserves the independently owned terrain identity");
         }
         const std::weak_ptr<FlatSupport> terrain = fixture.support;
@@ -383,6 +385,9 @@ void profileTransfer() {
 }
 class ObservedPreparation final : public arrival_detail::IArrivalPlanPreparation {
 public:
+    bool configurationCurrent(const ArrivalPlacementPolicy& policy) const noexcept override {
+        return arrival_detail::restedEndpointPreparation().configurationCurrent(policy);
+    }
     mutable std::size_t calls{};
     mutable std::weak_ptr<RetainedMemoryBudget> ledger;
     std::size_t refuseAt{};
@@ -409,15 +414,18 @@ public:
     }
 };
 void preparationSubstitution() {
-    for (const auto status : {PathStatus::noPath, PathStatus::cancelled, PathStatus::budgetExceeded})
+    for (const auto status :
+         {PathStatus::noPath, PathStatus::cancelled, PathStatus::budgetExceeded})
         for (const auto call : {1U, 2U}) {
             Fixture fixture;
             const auto before = paths(fixture);
             ObservedPreparation preparation;
             preparation.refuseAt = call;
             preparation.refusal = status;
-            auto recovery = arrival_detail::makeRestedArrivalRetarget(
-                fixture.document.arrivalPlacement, preparation, arrival_detail::restedEndpointPolicy());
+            auto recovery =
+                arrival_detail::makeRestedArrivalRetarget(fixture.document.arrivalPlacement,
+                                                          preparation,
+                                                          arrival_detail::restedEndpointPolicy());
             recovery->update(fixture.document, fixture.actors, 1.F / 60, true);
             require(recovery->audit().status == status && preparation.calls == call,
                     "coordinator preserves an injected preparation refusal and stops the cohort");
@@ -444,8 +452,10 @@ void preparationSubstitution() {
     require(recovery->audit().publications == 1 && preparation.calls == 2,
             "same contract accepts the conforming strategy and publishes the complete group once");
     fixture.document.arrivalPlacement.allowRestedRetarget = false;
-    require(!arrival_detail::makeRestedArrivalRetarget(
-                fixture.document.arrivalPlacement, preparation, arrival_detail::restedEndpointPolicy()) && preparation.calls == 2,
+    require(!arrival_detail::makeRestedArrivalRetarget(fixture.document.arrivalPlacement,
+                                                       preparation,
+                                                       arrival_detail::restedEndpointPolicy())
+                && preparation.calls == 2,
             "composition never bypasses the existing explicit permission");
 }
 void preparationConfigurationSnapshot() {

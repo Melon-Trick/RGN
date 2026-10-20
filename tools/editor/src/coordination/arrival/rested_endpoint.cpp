@@ -119,6 +119,9 @@ public:
 };
 class RestedEndpointPreparation final : public IArrivalPlanPreparation {
 public:
+    bool configurationCurrent(const ArrivalPlacementPolicy&) const noexcept override {
+        return true; // Stateless endpoint preparation has no additional mode grant.
+    }
     [[nodiscard]] PathStatus prepare(const ActorState& actor,
                                      MovementControllerSettings configured,
                                      const ArrivalPlanInput& source,

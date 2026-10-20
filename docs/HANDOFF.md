@@ -65,14 +65,23 @@ inter-OS initiaux sont conservés. Les neuf grands refus Ground restent ouverts.
 
 L’admission de guidance compare désormais la position à sa sous-région assignée, sans élargir la destination ni fabriquer une arrivée. Douze variantes rouge/vert couvrent échelle, rotation et ordre ; la validation isolée conserve les anciens contrats et corpus externes. Les grands refus Ground restent ouverts. [Admission et limites](../test/benchmarks/reports/studio-assigned-subset-20261020/README.md).
 
-Prochaine action : intégrer cette préparation dans le propriétaire Studio,
-avec autorisation/ordre explicites, persistance, contrôles et rapports, puis
-transfert du contrôleur choisi sous admission et publication atomique. Le suivi
-Studio existant reste47/50 dans ces diagnostics tant que ce consommateur n'est
-pas raccordé. Préserver corps/régions/réussites, repos exact et quotas cumulatifs ;
-une tentative par propriétaire, aucun ledger neuf ou relance aveugle. Puis
-qualifier réparation/invalidation face aux occupations fixes. Les diagnostics
-isolés ne qualifient pas les neuf grands replays collectifs.
+Le contrat optionnel est raccordé dans Studio : permission/ordre explicites, scène 6 avec
+lecture 1..5, contrôles et rapports, copie initiale admise puis publication atomique du
+groupe. Douze contrats Windows et douze Linux, trois corpus externes supplémentaires par OS,
+cinq unités Clang et Memcheck 2707 allocations libérées passent. Aucun algorithme
+natif/ABI/Java changé par ce lot. Les grands replays restent refusés : arrivées 26/15/21
+conservées, mais états au repos 52→23 sur le cas inversé contre la référence actuelle du
+même OS après refus des 8 192 pas partagés. Ce contrat optionnel ne qualifie pas leur
+progression. [Cinq catégories et
+limites](../test/benchmarks/reports/studio-movement-preparation-20261020/README.md).
+
+Prochaine action : réduire les faux candidats du filtre géométrique partagé sans changer
+rayons, réserves ni quotas. Le diagnostic corrigé consomme 100 000 paires/100 000 sur 652
+127 visites larges avant refus du cas avant ; les zéros du premier relevé non scellé sont
+rejetés. Puis qualifier réparation/invalidation et progression collective sous crédits
+cumulatifs. Les neuf grands refus restent ouverts ; aucun succès local, arrêt ou refus de
+groupe ne devient une arrivée. Préserver repos exact, corps/régions et anciennes réussites,
+puis reprendre incrémental/fields, formations et GPU.
 
 La récupération régressive reste retirée :
 [contre-exemple](../test/benchmarks/reports/ground-owned-recovery-20261019/README.md).

@@ -116,6 +116,15 @@ Les campagnes de trajectoires, les anciens refus, le corpus externe, les binding
 et les profils doivent compléter ce retour ciblé avant une qualification produit.
 Voir [le contrat Studio](../../docs/studio_stationary_guidance.md).
 
+`studio-movement-preparation` complète ce périmètre par les préparations natives
+ordonnées, le transfert du contrôleur initial et son rejeu, les grants conservés
+entre frames, les révocations après le dernier oracle et le rollback de cohorte
+sous quota cumulé. Il reprend aussi domaines et cadence des réservations pour la
+migration du schéma de scène 6. `studio-movement-preparation-headless` exécute les
+mêmes contrats sous une configuration sans desktop ; il omet explicitement la
+cible GUI indisponible, sans supprimer de test. Aucun de ces scopes ne démontre
+la résolution des neuf grandes foules, une session GUI ou un gain CPU.
+
 `support-ownership` complète `ground-guidance` avec le contrat natif `motion-route`.
 Il vérifie l'ownership indépendant du terrain, la libération des anciens plans et
 les remplacements Studio répétés ; les aliases temporaires du read-set restent

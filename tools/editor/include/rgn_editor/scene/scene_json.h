@@ -3,9 +3,11 @@
 #include <nlohmann/json_fwd.hpp>
 
 namespace rgn_editor {
-/// Schema 5 persists independently owned guidance routing. Older readers must refuse
-/// this version instead of silently ignoring the requested algorithm/backend/quotas.
-inline constexpr unsigned editorSceneSchemaVersion = 5;
+/// Schema 6 persists explicit ordered prediction grants. Older readers must refuse
+/// the scene rather than silently discard an authorization/behavior selection.
+inline constexpr unsigned editorSceneSchemaVersion = 6;
+/// Schema 5 introduced independently owned guidance routing; retain its read boundary.
+inline constexpr unsigned stationaryRoutingSceneSchemaVersion = 5;
 /// Schema 4 introduced independent departure cadence; this migration boundary must
 /// remain stable when later formats are added.
 inline constexpr unsigned reservationCadenceSceneSchemaVersion = 4;

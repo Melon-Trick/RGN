@@ -1,5 +1,6 @@
 #pragma once
 
+#include <rgn/motion/control/movement_preparation.h>
 #include <rgn/motion/control/navigation_stationary_ground.h>
 #include <rgn/planning/coordination/navigation_rested_arrivals.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
@@ -7,6 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <span>
 
 namespace rgn {
@@ -31,6 +33,8 @@ struct RestedRetargetAudit {
     RestedRetargetPhase phase{RestedRetargetPhase::idle};
     std::size_t attempts{}, brakingFrames{}, publications{}, endpoints{}, peakPreparationBytes{};
     std::size_t brakingForecastSteps{};
+    std::size_t preparationForecastSteps{}, preparationModeAttempts{};
+    std::optional<rgn::MovementPreparationDiagnostics> lastPreparation;
 };
 /// Atomic observations of a retained guidance oracle; cross-counter reads may interleave.
 struct StationaryGuidanceDiagnostics {

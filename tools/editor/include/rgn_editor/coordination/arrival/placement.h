@@ -1,15 +1,18 @@
 #pragma once
+#include <rgn/motion/control/movement_prediction_mode.h>
 #include <rgn/navigation/configuration/navigation_defaults.h>
 #include <rgn/planning/coordination/navigation_arrival_placement.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/incremental/navigation_incremental_routes.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
 #include <optional>
 #include <string_view>
 #include <utility>
+#include <vector>
 namespace rgn_editor {
 inline constexpr std::array arrivalPlacementNames{
     std::pair{rgn::NavigationArrivalPlacementAlgorithm::tangentGrid,
@@ -45,6 +48,10 @@ struct ArrivalPlacementPolicy {
     /// each actor's routing request, including unsupported provider-only fine capture.
     /// Explicit settings use their schema-generated defaults and never rewrite the actor.
     std::optional<rgn::NavigationIncrementalSettings> guidanceRouting;
+    /// Explicit ordered preparation grant. Absence is structural (like guidanceRouting),
+    /// not a default mode list: legacy scenes do not request preparation or alternatives.
+    /// A present list must be nonempty and is valid only with stationary guidance.
+    std::optional<std::vector<rgn::MovementPredictionMode>> guidancePredictionModes;
     /// Return an owning request so callers may supply temporaries or retain the selection.
     /// Shared budget ownership is preserved; this does not clone a route or its workspace.
     [[nodiscard]] rgn::NavigationIncrementalSettings
@@ -53,6 +60,10 @@ struct ArrivalPlacementPolicy {
     }
     [[nodiscard]] bool valid() const noexcept {
         return (!(allowRestedRetarget || allowStationaryGuidance) || enabled)
+               && (!guidancePredictionModes
+                   || (allowStationaryGuidance && !guidancePredictionModes->empty()
+                       && std::ranges::all_of(*guidancePredictionModes,
+                                              rgn::validMovementPredictionMode)))
                && (!guidanceRouting || guidanceRouting->valid()) && guidancePairChecks > 0
                && option > 0 && option < maximumOptions && std::isfinite(margin) && margin >= 0
                && maximumAgents > 0 && maximumPreparationBytes > 0;

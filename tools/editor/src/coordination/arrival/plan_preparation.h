@@ -2,6 +2,7 @@
 
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/movement_preparation.h>
 #include <rgn/planning/coordination/navigation_arrival_layout.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
@@ -9,6 +10,7 @@
 #include <cstddef>
 #include <memory>
 #include <optional>
+#include <span>
 
 namespace rgn_editor {
 struct ActorState;
@@ -18,6 +20,17 @@ struct MotionPreview;
 class IRestedArrivalRetarget;
 namespace arrival_detail {
 class IArrivalRecoveryPolicy;
+/// One synchronous cohort allowance, seeded with previously spent braking forecasts.
+/// All controller trials debit this same allowance. Last diagnostic is optional because
+/// legacy preparations perform no physical forecast; it never substitutes for source guards.
+struct ArrivalForecastWork {
+    ArrivalForecastWork(float step, std::size_t limit, std::size_t used)
+        : timeStep(step), maximumSteps(limit), steps(used) {}
+    float timeStep;
+    std::size_t maximumSteps, steps;
+    std::size_t attempts{};
+    std::optional<rgn::MovementPreparationDiagnostics> last;
+};
 /// Borrowed input from the coordinator's guarded, exactly rested source read-set.
 /// The complete cohort, revisions, permissions and final publication remain its responsibility.
 struct ArrivalPlanInput {
@@ -27,6 +40,7 @@ struct ArrivalPlanInput {
     float clearance;
     const ActorDefinition* definition{};
     const rgn::QueryControl* execution{};
+    ArrivalForecastWork* forecasts{};
 };
 struct PreparedArrivalPlan {
     std::size_t index{};
@@ -40,6 +54,17 @@ struct PreparedArrivalPlan {
 admitArrivalIdentifiers(const rgn::NavigationAgentProfile&,
                         PreparedArrivalPlan&,
                         const std::shared_ptr<rgn::RetainedMemoryBudget>&);
+/// Compose the native preparation, then admit/copy/swap its INITIAL controller into
+/// private staging. No actor mutation. Refusal preserves the staged controller and
+/// still records spent work; geometry and the native physical executor are shared.
+[[nodiscard]] rgn::PathStatus
+prepareArrivalMovement(PreparedArrivalPlan&,
+                       const rgn::MovementState&,
+                       rgn::Vec3 centerOffset,
+                       std::span<const rgn::MovementPredictionMode>,
+                       ArrivalForecastWork&,
+                       const rgn::QueryControl&,
+                       const std::shared_ptr<rgn::RetainedMemoryBudget>&);
 /// Synchronous plan preparation, never a live actor mutation or publication port.
 /// The owner serializes calls, guards the input beforehand and rechecks the entire
 /// read-set after all callbacks, before any swap. Actor/input are borrowed until return;
@@ -63,6 +88,11 @@ public:
     IArrivalPlanPreparation(IArrivalPlanPreparation&&) = delete;
     IArrivalPlanPreparation& operator=(IArrivalPlanPreparation&&) = delete;
     virtual ~IArrivalPlanPreparation() = default;
+    /// Pure, nonallocating final read-set gate, after ALL source callbacks and before
+    /// any publication swap. Must never call host code. Stateless preparations return
+    /// true; stateful ones compare their independently owned grant/configuration.
+    [[nodiscard]] virtual bool
+    configurationCurrent(const ArrivalPlacementPolicy&) const noexcept = 0;
     [[nodiscard]] virtual rgn::PathStatus prepare(const ActorState&,
                                                   rgn::MovementControllerSettings,
                                                   const ArrivalPlanInput&,

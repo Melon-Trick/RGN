@@ -3,6 +3,7 @@
 #include <rgn/motion/control/arrival/controller.h>
 #include <rgn/motion/control/guidance/owned_stationary_path.h>
 #include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/movement_prediction_mode.h>
 #include <rgn/motion/control/navigation_stationary_ground.h>
 #include <rgn/motion/following/navigation_progress_monitor.h>
 #include <rgn/motion/trajectory/motion_plan.h>
@@ -123,6 +124,14 @@ std::shared_ptr<const MotionPreview> preview(const MotionPlan& plan,
 }
 class StationaryPreparation final : public IArrivalRecoveryPolicy, public IArrivalPlanPreparation {
 public:
+    bool configurationCurrent(const ArrivalPlacementPolicy& policy) const noexcept override {
+        // M authorized identities: O(M) pure comparison/O(1) local storage after the
+        // final oracle, no callback/allocation. Exact order/presence is part of the
+        // live grant; a callback cannot silently revoke or replace it before swap.
+        return policy.guidancePredictionModes.has_value() == requestedModes_.has_value()
+               && (!requestedModes_
+                   || std::ranges::equal(*policy.guidancePredictionModes, *requestedModes_));
+    }
     Permission permission() const noexcept override {
         return &ArrivalPlacementPolicy::allowStationaryGuidance;
     }
@@ -163,7 +172,8 @@ public:
             return !execution.observer
                    && (!execution.memoryBudget || execution.memoryBudget == budget);
         };
-        if (!compatible(document.avoidanceIntents.settings.execution))
+        if (!document.arrivalPlacement.valid()
+            || !compatible(document.avoidanceIntents.settings.execution))
             return PathStatus::invalidRequest;
         for (std::size_t i = 0; i < actors.size(); ++i) {
             const auto& definition = document.actors[i];
@@ -179,6 +189,15 @@ public:
             if (navigationComputeCapabilities(routing.computeBackend, routing.algorithm).support
                 != NavigationComputeSupport::supported)
                 return PathStatus::invalidRequest;
+        }
+        // Freeze the explicit grant BEFORE capture/braking can call terrain code.
+        // This O(M) admitted configuration survives all braking frames; no mode
+        // list is implicitly supplied and no callback can reseat the caller's grant.
+        requestedModes_.reset();
+        if (document.arrivalPlacement.guidancePredictionModes) {
+            const auto& modes = *document.arrivalPlacement.guidancePredictionModes;
+            requestedModes_.emplace(SharedBudgetAllocator<MovementPredictionMode>(budget.get()));
+            requestedModes_->assign(modes.begin(), modes.end());
         }
         return PathStatus::success;
     }
@@ -225,9 +244,11 @@ public:
     bool retriesRefusals() const noexcept override {
         return false;
     }
-    void releasePreparation() const noexcept {
+    void releasePreparation(bool terminal) const noexcept {
         bodies_.reset();
         requestedRouting_.reset();
+        if (terminal)
+            requestedModes_.reset();
     }
     PathStatus prepare(const ActorState& actor,
                        MovementControllerSettings configured,
@@ -303,6 +324,20 @@ public:
         work.preview = preview(plan, budget);
         peak = std::max(peak, budget->used());
         support->beginExecution();
+        if (requestedModes_) {
+            if (!input.forecasts)
+                return PathStatus::invalidRequest;
+            const auto status = prepareArrivalMovement(work,
+                                                       actor.observedMovement(),
+                                                       actor.avoidanceOffset,
+                                                       *requestedModes_,
+                                                       *input.forecasts,
+                                                       support->execution(),
+                                                       budget);
+            peak = std::max(peak, budget->used());
+            if (status != PathStatus::success)
+                return status;
+        }
         return query_detail::interruptionStatus(support->execution());
     } catch (const NavigationComputeNotSupported&) {
         return PathStatus::invalidRequest;
@@ -313,6 +348,8 @@ private:
     // Owned configuration read-set for this proposal/prepare call chain. Keep the
     // optional request, rather than rewriting provider settings or borrowing Document.
     mutable std::optional<NavigationIncrementalSettings> requestedRouting_;
+    mutable std::optional<foundation_detail::SharedBudgetVector<MovementPredictionMode>>
+        requestedModes_;
     mutable std::size_t maximumChecks_{}, maximumBodies_{};
 };
 class StationaryGuidanceOwner final : public IRestedArrivalRetarget {
@@ -324,16 +361,19 @@ public:
                 float step,
                 bool current) override {
         struct Release {
-            explicit Release(const StationaryPreparation& value) : preparation(value) {}
+            Release(const StationaryPreparation& value, const IRestedArrivalRetarget& owner)
+                : preparation(value), recovery(owner) {}
             Release(const Release&) = delete;
             Release& operator=(const Release&) = delete;
             Release(Release&&) = delete;
             Release& operator=(Release&&) = delete;
             const StationaryPreparation& preparation;
+            const IRestedArrivalRetarget& recovery;
             ~Release() {
-                preparation.releasePreparation();
+                preparation.releasePreparation(recovery.audit().phase
+                                               != RestedRetargetPhase::braking);
             }
-        } release{preparation_};
+        } release{preparation_, *owner_};
         owner_->update(document, actors, step, current);
     }
     const RestedRetargetAudit& audit() const noexcept override {
