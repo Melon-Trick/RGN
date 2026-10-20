@@ -108,6 +108,16 @@ consomme le [contrat adjacent partagé](../native/internal/rgn/framework/math/no
 par symétrie de signe, sans helper parallèle ni réglage. Bits, flags/errno et
 arrondis sont comparés à la bibliothèque hôte ; temps/stockage O(1) par appel.
 [Équivalence, consommateurs et mesures ciblées](../test/benchmarks/reports/interval-neighbor-20261019/README.md).
+
+Le [certificat de droite projetée](../native/internal/rgn/framework/math/projected_line_separation.h)
+compose ces intervalles dans `framework/math` : primitives binary64 et rayon complet,
+preuve de séparation stricte ou résultat inconnu, sans allocation ni monde hôte.
+Le contrat de corde `StationarySpherePair` l'emploie après les trois axes larges ;
+proposant stationnaire natif, fitting et support retenu Studio partagent ce service.
+Le toucher, le prédicat précis, les crédits et la publication restent aux propriétaires.
+O(1) par paire, parcours O(C×B) inchangé ; aucune nouvelle politique sélectionnable,
+configuration ou ABI. [Preuves et limites](../test/benchmarks/reports/stationary-projected-bound-20261020/README.md).
+
 Le contrat de valeur `LinearRadiusSum` conserve les deux rayons primitifs ;
 les réservations, l'index/paires CBS et le MAPF utilisent ce prédicat, la corde
 stationnaire garde sa politique de toucher autorisé. Le cache conserve son

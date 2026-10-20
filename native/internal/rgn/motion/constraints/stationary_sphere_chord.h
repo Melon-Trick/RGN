@@ -1,5 +1,6 @@
 #pragma once
 
+#include <rgn/framework/math/projected_line_separation.h>
 #include <rgn/framework/math/timed_linear_separation.h>
 #include <rgn/motion/constraints/separation_rounding.h>
 #include <rgn/navigation/foundation/navigation_types.h>
@@ -43,7 +44,10 @@ struct StationarySpherePair {
                                                             obstacle[axis],
                                                             radius))
                 return true;
-        return false;
+        // The same complete radius and primitive centres feed this division-free
+        // infinite-line bound. A positive proof skips only the narrow call;
+        // uncertainty retains the exact predicate and the caller's touching rule.
+        return framework_detail::separatedFromProjectedLine(from, to, obstacle, radius);
     }
     [[nodiscard]] bool narrowSeparated() const noexcept {
         // Unit affine parameter, not a time horizon. This consumer permits exact

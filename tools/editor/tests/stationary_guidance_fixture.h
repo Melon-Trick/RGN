@@ -1,5 +1,6 @@
 #pragma once
 #include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_stationary_ground.h>
 #include <rgn/motion/following/navigation_progress_monitor.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/motion/trajectory/smoothing_mode.h>
@@ -24,6 +25,15 @@
 #include "assertions.h"
 
 namespace stationary_guidance_test {
+// Exact binary32 tangency below unit coordinate magnitude: two quarter-unit
+// radii plus the two native numeric reserves. A strict broad certificate cannot
+// reject this pair; narrow admits touching. Quota tests share this geometry so
+// a newly proved broad separation cannot silently remove their intended work.
+struct NarrowTangentChord {
+    static constexpr rgn::Vec3 from{-.5F, 0x1.0001p-1F, 0};
+    static constexpr rgn::Vec3 to{.5F, 0x1.0001p-1F, 0};
+    static constexpr rgn::NavigationStationaryGroundBody sphere{{}, {}, {}, {}, .25F};
+};
 using namespace rgn;
 using namespace rgn_editor;
 using editor_tests::require;

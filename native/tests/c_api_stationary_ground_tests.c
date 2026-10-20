@@ -175,6 +175,28 @@ static int run(float scale, unsigned turn, unsigned reverse, unsigned algorithm,
             }
         }
     }
+    if (mode == 20) {
+        mover.position = place(-4, -4, scale, turn);
+        mover.radius = .1F * scale;
+        mover.center_offset = (RgnVec3){0, 0, .25F * scale};
+        query.target = place(4, 4, scale, turn);
+        query.clearance_radius = 0;
+        query.maximum_pair_checks = 1;
+        bodies[0].body.position = place(2, -2, scale, turn);
+        bodies[1].body.position = place(-2, 2, scale, turn);
+        for (i = 0; i < 2; ++i) {
+            bodies[i].body.radius = mover.radius;
+            bodies[i].body.center_offset = mover.center_offset;
+        }
+        if (reverse) {
+            RgnVec3 endpoint = mover.position;
+            PaddedBody observation = bodies[0];
+            mover.position = query.target;
+            query.target = endpoint;
+            bodies[0] = bodies[1];
+            bodies[1] = observation;
+        }
+    }
     if (mode == 1) {
         bodies[0].body.velocity.x = .001F;
         expected = RGN_PATH_INVALID_REQUEST;
@@ -274,9 +296,14 @@ static int run(float scale, unsigned turn, unsigned reverse, unsigned algorithm,
             if (info.written || memcmp(output, sentinel, sizeof output))
                 result = 7;
         } else {
-            if (info.written < 3 || info.written > 10 || !same(output[0], mover.position)
-                || !same(output[info.written - 1], query.target) || !work.pair_checks
-                || !work.terrain_checks || !info.expanded_nodes)
+            if (mode == 20) {
+                if (info.written != 2 || !same(output[0], mover.position)
+                    || !same(output[1], query.target) || work.broad_visits != 2 || work.pair_checks
+                    || work.terrain_checks != 1 || info.expanded_nodes)
+                    result = 16;
+            } else if (info.written < 3 || info.written > 10 || !same(output[0], mover.position)
+                       || !same(output[info.written - 1], query.target) || !work.pair_checks
+                       || !work.terrain_checks || !info.expanded_nodes)
                 result = 8;
             for (i = 1; !result && i < info.written; ++i)
                 for (j = 0; j < 2; ++j)
@@ -291,9 +318,10 @@ static int run(float scale, unsigned turn, unsigned reverse, unsigned algorithm,
                 result = 10;
         }
     }
-    if (!result && (mode == 0 || mode == 18 || mode == 19)) {
+    if (!result && (mode == 0 || mode == 18 || mode == 19 || mode == 20)) {
         printf("%s,%.9g,%u,%u,%u,%u,%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64,
-               mode == 19   ? "endpoint-parity"
+               mode == 20   ? "projected-parity"
+               : mode == 19 ? "endpoint-parity"
                : mode == 18 ? "neck-parity"
                             : "ground-parity",
                (double)scale,
@@ -340,6 +368,12 @@ int main(void) {
         for (turn = 0; turn < 4; ++turn)
             for (reverse = 0; reverse < 2; ++reverse)
                 for (algorithm = 0; algorithm < 3; ++algorithm)
+                    if (run(s == 2 ? 2.F : scales[s], turn, reverse, algorithm, 20))
+                        return 1;
+    for (s = 0; s < 3; ++s)
+        for (turn = 0; turn < 4; ++turn)
+            for (reverse = 0; reverse < 2; ++reverse)
+                for (algorithm = 0; algorithm < 3; ++algorithm)
                     if (run(scales[s], turn, reverse, algorithm, 0))
                         return 1;
     for (s = 0; s < 3; ++s)
@@ -370,7 +404,7 @@ int main(void) {
     for (mode = 1; mode <= 17; ++mode)
         if (run(1, 0, 0, 0, mode))
             return 1;
-    puts(
-        "stationary Ground C11: 72 corner + 72 neck + 72 endpoint variants and 17 refusal/callback cases passed");
+    puts("stationary Ground C11: 72 projected + 72 corner + 72 neck + 72 endpoint variants and 17 "
+         "refusal/callback cases passed");
     return 0;
 }

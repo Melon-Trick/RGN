@@ -108,6 +108,7 @@ final class JavaStationaryGroundTest {
 
     static void run() {
         var sdk = RGN.loadDefault();
+        projected(sdk);
         for (float scale : new float[] {.5F, 1, 8})
             for (int turn = 0; turn < 4; ++turn)
                 for (boolean reverse : new boolean[] {false, true})
@@ -196,6 +197,51 @@ final class JavaStationaryGroundTest {
                         new Vec3(-13.7598906F, 1.81857085F, .200000048F),
                         new Vec3(-13.7561512F, .617842734F, .200000048F)));
         failures(sdk);
+    }
+
+    private static void projected(RGN sdk) {
+        for (float scale : new float[] {.5F, 1, 2})
+            for (int turn = 0; turn < 4; ++turn)
+                for (boolean reverse : new boolean[] {false, true})
+                    for (var algorithm : IncrementalAlgorithm.values()) {
+                        try (var memory = sdk.retainedMemoryBudget(1048576)) {
+                            var from = place(-4, -4, scale, turn);
+                            var to = place(4, 4, scale, turn);
+                            var obstacles = new ArrayList<>(List.of(
+                                    offsetBody(place(2, -2, scale, turn), .1F * scale, 0, 0, .25F * scale),
+                                    offsetBody(place(-2, 2, scale, turn), .1F * scale, 0, 0, .25F * scale)));
+                            if (reverse) {
+                                var endpoint = from;
+                                from = to;
+                                to = endpoint;
+                                Collections.reverse(obstacles);
+                            }
+                            var query = new StationaryGroundQuery(
+                                    offsetBody(from, .1F * scale, 0, 0, .25F * scale),
+                                    to,
+                                    obstacles,
+                                    0,
+                                    .05F * scale,
+                                    3,
+                                    1,
+                                    new IncrementalConfig(64, 256, 4096, algorithm, false, memory, ComputeBackend.CPU));
+                            var result = sdk.proposeStationaryGroundRoute(
+                                    query,
+                                    new Oracle(),
+                                    StationaryGroundWork.empty(),
+                                    ExecutionControl.defaults().memory(memory));
+                            check(
+                                    result.status() == PathResultStatus.SUCCESS
+                                            && result.points().equals(List.of(from, to))
+                                            && result.work().broadVisits() == 2
+                                            && result.work().pairChecks() == 0
+                                            && result.work().terrainChecks() == 1
+                                            && result.expandedNodes() == 0
+                                            && memory.info().usedBytes() == 0,
+                                    "projected native clearance preserves endpoints with one narrow credit available");
+                            emit("projected-parity", scale, turn, reverse, algorithm, result);
+                        }
+                    }
     }
 
     private static Vec3 neckPose(float x, float y, float z, float scale, int turn) {

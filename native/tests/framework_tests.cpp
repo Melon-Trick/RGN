@@ -27,18 +27,19 @@
 #include <utility>
 #include <vector>
 
-#include "timed_separation_fixture.h"
-#include "binary64_interval_fixture.h"
-#include "framework_upper_bound_fixture.h"
 #include "assignment_cycle_floor_fixture.h"
+#include "binary64_interval_fixture.h"
 #include "cbs_integral_clique_floor_fixture.h"
 #include "framework_integral_order_fixture.h"
+#include "framework_upper_bound_fixture.h"
 #include "framework_word_storage_fixture.h"
-#include "linear_assignment_fixture.h"
 #include "free_column_assignment_fixture.h"
-#include "zero_delta_assignment_fixture.h"
+#include "linear_assignment_fixture.h"
+#include "projected_line_separation_fixture.h"
+#include "timed_separation_fixture.h"
 #include "triangle_free_cycle_fixture.h"
 #include "unsigned_word_pair_fixture.h"
+#include "zero_delta_assignment_fixture.h"
 
 namespace {
 using namespace rgn;
@@ -225,6 +226,7 @@ int main() {
     try {
         framework_test::binary64_interval::verify();
         framework_test::timed_separation::verify();
+        framework_test::projected_line::verify();
         rgn_test::ordered_upper_bound::verify();
         framework_test::linear_assignment::verify();
         framework_test::zero_delta_assignment::verify();

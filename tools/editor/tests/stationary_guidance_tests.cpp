@@ -51,6 +51,7 @@ using namespace rgn_editor;
 using editor_tests::require;
 using stationary_guidance_test::Fixture;
 using stationary_guidance_test::Ground;
+using stationary_guidance_test::NarrowTangentChord;
 void assignedSubsetEligibility() {
     for (float scale : {.5F, 1.F, 2.F})
         for (bool rotated : {false, true})
@@ -227,8 +228,22 @@ void retainedQuotaAndControls() {
             "retained control composition admitted");
     support->finishProposal();
     require(support->permitsSegment({-2, 0, 0}, {0, 2, 0}, 0)
-                && !support->permitsSegment({-2, 0, 0}, {0, 2, 0}, 0)
-                && support->status() == PathStatus::budgetExceeded,
+                && support->permitsSegment({-2, 0, 0}, {0, 2, 0}, 0)
+                && support->workSnapshot().pairChecks == 0
+                && support->status() == PathStatus::success,
+            "proven diagonal clearance consumes no narrow preparation credit");
+    auto tangentBodies = std::make_shared<StationaryBodies>();
+    tangentBodies->push_back(NarrowTangentChord::sphere);
+    auto charged = std::make_shared<StationaryGuidanceSupport>(
+        ground, tangentBodies, NarrowTangentChord::sphere, 0, 1);
+    require(charged->configure(actor, global, budget) == PathStatus::success,
+            "tangent control composition admitted");
+    charged->finishProposal();
+    require(charged->permitsSegment(NarrowTangentChord::from, NarrowTangentChord::to, 0)
+                && charged->workSnapshot().pairChecks == 1
+                && !charged->permitsSegment(NarrowTangentChord::from, NarrowTangentChord::to, 0)
+                && charged->status() == PathStatus::budgetExceeded
+                && charged->workSnapshot().pairChecks == 1,
             "later preparation queries spend the same cumulative quota without resetting");
     for (bool globalSignal : {false, true}) {
         QueryControl a, g;
@@ -242,6 +257,7 @@ void retainedQuotaAndControls() {
         require(!oracle.contains({-2, 0, 0}) && oracle.status() == PathStatus::cancelled,
                 "actor and global nested cancellation remain effective after preparation");
     }
+    charged.reset();
     support.reset();
     require(budget->used() == 0, "retained signal leases retire with their support");
 }
@@ -270,7 +286,7 @@ void typedQueryProvenance() {
     auto budget = std::make_shared<RetainedMemoryBudget>(65536);
     auto terrain = std::make_shared<TypedGround>();
     auto bodies = std::make_shared<StationaryBodies>();
-    const Vec3 from{-2, 0, 0}, to{0, 2, 0};
+    const auto from = NarrowTangentChord::from, to = NarrowTangentChord::to;
     {
         StationaryGuidanceSupport source(terrain, bodies, {{}, {}, {}, {}, .5F}, 0, 20);
         require(source.configure({}, {}, budget) == PathStatus::success, "typed controls admitted");
@@ -298,13 +314,13 @@ void typedQueryProvenance() {
                 "nested legacy false stays unknown");
     }
     terrain->result = TrajectorySegmentStatus::permitted;
-    bodies->push_back({{}, {}, {}, {}, .5F});
+    bodies->push_back(NarrowTangentChord::sphere);
     for (unsigned failure = 0; failure < 4; ++failure) {
         QueryControl actor;
         const auto flag = std::make_shared<std::atomic_bool>(false);
         actor.addRuntimeCancellationFlag(flag);
         StationaryGuidanceSupport source(
-            terrain, bodies, {{}, {}, {}, {}, .5F}, 0, failure == 0 ? 0 : 20);
+            terrain, bodies, NarrowTangentChord::sphere, 0, failure == 0 ? 0 : 20);
         require(source.configure(actor, {}, budget) == PathStatus::success,
                 "local controls admitted");
         source.finishProposal();
@@ -328,8 +344,8 @@ void concurrentQuota() {
     auto budget = std::make_shared<RetainedMemoryBudget>(65536);
     auto ground = std::make_shared<Ground>();
     auto bodies = std::make_shared<StationaryBodies>();
-    bodies->push_back({{}, {}, {}, {}, .5F});
-    StationaryGuidanceSupport oracle(ground, bodies, {{}, {}, {}, {}, .5F}, 0, 20);
+    bodies->push_back(NarrowTangentChord::sphere);
+    StationaryGuidanceSupport oracle(ground, bodies, NarrowTangentChord::sphere, 0, 20);
     require(oracle.configure({}, {}, budget) == PathStatus::success,
             "concurrent support controls admitted");
     oracle.proposalWork().pairChecks = 5;
@@ -346,7 +362,7 @@ void concurrentQuota() {
         for (unsigned worker = 0; worker < 8; ++worker)
             workers.emplace_back([&] {
                 for (unsigned query = 0; query < 100; ++query)
-                    if (oracle.permitsSegment({-2, 0, 0}, {0, 2, 0}, 0))
+                    if (oracle.permitsSegment(NarrowTangentChord::from, NarrowTangentChord::to, 0))
                         ++accepted;
             });
     }
@@ -370,11 +386,11 @@ void executionScope() {
     auto budget = std::make_shared<RetainedMemoryBudget>(65536);
     auto ground = std::make_shared<Ground>();
     auto bodies = std::make_shared<StationaryBodies>();
-    bodies->push_back({{}, {}, {}, {}, .5F});
-    StationaryGuidanceSupport oracle(ground, bodies, {{}, {}, {}, {}, .5F}, 0, 1);
+    bodies->push_back(NarrowTangentChord::sphere);
+    StationaryGuidanceSupport oracle(ground, bodies, NarrowTangentChord::sphere, 0, 1);
     require(oracle.configure({}, {}, budget) == PathStatus::success, "execution controls admitted");
     oracle.finishProposal();
-    require(oracle.permitsSegment({-2, 0, 0}, {0, 2, 0}, 0),
+    require(oracle.permitsSegment(NarrowTangentChord::from, NarrowTangentChord::to, 0),
             "preparation consumes its exact allowance");
     oracle.beginExecution();
     std::atomic_size_t accepted{};
@@ -386,7 +402,7 @@ void executionScope() {
         for (unsigned worker = 0; worker < 8; ++worker)
             workers.emplace_back([&] {
                 for (unsigned query = 0; query < 100; ++query)
-                    if (oracle.permitsSegment({-2, 0, 0}, {0, 2, 0}, 0))
+                    if (oracle.permitsSegment(NarrowTangentChord::from, NarrowTangentChord::to, 0))
                         ++accepted;
             });
     }

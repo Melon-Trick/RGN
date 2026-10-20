@@ -118,6 +118,66 @@ void audit(std::span<const Vec3> route,
 }
 #include "stationary_endpoint_fixture.h"
 
+void projectedDirectChordBudget() {
+    std::size_t count{};
+    for (float scale : {.5F, 1.F, 2.F})
+        for (unsigned turn = 0; turn < 4; ++turn)
+            for (unsigned planeIndex = 0; planeIndex < 3; ++planeIndex)
+                for (bool translated : {false, true})
+                    for (bool reversed : {false, true})
+                        for (float radius : {.1F, .3F}) {
+                            const auto plane = [planeIndex](Vec3 point) {
+                                for (unsigned i = 0; i < planeIndex; ++i)
+                                    point = {point.z, point.x, point.y};
+                                return point;
+                            };
+                            const auto point = [&](Vec3 value) {
+                                return plane(
+                                    transform(value,
+                                              scale,
+                                              turn,
+                                              translated ? Vec3{4096, -2048, 512} : Vec3{}));
+                            };
+                            auto from = point({-4, -4, 0}), to = point({4, 4, 0});
+                            const auto offset = plane({0, 0, .25F * scale});
+                            std::array obstacles{body(point({2, -2, 0}), radius * scale, offset),
+                                                 body(point({-2, 2, 0}), radius * scale, offset)};
+                            if (reversed) {
+                                std::swap(from, to);
+                                std::reverse(obstacles.begin(), obstacles.end());
+                            }
+                            auto budget = std::make_shared<RetainedMemoryBudget>(1048576);
+                            NavigationIncrementalSettings routing;
+                            routing.memory(budget);
+                            QueryControl execution;
+                            execution.memoryBudget = budget;
+                            Plane terrain;
+                            std::array<Vec3, 2> output{};
+                            NavigationStationaryGroundWork work;
+                            const auto result = proposeNavigationStationaryGroundRoute(
+                                {body(from, radius * scale, offset),
+                                 to,
+                                 obstacles,
+                                 terrain,
+                                 0,
+                                 .05F * scale,
+                                 3,
+                                 1,
+                                 routing,
+                                 execution},
+                                output,
+                                work);
+                            require(result.status == PathStatus::success && result.written == 2
+                                        && output.front() == from && output.back() == to
+                                        && work.pairChecks == 0 && work.broadVisits == 2
+                                        && work.terrainChecks == 1 && budget->used() == 0,
+                                    "projected clearance rejects diagonal AABB false positives "
+                                    "without consuming a narrow credit or changing endpoints");
+                            ++count;
+                        }
+    std::cout << "projected direct-chord variants=" << count << '\n';
+}
+
 void variant(
     IncrementalAlgorithm algorithm, float scale, float endpointRise, unsigned turn, bool reverse) {
     const Vec3 offset{512, -256, 16};
@@ -492,6 +552,7 @@ int main() {
                     && navigationStationaryGroundRouteCapacity(maximum, 64) == 64
                     && navigationStationaryGroundRouteCapacity(maximum, maximum) == maximum,
                 "registered seed capacity is capped and overflow-safe");
+        projectedDirectChordBudget();
         endpoint_fixture::run();
         narrowPassages();
         variants();
