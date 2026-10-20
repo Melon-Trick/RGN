@@ -4,6 +4,7 @@
 #include <rgn/motion/control/reservation/wait.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_path.h>
 
 #include <cmath>
 #include <optional>
@@ -23,8 +24,19 @@ stationaryReservationWait(const MovementController& controller,
         || sample.nextSeconds < seconds + static_cast<double>(deltaTime))
         return {};
     const auto* plan = controller.motionPlan();
-    if (plan && plan->path().length == 0)
-        return {};
+    if (plan) {
+        // Path::length is query metadata and may be unset on a hand-built or
+        // guidance route. Only retained geometry decides whether a zero-length
+        // landing must use the ordinary controller instead of a delayed wait.
+        // The immutable fitted length costs O(1); a discrete path of P points
+        // uses the shared O(P) length calculation. Both use O(1) auxiliary and
+        // retained storage, without allocation/callbacks. Terrain certification
+        // and the arrival probe below retain their independent costs. No tube,
+        // arrival tolerance or physical observation is changed by this test.
+        const auto* curve = plan->trajectory();
+        if ((curve ? curve->length() : pathLength(plan->path())) == 0)
+            return {};
+    }
     if (plan && plan->constraint()
         && (!plan->constraint()->contains(state.position)
             || !plan->constraint()->permitsSegment(

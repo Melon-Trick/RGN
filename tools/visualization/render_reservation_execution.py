@@ -11,13 +11,14 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 
-def render_group(rows, output, environment):
+def render_group(rows, output, environment, title="CBS · réservations exécutées"):
     """Render measured multi-agent playback, keeping each route direction separate."""
     directions = sorted({row["direction"] for row in rows})
     colors = ("#00879a", "#ce811e", "#7950a5", "#4265ad")
     background, ink = "#f4f7fa", "#203246"
+    # One direction still needs room for several agents and the shared legend.
     fig, axes = plt.subplots(2, len(directions), squeeze=False,
-                             figsize=(7 * len(directions), 10), facecolor=background)
+                             figsize=(max(12, 7 * len(directions)), 10), facecolor=background)
     fig.subplots_adjust(top=.81, bottom=.14, hspace=.32, wspace=.25)
     all_points = np.array([[float(row[key]) for key in ("x", "y")] for row in rows])
     lower, upper = all_points.min(axis=0), all_points.max(axis=0)
@@ -57,7 +58,7 @@ def render_group(rows, output, environment):
                        xlim=(0, duration * 1.02), ylim=(0, maximum_speed * 1.08))
         for axis in (spatial, speed_plot):
             axis.grid(alpha=.2)
-    fig.text(.08, .94, "CBS · réservations exécutées", color=ink, fontsize=25, weight="bold")
+    fig.text(.08, .94, title, color=ink, fontsize=25, weight="bold")
     fig.text(.08, .89, environment, color=ink, fontsize=12)
     fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="upper left",
                bbox_to_anchor=(.075, .875), frameon=False, ncol=4, fontsize=11)
@@ -98,13 +99,13 @@ def render_playback(rows, output, environment):
     plt.close(fig)
 
 
-def render(source, output, environment):
+def render(source, output, environment, group_title="CBS · réservations exécutées"):
     with source.open(newline="", encoding="utf-8") as stream:
         rows = list(csv.DictReader(stream))
     if not rows:
         raise ValueError("Missing native execution samples")
     if "agent" in rows[0] and "direction" in rows[0]:
-        render_group(rows, output, environment)
+        render_group(rows, output, environment, group_title)
         return
     if "observed_x" in rows[0]:
         render_playback(rows, output, environment)
@@ -149,5 +150,7 @@ if __name__ == "__main__":
     parser.add_argument("input", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--environment", required=True, help="Actual platform and build configuration")
+    parser.add_argument("--group-title", default="CBS · réservations exécutées",
+                        help="Actual producer or execution contract for multi-agent captures")
     args = parser.parse_args()
-    render(args.input, args.output, args.environment)
+    render(args.input, args.output, args.environment, args.group_title)

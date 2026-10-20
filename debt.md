@@ -148,26 +148,30 @@ individuelles protégées, 27 tests Python passants. Toute comparaison entre
 politiques exige une preuve indépendante des différences autorisées ; aucune
 qualification native ou collective par cette extraction.
 [Contrat et limites](test/benchmarks/reports/ground-cohort-comparison-20261020/README.md).
-Visibilité différée Ground qualifiée dans son périmètre : choix explicite
-C++/C/Java/Studio, ABI1.135/scène7, défaut matérialisé conservé et noyau LPA*/D*
-partagé. Politiques dans leurs fichiers, admission/publication communes. Douze
-contrats Linux/13Windows, contrôles finaux et FFM/publication passent ; 48cas C et
-48Java par OS, cinq tailles C56–60, ASan/UBSan partiels, revue sans nouveau
-diagnostic et Memcheck C++5703/C5906 allocations libérées, zéro erreur/fuite.
-Les24 replays finaux conservent les réussites individuelles et passent leur audit
-géométrique ; leurs verdicts failed restent conservés. Les21 anciens binaires
-protégés sont identiques après recompilation des clients et leurs contrats absolus
-passent. Profil SDK explicite :2861échantillons, zéro perte/pile inconnue ; aucun
-gain CPU revendiqué. Le SDK standard termine trois prévisions conditionnelles
-sans relance,5293/8192pas,54,3833s ; aucune publication/exécution collective ou
-mémoire globale qualifiée. Aucune case close. [Cinq catégories et limites](test/benchmarks/reports/ground-deferred-visibility-20261020/README.md).
-Prochaine action : définir l'ordre/dépendances et les alternatives spatiales,
-puis contractualiser continuation/publication/exécution face aux occupations
-futures, avec attente certifiée, observations/révisions valides et crédits
-cumulatifs. Séparer certificat de courbe, prévision individuelle et admission
-collective. Ne déplacer aucun agent garé et ne relancer implicitement aucune
-tentative. Les neuf grands refus Ground restent ouverts, puis reprendre
-incrémental/fields, formations et GPU.
+La visibilité différée reste un choix explicite C++/C/Java/Studio, derrière le
+noyau partagé, avec défaut matérialisé conservé ; [périmètre livré](test/benchmarks/reports/ground-deferred-visibility-20261020/README.md).
+L'attente réservée utilise maintenant la géométrie retenue au lieu du cache
+`Path::length` absent des chemins de guidance. Régression rouge/verte, 72 variantes,
+58 contrats et FFM/publication par OS passent ; desktop reconstruit, trois gardes
+ciblés passants, sans session GUI. Revue Clang ciblée et sanitaires partiels
+passent ; Memcheck : 6 116 allocations libérées, zéro erreur/fuite. 21 benchmarks
+passent : 20 binaires identiques, un comparatif avec contrôles stables. Profil :
+438 échantillons, zéro perte/pile inconnue ; audit privé inclus, aucun gain CPU revendiqué.
+Le témoin natif Windows/Linux publie 64 occupations / 1 158 points et applique
+3 087 commandes, dont 1 078 attentes : trois fins au repos à 54,400003 s,
+2 074 464 audits continus exacts et états conformes aux prévisions. 5 293 / 8 192
+crédits, un essai par membre ; anciens bindings refusés après révocation et refus
+avec marge 0,05 conservé. Ordre de fixture et hôte
+cinématique exact seulement : aucune intégration Studio ni admission mémoire
+globale qualifiée. Aucune case close. [Cinq catégories et limites](test/benchmarks/reports/reservation-wait-geometry-20261020/README.md).
+Prochaine action : contractualiser le propriétaire natif de continuation et
+sa publication dans les acteurs, avec autorisation explicite d'ordre/dépendances,
+observations fraîches, attentes et révocation, ledger/échéance et crédits cumulatifs ;
+puis ports C/Java et Studio. Réutiliser les réservations/captures/transactions,
+sans imposer le contrat des formations mobiles à des routes indépendantes.
+Séparer certificat de courbe, prévision et admission collective ; ne déplacer
+aucun agent garé et ne relancer implicitement aucune tentative. Les neuf grands
+refus Ground restent ouverts, puis incrémental/fields, formations et GPU.
 
 La récupération régressive reste retirée :
 [contre-exemple et restauration](test/benchmarks/reports/ground-owned-recovery-20261019/README.md).
@@ -281,6 +285,14 @@ classification/migration vers la configuration propriétaire reste à faire. La
 migration de l’ownership ne les modifie pas ;voir le rapport des consommateurs
 de support.
 
+
+L'attente réservée ne confond plus le cache de longueur source avec la géométrie : 72 variantes et 58 contrats/FFM par OS, revue ciblée et Memcheck : 6 116 allocations libérées ; [contrat et limites](test/benchmarks/reports/reservation-wait-geometry-20261020/README.md).
+
+Prévision linéaire indépendante : vitesse 8, accélération/décélération 16, jerk 32,
+distances de suivi 2, rayon et tolérance 0,4/0,2 ; le quota de 2 048 pas reste
+épuisé sur référence et candidat avant tout appel au garde d'attente. Diagnostic
+isolé conservé dans le même rapport, à examiner sans hausse du quota. Ce refus
+ne démontre ni invalidité des réglages ni absence de solution à un autre budget.
 
 Courbes/optimiseurs composables et marge latérale séparée sont livrés.
 Restent conservation de l'élan aux transitions, réception/contact, gabarits non

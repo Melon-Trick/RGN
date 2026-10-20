@@ -267,6 +267,7 @@ set_tests_properties(rgn.driven-motion-api PROPERTIES ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:rgn_c>")
 rgn_native_test(rgn.reservation-execution reservation_execution_tests.cpp
     "${PROJECT_BINARY_DIR}/reservation-execution.csv")
+target_sources(rgn.reservation-execution PRIVATE reservation_wait_geometry_tests.cpp)
 rgn_native_test(rgn.reservation-recovery reservation_recovery_tests.cpp)
 rgn_native_test(rgn.reservation-replan reservation_replan_tests.cpp "${PROJECT_BINARY_DIR}/reservation-replan.csv")
 rgn_native_test(rgn.group-navigation group_navigation_tests.cpp "${PROJECT_BINARY_DIR}/group-navigation.csv")

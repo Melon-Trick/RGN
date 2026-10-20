@@ -29,6 +29,7 @@
 #include <vector>
 
 using namespace rgn;
+void reservationWaitGeometryTests();
 namespace {
 void require(bool value, const char* message) {
     if (!value)
@@ -379,6 +380,7 @@ int main(int argc, char** argv) {
         execution(evidence.is_open() ? &evidence : nullptr);
         multipleSpans();
         terminalDwell();
+        reservationWaitGeometryTests();
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

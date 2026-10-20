@@ -637,26 +637,30 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   politiques exige une preuve indépendante des différences autorisées ; aucune
   qualification native ou collective par cette extraction.
   [Contrat et limites](test/benchmarks/reports/ground-cohort-comparison-20261020/README.md).
-  Visibilité différée Ground qualifiée dans son périmètre : choix explicite
-  C++/C/Java/Studio, ABI1.135/scène7, défaut matérialisé conservé et noyau LPA*/D*
-  partagé. Politiques dans leurs fichiers, admission/publication communes. Douze
-  contrats Linux/13Windows, contrôles finaux et FFM/publication passent ; 48cas C et
-  48Java par OS, cinq tailles C56–60, ASan/UBSan partiels, revue sans nouveau
-  diagnostic et Memcheck C++5703/C5906 allocations libérées, zéro erreur/fuite.
-  Les24 replays finaux conservent les réussites individuelles et passent leur audit
-  géométrique ; leurs verdicts failed restent conservés. Les21 anciens binaires
-  protégés sont identiques après recompilation des clients et leurs contrats absolus
-  passent. Profil SDK explicite :2861échantillons, zéro perte/pile inconnue ; aucun
-  gain CPU revendiqué. Le SDK standard termine trois prévisions conditionnelles
-  sans relance,5293/8192pas,54,3833s ; aucune publication/exécution collective ou
-  mémoire globale qualifiée. Aucune case close. [Cinq catégories et limites](test/benchmarks/reports/ground-deferred-visibility-20261020/README.md).
-  Prochaine action : définir l'ordre/dépendances et les alternatives spatiales,
-  puis contractualiser continuation/publication/exécution face aux occupations
-  futures, avec attente certifiée, observations/révisions valides et crédits
-  cumulatifs. Séparer certificat de courbe, prévision individuelle et admission
-  collective. Ne déplacer aucun agent garé et ne relancer implicitement aucune
-  tentative. Les neuf grands refus Ground restent ouverts, puis reprendre
-  incrémental/fields, formations et GPU.
+  La visibilité différée reste un choix explicite C++/C/Java/Studio, derrière le
+  noyau partagé, avec défaut matérialisé conservé ; [périmètre livré](test/benchmarks/reports/ground-deferred-visibility-20261020/README.md).
+  L'attente réservée utilise maintenant la géométrie retenue au lieu du cache
+  `Path::length` absent des chemins de guidance. Régression rouge/verte, 72 variantes,
+  58 contrats et FFM/publication par OS passent ; desktop reconstruit, trois gardes
+  ciblés passants, sans session GUI. Revue Clang ciblée et sanitaires partiels
+  passent ; Memcheck : 6 116 allocations libérées, zéro erreur/fuite. 21 benchmarks
+  passent : 20 binaires identiques, un comparatif avec contrôles stables. Profil :
+  438 échantillons, zéro perte/pile inconnue ; audit privé inclus, aucun gain CPU revendiqué.
+  Le témoin natif Windows/Linux publie 64 occupations / 1 158 points et applique
+  3 087 commandes, dont 1 078 attentes : trois fins au repos à 54,400003 s,
+  2 074 464 audits continus exacts et états conformes aux prévisions. 5 293 / 8 192
+  crédits, un essai par membre ; anciens bindings refusés après révocation et refus
+  avec marge 0,05 conservé. Ordre de fixture et hôte
+  cinématique exact seulement : aucune intégration Studio ni admission mémoire
+  globale qualifiée. Aucune case close. [Cinq catégories et limites](test/benchmarks/reports/reservation-wait-geometry-20261020/README.md).
+  Prochaine action : contractualiser le propriétaire natif de continuation et
+  sa publication dans les acteurs, avec autorisation explicite d'ordre/dépendances,
+  observations fraîches, attentes et révocation, ledger/échéance et crédits cumulatifs ;
+  puis ports C/Java et Studio. Réutiliser les réservations/captures/transactions,
+  sans imposer le contrat des formations mobiles à des routes indépendantes.
+  Séparer certificat de courbe, prévision et admission collective ; ne déplacer
+  aucun agent garé et ne relancer implicitement aucune tentative. Les neuf grands
+  refus Ground restent ouverts, puis incrémental/fields, formations et GPU.
 
   Le [placement initial réservé](test/benchmarks/reports/ground-initial-reservations-20261018/README.md)
   et le [gain d'intervalles](test/benchmarks/reports/interval-neighbor-20261019/README.md)
@@ -689,6 +693,12 @@ chronologique. Les succès historiques restent dans leurs rapports versionnés.
 ## 1. Priorité immédiate — résoudre les défauts reproduits
 
 ### Algorithmes de lissage et approche des actions — KIN-001
+
+Le diagnostic de prévision linéaire à vitesse 8, accélération/décélération 16,
+jerk 32 et distances de suivi 2 conserve son refus à 2 048 pas sur référence et
+candidat, avant toute attente réservée. Examiner ce profil séparément, sans
+relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
+[Source reproductible et limites](test/benchmarks/reports/reservation-wait-geometry-20261020/README.md).
 
 - [x] Corriger le refus à 580 pas de l’escalier inversé : prévision physique
   partagée avec les modes optimisés, quatre replays initial/édité et aller/retour
