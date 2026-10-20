@@ -8,6 +8,7 @@ import static fr.vriege.rgn.internal.framework.invocation.NativeDowncalls.voidCa
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.rgn.internal.calls.runtime.NativeCallContext;
 import fr.vriege.rgn.internal.framework.abi.NativeAbi;
@@ -32,6 +33,11 @@ public final class NativeMovementCalls {
     private final MethodHandle movementSetBraking;
     private final MethodHandle movementGetBraking;
     private final MethodHandle movementGetProgress;
+    private final MethodHandle movementPrepare;
+    private final MethodHandle movementPreparationDestroy;
+    private final MethodHandle movementPreparationInfo;
+    private final MethodHandle movementPreparationPoints;
+    private final MethodHandle movementPreparationController;
 
     public NativeMovementCalls(NativeCallContext context) {
         this.context = context;
@@ -60,6 +66,41 @@ public final class NativeMovementCalls {
         movementSetBraking = bind(linker, dispatch, NativeAbi.Api.MOVEMENT_SET_BRAKING, ofInt(ADDRESS, JAVA_INT));
         movementGetBraking = bind(linker, dispatch, NativeAbi.Api.MOVEMENT_GET_BRAKING, ofInt(ADDRESS, ADDRESS));
         movementGetProgress = bind(linker, dispatch, NativeAbi.Api.MOVEMENT_GET_PROGRESS, ofInt(ADDRESS, ADDRESS));
+        movementPrepare =
+                bind(linker, dispatch, NativeAbi.Api.MOVEMENT_PREPARE, ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        movementPreparationDestroy =
+                bind(linker, dispatch, NativeAbi.Api.MOVEMENT_PREPARATION_DESTROY, ofVoid(ADDRESS));
+        movementPreparationInfo =
+                bind(linker, dispatch, NativeAbi.Api.MOVEMENT_PREPARATION_INFO, ofInt(ADDRESS, ADDRESS));
+        movementPreparationPoints = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.MOVEMENT_PREPARATION_POINTS,
+                ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
+        movementPreparationController =
+                bind(linker, dispatch, NativeAbi.Api.MOVEMENT_PREPARATION_CONTROLLER, ofInt(ADDRESS, ADDRESS));
+    }
+
+    public MemorySegment movementPrepare(
+            MemorySegment source, MemorySegment state, MemorySegment settings, Arena arena) {
+        return context.outputHandle(movementPrepare, "movement preparation", arena, source, state, settings);
+    }
+
+    public MemorySegment movementPreparationController(MemorySegment owner, Arena arena) {
+        return context.outputHandle(movementPreparationController, "prepared controller", arena, owner);
+    }
+
+    public void movementPreparationDestroy(MemorySegment owner) {
+        voidCall(movementPreparationDestroy, owner);
+    }
+
+    public void movementPreparationInfo(MemorySegment owner, MemorySegment info) {
+        context.check(intCall(movementPreparationInfo, owner, info));
+    }
+
+    public void movementPreparationPoints(
+            MemorySegment owner, MemorySegment points, long capacity, MemorySegment count) {
+        context.check(intCall(movementPreparationPoints, owner, points, capacity, count));
     }
 
     public void movementSetMotionPlan(MemorySegment controller, MemorySegment plan) {

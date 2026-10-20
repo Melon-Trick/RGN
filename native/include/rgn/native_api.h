@@ -58,6 +58,8 @@ typedef struct RgnNavigationScheduler RgnNavigationScheduler;
 typedef struct RgnNavigationQuery RgnNavigationQuery;
 typedef struct RgnNavigationTrajectory RgnNavigationTrajectory;
 typedef struct RgnMovementController RgnMovementController;
+typedef struct RgnPreparedMovement RgnPreparedMovement;
+struct RgnExecutionControl;
 typedef struct RgnGroundNavigation RgnGroundNavigation;
 typedef struct RgnGroundDebugSnapshot RgnGroundDebugSnapshot;
 typedef struct RgnNavigationEngine RgnNavigationEngine;
@@ -85,7 +87,7 @@ enum {
     RGN_PRODUCT_VERSION_MINOR = 2,
     RGN_PRODUCT_VERSION_PATCH = 0,
     RGN_NATIVE_ABI_VERSION_MAJOR = 1,
-    RGN_NATIVE_ABI_VERSION_MINOR = 133,
+    RGN_NATIVE_ABI_VERSION_MINOR = 134,
     RGN_NATIVE_ABI_VERSION_PATCH = 0,
     RGN_NATIVE_API_VERSION_MAJOR = RGN_NATIVE_ABI_VERSION_MAJOR,
     RGN_NATIVE_API_VERSION_MINOR = RGN_NATIVE_ABI_VERSION_MINOR,
@@ -906,10 +908,14 @@ enum {
     RGN_MOVEMENT_PREDICTION_BRAKING_PREFIX = 1
 };
 
-/** Structural initializer for reserved ABI storage, never a behavioral default.
- * Receivers ignore these bytes even when an older caller leaves them nonzero. */
+/** Structural ABI representations, never behavioral settings or budget defaults. */
 enum {
-    RGN_NATIVE_RESERVED_ZERO = 0
+    /** Receivers ignore reserved bytes even if an older caller leaves them nonzero. */
+    RGN_NATIVE_RESERVED_ZERO = 0,
+    /** No optional result payload is present; its unused value is ignored. */
+    RGN_NATIVE_OPTION_ABSENT = 0,
+    /** Empty caller-filled descriptor or output count; not a valid policy allowance. */
+    RGN_NATIVE_NO_ELEMENTS = 0
 };
 
 typedef struct RgnMovementControllerSettings {
@@ -4970,6 +4976,81 @@ typedef struct RgnMotionScheduleSettings {
      0,                                                                                            \
      RGN_CONFIG_RUNTIME_MOTION_SCHEDULE_BRAKING,                                                   \
      0}
+/** ABI 1.134 atomic ordered movement preparation; these are result identities. */
+typedef int32_t RgnMovementPreparationStatus;
+enum {
+    RGN_MOVEMENT_PREPARATION_SUCCESS,
+    RGN_MOVEMENT_PREPARATION_NO_PATH,
+    RGN_MOVEMENT_PREPARATION_INVALID_REQUEST,
+    RGN_MOVEMENT_PREPARATION_BUDGET_EXCEEDED,
+    RGN_MOVEMENT_PREPARATION_STALE_SOURCE,
+    RGN_MOVEMENT_PREPARATION_CANCELLED,
+    RGN_MOVEMENT_PREPARATION_TIMED_OUT,
+    RGN_MOVEMENT_PREPARATION_UNSUPPORTED_PLAN,
+    RGN_MOVEMENT_PREPARATION_UNCLASSIFIED_REFUSAL
+};
+/** Modes are ordered, nonempty, borrowed int32 identities; no implicit alternative.
+ * A null schedule uses the shared schema defaults. Control spans the WHOLE native
+ * call, never a fresh deadline or ledger per mode. Transport handles/caller buffers
+ * are outside native payload admission. Runtime failures still return an owned
+ * diagnostic handle on SUCCESS; inspect info.status before requesting a controller. */
+typedef struct RgnMovementPreparationSettings {
+    uint32_t struct_size, struct_version;
+    const RgnMovementPredictionMode* modes;
+    uint64_t mode_count;
+    const RgnMotionScheduleSettings* schedule;
+    const struct RgnExecutionControl* control;
+} RgnMovementPreparationSettings;
+#define RGN_MOVEMENT_PREPARATION_SETTINGS_INIT                                                     \
+    {sizeof(RgnMovementPreparationSettings),                                                       \
+     RGN_NATIVE_STRUCT_VERSION_1,                                                                  \
+     NULL,                                                                                         \
+     RGN_NATIVE_NO_ELEMENTS,                                                                       \
+     NULL,                                                                                         \
+     NULL}
+typedef struct RgnMovementPreparationInfo {
+    uint32_t struct_size, struct_version;
+    RgnMovementPreparationStatus status;
+    RgnMovementPredictionMode selected_mode;
+    uint32_t has_selected_mode;
+    RgnTrajectorySegmentStatus refusal;
+    uint32_t has_refusal, reserved;
+    uint64_t attempts, physical_steps, segment_queries, forecast_steps, point_count;
+    RgnMovementState terminal;
+} RgnMovementPreparationInfo;
+#define RGN_MOVEMENT_PREPARATION_INFO_INIT                                                         \
+    {sizeof(RgnMovementPreparationInfo),                                                           \
+     RGN_NATIVE_STRUCT_VERSION_1,                                                                  \
+     RGN_MOVEMENT_PREPARATION_INVALID_REQUEST,                                                     \
+     RGN_NATIVE_RESERVED_ZERO,                                                                     \
+     RGN_NATIVE_OPTION_ABSENT,                                                                     \
+     RGN_TRAJECTORY_SEGMENT_UNCLASSIFIED_REFUSAL,                                                  \
+     RGN_NATIVE_OPTION_ABSENT,                                                                     \
+     RGN_NATIVE_RESERVED_ZERO,                                                                     \
+     RGN_NATIVE_NO_ELEMENTS,                                                                       \
+     RGN_NATIVE_NO_ELEMENTS,                                                                       \
+     RGN_NATIVE_NO_ELEMENTS,                                                                       \
+     RGN_NATIVE_NO_ELEMENTS,                                                                       \
+     RGN_NATIVE_NO_ELEMENTS,                                                                       \
+     RGN_MOVEMENT_STATE_INIT}
+RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL
+rgn_movement_controller_prepare(const RgnMovementController*,
+                                const RgnMovementState*,
+                                const RgnMovementPreparationSettings*,
+                                RgnPreparedMovement**);
+RGN_NATIVE_API void RGN_NATIVE_CALL rgn_movement_preparation_destroy(RgnPreparedMovement*);
+RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL
+rgn_movement_preparation_info(const RgnPreparedMovement*, RgnMovementPreparationInfo*);
+/** Copies a bounded range into caller-owned storage. No oracle or physical work.
+ * Insufficient capacity returns BUDGET_EXCEEDED with total required count, no points.
+ * Null points/capacity zero queries the count only. */
+RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL rgn_movement_preparation_points(
+    const RgnPreparedMovement*, RgnTimedPoint*, uint64_t capacity, uint64_t* count);
+/** Independent INITIAL controller copy. Its copied identifiers and native owner
+ * are admitted on the preparation ledger before allocation; close independently. */
+RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL
+rgn_movement_preparation_controller(const RgnPreparedMovement*, RgnMovementController**);
+
 RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL
 rgn_navigation_engine_reservation_trajectory(const RgnNavigationEngine*,
                                              const RgnNavigationEngineHandle*,
@@ -8369,6 +8450,20 @@ typedef struct RgnNativeApi {
                                                                       const RgnVec3*,
                                                                       float,
                                                                       RgnTrajectorySegmentStatus*);
+    /** ABI 1.134 ordered preparation and initial-controller ownership. */
+    RgnNavigationStatus(RGN_NATIVE_CALL* movement_prepare)(const RgnMovementController*,
+                                                           const RgnMovementState*,
+                                                           const RgnMovementPreparationSettings*,
+                                                           RgnPreparedMovement**);
+    void(RGN_NATIVE_CALL* movement_preparation_destroy)(RgnPreparedMovement*);
+    RgnNavigationStatus(RGN_NATIVE_CALL* movement_preparation_info)(const RgnPreparedMovement*,
+                                                                    RgnMovementPreparationInfo*);
+    RgnNavigationStatus(RGN_NATIVE_CALL* movement_preparation_points)(const RgnPreparedMovement*,
+                                                                      RgnTimedPoint*,
+                                                                      uint64_t,
+                                                                      uint64_t*);
+    RgnNavigationStatus(RGN_NATIVE_CALL* movement_preparation_controller)(
+        const RgnPreparedMovement*, RgnMovementController**);
 } RgnNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

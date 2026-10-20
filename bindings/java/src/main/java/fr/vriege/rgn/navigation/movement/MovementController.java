@@ -5,6 +5,7 @@ import fr.vriege.rgn.internal.framework.abi.NativeAbi;
 import fr.vriege.rgn.internal.framework.memory.NativeStructures;
 import fr.vriege.rgn.internal.motion.control.NativeControllerCodec;
 import fr.vriege.rgn.internal.motion.execution.NativeDrivenMotion;
+import fr.vriege.rgn.internal.motion.schedule.NativeMovementPreparation;
 import fr.vriege.rgn.internal.motion.trajectory.NativeSmoothingStrategy;
 import fr.vriege.rgn.internal.motion.trajectory.NativeTrajectoryCodec;
 import fr.vriege.rgn.navigation.coordination.MotionScheduleConfig;
@@ -21,6 +22,7 @@ import fr.vriege.rgn.navigation.trajectory.MotionPlan;
 import fr.vriege.rgn.navigation.trajectory.SmoothingConfig;
 import fr.vriege.rgn.navigation.trajectory.TrajectoryConfig;
 import fr.vriege.rgn.navigation.world.NavigationVolume;
+import fr.vriege.rgn.runtime.ExecutionControl;
 import fr.vriege.rgn.runtime.NativeException;
 import fr.vriege.rgn.runtime.NativeResource;
 import java.lang.foreign.Arena;
@@ -75,6 +77,44 @@ public final class MovementController extends NativeResource {
         retainedPath = null;
         retainedVolume = null;
         latestProgress = initialProgress();
+    }
+
+    /** Prepares an initial controller using the caller's ordered authorized modes.
+     * The shared step allowance, ledger and deadline cover every trial; no implicit
+     * alternative, partial publication or change to this controller occurs.
+     * @param state observed initial state
+     * @param modes nonempty ordered authorized modes
+     * @param schedule finite forecast settings and total command-attempt allowance
+     * @param execution whole-call controls
+     * @return owned diagnostic and, on success, initial controller/forecast
+     */
+    public PreparedMovement prepare(
+            MovementState state,
+            List<MovementPredictionMode> modes,
+            MotionScheduleConfig schedule,
+            ExecutionControl execution) {
+        Objects.requireNonNull(state);
+        Objects.requireNonNull(schedule);
+        Objects.requireNonNull(execution);
+        return withBorrowedHandle(owner ->
+                NativeMovementPreparation.prepare(nativeFunctions(), owner, state, modes, schedule, execution));
+    }
+    /** Same explicit mode order with unrestricted whole-call controls.
+     * @param state observed initial state
+     * @param modes authorized modes
+     * @param schedule finite forecast and cumulative step allowance
+     * @return owned preparation */
+    public PreparedMovement prepare(
+            MovementState state, List<MovementPredictionMode> modes, MotionScheduleConfig schedule) {
+        return prepare(state, modes, schedule, ExecutionControl.defaults());
+    }
+
+    void refreshNativeProgress() {
+        try (var arena = Arena.ofConfined()) {
+            var info = NativeStructures.structure(arena, NativeAbi.Size.MOVEMENT_PROGRESS);
+            nativeFunctions().movement().movementProgress(handle(), info);
+            latestProgress = NativeControllerCodec.readMovementProgress(info);
+        }
     }
 
     /** Captures independent progress for a retained continuous motion plan.

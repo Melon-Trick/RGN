@@ -60,27 +60,30 @@ témoin hors ligne sélectionne 47 résultats du suivi livré et trois du freina
 50 fins, Recast 1799/1800, 17 145 cordes et842 170 paires fixes exactement séparées.
 Le cumul maximal calculé de préparation est 695 pas physiques par diagnostic,
 sous son plafond original ;ledger vivant,callbacks,échéance,transfert du
-contrôleur et publication ne sont pas qualifiés. Aucun sélecteur n’est intégré.
+contrôleur et publication ne sont pas qualifiés par ce témoin seul.
 [Campagne et témoin](test/benchmarks/reports/ground-stoppable-preview-20261020/README.md).
 
-Les politiques ordinaires tracking0/brakingPrefix1 gardent le contrat commun,
-la table immuable, le noyau physique et leurs choix C++/C/Java/Studio. Le port
-optionnel des refus de segment est typé en ABI 1.133 ; anciens préfixes C
-40/48 et permissions booléennes conservés, rétention Java et composition
-Studio. 35 contrats Windows et 35 Linux, FFM/publication par plateforme,
-six unités Clang et Memcheck (22 allocations/libérations, zéro erreur) passent.
-Le SDK complet conserve les100 prévisions conditionnelles bit à bit dans
-huit fichiers : suivi47/50, freinage50/50. Deux replays d’escalier conservent
-724/731 pas et tous les faits d’acteur hors durée de requête. Aucun sélecteur
-natif ni gain collectif livré. [Contrat et limites](test/benchmarks/reports/trajectory-query-status-20261020/README.md).
+La préparation native ordonnée est livrée C++/C/Java, ABI1.134 : liste explicite
+de comportements autorisés, refus typés, contrôleur initial conservant le choix,
+prévision correspondante et crédits/ledger/échéance cumulatifs. Les essais ne
+réinitialisent ni oracle ni quotas ; refus/exception ne publient aucun préfixe.
+37 contrats Windows et37Linux, FFM/publication par plateforme et quatre owners
+Clang passent ; Memcheck C++365/C414 allocations libérées, zéro erreur/fuite.
+Par plateforme, le SDK complet termine50prévisions conditionnelles (47suivi,
+3freinage), exactement égales aux100témoins ordinaires du même SDK/OS. Les huit
+JSON historiques Linux restent identiques octet par octet. Profil CPU sans perte
+ou pile inconnue, aucune promesse de gain CPU/arrivée collective. Les refus
+inter-OS initiaux sont conservés. Les neuf grands refus Ground restent ouverts.
+[Cinq catégories et limites](test/benchmarks/reports/movement-preparation-20261020/README.md).
 
-Prochaine action : implémenter une préparation native explicite parmi des
-comportements autorisés, avec contrats partagés, exploitation des refus typés,
-budget/ledger/échéance cumulatifs,
-contrôleur conservant le comportement choisi et parité C++/C/Java/Studio. Puis
-qualifier la réparation face aux nouvelles occupations fixes avec ownership, invalidation
-et publication atomique. Préserver corps garés, régions, réussites, permissions,
-repos exact et quotas cumulatifs ; une tentative par propriétaire.
+Prochaine action : intégrer cette préparation dans le propriétaire Studio,
+avec autorisation/ordre explicites, persistance, contrôles et rapports, puis
+transfert du contrôleur choisi sous admission et publication atomique. Le suivi
+Studio existant reste47/50 dans ces diagnostics tant que ce consommateur n'est
+pas raccordé. Préserver corps/régions/réussites, repos exact et quotas cumulatifs ;
+une tentative par propriétaire, aucun ledger neuf ou relance aveugle. Puis
+qualifier réparation/invalidation face aux occupations fixes. Les diagnostics
+isolés ne qualifient pas les neuf grands replays collectifs.
 
 La récupération régressive reste retirée :
 [contre-exemple et restauration](test/benchmarks/reports/ground-owned-recovery-20261019/README.md).

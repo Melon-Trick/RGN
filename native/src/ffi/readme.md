@@ -39,6 +39,12 @@ ancien n'est jamais interprété comme une configuration. Le convertisseur refus
 une extension tronquée ou une identité inconnue et délègue la validation au
 contrat natif ; les algorithmes restent dans `motion/control/prediction`.
 
+`motion/native_api_movement_preparation.cpp` transporte la préparation ordonnée
+ABI 1.134 : propriétaire de diagnostics/prévision et export d'un contrôleur initial
+indépendant. Les identités empruntées passent au même point d'entrée natif que
+C++, sans copie de l'algorithme. Le transport possède ses handles, le noyau admet
+les charges et conserve tous les quotas entre essais.
+
 `framework/transport` possède le contrat d'erreur par thread et l'admission des
 préfixes de structures. Les helpers d'ownership et de copie l'utilisent sans
 inclure les handles métier. Le test `ffi-transport` vérifie cette fondation sans

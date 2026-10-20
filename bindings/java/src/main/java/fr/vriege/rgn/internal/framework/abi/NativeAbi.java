@@ -2,8 +2,36 @@ package fr.vriege.rgn.internal.framework.abi;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.133. */
+/** Canonical 64-bit memory contract for native ABI 1.134. */
 public final class NativeAbi {
+    public static final class MovementPreparationSettings {
+        public static final int SIZE = 40;
+        public static final long MODES = 8;
+        public static final long MODE_COUNT = 16;
+        public static final long SCHEDULE = 24;
+        public static final long CONTROL = 32;
+
+        private MovementPreparationSettings() {}
+    }
+
+    public static final class MovementPreparationInfo {
+        public static final int SIZE = 144;
+        public static final long STATUS = 8;
+        public static final long SELECTED_MODE = 12;
+        public static final long HAS_SELECTED_MODE = 16;
+        public static final long REFUSAL = 20;
+        public static final long HAS_REFUSAL = 24;
+        public static final long RESERVED = 28;
+        public static final long ATTEMPTS = 32;
+        public static final long PHYSICAL_STEPS = 40;
+        public static final long SEGMENT_QUERIES = 48;
+        public static final long FORECAST_STEPS = 56;
+        public static final long POINT_COUNT = 64;
+        public static final long TERMINAL = 72;
+
+        private MovementPreparationInfo() {}
+    }
+
     public static final class ReservationRecoveryBuffer {
         public static final int SIZE = 48;
         public static final long STRUCT_SIZE = 0;
@@ -1771,7 +1799,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 4488;
+        public static final int NATIVE_API = 4528;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 56;
@@ -2444,6 +2472,11 @@ public final class NativeAbi {
         public static final long STATIONARY_GROUND_PROPOSE = 4464;
         public static final long STATIONARY_GROUND_CAPACITY = 4472;
         public static final long CONSTRAINT_CLASSIFY_SEGMENT = 4480;
+        public static final long MOVEMENT_PREPARE = 4488;
+        public static final long MOVEMENT_PREPARATION_DESTROY = 4496;
+        public static final long MOVEMENT_PREPARATION_INFO = 4504;
+        public static final long MOVEMENT_PREPARATION_POINTS = 4512;
+        public static final long MOVEMENT_PREPARATION_CONTROLLER = 4520;
 
         public static final long RESERVATIONS_PREVIEW_CBS = 4208;
         public static final long COMPUTE_CAPABILITIES = 4216;
@@ -3752,6 +3785,29 @@ public final class NativeAbi {
                 entry("RgnNativeApi.stationary_ground_propose", Api.STATIONARY_GROUND_PROPOSE),
                 entry("RgnNativeApi.stationary_ground_capacity", Api.STATIONARY_GROUND_CAPACITY),
                 entry("RgnNativeApi.constraint_classify_segment", Api.CONSTRAINT_CLASSIFY_SEGMENT),
+                entry("RgnMovementPreparationSettings.size", MovementPreparationSettings.SIZE),
+                entry("RgnMovementPreparationSettings.modes", MovementPreparationSettings.MODES),
+                entry("RgnMovementPreparationSettings.mode_count", MovementPreparationSettings.MODE_COUNT),
+                entry("RgnMovementPreparationSettings.schedule", MovementPreparationSettings.SCHEDULE),
+                entry("RgnMovementPreparationSettings.control", MovementPreparationSettings.CONTROL),
+                entry("RgnMovementPreparationInfo.size", MovementPreparationInfo.SIZE),
+                entry("RgnMovementPreparationInfo.status", MovementPreparationInfo.STATUS),
+                entry("RgnMovementPreparationInfo.selected_mode", MovementPreparationInfo.SELECTED_MODE),
+                entry("RgnMovementPreparationInfo.has_selected_mode", MovementPreparationInfo.HAS_SELECTED_MODE),
+                entry("RgnMovementPreparationInfo.refusal", MovementPreparationInfo.REFUSAL),
+                entry("RgnMovementPreparationInfo.has_refusal", MovementPreparationInfo.HAS_REFUSAL),
+                entry("RgnMovementPreparationInfo.reserved", MovementPreparationInfo.RESERVED),
+                entry("RgnMovementPreparationInfo.attempts", MovementPreparationInfo.ATTEMPTS),
+                entry("RgnMovementPreparationInfo.physical_steps", MovementPreparationInfo.PHYSICAL_STEPS),
+                entry("RgnMovementPreparationInfo.segment_queries", MovementPreparationInfo.SEGMENT_QUERIES),
+                entry("RgnMovementPreparationInfo.forecast_steps", MovementPreparationInfo.FORECAST_STEPS),
+                entry("RgnMovementPreparationInfo.point_count", MovementPreparationInfo.POINT_COUNT),
+                entry("RgnMovementPreparationInfo.terminal", MovementPreparationInfo.TERMINAL),
+                entry("RgnNativeApi.movement_prepare", Api.MOVEMENT_PREPARE),
+                entry("RgnNativeApi.movement_preparation_destroy", Api.MOVEMENT_PREPARATION_DESTROY),
+                entry("RgnNativeApi.movement_preparation_info", Api.MOVEMENT_PREPARATION_INFO),
+                entry("RgnNativeApi.movement_preparation_points", Api.MOVEMENT_PREPARATION_POINTS),
+                entry("RgnNativeApi.movement_preparation_controller", Api.MOVEMENT_PREPARATION_CONTROLLER),
                 entry("RgnStationaryGroundBody.size", StationaryGroundBody.SIZE),
                 entry("RgnStationaryGroundBody.struct_size", StationaryGroundBody.STRUCT_SIZE),
                 entry("RgnStationaryGroundBody.struct_version", StationaryGroundBody.STRUCT_VERSION),

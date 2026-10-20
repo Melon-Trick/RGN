@@ -111,7 +111,7 @@ int main() {
             std::make_shared<VolumeTrajectoryConstraint>(volume.volume->immutableSnapshot());
         Path path;
         path.points = {{{-4, 0, 0}}, {{4, 0, 0}}};
-        RgnMovementController controller{std::make_unique<MovementController>()};
+        RgnMovementController controller{{}, std::make_unique<MovementController>()};
         require(controller.value->setMotionPlan(MotionPlan::buildConstrained(path, support, 1)),
                 "plan");
         RgnMotionModel model{std::make_shared<GroundVehicleMotionModel>()};

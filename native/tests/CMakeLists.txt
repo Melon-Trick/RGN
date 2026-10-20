@@ -405,6 +405,7 @@ set_tests_properties(rgn.engine-setup PROPERTIES LABELS "api;engine;corpus" TIME
 target_include_directories(rgn.navigation-engine PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 rgn_native_test(rgn.volume-motion volume_motion_tests.cpp)
 rgn_native_test(rgn.trajectory-segment-query trajectory_segment_query_tests.cpp)
+rgn_native_test(rgn.movement-preparation movement_preparation_tests.cpp)
 target_include_directories(rgn.trajectory-segment-query PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 rgn_native_test(rgn.managed-cache managed_cache_tests.cpp)
 add_executable(rgn.managed-cache-retirement managed_cache_retirement_tests.cpp src/allocation_failure.cpp)
@@ -579,6 +580,7 @@ target_include_directories(rgn.c-api-arrival-layout PRIVATE "${CMAKE_CURRENT_SOU
 
 rgn_c_api_test(rgn.c-api-motion-policy c_api_motion_policy_tests.c)
 rgn_c_api_test(rgn.c-api-segment-query c_api_segment_query_tests.c)
+rgn_c_api_test(rgn.c-api-movement-preparation c_api_movement_preparation_tests.c)
 rgn_c_api_test(rgn.c-api-inspection c_api_inspection_tests.c)
 rgn_c_api_test(rgn.c-api-steering c_api_steering_tests.c)
 rgn_c_api_test(rgn.c-api-avoidance c_api_avoidance_tests.c)

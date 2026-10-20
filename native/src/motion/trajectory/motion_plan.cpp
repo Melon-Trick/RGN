@@ -85,7 +85,9 @@ MotionPlan MotionPlan::buildConstrained(
     std::shared_ptr<const TrajectoryConstraint> constraint,
     float agentRadius,
     const MotionPlanSettings& settings,
-    std::shared_ptr<RetainedMemoryBudget> constructionBudget) try { // NOLINT(performance-unnecessary-value-param): pins ownership across host callbacks.
+    std::shared_ptr<RetainedMemoryBudget>
+        constructionBudget) try { // NOLINT(performance-unnecessary-value-param):
+                                  // pins ownership across host callbacks.
     // The value parameter pins this ledger even when reclaim/geometry callbacks reseat the
     // caller's handle. O(1) added ownership/storage; contention and destruction cost separately.
     if (path.empty() || !settings.valid() || !std::isfinite(agentRadius) || agentRadius < 0.0F
@@ -129,9 +131,8 @@ MotionPlan MotionPlan::buildConstrained(
         data->status = MotionPlanStatus::discrete;
         return result;
     }
-    auto built =
-        NavigationTrajectory::build(source, *data->constraint, fitting, settings.smoothing,
-                                    constructionBudget);
+    auto built = NavigationTrajectory::build(
+        source, *data->constraint, fitting, settings.smoothing, constructionBudget);
     data->fittingStatus = built.status;
     if (data->constraint->stamp() != stamp) {
         data->status = MotionPlanStatus::invalidCorridor;
@@ -287,6 +288,8 @@ float MotionPlan::clearanceRadius() const noexcept {
 }
 
 const TrajectoryConstraint* MotionPlan::constraint() const noexcept {
+    if (implementation_ && implementation_->constraint)
+        return implementation_->constraint.get();
     if (implementation_ && implementation_->segments.size() == 1)
         return implementation_->segments.front().constraint();
     return implementation_ ? implementation_->constraint.get() : nullptr;
@@ -295,7 +298,8 @@ const TrajectoryConstraint* MotionPlan::constraint() const noexcept {
 std::shared_ptr<const TrajectoryConstraint>
 motion_detail::MotionPlanSupportAccess::retain(const MotionPlan& plan) noexcept {
     const auto* leaf = &plan;
-    while (leaf->implementation_ && leaf->implementation_->segments.size() == 1)
+    while (leaf->implementation_ && !leaf->implementation_->constraint
+           && leaf->implementation_->segments.size() == 1)
         leaf = &leaf->implementation_->segments.front();
     return leaf->implementation_ ? leaf->implementation_->constraint : nullptr;
 }
@@ -307,9 +311,36 @@ std::optional<NavigationTrajectoryBuildStatus> MotionPlan::fittingStatus() const
 }
 
 std::optional<TrajectoryConstraintStamp> MotionPlan::constraintStamp() const noexcept {
+    if (implementation_ && implementation_->constraint)
+        return implementation_->constraintStamp;
     if (implementation_ && implementation_->segments.size() == 1)
         return implementation_->segments.front().constraintStamp();
     return implementation_ ? implementation_->constraintStamp : std::nullopt;
+}
+
+MotionPlan
+motion_detail::MotionPlanSupportAccess::observe(const MotionPlan& source,
+                                                std::shared_ptr<const TrajectoryConstraint> support,
+                                                const RetainedMemoryBudget* budget) {
+    if (source.segmentCount() != 1 || source.departure(0) || !source.constraint() || !support)
+        return {};
+    RetainedMemoryBudget::Reservation admission;
+    if (budget) {
+        auto reserved = budget->tryReserve(sizeof(MotionPlan::Implementation) + sizeof(MotionPlan));
+        if (!reserved)
+            throw foundation_detail::MemoryBudgetExceeded{};
+        admission = std::move(*reserved);
+    }
+    auto data = std::make_shared<MotionPlan::Implementation>();
+    data->retention = std::move(admission);
+    data->segments.reserve(1);
+    data->segments.push_back(source);
+    data->status = MotionPlanStatus::composite;
+    data->constraint = std::move(support);
+    data->constraintStamp = source.constraintStamp();
+    MotionPlan result;
+    result.implementation_ = std::move(data);
+    return result;
 }
 
 MotionPlan MotionPlan::buildRoute(const MultiDomainPathResult& route,
@@ -496,7 +527,9 @@ std::size_t MotionPlan::segmentCount() const noexcept {
 std::optional<MotionPlan> MotionPlan::segment(std::size_t index) const noexcept {
     if (index >= segmentCount())
         return std::nullopt;
-    return implementation_->segments.empty() ? *this : implementation_->segments[index];
+    return implementation_->segments.empty() || implementation_->constraint
+               ? *this
+               : implementation_->segments[index];
 }
 
 std::optional<DomainSegment> MotionPlan::segmentRange(std::size_t index) const noexcept {

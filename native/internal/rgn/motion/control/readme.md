@@ -25,6 +25,7 @@ d'implémentation ne crée pas une nouvelle politique de steering.
 | `traffic/` | Prévision du trafic et score de planning | Contrats publics et validation commune des réservations |
 | `guidance/` | Propositions spatiales bornées autour d’occupations immobiles ; aucune autorité de mouvement/publication | Contrats de support/géométrie, ledger partagé et port du routeur incrémental ; aucune copie du solveur |
 | `schedule/` | Rollout des mouvements ordinaires/pilotés et holds communs | Contrats publics, commande du contrôleur et réservations |
+| `preparation/` | Préparation ordonnée des politiques autorisées, observation des refus et résultat atomique | Contrats publics, registre de prévision, capture/rollout partagés ; aucun consommateur Studio ou transport |
 
 Les données de prévision appartiennent à `reservation/forecast.h` et leurs vues
 empruntées à `reservation/forecast_view.h`. Les réservations ne dépendent pas du

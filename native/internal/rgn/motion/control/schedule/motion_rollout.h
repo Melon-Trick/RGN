@@ -16,17 +16,25 @@ namespace rgn::motion_detail {
 struct IgnoreMotionObservation {
     void operator()(const MovementState&, double) const noexcept {}
 };
+/// Synchronous step admission immediately before a controller command attempt,
+/// including invalid/throwing commands. No input is retained or reentered.
+struct IgnoreMotionStep {
+    void operator()() const noexcept {}
+};
 /// Optional synchronous sink observes complete physical states, including the initial
 /// state. It must not retain references or reenter this controller. Allocation/limit
 /// failures propagate to the owning transaction, which publishes no partial schedule.
-template <class Points, class Observer = IgnoreMotionObservation>
+template <class Points,
+          class Observer = IgnoreMotionObservation,
+          class BeforeStep = IgnoreMotionStep>
 NavigationMotionSchedule rolloutMotion(MovementController& controller,
                                        const MovementState& initial,
                                        const NavigationMotionScheduleSettings& settings,
                                        Points& points,
                                        const QueryControl& execution = {},
                                        Observer observe = {},
-                                       const QueryControl* outerExecution = nullptr) {
+                                       const QueryControl* outerExecution = nullptr,
+                                       BeforeStep beforeStep = {}) {
     NavigationMotionSchedule result;
     controller.braking(settings.braking);
     TrackingPreviewWorkspace tracking(controller, settings.timeStep);
@@ -48,6 +56,7 @@ NavigationMotionSchedule rolloutMotion(MovementController& controller,
                 return result;
             }
         }
+        beforeStep();
         const auto command = tracking.update(state);
         result.steps = step + 1;
         if (!command.valid) {

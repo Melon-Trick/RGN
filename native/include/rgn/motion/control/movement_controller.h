@@ -17,6 +17,7 @@ namespace motion_detail {
 class ControllerIntentAccess;
 class TrackingPreviewWorkspace;
 class ControllerTrackingState;
+struct ControllerPreparationAccess;
 } // namespace motion_detail
 
 struct NavigationMotionSchedule;
@@ -175,6 +176,7 @@ public:
     }
 
 private:
+    friend struct motion_detail::ControllerPreparationAccess;
     friend class motion_detail::ControllerIntentAccess;
     // Step phases share one physical/certification kernel; these are internal
     // intent states, not selectable routing algorithms or user configuration.

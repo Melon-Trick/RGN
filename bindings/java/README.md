@@ -189,6 +189,14 @@ explicit fallback status; it does not remove the route. Fitting radius is **addi
 after Ground bake erosion, not the physical agent radius a second time. The vertical allowance
 is additional to the native snapshot's raster resolution. Sampling a fallback returns `NOT_READY`.
 
+For an explicit ordered choice of ordinary prediction policies, use
+[`MovementController.prepare`](../../docs/movement_preparation.md) with a nonempty
+list of `MovementPredictionMode` values, `MotionScheduleConfig` and `ExecutionControl`.
+Inspect `PreparedMovement.info().status()` before requesting its forecast or an
+independent initial controller. All trials share one step allowance, ledger and
+deadline. Close the result and any exported controller separately. This does not
+enable a Studio recovery policy or certify a changing world/other active peers.
+
 ## Validated guided links
 
 For an authored guided link, supply the game's collision snapshot and let the kernel validate

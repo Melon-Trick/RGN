@@ -114,19 +114,23 @@ def audit(root: Path, source: Callable[[Path], str]) -> list[str]:
                 failures.append(f"{enum}: Java native values differ")
     # Query results are protocol data, not selectable algorithms: guard their
     # identities without inventing dispatch registrations for result codes.
-    result_enum = "TrajectorySegmentStatus"
-    native_results = _values(source(native / "world/geometry/trajectory_segment_query.h"), result_enum)
-    expected_results = {_upper(name): value for name, value in native_results.items()}
-    java_results = {name: int(value) for name, value in re.findall(
-        r"^\s*([A-Z_]+)\((\d+)\)[,;]", source(java / "trajectory/TrajectorySegmentStatus.java"), re.M)}
+    result_families = (
+        ("TrajectorySegmentStatus", "world/geometry/trajectory_segment_query.h", "trajectory/TrajectorySegmentStatus.java", "RGN_TRAJECTORY_SEGMENT_"),
+        ("MovementPreparationStatus", "motion/control/movement_preparation.h", "movement/MovementPreparationStatus.java", "RGN_MOVEMENT_PREPARATION_"),
+    )
     clean_header = re.sub(r"/\*.*?\*/|//[^\n]*", "", header, flags=re.S)
-    result_blocks = [body for body in re.findall(r"enum\s*\{([^}]+)\}", clean_header)
-                     if "RGN_TRAJECTORY_SEGMENT_PERMITTED" in body]
-    c_results = ({name.removeprefix("RGN_TRAJECTORY_SEGMENT_"): value
-                  for name, value in _entry_values(result_blocks[0]).items()}
-                 if len(result_blocks) == 1 else {})
-    if java_results != expected_results or c_results != expected_results:
-        failures.append(f"{result_enum}: C++/C/Java result identities differ")
+    for result_enum, cpp, binding, prefix in result_families:
+        native_results = _values(source(native / cpp), result_enum)
+        expected_results = {_upper(name): value for name, value in native_results.items()}
+        java_results = {name: int(value) for name, value in re.findall(
+            r"^\s*([A-Z_]+)\((\d+)\)[,;]", _body(source(java / binding), result_enum), re.M)}
+        first = prefix + _upper(next(iter(native_results)))
+        result_blocks = [body for body in re.findall(r"enum\s*\{([^}]+)\}", clean_header) if first in body]
+        c_results = ({name.removeprefix(prefix): value
+                      for name, value in _entry_values(result_blocks[0]).items()}
+                     if len(result_blocks) == 1 else {})
+        if java_results != expected_results or c_results != expected_results:
+            failures.append(f"{result_enum}: C++/C/Java result identities differ")
     compute_families = (
         ("IncrementalAlgorithm", "planning/incremental/navigation_incremental_routes.h", "world/IncrementalAlgorithm.java", "IncrementalAlgorithm", "RGN_INCREMENTAL_"),
         ("NavigationComputeBackend", "planning/incremental/navigation_compute_backend.h", "world/ComputeBackend.java", "ComputeBackend", "RGN_COMPUTE_"),

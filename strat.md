@@ -195,30 +195,27 @@ Recast. Un témoin hors ligne choisit 47 résultats du suivi livré et trois du
 freinage ; 50 fins et Recast 1799/1800, sans modification des paramètres.
 [Preuves et limitations d’intégration](test/benchmarks/reports/ground-stoppable-preview-20261020/README.md).
 
-Les politiques ordinaires tracking0/brakingPrefix1 gardent le contrat commun,
-la table immuable, le noyau physique et leurs choix C++/C/Java/Studio. Le port
-optionnel des refus de segment est typé en ABI 1.133 ; anciens préfixes C
-40/48 et permissions booléennes conservés, rétention Java et composition
-Studio. 35 contrats Windows et 35 Linux, FFM/publication par plateforme,
-six unités Clang et Memcheck (22 allocations/libérations, zéro erreur) passent.
-Le SDK complet conserve les100 prévisions conditionnelles bit à bit dans
-huit fichiers : suivi47/50, freinage50/50. Deux replays d’escalier conservent
-724/731 pas et tous les faits d’acteur hors durée de requête. Aucun sélecteur
-natif ni gain collectif livré. [Contrat et limites](test/benchmarks/reports/trajectory-query-status-20261020/README.md).
+La préparation native ordonnée est livrée C++/C/Java, ABI1.134 : liste explicite
+de comportements autorisés, refus typés, contrôleur initial conservant le choix,
+prévision correspondante et crédits/ledger/échéance cumulatifs. Les essais ne
+réinitialisent ni oracle ni quotas ; refus/exception ne publient aucun préfixe.
+37 contrats Windows et37Linux, FFM/publication par plateforme et quatre owners
+Clang passent ; Memcheck C++365/C414 allocations libérées, zéro erreur/fuite.
+Par plateforme, le SDK complet termine50prévisions conditionnelles (47suivi,
+3freinage), exactement égales aux100témoins ordinaires du même SDK/OS. Les huit
+JSON historiques Linux restent identiques octet par octet. Profil CPU sans perte
+ou pile inconnue, aucune promesse de gain CPU/arrivée collective. Les refus
+inter-OS initiaux sont conservés. Les neuf grands refus Ground restent ouverts.
+[Cinq catégories et limites](test/benchmarks/reports/movement-preparation-20261020/README.md).
 
-La prochaine unité est leur préparation native explicite parmi les comportements
-autorisés par la requête : snapshots/budgets partagés, composition centrale et
-identité conservée dans le contrôleur publié. Exploiter le résultat typé avant
-d’autoriser le prochain essai : un booléen historique peut masquer un quota épuisé.
-Partager quota, ledger et échéance absolue entre essais ; aucun remboursement ni relance cachée. Exposer le contrat
-et ses identités en C++/C/Java/Studio, garder les anciens appels et les refus
-explicites. Le témoin ne qualifie ni ce sélecteur, ni son état, ni sa publication.
-Distinguer préfixe fini, arrêt complet et progression ; aucune garantie nouvelle
-n'est livrée par le témoin hors ligne.
-[Traces et références primaires](test/benchmarks/reports/ground-preview-continuation-20261020/README.md). Les grands replays conservent 26/15/21 arrivées selon l’ordre ; aucun gain
-collectif n’est revendiqué. Une route spatiale et une courbe certifiée ne suffisent
-pas à garantir l’exécution. Le freinage généralisé régressif reste exclu ; le
-garde à distance nulle garde [ses preuves datées](test/benchmarks/reports/ground-zero-distance-repair-20261020/README.md).
+La composition choisit uniquement parmi les modes autorisés par le demandeur.
+Le noyau physique et le registre restent uniques ; aucun choix spécifique ne
+se disperse dans les consommateurs. Le résultat retient l'état initial, jamais
+le contrôleur avancé de l'essai. Studio doit maintenant fournir cette permission,
+persister l'ordre et transférer le résultat dans sa transaction existante :
+nouvelle copie admise avant libération de l'ancienne, source relue avant swap.
+Les prévisions isolées complètes ne démontrent ni progression collective ni
+physique hôte. Un arrêt demandé reste distinct d'une arrivée à destination.
 
 Qualifier ensuite le remplacement face aux nouvelles occupations fixes sous les
 contrats partagés de propriété, invalidation et publication atomique : corps garés

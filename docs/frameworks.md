@@ -30,6 +30,13 @@ des crédits. Les entrées stables empruntent un propriétaire constant, les rol
 leur copie mutable. Un ledger absent préserve la capture autonome non budgétée ; le
 contrat `intent-controller-capture` vérifie la durée de vie et les refus.
 
+La [préparation ordonnée](movement_preparation.md) appartient à
+`motion/control/preparation`. Elle compose les politiques enregistrées et le rollout
+partagé, observe les refus du vrai support et conserve un contrôleur initial plus sa
+prévision. Les budgets, échéances et crédits ne sont pas réinitialisés entre essais.
+Le transport C appartient à `ffi/motion`, le transport Java à
+`internal/motion/schedule` ; aucun des deux ne recopie l'algorithme.
+
 La portée privée [`ControllerProposalScope`](../native/internal/rgn/motion/control/schedule/controller_proposal_scope.h)
 appartient à `motion/control/schedule`. La prévision d'intentions la compose autour
 du rollout mutable pour préserver son entrée : mode de freinage restauré avant

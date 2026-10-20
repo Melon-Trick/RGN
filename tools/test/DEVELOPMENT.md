@@ -171,6 +171,17 @@ source périmée, identité invalide et compatibilité des anciens descripteurs 
 Les permissions booléennes historiques restent vérifiées. Ce scope ne qualifie
 ni un préparateur multi-politique ni de nouvelles arrivées collectives.
 
+`movement-preparation-core` vérifie la préparation native ordonnée et son transport
+C : autorisations explicites, contrôleur initial conservé, prévision identique,
+refus typés, crédits cumulatifs et rollback mémoire, avec layouts/exports et les
+anciens consommateurs de capture. Il n'exécute pas Gradle.
+
+`movement-preparation` reprend `trajectory-query-status` et ajoute ces deux
+contrats, puis Gradle `check nativeTest` et, avec `--publication`,
+`build verifyPublication`. Il couvre la durée de vie du résultat et du contrôleur
+exporté C/Java. Un passage de ce scope ne démontre ni intégration du choix dans
+Studio, ni arrivée collective, ni gain CPU.
+
 `post-processing` vérifie les stratégies Volume, la certification partagée, les coûts,
 les extrémités et le post-traitement transactionnel, avec recherche/politiques historiques
 et toute la suite Java FFM. Le raccourcissement précède le Catmull–Rom uniforme ;
