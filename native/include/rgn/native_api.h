@@ -87,7 +87,7 @@ enum {
     RGN_PRODUCT_VERSION_MINOR = 2,
     RGN_PRODUCT_VERSION_PATCH = 0,
     RGN_NATIVE_ABI_VERSION_MAJOR = 1,
-    RGN_NATIVE_ABI_VERSION_MINOR = 134,
+    RGN_NATIVE_ABI_VERSION_MINOR = 135,
     RGN_NATIVE_ABI_VERSION_PATCH = 0,
     RGN_NATIVE_API_VERSION_MAJOR = RGN_NATIVE_ABI_VERSION_MAJOR,
     RGN_NATIVE_API_VERSION_MINOR = RGN_NATIVE_ABI_VERSION_MINOR,
@@ -5838,6 +5838,10 @@ typedef struct RgnStationaryGroundBody {
     RgnVec3 position, velocity, acceleration, center_offset;
     float radius;
 } RgnStationaryGroundBody;
+typedef enum RgnStationaryVisibilityPolicy {
+    RGN_STATIONARY_VISIBILITY_MATERIALIZED = 0,
+    RGN_STATIONARY_VISIBILITY_DEFERRED = 1
+} RgnStationaryVisibilityPolicy;
 typedef struct RgnStationaryGroundQuery {
     uint32_t struct_size, struct_version;
     /** Borrowed separately: extending a body never shifts this query’s ABI fields. */
@@ -5845,6 +5849,9 @@ typedef struct RgnStationaryGroundQuery {
     RgnVec3 target;
     float clearance_radius, seed_deviation;
     uint64_t maximum_bodies, maximum_pair_checks;
+    /** ABI 1.135 optional tail. Omitted retains materialized visibility.
+     * Deferred supports CPU reverse LPA/D* only; no backend fallback. */
+    uint32_t visibility_policy;
 } RgnStationaryGroundQuery;
 typedef struct RgnStationaryGroundWork {
     uint32_t struct_size, struct_version;
@@ -5875,6 +5882,7 @@ rgn_stationary_ground_query_init(void) { // NOLINT(modernize-redundant-void-arg)
 #endif
     result.struct_size = sizeof(result);
     result.struct_version = RGN_NATIVE_STRUCT_VERSION_1;
+    result.visibility_policy = RGN_CONFIG_PATHFINDING_STATIONARY_GROUND_VISIBILITY_POLICY;
     return result;
 }
 #define RGN_STATIONARY_GROUND_QUERY_INIT rgn_stationary_ground_query_init()

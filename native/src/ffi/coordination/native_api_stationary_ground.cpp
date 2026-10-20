@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <limits>
 #include <new>
 #include <stdexcept>
@@ -86,8 +87,8 @@ rgn_navigation_stationary_ground_propose(const RgnStationaryGroundQuery* query,
                                          std::uint64_t capacity,
                                          RgnStationaryGroundInfo* info) {
     constexpr auto limit = std::numeric_limits<std::size_t>::max();
-    if (!validStructure(query, sizeof(*query))
-        || !validStructure(query->mover, sizeof(*query->mover))
+    constexpr auto prefix = offsetof(RgnStationaryGroundQuery, visibility_policy);
+    if (!validStructure(query, prefix) || !validStructure(query->mover, sizeof(*query->mover))
         || !validStructure(work, sizeof(*work)) || !validStructure(info, sizeof(*info))
         || !validConstraint(terrain) || count > limit || stride > limit || capacity > limit
         || query->maximum_bodies > limit || query->maximum_pair_checks > limit
@@ -107,7 +108,15 @@ rgn_navigation_stationary_ground_propose(const RgnStationaryGroundQuery* query,
     // transport copies to the native borrowed-span port, not a CPU optimization.
     // Oracle, graph/search, allocator and eventual scratch destruction costs are
     // separate; caller arrays/Java storage are excluded from the ledger/RSS claim.
-    const auto captured = *query;
+    // Copy only the legacy prefix from old allocations; never read an absent
+    // optional tail (including a partially supplied field).
+    auto captured = rgn_stationary_ground_query_init();
+    std::memcpy(&captured, query, prefix);
+    if (hasField(query,
+                 offsetof(RgnStationaryGroundQuery, visibility_policy),
+                 sizeof(query->visibility_policy)))
+        captured.visibility_policy = query->visibility_policy;
+    const auto visibility = static_cast<StationaryVisibilityPolicy>(captured.visibility_policy);
     const auto capturedMover = body(*query->mover);
     HostTrajectoryConstraint oracle(*terrain);
     NavigationStationaryGroundWork counts{static_cast<std::size_t>(work->broad_visits),
@@ -120,7 +129,7 @@ rgn_navigation_stationary_ground_propose(const RgnStationaryGroundQuery* query,
                 writeResult(result, counts, *work, *info);
                 return RGN_NAVIGATION_SUCCESS;
             }
-            settings->requireSupportedCompute();
+            requireStationaryGroundCompute(visibility, *settings);
 
             if (captured.maximum_bodies <= count) {
                 writeResult(result, counts, *work, *info);
@@ -153,7 +162,8 @@ rgn_navigation_stationary_ground_propose(const RgnStationaryGroundQuery* query,
                 static_cast<std::size_t>(captured.maximum_bodies),
                 static_cast<std::size_t>(captured.maximum_pair_checks),
                 *settings,
-                *execution};
+                *execution,
+                visibility};
             result = proposeNavigationStationaryGroundRoute(request, points, counts);
             // The native final stamp/control boundary has run. No callbacks follow;
             // nonthrowing O(K) conversion is the only publication operation.

@@ -50,6 +50,8 @@ def audit(root: Path, source: Callable[[Path], str]) -> list[str]:
     java = root / "bindings/java/src/main/java/fr/vriege/rgn/navigation"
     header = source(native / "native_api.h")
     families = (
+        ("StationaryVisibilityPolicy", "motion/control/navigation_stationary_ground.h", "coordination/guidance/StationaryVisibilityPolicy.java",
+         "motion/control/guidance/stationary_ground.cpp", "RGN_STATIONARY_VISIBILITY_", 0),
         ("MovementPredictionMode", "motion/control/movement_prediction_mode.h", "movement/MovementPredictionMode.java",
          "motion/control/prediction/algorithms.cpp", "RGN_MOVEMENT_PREDICTION_", 0),
         ("NavigationArrivalPlacementAlgorithm", "planning/coordination/navigation_arrival_placement.h", "coordination/arrival/ArrivalPlacementAlgorithm.java",

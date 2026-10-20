@@ -519,6 +519,12 @@ public final class NavigationDefaults {
             private Kinematic() {}
         }
 
+        public static final class StationaryGround {
+            public static final int VISIBILITY_POLICY = 0;
+
+            private StationaryGround() {}
+        }
+
         public static final class Incremental {
             public static final long MAXIMUM_NODES = 65_536L;
             public static final long MAXIMUM_PORTALS = 262_144L;

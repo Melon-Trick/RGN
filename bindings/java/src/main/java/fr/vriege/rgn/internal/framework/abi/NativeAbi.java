@@ -2,7 +2,7 @@ package fr.vriege.rgn.internal.framework.abi;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.134. */
+/** Canonical 64-bit memory contract for native ABI 1.135. */
 public final class NativeAbi {
     public static final class MovementPreparationSettings {
         public static final int SIZE = 40;
@@ -2329,7 +2329,7 @@ public final class NativeAbi {
     }
 
     public static final class StationaryGroundQuery {
-        public static final int SIZE = 56;
+        public static final int SIZE = 64;
         public static final long STRUCT_SIZE = 0;
         public static final long STRUCT_VERSION = 4;
         public static final long MOVER = 8;
@@ -2338,6 +2338,7 @@ public final class NativeAbi {
         public static final long SEED_DEVIATION = 32;
         public static final long MAXIMUM_BODIES = 40;
         public static final long MAXIMUM_PAIR_CHECKS = 48;
+        public static final long VISIBILITY_POLICY = 56;
 
         private StationaryGroundQuery() {}
     }
@@ -3825,6 +3826,7 @@ public final class NativeAbi {
                 entry("RgnStationaryGroundQuery.seed_deviation", StationaryGroundQuery.SEED_DEVIATION),
                 entry("RgnStationaryGroundQuery.maximum_bodies", StationaryGroundQuery.MAXIMUM_BODIES),
                 entry("RgnStationaryGroundQuery.maximum_pair_checks", StationaryGroundQuery.MAXIMUM_PAIR_CHECKS),
+                entry("RgnStationaryGroundQuery.visibility_policy", StationaryGroundQuery.VISIBILITY_POLICY),
                 entry("RgnStationaryGroundWork.size", StationaryGroundWork.SIZE),
                 entry("RgnStationaryGroundWork.struct_size", StationaryGroundWork.STRUCT_SIZE),
                 entry("RgnStationaryGroundWork.struct_version", StationaryGroundWork.STRUCT_VERSION),

@@ -1,5 +1,6 @@
 #pragma once
 #include <rgn/motion/control/movement_prediction_mode.h>
+#include <rgn/motion/control/navigation_stationary_ground.h>
 #include <rgn/navigation/configuration/navigation_defaults.h>
 #include <rgn/planning/coordination/navigation_arrival_placement.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
@@ -19,6 +20,9 @@ inline constexpr std::array arrivalPlacementNames{
               std::string_view{"tangent_grid"}},
     std::pair{rgn::NavigationArrivalPlacementAlgorithm::minimumCostPerimeter,
               std::string_view{"minimum_cost_perimeter"}}};
+inline constexpr std::array stationaryVisibilityNames{
+    std::pair{rgn::StationaryVisibilityPolicy::materialized, std::string_view{"materialized"}},
+    std::pair{rgn::StationaryVisibilityPolicy::deferred, std::string_view{"deferred"}}};
 /// Explicit startup placement and independent endpoint/spatial recovery permissions.
 /// Startup placement can precede explicitly enabled reservations. Runtime endpoint
 /// and spatial replacement remain incompatible with reservations. This policy
@@ -48,6 +52,9 @@ struct ArrivalPlacementPolicy {
     /// each actor's routing request, including unsupported provider-only fine capture.
     /// Explicit settings use their schema-generated defaults and never rewrite the actor.
     std::optional<rgn::NavigationIncrementalSettings> guidanceRouting;
+    rgn::StationaryVisibilityPolicy guidanceVisibilityPolicy{
+        static_cast<rgn::StationaryVisibilityPolicy>(
+            rgn::configuration::defaults::pathfinding::stationaryGround::visibilityPolicy)};
     /// Explicit ordered preparation grant. Absence is structural (like guidanceRouting),
     /// not a default mode list: legacy scenes do not request preparation or alternatives.
     /// A present list must be nonempty and is valid only with stationary guidance.
@@ -64,6 +71,7 @@ struct ArrivalPlacementPolicy {
                    || (allowStationaryGuidance && !guidancePredictionModes->empty()
                        && std::ranges::all_of(*guidancePredictionModes,
                                               rgn::validMovementPredictionMode)))
+               && rgn::validStationaryVisibilityPolicy(guidanceVisibilityPolicy)
                && (!guidanceRouting || guidanceRouting->valid()) && guidancePairChecks > 0
                && option > 0 && option < maximumOptions && std::isfinite(margin) && margin >= 0
                && maximumAgents > 0 && maximumPreparationBytes > 0;

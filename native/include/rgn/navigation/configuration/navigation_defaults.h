@@ -563,6 +563,10 @@ inline constexpr std::uint64_t maximumRegions = RGN_CONFIG_VOLUME_RESOLUTION_MAX
 inline constexpr float maximumConnectionGap = RGN_CONFIG_VOLUME_RESOLUTION_MAXIMUM_CONNECTION_GAP;
 } // namespace volume::resolution
 
+namespace pathfinding::stationaryGround {
+inline constexpr int visibilityPolicy = RGN_CONFIG_PATHFINDING_STATIONARY_GROUND_VISIBILITY_POLICY;
+} // namespace pathfinding::stationaryGround
+
 namespace pathfinding::incremental {
 inline constexpr std::uint64_t maximumNodes = RGN_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_NODES;
 inline constexpr std::uint64_t maximumPortals = RGN_CONFIG_PATHFINDING_INCREMENTAL_MAXIMUM_PORTALS;

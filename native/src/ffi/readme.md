@@ -45,6 +45,13 @@ indépendant. Les identités empruntées passent au même point d'entrée natif 
 C++, sans copie de l'algorithme. Le transport possède ses handles, le noyau admet
 les charges et conserve tous les quotas entre essais.
 
+`coordination/native_api_stationary_ground.cpp` transporte aussi le choix de
+visibilité ABI 1.135. Son champ optionnel commence après le préfixe 1.130 complet
+de 56 octets ; les anciennes allocations n'ont pas à contenir la nouvelle queue.
+Le défaut omis vient du schéma, sans lecture du padding ou d'un champ partiel.
+Les capacités et les algorithmes restent dans `motion/control/guidance` ; aucun
+fallback de backend ou remboursement de quota n'est introduit par le transport.
+
 `framework/transport` possède le contrat d'erreur par thread et l'admission des
 préfixes de structures. Les helpers d'ownership et de copie l'utilisent sans
 inclure les handles métier. Le test `ffi-transport` vérifie cette fondation sans

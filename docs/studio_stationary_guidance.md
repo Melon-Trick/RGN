@@ -70,9 +70,21 @@ sont atomiques ; aucun verrou n'entoure un callback de terrain.
   `useFineGraph=true` reste explicitement refusé pour la guidance ; aucun backend
   incompatible n'est remplacé par CPU. Un ledger explicite différent est refusé,
   jamais remplacé. Les plafonds JSON doivent être des entiers positifs représentables.
-- La scène sauvegardée utilise le schéma 6 : un ancien lecteur refuse cette
+- `guidance_visibility` choisit séparément la représentation : `materialized`
+  conserve le défaut du schéma partagé ; `deferred` certifie les arêtes candidates
+  à la demande avec le même noyau LPA*/D*. Ce dernier mode accepte seulement CPU
+  LPA* inverse/D* Lite ; batch/GPU sont refusés avant freinage, sans fallback.
+  Il peut réduire les oracles géométriques tout en consommant davantage d'expansions.
+  Les hypothèses prennent des octets au ledger, et `maximumPortals` admet deux
+  identités dirigées par paire certifiée ; aucun plafond n'est relevé. Toutes les
+  cordes publiées restent intégralement certifiées. La représentation est figée
+  avant capture/freinage ; après le dernier oracle, un changement de représentation
+  ou du routage capturé empêche la publication. Le choix ne résout pas à lui seul
+  les dépendances entre membres mobiles.
+- La scène sauvegardée utilise le schéma 7 : un ancien lecteur refuse cette
   version plutôt que d'ignorer le choix indépendant ou la liste de modes.
-  Les versions 1 à 5 restent lisibles ; la cadence des réservations introduite au schéma 4 garde sa frontière
+  Les versions 1 à 6 restent lisibles ; les choix omis gardent les défauts générés.
+  La cadence des réservations introduite au schéma 4 garde sa frontière
   de migration. Les snapshots et rapports portent la même configuration que le
   document. Les panneaux d'acteur et de guidance partagent l'adaptateur de
   contrôles de graphe ; il édite la configuration empruntée sans exécuter d'algorithme.

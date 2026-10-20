@@ -128,11 +128,16 @@ void persistence(Document& document, const std::filesystem::path& output) {
     routing["algorithm"] = 2;
     routing["computeBackend"] = 1;
     independent["arrival_placement"]["guidance_routing"] = routing;
+    independent["arrival_placement"]["guidance_visibility"] = "deferred";
     std::ofstream(output / "independent-guidance.json") << independent.dump();
     auto decoded = loadDocument(output / "independent-guidance.json");
     auto encoded = documentJson(decoded);
     require(encoded.at("arrival_placement").contains("guidance_routing"),
             "independent guidance routing must survive persistence");
+    require(decoded.arrivalPlacement.guidanceVisibilityPolicy
+                    == rgn::StationaryVisibilityPolicy::deferred
+                && encoded.at("arrival_placement").at("guidance_visibility") == "deferred",
+            "explicit visibility choice survives scene persistence and worker snapshots");
     require(encoded.at("arrival_placement").at("guidance_routing") == routing
                 && decoded.actors.front().incremental.useFineGraph
                 && encoded.at("actors").at(0).at("incremental")

@@ -108,6 +108,7 @@ final class JavaStationaryGroundTest {
 
     static void run() {
         var sdk = RGN.loadDefault();
+        JavaDeferredVisibilityTest.run(sdk);
         projected(sdk);
         for (float scale : new float[] {.5F, 1, 8})
             for (int turn = 0; turn < 4; ++turn)

@@ -212,6 +212,16 @@ le scratch déjà admis du propriétaire. Le certificat scalaire de bornes est d
 également consommé par les enveloppes d'intentions physiques. Aucun moteur de
 recherche ou oracle de séparation recopié ; l'intégration produit reste distincte.
 [Périmètre et limites](../test/benchmarks/reports/ground-guidance-kernel-20261018/README.md).
+La composition de visibilité possède une table immuable et le
+[contrat statique de préparation/sortie](../native/internal/rgn/motion/control/guidance/stationary_preparation.h).
+Les politiques [matérialisée](../native/internal/rgn/motion/control/guidance/materialized_visibility.h)
+et [différée](../native/internal/rgn/motion/control/guidance/deferred_visibility.h)
+ont chacune leur source privée ; admission/publication, géométrie et graines sont
+communes. La [vue différée](../native/internal/rgn/motion/control/guidance/deferred_visibility_graph.h)
+et son [certificat/réparation](../native/internal/rgn/motion/control/guidance/deferred_visibility_search.h)
+utilisent le noyau `RouteGraphView` existant, sans recherche copiée. Choix explicite
+C++/C/Java/Studio ; défaut matérialisé conservé, aucun fallback batch/GPU.
+[Qualification ciblée et limites](../test/benchmarks/reports/ground-deferred-visibility-20261020/README.md).
 Les patterns de seeds sont enregistrés sous le contrat privé
 [`StationarySeedSink`](../native/internal/rgn/motion/control/guidance/stationary_seeds.h) :
 coins puis, seulement sur `noPath`, médianes/sorties entre paires proches.

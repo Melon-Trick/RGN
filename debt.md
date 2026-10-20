@@ -148,6 +148,19 @@ individuelles protégées, 27 tests Python passants. Toute comparaison entre
 politiques exige une preuve indépendante des différences autorisées ; aucune
 qualification native ou collective par cette extraction.
 [Contrat et limites](test/benchmarks/reports/ground-cohort-comparison-20261020/README.md).
+Visibilité différée Ground qualifiée dans son périmètre : choix explicite
+C++/C/Java/Studio, ABI1.135/scène7, défaut matérialisé conservé et noyau LPA*/D*
+partagé. Politiques dans leurs fichiers, admission/publication communes. Douze
+contrats Linux/13Windows, contrôles finaux et FFM/publication passent ; 48cas C et
+48Java par OS, cinq tailles C56–60, ASan/UBSan partiels, revue sans nouveau
+diagnostic et Memcheck C++5703/C5906 allocations libérées, zéro erreur/fuite.
+Les24 replays finaux conservent les réussites individuelles et passent leur audit
+géométrique ; leurs verdicts failed restent conservés. Les21 anciens binaires
+protégés sont identiques après recompilation des clients et leurs contrats absolus
+passent. Profil SDK explicite :2861échantillons, zéro perte/pile inconnue ; aucun
+gain CPU revendiqué. Le SDK standard termine trois prévisions conditionnelles
+sans relance,5293/8192pas,54,3833s ; aucune publication/exécution collective ou
+mémoire globale qualifiée. Aucune case close. [Cinq catégories et limites](test/benchmarks/reports/ground-deferred-visibility-20261020/README.md).
 Prochaine action : définir l'ordre/dépendances et les alternatives spatiales,
 puis contractualiser continuation/publication/exécution face aux occupations
 futures, avec attente certifiée, observations/révisions valides et crédits
@@ -418,10 +431,12 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 Le sélecteur emprunté des deux candidats partage le certificat géométrique ; aucun stockage ajouté, complexités ciblées 2/3/1. Le fitting hérité (114→120) et la réparation de bordure (34) restent à décomposer sous ARCH-001 / KIN-001 / PLAN-001, sans nouvelle exception de seuil. [Revue et qualification ciblées](test/benchmarks/reports/curve-repaired-certificate-20261020/README.md).
 
 `RouteGraphView` sépare désormais les valeurs/adjacences du noyau de réparation
-partagé, sans copie LPA*/D* ni nouvelle configuration. La représentation implicite
-reste privée : parité de tous les modes et contrats de publication/exécution à
-qualifier sous PLAN-001 avant intégration ; le succès géométrique ne prouve pas
-le suivi physique. [Extraction et preuves](test/benchmarks/reports/incremental-graph-port-20261020/README.md).
+partagé, sans copie LPA*/D*. La représentation différée et sa parité
+C++/C/Java/Studio sont qualifiées dans leur périmètre, avec politiques/sortie séparées et
+publication finale commune. Deux diagnostics hérités `IndexedAdjacency` restent
+identiques en revue stricte ; aucun nouveau diagnostic ni suppression. Les
+contrats de publication/exécution collective restent à livrer sous PLAN-001 ;
+le succès géométrique ne prouve pas le suivi physique. [Extraction et preuves](test/benchmarks/reports/incremental-graph-port-20261020/README.md).
 
 Le suivi anticipé partage le checkpoint de transaction, le contrat statique du
 visiteur ULP et l’identité binaire des états avec les prévisions de réservation.

@@ -72,6 +72,10 @@ public final class NativeStationaryGround {
         input.set(JAVA_FLOAT, NativeAbi.StationaryGroundQuery.SEED_DEVIATION, query.seedDeviation());
         input.set(JAVA_LONG, NativeAbi.StationaryGroundQuery.MAXIMUM_BODIES, query.maximumBodies());
         input.set(JAVA_LONG, NativeAbi.StationaryGroundQuery.MAXIMUM_PAIR_CHECKS, query.maximumPairChecks());
+        input.set(
+                JAVA_INT,
+                NativeAbi.StationaryGroundQuery.VISIBILITY_POLICY,
+                query.visibilityPolicy().ordinal());
         long stride = NativeAbi.StationaryGroundBody.SIZE;
         var bodies = query.obstacles().isEmpty()
                 ? MemorySegment.NULL

@@ -102,8 +102,7 @@ std::shared_ptr<const Topology> prepareTopology(const connectivity_detail::Snaps
         budget);
     // Costs are published as floats, while heuristic geometry uses doubles. Derive a
     // conservative scale from EVERY directed edge, including free/teleport-like links.
-    topology->distanceScale =
-        scale * (1.0 - 8.0 * static_cast<double>(std::numeric_limits<float>::epsilon()));
+    topology->distanceScale = geometry_detail::floatCostDistanceScale(scale);
     execution.check();
     return topology;
 }

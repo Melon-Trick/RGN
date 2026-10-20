@@ -33,6 +33,9 @@ inline nlohmann::json arrivalPlacementJson(const ArrivalPlacementPolicy& policy)
                           {"maximum_preparation_bytes", policy.maximumPreparationBytes}};
     if (policy.guidanceRouting)
         result["guidance_routing"] = *policy.guidanceRouting;
+    for (const auto& [value, name] : stationaryVisibilityNames)
+        if (value == policy.guidanceVisibilityPolicy)
+            result["guidance_visibility"] = name;
     if (policy.guidancePredictionModes) {
         auto& modes = result["guidance_prediction_modes"] = nlohmann::json::array();
         for (const auto mode : *policy.guidancePredictionModes)
@@ -62,6 +65,17 @@ inline void readArrivalPlacement(const nlohmann::json& source, ArrivalPlacementP
     policy.allowStationaryGuidance =
         source.value("allow_stationary_guidance", policy.allowStationaryGuidance);
     policy.guidancePairChecks = size("guidance_pair_checks", policy.guidancePairChecks);
+    if (source.contains("guidance_visibility")) {
+        bool matched{};
+        const auto name = source.at("guidance_visibility").get<std::string>();
+        for (const auto& [value, label] : stationaryVisibilityNames)
+            if (name == label) {
+                policy.guidanceVisibilityPolicy = value;
+                matched = true;
+            }
+        if (!matched)
+            throw std::runtime_error("Politique de visibilite de guidance inconnue");
+    }
     if (source.contains("guidance_prediction_modes")) {
         const auto& modes = source.at("guidance_prediction_modes");
         policy.guidancePredictionModes.reset();

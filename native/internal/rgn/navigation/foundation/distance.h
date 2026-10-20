@@ -12,6 +12,16 @@ inline double distanceDouble(Vec3 a, Vec3 b) noexcept {
                       static_cast<double>(a.z) - static_cast<double>(b.z));
 }
 
+/// Shared existing heuristic reserve for graphs with binary32 costs and binary64
+/// geometry. The caller supplies the minimum cost/distance ratio of EVERY live
+/// or potentially live edge, including zero-cost edges. Eight binary32 epsilons
+/// are the existing incremental-router technical rounding reserve, not a user
+/// distance or search weight. O(1), allocation/callback-free; no stronger error
+/// guarantee is introduced by centralizing this historical expression.
+inline double floatCostDistanceScale(double minimumRatio) noexcept {
+    return minimumRatio * (1.0 - 8.0 * static_cast<double>(std::numeric_limits<float>::epsilon()));
+}
+
 /// Equivalent to sqrt(squaredDistance) >= threshold, including rounded ties and
 /// underflow, for a nonnegative finite binary32 threshold. squaredDistance is
 /// the existing binary32 squared norm, not a widened/reassociated norm. No

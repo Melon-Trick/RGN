@@ -1,24 +1,25 @@
+#include <rgn/framework/dispatch/static_algorithm_table.h>
 #include <rgn/framework/memory/shared_budget_allocator.h>
 #include <rgn/motion/constraints/stationary_sphere_chord.h>
+#include <rgn/motion/control/guidance/deferred_visibility.h>
+#include <rgn/motion/control/guidance/deferred_visibility_search.h>
 #include <rgn/motion/control/guidance/execution_contract.h>
+#include <rgn/motion/control/guidance/materialized_visibility.h>
 #include <rgn/motion/control/guidance/owned_stationary_path.h>
+#include <rgn/motion/control/guidance/stationary_preparation.h>
 #include <rgn/motion/control/guidance/stationary_seeds.h>
 #include <rgn/motion/control/navigation_stationary_ground.h>
 #include <rgn/navigation/foundation/navigation_topology.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
-#include <rgn/planning/core/query_interruption.h>
 #include <rgn/planning/core/query_options.h>
+#include <rgn/planning/incremental/navigation_compute_backend.h>
 #include <rgn/planning/incremental/navigation_incremental_routes.h>
-#include <rgn/planning/incremental/route_execution.h>
-#include <rgn/world/geometry/trajectory_constraint.h>
-#include <rgn/world/topology/connectivity_snapshot.h>
 #include <rgn/world/topology/navigation_connectivity_graph.h>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <concepts>
 #include <cstddef>
 #include <limits>
 #include <memory>
@@ -30,13 +31,15 @@
 
 namespace rgn {
 namespace {
-using foundation_detail::SharedBudgetAllocator;
 using foundation_detail::SharedBudgetVector;
-struct Refusal {
-    PathStatus status;
-};
-// Structural graph identities: seedNodes installs the two endpoints first.
-constexpr NavigationTopologyNodeId sourceNode = 1, targetNode = 2;
+using guidance_detail::checkControl;
+using guidance_detail::Geometry;
+using guidance_detail::Nodes;
+using guidance_detail::Refusal;
+using guidance_detail::RoutePointView;
+using guidance_detail::solveDeferred;
+using guidance_detail::solveMaterialized;
+using guidance_detail::StationaryRouteOutput;
 using motion_detail::stationarySphereCenter;
 using motion_detail::stationarySphereMagnitude;
 bool validBody(const NavigationStationaryGroundBody& body) {
@@ -48,6 +51,7 @@ bool validBody(const NavigationStationaryGroundBody& body) {
 bool valid(const NavigationStationaryGroundQuery& query,
            const NavigationStationaryGroundWork& work) {
     return validBody(query.mover) && query.target.finite()
+           && validStationaryVisibilityPolicy(query.visibilityPolicy)
            && std::isfinite(stationarySphereMagnitude(
                stationarySphereCenter(query.target, query.mover.centerOffset)))
            && query.maximumBodies > query.obstacles.size()
@@ -55,11 +59,6 @@ bool valid(const NavigationStationaryGroundQuery& query,
            && query.clearanceRadius >= 0 && std::isfinite(query.seedDeviation)
            && query.seedDeviation >= 0
            && guidance_detail::validExecution(query.routing, query.execution);
-}
-void checkControl(const QueryControl& execution) {
-    const auto status = query_detail::interruptionStatus(execution);
-    if (status != PathStatus::success)
-        throw Refusal{status};
 }
 void validateObservations(const NavigationStationaryGroundQuery& query) {
     checkControl(query.execution);
@@ -69,77 +68,6 @@ void validateObservations(const NavigationStationaryGroundQuery& query) {
             throw Refusal{PathStatus::invalidRequest};
     }
 }
-void increment(std::size_t& value) {
-    if (value == std::numeric_limits<std::size_t>::max())
-        throw Refusal{PathStatus::budgetExceeded};
-    ++value;
-}
-class Geometry {
-public:
-    Geometry(const NavigationStationaryGroundQuery& query, NavigationStationaryGroundWork& work)
-        : query_(query), work_(work), stamp_(query.terrain.stamp()) {}
-    void check() const {
-        checkControl(query_.execution);
-    }
-    void publication() const {
-        if (query_.terrain.stamp() != stamp_)
-            throw Refusal{PathStatus::staleVolume};
-        check();
-    }
-    bool chord(Vec3 from, Vec3 to) {
-        check();
-        const motion_detail::StationarySphereChord chord(
-            from, to, query_.mover.centerOffset, query_.mover.radius);
-        if (!chord.finite())
-            return false;
-        for (const auto& body : query_.obstacles) {
-            check();
-            increment(work_.broadVisits);
-            const auto pair = chord.pair(body.position, body.centerOffset, body.radius);
-            if (pair.broadSeparated())
-                continue;
-            if (work_.pairChecks >= query_.maximumPairChecks)
-                throw Refusal{PathStatus::budgetExceeded};
-            ++work_.pairChecks;
-            if (!pair.narrowSeparated())
-                return false;
-        }
-        check();
-        increment(work_.terrainChecks);
-        const auto permitted = query_.terrain.permitsSegment(from, to, query_.clearanceRadius);
-        publication();
-        return permitted;
-    }
-
-private:
-    const NavigationStationaryGroundQuery& query_;
-    NavigationStationaryGroundWork& work_;
-    TrajectoryConstraintStamp stamp_;
-};
-using Nodes = SharedBudgetVector<NavigationConnectivityNode>;
-/// Borrowed data view, valid until output publication inside the solving scope.
-/// Direct endpoints need no dynamic storage; indexed points borrow admitted nodes/IDs.
-struct RoutePointView {
-    Vec3 from, to;
-    std::size_t directCount{};
-    std::span<const NavigationConnectivityNode> nodes;
-    std::span<const NavigationTopologyNodeId> ids;
-    [[nodiscard]] std::size_t size() const noexcept {
-        return ids.empty() ? directCount : ids.size();
-    }
-    [[nodiscard]] Vec3 operator[](std::size_t index) const noexcept {
-        return ids.empty() ? (index == 0 ? from : to)
-                           : nodes[static_cast<std::size_t>(ids[index] - 1)].bounds.min;
-    }
-};
-/// Output admission is private preparation; publish() performs only nonthrowing
-/// assignments/moves after the final geometry/control guard. No foreign callbacks.
-template <typename Output>
-concept StationaryRouteOutput = requires(Output& output, const RoutePointView& points) {
-    { output.capacity() } noexcept -> std::same_as<std::size_t>;
-    { output.prepare(points) } -> std::same_as<PathStatus>;
-    { output.publish() } noexcept -> std::same_as<void>;
-};
 class SpanOutput {
 public:
     explicit SpanOutput(std::span<Vec3> output) : output_(output) {}
@@ -242,109 +170,33 @@ void emitSeeds(const NavigationStationaryGroundQuery& query,
         if (family.phase == phase)
             family.pattern.emit(query, sink);
 }
-void seedNodes(const NavigationStationaryGroundQuery& query,
-               Geometry& geometry,
-               Nodes& nodes,
-               bool includeNecks) {
-    append(nodes, query.mover.position, query.routing);
-    append(nodes, query.target, query.routing);
-    SeedCollector sink(geometry, nodes, query.routing);
-    emitSeeds(query, sink, SeedPhase::initial);
-    if (includeNecks)
-        emitSeeds(query, sink, SeedPhase::noRoute);
-}
-struct EndpointConnectivity {
-    bool source{}, target{};
+template <StationaryRouteOutput Output>
+struct VisibilityPreparation {
+    NavigationStationaryGroundResult (*solve)(
+        const NavigationStationaryGroundQuery&, Geometry&, Output&, bool, std::size_t&);
+    bool (*compatible)(const NavigationIncrementalSettings&) noexcept;
 };
-EndpointConnectivity appendArcs(const NavigationStationaryGroundQuery& query,
-                                Geometry& geometry,
-                                const Nodes& nodes,
-                                SharedBudgetVector<NavigationPortal>& arcs,
-                                std::size_t oldCount) {
-    EndpointConnectivity connected;
-    // V existing+new vertices, N newly added: examine exactly old/new and new/new
-    // pairs in O(V+V*N) traversal/chord attempts, instead of rebuilding O(V^2) old work. With
-    // oldCount=0 this preserves the historical pair order. Old nodes/arcs survive
-    // under the SAME ledger and cumulative checks; no checks are refunded.
-    // Endpoint flags cost O(1) per accepted pair/O(1) scratch, avoiding another
-    // O(E) adjacency scan. Each chord still owns O(B) body visits and terrain
-    // callbacks; vector allocation, graph capture/search and reclamation are separate.
-    for (std::size_t a = 0; a < nodes.size(); ++a)
-        for (std::size_t b = std::max(a + 1, oldCount); b < nodes.size(); ++b) {
-            const auto from = nodes[a].bounds.min, to = nodes[b].bounds.min;
-            if (!geometry.chord(from, to))
-                continue;
-            if (arcs.size() > query.routing.maximumPortals
-                || query.routing.maximumPortals - arcs.size() < 2)
-                throw Refusal{PathStatus::budgetExceeded};
-            const auto cost = distance(from, to);
-            if (!std::isfinite(cost))
-                throw Refusal{PathStatus::budgetExceeded};
-            arcs.push_back({nodes[a].id, nodes[b].id, from, to, cost, 0});
-            arcs.push_back({nodes[b].id, nodes[a].id, to, from, cost, 0});
-            connected.source |= nodes[a].id == sourceNode || nodes[b].id == sourceNode;
-            connected.target |= nodes[a].id == targetNode || nodes[b].id == targetNode;
-        }
-    return connected;
-}
-void connectEndpoints(const NavigationStationaryGroundQuery& query,
-                      Geometry& geometry,
-                      Nodes& nodes,
-                      SharedBudgetVector<NavigationPortal>& arcs) {
-    const auto connected = appendArcs(query, geometry, nodes, arcs, 0);
-    if (connected.source && connected.target)
-        return;
-    const auto oldCount = nodes.size();
-    SeedCollector sink(geometry, nodes, query.routing);
-    emitSeeds(query, sink, SeedPhase::isolatedEndpoint);
-    static_cast<void>(appendArcs(query, geometry, nodes, arcs, oldCount));
+template <StationaryRouteOutput Output>
+const VisibilityPreparation<Output>*
+visibilityPreparation(StationaryVisibilityPolicy policy) noexcept {
+    // One immutable selection point; consumers transport the public identity,
+    // never branch on a particular visibility algorithm.
+    static constexpr foundation_detail::StaticAlgorithmTable solvers{std::array{
+        std::pair{StationaryVisibilityPolicy::materialized,
+                  VisibilityPreparation<Output>{&solveMaterialized<Output>, nullptr}},
+        std::pair{StationaryVisibilityPolicy::deferred,
+                  VisibilityPreparation<Output>{&solveDeferred<Output>,
+                                                &guidance_detail::supportsDeferredVisibility}}}};
+    return solvers.find(policy);
 }
 template <StationaryRouteOutput Output>
 NavigationStationaryGroundResult solve(const NavigationStationaryGroundQuery& query,
                                        Geometry& geometry,
                                        Output& output,
-                                       bool includeNecks) {
-    const auto* ledger = query.routing.memoryBudget.get();
-    Nodes nodes{SharedBudgetAllocator<NavigationConnectivityNode>(ledger)};
-    seedNodes(query, geometry, nodes, includeNecks);
-    SharedBudgetVector<NavigationPortal> arcs{
-        SharedBudgetAllocator<NavigationPortal>(query.routing.memoryBudget.get())};
-    connectEndpoints(query, geometry, nodes, arcs);
-    auto graph = std::allocate_shared<NavigationConnectivityGraph>(
-        SharedBudgetAllocator<NavigationConnectivityGraph>(ledger));
-    if (!connectivity_detail::SnapshotAccess::rebuild(
-            *graph, nodes, arcs, query.routing.memoryBudget))
-        return {PathStatus::invalidRequest};
-    // Drop duplicate E-arc input before search capture. Publication overlap was
-    // already admitted; O(E) release/allocator costs are separate from this swap.
-    SharedBudgetVector<NavigationPortal>{arcs.get_allocator()}.swap(arcs);
-    std::optional<NavigationIncrementalRoutes> routes;
-    routes.emplace(graph, query.routing);
-    const auto refreshed =
-        incremental_detail::RouteExecution::refresh(*routes, targetNode, query.execution);
-    if (refreshed != PathStatus::success)
-        return {refreshed, 0, routes->info().expandedNodes};
-    SharedBudgetVector<NavigationTopologyNodeId> ids(
-        nodes.size(), 0, SharedBudgetAllocator<NavigationTopologyNodeId>(ledger));
-    const auto route =
-        incremental_detail::RouteExecution::writeNodes(*routes, sourceNode, ids, query.execution);
-    // Retire E-arc graph/search ownership before admitting an owned P-point output.
-    // O(E+V) reclamation/allocator costs are paid here, not claimed constant time.
-    // Only O(V) nodes/IDs remain for the output view. Any retained backend cleanup
-    // precedes the final source/control guard; no foreign work follows publication.
-    routes.reset();
-    graph.reset();
-    if (route.info.status != PathStatus::success) {
-        geometry.publication();
-        return {route.info.status, 0, route.info.expandedNodes};
-    }
-    const RoutePointView points{{}, {}, 0, nodes, std::span(ids).first(route.written)};
-    const auto status = output.prepare(points);
-    geometry.publication();
-    if (status != PathStatus::success)
-        return {status, 0, route.info.expandedNodes};
-    output.publish();
-    return {PathStatus::success, route.written, route.info.expandedNodes};
+                                       bool includeNecks,
+                                       std::size_t& consumed) {
+    return visibilityPreparation<Output>(query.visibilityPolicy)
+        ->solve(query, geometry, output, includeNecks, consumed);
 }
 template <StationaryRouteOutput Output>
 NavigationStationaryGroundResult propose(const NavigationStationaryGroundQuery& query,
@@ -352,7 +204,7 @@ NavigationStationaryGroundResult propose(const NavigationStationaryGroundQuery& 
                                          NavigationStationaryGroundWork& work) {
     if (!valid(query, work))
         return {};
-    query.routing.requireSupportedCompute();
+    requireStationaryGroundCompute(query.visibilityPolicy, query.routing);
     std::size_t consumedExpansions{};
     try {
         validateObservations(query);
@@ -376,7 +228,7 @@ NavigationStationaryGroundResult propose(const NavigationStationaryGroundQuery& 
         }
         if (same || !geometry.chord(from, from) || !geometry.chord(query.target, query.target))
             return {PathStatus::noPath};
-        const auto original = solve(query, geometry, output, false);
+        const auto original = solve(query, geometry, output, false, consumedExpansions);
         if (original.status != PathStatus::noPath)
             return original;
         if (original.expandedNodes >= query.routing.maximumExpansions)
@@ -394,7 +246,7 @@ NavigationStationaryGroundResult propose(const NavigationStationaryGroundQuery& 
         // Narrow checks and absolute controls are cumulative; the completed first
         // search is deducted from the user's expansion quota, never reset.
         // This enlarges finite coverage, not a completeness or CPU speedup claim.
-        auto result = solve(augmented, geometry, output, true);
+        auto result = solve(augmented, geometry, output, true, consumedExpansions);
         result.expandedNodes += original.expandedNodes;
         return result;
     } catch (const Refusal& refused) {
@@ -411,6 +263,36 @@ addProduct(std::size_t total, std::size_t a, std::size_t b, std::size_t limit) n
     return b && a > (limit - total) / b ? limit : total + a * b;
 }
 } // namespace
+void guidance_detail::seedStationaryNodes(const NavigationStationaryGroundQuery& query,
+                                          Geometry& geometry,
+                                          Nodes& nodes,
+                                          bool includeNecks) {
+    append(nodes, query.mover.position, query.routing);
+    append(nodes, query.target, query.routing);
+    SeedCollector sink(geometry, nodes, query.routing);
+    emitSeeds(query, sink, SeedPhase::initial);
+    if (includeNecks)
+        emitSeeds(query, sink, SeedPhase::noRoute);
+}
+void guidance_detail::seedStationaryEndpoints(const NavigationStationaryGroundQuery& query,
+                                              Geometry& geometry,
+                                              Nodes& nodes) {
+    SeedCollector sink(geometry, nodes, query.routing);
+    emitSeeds(query, sink, SeedPhase::isolatedEndpoint);
+}
+bool validStationaryVisibilityPolicy(StationaryVisibilityPolicy policy) noexcept {
+    return visibilityPreparation<SpanOutput>(policy) != nullptr;
+}
+void requireStationaryGroundCompute(StationaryVisibilityPolicy policy,
+                                    const NavigationIncrementalSettings& routing) {
+    const auto* selected = visibilityPreparation<SpanOutput>(policy);
+    if (!selected)
+        throw std::invalid_argument("unknown stationary visibility policy");
+    routing.requireSupportedCompute();
+    if (selected->compatible && !selected->compatible(routing))
+        throw NavigationComputeNotSupported(
+            "unsupported stationary visibility/compute combination");
+}
 std::size_t navigationStationaryGroundRouteCapacity(std::size_t bodies,
                                                     std::size_t maximumNodes) noexcept {
     // K registered patterns: O(K) arithmetic, O(1) storage, no body traversal,

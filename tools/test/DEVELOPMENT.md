@@ -66,6 +66,17 @@ publiés aux milieux binaires, axes/signes/échelles et refus d’endpoints alt�
 avec seulement les modules framework/foundation. Ces contrats ne certifient
 pas à eux seuls la progression collective ni les performances.
 
+`deferred-visibility` vérifie le choix explicite de représentation de guidance,
+le graphe sous contrat `RouteGraphView`, les graphes finis avec oracle indépendant,
+les quotas cumulatifs, les deux sens de suppression d'arêtes et l'ancien préfixe
+C. Le SDK Java utilise ce même noyau ; C/Java ajoutent 48 configurations chacun.
+Le garde de parité vérifie aussi inscriptions natives et identités C/Java ; ses
+mutations refusent les IDs divergents, inscriptions dupliquées et modes non inscrits.
+Le défaut matérialisé est conservé. Le mode différé prend en charge CPU LPA/D*
+uniquement et refuse batch/GPU sans fallback. Ce scope ciblé ne qualifie pas une
+continuation de cohorte, les grands replays ni un gain CPU ; les campagnes externes,
+comparatifs et profils restent séparés avant livraison.
+
 `intent-controller-capture`, inclus dans `nearby-arrivals` et `motion-tracking`,
 vérifie le propriétaire privé des snapshots : quotas local/partagé exacts,
 remplacement fort et auto-capture, refus sans crédit retenu, déplacements,

@@ -637,6 +637,19 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   politiques exige une preuve indépendante des différences autorisées ; aucune
   qualification native ou collective par cette extraction.
   [Contrat et limites](test/benchmarks/reports/ground-cohort-comparison-20261020/README.md).
+  Visibilité différée Ground qualifiée dans son périmètre : choix explicite
+  C++/C/Java/Studio, ABI1.135/scène7, défaut matérialisé conservé et noyau LPA*/D*
+  partagé. Politiques dans leurs fichiers, admission/publication communes. Douze
+  contrats Linux/13Windows, contrôles finaux et FFM/publication passent ; 48cas C et
+  48Java par OS, cinq tailles C56–60, ASan/UBSan partiels, revue sans nouveau
+  diagnostic et Memcheck C++5703/C5906 allocations libérées, zéro erreur/fuite.
+  Les24 replays finaux conservent les réussites individuelles et passent leur audit
+  géométrique ; leurs verdicts failed restent conservés. Les21 anciens binaires
+  protégés sont identiques après recompilation des clients et leurs contrats absolus
+  passent. Profil SDK explicite :2861échantillons, zéro perte/pile inconnue ; aucun
+  gain CPU revendiqué. Le SDK standard termine trois prévisions conditionnelles
+  sans relance,5293/8192pas,54,3833s ; aucune publication/exécution collective ou
+  mémoire globale qualifiée. Aucune case close. [Cinq catégories et limites](test/benchmarks/reports/ground-deferred-visibility-20261020/README.md).
   Prochaine action : définir l'ordre/dépendances et les alternatives spatiales,
   puis contractualiser continuation/publication/exécution face aux occupations
   futures, avec attente certifiée, observations/révisions valides et crédits

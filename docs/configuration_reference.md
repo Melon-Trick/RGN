@@ -349,6 +349,7 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `volume.chunkBuild.workerCount` | uint64 | `0` | - | count | setting | Native chunkBuild workerCount; shared host default. |
 | `volume.resolution.maximumRegions` | uint64 | `1024` | - | count | setting | Native resolution maximumRegions; shared host default. |
 | `volume.resolution.maximumConnectionGap` | float | `0.001` | - | world | setting | Native resolution maximumConnectionGap; shared host default. |
+| `pathfinding.stationaryGround.visibilityPolicy` | int32 | `0` | 0 .. 1 | enum | setting | Stationary guidance visibility: materialized (0, historical default), or deferred edge certification (1, CPU reverse LPA/D* only). Deferred evaluation may use more cumulative search expansions while reducing expensive geometry queries; all output chords still require full certificates. |
 | `pathfinding.incremental.maximumNodes` | uint64 | `65536` | 1 .. 1000000000 | count | soft_limit | Maximum retained coarse nodes, checked before snapshot copying. |
 | `pathfinding.incremental.maximumPortals` | uint64 | `262144` | 1 .. 1000000000 | count | soft_limit | Maximum retained directed portals, checked before snapshot copying. |
 | `pathfinding.incremental.fineGraph` | bool | `False` | - | boolean | setting | Require provider-owned fine graphs in retained Engine routes; unsupported configurations are refused. |

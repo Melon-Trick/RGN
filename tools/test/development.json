@@ -1,6 +1,31 @@
 {
   "version": 1,
   "scopes": {
+    "deferred-visibility": {
+      "targets": [
+        "rgn.deferred-visibility",
+        "rgn.stationary-ground-guidance",
+        "rgn.incremental-kernel",
+        "rgn.c-api-deferred-visibility",
+        "rgn.c-api-stationary-ground",
+        "rgn.java-abi-layout",
+        "rgn_c"
+      ],
+      "tests": [
+        "deferred-visibility",
+        "stationary-ground-guidance",
+        "incremental-kernel",
+        "c-api-deferred-visibility",
+        "c-api-stationary-ground",
+        "java-abi-layout",
+        "java-import-style",
+        "java-api-parity",
+        "java-parity-guard",
+        "configuration-contract"
+      ],
+      "java": true,
+      "python": false
+    },
     "crowd-outcomes": {
       "targets": [
         "rgn.editor-report",

@@ -9,6 +9,16 @@
 #include <span>
 
 namespace rgn {
+/// Visibility representation, separate from the selected shortest-path algorithm.
+enum class StationaryVisibilityPolicy : std::uint32_t {
+    materialized,
+    deferred
+};
+[[nodiscard]] bool validStationaryVisibilityPolicy(StationaryVisibilityPolicy) noexcept;
+/// Deferred supports CPU reverse LPA and D* Lite; materialized preserves all
+/// existing supported combinations. Reject before geometry/staging, no fallback.
+void requireStationaryGroundCompute(StationaryVisibilityPolicy,
+                                    const NavigationIncrementalSettings&);
 /// Conservative sphere around a body's physical center, in anchor coordinates.
 /// Radius must bound every orientation. Motion is explicit: this proposal refuses
 /// nonzero velocity/acceleration instead of treating an unknown moving body as parked.
@@ -34,6 +44,8 @@ struct NavigationStationaryGroundQuery {
     /// Provider-only fine capture is unsupported here: useFineGraph must be false.
     NavigationIncrementalSettings routing;
     const QueryControl& execution;
+    StationaryVisibilityPolicy visibilityPolicy{static_cast<StationaryVisibilityPolicy>(
+        configuration::defaults::pathfinding::stationaryGround::visibilityPolicy)};
 };
 struct NavigationStationaryGroundResult {
     PathStatus status{PathStatus::invalidRequest};
@@ -83,6 +95,16 @@ navigationStationaryGroundRouteCapacity(std::size_t bodies, std::size_t maximumN
 /// O(max(V1+E1,V2+E2)) admitted buffers; existing router owns search.
 /// A clear direct chord needs O(B) visits and O(1) local storage. Allocators, callbacks,
 /// adjacency/sort, solving and destruction have their own costs and latency limits.
+/// The materialized policy above remains the schema default. Explicit deferred
+/// visibility evaluates only candidate chords after O(V^2) cheap distance work,
+/// using O(V^2) bytes for unordered visibility and O(V) search/ID buffers. For U
+/// evaluated pairs, geometry costs O(U*B) broad visits plus terrain callbacks;
+/// row scans still cost O(V) and repeated repairs may spend more expansions.
+/// Unknown hypotheses consume admitted visibility bytes, not stored portals;
+/// maximumPortals admits two directed identities per certified unordered pair.
+/// Every returned edge must be certified. All repairs/phases share the configured
+/// expansion ceiling; no reset or fallback follows a quota refusal. Deferred
+/// currently excludes batch/device combinations, even for a direct chord.
 [[nodiscard]] NavigationStationaryGroundResult
 proposeNavigationStationaryGroundRoute(const NavigationStationaryGroundQuery&,
                                        std::span<Vec3> output,

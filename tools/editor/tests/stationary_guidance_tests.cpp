@@ -170,17 +170,31 @@ void independentRouting() {
                                  IncrementalAlgorithm::dStarLite,
                                  IncrementalAlgorithm::batchBellmanFord}) {
         for (bool reversed : {false, true}) {
-            Fixture f(1, false, reversed);
-            auto& source = f.document.actors[f.mover].incremental;
-            source.fineGraph().nodes(1);
-            const auto before = source;
-            auto& selected = f.document.arrivalPlacement.guidanceRouting.emplace();
-            selected.strategy(algorithm).fineGraph(false);
-            auto owner = makeStationaryArrivalGuidance(f.document.arrivalPlacement);
-            owner->update(f.document, f.actors, 1.F / 60, true);
-            require(owner->audit().status == PathStatus::success && owner->audit().publications == 1
-                        && f.actors[f.mover].stationaryGuided && source == before,
-                    "independent graph routing preserves provider fine capture and its quotas");
+            for (const auto& [visibility, name] : stationaryVisibilityNames) {
+                static_cast<void>(name);
+                Fixture f(1, false, reversed);
+                f.document.arrivalPlacement.guidanceVisibilityPolicy = visibility;
+                auto& source = f.document.actors[f.mover].incremental;
+                source.fineGraph().nodes(1);
+                const auto before = source;
+                auto& selected = f.document.arrivalPlacement.guidanceRouting.emplace();
+                selected.strategy(algorithm).fineGraph(false);
+                auto owner = makeStationaryArrivalGuidance(f.document.arrivalPlacement);
+                owner->update(f.document, f.actors, 1.F / 60, true);
+                if (visibility == StationaryVisibilityPolicy::deferred
+                    && algorithm == IncrementalAlgorithm::batchBellmanFord) {
+                    require(owner->audit().status == PathStatus::invalidRequest
+                                && owner->audit().publications == 0
+                                && owner->audit().brakingFrames == 0
+                                && owner->audit().brakingForecastSteps == 0 && source == before,
+                            "explicit deferred batch refuses before braking without fallback");
+                    continue;
+                }
+                require(owner->audit().status == PathStatus::success
+                            && owner->audit().publications == 1
+                            && f.actors[f.mover].stationaryGuided && source == before,
+                        "independent graph routing preserves provider fine capture and its quotas");
+            }
         }
     }
     for (unsigned failure = 0; failure < 4; ++failure) {
@@ -492,23 +506,28 @@ void finalPermissionGate() {
         require(baseline->audit().publications == 1, "permission gate reference publishes");
         const auto lastStamp = reference.ground->stampCalls.load();
         require(lastStamp > 2, "permission gate includes a complete final source read-set");
-        for (bool wholePolicy : {false, true}) {
+        for (unsigned change = 0; change < 4; ++change) {
             Fixture f(1, false, reverse);
+            bool revoked{};
             const auto original = f.actors[f.mover].controller.motionPlan()->sharedPath();
             f.ground->stampCalls.store(0);
             f.ground->onStamp = [&] {
                 if (f.ground->stampCalls.load() == lastStamp) {
-                    if (wholePolicy)
+                    revoked = true;
+                    if (change == 1)
                         f.document.arrivalPlacement.enabled = false;
-                    else
+                    else if (change == 0)
                         f.document.arrivalPlacement.allowStationaryGuidance = false;
+                    else if (change == 2)
+                        f.document.arrivalPlacement.guidanceVisibilityPolicy =
+                            StationaryVisibilityPolicy::deferred;
+                    else
+                        f.document.arrivalPlacement.guidanceRouting.emplace().nodes(1);
                 }
             };
             auto owner = makeStationaryArrivalGuidance(f.document.arrivalPlacement);
             owner->update(f.document, f.actors, 1.F / 60, true);
-            require(f.ground->stampCalls.load() == lastStamp
-                        && (!f.document.arrivalPlacement.enabled
-                            || !f.document.arrivalPlacement.allowStationaryGuidance),
+            require(f.ground->stampCalls.load() == lastStamp && revoked,
                     "the final oracle actually revoked the live grant without changing geometry");
             require(owner->audit().publications == 0
                         && owner->audit().status == PathStatus::invalidRequest

@@ -133,6 +133,20 @@ void drawArrivalPlacementControls(Application& app) {
             changed |= drawPredictionGrants(policy);
         else
             policy.guidancePredictionModes.reset();
+        const char* visibility = "Inconnu";
+        for (const auto& [value, name] : stationaryVisibilityNames)
+            if (value == policy.guidanceVisibilityPolicy)
+                visibility = name.data();
+        if (ImGui::BeginCombo("Visibilite de guidance", visibility)) {
+            for (const auto& [value, name] : stationaryVisibilityNames)
+                if (ImGui::Selectable(name.data(), value == policy.guidanceVisibilityPolicy)) {
+                    policy.guidanceVisibilityPolicy = value;
+                    changed = true;
+                }
+            ImGui::EndCombo();
+        }
+        ImGui::TextWrapped("Visibilite differee : CPU LPA/D* seulement. Moins de controles "
+                           "geometriques peut demander davantage d'expansions de recherche.");
         ImGui::TextWrapped(
             "Une tentative au repos contre les corps gares. Buts, precision et "
             "alertes de blocage conserves. Graphe de guidance grossier requis ; "

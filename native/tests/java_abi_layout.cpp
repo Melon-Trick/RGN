@@ -131,6 +131,7 @@ int main(int argumentCount, char** arguments) {
         RGN_EMIT_OFFSET(RgnStationaryGroundQuery, seed_deviation);
         RGN_EMIT_OFFSET(RgnStationaryGroundQuery, maximum_bodies);
         RGN_EMIT_OFFSET(RgnStationaryGroundQuery, maximum_pair_checks);
+        RGN_EMIT_OFFSET(RgnStationaryGroundQuery, visibility_policy);
         RGN_EMIT_SIZE(RgnStationaryGroundWork);
         RGN_EMIT_OFFSET(RgnStationaryGroundWork, struct_size);
         RGN_EMIT_OFFSET(RgnStationaryGroundWork, struct_version);

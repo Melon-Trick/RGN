@@ -128,7 +128,9 @@ public:
         // M authorized identities: O(M) pure comparison/O(1) local storage after the
         // final oracle, no callback/allocation. Exact order/presence is part of the
         // live grant; a callback cannot silently revoke or replace it before swap.
-        return policy.guidancePredictionModes.has_value() == requestedModes_.has_value()
+        return policy.guidanceVisibilityPolicy == requestedVisibility_
+               && policy.guidanceRouting == requestedRouting_
+               && policy.guidancePredictionModes.has_value() == requestedModes_.has_value()
                && (!requestedModes_
                    || std::ranges::equal(*policy.guidancePredictionModes, *requestedModes_));
     }
@@ -186,6 +188,12 @@ public:
                 || routing.useFineGraph || (routing.memoryBudget && routing.memoryBudget != budget)
                 || !compatible(definition.query.execution))
                 return PathStatus::invalidRequest;
+            try {
+                requireStationaryGroundCompute(document.arrivalPlacement.guidanceVisibilityPolicy,
+                                               routing);
+            } catch (const NavigationComputeNotSupported&) {
+                return PathStatus::invalidRequest;
+            }
             if (navigationComputeCapabilities(routing.computeBackend, routing.algorithm).support
                 != NavigationComputeSupport::supported)
                 return PathStatus::invalidRequest;
@@ -194,6 +202,7 @@ public:
         // This O(M) admitted configuration survives all braking frames; no mode
         // list is implicitly supplied and no callback can reseat the caller's grant.
         requestedModes_.reset();
+        requestedVisibility_ = document.arrivalPlacement.guidanceVisibilityPolicy;
         if (document.arrivalPlacement.guidancePredictionModes) {
             const auto& modes = *document.arrivalPlacement.guidancePredictionModes;
             requestedModes_.emplace(SharedBudgetAllocator<MovementPredictionMode>(budget.get()));
@@ -301,7 +310,8 @@ public:
              maximumBodies_,
              maximumChecks_,
              routing,
-             support->execution()},
+             support->execution(),
+             requestedVisibility_},
             support->proposalWork());
         peak = std::max(peak, budget->used());
         if (route.result.status != PathStatus::success)
@@ -348,6 +358,7 @@ private:
     // Owned configuration read-set for this proposal/prepare call chain. Keep the
     // optional request, rather than rewriting provider settings or borrowing Document.
     mutable std::optional<NavigationIncrementalSettings> requestedRouting_;
+    mutable StationaryVisibilityPolicy requestedVisibility_{};
     mutable std::optional<foundation_detail::SharedBudgetVector<MovementPredictionMode>>
         requestedModes_;
     mutable std::size_t maximumChecks_{}, maximumBodies_{};

@@ -107,6 +107,31 @@ class ConfigurationParityTest(unittest.TestCase):
                     self.assertFalse(report["passed"])
                     self.assertTrue(any("MovementPredictionMode" in failure for failure in report["failures"]))
 
+    def test_visibility_policy_requires_registration_and_transport_identities(self):
+        read = parity.source
+        changes = (
+            ("stationary_ground.cpp", "StationaryVisibilityPolicy::deferred,", "StationaryVisibilityPolicy::materialized,"),
+            ("StationaryVisibilityPolicy.java", "    DEFERRED", "    UNKNOWN"),
+            ("native_api.h", "RGN_STATIONARY_VISIBILITY_DEFERRED = 1", "RGN_STATIONARY_VISIBILITY_DEFERRED = 7"),
+            ("navigation_stationary_ground.h", "    deferred\n", "    deferred,\n    unregistered\n"),
+        )
+        for filename, old, new in changes:
+            with self.subTest(filename=filename):
+                mutated = []
+
+                def changed(path):
+                    text = read(path)
+                    if path.name == filename and old in text:
+                        mutated.append(path)
+                        return text.replace(old, new)
+                    return text
+
+                with patch.object(parity, "source", changed):
+                    report = parity.audit()
+                    self.assertTrue(mutated, "the intended declaration was actually changed")
+                    self.assertFalse(report["passed"])
+                    self.assertTrue(any("StationaryVisibilityPolicy" in failure for failure in report["failures"]))
+
     def test_trajectory_results_preserve_protocol_identities(self):
         read = parity.source
         changes = (
