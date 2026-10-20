@@ -74,5 +74,3 @@ def compare_cohort_progress(reference: dict, candidate: dict) -> dict:
             "lost_arrivals": losses["arrived"],
             "lost_terminals": losses["observed_terminals"],
             "native_navigation": [reference["navigation"], candidate["navigation"]]}
-
-
