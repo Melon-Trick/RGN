@@ -700,6 +700,10 @@ contrôleurs et réservations restent les contrats de fonctionnalités existants
 Publication corporelle Studio : [contrat acteur](../tools/editor/include/rgn_editor/actors/runtime/motion_publication.h),
 cible `rgn_editor_actor_motion` sans Runner/scène/Jolt. Les interfaces natives
 portent observation et synchronisation ; la politique de réception reste au Studio.
+`selectActorPose` partage l'autorité de position/vitesse entre certification et
+publication, sans appel hôte ni rétention : modèle, état d'action complet,
+position d'action, état physique ordinaire ou intégration réservée/ordinaire.
+Ce contrat de valeur ne publie aucune frame et n'ordonnance aucun agent.
 
 ## Rangement et travail restant
 

@@ -661,6 +661,13 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   conserve trois fins au repos, 1 029 frames et 29 984 octets retenus puis libérés ;
   ordre privé et hôte exact, aucune publication dans les acteurs Studio qualifiée.
   [Cinq catégories et limites](test/benchmarks/reports/movement-continuation-20261021/README.md).
+  Le contrôle du support et la publication Studio partagent maintenant l'autorité
+  de pose : état d'action complet avant position d'action, commande réservée sans
+  pose empruntée au solveur. Rouge/vert, douze variantes, 17 contrats par OS,
+  revue de trois unités et sanitaires partiels passent ; Memcheck399/399 libérées,
+  zéro erreur/fuite. SDK et preuves natives protégées inchangés ; aucun gain
+  collectif ni transaction de frame qualifié par ce correctif.
+  [Contrat et limites](test/benchmarks/reports/studio-actor-pose-20261021/README.md).
   Prochaine action : intégrer publication et consommation dans les acteurs Studio,
   avec ordre/dépendances explicitement autorisés, observations fraîches, occupations
   futures, attentes et révocation ; conserver ledger/échéance et crédits cumulatifs.

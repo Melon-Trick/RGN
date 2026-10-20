@@ -15,6 +15,12 @@ admis à travers `ILocalAvoidance` et `IPhysicalAvoidance`. Le module autonome
 `rgn_editor_actor_motion` ne lie ni Runner, ni scène, ni Jolt. La politique de
 réception reste celle de l'hôte Studio ; les algorithmes natifs restent derrière
 leurs interfaces. Un refus de synchronisation est terminal, sans rollback promis.
+Le contrat pur `selectActorPose` choisit la même position/vitesse pour le contrôle
+et la publication : modèle, état d'action complet, position d'action, puis état
+physique ordinaire ou intégration. Une réservation garde la commande réservée,
+sans emprunter la pose du solveur réciproque. Le contrôle du support et la
+publication des métadonnées restent des responsabilités distinctes ; ces valeurs
+ne constituent pas une transaction de frame ni un contrat de reprise.
 Le profil `editor-motion` couvre ce contrat et ses consommateurs GUI/headless.
 
 Ce sont des contrats de données et d'ownership. Les stratégies natives gardent

@@ -19,12 +19,12 @@ ActorSupportResult certifyActorSupport(const ActorState& actor,
         return {ActorSupportStatus::missingVelocity, {}};
     // Motion certifies feet + velocity * dt. Integrating at the body's centre
     // and subtracting its offset can round to a different unsupported point.
-    const auto physical = physicalAvoidance.motionState(actor.avoidanceId);
-    const auto next =
-        actor.proposedDynamics
-            ? actor.proposedDynamics->motion.state.transform.translation
-            : actor.actionPosition.value_or(physical ? physical->position
-                                                     : actor.position + *velocity * timeStep);
+    const auto physical =
+        actor.reservation ? std::nullopt : physicalAvoidance.motionState(actor.avoidanceId);
+    const auto pose = selectActorPose(actor, physical, velocity, timeStep);
+    if (!pose)
+        return {ActorSupportStatus::missingVelocity, {}};
+    const auto next = pose->position;
     const auto* plan = actor.actions ? (actor.actionSupport ? &*actor.actionSupport : nullptr)
                                      : actor.controller.motionPlan();
     const auto* constraint = plan ? plan->constraint() : nullptr;

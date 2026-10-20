@@ -2,6 +2,8 @@
 #include <rgn/motion/avoidance/local_avoidance.h>
 #include <rgn/motion/avoidance/physical_avoidance.h>
 
+#include <optional>
+
 #include <rgn_editor/actors/runtime/actor_state.h>
 
 namespace rgn_editor {
@@ -14,6 +16,21 @@ struct ActorSupportResult {
     ActorSupportStatus status;
     Vec3 next{};
 };
+
+struct ActorPoseCandidate {
+    Vec3 position{}, velocity{};
+};
+/// Pure pose-source contract shared by certification and publication. Priority:
+/// model proposal, complete action state, action position, physical solver state
+/// (unreserved actors only), then reserved preference or solver velocity. No
+/// missing velocity is invented. Callers supply observations from one serialized
+/// frame and a positive finite timestep; this function does not certify geometry,
+/// query a solver, change metadata, synchronize or apply terminal policies.
+[[nodiscard]] std::optional<ActorPoseCandidate>
+selectActorPose(const ActorState& actor,
+                const std::optional<rgn::MovementState>& physical,
+                const std::optional<Vec3>& solverVelocity,
+                float timeStep) noexcept;
 
 /// Read-only certification of one runnable actor's candidate anchor. Action
 /// positions have their own rail/body certification; this checks ordinary support.

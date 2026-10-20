@@ -172,6 +172,13 @@ Memcheck et 21 benchmarks passent dans ce périmètre. Le témoin Windows/Linux
 conserve trois fins au repos, 1 029 frames et 29 984 octets retenus puis libérés ;
 ordre privé et hôte exact, aucune publication dans les acteurs Studio qualifiée.
 [Cinq catégories et limites](test/benchmarks/reports/movement-continuation-20261021/README.md).
+Le contrôle du support et la publication Studio partagent maintenant l'autorité
+de pose : état d'action complet avant position d'action, commande réservée sans
+pose empruntée au solveur. Rouge/vert, douze variantes, 17 contrats par OS,
+revue de trois unités et sanitaires partiels passent ; Memcheck399/399 libérées,
+zéro erreur/fuite. SDK et preuves natives protégées inchangés ; aucun gain
+collectif ni transaction de frame qualifié par ce correctif.
+[Contrat et limites](test/benchmarks/reports/studio-actor-pose-20261021/README.md).
 Prochaine action : intégrer publication et consommation dans les acteurs Studio,
 avec ordre/dépendances explicitement autorisés, observations fraîches, occupations
 futures, attentes et révocation ; conserver ledger/échéance et crédits cumulatifs.
@@ -448,6 +455,14 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
+
+Autorité de pose Studio partagée sous contrat pur entre contrôle du support et
+publication, sans nouveau réglage ni algorithme natif ; trois unités passent
+la revue ciblée. Le plafond historique de 10 000 points de `ActorState::trail`
+dans `actors/runtime/motion_publication.cpp` reste à exposer par configuration
+publique et à admettre sur le ledger propriétaire (ARCH-001/PUB-001).
+Ne pas le remplacer par une constante locale cachée ni augmenter le baseline.
+[Correctif de pose et limites](test/benchmarks/reports/studio-actor-pose-20261021/README.md).
 
 Le sélecteur emprunté des deux candidats partage le certificat géométrique ; aucun stockage ajouté, complexités ciblées 2/3/1. Le fitting hérité (114→120) et la réparation de bordure (34) restent à décomposer sous ARCH-001 / KIN-001 / PLAN-001, sans nouvelle exception de seuil. [Revue et qualification ciblées](test/benchmarks/reports/curve-repaired-certificate-20261020/README.md).
 
