@@ -45,9 +45,15 @@ commandes anticipées avant refus. Trois alternatives sont écartées : contrôl
 réactif supplémentaire au timeout 240 s ; anticipation systématique 49/50 avec
 perte d’un autre suivi et Recast ; continuation propre à l’alternative 47/50,
 sans gain. [Diagnostic et sources](../test/benchmarks/reports/ground-preview-continuation-20261020/README.md).
-Prochaine action : contractualiser une sélection de continuation dynamique
-freinable, sans ralentissement global ni ajout de refus présenté comme correctif.
-Puis reprendre la réparation des occupations fixes : ownership, invalidation,
+23 variantes privées supplémentaires ne donnent aucun remplacement global
+qualifié. Témoin hors ligne : 47 résultats du suivi livré+3 du freinage donnent
+50 fins et Recast 1799/1800 ;17 145 cordes/842 170 paires exactement séparées. Aucun
+sélecteur natif ni transfert de contrôleur n’est qualifié.
+[Campagne et limites](../test/benchmarks/reports/ground-stoppable-preview-20261020/README.md).
+Prochaine action : préparation native explicite parmi des comportements
+autorisés, implémentations derrière un contrat commun, quota/ledger/échéance
+cumulatifs, contrôleur conservant son choix et parité C++/C/Java/Studio. Le
+comportement livré reste à 47/50. Puis reprendre la réparation des occupations fixes : ownership, invalidation,
 publication atomique, mêmes corps/régions/permissions et quotas cumulatifs.
 Une tentative par propriétaire ; pas de nouveau ledger caché ou relance aveugle.
 Les diagnostics isolés ne qualifient pas le propriétaire de récupération Studio.
@@ -162,7 +168,7 @@ ou de qualification multiplateforme/globale. [Import et limites](../test/benchma
 Documentation publique :douze contrats manquants corrigés, garde182 headers/15
 stratégies passant Windows/Linux ;36 flux C++20/macros identiques Clang/GCC
 Linux-Windows et feedback docs. Les21 diagnostics/16 unités statiques historiques
-restent à requalifier ;ce garde documentaire n'est pas ce scan.
+restent à requalifier ; ce garde documentaire n'est pas ce scan.
 [Trois catégories](../test/benchmarks/reports/public-header-contracts-20261007/README.md).
 
 Un résultat daté qualifie son commit, sa configuration et ses scénarios, pas

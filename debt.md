@@ -54,10 +54,19 @@ même refus, sans gain CPU global revendiqué. [Cinq catégories et limites](tes
 Le garde à distance nulle et le freinage généralisé rejeté après régression Recast
 conservent [leurs preuves](test/benchmarks/reports/ground-zero-distance-repair-20261020/README.md).
 
-Prochaine action : définir le choix d’une continuation dynamique freinable pour
-les trois refus de suivi, sans ralentissement global ni simple ajout de refus ;
-puis qualifier
-la réparation face aux nouvelles occupations fixes avec ownership, invalidation
+23 variantes privées supplémentaires ne donnent pas de remplacement global
+qualifié : le freinage seul termine 50/50 mais perd Recast au plafond 1800. Le
+témoin hors ligne sélectionne 47 résultats du suivi livré et trois du freinage ;
+50 fins, Recast 1799/1800, 17 145 cordes et842 170 paires fixes exactement séparées.
+Le cumul maximal calculé de préparation est 695 pas physiques par diagnostic,
+sous son plafond original ;ledger vivant,callbacks,échéance,transfert du
+contrôleur et publication ne sont pas qualifiés. Aucun prototype n’est intégré.
+[Campagne et témoin](test/benchmarks/reports/ground-stoppable-preview-20261020/README.md).
+
+Prochaine action : implémenter une préparation native explicite parmi des
+comportements autorisés, avec contrats partagés, budget/ledger/échéance cumulatifs,
+contrôleur conservant le comportement choisi et parité C++/C/Java/Studio. Puis
+qualifier la réparation face aux nouvelles occupations fixes avec ownership, invalidation
 et publication atomique. Préserver corps garés, régions, réussites, permissions,
 repos exact et quotas cumulatifs ; une tentative par propriétaire.
 
@@ -175,7 +184,7 @@ de support.
 Courbes/optimiseurs composables et marge latérale séparée sont livrés.
 Restent conservation de l'élan aux transitions, réception/contact, gabarits non
 sphériques, mutation du monde après publication et fluidité sous avoidance.
-Projection du contrôleur :le pas minimal0,025 et le facteur24 de followTrajectory
+Projection du contrôleur : le pas minimal0,025 et le facteur24 de followTrajectory
 restent à nommer et justifier sous contrat technique ou à dériver des réglages
 publics ;ARCH-001/KIN-001 et PLAN-001 restent ouverts sur ce point.
 Aucun lien causal avec les refus Hermite actuels n’est encore démontré.
@@ -414,9 +423,9 @@ Le GroundTrajectoryConstraint conserve ses vues par valeur et leurs snapshots pa
 indépendamment du plan ;revue de l’ownership et tests de durée de vie retenus. Les quatre consommateurs de terrain identifiés sont découplés des plans sources ; 72 variantes et 50 contrats puis cinq contrôles finaux qualifient ce périmètre. Aucun gain CPU ni plafond RSS revendiqué. [Preuves et limites](test/benchmarks/reports/support-consumers-20261018/README.md).
 Les copies opaques de contraintes ne sont pas décomposées implicitement.
 Les bornes héritées de projection Editor32/8 restent à classifier/migrer vers leur
-configuration propriétaire sous KIN-001/ARCH-001 ;ce lot ne les change pas.
+configuration propriétaire sous KIN-001/ARCH-001 ; ce lot ne les change pas.
 Complexités héritées :correction Ground66,préparation native des formations42,
-préparation/pas Studio35/33 ;aucune conformité SRP globale annoncée.
+préparation/pas Studio35/33 ; aucune conformité SRP globale annoncée.
 [Transaction et limites](test/benchmarks/reports/studio-rested-retarget-20261018/README.md).
 Ports directs de construction C/Java et intégration produit de la guidance non qualifiés ;
 aucune conformité globale déduite des tests ciblés.
@@ -625,7 +634,7 @@ aucun défaut métier ou ABI modifié et aucun scan global. [Preuve](test/benchm
 
 Revue ciblée ORCA :six unités modifiées passent la règle stricte ;huit diagnostics
 de déclarations supprimées privées dans Agent/KdTree sont reproduits identiquement
-sur la référence. Aucun nouveau diagnostic restant dans le getter ;ces déclarations
+sur la référence. Aucun nouveau diagnostic restant dans le getter ; ces déclarations
 restent à traiter, sans nouveau scan global. [Preuve ciblée](test/benchmarks/reports/ground-intent-projection-20261016/README.md).
 
 Transport C et playback du **9 octobre 2026** : quatre masquages de callbacks

@@ -161,7 +161,7 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   Cinq catégories qualifiées :plafonds/ownership sur quatre builds, objectifs et
   sécurité exhaustifs, CBS15/Recast18/coordination36/Java/publication,49 replays
   et Studio Windows/launcher3, benchmarks exacts et huit catalogues contrôlés.
-  Seuils et quotas inchangés ;aucun gain CPU du focal ni qualification globale.
+  Seuils et quotas inchangés ; aucun gain CPU du focal ni qualification globale.
   [Preuves, reproductions et limites](test/benchmarks/reports/cbs-bounded-public-20261007/README.md).
 - [x] Résoudre les huit grands catalogues24 bornés1,25 sous les caps originaux,
   en choisissant les conflits par arrivées cumulées maximales :contrat de rang,
@@ -330,7 +330,7 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   8/16sphères,trois dynamiques,deux transformations,trois ordres. Les108paires
   de trajectoires et arrivées sont identiques ;prévisions≤110032octets/2Mio,
   seuil1,25s et1800pas conservés. Garde historique12,refus CLI et216rapports
-  réencodés sans perte contrôlée ;aucun défaut ni algorithme natif modifié.
+  réencodés sans perte contrôlée ; aucun défaut ni algorithme natif modifié.
   [Cinq catégories et limites](test/benchmarks/reports/ground-sphere-smoothing-20261016/README.md).
 - [x] Qualifier la porte et les flux opposés à huit sphères avec Catmull–Rom
   centripète explicitement choisi :36/36 scènes Windows et36/36 Linux,
@@ -546,8 +546,16 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   supplémentaire au timeout 240 s ; anticipation systématique 49/50 mais perte
   d’une autre arrivée et Recast ; continuation propre à l’alternative 47/50, sans
   gain. [Contre-exemples et limites](test/benchmarks/reports/ground-preview-continuation-20261020/README.md).
-  Prochaine action : définir une sélection de continuation dynamique freinable,
-  puis qualifier réparation/invalidation face aux nouvelles occupations fixes. Préserver corps
+  23 variantes privées supplémentaires sont écartées de l’intégration : aucun
+  remplacement global ne conserve toutes les arrivées et Recast. Un témoin hors
+  ligne sélectionne 47 résultats du suivi livré et trois du freinage :50 fins et
+  Recast 1799/1800, 17 145 cordes/842 170 paires fixes exactement séparées. Ce témoin
+  ne qualifie pas un sélecteur natif,un ledger vivant ni le transfert du contrôleur.
+  [Preuves et limites](test/benchmarks/reports/ground-stoppable-preview-20261020/README.md).
+  Prochaine action : préparation native explicite parmi les comportements
+  autorisés, quotas/ledger/échéance partagés entre essais et contrôleur conservant
+  le comportement choisi ; parité C++/C/Java/Studio et régressions requises. Puis
+  qualifier réparation/invalidation face aux occupations fixes. Préserver corps
   garés, buts/précisions, réussites individuelles, repos exact, quotas logiques/
   cumulatifs, observations et permissions ; une tentative par propriétaire, sans
   relance aveugle ni nouveau ledger caché.

@@ -189,9 +189,21 @@ Les trois états terminaux encore refusés imposent un contact au pas suivant so
 leur jerk/intégrateur capturés. Les traces montrent que l’anticipation est déjà
 active ; ni ajouter un contrôle, ni généraliser le plafond de courbure ne règle
 ces cas sans autre échec. Trois prototypes privés sont écartés sur timeout,
-régression ou absence de gain. La prochaine expérience doit sélectionner une
-continuation freinable sous les limites existantes, en distinguant préfixe fini,
-arrêt certifié et progression ; aucune nouvelle garantie n’est encore livrée.
+régression ou absence de gain. La campagne supplémentaire de 23 variantes confirme
+qu’aucun remplacement global testé ne conserve le corpus : le freinage termine 50/50 mais perd
+Recast. Un témoin hors ligne choisit 47 résultats du suivi livré et trois du
+freinage ; 50 fins et Recast 1799/1800, sans modification des paramètres.
+[Preuves et limitations d’intégration](test/benchmarks/reports/ground-stoppable-preview-20261020/README.md).
+
+La prochaine unité est une préparation native explicite parmi les comportements
+autorisés par la requête. Implémentations séparées derrière un contrat commun,
+kernel physique/snapshots/budgets partagés, composition centrale et identité du
+comportement retenue dans le contrôleur publié. Partager quota, ledger et échéance
+absolue entre essais ; aucun remboursement ni relance cachée. Exposer le contrat
+et ses identités en C++/C/Java/Studio, garder les anciens appels et les refus
+explicites. Le témoin ne qualifie ni ce sélecteur, ni son état, ni sa publication.
+Distinguer préfixe fini, arrêt complet et progression ; aucune garantie nouvelle
+n’est encore livrée.
 [Traces et références primaires](test/benchmarks/reports/ground-preview-continuation-20261020/README.md). Les grands replays conservent 26/15/21 arrivées selon l’ordre ; aucun gain
 collectif n’est revendiqué. Une route spatiale et une courbe certifiée ne suffisent
 pas à garantir l’exécution. Le freinage généralisé régressif reste exclu ; le
