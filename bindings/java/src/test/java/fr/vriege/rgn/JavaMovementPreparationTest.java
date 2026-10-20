@@ -30,7 +30,7 @@ final class JavaMovementPreparationTest {
             List.of(MovementPredictionMode.TRACKING, MovementPredictionMode.BRAKING_PREFIX);
     private static final MotionScheduleConfig SCHEDULE = new MotionScheduleConfig(0, .05F, 2000, 0, Vec3.ZERO);
 
-    private static MovementController source(RGN sdk) {
+    static MovementController source(RGN sdk) {
         var profile = AgentProfile.defaults().withDomains(List.of(NavigationDomains.VOLUME));
         var config = MovementControllerConfig.defaults()
                 .withMotionPlan(MotionPlanConfig.defaults()

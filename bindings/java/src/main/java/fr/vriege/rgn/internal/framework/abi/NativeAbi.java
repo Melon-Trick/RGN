@@ -2,8 +2,62 @@ package fr.vriege.rgn.internal.framework.abi;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.135. */
+/** Canonical 64-bit memory contract for native ABI 1.136. */
 public final class NativeAbi {
+    public static final class MovementContinuationMember {
+        public static final int SIZE = 120;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long CONTROLLER = 8;
+        public static final long IDENTITY = 16;
+        public static final long INTENTION_REVISION = 24;
+        public static final long RADIUS = 32;
+        public static final long CENTER_OFFSET = 36;
+        public static final long INITIAL = 48;
+
+        private MovementContinuationMember() {}
+    }
+
+    public static final class MovementContinuationObservation {
+        public static final int SIZE = 96;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long IDENTITY = 8;
+        public static final long INTENTION_REVISION = 16;
+        public static final long STATE = 24;
+
+        private MovementContinuationObservation() {}
+    }
+
+    public static final class MovementContinuationStep {
+        public static final int SIZE = 216;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long IDENTITY = 8;
+        public static final long CONTROLLED = 16;
+        public static final long WAITING = 20;
+        public static final long MOVEMENT = 24;
+        public static final long NEXT = 144;
+
+        private MovementContinuationStep() {}
+    }
+
+    public static final class MovementContinuationInfo {
+        public static final int SIZE = 88;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long STATUS = 8;
+        public static final long ACTIVE = 12;
+        public static final long IDENTITY = 16;
+        public static final long MEMBERS = 24;
+        public static final long CONTROLLED = 32;
+        public static final long STEPS = 40;
+        public static final long NEXT_SECONDS = 48;
+        public static final long RESERVATION = 56;
+
+        private MovementContinuationInfo() {}
+    }
+
     public static final class MovementPreparationSettings {
         public static final int SIZE = 40;
         public static final long MODES = 8;
@@ -1799,7 +1853,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 4528;
+        public static final int NATIVE_API = 4568;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 56;
@@ -2478,6 +2532,11 @@ public final class NativeAbi {
         public static final long MOVEMENT_PREPARATION_INFO = 4504;
         public static final long MOVEMENT_PREPARATION_POINTS = 4512;
         public static final long MOVEMENT_PREPARATION_CONTROLLER = 4520;
+        public static final long MOVEMENT_CONTINUATION_CAPTURE = 4528;
+        public static final long MOVEMENT_CONTINUATION_DESTROY = 4536;
+        public static final long MOVEMENT_CONTINUATION_INFO = 4544;
+        public static final long MOVEMENT_CONTINUATION_STEP = 4552;
+        public static final long MOVEMENT_CONTINUATION_REVOKE = 4560;
 
         public static final long RESERVATIONS_PREVIEW_CBS = 4208;
         public static final long COMPUTE_CAPABILITIES = 4216;
@@ -3786,6 +3845,46 @@ public final class NativeAbi {
                 entry("RgnNativeApi.stationary_ground_propose", Api.STATIONARY_GROUND_PROPOSE),
                 entry("RgnNativeApi.stationary_ground_capacity", Api.STATIONARY_GROUND_CAPACITY),
                 entry("RgnNativeApi.constraint_classify_segment", Api.CONSTRAINT_CLASSIFY_SEGMENT),
+                entry("RgnMovementContinuationMember.size", MovementContinuationMember.SIZE),
+                entry("RgnMovementContinuationMember.struct_size", MovementContinuationMember.STRUCT_SIZE),
+                entry("RgnMovementContinuationMember.struct_version", MovementContinuationMember.STRUCT_VERSION),
+                entry("RgnMovementContinuationMember.controller", MovementContinuationMember.CONTROLLER),
+                entry("RgnMovementContinuationMember.identity", MovementContinuationMember.IDENTITY),
+                entry(
+                        "RgnMovementContinuationMember.intention_revision",
+                        MovementContinuationMember.INTENTION_REVISION),
+                entry("RgnMovementContinuationMember.radius", MovementContinuationMember.RADIUS),
+                entry("RgnMovementContinuationMember.center_offset", MovementContinuationMember.CENTER_OFFSET),
+                entry("RgnMovementContinuationMember.initial", MovementContinuationMember.INITIAL),
+                entry("RgnMovementContinuationObservation.size", MovementContinuationObservation.SIZE),
+                entry("RgnMovementContinuationObservation.struct_size", MovementContinuationObservation.STRUCT_SIZE),
+                entry(
+                        "RgnMovementContinuationObservation.struct_version",
+                        MovementContinuationObservation.STRUCT_VERSION),
+                entry("RgnMovementContinuationObservation.identity", MovementContinuationObservation.IDENTITY),
+                entry(
+                        "RgnMovementContinuationObservation.intention_revision",
+                        MovementContinuationObservation.INTENTION_REVISION),
+                entry("RgnMovementContinuationObservation.state", MovementContinuationObservation.STATE),
+                entry("RgnMovementContinuationStep.size", MovementContinuationStep.SIZE),
+                entry("RgnMovementContinuationStep.struct_size", MovementContinuationStep.STRUCT_SIZE),
+                entry("RgnMovementContinuationStep.struct_version", MovementContinuationStep.STRUCT_VERSION),
+                entry("RgnMovementContinuationStep.identity", MovementContinuationStep.IDENTITY),
+                entry("RgnMovementContinuationStep.controlled", MovementContinuationStep.CONTROLLED),
+                entry("RgnMovementContinuationStep.waiting", MovementContinuationStep.WAITING),
+                entry("RgnMovementContinuationStep.movement", MovementContinuationStep.MOVEMENT),
+                entry("RgnMovementContinuationStep.next", MovementContinuationStep.NEXT),
+                entry("RgnMovementContinuationInfo.size", MovementContinuationInfo.SIZE),
+                entry("RgnMovementContinuationInfo.struct_size", MovementContinuationInfo.STRUCT_SIZE),
+                entry("RgnMovementContinuationInfo.struct_version", MovementContinuationInfo.STRUCT_VERSION),
+                entry("RgnMovementContinuationInfo.status", MovementContinuationInfo.STATUS),
+                entry("RgnMovementContinuationInfo.active", MovementContinuationInfo.ACTIVE),
+                entry("RgnMovementContinuationInfo.identity", MovementContinuationInfo.IDENTITY),
+                entry("RgnMovementContinuationInfo.members", MovementContinuationInfo.MEMBERS),
+                entry("RgnMovementContinuationInfo.controlled", MovementContinuationInfo.CONTROLLED),
+                entry("RgnMovementContinuationInfo.steps", MovementContinuationInfo.STEPS),
+                entry("RgnMovementContinuationInfo.next_seconds", MovementContinuationInfo.NEXT_SECONDS),
+                entry("RgnMovementContinuationInfo.reservation", MovementContinuationInfo.RESERVATION),
                 entry("RgnMovementPreparationSettings.size", MovementPreparationSettings.SIZE),
                 entry("RgnMovementPreparationSettings.modes", MovementPreparationSettings.MODES),
                 entry("RgnMovementPreparationSettings.mode_count", MovementPreparationSettings.MODE_COUNT),
@@ -3808,6 +3907,11 @@ public final class NativeAbi {
                 entry("RgnNativeApi.movement_preparation_destroy", Api.MOVEMENT_PREPARATION_DESTROY),
                 entry("RgnNativeApi.movement_preparation_info", Api.MOVEMENT_PREPARATION_INFO),
                 entry("RgnNativeApi.movement_preparation_points", Api.MOVEMENT_PREPARATION_POINTS),
+                entry("RgnNativeApi.movement_continuation_capture", Api.MOVEMENT_CONTINUATION_CAPTURE),
+                entry("RgnNativeApi.movement_continuation_destroy", Api.MOVEMENT_CONTINUATION_DESTROY),
+                entry("RgnNativeApi.movement_continuation_info", Api.MOVEMENT_CONTINUATION_INFO),
+                entry("RgnNativeApi.movement_continuation_step", Api.MOVEMENT_CONTINUATION_STEP),
+                entry("RgnNativeApi.movement_continuation_revoke", Api.MOVEMENT_CONTINUATION_REVOKE),
                 entry("RgnNativeApi.movement_preparation_controller", Api.MOVEMENT_PREPARATION_CONTROLLER),
                 entry("RgnStationaryGroundBody.size", StationaryGroundBody.SIZE),
                 entry("RgnStationaryGroundBody.struct_size", StationaryGroundBody.STRUCT_SIZE),

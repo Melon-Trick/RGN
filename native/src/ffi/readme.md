@@ -45,6 +45,13 @@ indépendant. Les identités empruntées passent au même point d'entrée natif 
 C++, sans copie de l'algorithme. Le transport possède ses handles, le noyau admet
 les charges et conserve tous les quotas entre essais.
 
+`motion/native_api_movement_continuation.cpp` transporte la continuation possédée
+ABI 1.136 des occupations déjà publiées : capture, frame entière, état et révocation.
+Les lecteurs synchrones alimentent directement le propriétaire natif admis, sans
+vecteur intermédiaire non admis. Aucun choix de départ, intégrateur, rollback ou
+certificat n'est recopié dans le transport. Voir le
+[contrat de continuation](../../../docs/movement_continuation.md).
+
 `coordination/native_api_stationary_ground.cpp` transporte aussi le choix de
 visibilité ABI 1.135. Son champ optionnel commence après le préfixe 1.130 complet
 de 56 octets ; les anciennes allocations n'ont pas à contenir la nouvelle queue.

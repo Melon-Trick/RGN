@@ -3,6 +3,7 @@
 #include <rgn/framework/dispatch/static_algorithm_table.h>
 #include <rgn/framework/execution/cooperative_control.h>
 #include <rgn/framework/identity/typed_identifier.h>
+#include <rgn/framework/math/binary64_exact_sum.h>
 #include <rgn/framework/memory/budget_memory_resource.h>
 #include <rgn/framework/memory/peak_budget_memory_resource.h>
 #include <rgn/framework/memory/retained_memory_budget.h>
@@ -14,7 +15,9 @@
 
 #include <array>
 #include <atomic>
+#include <cfenv>
 #include <chrono>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
@@ -23,6 +26,7 @@
 #include <memory>
 #include <memory_resource>
 #include <new>
+#include <optional>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -43,6 +47,53 @@
 
 namespace {
 using namespace rgn;
+void exactSumContracts() {
+    const double tiny = std::numeric_limits<double>::denorm_min();
+    const double largest = std::numeric_limits<double>::max();
+    struct Pair {
+        double left, right;
+        std::optional<double> expected;
+    };
+    const std::array<Pair, 13> pairs{{{0., 0., 0.},
+                                      {-0., 1., 1.},
+                                      {.125, .25, .375},
+                                      {.1, .1, .2},
+                                      {tiny, tiny, tiny * 2},
+                                      {largest, 0., largest},
+                                      {std::ldexp(1., 50), .25, 0x1.0000000000001p50},
+                                      {std::ldexp(1., 50), .3, std::nullopt},
+                                      {std::ldexp(1., 50), .2, std::nullopt},
+                                      {1., std::ldexp(1., 100), std::nullopt},
+                                      {1., std::ldexp(1., -100), std::nullopt},
+                                      {.1, .2, std::nullopt},
+                                      {largest, largest, std::nullopt}}};
+    std::fenv_t environment{};
+    if (std::fegetenv(&environment) != 0)
+        throw std::runtime_error("floating environment unavailable");
+    try {
+        for (const int mode : {FE_TONEAREST, FE_DOWNWARD, FE_UPWARD, FE_TOWARDZERO}) {
+            if (std::fesetround(mode) != 0)
+                throw std::runtime_error("rounding mode unavailable");
+            for (const auto& pair : pairs) {
+                const auto sum = framework_detail::exactNonnegativeSum(pair.left, pair.right);
+                const auto reversed = framework_detail::exactNonnegativeSum(pair.right, pair.left);
+                if (sum != pair.expected || reversed != pair.expected || std::fegetround() != mode)
+                    throw std::runtime_error("exact binary64 sum or rounding preservation failed");
+            }
+            for (const double invalid : {-1.,
+                                         std::numeric_limits<double>::infinity(),
+                                         std::numeric_limits<double>::quiet_NaN()})
+                if (framework_detail::exactNonnegativeSum(invalid, 1.)
+                    || framework_detail::exactNonnegativeSum(1., invalid))
+                    throw std::runtime_error("invalid exact sum operand accepted");
+        }
+    } catch (...) {
+        static_cast<void>(std::fesetenv(&environment));
+        throw;
+    }
+    static_cast<void>(std::fesetenv(&environment));
+    std::cout << "exact_nonnegative_sum_cases=104 invalid_cases=24 rounding_modes=4\n";
+}
 
 void require(bool value, const char* message) {
     if (!value)
@@ -243,6 +294,7 @@ int main() {
         schedulingContracts();
         executionContracts();
         registryContracts();
+        exactSumContracts();
         foundation_detail::AtomicSharedPtr<const int> snapshot(std::make_shared<const int>(3));
         auto old = snapshot.load();
         snapshot.store(std::make_shared<const int>(4));

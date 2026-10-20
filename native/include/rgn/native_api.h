@@ -59,6 +59,7 @@ typedef struct RgnNavigationQuery RgnNavigationQuery;
 typedef struct RgnNavigationTrajectory RgnNavigationTrajectory;
 typedef struct RgnMovementController RgnMovementController;
 typedef struct RgnPreparedMovement RgnPreparedMovement;
+typedef struct RgnMovementContinuation RgnMovementContinuation;
 struct RgnExecutionControl;
 typedef struct RgnGroundNavigation RgnGroundNavigation;
 typedef struct RgnGroundDebugSnapshot RgnGroundDebugSnapshot;
@@ -87,7 +88,7 @@ enum {
     RGN_PRODUCT_VERSION_MINOR = 2,
     RGN_PRODUCT_VERSION_PATCH = 0,
     RGN_NATIVE_ABI_VERSION_MAJOR = 1,
-    RGN_NATIVE_ABI_VERSION_MINOR = 135,
+    RGN_NATIVE_ABI_VERSION_MINOR = 136,
     RGN_NATIVE_ABI_VERSION_PATCH = 0,
     RGN_NATIVE_API_VERSION_MAJOR = RGN_NATIVE_ABI_VERSION_MAJOR,
     RGN_NATIVE_API_VERSION_MINOR = RGN_NATIVE_ABI_VERSION_MINOR,
@@ -915,7 +916,11 @@ enum {
     /** No optional result payload is present; its unused value is ignored. */
     RGN_NATIVE_OPTION_ABSENT = 0,
     /** Empty caller-filled descriptor or output count; not a valid policy allowance. */
-    RGN_NATIVE_NO_ELEMENTS = 0
+    RGN_NATIVE_NO_ELEMENTS = 0,
+    /** Additive zero of a caller-filled descriptor's identity, geometry or clock.
+     * This is empty storage, not a radius/time policy. Required member identities,
+     * geometry and observations must be supplied before execution. */
+    RGN_NATIVE_DESCRIPTOR_ZERO = 0
 };
 
 typedef struct RgnMovementControllerSettings {
@@ -5051,6 +5056,115 @@ RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL rgn_movement_preparation_poin
 RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL
 rgn_movement_preparation_controller(const RgnPreparedMovement*, RgnMovementController**);
 
+/** ABI 1.136 exact-kinematic continuation of already published reservations.
+ * No search, order selection, retiming, publication or margin fallback. All new
+ * native owner/workspace/identifier payload is admitted on control.memory_budget;
+ * preexisting table/plan/support and transport handles/caller buffers are separate.
+ * Captured controls/deadline span the lifetime; source controller/control handles
+ * may close afterwards. Keep the table's mutable clock handle live.
+ * Every step needs all members' bit-identical expected full states and intention
+ * revisions, in any order. Advance the table clock first. Apply all controlled
+ * outputs together. A refusal publishes no output and never forces physical rest.
+ * Serialize table/world changes and all operations; recover safely after revocation.
+ */
+typedef int32_t RgnMovementContinuationStatus;
+enum {
+    RGN_MOVEMENT_CONTINUATION_READY,
+    RGN_MOVEMENT_CONTINUATION_SUCCESS,
+    RGN_MOVEMENT_CONTINUATION_INVALID_REQUEST,
+    RGN_MOVEMENT_CONTINUATION_UNSUPPORTED_CAPABILITY,
+    RGN_MOVEMENT_CONTINUATION_STALE,
+    RGN_MOVEMENT_CONTINUATION_CANCELLED,
+    RGN_MOVEMENT_CONTINUATION_TIMED_OUT,
+    RGN_MOVEMENT_CONTINUATION_BUDGET_EXCEEDED,
+    RGN_MOVEMENT_CONTINUATION_REJECTED,
+    RGN_MOVEMENT_CONTINUATION_REVOKED
+};
+typedef struct RgnMovementContinuationMember {
+    uint32_t struct_size, struct_version;
+    const RgnMovementController* controller; /**< NULL promises stationary occupation. */
+    uint64_t identity, intention_revision;
+    float radius;
+    RgnVec3 center_offset;
+    RgnMovementState initial;
+} RgnMovementContinuationMember;
+#define RGN_MOVEMENT_CONTINUATION_MEMBER_INIT                                                      \
+    {sizeof(RgnMovementContinuationMember),                                                        \
+     RGN_NATIVE_STRUCT_VERSION_1,                                                                  \
+     NULL,                                                                                         \
+     RGN_NATIVE_DESCRIPTOR_ZERO,                                                                   \
+     RGN_NATIVE_DESCRIPTOR_ZERO,                                                                   \
+     RGN_NATIVE_DESCRIPTOR_ZERO,                                                                   \
+     {RGN_NATIVE_DESCRIPTOR_ZERO, RGN_NATIVE_DESCRIPTOR_ZERO, RGN_NATIVE_DESCRIPTOR_ZERO},         \
+     RGN_MOVEMENT_STATE_INIT}
+typedef struct RgnMovementContinuationObservation {
+    uint32_t struct_size, struct_version;
+    uint64_t identity, intention_revision;
+    RgnMovementState state;
+} RgnMovementContinuationObservation;
+#define RGN_MOVEMENT_CONTINUATION_OBSERVATION_INIT                                                 \
+    {sizeof(RgnMovementContinuationObservation),                                                   \
+     RGN_NATIVE_STRUCT_VERSION_1,                                                                  \
+     RGN_NATIVE_DESCRIPTOR_ZERO,                                                                   \
+     RGN_NATIVE_DESCRIPTOR_ZERO,                                                                   \
+     RGN_MOVEMENT_STATE_INIT}
+typedef struct RgnMovementContinuationStep {
+    uint32_t struct_size, struct_version;
+    uint64_t identity;
+    uint32_t controlled, waiting;
+    RgnMovementCommand movement;
+    RgnMovementState next;
+} RgnMovementContinuationStep;
+#define RGN_MOVEMENT_CONTINUATION_STEP_INIT                                                        \
+    {sizeof(RgnMovementContinuationStep),                                                          \
+     RGN_NATIVE_STRUCT_VERSION_1,                                                                  \
+     RGN_NATIVE_DESCRIPTOR_ZERO,                                                                   \
+     RGN_NATIVE_OPTION_ABSENT,                                                                     \
+     RGN_NATIVE_OPTION_ABSENT,                                                                     \
+     RGN_MOVEMENT_COMMAND_INIT,                                                                    \
+     RGN_MOVEMENT_STATE_INIT}
+typedef struct RgnMovementContinuationInfo {
+    uint32_t struct_size, struct_version;
+    RgnMovementContinuationStatus status;
+    uint32_t active;
+    uint64_t identity, members, controlled, steps;
+    double next_seconds;
+    RgnReservationConflict reservation;
+} RgnMovementContinuationInfo;
+#define RGN_MOVEMENT_CONTINUATION_INFO_INIT                                                        \
+    {sizeof(RgnMovementContinuationInfo),                                                          \
+     RGN_NATIVE_STRUCT_VERSION_1,                                                                  \
+     RGN_MOVEMENT_CONTINUATION_INVALID_REQUEST,                                                    \
+     RGN_NATIVE_OPTION_ABSENT,                                                                     \
+     RGN_NATIVE_DESCRIPTOR_ZERO,                                                                   \
+     RGN_NATIVE_NO_ELEMENTS,                                                                       \
+     RGN_NATIVE_NO_ELEMENTS,                                                                       \
+     RGN_NATIVE_NO_ELEMENTS,                                                                       \
+     RGN_NATIVE_DESCRIPTOR_ZERO,                                                                   \
+     RGN_RESERVATION_CONFLICT_INIT}
+/** Logical refusal returns SUCCESS with a diagnostic handle; inspect info.status. */
+RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL
+rgn_movement_continuation_capture(const RgnReservations*,
+                                  uint64_t revision,
+                                  const RgnMovementContinuationMember*,
+                                  uint64_t count,
+                                  float time_step,
+                                  const struct RgnExecutionControl*,
+                                  RgnMovementContinuation**);
+RGN_NATIVE_API void RGN_NATIVE_CALL rgn_movement_continuation_destroy(RgnMovementContinuation*);
+RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL
+rgn_movement_continuation_info(const RgnMovementContinuation*, RgnMovementContinuationInfo*);
+/** Too-small output returns BUDGET_EXCEEDED without consuming a frame. A logical
+ * refusal writes info only, leaving every output element unchanged. */
+RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL
+rgn_movement_continuation_step(RgnMovementContinuation*,
+                               const RgnMovementContinuationObservation*,
+                               uint64_t count,
+                               RgnMovementContinuationStep*,
+                               uint64_t capacity,
+                               RgnMovementContinuationInfo*);
+RGN_NATIVE_API void RGN_NATIVE_CALL rgn_movement_continuation_revoke(RgnMovementContinuation*);
+
 RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL
 rgn_navigation_engine_reservation_trajectory(const RgnNavigationEngine*,
                                              const RgnNavigationEngineHandle*,
@@ -8472,6 +8586,13 @@ typedef struct RgnNativeApi {
                                                                       uint64_t*);
     RgnNavigationStatus(RGN_NATIVE_CALL* movement_preparation_controller)(
         const RgnPreparedMovement*, RgnMovementController**);
+    RgnNavigationStatus(RGN_NATIVE_CALL* movement_continuation_capture)(const RgnReservations*, uint64_t,
+        const RgnMovementContinuationMember*, uint64_t, float, const struct RgnExecutionControl*, RgnMovementContinuation**);
+    void(RGN_NATIVE_CALL* movement_continuation_destroy)(RgnMovementContinuation*);
+    RgnNavigationStatus(RGN_NATIVE_CALL* movement_continuation_info)(const RgnMovementContinuation*, RgnMovementContinuationInfo*);
+    RgnNavigationStatus(RGN_NATIVE_CALL* movement_continuation_step)(RgnMovementContinuation*, const RgnMovementContinuationObservation*,
+        uint64_t, RgnMovementContinuationStep*, uint64_t, RgnMovementContinuationInfo*);
+    void(RGN_NATIVE_CALL* movement_continuation_revoke)(RgnMovementContinuation*);
 } RgnNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

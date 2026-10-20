@@ -34,6 +34,18 @@ freinage jusqu’au repos partagent désormais l’exécuteur Engine/Studio, ave
 contrôles, persistance, rapports et chronologie. Les observations physiques complètes alimentent aussi les agents Engine, les reprises, l’arbitrage et les affectations de formation (ABI 1.94). Actions et prévention des oscillations à grande échelle restent ouvertes dans PLAN-001. CBS est
 disponible comme service autonome ; ses chemins physiques restent à raccorder.
 
+La [continuation réservée](movement_continuation.md), ABI1.136, possède les
+contrôleurs indépendants déjà publiés et leur transaction par frame ; captures,
+checkpoint, gate réservé et intégrateur restent partagés. Les transports C/Java
+ne recopient aucun algorithme. Douze variantes, sept horloges, contrats de budget,
+révocation et exceptions, 42 contrats/FFM/publication par plateforme et onze
+contrôles natifs finaux passent dans ce périmètre autonome.
+[Cinq catégories et limites](../test/benchmarks/reports/movement-continuation-20261021/README.md).
+Publication/consommation Studio, permissions d'ordre/dépendances, reprise,
+persistance, rapports et rendu restent à intégrer/auditer sous PLAN-001/ARCH-001.
+Le témoin privé à trois mobiles ne qualifie ni les neuf grands refus Ground,
+ni la physique d'un hôte externe, ni l'admission mémoire globale.
+
 ## Règle
 
 Partager les entrées, résultats, erreurs, budgets et invariants pertinents d'une

@@ -268,6 +268,7 @@ set_tests_properties(rgn.driven-motion-api PROPERTIES ENVIRONMENT_MODIFICATION
 rgn_native_test(rgn.reservation-execution reservation_execution_tests.cpp
     "${PROJECT_BINARY_DIR}/reservation-execution.csv")
 target_sources(rgn.reservation-execution PRIVATE reservation_wait_geometry_tests.cpp)
+rgn_native_test(rgn.movement-continuation reserved_movement_continuation_tests.cpp)
 rgn_native_test(rgn.reservation-recovery reservation_recovery_tests.cpp)
 rgn_native_test(rgn.reservation-replan reservation_replan_tests.cpp "${PROJECT_BINARY_DIR}/reservation-replan.csv")
 rgn_native_test(rgn.group-navigation group_navigation_tests.cpp "${PROJECT_BINARY_DIR}/group-navigation.csv")
@@ -589,6 +590,7 @@ target_include_directories(rgn.c-api-arrival-layout PRIVATE "${CMAKE_CURRENT_SOU
 rgn_c_api_test(rgn.c-api-motion-policy c_api_motion_policy_tests.c)
 rgn_c_api_test(rgn.c-api-segment-query c_api_segment_query_tests.c)
 rgn_c_api_test(rgn.c-api-movement-preparation c_api_movement_preparation_tests.c)
+rgn_c_api_test(rgn.c-api-movement-continuation c_api_movement_continuation_tests.c)
 rgn_c_api_test(rgn.c-api-inspection c_api_inspection_tests.c)
 rgn_c_api_test(rgn.c-api-steering c_api_steering_tests.c)
 rgn_c_api_test(rgn.c-api-avoidance c_api_avoidance_tests.c)

@@ -20,6 +20,22 @@ Le dispatch des services fournisseurs possède son assemblage dans
 `ffi/abi/native_api_provider_dispatch.cpp`, derrière `ffi/abi/provider_dispatch.h` ;
 la publication/version de la table complète reste au dispatch principal.
 
+La [continuation réservée](movement_continuation.md), sous
+`motion/control/reservation`, possède les contrôleurs de routes indépendantes
+déjà publiées. Elle compose la capture et le checkpoint partagés, le gate
+réservé et l'intégrateur existants. Le port privé
+`reservation/continuation/entry.h` permet aux adaptateurs C++/C de geler leurs
+entrées directement dans le même propriétaire admis ; Java ne transporte que
+les valeurs. Ni ordonnanceur ni contrat de formation ne sont ajoutés au kernel.
+
+Le prédicat [`exactNonnegativeSum`](../native/internal/rgn/framework/math/binary64_exact_sum.h)
+prouve une addition binary64 non négative sans arrondir l'intervalle autorisé.
+Il refuse dépassement, résultat inexact et arithmétique non prise en charge ;
+les quatre modes IEEE sont conservés, avec subnormaux graduels requis.
+Son contrat est distinct du certificat dyadique CBS existant : la continuation
+l'utilise pour faire correspondre exactement l'horloge et le pas physique.
+Il ne fournit ni politique de cadence ni tolérance cachée.
+
 Le propriétaire privé [`ControllerCapture`](../native/internal/rgn/motion/control/schedule/controller_capture.h)
 appartient au contrôle de mouvement, sous `motion/control/schedule`. Les intentions
 physiques et la préparation de contrôleurs partagent ce service. Il compose

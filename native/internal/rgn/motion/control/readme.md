@@ -14,6 +14,7 @@ d'implémentation ne crée pas une nouvelle politique de steering.
 | racine | Application de commande, transaction du contrôleur, enveloppe et intention de vitesse, position cinématique | Contrats publics et services kernel |
 | `reservation/` | Vues/certification des candidats, récupération/prévision, attente, publication | Réservations communes et contrats publics ; aucune implémentation CBS ou de consommateur |
 | `reservation/departure/` | Options, contrat et énumération canonique des départs | Réservations communes ; les stratégies injectées ne connaissent pas la recherche CBS |
+| `reservation/continuation/` | Port de lecture emprunté pour la continuation possédée d'occupations déjà publiées | Contrat public de continuation ; adaptateurs C++/C sans tableau temporaire ni ordonnanceur |
 | `cbs/search/` | Contrat de recherche, moteur partagé, stratégies exacte/bornée, rétention | CBS, réservations communes, budgets/runtime et kernel partagés |
 | `cbs/budget/` | Contrat d'admission, politiques fixe et temps/mémoire, dispatch immuable | Réglages publics CBS, échéances/runtime ; aucune géométrie ou implémentation du moteur |
 | `cbs/domains/` | Adaptateurs du catalogue fini par options et différences relatives | Contrat partagé, services CBS et réservations ; aucune inclusion du moteur ou des stratégies de recherche |

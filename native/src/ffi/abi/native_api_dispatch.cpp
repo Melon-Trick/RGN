@@ -582,6 +582,11 @@ RgnNavigationStatus RGN_NATIVE_CALL rgn_native_get_api(uint32_t requested_abi_ma
     api.movement_preparation_info = &rgn_movement_preparation_info;
     api.movement_preparation_points = &rgn_movement_preparation_points;
     api.movement_preparation_controller = &rgn_movement_preparation_controller;
+    api.movement_continuation_capture = &rgn_movement_continuation_capture;
+    api.movement_continuation_destroy = &rgn_movement_continuation_destroy;
+    api.movement_continuation_info = &rgn_movement_continuation_info;
+    api.movement_continuation_step = &rgn_movement_continuation_step;
+    api.movement_continuation_revoke = &rgn_movement_continuation_revoke;
     const std::size_t outputSize = output_api->struct_size;
     std::memcpy(output_api, &api, std::min(outputSize, sizeof(api)));
     return RGN_NAVIGATION_SUCCESS;

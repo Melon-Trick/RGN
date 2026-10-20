@@ -1,6 +1,6 @@
 # RGN Java SDK
 
-The Java package is a typed Java 25+ facade requiring native ABI 1.127. It uses the
+The Java package is a typed Java 25+ facade requiring native ABI 1.136. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
 dispatch table through `rgn_native_get_api`; it has no JNI glue and exposes no
 native pointer.
@@ -196,6 +196,14 @@ Inspect `PreparedMovement.info().status()` before requesting its forecast or an
 independent initial controller. All trials share one step allowance, ledger and
 deadline. Close the result and any exported controller separately. This does not
 enable a Studio recovery policy or certify a changing world/other active peers.
+
+For schedules already published in a reservation table,
+[`Reservations.continuation`](../../docs/movement_continuation.md) captures an
+owned native group executor. Advance the table to `info().nextSeconds()`, provide
+all full observations and apply every controlled result together. Failed frames
+return no partial output. Source controllers may close after capture; keep the
+table clock owner live and close the continuation independently. This contract
+requires exact native kinematics and performs no scheduling or automatic recovery.
 
 ## Validated guided links
 

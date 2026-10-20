@@ -83,6 +83,14 @@ remplacement fort et auto-capture, refus sans crédit retenu, déplacements,
 emprunt constant et destruction du contrôleur avant libération des crédits.
 Ce contrat ne qualifie pas une sélection coopérative de trajectoires.
 
+`movement-continuation` valide le propriétaire natif de frames déjà réservées :
+captures indépendantes, attentes, ordre d'observation variable, états/révisions
+exacts, révocation, refus sans préfixe, callbacks réentrants, horloges et quotas.
+Il ajoute le consommateur C11, l'ABI/exports et toute la suite Java FFM avec
+Javadoc/Spotless ; `--publication` vérifie aussi les artefacts locaux. Ce passage
+ne qualifie ni un ordonnanceur, ni la physique externe, ni les grands groupes
+Studio. Voir le [contrat](../../docs/movement_continuation.md).
+
 `intent-forecast-replacement`, inclus dans `nearby-arrivals` et `motion-tracking`,
 vérifie la transaction privée de deux trajectoires : certificats contre toute
 la cohorte, identité/observations/allocateurs, réservations des deux fins avant

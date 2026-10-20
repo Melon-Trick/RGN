@@ -1,6 +1,6 @@
 # Diagnostics ouverts
 
-État du **20 octobre 2026**, avec les
+État du **21 octobre 2026**, avec les
 [résultats Studio limités](test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
 Ce document distingue défaut reproduit, limite contractuelle et validation
 manquante. Aucun ticket n'est clos par cette migration. Les anciennes
@@ -164,14 +164,23 @@ crédits, un essai par membre ; anciens bindings refusés après révocation et 
 avec marge 0,05 conservé. Ordre de fixture et hôte
 cinématique exact seulement : aucune intégration Studio ni admission mémoire
 globale qualifiée. Aucune case close. [Cinq catégories et limites](test/benchmarks/reports/reservation-wait-geometry-20261020/README.md).
-Prochaine action : contractualiser le propriétaire natif de continuation et
-sa publication dans les acteurs, avec autorisation explicite d'ordre/dépendances,
-observations fraîches, attentes et révocation, ledger/échéance et crédits cumulatifs ;
-puis ports C/Java et Studio. Réutiliser les réservations/captures/transactions,
-sans imposer le contrat des formations mobiles à des routes indépendantes.
-Séparer certificat de courbe, prévision et admission collective ; ne déplacer
-aucun agent garé et ne relancer implicitement aucune tentative. Les neuf grands
-refus Ground restent ouverts, puis incrémental/fields, formations et GPU.
+Continuation possédée des mouvements déjà réservés livrée C++/C/Java, ABI1.136 :
+captures indépendantes, observations complètes et frame atomique, contrôles et
+échéance conservés. Douze variantes et sept horloges, 42 contrats/FFM/publication
+par OS et onze contrôles natifs finaux ; revue Clang et sanitaires partiels,
+Memcheck et 21 benchmarks passent dans ce périmètre. Le témoin Windows/Linux
+conserve trois fins au repos, 1 029 frames et 29 984 octets retenus puis libérés ;
+ordre privé et hôte exact, aucune publication dans les acteurs Studio qualifiée.
+[Cinq catégories et limites](test/benchmarks/reports/movement-continuation-20261021/README.md).
+Prochaine action : intégrer publication et consommation dans les acteurs Studio,
+avec ordre/dépendances explicitement autorisés, observations fraîches, occupations
+futures, attentes et révocation ; conserver ledger/échéance et crédits cumulatifs.
+Réutiliser les réservations/captures/transactions ; séparer certificat de courbe,
+prévision et admission collective, sans imposer le contrat des formations mobiles
+aux routes indépendantes. Ne déplacer aucun agent garé, ne relancer implicitement
+aucune tentative ; contractualiser la récupération physique après révocation.
+Les neuf grands refus Ground restent ouverts, puis incrémental/fields, formations
+et GPU. Aucune nouvelle case close ni qualification mémoire/GUI globale.
 
 La récupération régressive reste retirée :
 [contre-exemple et restauration](test/benchmarks/reports/ground-owned-recovery-20261019/README.md).

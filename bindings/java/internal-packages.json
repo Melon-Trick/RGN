@@ -217,6 +217,7 @@
       "execution",
       "framework.abi",
       "framework.memory",
+      "framework.ownership",
       "geometry",
       "motion.constraints",
       "motion.control"

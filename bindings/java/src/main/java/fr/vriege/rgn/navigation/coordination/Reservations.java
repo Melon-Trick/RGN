@@ -18,15 +18,19 @@ import fr.vriege.rgn.internal.framework.memory.NativeStructures;
 import fr.vriege.rgn.internal.framework.ownership.NativeHandles;
 import fr.vriege.rgn.internal.geometry.NativeGeometry;
 import fr.vriege.rgn.internal.motion.execution.NativeDrivenMotion;
+import fr.vriege.rgn.internal.motion.schedule.NativeMovementContinuation;
 import fr.vriege.rgn.internal.motion.schedule.NativeTimedPoints;
 import fr.vriege.rgn.navigation.engine.TrafficConfig;
 import fr.vriege.rgn.navigation.engine.TrafficSetup;
 import fr.vriege.rgn.navigation.models.DrivenReservationObservation;
+import fr.vriege.rgn.navigation.movement.MovementContinuationMember;
 import fr.vriege.rgn.navigation.movement.MovingFormationAgent;
 import fr.vriege.rgn.navigation.movement.MovingFormationConfig;
 import fr.vriege.rgn.navigation.movement.MovingFormationResult;
 import fr.vriege.rgn.navigation.movement.MovingFormationSetup;
+import fr.vriege.rgn.navigation.movement.ReservedMovementContinuation;
 import fr.vriege.rgn.navigation.query.RetainedQueryPolicy;
+import fr.vriege.rgn.runtime.ExecutionControl;
 import fr.vriege.rgn.runtime.NativeResource;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -40,6 +44,18 @@ import java.util.function.Consumer;
  * This table does not certify terrain collision or movement-controller execution. */
 @SuppressWarnings("exports")
 public final class Reservations extends NativeResource {
+    /** Captures exact native execution of already published schedules. No order search,
+     * table publication, margin change or implicit recovery occurs. Keep a live table
+     * clock owner; source controller handles may close after capture.
+     * @param revision published table generation
+     * @param members all controlled and promised stationary intentions
+     * @param timeStep explicit native kinematic step
+     * @param control lifetime ledger, absolute deadline and cancellation grant
+     * @return owned ready result or typed diagnostic, to close in either case */
+    public ReservedMovementContinuation continuation(
+            long revision, List<MovementContinuationMember> members, float timeStep, ExecutionControl control) {
+        return NativeMovementContinuation.capture(nativeFunctions(), this, revision, members, timeStep, control);
+    }
     /** Builds then atomically publishes synchronized native group movement.
      * @param revision current table/world revision
      * @param agents individual body/support/capability observations

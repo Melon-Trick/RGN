@@ -20,6 +20,12 @@ import java.lang.invoke.MethodHandle;
 /** Typed movement ABI adapter; execution remains native. */
 public final class NativeMovementCalls {
     private final NativeCallContext context;
+    private final MethodHandle movementContinuationCapture;
+    private final MethodHandle movementContinuationDestroy;
+    private final MethodHandle movementContinuationInfo;
+    private final MethodHandle movementContinuationStep;
+    private final MethodHandle movementContinuationRevoke;
+
     private final MethodHandle movementSetTrajectoryCustom;
     private final MethodHandle movementSetTrajectoryConfigured;
     private final MethodHandle movementSetMotionPlan;
@@ -43,6 +49,22 @@ public final class NativeMovementCalls {
         this.context = context;
         Linker linker = this.context.linker();
         MemorySegment dispatch = this.context.dispatch();
+        movementContinuationCapture = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.MOVEMENT_CONTINUATION_CAPTURE,
+                ofInt(ADDRESS, JAVA_LONG, ADDRESS, JAVA_LONG, JAVA_FLOAT, ADDRESS, ADDRESS));
+        movementContinuationDestroy =
+                bind(linker, dispatch, NativeAbi.Api.MOVEMENT_CONTINUATION_DESTROY, ofVoid(ADDRESS));
+        movementContinuationInfo =
+                bind(linker, dispatch, NativeAbi.Api.MOVEMENT_CONTINUATION_INFO, ofInt(ADDRESS, ADDRESS));
+        movementContinuationStep = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.MOVEMENT_CONTINUATION_STEP,
+                ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, JAVA_LONG, ADDRESS));
+        movementContinuationRevoke =
+                bind(linker, dispatch, NativeAbi.Api.MOVEMENT_CONTINUATION_REVOKE, ofVoid(ADDRESS));
         movementSetTrajectoryCustom = bind(
                 linker,
                 dispatch,
@@ -79,6 +101,48 @@ public final class NativeMovementCalls {
                 ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
         movementPreparationController =
                 bind(linker, dispatch, NativeAbi.Api.MOVEMENT_PREPARATION_CONTROLLER, ofInt(ADDRESS, ADDRESS));
+    }
+
+    public MemorySegment movementContinuationCapture(
+            MemorySegment table,
+            long revision,
+            MemorySegment members,
+            long count,
+            float step,
+            MemorySegment controls,
+            Arena arena) {
+        return context.outputHandle(
+                movementContinuationCapture,
+                "movement continuation",
+                arena,
+                table,
+                revision,
+                members,
+                count,
+                step,
+                controls);
+    }
+
+    public void movementContinuationDestroy(MemorySegment owner) {
+        voidCall(movementContinuationDestroy, owner);
+    }
+
+    public void movementContinuationRevoke(MemorySegment owner) {
+        voidCall(movementContinuationRevoke, owner);
+    }
+
+    public void movementContinuationInfo(MemorySegment owner, MemorySegment info) {
+        context.check(intCall(movementContinuationInfo, owner, info));
+    }
+
+    public void movementContinuationStep(
+            MemorySegment owner,
+            MemorySegment observations,
+            long count,
+            MemorySegment output,
+            long capacity,
+            MemorySegment info) {
+        context.check(intCall(movementContinuationStep, owner, observations, count, output, capacity, info));
     }
 
     public MemorySegment movementPrepare(
