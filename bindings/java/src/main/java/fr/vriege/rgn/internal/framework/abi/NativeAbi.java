@@ -2,7 +2,7 @@ package fr.vriege.rgn.internal.framework.abi;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.131. */
+/** Canonical 64-bit memory contract for native ABI 1.132. */
 public final class NativeAbi {
     public static final class ReservationRecoveryBuffer {
         public static final int SIZE = 48;
@@ -1799,7 +1799,7 @@ public final class NativeAbi {
         public static final int TRAJECTORY_INFO = 40;
         public static final int TRAJECTORY_SAMPLE = 64;
         public static final int MOTION_PLAN_CONFIG = 112;
-        public static final int CONTROLLER_CONFIG = 168;
+        public static final int CONTROLLER_CONFIG = 176;
         public static final int MOVEMENT_PROGRESS = 32;
         public static final int MOVEMENT_STATE = 72;
         public static final int MOVEMENT_COMMAND = 120;
@@ -3372,6 +3372,7 @@ public final class NativeAbi {
     }
 
     public static final class ControllerConfig {
+        public static final long PREDICTION_MODE = 168;
         public static final long MAXIMUM_PREDICTION_STEPS = 152;
         public static final long ARRIVAL_TOLERANCE = 160;
         public static final long CUSTOM_SMOOTHING = 144;
@@ -5418,6 +5419,7 @@ public final class NativeAbi {
                 entry("RgnNavigationTrajectorySample.size", Size.TRAJECTORY_SAMPLE),
                 entry("RgnMovementControllerSettings.size", Size.CONTROLLER_CONFIG),
                 entry("RgnMovementControllerSettings.arrival_tolerance", ControllerConfig.ARRIVAL_TOLERANCE),
+                entry("RgnMovementControllerSettings.prediction_mode", ControllerConfig.PREDICTION_MODE),
                 entry(
                         "RgnMovementControllerSettings.maximum_prediction_steps",
                         ControllerConfig.MAXIMUM_PREDICTION_STEPS),

@@ -50,8 +50,16 @@ qualifié. Témoin hors ligne : 47 résultats du suivi livré+3 du freinage donn
 50 fins et Recast 1799/1800 ;17 145 cordes/842 170 paires exactement séparées. Aucun
 sélecteur natif ni transfert de contrôleur n’est qualifié.
 [Campagne et limites](../test/benchmarks/reports/ground-stoppable-preview-20261020/README.md).
+Les politiques ordinaires tracking0/brakingPrefix1 sont explicites derrière un
+contrat commun et une table immuable ; même noyau, rollback et quotas. ABI 1.132,
+choix conservé C++/C/Java/Studio et dans les snapshots : 30 contrats Windows/28 Linux, FFM/publication par
+plateforme, cinq unités Clang et
+deux replays d'escalier passent. Le SDK complet conserve 47/50 suivis et produit
+50/50 prévisions conditionnelles de freinage ; Recast incomplet à 1800 dans ce
+mode, sans sélecteur natif ni publication collective qualifiés.
+[Contrats et limites](../test/benchmarks/reports/ground-prediction-modes-20261020/README.md).
 Prochaine action : préparation native explicite parmi des comportements
-autorisés, implémentations derrière un contrat commun, quota/ledger/échéance
+autorisés, statuts typés des refus d’oracle, quota/ledger/échéance
 cumulatifs, contrôleur conservant son choix et parité C++/C/Java/Studio. Le
 comportement livré reste à 47/50. Puis reprendre la réparation des occupations fixes : ownership, invalidation,
 publication atomique, mêmes corps/régions/permissions et quotas cumulatifs.

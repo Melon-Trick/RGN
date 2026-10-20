@@ -46,6 +46,8 @@ def audit(root: Path, source: Callable[[Path], str]) -> list[str]:
     java = root / "bindings/java/src/main/java/fr/vriege/rgn/navigation"
     header = source(native / "native_api.h")
     families = (
+        ("MovementPredictionMode", "motion/control/movement_prediction_mode.h", "movement/MovementPredictionMode.java",
+         "motion/control/prediction/algorithms.cpp", "RGN_MOVEMENT_PREDICTION_", 0),
         ("NavigationArrivalPlacementAlgorithm", "planning/coordination/navigation_arrival_placement.h", "coordination/arrival/ArrivalPlacementAlgorithm.java",
          "planning/coordination/arrival/navigation_arrival_placement.cpp", "RGN_ARRIVAL_PLACEMENT_", 0),
         ("NavigationArrivalLayoutAlgorithm", "planning/coordination/navigation_arrival_layout.h", "coordination/arrival/ArrivalLayoutAlgorithm.java",
@@ -102,7 +104,7 @@ def audit(root: Path, source: Callable[[Path], str]) -> list[str]:
             wanted = {_upper(name): str(i + offset) for i, name in enumerate(expected)}
             if c_values != wanted:
                 failures.append(f"{enum}: C ABI algorithm values differ")
-        if enum in {"NavigationArrivalPlacementAlgorithm", "NavigationArrivalLayoutAlgorithm", "SteeringMode", "NavigationMovingFormationMode", "NavigationMovingFormationExecution", "NavigationReservationCbsSearchAlgorithm", "NavigationReservationCbsBudgetMode"}:
+        if enum in {"MovementPredictionMode", "NavigationArrivalPlacementAlgorithm", "NavigationArrivalLayoutAlgorithm", "SteeringMode", "NavigationMovingFormationMode", "NavigationMovingFormationExecution", "NavigationReservationCbsSearchAlgorithm", "NavigationReservationCbsBudgetMode"}:
             values = dict(re.findall(r"\b([A-Z_]+)\((\d+)\)", source(java / binding)))
             if values != {_upper(name): str(i) for i, name in enumerate(expected)}:
                 failures.append(f"{enum}: Java native values differ")

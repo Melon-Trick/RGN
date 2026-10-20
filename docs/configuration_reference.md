@@ -300,6 +300,7 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `runtime.agent.maximumJerk` | float | `64.0` | 0.0 .. 1000000.0 | world/s3 | setting | Generic agent jerk limit. |
 | `runtime.agent.maximumTurnRateRadians` | float | `3.14159274` | 0.0 .. 1000000.0 | radians/s | setting | Generic agent turn-rate limit. |
 | `runtime.controller.maximumPredictionSteps` | uint64 | `32` | 0 .. - | steps | setting | Maximum fixed controller steps in a short support/dynamics forecast; zero disables anticipation. Does not simulate host avoidance or actions. |
+| `runtime.controller.predictionMode` | int32 | `0` | 0 .. 1 | enum | setting | Ordinary controller prefix: tracking (0), or finite braking continuation (1). The latter also certifies recovery candidates; it does not imply a complete stop. Driven models support tracking only. |
 | `runtime.controller.waypointTolerance` | float | `0.25` | 0.0 .. 1000000.0 | world | setting | Waypoint arrival tolerance. |
 | `runtime.controller.arrivalTolerance` | float | `0.0` | 0.0 .. 1000000.0 | world | setting | Final arrival radius independent of intermediate waypoints; zero preserves waypointTolerance behavior. |
 | `runtime.controller.lookAheadDistance` | float | `2.0` | 0.0 .. 1000000.0 | world | setting | Steering look-ahead distance. |

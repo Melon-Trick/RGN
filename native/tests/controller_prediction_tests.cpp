@@ -114,8 +114,9 @@ bool sameProgress(const MovementController& first, const MovementController& sec
            && a.referenceRemainingDistance == b.referenceRemainingDistance
            && a.pathPointIndex == b.pathPointIndex;
 }
-bool trackingCorner(const CornerVariant& variant) {
-    const auto fixture = cornerFixture(variant);
+bool trackingCorner(const CornerVariant& variant, MovementPredictionMode mode) {
+    auto fixture = cornerFixture(variant);
+    fixture.settings.prediction(mode);
     const auto& [support, profile, settings, plan, start, goal] = fixture;
     MovementController controller(profile, settings), rolling(profile, settings);
     if (!controller.setMotionPlan(plan) || !rolling.setMotionPlan(plan))
@@ -171,10 +172,10 @@ public:
         return ++calls <= maximum && contains(from) && contains(to) && radius >= 0;
     }
 };
-bool terminalForecastStopsAtRest() {
+bool terminalForecastStopsAtRest(MovementPredictionMode mode) {
     auto support = std::make_shared<BoundedQuerySupport>();
     MovementControllerSettings settings;
-    settings.predictionSteps(4096).arrivalRadius(.25F);
+    settings.predictionSteps(4096).arrivalRadius(.25F).prediction(mode);
     settings.motionPlan.smoothing.mode = SmoothingMode::cubicHermite;
     Path path;
     path.points = {{{0, 0, 0}}, {{.4F, 0, 0}}};
@@ -241,14 +242,14 @@ bool rollingPreviewRecovery(std::size_t predictionSteps) {
 // A horizon of zero disables prediction; one admits only the already certified
 // candidate. Both must match reactive stepping until its first physical refusal.
 // Stop before fallback: certified recovery from an invalid raw step is separate.
-bool reactivePredictionBudget(std::size_t limit) {
+bool reactivePredictionBudget(std::size_t limit, MovementPredictionMode mode) {
     auto fixture = cornerFixture({1, 0, 0, false});
-    fixture.settings.predictionSteps(limit);
+    fixture.settings.predictionSteps(limit).prediction(mode);
     MovementController controller(fixture.profile, fixture.settings);
     if (!controller.setMotionPlan(fixture.plan))
         return false;
     auto raw = snapshotMotionController(controller);
-    if (!raw)
+    if (!raw || raw->predictionMode() != mode)
         return false;
     MovementState state;
     state.position = fixture.start;
@@ -264,8 +265,9 @@ bool reactivePredictionBudget(std::size_t limit) {
     }
     return false;
 }
-bool speculativeFailureRollback() {
+bool speculativeFailureRollback(MovementPredictionMode mode) {
     auto fixture = cornerFixture({1, 0, 0, false});
+    fixture.settings.prediction(mode);
     const auto sample = fixture.plan.trajectory()->sampleNormalized(.25F);
     if (!sample)
         return false;
@@ -309,25 +311,37 @@ bool speculativeFailureRollback() {
 }
 } // namespace
 bool controllerPredictionContracts() {
-    if (!reactivePredictionBudget(0) || !reactivePredictionBudget(1)
-        || !speculativeFailureRollback() || !terminalForecastStopsAtRest()) {
-        std::cerr << "Prediction budget or rollback contract failed\n";
+    for (const auto mode :
+         {MovementPredictionMode::tracking, MovementPredictionMode::brakingPrefix})
+        if (!reactivePredictionBudget(0, mode) || !reactivePredictionBudget(1, mode)
+            || !speculativeFailureRollback(mode) || !terminalForecastStopsAtRest(mode)) {
+            std::cerr << "Prediction budget or rollback contract failed: mode="
+                      << static_cast<int>(mode) << '\n';
+            return false;
+        }
+    MovementControllerSettings unknown;
+    unknown.prediction(static_cast<MovementPredictionMode>(-1));
+    if (unknown.valid() || MovementController({}, unknown).valid()
+        || movementPredictionSupportsDriven(MovementPredictionMode::brakingPrefix)
+        || !movementPredictionSupportsDriven(MovementPredictionMode::tracking))
         return false;
-    }
     for (const auto horizon : std::array<std::size_t, 5>{0, 1, 2, 8, 32})
         if (!rollingPreviewRecovery(horizon)) {
             std::cerr << "Rolling prediction failed: horizon=" << horizon << '\n';
             return false;
         }
-    for (float scale : {.5F, 1.F, 2.F})
-        for (unsigned turn = 0; turn < 4; ++turn)
-            for (unsigned plane = 0; plane < 3; ++plane)
-                for (bool reverse : {false, true})
-                    if (!trackingCorner({scale, turn, plane, reverse})) {
-                        std::cerr << "Tracking prediction failed: scale=" << scale
-                                  << " turn=" << turn << " plane=" << plane
-                                  << " reverse=" << reverse << '\n';
-                        return false;
-                    }
+    for (const auto mode :
+         {MovementPredictionMode::tracking, MovementPredictionMode::brakingPrefix})
+        for (float scale : {.5F, 1.F, 2.F})
+            for (unsigned turn = 0; turn < 4; ++turn)
+                for (unsigned plane = 0; plane < 3; ++plane)
+                    for (bool reverse : {false, true})
+                        if (!trackingCorner({scale, turn, plane, reverse}, mode)) {
+                            std::cerr << "Tracking prediction failed: scale=" << scale
+                                      << " turn=" << turn << " plane=" << plane
+                                      << " reverse=" << reverse
+                                      << " mode=" << static_cast<int>(mode) << '\n';
+                            return false;
+                        }
     return true;
 }

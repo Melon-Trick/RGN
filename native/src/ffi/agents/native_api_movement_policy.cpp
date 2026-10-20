@@ -4,6 +4,7 @@
 #include <rgn/ffi/queries/policy_handles.h> // IWYU pragma: keep (opaque handle definition)
 #include <rgn/motion/agent/agent_profile.h>
 #include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/movement_prediction_mode.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/motion/trajectory/navigation_trajectory.h>
 #include <rgn/motion/trajectory/smoothing_mode.h>
@@ -159,9 +160,16 @@ convertMovementSettings(const RgnMovementControllerSettings* settings) noexcept 
             static_cast<std::size_t>(settings->maximum_prediction_steps);
     }
     if (settings->struct_size > offsetof(RgnMovementControllerSettings, arrival_tolerance)) {
-        if (settings->struct_size < sizeof(RgnMovementControllerSettings))
+        // Preserve the former complete tail, including its ABI padding. Those
+        // bytes are not a mode: old clients need not initialize padding.
+        if (settings->struct_size < offsetof(RgnMovementControllerSettings, prediction_mode))
             return std::nullopt;
         converted.arrivalTolerance = settings->arrival_tolerance;
+    }
+    if (settings->struct_size > offsetof(RgnMovementControllerSettings, prediction_mode)) {
+        if (settings->struct_size < sizeof(RgnMovementControllerSettings))
+            return std::nullopt;
+        converted.predictionMode = static_cast<MovementPredictionMode>(settings->prediction_mode);
     }
     return converted.valid() ? std::optional{converted} : std::nullopt;
 }

@@ -155,6 +155,15 @@ anciens contrats Ground/Volume/actions et Java FFM. `--publication` vérifie les
 artefacts dans le même graphe Gradle. Ce scope ne borne pas toute la mémoire du
 processus et ne qualifie pas la guidance collective ou un gain CPU.
 
+`motion-prediction` complète `motion-tracking` avec les deux politiques de prévision
+ordinaire, les budgets zéro/un, rollback sur exception, snapshots, variantes de
+corps/transformations et égalité du rollout avec/sans workspace. Il reprend les
+modèles pilotés (refus explicite d'une politique non prise en charge), les anciens
+préfixes C avec padding non initialisé, layouts/parité et persistance Studio,
+puis Gradle `check nativeTest` et, avec `--publication`, `build verifyPublication`.
+Le choix de continuation ne constitue pas une préparation multi-politique,
+une qualification des grandes foules ou un certificat d'arrêt hors horizon.
+
 `post-processing` vérifie les stratégies Volume, la certification partagée, les coûts,
 les extrémités et le post-traitement transactionnel, avec recherche/politiques historiques
 et toute la suite Java FFM. Le raccourcissement précède le Catmull–Rom uniforme ;

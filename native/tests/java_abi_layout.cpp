@@ -1984,6 +1984,7 @@ int main(int argumentCount, char** arguments) {
     if (!abi17) {
         RGN_EMIT_OFFSET(RgnMovementControllerSettings, maximum_prediction_steps);
         RGN_EMIT_OFFSET(RgnMovementControllerSettings, arrival_tolerance);
+        RGN_EMIT_OFFSET(RgnMovementControllerSettings, prediction_mode);
     }
     RGN_EMIT_OFFSET(RgnMovementControllerSettings, waypoint_tolerance);
     RGN_EMIT_OFFSET(RgnMovementControllerSettings, look_ahead_distance);

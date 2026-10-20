@@ -68,6 +68,14 @@ int main(int argc, char* argv[]) {
                         == mode,
                     "physical prediction budget scene roundtrip, including disabled");
         }
+        for (const auto mode :
+             {rgn::MovementPredictionMode::tracking, rgn::MovementPredictionMode::brakingPrefix}) {
+            auto configured = document;
+            configured.actors.front().controller.prediction(mode);
+            rgn_editor::saveDocument(configured, path);
+            require(rgn_editor::loadDocument(path).actors.front().controller.predictionMode == mode,
+                    "ordinary prediction mode survives scene persistence");
+        }
         for (const auto algorithm : {rgn::AvoidanceForecastAlgorithm::destination,
                                      rgn::AvoidanceForecastAlgorithm::stopping}) {
             auto configured = document;

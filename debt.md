@@ -60,11 +60,22 @@ témoin hors ligne sélectionne 47 résultats du suivi livré et trois du freina
 50 fins, Recast 1799/1800, 17 145 cordes et842 170 paires fixes exactement séparées.
 Le cumul maximal calculé de préparation est 695 pas physiques par diagnostic,
 sous son plafond original ;ledger vivant,callbacks,échéance,transfert du
-contrôleur et publication ne sont pas qualifiés. Aucun prototype n’est intégré.
+contrôleur et publication ne sont pas qualifiés. Aucun sélecteur n’est intégré.
 [Campagne et témoin](test/benchmarks/reports/ground-stoppable-preview-20261020/README.md).
 
+Les politiques ordinaires tracking0/brakingPrefix1 disposent du même contrat,
+d'une table immuable et du noyau physique partagé ; choix explicite conservé
+par les snapshots et transmis C++/C/Java/Studio en ABI 1.132. 30 contrats Windows/28 Linux,
+FFM/publication, cinq unités Clang et deux replays d'escalier passent. Le SDK
+complet conserve les 50 observations de suivi hors compteurs sans hausse ;
+47/50 fins de suivi et 50/50 prévisions conditionnelles de freinage. Recast
+reste incomplet à 1800 avec le freinage explicite. Cette base ne qualifie ni le sélecteur, ni le ledger partagé
+entre essais, ni le transfert du contrôleur préparé.
+[Cinq catégories et limites](test/benchmarks/reports/ground-prediction-modes-20261020/README.md).
+
 Prochaine action : implémenter une préparation native explicite parmi des
-comportements autorisés, avec contrats partagés, budget/ledger/échéance cumulatifs,
+comportements autorisés, avec contrats partagés, refus d’oracle typés,
+budget/ledger/échéance cumulatifs,
 contrôleur conservant le comportement choisi et parité C++/C/Java/Studio. Puis
 qualifier la réparation face aux nouvelles occupations fixes avec ownership, invalidation
 et publication atomique. Préserver corps garés, régions, réussites, permissions,

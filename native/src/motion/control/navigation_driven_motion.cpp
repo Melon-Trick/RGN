@@ -142,6 +142,11 @@ NavigationDrivenMovement driveMovement(MovementController& controller,
                                        const NavigationDrivenSettings& settings,
                                        const NavigationDrivenState& observed,
                                        float deltaTime) {
+    if (!movementPredictionSupportsDriven(controller.predictionMode())) {
+        NavigationDrivenMovement unsupported;
+        unsupported.status = NavigationDrivenStatus::unsupportedPlan;
+        return unsupported;
+    }
     bool anticipate{};
     std::size_t work{};
     if (controller.valid() && model.valid() && settings.valid() && observed.valid()

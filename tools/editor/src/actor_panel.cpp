@@ -207,6 +207,16 @@ void drawActorInspector(Application& app) {
             actor->controller.predictionSteps(static_cast<std::size_t>(predictionSteps));
             app.changed();
         }
+        auto predictionMode = static_cast<int>(actor->controller.predictionMode);
+        if (ImGui::Combo("Continuation de prevision",
+                         &predictionMode,
+                         "Suivi reactif\0Prefixe de freinage\0")) {
+            actor->controller.prediction(static_cast<rgn::MovementPredictionMode>(predictionMode));
+            app.changed();
+        }
+        if (!rgn::movementPredictionSupportsDriven(actor->controller.predictionMode))
+            ImGui::TextWrapped("Prefixe ordinaire uniquement ; les modeles physiques pilotes "
+                               "refusent explicitement ce mode.");
         if (ImGui::SliderFloat("Anticipation",
                                &actor->controller.lookAheadDistance,
                                std::max(.25F, actor->controller.waypointTolerance),

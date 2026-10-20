@@ -1,6 +1,7 @@
 #pragma once
 
 #include <rgn/motion/agent/agent_profile.h>
+#include <rgn/motion/control/movement_prediction_mode.h>
 #include <rgn/motion/following/navigation_path_follower.h>
 #include <rgn/motion/following/navigation_progress_monitor.h>
 #include <rgn/motion/models/navigation_support_state.h>
@@ -34,6 +35,13 @@ struct MovementControllerSettings {
     /// Explicit final destination radius; zero preserves the waypoint tolerance.
     /// Does not alter intermediate waypoints, body clearance or action endpoints.
     float arrivalTolerance{configuration::defaults::runtime::controller::arrivalTolerance};
+    /// Ordinary prefix policy; snapshots and prepared controllers retain this identity.
+    MovementPredictionMode predictionMode{static_cast<MovementPredictionMode>(
+        configuration::defaults::runtime::controller::predictionMode)};
+    MovementControllerSettings& prediction(MovementPredictionMode value) noexcept {
+        predictionMode = value;
+        return *this;
+    }
     MovementControllerSettings& arrivalRadius(float value) noexcept {
         arrivalTolerance = value;
         return *this;
@@ -88,6 +96,10 @@ public:
     explicit MovementController(NavigationAgentProfile agent = {},
                                 const MovementControllerSettings& settings = {});
 
+    /// Returns the retained ordinary-preview policy; never selects a fallback.
+    [[nodiscard]] MovementPredictionMode predictionMode() const noexcept {
+        return settings_.predictionMode;
+    }
     [[nodiscard]] bool valid() const noexcept;
     [[nodiscard]] bool setPath(Path path);
     [[nodiscard]] bool setTrajectory(NavigationTrajectory trajectory);
@@ -129,8 +141,11 @@ public:
     /// Proximity alone cannot consume a loop or a returning span's untraversed prefix.
     /// After shortening, arc progress is bounded by the new length; endpoint distance
     /// keeps steering active until the host observation satisfies arrival tolerance.
-    /// For retained fitted plans, forecast the certified candidate followed by reactive tracking,
-    /// up to maximumPredictionSteps total at this deltaTime, without advancing live progress.
+    /// For retained fitted plans, forecast the certified candidate followed by the configured
+    /// continuation, up to maximumPredictionSteps total at this deltaTime, without advancing
+    /// live progress. Tracking preserves the reactive continuation; brakingPrefix checks a finite
+    /// support-braking continuation for nominal and recovery candidates. The chosen identity
+    /// stays fixed for this controller; no implicit mode selection or horizon increase occurs.
     /// A predicted refusal enables the existing curvature anticipation before ordinary certified
     /// braking recovery. The coasting chord alone does not bound the tracker through later turns.
     /// All fitted smoothing modes share this finite preview; zero prediction, discrete fallback
@@ -174,10 +189,11 @@ private:
     makeIntent(const MovementState&, float deltaTime, bool anticipate, StepIntent);
     void recordIntent(const MovementState&, const MovementCommand&, float deltaTime);
     [[nodiscard]] bool anticipationRequired(const MovementState&, float deltaTime) const;
-    [[nodiscard]] bool permitsTrackingPreview(const MovementState&,
-                                              const MovementCommand&,
-                                              float deltaTime,
-                                              motion_detail::TrackingPreviewWorkspace*);
+    [[nodiscard]] bool permitsPrediction(const MovementState&,
+                                         const MovementCommand&,
+                                         float deltaTime,
+                                         motion_detail::TrackingPreviewWorkspace*,
+                                         bool recovery = false);
     MovementCommand updateWithPreview(const MovementState&,
                                       float deltaTime,
                                       motion_detail::TrackingPreviewWorkspace*);

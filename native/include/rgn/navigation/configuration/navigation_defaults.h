@@ -482,6 +482,7 @@ inline constexpr float maximumTurnRateRadians = RGN_CONFIG_RUNTIME_AGENT_MAXIMUM
 
 namespace runtime::controller {
 inline constexpr std::uint64_t maximumPredictionSteps = RGN_CONFIG_RUNTIME_CONTROLLER_MAXIMUM_PREDICTION_STEPS;
+inline constexpr int predictionMode = RGN_CONFIG_RUNTIME_CONTROLLER_PREDICTION_MODE;
 inline constexpr float waypointTolerance = RGN_CONFIG_RUNTIME_CONTROLLER_WAYPOINT_TOLERANCE;
 inline constexpr float arrivalTolerance = RGN_CONFIG_RUNTIME_CONTROLLER_ARRIVAL_TOLERANCE;
 inline constexpr float lookAheadDistance = RGN_CONFIG_RUNTIME_CONTROLLER_LOOK_AHEAD_DISTANCE;

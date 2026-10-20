@@ -78,8 +78,29 @@ int main(void) {
         return EXIT_FAILURE;
     rgn_test_accumulate(&ok, accepts(previous, 1));
     free(previous);
+    const uint32_t prediction_offset =
+        (uint32_t)offsetof(RgnMovementControllerSettings, prediction_mode);
+    for (++settings.struct_size; settings.struct_size < prediction_offset; ++settings.struct_size)
+        rgn_test_accumulate(&ok, accepts(&settings, 0));
+    // Old ABI 1.131 has a complete arrival tail and unspecified padding. Allocate
+    // exactly its extent, poison that padding and prove it is never a new mode.
+    settings.struct_size = prediction_offset;
+    settings.reserved_prediction_alignment = UINT32_MAX;
+    previous = rgn_test_copy_prefix(&settings, sizeof(settings), settings.struct_size);
+    if (!previous)
+        return EXIT_FAILURE;
+    rgn_test_accumulate(&ok, accepts(previous, 1));
+    free(previous);
     for (++settings.struct_size; settings.struct_size < sizeof(settings); ++settings.struct_size)
         rgn_test_accumulate(&ok, accepts(&settings, 0));
+    settings = defaults;
+    rgn_test_accumulate(&ok, settings.prediction_mode == RGN_MOVEMENT_PREDICTION_TRACKING);
+    settings.prediction_mode = RGN_MOVEMENT_PREDICTION_BRAKING_PREFIX;
+    rgn_test_accumulate(&ok, accepts(&settings, 1));
+    settings.prediction_mode = -1;
+    rgn_test_accumulate(&ok, accepts(&settings, 0));
+    settings.prediction_mode = INT32_MAX;
+    rgn_test_accumulate(&ok, accepts(&settings, 0));
     settings = defaults;
     settings.arrival_tolerance = 2;
     rgn_test_accumulate(&ok, accepts(&settings, 1));

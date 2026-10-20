@@ -1,6 +1,7 @@
 package fr.vriege.rgn;
 
 import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
+import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.rgn.geometry.Bounds3;
@@ -12,6 +13,7 @@ import fr.vriege.rgn.navigation.NavigationActions;
 import fr.vriege.rgn.navigation.NavigationDomains;
 import fr.vriege.rgn.navigation.SearchAlgorithm;
 import fr.vriege.rgn.navigation.movement.MovementControllerConfig;
+import fr.vriege.rgn.navigation.movement.MovementPredictionMode;
 import fr.vriege.rgn.navigation.movement.MovementProgressStatus;
 import fr.vriege.rgn.navigation.query.AsyncPathQuery;
 import fr.vriege.rgn.navigation.query.PathQuery;
@@ -75,6 +77,19 @@ public final class JavaBindingContractTest {
                         && follower.arrivalRadius(6).waypointTolerance() == .1F,
                 "final arrival radius survives chained policies without changing waypoint tracking");
         expectThrows(IllegalArgumentException.class, () -> follower.predictionSteps(-1));
+        expectThrows(NullPointerException.class, () -> follower.predictionMode(null));
+        expectThrows(IllegalArgumentException.class, () -> MovementPredictionMode.fromNative(-1));
+        expectThrows(IllegalArgumentException.class, () -> MovementPredictionMode.fromNative(2));
+        require(
+                follower.predictionMode() == MovementPredictionMode.TRACKING,
+                "legacy constructors preserve tracking prediction");
+        var braking = follower.predictionMode(MovementPredictionMode.BRAKING_PREFIX)
+                .arrivalRadius(6)
+                .predictionSteps(17)
+                .withMotionPlan(motion);
+        require(
+                braking.predictionMode() == MovementPredictionMode.BRAKING_PREFIX,
+                "all fluent policy copies retain the explicitly chosen prediction mode");
         require(
                 follower.predictionSteps(0).withMotionPlan(motion).maximumPredictionSteps() == 0,
                 "replacing a motion policy must preserve disabled physical prediction");
@@ -88,6 +103,15 @@ public final class JavaBindingContractTest {
             require(
                     nativePolicy.get(JAVA_FLOAT, NativeAbi.ControllerConfig.ARRIVAL_TOLERANCE) == 6,
                     "final arrival radius must reach the native layout");
+            for (var mode : MovementPredictionMode.values()) {
+                require(
+                        MovementPredictionMode.fromNative(mode.nativeValue()) == mode,
+                        "prediction mode identities roundtrip");
+                NativeControllerCodec.writeControllerConfig(nativePolicy, braking.predictionMode(mode));
+                require(
+                        nativePolicy.get(JAVA_INT, NativeAbi.ControllerConfig.PREDICTION_MODE) == mode.nativeValue(),
+                        "explicit prediction mode reaches the native ABI tail");
+            }
         }
         MovementControllerConfig changed = follower.withMotionPlan(motion.withMaximumCorridorTriangles(1));
         require(

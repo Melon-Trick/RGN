@@ -3,6 +3,8 @@
 #include <rgn/motion/control/controller_step_transaction.h>
 #include <rgn/motion/control/movement_controller.h>
 
+#include <utility>
+
 namespace rgn::motion_detail {
 /// Sliding certificate for one synchronous ordinary rollout. The caller borrows
 /// one unmoved, isolated controller with a fixed route, settings, braking mode
@@ -19,10 +21,33 @@ public:
         : controller_(controller), timeStep_(timeStep), tailTracking_(controller) {}
     TrackingPreviewWorkspace(const TrackingPreviewWorkspace&) = delete;
     TrackingPreviewWorkspace& operator=(const TrackingPreviewWorkspace&) = delete;
+    TrackingPreviewWorkspace(TrackingPreviewWorkspace&&) = delete;
+    TrackingPreviewWorkspace& operator=(TrackingPreviewWorkspace&&) = delete;
+    ~TrackingPreviewWorkspace() = default;
     [[nodiscard]] MovementCommand update(const MovementState& state);
+    void invalidate() noexcept {
+        reusable_ = false;
+    }
+    /// Consume the previous immutable tracking prefix. The owning controller must
+    /// be the same unmoved instance; policy, route, step and support stay fixed.
+    bool restoreTail(MovementState& state, bool& terminal) noexcept {
+        if (!std::exchange(reusable_, false))
+            return false;
+        state = tail_;
+        tailTracking_.restore(controller_);
+        terminal = terminal_;
+        return true;
+    }
+    void
+    remember(const MovementState& expected, const MovementState& tail, bool terminal) noexcept {
+        expected_ = expected;
+        tail_ = tail;
+        tailTracking_ = ControllerTrackingState(controller_);
+        terminal_ = terminal;
+        reusable_ = true;
+    }
 
 private:
-    friend class rgn::MovementController;
     MovementController& controller_;
     float timeStep_;
     ControllerTrackingState tailTracking_;

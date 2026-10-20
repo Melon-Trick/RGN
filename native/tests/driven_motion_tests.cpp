@@ -9,6 +9,7 @@
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/test/motion_plan_fixture.h>
 #include <rgn/world/geometry/triangle_soup.h>
 
 #include <array>
@@ -239,6 +240,17 @@ void rejectionAndWait(NavigationEngine& engine) {
             "actual displaced pose must obey terrain");
     unchanged(controller, *baseline);
     escaping.throws = true;
+    MovementControllerSettings ordinaryOnly;
+    ordinaryOnly.prediction(MovementPredictionMode::brakingPrefix);
+    MovementController unsupported(controller.agent(), ordinaryOnly);
+    require(unsupported.setMotionPlan(test::requiredMotionPlan(controller)), "ordinary-only plan");
+    auto unsupportedBaseline = snapshotMotionController(unsupported);
+    require(unsupportedBaseline.has_value(), "ordinary-only snapshot");
+    const auto unsupportedResult = driveMovement(unsupported, escaping, dynamics, state, dt);
+    require(unsupportedResult.status == NavigationDrivenStatus::unsupportedPlan
+                && unsupportedResult.modelSteps == 0 && !unsupportedResult.movement.valid,
+            "unsupported prediction refuses before any throwing model callback");
+    unchanged(unsupported, *unsupportedBaseline);
     bool rejected{};
     try {
         static_cast<void>(driveMovement(controller, escaping, dynamics, state, dt));

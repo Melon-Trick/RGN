@@ -28,13 +28,35 @@ ce champ en fin de structure ; un ancien préfixe utilise le défaut natif, une
 extension tronquée est refusée. Studio expose **Pas de prévision max** dans les
 propriétés de l'agent et conserve la valeur dans les scènes et rapports.
 
+Le choix `MovementPredictionMode` est indépendant de ce quota. `tracking` (C++),
+`RGN_MOVEMENT_PREDICTION_TRACKING` (C) et `TRACKING` (Java) conservent le comportement
+par défaut. `brakingPrefix` / `RGN_MOVEMENT_PREDICTION_BRAKING_PREFIX` /
+`BRAKING_PREFIX` sélectionnent une continuation finie de freinage avec le même
+noyau physique, y compris pour les commandes de récupération. Il ne s'agit pas
+d'une preuve d'arrêt complet si l'horizon expire avant le repos.
+
+Configurer ce choix avec `movement.prediction(MovementPredictionMode::brakingPrefix)`,
+`movement.prediction_mode = RGN_MOVEMENT_PREDICTION_BRAKING_PREFIX`, ou
+`movement.predictionMode(MovementPredictionMode.BRAKING_PREFIX)`. Studio expose
+**Continuation de prévision** et conserve le choix dans le codec de scène partagé.
+Une scène ancienne sans ce champ conserve le défaut du schéma. Les snapshots
+conservent le choix ; aucune sélection automatique entre politiques n'est effectuée.
+
+L'ABI 1.132 ajoute le mode après le préfixe complet 1.131, sans réinterpréter son
+padding. Les préfixes anciens complets restent acceptés ; une extension tronquée
+ou une identité inconnue est refusée. Les modèles physiques pilotés prennent en
+charge uniquement `tracking` : l'autre politique renvoie `unsupportedPlan` avant
+tout appel au modèle. Ni la désactivation de la prévision ni un plan discret
+n'autorisent un repli implicite vers un autre mode piloté.
+
 ## Exécution
 
 Pour l’intégrateur cinématique ordinaire :
 
 1. Le contrôleur certifie d’abord une commande nominale de suivi. Pour un plan
-   ajusté avec support retenu, il prévoit cette commande puis les mêmes pas de
-   suivi réactif : au plus `maximumPredictionSteps` pas au total, au `deltaTime`
+   ajusté avec support retenu, il prévoit cette commande puis la continuation
+   choisie : suivi réactif ou freinage physique. Au plus `maximumPredictionSteps`
+   pas sont certifiés au total, au `deltaTime`
    courant. Une corde de roue libre ne borne pas un virage ultérieur.
    `0` conserve le suivi réactif ; `1` ne prévoit que la commande courante.
 2. Le plan et le support restent immuables. La prévision ne cherche aucun chemin
@@ -46,7 +68,9 @@ Pour l’intégrateur cinématique ordinaire :
 4. Un refus prédit autorise l’anticipation de courbure existante pour le pas réel,
    puis les récupérations certifiées de freinage. Chaque commande acceptée passe
    les contrôles dynamiques et le balayage ordinaires. L’admission immédiate de
-   ces alternatives ne certifie pas leur continuation complète. Si la commande
+   ces alternatives ne certifie pas leur continuation complète. En mode
+   `brakingPrefix`, chaque alternative passe aussi sa prévision finie de freinage.
+   Si la commande
    nominale est déjà invalide, le déclencheur rectiligne antérieur reste utilisé
    pour décider cette tentative de récupération.
 

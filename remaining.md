@@ -552,9 +552,17 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   Recast 1799/1800, 17 145 cordes/842 170 paires fixes exactement séparées. Ce témoin
   ne qualifie pas un sélecteur natif,un ledger vivant ni le transfert du contrôleur.
   [Preuves et limites](test/benchmarks/reports/ground-stoppable-preview-20261020/README.md).
+  Les deux politiques ordinaires sont maintenant explicites sous un contrat
+  commun, avec implémentations séparées et même noyau physique. ABI 1.132,
+  configuration/snapshots C++/C/Java et persistance/contrôle Studio : 30 contrats
+  Windows, FFM/publication, cinq unités Clang et deux replays d'escalier passent.
+  Les 28 contrats Linux et FFM/publication passent aussi ; aucun sélecteur
+  n'est encore intégré. SDK complet : 47/50 suivis conservés et 50/50 prévisions
+  de freinage isolées ; Recast reste incomplet avec ce dernier mode à 1800.
+  [Contrats, cinq catégories et limites](test/benchmarks/reports/ground-prediction-modes-20261020/README.md).
   Prochaine action : préparation native explicite parmi les comportements
-  autorisés, quotas/ledger/échéance partagés entre essais et contrôleur conservant
-  le comportement choisi ; parité C++/C/Java/Studio et régressions requises. Puis
+  autorisés, refus d’oracle typés, quotas/ledger/échéance partagés entre essais
+  et contrôleur conservant le comportement choisi ; parité C++/C/Java/Studio et régressions requises. Puis
   qualifier réparation/invalidation face aux occupations fixes. Préserver corps
   garés, buts/précisions, réussites individuelles, repos exact, quotas logiques/
   cumulatifs, observations et permissions ; une tentative par propriétaire, sans

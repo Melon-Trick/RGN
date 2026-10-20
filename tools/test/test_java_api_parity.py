@@ -88,6 +88,25 @@ class ConfigurationParityTest(unittest.TestCase):
             self.assertFalse(report["passed"])
             self.assertTrue(any("NavigationArrivalLayoutAlgorithm" in failure for failure in report["failures"]))
 
+    def test_prediction_mode_requires_registration_and_transport_identities(self):
+        read = parity.source
+        changes = (
+            ("algorithms.cpp", "MovementPredictionMode::brakingPrefix", "MovementPredictionMode::removed"),
+            ("MovementPredictionMode.java", "BRAKING_PREFIX(1)", "BRAKING_PREFIX(9)"),
+            ("native_api.h", "RGN_MOVEMENT_PREDICTION_BRAKING_PREFIX = 1", "RGN_MOVEMENT_PREDICTION_BRAKING_PREFIX = 9"),
+        )
+        for filename, old, new in changes:
+            with self.subTest(filename=filename):
+                def changed(path):
+                    text = read(path)
+                    if path.name == filename and old in text:
+                        return text.replace(old, new)
+                    return text
+                with patch.object(parity, "source", changed):
+                    report = parity.audit()
+                    self.assertFalse(report["passed"])
+                    self.assertTrue(any("MovementPredictionMode" in failure for failure in report["failures"]))
+
     def test_arrival_placement_modes_require_registration_and_transport_identities(self):
         read = parity.source
         changes = (

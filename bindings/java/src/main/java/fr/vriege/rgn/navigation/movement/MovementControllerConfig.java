@@ -17,6 +17,7 @@ import java.util.Objects;
  * @param maximumPredictionSteps bounded physical forecast steps; zero disables anticipation
  * @param motionPlan policy used by the Engine when building and following its active Ground plan
  * @param arrivalTolerance explicit final destination radius; zero uses waypointTolerance
+ * @param predictionMode ordinary physical prefix; retained in snapshots and prepared controllers
  */
 public record MovementControllerConfig(
         float waypointTolerance,
@@ -27,7 +28,8 @@ public record MovementControllerConfig(
         float maximumProgressSampleSeconds,
         MotionPlanConfig motionPlan,
         long maximumPredictionSteps,
-        float arrivalTolerance) {
+        float arrivalTolerance,
+        MovementPredictionMode predictionMode) {
     /**
      * Validates follower distances and progress timing policy.
      *
@@ -35,6 +37,7 @@ public record MovementControllerConfig(
      */
     public MovementControllerConfig {
         Objects.requireNonNull(motionPlan, "motionPlan");
+        Objects.requireNonNull(predictionMode, "predictionMode");
         if (!Float.isFinite(arrivalTolerance) || arrivalTolerance < 0) {
             throw new IllegalArgumentException("arrivalTolerance must be finite and nonnegative");
         }
@@ -59,6 +62,58 @@ public record MovementControllerConfig(
         if (!Float.isFinite(maximumProgressSampleSeconds) || !(maximumProgressSampleSeconds > 0.0F)) {
             throw new IllegalArgumentException("maximumProgressSampleSeconds must be positive");
         }
+    }
+
+    /** Preserves the canonical prediction policy for the legacy nine-argument form.
+     * @param waypointTolerance intermediate tolerance
+     * @param lookAheadDistance steering look-ahead
+     * @param slowdownDistance approach distance
+     * @param minimumProgressDistance accepted route progress
+     * @param stallTimeoutSeconds stall timeout
+     * @param maximumProgressSampleSeconds observation gap
+     * @param motionPlan fitting policy
+     * @param maximumPredictionSteps finite prefix budget
+     * @param arrivalTolerance final tolerance
+     */
+    public MovementControllerConfig(
+            float waypointTolerance,
+            float lookAheadDistance,
+            float slowdownDistance,
+            float minimumProgressDistance,
+            float stallTimeoutSeconds,
+            float maximumProgressSampleSeconds,
+            MotionPlanConfig motionPlan,
+            long maximumPredictionSteps,
+            float arrivalTolerance) {
+        this(
+                waypointTolerance,
+                lookAheadDistance,
+                slowdownDistance,
+                minimumProgressDistance,
+                stallTimeoutSeconds,
+                maximumProgressSampleSeconds,
+                motionPlan,
+                maximumPredictionSteps,
+                arrivalTolerance,
+                MovementPredictionMode.fromNative(NavigationDefaults.Runtime.Controller.PREDICTION_MODE));
+    }
+
+    /** Selects the native ordinary-prefix policy; does not change any numeric limit.
+     * @param value supported policy
+     * @return configured immutable settings
+     */
+    public MovementControllerConfig predictionMode(MovementPredictionMode value) {
+        return new MovementControllerConfig(
+                waypointTolerance,
+                lookAheadDistance,
+                slowdownDistance,
+                minimumProgressDistance,
+                stallTimeoutSeconds,
+                maximumProgressSampleSeconds,
+                motionPlan,
+                maximumPredictionSteps,
+                arrivalTolerance,
+                value);
     }
 
     /**
@@ -108,7 +163,8 @@ public record MovementControllerConfig(
                 maximumProgressSampleSeconds,
                 motionPlan,
                 maximumPredictionSteps,
-                value);
+                value,
+                predictionMode);
     }
 
     /**
@@ -155,7 +211,8 @@ public record MovementControllerConfig(
                 maximumProgressSampleSeconds,
                 motionPlan,
                 value,
-                arrivalTolerance);
+                arrivalTolerance,
+                predictionMode);
     }
 
     /**
@@ -199,7 +256,8 @@ public record MovementControllerConfig(
                 maximumProgressSampleSeconds,
                 value,
                 maximumPredictionSteps,
-                arrivalTolerance);
+                arrivalTolerance,
+                predictionMode);
     }
 
     /**

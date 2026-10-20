@@ -306,7 +306,8 @@ bool MovementControllerSettings::valid() const noexcept {
     return std::isfinite(waypointTolerance) && waypointTolerance >= 0.0F
            && std::isfinite(lookAheadDistance) && lookAheadDistance >= waypointTolerance
            && std::isfinite(slowdownDistance) && slowdownDistance > 0.0F && progress.valid()
-           && motionPlan.valid() && std::isfinite(arrivalTolerance) && arrivalTolerance >= 0.F;
+           && motionPlan.valid() && validMovementPredictionMode(predictionMode)
+           && std::isfinite(arrivalTolerance) && arrivalTolerance >= 0.F;
 }
 
 bool MovementState::valid() const noexcept {

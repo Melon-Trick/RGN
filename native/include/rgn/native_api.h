@@ -85,7 +85,7 @@ enum {
     RGN_PRODUCT_VERSION_MINOR = 2,
     RGN_PRODUCT_VERSION_PATCH = 0,
     RGN_NATIVE_ABI_VERSION_MAJOR = 1,
-    RGN_NATIVE_ABI_VERSION_MINOR = 131,
+    RGN_NATIVE_ABI_VERSION_MINOR = 132,
     RGN_NATIVE_ABI_VERSION_PATCH = 0,
     RGN_NATIVE_API_VERSION_MAJOR = RGN_NATIVE_ABI_VERSION_MAJOR,
     RGN_NATIVE_API_VERSION_MINOR = RGN_NATIVE_ABI_VERSION_MINOR,
@@ -899,6 +899,19 @@ typedef struct RgnMotionPlanSettings {
     RgnRoutePreferences routing;
 } RgnMotionPlanSettings;
 
+/** Ordinary controller prefix identities; full-state driven models support TRACKING only. */
+typedef int32_t RgnMovementPredictionMode;
+enum {
+    RGN_MOVEMENT_PREDICTION_TRACKING = 0,
+    RGN_MOVEMENT_PREDICTION_BRAKING_PREFIX = 1
+};
+
+/** Structural initializer for reserved ABI storage, never a behavioral default.
+ * Receivers ignore these bytes even when an older caller leaves them nonzero. */
+enum {
+    RGN_NATIVE_RESERVED_ZERO = 0
+};
+
 typedef struct RgnMovementControllerSettings {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -916,6 +929,10 @@ typedef struct RgnMovementControllerSettings {
     uint64_t maximum_prediction_steps;
     /** ABI 1.116: final arrival radius; zero preserves waypoint_tolerance. */
     float arrival_tolerance;
+    /** Occupies legacy tail padding only; never read or interpreted as a setting. */
+    uint32_t reserved_prediction_alignment;
+    /** ABI 1.132: omitted complete legacy prefix selects the canonical tracking policy. */
+    RgnMovementPredictionMode prediction_mode;
 } RgnMovementControllerSettings;
 
 typedef int32_t RgnNavigationProgressStatus;
@@ -1580,7 +1597,9 @@ typedef struct RgnNavigationTemporaryObstacleObservation {
      RGN_MOTION_PLAN_SETTINGS_INIT,                                                                \
      NULL,                                                                                         \
      RGN_CONFIG_RUNTIME_CONTROLLER_MAXIMUM_PREDICTION_STEPS,                                       \
-     RGN_CONFIG_RUNTIME_CONTROLLER_ARRIVAL_TOLERANCE}
+     RGN_CONFIG_RUNTIME_CONTROLLER_ARRIVAL_TOLERANCE,                                              \
+     RGN_NATIVE_RESERVED_ZERO,                                                                     \
+     RGN_CONFIG_RUNTIME_CONTROLLER_PREDICTION_MODE}
 #define RGN_MOVEMENT_PROGRESS_INIT                                                                 \
     {sizeof(RgnMovementProgress), RGN_NATIVE_STRUCT_VERSION_1, 0, 0, 0, RGN_NAVIGATION_PROGRESSING}
 #define RGN_MOVEMENT_STATE_INIT                                                                    \
@@ -5803,8 +5822,8 @@ rgn_navigation_stationary_ground_propose(const RgnStationaryGroundQuery*,
  * where an input exceeds size_t, or on null output, returns INVALID_ARGUMENT and
  * leaves output untouched. Existing proposal calls may still use smaller buffers.
  */
-RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL
-rgn_navigation_stationary_ground_capacity(uint64_t bodies, uint64_t maximum_nodes, uint64_t* output);
+RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL rgn_navigation_stationary_ground_capacity(
+    uint64_t bodies, uint64_t maximum_nodes, uint64_t* output);
 
 typedef enum RgnReservationRouteAlgorithm {
     RGN_RESERVATION_ROUTE_SPATIAL_EXCLUSION = 0,

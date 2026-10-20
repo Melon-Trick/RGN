@@ -7,7 +7,7 @@ public enum DrivenStatus {
     PARKED,
     /** Invalid configuration or observation. */
     INVALID_REQUEST,
-    /** No retained continuous plan. */
+    /** Unsupported continuous plan or selected controller prediction policy. */
     UNSUPPORTED_PLAN,
     /** Controller refused its next command. */
     COMMAND_REJECTED,

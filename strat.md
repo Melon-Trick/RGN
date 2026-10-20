@@ -195,15 +195,22 @@ Recast. Un témoin hors ligne choisit 47 résultats du suivi livré et trois du
 freinage ; 50 fins et Recast 1799/1800, sans modification des paramètres.
 [Preuves et limitations d’intégration](test/benchmarks/reports/ground-stoppable-preview-20261020/README.md).
 
-La prochaine unité est une préparation native explicite parmi les comportements
-autorisés par la requête. Implémentations séparées derrière un contrat commun,
-kernel physique/snapshots/budgets partagés, composition centrale et identité du
-comportement retenue dans le contrôleur publié. Partager quota, ledger et échéance
-absolue entre essais ; aucun remboursement ni relance cachée. Exposer le contrat
+Les politiques ordinaires tracking0/brakingPrefix1 sont maintenant explicites,
+derrière un contrat commun et une table immuable ; intégration C++/C/Java/Studio
+en ABI 1.132, mêmes noyau physique et défauts. 30 contrats Windows, FFM/publication,
+28 contrats Linux et FFM/publication passent aussi, avec cinq unités Clang et
+deux replays d'escalier. SDK complet : 47/50 suivis et 50/50 prévisions de freinage
+conditionnelles ; refus Recast du freinage à 1800 conservé.
+[Contrats et limites](test/benchmarks/reports/ground-prediction-modes-20261020/README.md).
+La prochaine unité est leur préparation native explicite parmi les comportements
+autorisés par la requête : snapshots/budgets partagés, composition centrale et
+identité conservée dans le contrôleur publié. Typer les refus d’oracle avant
+d’autoriser le prochain essai : un booléen peut aussi masquer un quota épuisé.
+Partager quota, ledger et échéance absolue entre essais ; aucun remboursement ni relance cachée. Exposer le contrat
 et ses identités en C++/C/Java/Studio, garder les anciens appels et les refus
 explicites. Le témoin ne qualifie ni ce sélecteur, ni son état, ni sa publication.
 Distinguer préfixe fini, arrêt complet et progression ; aucune garantie nouvelle
-n’est encore livrée.
+n'est livrée par le témoin hors ligne.
 [Traces et références primaires](test/benchmarks/reports/ground-preview-continuation-20261020/README.md). Les grands replays conservent 26/15/21 arrivées selon l’ordre ; aucun gain
 collectif n’est revendiqué. Une route spatiale et une courbe certifiée ne suffisent
 pas à garantir l’exécution. Le freinage généralisé régressif reste exclu ; le

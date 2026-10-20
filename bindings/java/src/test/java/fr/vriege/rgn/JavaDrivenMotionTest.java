@@ -17,6 +17,8 @@ import fr.vriege.rgn.navigation.models.MotionControl;
 import fr.vriege.rgn.navigation.models.MotionState;
 import fr.vriege.rgn.navigation.models.MotionStep;
 import fr.vriege.rgn.navigation.movement.MovementControllerConfig;
+import fr.vriege.rgn.navigation.movement.MovementPredictionMode;
+import fr.vriege.rgn.navigation.movement.MovementState;
 import fr.vriege.rgn.navigation.movement.MovementSupport;
 import fr.vriege.rgn.navigation.query.PathResultStatus;
 import fr.vriege.rgn.navigation.world.VolumeConfig;
@@ -66,6 +68,32 @@ final class JavaDrivenMotionTest {
             agent.navigate(initial.motion().state().position(), new Vec3(4, 0, 0));
             try (var plan = agent.motionPlan()) {
                 controller.setMotionPlan(plan);
+            }
+            for (var mode : MovementPredictionMode.values()) {
+                try (var ordinary = sdk.createMovementController(
+                        AgentProfile.defaults().withDomains(List.of(NavigationDomains.VOLUME)),
+                        MovementControllerConfig.defaults().predictionMode(mode))) {
+                    try (var plan = agent.motionPlan()) {
+                        ordinary.setMotionPlan(plan);
+                    }
+                    if (mode == MovementPredictionMode.BRAKING_PREFIX) {
+                        var progress = ordinary.progress();
+                        var unsupported = ordinary.drive(model, initial, dt, config);
+                        check(
+                                unsupported.status() == DrivenStatus.UNSUPPORTED_PLAN
+                                        && unsupported.modelSteps() == 0
+                                        && ordinary.progress().equals(progress),
+                                "ordinary-only prediction refuses driven execution atomically");
+                    }
+                    try (var copy = ordinary.snapshot()) {
+                        var observed = MovementState.stationaryAt(
+                                initial.motion().state().position());
+                        var command = ordinary.update(observed, dt);
+                        check(
+                                command.valid() && command.equals(copy.update(observed, dt)),
+                                "both prediction modes survive FFM construction and snapshot execution");
+                    }
+                }
             }
             var before = controller.progress();
             var predicted = controller.drivenSchedule(model, initial, config, schedule);

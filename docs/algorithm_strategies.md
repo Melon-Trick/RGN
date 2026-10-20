@@ -19,6 +19,7 @@ compilation. Le garde de parité détecte aussi un enum ajouté sans inscription
 
 | Famille | Dispatch | Implémentations et parties partagées |
 | --- | --- | --- |
+| Prévision ordinaire du contrôleur | `motion/control/prediction/algorithms.cpp` | Contrat emprunté `prediction_detail::Context` et certificat borné ; `tracking.cpp` et `braking_prefix.cpp` utilisent `prefix.h` et les mêmes ports du noyau de commandes. Validation/rollback dans `movement_prediction.cpp`, capacités pilotées déclarées au catalogue. Identités et choix C++/C/Java/Studio ; aucune sélection automatique entre politiques. [Contrat](movement_prediction.md). |
 | Propositions d’arrivée | `planning/coordination/arrival/navigation_arrival_layout.cpp` | Grille pure, sans allocation ; géométrie de groupe et contenance partagées. Table immuable du framework ; contrat individuel C++/C/Java conservé. |
 | Placement de groupes | `planning/coordination/arrival/navigation_arrival_placement.cpp` | `grid_arrival_placement.cpp` et `minimum_cost_perimeter.cpp` sous `ArrivalPlacementStrategy`. Le périmètre a sa proposition géométrique propre ; base/validation communes, matching primal-dual partagé, PMR/pic/contrôles et publication communs. [Contrats et limites](arrival_placement.md). |
 | Steering | `motion/intent/steering_algorithms.cpp` | Huit fichiers dans `motion/intent/algorithms/`. Pursue/evade partagent la prédiction, puis délèguent à arrive/flee. Validation et refus numériques dans `steering_intent.cpp`. |

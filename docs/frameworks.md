@@ -32,6 +32,14 @@ Cette portée ne sélectionne aucune politique d'amélioration de paire.
 
 Le checkpoint de valeur `ControllerTrackingState`, dans le même header que la
 transaction, centralise la capture/restauration des curseurs et du moniteur.
+Le [contrat de prévision ordinaire](../native/internal/rgn/motion/control/prediction/algorithm.h)
+emprunte ce contrôleur et deux ports du même noyau : suivi et freinage de support.
+Une table immuable sélectionne `tracking.cpp` ou `braking_prefix.cpp`, partage
+l'intégration bornée dans `prefix.h` et déclare les capacités pilotées. Le
+contrôleur conserve validation et transaction ; les stratégies n'allouent ni
+route ni tableau de commandes et ne retiennent aucun emprunt. Le choix public
+est conservé dans les snapshots et configurations C/Java/Studio ; seul le suivi
+réactif autorise le réemploi de sa queue. Voir le [contrat](movement_prediction.md).
 Le [`TrackingPreviewWorkspace`](../native/internal/rgn/motion/control/schedule/tracking_preview_workspace.h)
 l'utilise pour la queue d'un préfixe réactif déjà certifié. Sa durée de vie est
 celle d'un seul `rolloutMotion` synchrone : contrôleur isolé, route/mode/pas
@@ -41,7 +49,7 @@ exception invalident le certificat. Deux états et un checkpoint sur pile, sans
 cache par agent, copie de route ou restitution de travail. Schedules publics,
 stockage compact privé et intentions physiques partagent ce rollout ; les
 modèles pilotés gardent leur exécuteur. Les appels publics `update` conservent
-leur prévision complète ; aucun nouveau mode ou réglage n'est exposé.
+  leur prévision complète.
 
 L'[identité exacte des états](../native/internal/rgn/motion/constraints/movement_state_identity.h)
 est commune à ce réemploi et à l'identité des prévisions de réservation : champs

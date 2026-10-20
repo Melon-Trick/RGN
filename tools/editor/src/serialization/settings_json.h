@@ -202,7 +202,8 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(MovementControllerSettings,
                                                 progress,
                                                 motionPlan,
                                                 maximumPredictionSteps,
-                                                arrivalTolerance)
+                                                arrivalTolerance,
+                                                predictionMode)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(SearchPolicy,
                                                 algorithm,
                                                 heuristic,

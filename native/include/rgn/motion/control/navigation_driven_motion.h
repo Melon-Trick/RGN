@@ -90,6 +90,8 @@ struct NavigationDrivenMovement {
 /// Model exceptions propagate without committing progress. One continuous MotionPlan is
 /// required; the caller still checks shape contacts, neighbours and space-time reservations
 /// before applying next. A parked result requires the host to hold that pose explicitly.
+/// A controller prediction policy lacking driven support returns unsupportedPlan before
+/// invoking the model; no ordinary-controller approximation or policy fallback is performed.
 [[nodiscard]] NavigationDrivenMovement driveMovement(MovementController& controller,
                                                      const INavigationMotionModel& model,
                                                      const NavigationDrivenSettings& settings,
