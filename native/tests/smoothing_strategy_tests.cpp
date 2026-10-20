@@ -8,6 +8,8 @@
 #include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
+#include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -214,6 +216,79 @@ void cOwnership() {
               && !strategy,
           "unpaired ownership accepted");
 }
+void cAdaptiveCertificates() {
+    std::size_t variants{};
+    for (const float scale : {.25F, 1.F, 4.F})
+        for (const float shift : {0.F, 7.F})
+            for (const bool reverse : {false, true}) {
+                Owner owner;
+                RgnSmoothingStrategySettings host = RGN_SMOOTHING_STRATEGY_SETTINGS_INIT;
+                host.user_data = &owner;
+                host.propose = propose;
+                host.retain = retain;
+                host.release = release;
+                RgnSmoothingStrategy* strategy{};
+                check(rgn_smoothing_strategy_create(&host, &strategy) == RGN_NAVIGATION_SUCCESS,
+                      "C adaptive identity strategy");
+                RgnNavigationVolumeCreateInfo config = RGN_NAVIGATION_VOLUME_CREATE_INFO_INIT;
+                config.bounds = {{-scale, shift - scale, -scale},
+                                 {3 * scale, shift + 1.125F * scale, scale}};
+                config.voxel_size = .125F * scale;
+                RgnNavigationVolume* volume{};
+                check(rgn_navigation_volume_create(&config, &volume) == RGN_NAVIGATION_SUCCESS,
+                      "C adaptive half-space volume");
+                std::array<RgnPathDataPoint, 3> points{};
+                points[0].position = {0, shift, 0};
+                points[1].position = {scale, shift + scale, 0};
+                points[2].position = {2 * scale, shift, 0};
+                if (reverse)
+                    std::reverse(points.begin(), points.end());
+                RgnNavigationPathData data{};
+                data.struct_size = sizeof(data);
+                data.struct_version = RGN_NATIVE_STRUCT_VERSION_1;
+                data.summary.hierarchy_layer = UINT32_MAX;
+                data.point_count = points.size();
+                data.points = points.data();
+                RgnNavigationPath* path{};
+                check(rgn_navigation_path_create_data(&data, &path) == RGN_NAVIGATION_SUCCESS,
+                      "C adaptive source path");
+                RgnNavigationTrajectorySettings fitting = RGN_NAVIGATION_TRAJECTORY_SETTINGS_INIT;
+                fitting.agent_radius = .0625F * scale;
+                fitting.tangent_scale = 1;
+                fitting.maximum_chord_length = 4 * scale;
+                fitting.maximum_curve_deviation = .5F * scale;
+                fitting.maximum_samples = 64;
+                fitting.maximum_repair_iterations = 1;
+                RgnSmoothingSettings smoothing = RGN_SMOOTHING_SETTINGS_INIT;
+                smoothing.mode = RGN_SMOOTHING_CUBIC_HERMITE;
+                RgnNavigationTrajectory* trajectory{};
+                check(rgn_navigation_trajectory_create_custom(
+                          path, volume, &fitting, &smoothing, strategy, &trajectory)
+                          == RGN_NAVIGATION_SUCCESS,
+                      "C adaptive certified trajectory");
+                RgnNavigationTrajectoryInfo info{};
+                info.struct_size = sizeof(info);
+                info.struct_version = RGN_NATIVE_STRUCT_VERSION_1;
+                check(rgn_navigation_trajectory_get_info(trajectory, &info)
+                              == RGN_NAVIGATION_SUCCESS
+                          && info.sample_count <= fitting.maximum_samples,
+                      "C adaptive sample quota");
+                RgnNavigationTrajectorySample sample{};
+                sample.struct_size = sizeof(sample);
+                sample.struct_version = RGN_NATIVE_STRUCT_VERSION_1;
+                check(rgn_navigation_trajectory_sample(trajectory, info.length * .5F, &sample)
+                              == RGN_NAVIGATION_SUCCESS
+                          && std::abs(sample.position.y - (shift + scale)) < .001F * scale,
+                      "C adaptive certificate preserves the unmodified apex");
+                rgn_navigation_trajectory_destroy(trajectory);
+                rgn_navigation_path_destroy(path);
+                rgn_navigation_volume_destroy(volume);
+                rgn_smoothing_strategy_destroy(strategy);
+                check(owner.references == 0 && owner.calls == 1, "C adaptive owner released");
+                ++variants;
+            }
+    std::cout << "c_adaptive_curve_variants=" << variants << '\n';
+}
 } // namespace
 int main(int argc, char** argv) {
     try {
@@ -223,6 +298,7 @@ int main(int argc, char** argv) {
         output << "curve,x,y,z,length\n";
         contracts(output);
         cOwnership();
+        cAdaptiveCertificates();
         std::cout
             << "Custom smoothing: common contexts, failures, retarget and C ownership passed\n";
         return EXIT_SUCCESS;

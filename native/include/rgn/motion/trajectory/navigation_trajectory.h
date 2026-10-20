@@ -106,6 +106,9 @@ public:
           NavigationTrajectorySettings settings = {},
           SmoothingSettings smoothing = {});
 
+    /// Existing certified repairs/baselines remain incumbents. If all configured repairs
+    /// fail geometrically, the original proposed knots may receive tighter swept certificates,
+    /// with no additional knot repair, smoothing callback or refund of oracle/ledger work.
     /// Same fitter with admission before retained curve/source storage and bounded fitting
     /// scratch allocations. Shared corridors and memory owned by host callbacks are excluded.
     /// Budget refusal throws std::bad_alloc before publication; ordinary calls are unbudgeted.
@@ -147,6 +150,16 @@ public:
 
 private:
     friend struct trajectory_detail::PositionSampling;
+    // Coarse repair candidates share one geometric-refusal permission. Baseline
+    // recursion cannot spend the optional refinement work before its incumbent wins.
+    static NavigationTrajectoryBuildResult
+    buildCandidate(const Path&,
+                   const TrajectoryConstraint&,
+                   NavigationTrajectorySettings,
+                   SmoothingSettings,
+                   const std::shared_ptr<RetainedMemoryBudget>&,
+                   bool refineUncertified,
+                   bool& geometricRefusalsOnly);
     [[nodiscard]] std::optional<NavigationTrajectorySample> sampleSpanAtDistance(
         std::size_t segmentIndex, float parameter, float selectedDistance) const noexcept;
     struct Implementation;

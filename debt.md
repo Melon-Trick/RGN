@@ -104,14 +104,19 @@ Le prototype implicite utilise directement ce noyau et conserve son résultat
 incomplet ; aucune réparation collective livrée ni case nouvellement close.
 [Cinq catégories et limites](test/benchmarks/reports/incremental-graph-port-20261020/README.md).
 
-Le raffinement du certificat de courbe est écarté de l’intégration : 76 contrats
-par OS et 21 benchmarks passent, mais un même état terminal est perdu dans les
-rejeux avant Windows/Linux (61→60). Depuis le snapshot bloqué, la prévision native
-termine seule en 118 pas mais traverse une nouvelle occupation garée ; le prédicat
-affine exact confirme 27 intervalles en pénétration. Les sources sont rétablies,
-patch et régressions conservés ; aucun garde ni seuil affaibli. Profil SDK :
-3 451 échantillons, zéro perte/pile inconnue ; aucun gain CPU revendiqué.
-[Cinq catégories, refus et limites](test/benchmarks/reports/curve-adaptive-certificate-20261020/README.md).
+Le premier raffinement adaptatif reste rejeté après perte d’une fin observée
+(61→60) ; son [contre-exemple exact](test/benchmarks/reports/curve-adaptive-certificate-20261020/README.md)
+et les régressions sont conservés. La certification conserve maintenant toutes
+les courbes déjà admises avant de raffiner la proposition initiale non certifiée,
+sans nouveau lissage ni remboursement de travail. Contrat géométrique séparé de
+la sélection/publication ; 72 variantes sauvées et 72 incumbents identiques,
+76 contrats par OS et FFM/publication, 12 grands replays sans perte et sûrs,
+21 benchmarks sous leurs seuils, Clang et sanitaires partiels passent. Memcheck :
+9 542 allocations libérées, zéro erreur/fuite. Profil SDK : 3 592 échantillons,
+zéro perte/pile inconnue ; surcoûts trajectoire/retarget mesurés, aucun gain CPU
+revendiqué. Le témoin sériel avec le SDK corrigé ne termine qu’un membre avant
+épuisement des 8 192 pas : les neuf grands refus Ground restent ouverts.
+[Cinq catégories et limites](test/benchmarks/reports/curve-incumbent-certificate-20261020/README.md).
 
 La composition sérielle privée fournit trois fins conditionnelles dans trois des
 six ordres sans relance : 2 016 paires au repos et 63 819 intervalles mobile/attente
@@ -123,8 +128,8 @@ aucune publication/exécution collective ni admission mémoire globale qualifié
 
 Prochaine action : définir la sélection générique d’ordre/dépendances et le cycle
 de continuation/publication face aux occupations futures, avec attente certifiée,
-observations/révisions valides et crédits cumulatifs. Séparer certificat de courbe,
-prévision individuelle et admission collective avant de reprendre le raffinement.
+observations/révisions valides et crédits cumulatifs. Conserver la séparation certificat de courbe,
+prévision individuelle et admission collective dans cette intégration.
 Couvrir les modes publics ; ne déplacer aucun agent garé et ne relancer
 implicitement aucune tentative. Les neuf grands refus Ground restent ouverts,
 puis reprendre incrémental/fields, formations et GPU.

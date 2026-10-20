@@ -398,6 +398,16 @@ de mode ajoutée. [Sampling qualifié](../test/benchmarks/reports/trajectory-der
 cinq catégories, mouvement-Studio12/CBS-Recast24/FFM et comparatif huit triplets ;
 −1,8% sur cette préparation mixte, sans extrapolation au solveur.
 
+Le [certificat d'intervalle de courbe](../native/internal/rgn/motion/trajectory/curve_certificate.h)
+emprunte réglages, oracle typé et scratch du fitter ; un même noyau de majorant
+Bezier/balayage sert aux réparations historiques et au passage final plus fin.
+La sélection des incumbents et la publication restent dans `NavigationTrajectory`.
+Seul un refus géométrique permet de subdiviser ; aucun midpoint seul ne certifie
+une courbe. Pas de nouvelle famille sélectionnable, ressource retenue ou défaut.
+[Qualification et limites](../test/benchmarks/reports/curve-incumbent-certificate-20261020/README.md) :
+72 nouvelles certifications, 72 incumbents identiques, 76 contrats par OS,
+FFM/publication et 12 grands replays sans perte ; aucune réparation collective.
+
 Le follower consomme les réglages typés de son propriétaire ; ses défauts
 proviennent des groupes runtime.controller/runtime.agent du schéma généré.
 La fabrique Java d’arrivée utilise ce même défaut ; les conversions C/Java

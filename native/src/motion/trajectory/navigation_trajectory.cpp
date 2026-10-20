@@ -20,67 +20,13 @@
 #include <vector>
 
 #include "rgn/framework/memory/shared_budget_allocator.h"
+#include "rgn/motion/trajectory/curve_certificate.h"
 #include "rgn/motion/trajectory/smoothing_settings.h"
 
 namespace rgn {
 namespace {
 
 using namespace trajectory_detail;
-
-float pointSegmentDistance(Vec3 point, Vec3 start, Vec3 end) noexcept {
-    const Vec3 edge = end - start;
-    const float lengthSquared = edge.lengthSquared();
-    if (lengthSquared <= trajectoryEpsilon)
-        return distance(point, start);
-    const float t = std::clamp(dot(point - start, edge) / lengthSquared, 0.0F, 1.0F);
-    return distance(point, start + edge * t);
-}
-
-NavigationTrajectoryBuildStatus
-appendFlattened(const CurveSegment& segment,
-                float t0,
-                Vec3 p0,
-                float t1,
-                Vec3 p1,
-                const NavigationTrajectorySettings& settings,
-                const TrajectoryConstraint& constraint,
-                foundation_detail::SharedBudgetVector<std::pair<float, Vec3>>& output) {
-    if (output.size() >= settings.maximumSamples)
-        return NavigationTrajectoryBuildStatus::sampleBudgetExceeded;
-    const float middleT = (t0 + t1) * 0.5F;
-    const Vec3 middle = evaluate(segment, middleT);
-    // Restricted cubic Bezier controls bound the entire curve by their convex hull. Testing
-    // only its midpoint misses S-curves whose opposite excursions cancel at t=0.5.
-    const float tangentInterval = (t1 - t0) / 3.0F;
-    const Vec3 control0 = p0 + derivative(segment, t0) * tangentInterval;
-    const Vec3 control1 = p1 - derivative(segment, t1) * tangentInterval;
-    const float deviation = segment.linear ? 0.F
-                                           : std::max(pointSegmentDistance(control0, p0, p1),
-                                                      pointSegmentDistance(control1, p0, p1));
-    const bool flatEnough = deviation <= settings.maximumCurveDeviation
-                            && distance(p0, p1) <= settings.maximumChordLength;
-    if (flatEnough) {
-        // A capsule is convex: containing the restricted Bezier controls contains the complete
-        // cubic, including opposite S-curve excursions. Use this local hull bound, not the
-        // configured worst case. Preserve body clearance and round positive inflation outward.
-        const float radius = deviation > 0 ? std::nextafter(settings.agentRadius + deviation,
-                                                            std::numeric_limits<float>::infinity())
-                                           : settings.agentRadius;
-        if (!std::isfinite(radius) || !constraint.permitsSegment(p0, p1, radius))
-            return NavigationTrajectoryBuildStatus::noCollisionFreeCurve;
-        output.emplace_back(t1, p1);
-        return NavigationTrajectoryBuildStatus::success;
-    }
-    // There is no arbitrary depth at which precision silently degrades. Exhaustion of either
-    // the caller's sample budget or representable parameter intervals is an explicit failure.
-    if (middleT <= t0 || middleT >= t1)
-        return NavigationTrajectoryBuildStatus::sampleBudgetExceeded;
-    const auto first =
-        appendFlattened(segment, t0, p0, middleT, middle, settings, constraint, output);
-    if (first != NavigationTrajectoryBuildStatus::success)
-        return first;
-    return appendFlattened(segment, middleT, middle, t1, p1, settings, constraint, output);
-}
 
 // A uniform swept tube cannot certify a curved span touching an allowed boundary: any positive
 // curve-to-chord inflation rejects its endpoint. Leave/approach that endpoint on a certified
@@ -184,17 +130,6 @@ bool repairBoundaryKnots(const Path& source,
     return changed;
 }
 
-NavigationTrajectoryBuildStatus
-validateAndFlatten(const CurveSegment& segment,
-                   const TrajectoryConstraint& constraint,
-                   const NavigationTrajectorySettings& settings,
-                   foundation_detail::SharedBudgetVector<std::pair<float, Vec3>>& flattened) {
-    flattened.clear();
-    flattened.emplace_back(0.0F, segment.start);
-    return appendFlattened(
-        segment, 0.0F, segment.start, 1.0F, segment.end, settings, constraint, flattened);
-}
-
 } // namespace
 
 bool NavigationTrajectorySettings::valid() const noexcept {
@@ -244,6 +179,24 @@ NavigationTrajectory::build(const Path& path,
                             NavigationTrajectorySettings settings,
                             SmoothingSettings smoothing,
                             const std::shared_ptr<RetainedMemoryBudget>& memoryBudget) {
+    bool geometricRefusalsOnly = true;
+    return buildCandidate(path,
+                          constraint,
+                          settings,
+                          std::move(smoothing),
+                          memoryBudget,
+                          true,
+                          geometricRefusalsOnly);
+}
+
+NavigationTrajectoryBuildResult
+NavigationTrajectory::buildCandidate(const Path& path,
+                                     const TrajectoryConstraint& constraint,
+                                     NavigationTrajectorySettings settings,
+                                     SmoothingSettings smoothing,
+                                     const std::shared_ptr<RetainedMemoryBudget>& memoryBudget,
+                                     bool refineUncertified,
+                                     bool& geometricRefusalsOnly) {
     // Pin before contains/stamp/strategy callbacks can release or reseat their
     // caller's handle. Every recursive fitter and allocation keeps this same
     // user-selected ledger. O(1) added handle/storage; allocation, callbacks,
@@ -330,7 +283,8 @@ NavigationTrajectory::build(const Path& path,
     if (!smoothing.strategy && smoothingOptimizer(smoothing.mode) != SmoothingOptimizer::none) {
         auto rounded = smoothing;
         rounded.mode = smoothingMode(smoothingCurve(smoothing.mode), SmoothingOptimizer::none);
-        baseline = build(path, constraint, settings, rounded, budget);
+        baseline = buildCandidate(
+            path, constraint, settings, rounded, budget, false, geometricRefusalsOnly);
         if (baseline) {
             baseline.trajectory->implementation_->smoothing = smoothing;
             baselineScore = quality(*baseline.trajectory);
@@ -394,7 +348,9 @@ NavigationTrajectory::build(const Path& path,
         foundation_detail::SharedBudgetAllocator<std::pair<float, Vec3>>{budget.get()}};
     NavigationTrajectoryBuildStatus failure = NavigationTrajectoryBuildStatus::noCollisionFreeCurve;
 
-    for (std::size_t repair = 0; repair <= settings.maximumRepairIterations; ++repair) {
+    std::size_t repair{};
+    bool refining{};
+    for (;;) {
         refreshBoundaryRuns(points, boundaryRuns);
         const auto tangents = trajectory_detail::curveTangents(
             points, smoothingCurve(smoothing.mode), settings.tangentScale);
@@ -413,7 +369,10 @@ NavigationTrajectory::build(const Path& path,
                 tangents[index].second * tangentFactors[index],
                 tangents[index + 1].first * tangentFactors[index + 1],
                 boundaryRun || smoothingCurve(smoothing.mode) == SmoothingCurve::polyline};
-            const auto status = validateAndFlatten(segment, constraint, settings, flattened);
+            const auto status =
+                CurveIntervalCertificate(
+                    settings, constraint, flattened, refining, geometricRefusalsOnly)
+                    .validate(segment);
             if (status != NavigationTrajectoryBuildStatus::success) {
                 allValid = false;
                 failure = status;
@@ -453,8 +412,34 @@ NavigationTrajectory::build(const Path& path,
                 return publish(std::move(baseline));
             return {{}, failure, "trajectory sample budget exceeded"};
         }
-        if (repair == settings.maximumRepairIterations)
+        if (refining)
             break;
+        if (repair == settings.maximumRepairIterations) {
+            // Keep every previously certified incumbent, including the rounded
+            // baseline, before spending any added certificate queries or samples.
+            // Only failed geometric certification can reach this final stage.
+            if (!refineUncertified || baseline || !geometricRefusalsOnly)
+                break;
+            if (constraint.stamp() != implementation->stamp)
+                return {{},
+                        NavigationTrajectoryBuildStatus::invalidPath,
+                        "trajectory constraint changed before certification"};
+            // Recover the stored ORIGINAL proposal without calling smoothing again,
+            // adding a repair iteration or resetting callback/ledger credits. For N
+            // knots this restores O(N) values in existing storage and computes O(N)
+            // tangents. With configured sample capacity S and parameter depth P,
+            // each span costs O(S+P) visits: O(N(S+P)) for the final pass in general,
+            // or O(S+NP) on success under the global sample admission. Stack is O(P),
+            // retained knots/samples O(N+S), at the original quota/allocator. Oracle work,
+            // allocation and reclamation are separate; no CPU speedup is claimed.
+            // Evidence: curve-incumbent-certificate-20261020.
+            for (std::size_t index = 0; index < points.size(); ++index)
+                points[index] = fittingPath.points[index].position;
+            std::fill(tangentFactors.begin(), tangentFactors.end(), 1.0F);
+            refining = true;
+            continue;
+        }
+        ++repair;
         if (!smoothing.strategy && smoothingCurve(smoothing.mode) != SmoothingCurve::polyline
             && repairBoundaryKnots(fittingPath,
                                    points,
