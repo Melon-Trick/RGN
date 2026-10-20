@@ -1,9 +1,9 @@
-#include <rgn/motion/avoidance/intents/controller_capture.h>
 #include <rgn/motion/avoidance/intents/intent_admission_policy.h>
 #include <rgn/motion/avoidance/intents/intent_forecast_collision.h>
 #include <rgn/motion/avoidance/intents/intent_forecast_replacement.h>
 #include <rgn/motion/avoidance/intents/motion_intent_cache.h>
 #include <rgn/motion/avoidance/physical_avoidance_intents.h>
+#include <rgn/motion/control/schedule/controller_capture.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 
@@ -40,7 +40,7 @@ bool readyTrial(const IntentForecast& trial,
            && trial.points.back().position == trial.states.back().position + a.centerOffset;
 }
 void exchangePayload(IntentForecast& a, IntentForecast& b) noexcept {
-    static_assert(std::is_nothrow_swappable_v<IntentControllerCapture>);
+    static_assert(std::is_nothrow_swappable_v<rgn::motion_detail::ControllerCapture>);
     static_assert(std::is_nothrow_swappable_v<std::optional<IntentForecastBounds>>);
     std::swap(a.capture, b.capture);
     std::swap(a.bounds, b.bounds);

@@ -1,5 +1,5 @@
 #include <rgn/motion/agent/controller_identifier_storage.h>
-#include <rgn/motion/avoidance/intents/controller_capture.h>
+#include <rgn/motion/control/schedule/controller_capture.h>
 
 #include <iostream>
 #include <type_traits>
@@ -16,8 +16,8 @@ MovementController sourceController() {
     MovementController source(profile);
     Path path;
     path.points = {{{0, 0, 0}}, {{3, 0, 0}}};
-    require(source.setMotionPlan(MotionPlan::buildConstrained(
-                path, std::make_shared<Support>(), profile.radius)),
+    require(source.setMotionPlan(
+                MotionPlan::buildConstrained(path, std::make_shared<Support>(), profile.radius)),
             "capture source plan");
     return source;
 }
@@ -26,7 +26,7 @@ void exactQuotasAndReplacement() {
     const auto bytes = *motion_detail::controllerIdentifierStorage(source.agent());
     require(bytes > 0, "identifier payload is nonempty");
     RetainedMemoryBudget local(bytes), shared(bytes);
-    IntentControllerCapture capture;
+    rgn::motion_detail::ControllerCapture capture;
     require(capture.capture(source, local, &shared), "exact dual quota capture");
     const auto* original = capture.operator->();
     const auto plan = capture->motionPlan()->sharedPath();
@@ -38,8 +38,8 @@ void exactQuotasAndReplacement() {
         refused = true;
     }
     require(refused && capture.operator->() == original && !capture->isBraking()
-                && capture->motionPlan()->sharedPath() == plan
-                && local.used() == bytes && shared.used() == bytes,
+                && capture->motionPlan()->sharedPath() == plan && local.used() == bytes
+                && shared.used() == bytes,
             "replacement charges coexistence and preserves the old capture on refusal");
     MovementController unsupported;
     RetainedMemoryBudget roomy(2 * bytes);
@@ -48,12 +48,12 @@ void exactQuotasAndReplacement() {
             "unsupported source rolls back both new leases without replacing old owner");
     RetainedMemoryBudget nextLocal(2 * bytes), nextShared(2 * bytes);
     require(capture.capture(source, nextLocal, &nextShared) && capture->isBraking()
-                && local.used() == 0 && shared.used() == 0
-                && nextLocal.used() == bytes && nextShared.used() == bytes,
+                && local.used() == 0 && shared.used() == 0 && nextLocal.used() == bytes
+                && nextShared.used() == bytes,
             "successful replacement transfers ownership and frees the old ledgers");
     require(capture.capture(*capture, nextLocal, &nextShared) && capture->isBraking()
-                && capture->motionPlan()->sharedPath() == plan
-                && nextLocal.used() == bytes && nextShared.used() == bytes,
+                && capture->motionPlan()->sharedPath() == plan && nextLocal.used() == bytes
+                && nextShared.used() == bytes,
             "self capture admits both identifier copies before replacing its source");
     capture.reset();
     require(!capture && nextLocal.used() == 0 && nextShared.used() == 0,
@@ -62,8 +62,8 @@ void exactQuotasAndReplacement() {
         RetainedMemoryBudget enough(bytes), shortQuota(bytes - 1);
         refused = false;
         try {
-            static_cast<void>(capture.capture(source, outer ? enough : shortQuota,
-                                               outer ? &shortQuota : &enough));
+            static_cast<void>(capture.capture(
+                source, outer ? enough : shortQuota, outer ? &shortQuota : &enough));
         } catch (const foundation_detail::MemoryBudgetExceeded&) {
             refused = true;
         }
@@ -75,14 +75,14 @@ void movesAndImmutableBorrow() {
     auto source = sourceController();
     const auto bytes = *motion_detail::controllerIdentifierStorage(source.agent());
     RetainedMemoryBudget local(2 * bytes), shared(2 * bytes);
-    IntentControllerCapture first, second;
+    rgn::motion_detail::ControllerCapture first, second;
     require(first.capture(source, local, &shared) && second.capture(source, local, &shared),
             "two captures admitted");
     const auto path = first->motionPlan()->sharedPath();
     first = std::move(second);
     require(first && !second && local.used() == bytes && shared.used() == bytes,
             "move assignment frees old payload and transfers exactly one dual charge");
-    IntentControllerCapture moved(std::move(first));
+    rgn::motion_detail::ControllerCapture moved(std::move(first));
     require(moved && !first && local.used() == bytes && shared.used() == bytes,
             "move construction empties its source without duplicating credits");
     const auto& stable = moved;
@@ -114,10 +114,11 @@ void destructionOrder() {
     });
     Path path;
     path.points = {{{0, 0, 0}}, {{3, 0, 0}}};
-    require(source.setMotionPlan(MotionPlan::buildConstrained(path, support, source.agent().radius)),
-            "destruction-order source");
+    require(
+        source.setMotionPlan(MotionPlan::buildConstrained(path, support, source.agent().radius)),
+        "destruction-order source");
     {
-        IntentControllerCapture capture;
+        rgn::motion_detail::ControllerCapture capture;
         require(capture.capture(source, local, &shared), "destruction-order capture");
         source.clear();
         support.reset();

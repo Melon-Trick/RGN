@@ -1,19 +1,20 @@
-#include <rgn/motion/avoidance/intents/controller_capture.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/agent/controller_identifier_storage.h>
+#include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
+#include <rgn/motion/control/schedule/controller_capture.h>
 
 #include <type_traits>
 #include <utility>
 
-namespace rgn::avoidance_detail {
+namespace rgn::motion_detail {
 static_assert(std::is_nothrow_move_constructible_v<MovementController>);
 static_assert(std::is_nothrow_move_assignable_v<MovementController>);
 
-IntentControllerCapture::IntentControllerCapture(IntentControllerCapture&& other) noexcept {
+ControllerCapture::ControllerCapture(ControllerCapture&& other) noexcept {
     *this = std::move(other);
 }
-IntentControllerCapture&
-IntentControllerCapture::operator=(IntentControllerCapture&& other) noexcept {
+ControllerCapture& ControllerCapture::operator=(ControllerCapture&& other) noexcept {
     if (this != &other) {
         reset();
         local_ = std::move(other.local_);
@@ -23,22 +24,24 @@ IntentControllerCapture::operator=(IntentControllerCapture&& other) noexcept {
     }
     return *this;
 }
-void IntentControllerCapture::reset() noexcept {
+void ControllerCapture::reset() noexcept {
     snapshot_.reset();
     local_ = {};
     shared_ = {};
 }
-bool IntentControllerCapture::capture(const MovementController& source,
-                                      const RetainedMemoryBudget& local,
-                                      const RetainedMemoryBudget* shared) {
+bool ControllerCapture::capture(const MovementController& source,
+                                const RetainedMemoryBudget* local,
+                                const RetainedMemoryBudget* shared) {
     const auto bytes = motion_detail::controllerIdentifierStorage(source.agent());
     if (!bytes)
         throw foundation_detail::MemoryBudgetExceeded{};
-    IntentControllerCapture next;
-    auto admitted = local.tryReserve(*bytes);
-    if (!admitted)
-        throw foundation_detail::MemoryBudgetExceeded{};
-    next.local_ = std::move(*admitted);
+    ControllerCapture next;
+    if (local) {
+        auto admitted = local->tryReserve(*bytes);
+        if (!admitted)
+            throw foundation_detail::MemoryBudgetExceeded{};
+        next.local_ = std::move(*admitted);
+    }
     if (shared) {
         auto outer = shared->tryReserve(*bytes);
         if (!outer)
@@ -51,4 +54,4 @@ bool IntentControllerCapture::capture(const MovementController& source,
     *this = std::move(next);
     return true;
 }
-} // namespace rgn::avoidance_detail
+} // namespace rgn::motion_detail

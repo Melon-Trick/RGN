@@ -1,9 +1,9 @@
 #pragma once
 
 #include <rgn/framework/memory/owned_budget_memory_resource.h>
-#include <rgn/motion/avoidance/intents/controller_capture.h>
 #include <rgn/motion/avoidance/intents/motion_intent_runtime.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
+#include <rgn/motion/control/schedule/controller_capture.h>
 
 #include <memory_resource>
 #include <optional>
@@ -24,7 +24,7 @@ struct IntentForecast {
     bool braking{};
     IntentObservation observation;
     std::shared_ptr<const Path> plan;
-    IntentControllerCapture capture;
+    rgn::motion_detail::ControllerCapture capture;
     std::optional<IntentForecastBounds> bounds;
     std::pmr::vector<NavigationTimedPoint> points;
     std::pmr::vector<MovementState> states;

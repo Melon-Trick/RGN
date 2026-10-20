@@ -1,4 +1,3 @@
-#include <rgn/motion/avoidance/intents/controller_capture.h>
 #include <rgn/motion/avoidance/intents/intent_admission_policy.h>
 #include <rgn/motion/avoidance/intents/intent_forecast_replacement.h>
 #include <rgn/motion/avoidance/intents/intent_forecast_strategy.h>
@@ -6,6 +5,7 @@
 #include <rgn/motion/avoidance/intents/stopping_detour.h>
 #include <rgn/motion/avoidance/intents/stopping_pair_improvement.h>
 #include <rgn/motion/avoidance/physical_avoidance_intents.h>
+#include <rgn/motion/control/schedule/controller_capture.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 
@@ -41,7 +41,7 @@ bool tryPair(MotionIntentCache& cache,
     // Two immutable owners add O(I1+I2) identifier storage/copy work, plus the
     // existing snapshot/immutable-owner costs. The N ordinary actors and holds
     // were fully admitted before optional copies, so quota refusal preserves them.
-    IntentControllerCapture firstSource, secondSource;
+    rgn::motion_detail::ControllerCapture firstSource, secondSource;
     if (!firstSource.capture(*first.capture, cache.local, cache.outer.budget().get())
         || !secondSource.capture(*second.capture, cache.local, cache.outer.budget().get()))
         return true;

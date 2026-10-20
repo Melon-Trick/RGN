@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite tests="3" failures="0" errors="0" skipped="0"><testcase name="rgn.motion-control-packages" classname="rgn.motion-control-packages" time="0.37657" status="run">
+		<properties>
+			<property name="cmake_labels" value="architecture;cbs;motion" />
+		</properties>
+		<system-out>.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.069s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="rgn.intent-controller-capture" classname="rgn.intent-controller-capture" time="0.0203584" status="run">
+		<properties>
+			<property name="cmake_labels" value="avoidance;memory;regression" />
+		</properties>
+		<system-out>Intent controller capture ownership contracts passed
+</system-out>
+	</testcase>
+	<testcase name="rgn.intent-forecast-replacement" classname="rgn.intent-forecast-replacement" time="0.0625907" status="run">
+		<properties>
+			<property name="cmake_labels" value="avoidance;memory;regression" />
+		</properties>
+		<system-out>intent forecast pair transaction contracts passed
+</system-out>
+	</testcase>
+	</testsuite>

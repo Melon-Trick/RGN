@@ -5,21 +5,22 @@
 
 #include <optional>
 
-namespace rgn::avoidance_detail {
-/// Exclusive private controller snapshot. Identifier arrays are charged on both
-/// ledgers; shared immutable plan/support owners keep their existing accounting.
+namespace rgn::motion_detail {
+/// Exclusive private controller snapshot. Identifier arrays are charged on each
+/// supplied ledger; null preserves standalone unbudgeted capture. Shared immutable
+/// plan/support owners keep their existing accounting.
 /// The caller accounts for metadata in its PMR owner; bounded stack temporaries
 /// retain the enclosing algorithm's stack contract. No host controller
 /// or callback is retained beyond the snapshotMotionController contract.
 /// A const owner lends only a const controller, for stable proposal inputs.
-class IntentControllerCapture final {
+class ControllerCapture final {
 public:
-    IntentControllerCapture() = default;
-    ~IntentControllerCapture() = default;
-    IntentControllerCapture(const IntentControllerCapture&) = delete;
-    IntentControllerCapture& operator=(const IntentControllerCapture&) = delete;
-    IntentControllerCapture(IntentControllerCapture&&) noexcept;
-    IntentControllerCapture& operator=(IntentControllerCapture&&) noexcept;
+    ControllerCapture() = default;
+    ~ControllerCapture() = default;
+    ControllerCapture(const ControllerCapture&) = delete;
+    ControllerCapture& operator=(const ControllerCapture&) = delete;
+    ControllerCapture(ControllerCapture&&) noexcept;
+    ControllerCapture& operator=(ControllerCapture&&) noexcept;
 
     /// Strong replacement: refusal/exception preserves this owner and both charges.
     /// No reclamation callback; throws MemoryBudgetExceeded on either quota.
@@ -29,9 +30,21 @@ public:
     /// Allocation/destruction costs are additional; old/new arrays coexist and
     /// are both charged until replacement commits. No asymptotic gain claimed.
     [[nodiscard]] bool capture(const MovementController& source,
+                               const RetainedMemoryBudget* local,
+                               const RetainedMemoryBudget* shared = nullptr);
+    [[nodiscard]] bool capture(const MovementController& source,
                                const RetainedMemoryBudget& local,
-                               const RetainedMemoryBudget* shared);
+                               const RetainedMemoryBudget* shared) {
+        return capture(source, &local, shared);
+    }
     void reset() noexcept;
+    /// True exactly while this owner retains its isolated snapshot.
+    [[nodiscard]] MovementController* get() noexcept {
+        return snapshot_ ? &*snapshot_ : nullptr;
+    }
+    [[nodiscard]] const MovementController* get() const noexcept {
+        return snapshot_ ? &*snapshot_ : nullptr;
+    }
     [[nodiscard]] explicit operator bool() const noexcept {
         return snapshot_.has_value();
     }
@@ -53,4 +66,4 @@ private:
     RetainedMemoryBudget::Reservation local_, shared_;
     std::optional<MovementController> snapshot_;
 };
-} // namespace rgn::avoidance_detail
+} // namespace rgn::motion_detail

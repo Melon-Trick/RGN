@@ -20,13 +20,14 @@ Le dispatch des services fournisseurs possède son assemblage dans
 `ffi/abi/native_api_provider_dispatch.cpp`, derrière `ffi/abi/provider_dispatch.h` ;
 la publication/version de la table complète reste au dispatch principal.
 
-Le propriétaire privé [`IntentControllerCapture`](../native/internal/rgn/motion/avoidance/intents/controller_capture.h)
-appartient aux intentions physiques, sous `motion/avoidance/intents`. Il compose
+Le propriétaire privé [`ControllerCapture`](../native/internal/rgn/motion/control/schedule/controller_capture.h)
+appartient au contrôle de mouvement, sous `motion/control/schedule`. Les intentions
+physiques et la préparation de contrôleurs partagent ce service. Il compose
 le snapshot natif du contrôleur et les admissions existantes des identifiants
 sur les ledgers local/partagé. Les remplacements sont forts et comptent les
 anciens/nouveaux tableaux simultanés ; le contrôleur est détruit avant restitution
 des crédits. Les entrées stables empruntent un propriétaire constant, les rollouts
-leur copie mutable. Aucun algorithme, transport ou réglage n'est ajouté ; le
+leur copie mutable. Un ledger absent préserve la capture autonome non budgétée ; le
 contrat `intent-controller-capture` vérifie la durée de vie et les refus.
 
 La portée privée [`ControllerProposalScope`](../native/internal/rgn/motion/control/schedule/controller_proposal_scope.h)
