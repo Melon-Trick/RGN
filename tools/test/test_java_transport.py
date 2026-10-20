@@ -33,6 +33,18 @@ class JavaTransportTests(unittest.TestCase):
         self.assertTrue(check({"internal/coordination/cbs/Bad.java":
                                "import fr.vriege.rgn.internal.motion.execution.Bad;"}, policy))
 
+    def test_movement_preparation_uses_lower_level_control_and_constraint_ports(self):
+        policy = json.loads(POLICY.read_text(encoding="utf-8"))["packages"]
+        self.assertEqual(check({"internal/motion/schedule/NativeMovementPreparation.java": """
+            import fr.vriege.rgn.internal.execution.NativeExecutionControl;
+            import fr.vriege.rgn.internal.motion.constraints.NativeTrajectoryConstraint;
+        """}, policy), [])
+        # Neither shared lower-level owner may acquire its schedule consumer.
+        for owner in ("execution", "motion/constraints"):
+            self.assertTrue(check({f"internal/{owner}/Bad.java":
+                                   "import fr.vriege.rgn.internal.motion.schedule.NativeMovementPreparation;"},
+                                  policy))
+
     def test_memory_cannot_import_domain_policy(self):
         self.assertTrue(check({"internal/framework/memory/Bad.java":
                                "import fr.vriege.rgn.navigation.AgentProfile;"}))

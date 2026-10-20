@@ -530,6 +530,7 @@ La carte Java déclare maintenant le port `coordination.cbs` et ses six packages
 consommateurs. L’oubli de propriété est corrigé sans élargir les règles inverses ;
 13 gardes, 7 CTest bindings et FFM/publication passent. Aucun algorithme Java ajouté.
 [Propriété CBS Java](test/benchmarks/reports/java-cbs-transport-20261009/README.md).
+Préparation Java : les deux dépendances partagées de `motion.schedule` sont déclarées, sans cycle ni retour autorisé ; 14 contrats et audits passent. [Preuve ciblée](test/benchmarks/reports/java-preparation-ownership-20261020/README.md).
 
 La frontière isolée `view` ne contient plus l'adaptateur de configuration CBS.
 Le contrat emprunté et l'implémentation GUI sont sous `panels`, hors des valeurs

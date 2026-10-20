@@ -17,6 +17,7 @@ Le port Java CBS et ses consommateurs possèdent leurs entrées explicites dans
 la carte des packages ; les dépendances inverses restent refusées. Le transport
 partagé garde la durée de vie du ledger et ne recopie aucun algorithme natif.
 [Garde et qualification](test/benchmarks/reports/java-cbs-transport-20261009/README.md).
+Préparation Java : les deux dépendances partagées de `motion.schedule` sont déclarées, sans cycle ni retour autorisé ; 14 contrats et audits passent. [Preuve ciblée](test/benchmarks/reports/java-preparation-ownership-20261020/README.md).
 
 Le launcher Studio doit produire son exécutable avec les warnings stricts du
 toolchain configuré. Les invariants d’accès emprunté sont explicites, la

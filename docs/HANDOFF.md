@@ -5,6 +5,7 @@ le SDK installé C++/C/plugin et ses contrats de frontière ; qualification dat�
 Transport CBS Java : propriétaire et six packages consommateurs déclarés,
 13 gardes et bindings7/7, FFM/publication locale passent.
 [Périmètre Java](../test/benchmarks/reports/java-cbs-transport-20261009/README.md).
+Préparation Java : les deux dépendances partagées de `motion.schedule` sont déclarées, sans cycle ni retour autorisé ; 14 contrats et audits passent. [Preuve ciblée](../test/benchmarks/reports/java-preparation-ownership-20261020/README.md).
 Arrivées proches corrigées : six flux lents, 18/18 replays Windows/Linux ; extension Linux 54/54 navigations et 216 arrivées, sans succès perdu ; 76 contrats Windows, 63 Linux, FFM/publication, 21 contrats/21 comparatifs et quatre profils. Qualification stricte des courbes 45/54 : neuf entrées de l’îlot ont deux plans courbes sur quatre, sans échec de navigation. ABI 1.128, défauts et baseline164 inchangés. [Qualification ciblée](../test/benchmarks/reports/ground-nearby-arrivals-20261017/README.md). Ce lot ne constitue pas un passage global des 125 tests Studio ; le desktop est compilé, sans session GUI interactive. L’essai trop large a été rejeté après 137 passages et un échec sur 138 contrats exécutés ; les 16 contrats non exécutés sont repris dans le périmètre final.
 PLAN-001 : CBS borné livré dans le [périmètre accepté](cbs_delivery_scope.md).
 Les neuf grands refus locaux Ground restent ouverts, distincts des refus des

@@ -214,9 +214,11 @@
     ],
     "motion.schedule": [
       "calls",
+      "execution",
       "framework.abi",
       "framework.memory",
       "geometry",
+      "motion.constraints",
       "motion.control"
     ],
     "motion.steering": [
