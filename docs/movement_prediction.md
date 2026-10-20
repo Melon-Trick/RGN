@@ -30,22 +30,42 @@ propriétés de l'agent et conserve la valeur dans les scènes et rapports.
 
 ## Exécution
 
-1. Un test de poursuite rectiligne sur une portée issue des limites de freinage
-   et de jerk déclenche éventuellement la prévision. Ce test filtre le travail ;
-   il ne certifie pas un arrêt.
-2. Le même contrôleur exécute au plus le budget de pas, avec le `deltaTime`
-   courant, sur des observations locales. Il utilise le plan et le support
-   immuables déjà retenus. Il ne cherche pas de nouveau chemin.
-3. Une transaction restaure les curseurs et la progression à la sortie, y compris
-   en cas d'exception. Le contrôleur ne copie pas les tableaux du chemin et
-   n'alloue pas de stockage de prévision.
-4. Un refus prédit active le plafond anticipé de courbure pour le pas réel.
-   Celui-ci passe toujours les contrôles dynamiques et le balayage ordinaires.
+Pour l’intégrateur cinématique ordinaire :
 
-Le coût supplémentaire est borné par le nombre de pas et les budgets existants
-de suivi/oracle ; un budget plus grand augmente le travail possible par mise à
-jour. La durée prévue dépend donc aussi du pas de simulation. Les contraintes
-fournies par l'hôte peuvent être interrogées plusieurs fois pendant un appel.
+1. Le contrôleur certifie d’abord une commande nominale de suivi. Pour un plan
+   ajusté avec support retenu, il prévoit cette commande puis les mêmes pas de
+   suivi réactif : au plus `maximumPredictionSteps` pas au total, au `deltaTime`
+   courant. Une corde de roue libre ne borne pas un virage ultérieur.
+   `0` conserve le suivi réactif ; `1` ne prévoit que la commande courante.
+2. Le plan et le support restent immuables. La prévision ne cherche aucun chemin
+   et s’arrête au repos terminal certifié. Épuiser l’horizon certifie seulement
+   ce préfixe fini, sans démontrer un arrêt possible au-delà.
+3. Une transaction restaure les curseurs et la progression à la sortie, y compris
+   en cas d’exception. Les tableaux du chemin ne sont pas copiés. Les effets des
+   callbacks et leurs crédits consommés ne sont jamais remboursés.
+4. Un refus prédit autorise l’anticipation de courbure existante pour le pas réel,
+   puis les récupérations certifiées de freinage. Chaque commande acceptée passe
+   les contrôles dynamiques et le balayage ordinaires. L’admission immédiate de
+   ces alternatives ne certifie pas leur continuation complète. Si la commande
+   nominale est déjà invalide, le déclencheur rectiligne antérieur reste utilisé
+   pour décider cette tentative de récupération.
+
+Dans un rollout ordinaire synchrone isolé, un workspace peut réutiliser le
+préfixe déjà certifié et prévoir seulement un nouveau pas à sa queue. Route,
+réglages, mode et pas restent constants ; le support doit respecter son contrat
+de snapshot stable. Seule une observation attendue identique bit à bit autorise
+ce réemploi ; déplacement, refus et exception l’invalident. Pour `S` pas et un
+horizon `N`, le nombre d’appels noyau passe de `O(SN)` à `O(S+N)` sur des préfixes
+réutilisables, avec `O(1)` stockage temporaire. Le pire cas sous invalidations
+reste `O(SN)`. Aucun cache par agent n’est conservé. Géométrie, callbacks,
+allocations, destruction et stockage du résultat gardent leurs coûts propres.
+
+Le coût supplémentaire reste borné par l’horizon et les budgets existants de
+suivi/oracle ; un budget plus grand augmente le travail possible par mise à
+jour. La durée prévue dépend aussi du pas de simulation. Les contraintes hôtes
+peuvent être interrogées plusieurs fois par appel. Les modèles pilotés gardent
+leur exécuteur et leur propre prévision physique ; le workspace de l’intégrateur
+ordinaire ne leur est pas appliqué.
 
 Tous les modes de courbe ajustée utilisent ce même précontrôle de support, y
 compris les optimiseurs de knots. Leur anticipation géométrique de courbure ne
@@ -72,3 +92,8 @@ sens, avant/après édition, depuis les ancres projetées par la requête. Il ex
 les quatre arrivées physiques. Le corpus historique garde séparément ses
 départs hors support et ses routes avec transitions non exécutables.
 Les campagnes Studio existantes conservent leurs budgets de durée et de fluidité.
+
+[Qualification du suivi réel, cinq catégories et limites](../test/benchmarks/reports/ground-prediction-gate-20261020/README.md) :
+47 suivis isolés sur 50 terminent, sans réussite perdue. Les trois refus restants
+et les neuf grands refus locaux Ground restent ouverts ; une courbe certifiée
+et un préfixe sûr ne constituent pas une garantie de progression universelle.
