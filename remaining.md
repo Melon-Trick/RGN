@@ -541,8 +541,13 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   Le garde à distance nulle et l’essai de freinage régressif exclu gardent
   [leurs preuves datées](test/benchmarks/reports/ground-zero-distance-repair-20261020/README.md).
 
-  Prochaine action : intervenir en amont des trois refus de suivi, puis qualifier
-  réparation/invalidation face aux nouvelles occupations fixes. Préserver corps
+  Les trois traces conservent leurs états natifs et montrent 64/122/135 commandes
+  anticipées avant refus. Trois variantes privées écartées : contrôle réactif
+  supplémentaire au timeout 240 s ; anticipation systématique 49/50 mais perte
+  d’une autre arrivée et Recast ; continuation propre à l’alternative 47/50, sans
+  gain. [Contre-exemples et limites](test/benchmarks/reports/ground-preview-continuation-20261020/README.md).
+  Prochaine action : définir une sélection de continuation dynamique freinable,
+  puis qualifier réparation/invalidation face aux nouvelles occupations fixes. Préserver corps
   garés, buts/précisions, réussites individuelles, repos exact, quotas logiques/
   cumulatifs, observations et permissions ; une tentative par propriétaire, sans
   relance aveugle ni nouveau ledger caché.

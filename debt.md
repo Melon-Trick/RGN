@@ -32,8 +32,12 @@ protégés identiques, profil ciblé sans perte/pile inconnue. [Extrémités, ci
 Les 50 routes indépendantes sont admises ; le suivi réel anticipé passe de 43à47 fins,
 sans perte. Le préfixe glissant appartient à un seul rollout sous support stable,
 sans état retenu par agent. Les trois refus restants ont un contact inévitable au
-pas suivant depuis leur état terminal capturé : le couplage jerk/support/courbure
-doit agir plus tôt. Les six grands replays restent à26/15/21 arrivées selon l’ordre,
+pas suivant depuis leur état terminal capturé. L’anticipation est déjà active :
+64/122/135 commandes anticipées dans les trois traces, observations inchangées.
+Ajouter un contrôle réactif dépasse 240 s ; anticiper systématiquement donne 49/50
+mais perd une autre arrivée et Recast ; vérifier l’alternative selon sa propre
+continuation reste à 47/50. Aucun de ces prototypes n’est intégré.
+[Traces, contre-exemples et suite](test/benchmarks/reports/ground-preview-continuation-20261020/README.md). Les six grands replays restent à26/15/21 arrivées selon l’ordre,
 y compris leur variante de finition ; les neuf grands refus locaux restent ouverts.
 
 56 contrats finaux et FFM/publication passent par plateforme ; 95 Linux précèdent
@@ -50,7 +54,9 @@ même refus, sans gain CPU global revendiqué. [Cinq catégories et limites](tes
 Le garde à distance nulle et le freinage généralisé rejeté après régression Recast
 conservent [leurs preuves](test/benchmarks/reports/ground-zero-distance-repair-20261020/README.md).
 
-Prochaine action : intervenir en amont des trois refus de suivi, puis qualifier
+Prochaine action : définir le choix d’une continuation dynamique freinable pour
+les trois refus de suivi, sans ralentissement global ni simple ajout de refus ;
+puis qualifier
 la réparation face aux nouvelles occupations fixes avec ownership, invalidation
 et publication atomique. Préserver corps garés, régions, réussites, permissions,
 repos exact et quotas cumulatifs ; une tentative par propriétaire.

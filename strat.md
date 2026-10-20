@@ -186,8 +186,13 @@ le SDK complet ; deux modifiées passent leurs comparatifs,19 identiques gardent
 leurs preuves. [Cinq catégories et limites](test/benchmarks/reports/ground-prediction-gate-20261020/README.md).
 
 Les trois états terminaux encore refusés imposent un contact au pas suivant sous
-leur jerk/intégrateur capturés : intervenir plus tôt sur le couplage du suivi au
-support. Les grands replays conservent 26/15/21 arrivées selon l’ordre ; aucun gain
+leur jerk/intégrateur capturés. Les traces montrent que l’anticipation est déjà
+active ; ni ajouter un contrôle, ni généraliser le plafond de courbure ne règle
+ces cas sans autre échec. Trois prototypes privés sont écartés sur timeout,
+régression ou absence de gain. La prochaine expérience doit sélectionner une
+continuation freinable sous les limites existantes, en distinguant préfixe fini,
+arrêt certifié et progression ; aucune nouvelle garantie n’est encore livrée.
+[Traces et références primaires](test/benchmarks/reports/ground-preview-continuation-20261020/README.md). Les grands replays conservent 26/15/21 arrivées selon l’ordre ; aucun gain
 collectif n’est revendiqué. Une route spatiale et une courbe certifiée ne suffisent
 pas à garantir l’exécution. Le freinage généralisé régressif reste exclu ; le
 garde à distance nulle garde [ses preuves datées](test/benchmarks/reports/ground-zero-distance-repair-20261020/README.md).

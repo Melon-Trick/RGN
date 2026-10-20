@@ -40,8 +40,14 @@ sur un refus identique, sans verdict CPU global. Les 17 diagnostics Clang CBS st
 hérités restent sous ARCH-001/LINT-002. Le garde à distance nulle et l’essai de
 freinage rejeté gardent [leurs preuves datées](../test/benchmarks/reports/ground-zero-distance-repair-20261020/README.md).
 
-Prochaine action : corriger en amont les trois refus de suivi, puis reprendre la
-réparation face aux nouvelles occupations fixes : ownership, invalidation,
+Trois traces privées conservent exactement les préfixes natifs : 64/122/135
+commandes anticipées avant refus. Trois alternatives sont écartées : contrôle
+réactif supplémentaire au timeout 240 s ; anticipation systématique 49/50 avec
+perte d’un autre suivi et Recast ; continuation propre à l’alternative 47/50,
+sans gain. [Diagnostic et sources](../test/benchmarks/reports/ground-preview-continuation-20261020/README.md).
+Prochaine action : contractualiser une sélection de continuation dynamique
+freinable, sans ralentissement global ni ajout de refus présenté comme correctif.
+Puis reprendre la réparation des occupations fixes : ownership, invalidation,
 publication atomique, mêmes corps/régions/permissions et quotas cumulatifs.
 Une tentative par propriétaire ; pas de nouveau ledger caché ou relance aveugle.
 Les diagnostics isolés ne qualifient pas le propriétaire de récupération Studio.
