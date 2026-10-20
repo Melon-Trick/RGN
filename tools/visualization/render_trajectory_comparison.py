@@ -16,6 +16,10 @@ def main():
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--configuration", required=True)
+    parser.add_argument("--builtin-label", default="Arrondi intégré")
+    parser.add_argument("--host-label", default="Algorithme hôte")
+    parser.add_argument("--title", default="Lissage natif · endpoints conservés")
+    parser.add_argument("--upper-y", type=float, help="Optional upper bound of the body centre")
     args = parser.parse_args()
     curves, lengths = {}, {}
     with args.input.open(encoding="utf-8", newline="") as stream:
@@ -34,13 +38,17 @@ def main():
     fig = plt.figure(figsize=(12, 6), facecolor="#f4f7fa", layout="constrained")
     top = fig.add_subplot(121)
     space = fig.add_subplot(122, projection="3d")
-    labels = {"builtin": "Arrondi intégré", "host": "Algorithme hôte"}
+    labels = {"builtin": args.builtin_label, "host": args.host_label}
     colors = {"builtin": "#d88a22", "host": "#1689a1"}
     for name, path in points.items():
         label = f"{labels[name]} · {lengths[name]:.2f} m"
         top.plot(path[:, 0], path[:, 1], color=colors[name], lw=2.5, label=label)
         space.plot(*path.T, color=colors[name], lw=2.5)
     endpoints = points["builtin"][[0, -1]]
+    if args.upper_y is not None:
+        if not np.isfinite(args.upper_y):
+            raise ValueError("Expected a finite centre bound")
+        top.axhline(args.upper_y, color="#6c7680", linestyle=":", label="Limite du centre")
     top.scatter(endpoints[:, 0], endpoints[:, 1], color="#273b4d", s=35, label="Points fixes : départ / arrivée")
     space.scatter(*endpoints.T, color="#273b4d", s=35)
     for axis in (top, space):
@@ -57,7 +65,7 @@ def main():
     space.view_init(elev=28, azim=-64)
     top.set_title("Vue de dessus")
     space.set_title("Vue 3D · échelle identique")
-    fig.suptitle("Lissage natif · endpoints conservés", fontsize=18, fontweight="bold")
+    fig.suptitle(args.title, fontsize=18, fontweight="bold")
     fig.supxlabel(args.configuration, fontsize=10)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(args.output, dpi=160, bbox_inches="tight", pad_inches=.2)

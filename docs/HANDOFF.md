@@ -92,12 +92,22 @@ Le prototype implicite utilise directement ce noyau et conserve son résultat
 incomplet ; aucune réparation collective livrée ni case nouvellement close.
 [Cinq catégories et limites](../test/benchmarks/reports/incremental-graph-port-20261020/README.md).
 
-Prochaine action : isoler le refus de fitting/suivi du prototype puis vérifier
-les alternatives spatiales avec attente certifiée et nouvelles occupations fixes,
-sans déplacer les agents déjà garés. Couvrir les modes publics et fixer les contrats
-natifs de publication/exécution avant intégration. Permissions, marges et crédits
-restent cumulatifs ; aucune relance implicite. Les neuf grands refus Ground restent
-ouverts, puis reprendre incrémental/fields, formations et GPU.
+Le raffinement du certificat de courbe est écarté de l’intégration : 76 contrats
+par OS et 21 benchmarks passent, mais un même état terminal est perdu dans les
+rejeux avant Windows/Linux (61→60). Depuis le snapshot bloqué, la prévision native
+termine seule en 118 pas mais traverse une nouvelle occupation garée ; le prédicat
+affine exact confirme 27 intervalles en pénétration. Les sources sont rétablies,
+patch et régressions conservés ; aucun garde ni seuil affaibli. Profil SDK :
+3 451 échantillons, zéro perte/pile inconnue ; aucun gain CPU revendiqué.
+[Cinq catégories, refus et limites](../test/benchmarks/reports/curve-adaptive-certificate-20261020/README.md).
+
+Prochaine action : contractualiser la continuation et la publication face aux
+occupations futures, avec attente certifiée, observations/révisions valides et
+crédits cumulatifs. Séparer certificat de courbe, prévision individuelle et
+admission collective avant de reprendre le raffinement. Couvrir les modes publics ;
+ne déplacer aucun agent garé et ne relancer implicitement aucune tentative.
+Les neuf grands refus Ground restent ouverts, puis reprendre incrémental/fields,
+formations et GPU.
 
 La récupération régressive reste retirée :
 [contre-exemple](../test/benchmarks/reports/ground-owned-recovery-20261019/README.md).
