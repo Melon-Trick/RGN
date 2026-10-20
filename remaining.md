@@ -615,7 +615,16 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   aucune publication/exécution collective ni admission mémoire globale qualifiée.
   [Ordres, audit de tous les corps et limites](test/benchmarks/reports/ground-serial-feasibility-20261020/README.md).
 
-  Prochaine action : définir la sélection générique d’ordre/dépendances et le cycle
+  Diagnostic suivant : le refus du fit reste géométrique (50/413 requêtes),
+  sans refus de ressource ; l'observateur conserve tous les faits. Certifier seulement
+  le dernier candidat réparé donne trois fins privées mais casse 4 464 observations
+  analytiques. Conserver la proposition initiale puis le dernier candidat avec une
+  capture O(N) au ledger conserve 72/72 variantes et donne trois fins conditionnelles,
+  5 293/8 192 pas et 64 764 audits exacts. Aucun correctif natif de cette ablation
+  n'est intégré. [Diagnostic et limites](test/benchmarks/reports/curve-repaired-candidate-20261020/README.md).
+  Prochaine action : intégrer sous contrat les deux états non certifiés sans rejouer
+  les réparations, ajouter la régression transformée et les refus de mémoire/source,
+  puis requalifier les consommateurs. Ensuite définir l’ordre/dépendances et le cycle
   de continuation/publication face aux occupations futures, avec attente certifiée,
   observations/révisions valides et crédits cumulatifs. Conserver la séparation certificat de courbe,
   prévision individuelle et admission collective dans cette intégration.
