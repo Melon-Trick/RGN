@@ -15,6 +15,7 @@
 #include <memory>
 #include <utility>
 
+#include "controller_prediction_tests.h"
 #include "controller_recovery_tests.h"
 #include "controller_snapshot_tests.h"
 
@@ -389,6 +390,8 @@ bool translatedMotion() {
 } // namespace
 
 int main() {
+    if (!controllerPredictionContracts())
+        return EXIT_FAILURE;
     if (!controllerSnapshotContracts())
         return EXIT_FAILURE;
     if (!controllerRecoveryContracts())

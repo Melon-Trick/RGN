@@ -517,23 +517,35 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   deux finaux et FFM/publication par plateforme.216 configurations C/Java par
   plateforme,72 nouveaux cas concordants sur les quatre ports. Les298 rapports
   historiques conservent tous leurs faits hors CPU ;21 binaires protégés identiques,
-  profil ciblé sans perte/pile inconnue. Les 50 routes diagnostiques sont admises ;
-  43 suivis indépendants terminent, sans perte individuelle. Aucun propriétaire
-  Studio ni mouvement collectif nouveau qualifié. [Extrémités, cinq catégories et limites](test/benchmarks/reports/ground-endpoint-visibility-20261019/README.md).
+  profil ciblé sans perte/pile inconnue.
+  [Extrémités, cinq catégories et limites](test/benchmarks/reports/ground-endpoint-visibility-20261019/README.md).
 
-  Les sept états terminaux sont maintenant isolés : sous la borne de jerk et
-  l'intégrateur capturés, toutes les positions atteignables au pas suivant
-  pénètrent un corps fixe. Il faut anticiper plus tôt. L'essai de freinage
-  généralisé est retiré après une régression Recast (93/94 par plateforme).
-  Seul le garde de réparation à distance nulle est livré : −4,1248 %
-  d'instructions sur un même refus, aucun résultat changé ;94 contrats par
-  plateforme et149 rapports Linux vérifiés. Aucun nouveau cas clos.
-  [Mesures, contre-exemples et cinq catégories](test/benchmarks/reports/ground-zero-distance-repair-20261020/README.md).
-  Prochaine action : coupler l'anticipation au suivi réel et au support, puis
-  qualifier réparation/invalidation face aux nouvelles occupations fixes.
-  Préserver corps garés, buts/précisions, réussites individuelles, repos exact,
-  quotas logiques/cumulatifs, observations et permissions ; une tentative par
-  propriétaire, sans relance aveugle ni nouveau ledger caché.
+  Les 50 routes diagnostiques restent admises ; 47 suivis indépendants terminent
+  contre 43, sans perte. La prévision emploie le suivi réel ; son préfixe glissant
+  reste local à un rollout sous support stable, identité physique bit à bit,
+  sans cache retenu par agent. Trois suivis refusent encore ; leurs états terminaux
+  imposent un contact au pas suivant sous le jerk/intégrateur capturés. Les grands
+  replays conservent 26/15/21 arrivées selon l’ordre, sans gain collectif revendiqué.
+  Les neuf grands refus locaux restent ouverts.
+
+  56 contrats finaux et FFM/publication passent par plateforme ; 95 Linux précèdent
+  l’extraction d’identité. Windows 94/95 puis sept contrôles après déplacement du
+  workspace, sans exception au garde. Studio intent-step 121,62 s/stopping 124,12 s
+  sous 180 s inchangées. 149 rapports historiques sont revus sous leurs contrats ;
+  24 différences d’identité conservées, sans perte d’arrivée. 35 rejeux par plateforme
+  après extraction gardent les faits hors CPU et 192 arrivées bornées. 21 entrées de
+  benchmark liées au SDK final : deux modifiées passent les comparatifs originaux,
+  19 gardent leur identité. Cache ULP : −55,91 % IR sur un refus identique, sans
+  verdict CPU global ni nouvelle case close.
+  [Cinq catégories, preuves et limites](test/benchmarks/reports/ground-prediction-gate-20261020/README.md).
+  Le garde à distance nulle et l’essai de freinage régressif exclu gardent
+  [leurs preuves datées](test/benchmarks/reports/ground-zero-distance-repair-20261020/README.md).
+
+  Prochaine action : intervenir en amont des trois refus de suivi, puis qualifier
+  réparation/invalidation face aux nouvelles occupations fixes. Préserver corps
+  garés, buts/précisions, réussites individuelles, repos exact, quotas logiques/
+  cumulatifs, observations et permissions ; une tentative par propriétaire, sans
+  relance aveugle ni nouveau ledger caché.
 
   Le [placement initial réservé](test/benchmarks/reports/ground-initial-reservations-20261018/README.md)
   et le [gain d'intervalles](test/benchmarks/reports/interval-neighbor-20261019/README.md)

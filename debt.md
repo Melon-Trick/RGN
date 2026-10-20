@@ -29,16 +29,28 @@ finaux, FFM/publication par plateforme.216 configurations C/Java par plateforme,
 conservés hors CPU, ressources et issues individuelles comprises ;21 binaires
 protégés identiques, profil ciblé sans perte/pile inconnue. [Extrémités, cinq catégories et limites](test/benchmarks/reports/ground-endpoint-visibility-20261019/README.md).
 
-Les préparations indépendantes passent de 48 à 50 routes sur 50, les suivis complets
-de 41 à 43, sans perte individuelle ; sept suivis courbes refusent une commande.
-Ces diagnostics ne reprennent pas le propriétaire Studio et ne qualifient aucune
-relance collective. Les sept états terminaux imposent déjà un contact au pas
-suivant sous le jerk/intégrateur capturés ; anticiper plus tôt est nécessaire.
-L'essai généralisé de freinage est retiré après une ancienne arrivée Recast perdue.
-Seul le garde de réparation à distance nulle est livré : −4,1248 % d'instructions
-sur le même refus, 50 sorties inchangées ;94 contrats par plateforme et149 rapports
-Linux vérifiés. [Cinq catégories et limites](test/benchmarks/reports/ground-zero-distance-repair-20261020/README.md).
-Prochaine action : coupler l'anticipation au suivi réel et au support, puis qualifier
+Les 50 routes indépendantes sont admises ; le suivi réel anticipé passe de 43à47 fins,
+sans perte. Le préfixe glissant appartient à un seul rollout sous support stable,
+sans état retenu par agent. Les trois refus restants ont un contact inévitable au
+pas suivant depuis leur état terminal capturé : le couplage jerk/support/courbure
+doit agir plus tôt. Les six grands replays restent à26/15/21 arrivées selon l’ordre,
+y compris leur variante de finition ; les neuf grands refus locaux restent ouverts.
+
+56 contrats finaux et FFM/publication passent par plateforme ; 95 Linux précèdent
+l’extraction d’identité. Windows 94/95 refuse d’abord le placement du header,
+puis sept contrats après déplacement passent, sans exception au garde. Studio
+intent-step 121,62 s et stopping 124,12 s restent sous 180 s inchangées. 149 rapports
+historiques passent leurs contrats ; 24 différences d’identité sont retenues et
+revues (régions autorisées, routes du catalogue, préparation avant refus), sans
+perte d’arrivée ni changement d’admission.35 rejeux référence/candidat par
+plateforme après extraction conservent tous les faits hors CPU et 192 arrivées
+bornées.21 entrées de benchmark liées au SDK complet : deux modifiées remesurées
+passent,19 identiques gardent leurs preuves datées. Cache ULP : −55,91 % IR sur le
+même refus, sans gain CPU global revendiqué. [Cinq catégories et limites](test/benchmarks/reports/ground-prediction-gate-20261020/README.md).
+Le garde à distance nulle et le freinage généralisé rejeté après régression Recast
+conservent [leurs preuves](test/benchmarks/reports/ground-zero-distance-repair-20261020/README.md).
+
+Prochaine action : intervenir en amont des trois refus de suivi, puis qualifier
 la réparation face aux nouvelles occupations fixes avec ownership, invalidation
 et publication atomique. Préserver corps garés, régions, réussites, permissions,
 repos exact et quotas cumulatifs ; une tentative par propriétaire.
@@ -78,7 +90,7 @@ fluidité, ni gain de performance.
 | --- | --- | --- |
 | Orchestration physique CBS | Choix du conflit sous concept, borne commune ; moteur 39 → 22. Temps, sortie, extrémités, occupation, capacité, indices, paires, départs et admissions de recherche séparés ; préparation 125 → 11. Composition mémoire RAII stable, pic PMR dans le framework ; A11 intégré dans ce périmètre, audit global ouvert | [Composition mémoire A11](test/benchmarks/reports/cbs-memory-composition-20261003/README.md), [paires](test/benchmarks/reports/cbs-pair-contact-20261003/README.md), [contrats A10](test/benchmarks/reports/cbs-conflict-contract-20261003/README.md) |
 | Catalogues physiques Volume à 24 agents, aller/retour | CBS livré, ABI1.125 : budget fixe et croissance temps/mémoire sous configuration utilisateur ; palier borné facteur1,25 à1s/64Mio rejoué sur huit catalogues24,192 arrivées sûres. Décision utilisateur du14octobre : résolution des huit grands optimums exacts retirée des critères de clôture. Leurs refus au quota historique1M/4096/64Mio et lors des essais datés à1s/5s restent des limites documentées, avec les régressions conservées. Préparation séparée de la durée CBS, contrôle coopératif et physique hôte externe non qualifiée. Routage retenu : entrées et sorties compactées derrière le même contrat de données/projection pure, buffers au ledger, vues constantes, ordre/ownership/snapshots conservés, anciens stockages imbriqués retirés ; aucun réglage ou ABI ajouté. Dernier lot sortant : 3,049,893→766,987 allocations (−74.85%),562768–1688304 octets de routage retirés sur trois cartes, autres champs hors temps identiques. Chrono18.506→19.306s, contrôle19.853s : non-régression, aucun gain CPU global robuste revendiqué. Cinq catégories :45 variantes de publication/ordre/ownership/admission,GCC-Clang UBSan et522 observations identiques,191 contrats dont102 Studio/24 scènes,C++/C/Java-FFM/publication,Recast édité aller/retour,21 anciens contrats/comparatifs et192 arrivées passent dans ce périmètre. [Preuves actuelles et profils](test/benchmarks/reports/connectivity-packed-adjacency-20261014/README.md). [Contrat partagé et entrées](test/benchmarks/reports/incremental-packed-adjacency-20261014/README.md), [budget dynamique et limites](test/benchmarks/reports/cbs-adaptive-budget-20261012/README.md), [palier réaliste](test/benchmarks/reports/cbs-realistic-milestone-20261013/README.md). Périmètre de livraison CBS borné accepté et clos sur ces huit catalogues ; facteur et budgets restent choisis explicitement par l’utilisateur. Prochaine action PLAN-001 : reprendre les blocages locaux Ground de congestion/réservations, puis les autres chantiers dans l’ordre convenu. Les optimisations futures de préparation/recherche répondent à un coût produit mesuré, sans exiger l’épuisement de toutes les pistes ni un optimum exact sur ces huit cas ; préserver corpus édités aller/retour, anciens benchmarks et consommateurs Studio. Le diagnostic CBS daté attribue68,75% du travail aux deux bornes ; [attribution](test/benchmarks/reports/cbs-work-refresh-20261012/README.md). Critère de livraison : plans bornés certifiés sur le catalogue fini, sécurité, paramètres utilisateur, mémoire et non-régression dans le périmètre qualifié. Le mode exact reste public avec ses garanties conditionnelles et refus explicites ; aucun fallback silencieux, défaut, seuil ou ABI modifié. [Périmètre accepté](docs/cbs_delivery_scope.md). Les huit exacts ne deviennent pas des arrivées certifiées et leur retrait du périmètre ne démontre aucune impossibilité de calcul. PLAN-001/ARCH-001 restent ouverts, sans qualification globale des boucles, GPU ou autres familles. | [Caches et partitions](test/benchmarks/reports/cbs-cache-effects-20261009/README.md) |
-| Foules locales Ground | Coopération locale livrée dans son périmètre fini ; neuf grands refus locaux toujours ouverts. Les propositions stationnaires corrigent deux extrémités isolées sous les plafonds existants ; 50/50 routes, 43/50 suivis indépendants, sept refus de commande sur courbes certifiées. Aucun rejeu collectif nouveau ni renouvellement de ledger qualifié. Préserver précision, physique et issues individuelles. Réparation face aux nouvelles occupations, parité des orchestrations C/Java, topologies à huit, corps mixtes/inclinés et physique hôte restent à qualifier ; les grands catalogues ont leurs refus distincts de préparation/coordination. | [Extrémités, cinq catégories et limites](test/benchmarks/reports/ground-endpoint-visibility-20261019/README.md), [Neuf refus locaux](test/benchmarks/reports/ground-historical-cooperation-20261019/README.md), [Réservations initiales](test/benchmarks/reports/ground-initial-reservations-20261018/README.md), [Corps/ports](test/benchmarks/reports/ground-capsule-binding-parity-20261016/README.md) |
+| Foules locales Ground | Coopération locale livrée dans son périmètre fini ; neuf grands refus locaux toujours ouverts. Les propositions stationnaires corrigent deux extrémités isolées sous les plafonds existants ; 50/50 routes,47/50 suivis indépendants après anticipation réelle ; trois refus de commande restent ouverts. Six grands replays conservent 26/15/21 arrivées selon l’ordre ; aucun gain collectif ni renouvellement de ledger qualifié. Préserver précision, physique et issues individuelles. Réparation face aux nouvelles occupations, parité des orchestrations C/Java, topologies à huit, corps mixtes/inclinés et physique hôte restent à qualifier ; les grands catalogues ont leurs refus distincts de préparation/coordination. | [Extrémités, cinq catégories et limites](test/benchmarks/reports/ground-endpoint-visibility-20261019/README.md), [Neuf refus locaux](test/benchmarks/reports/ground-historical-cooperation-20261019/README.md), [Réservations initiales](test/benchmarks/reports/ground-initial-reservations-20261018/README.md), [Corps/ports](test/benchmarks/reports/ground-capsule-binding-parity-20261016/README.md) |
 | Fluidité des formations | 20/28 : 8/8 arrivées ; retour Volume 28 rejoué : 104,65 s simulées et 983 091 contrôles (ancienne mesure 980 494). Réduire les arrêts et qualifier les capacités mixtes/tiers mobiles | [Formation 28](test/benchmarks/reports/formation-budget-20261002/README.md) |
 | Modèles/actions combinés | Interruption, reprise et arbitrage sont livrés dans les contrats exercés ; élargir les combinaisons, échecs hôtes et observations périmées. Les contacts dépendent du modèle fourni | [Actions physiques](test/benchmarks/reports/physical-actions-20260929/README.md) |
 | Routage incrémental / champs | LPA*, D* Lite et graphes fins intégrés ; capture 96³ sous 512 Mio. Restent coût des prévisions froides, foules contraintes et mémoire hors buffers. Le calcul différé Studio existe déjà | [Capture](test/benchmarks/reports/fine-volume-storage-20261001/README.md), [suspension de frame](test/benchmarks/reports/studio-intent-step-20260929/README.md) |
@@ -300,6 +312,15 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
 
+Le suivi anticipé partage le checkpoint de transaction, le contrat statique du
+visiteur ULP et l’identité binaire des états avec les prévisions de réservation.
+Le workspace reste dans `control/schedule`, limité à un rollout isolé ; les
+anciennes captures/prédicats redondants sont supprimés. Les 17 diagnostics stricts
+Clang du contrat CBS sont identiques sur référence/candidat et restent ouverts
+sous ARCH-001/LINT-002/PLAN-001 ; le nouveau contrat d’identité et son consommateur
+passent leur revue ciblée. Aucun scan global propre n’est établi.
+[Contrats, complexités et preuves](test/benchmarks/reports/ground-prediction-gate-20261020/README.md).
+
 La revue du garde contrôleur conserve trois diagnostics stricts identiques à
 la référence : paramètres Vec3 adjacents de `rotateTowards`/`followTrajectory`
 et complexité33>25 de `makeIntent`. Aucun nouveau diagnostic, aucune suppression ;
@@ -310,8 +331,8 @@ immuable de phases/cardinalités, marge de proposition partagée, métadonnées 
 capacité communes C++/C/Java. Trois unités de production passent la revue stricte
 ciblée ; cinq diagnostics de fixture sont reproduits sur référence, sans nouvelle
 suppression. La revue des consommateurs conserve le suivi courbe et ses constantes
-de projection parmi les sujets ARCH-001/KIN-001 ; les sept refus de commande ne
-sont pas attribués à CBS. [Extrémités, cinq catégories et limites](test/benchmarks/reports/ground-endpoint-visibility-20261019/README.md).
+de projection parmi les sujets ARCH-001/KIN-001 ; les trois refus actuels de suivi
+ne sont pas attribués à CBS. [Extrémités, cinq catégories et limites](test/benchmarks/reports/ground-endpoint-visibility-20261019/README.md).
 
 Guidance Studio : propriétaire de requête explicite indépendant, héritage compatible et configuration source conservée ; persistance/snapshot/rapports partagent le codec, contrôles GUI partagés, transaction de préparation commune. Schéma5, frontière de cadence4 stable, aucun algorithme recopié ni défaut ajouté. Les six demandes indépendantes par plateforme reproduisent les propositions sûres attendues ; progression des grands groupes encore partielle. [Contrat et qualification](test/benchmarks/reports/studio-guidance-routing-20261019/README.md).
 
@@ -579,6 +600,13 @@ zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce tic
 
 <a id="lint-002"></a>
 ## LINT-002 — Analyse statique globale à requalifier
+
+Revue ciblée du suivi anticipé : 17 diagnostics stricts Clang du contrat CBS sont
+reproduits identiquement sur référence/candidat, notamment promotions float→double
+du contrat physique et des fixtures ; la compilation Clang CBS complète reste
+refusée. Le nouveau contrat d’identité et son consommateur passent leur revue
+ciblée, sans ajout ni suppression de diagnostic. Ce constat est local, pas un
+nouveau scan global. [Preuves et limites](test/benchmarks/reports/ground-prediction-gate-20261020/README.md).
 
 Revue des codecs/consommateurs du19octobre : sept contrôles stricts sur huit passent, ainsi que six contrôles GUI. `formation_json.h::from_json` conserve une complexité cognitive31>25, reproduite sur la source de référence et le header inchangé ; aucun seuil relevé ni warning supprimé. Décomposer ce codec sous son contrat avant qualification globale, ARCH-001/LINT-002 ; [référence, corrections et limites](test/benchmarks/reports/studio-guidance-routing-20261019/README.md).
 

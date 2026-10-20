@@ -30,6 +30,25 @@ la restauration utilisent un stockage de pile constant, sans allocation ni
 copie de route ; buffers, travail et publication restent au consommateur.
 Cette portée ne sélectionne aucune politique d'amélioration de paire.
 
+Le checkpoint de valeur `ControllerTrackingState`, dans le même header que la
+transaction, centralise la capture/restauration des curseurs et du moniteur.
+Le [`TrackingPreviewWorkspace`](../native/internal/rgn/motion/control/schedule/tracking_preview_workspace.h)
+l'utilise pour la queue d'un préfixe réactif déjà certifié. Sa durée de vie est
+celle d'un seul `rolloutMotion` synchrone : contrôleur isolé, route/mode/pas
+constants, support immuable, callbacks et observateurs non réentrants. Seul
+l'état physique attendu bit à bit autorise le réemploi ; déplacement, refus ou
+exception invalident le certificat. Deux états et un checkpoint sur pile, sans
+cache par agent, copie de route ou restitution de travail. Schedules publics,
+stockage compact privé et intentions physiques partagent ce rollout ; les
+modèles pilotés gardent leur exécuteur. Les appels publics `update` conservent
+leur prévision complète ; aucun nouveau mode ou réglage n'est exposé.
+
+L'[identité exacte des états](../native/internal/rgn/motion/constraints/movement_state_identity.h)
+est commune à ce réemploi et à l'identité des prévisions de réservation : champs
+binary32, zéros signés, orientation et support, sans comparaison de padding ni
+fusion approximative. L'égalité de mouvement linéaire utilisée par l'admission
+d'intentions conserve sa sémantique distincte ; elle ne remplace pas cette identité.
+
 La [transaction de remplacement de prévisions](../native/internal/rgn/motion/avoidance/intents/intent_forecast_replacement.h)
 appartient au même sous-package. `replaceIntentForecasts` reçoit K remplacements
 ordonnés empruntés dans un groupe complet ; l'appel par paire est son adaptateur
@@ -116,6 +135,17 @@ Les méthodes conservent leur corps et leur ownership ; aucune stratégie ni
 allocation supplémentaire n'est introduite par cette extraction. Les fonctions
 chaudes de validation restent dans l'unité de calcul. Le garde de taille CMake
 reste inchangé ; cette séparation ne qualifie pas les détours géométriques.
+
+La [prévision de suivi](../native/src/motion/control/movement_prediction.cpp)
+compose la transaction de curseurs/progrès et le même pas physique du contrôleur.
+Le nombre de pas spéculatifs reste borné par la configuration publique ; les
+requêtes hôtes conservent leurs coûts et leurs débits. Le [visiteur de grille
+flottante](../native/internal/rgn/motion/constraints/float_lattice.h), dans
+`motion/constraints`, partage l'énumération numérique entre ce noyau et la
+projection des vitesses d'évitement. Ses deux lignes locales de coordonnées ne
+sont pas un cache de route ni une rétention par agent. Le contrat isolé
+`rgn.float-lattice` vérifie l'ordre, les bits, les sorties anticipées et les
+exceptions ; il ne certifie pas une progression générale ou la physique hôte.
 
 
 Le [calcul de stockage des identifiants du contrôleur](../native/internal/rgn/motion/agent/controller_identifier_storage.h)

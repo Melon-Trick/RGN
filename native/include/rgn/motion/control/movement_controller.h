@@ -14,7 +14,9 @@
 namespace rgn {
 namespace motion_detail {
 class ControllerIntentAccess;
-}
+class TrackingPreviewWorkspace;
+class ControllerTrackingState;
+} // namespace motion_detail
 
 struct NavigationMotionSchedule;
 struct NavigationMotionScheduleSettings;
@@ -127,14 +129,15 @@ public:
     /// Proximity alone cannot consume a loop or a returning span's untraversed prefix.
     /// After shortening, arc progress is bounded by the new length; endpoint distance
     /// keeps steering active until the host observation satisfies arrival tolerance.
-    /// A support-risk trigger may forecast up to maximumPredictionSteps at this deltaTime,
-    /// using the same controller without advancing live progress. A predicted refusal enables
-    /// curvature anticipation; each actual command still passes the original dynamics/oracle.
-    /// All fitted smoothing modes share this support preview, including knot optimizers.
-    /// Near the final endpoint, a certified forecast may start braking before arrival tolerance
-    /// is entered, but only if exact rest also satisfies ordered arc progress. Support risk takes
-    /// priority; both forecasts share the maximumPredictionSteps bound by being mutually exclusive.
-    /// The bounded forecast does not simulate host avoidance, contacts or traversal actions.
+    /// For retained fitted plans, forecast the certified candidate followed by reactive tracking,
+    /// up to maximumPredictionSteps total at this deltaTime, without advancing live progress.
+    /// A predicted refusal enables the existing curvature anticipation before ordinary certified
+    /// braking recovery. The coasting chord alone does not bound the tracker through later turns.
+    /// All fitted smoothing modes share this finite preview; zero prediction, discrete fallback
+    /// and caller-selected braking keep reactive behavior. No horizon is enlarged implicitly.
+    /// Horizon exhaustion is not a complete stopping certificate or a guarantee of future progress.
+    /// The preview does not simulate host avoidance, contacts or traversal actions, nor refund
+    /// cooperative checks or host callback effects. Arrival still requires ordered arc progress.
     /// If tracking cannot produce a physical step, try certified braking without consuming
     /// rejected tracking state or declaring arrival. A missing visible target cannot suppress
     /// braking/holding inside retained support. The progress monitor stays active; unsafe
@@ -171,14 +174,20 @@ private:
     makeIntent(const MovementState&, float deltaTime, bool anticipate, StepIntent);
     void recordIntent(const MovementState&, const MovementCommand&, float deltaTime);
     [[nodiscard]] bool anticipationRequired(const MovementState&, float deltaTime) const;
-    [[nodiscard]] bool needsAnticipation(const MovementState& state, float deltaTime);
-    [[nodiscard]] bool canStopAtEnd(const MovementState& state, float deltaTime);
+    [[nodiscard]] bool permitsTrackingPreview(const MovementState&,
+                                              const MovementCommand&,
+                                              float deltaTime,
+                                              motion_detail::TrackingPreviewWorkspace*);
+    MovementCommand updateWithPreview(const MovementState&,
+                                      float deltaTime,
+                                      motion_detail::TrackingPreviewWorkspace*);
     MovementCommand updateStep(const MovementState& state,
                                float deltaTime,
                                bool anticipate,
                                bool terminalBraking = false);
     MovementCommand applyStep(const MovementState&, float deltaTime, bool anticipate, StepIntent);
-    friend class motion_detail::ControllerStepTransaction;
+    friend class motion_detail::ControllerTrackingState;
+    friend class motion_detail::TrackingPreviewWorkspace;
     friend std::optional<MovementController> snapshotMotionController(const MovementController&);
     friend NavigationMotionSchedule buildMotionSchedule(const MovementController&,
                                                         const MovementState&,

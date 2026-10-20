@@ -6,6 +6,7 @@ Depuis la racine, avec Python et JDK 25, réutiliser un arbre CMake déjà confi
 python tools/test/development.py --scope actions
 python tools/test/development.py --scope bindings
 python tools/test/development.py --scope framework
+python tools/test/development.py --scope float-lattice
 python tools/test/development.py --scope incremental
 python tools/test/development.py --scope formations
 python tools/test/development.py --scope coordination
@@ -52,6 +53,12 @@ Il n'est donc pas nécessaire de relancer `run_tests.ps1` après ce passage.
 consommateurs historiques : budgets des graphes, registres réentrants, mémoire
 temporaire des requêtes et scheduler, ABI et Java. Il ne certifie pas les routes
 ni les performances de navigation ; ces campagnes restent distinctes.
+`float-lattice` vérifie le noyau numérique isolé : flux complet des coordonnées
+binary32, zéros signés, subnormaux, infinis/NaN, quatre modes d'arrondi,
+première acceptation et exceptions des callbacks. Le contrôleur et l'évitement
+partagent ce visiteur ; ce contrat ne qualifie pas leurs arrivées collectives.
+Il fait aussi partie de `motion-tracking` et `support-consumers`.
+
 Le contrat `binary32-affine`, inclus dans `framework`, `framework-core` et
 `motion-tracking`, vérifie la comparaison exacte d’une borne d’arrondi sans
 navigation. `kinematic-position`, dans `motion-tracking`, vérifie les pas

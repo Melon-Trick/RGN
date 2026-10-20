@@ -17,6 +17,9 @@
 #include "rgn/navigation/foundation/navigation_types.h"
 namespace rgn::avoidance_detail {
 namespace {
+// Existing one-neighbor binary32 velocity stencil (27 candidates). Exact
+// kinematic and half-space certificates decide admission; no tolerance grows.
+constexpr int neighboringVelocityExtent=1;
 Vec3 vector(const Vector3& value) {
     return {value.x(), value.y(), value.z()};
 }
@@ -118,7 +121,7 @@ bool reachableVelocity(std::span<const Plane> planes,
             return false;
         const auto brake = brakingVelocity(v, a, motion.maximumJerk, timeStep);
         const auto point = integrateKinematicPosition(anchor, brake, timeStep);
-        return certifyVelocity(brake) || visitFloatLattice(point, 1, certify);
+        return certifyVelocity(brake) || visitFloatLattice<neighboringVelocityExtent>(point, certify);
     };
     const Vec3 q{adjacentCoordinate(anchor.x, 1) - anchor.x,
                  adjacentCoordinate(anchor.y, 1) - anchor.y,
@@ -158,8 +161,8 @@ bool reachableVelocity(std::span<const Plane> planes,
         // neighbouring position can imply a much larger velocity/jerk perturbation than a
         // neighbouring velocity. All candidates consume the same remaining work quota.
         if (certifyVelocity(projected.velocity)
-            || visitFloatLattice(projected.velocity, 1, certifyVelocity)
-            || visitFloatLattice(point, 1, certify))
+            || visitFloatLattice<neighboringVelocityExtent>(projected.velocity, certifyVelocity)
+            || visitFloatLattice<neighboringVelocityExtent>(point, certify))
             return true;
         if (certifyBraking())
             return true;

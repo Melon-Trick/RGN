@@ -19,19 +19,32 @@ conservent leurs faits hors CPU ;21 binaires protégés identiques. Profil cibl�
 sans perte/pile inconnue, pas de qualification globale GUI/CPU/architecture.
 [Contrat, cinq catégories et limites](../test/benchmarks/reports/ground-endpoint-visibility-20261019/README.md).
 
-Les 50 routes diagnostiques sont admises, mais sept suivis isolés refusent une
-commande (43 fins contre41, aucune perte). Leurs états terminaux imposent déjà
-un contact au pas suivant sous le jerk/intégrateur capturés. L'essai généralisé
-de freinage est retiré après régression Recast ; seul le garde de réparation à
-distance nulle est livré : −4,1248 % d'instructions sur le même refus,94 contrats
-par plateforme et149 rapports Linux, résultats inchangés.
-[Cinq catégories, preuves et limites](../test/benchmarks/reports/ground-zero-distance-repair-20261020/README.md).
-Prochaine action : coupler l'anticipation au suivi réel et au support avant de
-reprendre la réparation face aux nouvelles occupations fixes : ownership,
-invalidation, publication atomique,
-mêmes corps/régions/permissions et quotas cumulatifs. Une tentative par
-propriétaire ; pas de nouveau ledger caché ou relance aveugle. Les diagnostics
-ne reprennent pas le propriétaire Studio et ne qualifient aucun rejeu collectif.
+Les 50 routes diagnostiques sont admises ; 47 suivis isolés terminent contre 43,
+sans perte. La prévision utilise le suivi réel ; son préfixe glissant reste local
+à un rollout, sous support stable et identité physique bit à bit, sans cache
+retenu par agent. Les trois refus isolés restants ont un contact inévitable au
+pas suivant dans leur état terminal capturé : agir plus tôt sur le couplage
+jerk/support/courbure. Les six grands replays conservent 26/15/21 arrivées selon
+l’ordre ; aucun gain collectif n’est revendiqué et les neuf refus locaux restent
+ouverts. [Cinq catégories, preuves et limites](../test/benchmarks/reports/ground-prediction-gate-20261020/README.md).
+
+Validations finales : 56 contrats et Gradle/FFM/publication par plateforme ;
+95 contrats Linux avant l’extraction d’identité, 94/95 Windows puis garde réparé
+par déplacement du workspace et sept contrôles finaux. Studio intent-step 121,62 s,
+stopping 124,12 s sous 180 s inchangées. 149 rapports historiques revus sous leurs
+contrats ; 24 différences d’identité conservées, sans perte d’arrivée. 35 rejeux
+référence/candidat par plateforme après extraction, 192 arrivées bornées conservées.
+Les 21 entrées de benchmark sont reliées au SDK complet ; deux modifiées passent
+les comparatifs originaux, 19 gardent leur identité. Cache ULP : −55,91 % d’instructions
+sur un refus identique, sans verdict CPU global. Les 17 diagnostics Clang CBS stricts
+hérités restent sous ARCH-001/LINT-002. Le garde à distance nulle et l’essai de
+freinage rejeté gardent [leurs preuves datées](../test/benchmarks/reports/ground-zero-distance-repair-20261020/README.md).
+
+Prochaine action : corriger en amont les trois refus de suivi, puis reprendre la
+réparation face aux nouvelles occupations fixes : ownership, invalidation,
+publication atomique, mêmes corps/régions/permissions et quotas cumulatifs.
+Une tentative par propriétaire ; pas de nouveau ledger caché ou relance aveugle.
+Les diagnostics isolés ne qualifient pas le propriétaire de récupération Studio.
 
 La récupération régressive reste retirée :
 [contre-exemple](../test/benchmarks/reports/ground-owned-recovery-20261019/README.md).

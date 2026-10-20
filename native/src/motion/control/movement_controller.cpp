@@ -148,29 +148,30 @@ bool certifyRoundedStep(const MotionPlan& plan,
         next = {mask & 1U ? projectedNext.x : originalNext.x,
                 mask & 2U ? projectedNext.y : originalNext.y,
                 mask & 4U ? projectedNext.z : originalNext.z};
-        if (motion_detail::visitFloatLattice(next, 4, [&](Vec3 shifted) {
-                const auto velocity = (shifted - state.position) / deltaTime;
-                const auto acceleration = (velocity - state.velocity) / deltaTime;
-                const auto jerk = (acceleration - state.acceleration) / deltaTime;
-                if (distanceSquared(shifted, target) >= distanceSquared(state.position, target))
-                    return false;
-                if (!motion_detail::permitsKinematicVelocity(velocity,
-                                                             state.velocity,
-                                                             state.acceleration,
-                                                             agent.maximumSpeed,
-                                                             agent.maximumAcceleration,
-                                                             agent.maximumDeceleration,
-                                                             agent.maximumJerk,
-                                                             deltaTime)
-                    || !constraint->permitsSegment(state.position,
-                                                   state.position + velocity * deltaTime,
-                                                   plan.clearanceRadius()))
-                    return false;
-                command.desiredVelocity = velocity;
-                command.desiredAcceleration = acceleration;
-                command.desiredJerk = jerk;
-                return true;
-            }))
+        if (motion_detail::visitFloatLattice<motion_detail::physicalStepRepairExtent>(
+                next, [&](Vec3 shifted) {
+                    const auto velocity = (shifted - state.position) / deltaTime;
+                    const auto acceleration = (velocity - state.velocity) / deltaTime;
+                    const auto jerk = (acceleration - state.acceleration) / deltaTime;
+                    if (distanceSquared(shifted, target) >= distanceSquared(state.position, target))
+                        return false;
+                    if (!motion_detail::permitsKinematicVelocity(velocity,
+                                                                 state.velocity,
+                                                                 state.acceleration,
+                                                                 agent.maximumSpeed,
+                                                                 agent.maximumAcceleration,
+                                                                 agent.maximumDeceleration,
+                                                                 agent.maximumJerk,
+                                                                 deltaTime)
+                        || !constraint->permitsSegment(state.position,
+                                                       state.position + velocity * deltaTime,
+                                                       plan.clearanceRadius()))
+                        return false;
+                    command.desiredVelocity = velocity;
+                    command.desiredAcceleration = acceleration;
+                    command.desiredJerk = jerk;
+                    return true;
+                }))
             return true;
     }
     return false;

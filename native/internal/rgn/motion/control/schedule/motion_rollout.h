@@ -4,6 +4,7 @@
 #include <rgn/motion/control/navigation_motion_schedule.h>
 #include <rgn/motion/control/reservation/forecast.h>
 #include <rgn/motion/control/schedule/hold.h>
+#include <rgn/motion/control/schedule/tracking_preview_workspace.h>
 #include <rgn/planning/core/query_interruption.h>
 
 #include <cmath>
@@ -28,6 +29,7 @@ NavigationMotionSchedule rolloutMotion(MovementController& controller,
                                        const QueryControl* outerExecution = nullptr) {
     NavigationMotionSchedule result;
     controller.braking(settings.braking);
+    TrackingPreviewWorkspace tracking(controller, settings.timeStep);
     auto state = initial;
     points.push_back({state.position + settings.centerOffset, settings.startSeconds});
     if (!points.back().position.finite())
@@ -46,7 +48,7 @@ NavigationMotionSchedule rolloutMotion(MovementController& controller,
                 return result;
             }
         }
-        const auto command = controller.update(state, settings.timeStep);
+        const auto command = tracking.update(state);
         result.steps = step + 1;
         if (!command.valid) {
             result.status = PathStatus::noPath;

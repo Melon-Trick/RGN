@@ -10,6 +10,11 @@
 #include <span>
 
 namespace rgn::motion_detail {
+// Existing finite binary32 recertification stencil: up to four adjacent values
+// per coordinate (729 endpoints), then explicit refusal. This is not a physical
+// tolerance and never enlarges velocity/acceleration/jerk limits.
+inline constexpr int physicalStepRepairExtent = 4;
+
 /// Preserve a bounded-jerk continuation as well as the immediate physical limits.
 /// An observation outside the feasible envelope is explicitly refused.
 inline bool enforceVelocityEnvelope(const NavigationAgentProfile& agent,
@@ -55,7 +60,7 @@ inline bool enforceVelocityEnvelope(const NavigationAgentProfile& agent,
             // Near tangency, rounding each component can require several ULPs in
             // another component to remain inside both speed and jerk spheres.
             // Search a bounded float lattice; never enlarge the physical limits.
-            certified = visitFloatLattice(braking, 4, [&](Vec3 candidate) {
+            certified = visitFloatLattice<physicalStepRepairExtent>(braking, [&](Vec3 candidate) {
                 if (!permitted(candidate))
                     return false;
                 selected = candidate;
@@ -63,12 +68,13 @@ inline bool enforceVelocityEnvelope(const NavigationAgentProfile& agent,
             });
         }
         if (!certified) {
-            certified = visitMetricFloatLattice(braking, 4, [&](Vec3 candidate) {
-                if (!permitted(candidate))
-                    return false;
-                selected = candidate;
-                return true;
-            });
+            certified =
+                visitMetricFloatLattice(braking, physicalStepRepairExtent, [&](Vec3 candidate) {
+                    if (!permitted(candidate))
+                        return false;
+                    selected = candidate;
+                    return true;
+                });
         }
         if (!certified) {
             return false;

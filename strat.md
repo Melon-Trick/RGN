@@ -169,16 +169,28 @@ dans son fichier ; la composition centrale porte phases et cardinalités utilis�
 par C++/C/Java. L'ajout de sommets conserve les anciennes arêtes et ne renouvelle
 ni compteurs ni ledger. [Extrémités, cinq catégories et limites](test/benchmarks/reports/ground-endpoint-visibility-20261019/README.md).
 
-Les 50 propositions spatiales diagnostiques sont maintenant admises, mais sept
-suivis isolés refusent encore une commande sur une courbe certifiée. Les captures
-montrent un contact inévitable au pas suivant sous leur jerk/intégrateur : agir
-plus tôt et coupler l'anticipation au suivi/support réels. Le freinage généralisé
-est retiré après une régression Recast malgré50/50 suivis isolés réussis ; ne pas
-confondre ce diagnostic avec une livraison. Le garde à distance nulle économise
-4,1248 % d'instructions sur un refus identique, sans corriger les sept suivis.
-[Mesures, contre-exemples et limites](test/benchmarks/reports/ground-zero-distance-repair-20261020/README.md).
-Une route spatiale et une courbe certifiée ne constituent pas, seules, une
-garantie d'exécution ni de progression collective.
+Les 50propositions spatiales sont admises. Prévoir la commande nominale certifiée
+puis le même suivi réactif corrige quatre refus isolés : 47 fins/50 contre 43, sans
+perte. Le workspace réutilise un préfixe seulement dans un rollout synchrone isolé,
+avec route/mode/pas constants, support stable et état attendu bit à bit. Stockage
+O(1), travail O(S+N) sur préfixes réutilisables au lieu de O(SN), pire cas O(SN)
+sous invalidations ; aucun cache par agent ni remboursement des callbacks.
+Le visiteur ULP garde ordre/coordonnées/certificats et réduit le calcul des voisins
+par axe :−55,91 % IR sur un même refus, sans verdict CPU global.
+
+56 contrats finaux et Java/publication passent par plateforme ; 149 rapports
+historiques passent leur revue contractuelle,24 différences d’identité retenues.
+35 rejeux référence/candidat par plateforme après extraction d’identité conservent
+les faits hors CPU et 192 arrivées bornées. Les 21 entrées de benchmark utilisent
+le SDK complet ; deux modifiées passent leurs comparatifs,19 identiques gardent
+leurs preuves. [Cinq catégories et limites](test/benchmarks/reports/ground-prediction-gate-20261020/README.md).
+
+Les trois états terminaux encore refusés imposent un contact au pas suivant sous
+leur jerk/intégrateur capturés : intervenir plus tôt sur le couplage du suivi au
+support. Les grands replays conservent 26/15/21 arrivées selon l’ordre ; aucun gain
+collectif n’est revendiqué. Une route spatiale et une courbe certifiée ne suffisent
+pas à garantir l’exécution. Le freinage généralisé régressif reste exclu ; le
+garde à distance nulle garde [ses preuves datées](test/benchmarks/reports/ground-zero-distance-repair-20261020/README.md).
 
 Qualifier ensuite le remplacement face aux nouvelles occupations fixes sous les
 contrats partagés de propriété, invalidation et publication atomique : corps garés

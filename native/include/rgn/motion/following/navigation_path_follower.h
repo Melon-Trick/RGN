@@ -8,7 +8,7 @@
 
 namespace rgn {
 namespace motion_detail {
-class ControllerStepTransaction;
+class ControllerTrackingState;
 }
 
 class TrajectoryConstraint;
@@ -93,7 +93,7 @@ public:
     [[nodiscard]] float remainingDistance(Vec3 position) const noexcept;
 
 private:
-    friend class motion_detail::ControllerStepTransaction;
+    friend class motion_detail::ControllerTrackingState;
     bool preparePath(const Path& path);
     NavigationPathFollowerSettings settings_;
     Path path_;

@@ -41,6 +41,13 @@ pendant la portée. Les buffers partiels, les crédits de travail et leur admiss
 restent sous la responsabilité du consommateur. Sauvegarde/restauration sont
 O(1), sans allocation, copie de route ou rappel hôte ; l'intégration et les
 requêtes géométriques gardent leurs coûts propres.
+Le checkpoint de valeur `ControllerTrackingState` est commun à cette transaction
+et à [`schedule/tracking_preview_workspace.h`](schedule/tracking_preview_workspace.h). Le workspace
+ne vit que pendant un rollout ordinaire isolé : route, mode et pas fixes,
+support stable et absence de réentrance. Il prolonge la queue réactive déjà
+certifiée au lieu de répéter tout le préfixe, avec un stockage de pile constant.
+Un état observé différent, une commande refusée ou une exception invalident le
+réemploi. Aucun cache ne persiste dans le contrôleur ou entre deux rollouts.
 Les catalogues Engine/Studio possèdent les buffers et composent les ressources
 PMR du framework ; validation, départs et publication consomment les mêmes vues
 que les entrées publiques brutes. Ressources, métadonnées et stockage restent
