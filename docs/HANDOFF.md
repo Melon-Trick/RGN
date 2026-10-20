@@ -101,13 +101,25 @@ patch et régressions conservés ; aucun garde ni seuil affaibli. Profil SDK :
 3 451 échantillons, zéro perte/pile inconnue ; aucun gain CPU revendiqué.
 [Cinq catégories, refus et limites](../test/benchmarks/reports/curve-adaptive-certificate-20261020/README.md).
 
-Prochaine action : contractualiser la continuation et la publication face aux
-occupations futures, avec attente certifiée, observations/révisions valides et
-crédits cumulatifs. Séparer certificat de courbe, prévision individuelle et
-admission collective avant de reprendre le raffinement. Couvrir les modes publics ;
-ne déplacer aucun agent garé et ne relancer implicitement aucune tentative.
-Les neuf grands refus Ground restent ouverts, puis reprendre incrémental/fields,
-formations et GPU.
+La composition sérielle privée fournit trois fins conditionnelles dans trois des
+six ordres sans relance : 2 016 paires au repos et 63 819 intervalles mobile/attente
+vérifiés exactement, 5 278/8 192 crédits, fin virtuelle à 54,13 s. Les trois autres
+ordres gardent un refus ; les réussir nécessitait des relances non autorisées par
+le contrat actuel. L’essai dépend du SDK expérimental gelé, pas du HEAD livré ;
+aucune publication/exécution collective ni admission mémoire globale qualifiée.
+[Ordres, audit de tous les corps et limites](../test/benchmarks/reports/ground-serial-feasibility-20261020/README.md).
+Studio Windows et rapporteur reconstruits après retrait : six contrats ciblés et
+Java FFM/publication passent ; le rejeu avant retrouve 61 terminaux/26 arrivées,
+faits natifs identiques hors temps muraux et audit physique passant. Les trois
+membres restants et le verdict failed demeurent ; aucune session GUI qualifiée.
+
+Prochaine action : définir la sélection générique d’ordre/dépendances et le cycle
+de continuation/publication face aux occupations futures, avec attente certifiée,
+observations/révisions valides et crédits cumulatifs. Séparer certificat de courbe,
+prévision individuelle et admission collective avant de reprendre le raffinement.
+Couvrir les modes publics ; ne déplacer aucun agent garé et ne relancer
+implicitement aucune tentative. Les neuf grands refus Ground restent ouverts,
+puis reprendre incrémental/fields, formations et GPU.
 
 La récupération régressive reste retirée :
 [contre-exemple](../test/benchmarks/reports/ground-owned-recovery-20261019/README.md).

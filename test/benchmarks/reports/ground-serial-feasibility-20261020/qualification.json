@@ -1,0 +1,370 @@
+{
+  "delivery_qualified": false,
+  "remaining_items_closed": 0,
+  "experimental_sdk": "Frozen rejected curve-adaptive-certificate-20261020 SDK, not current HEAD",
+  "one_attempt_completions": 3,
+  "one_attempt_refusals": 3,
+  "archive": {
+    "file": "evidence.zip",
+    "bytes": 3030862,
+    "sha256": "09181c454b9a81af4a0b75e26951050eebda2fc24f61aaa4d77c7d5b2eb016aa"
+  },
+  "manifest": {
+    "inputs/before.json": {
+      "bytes": 2676451,
+      "sha256": "7ac3019166db6db71a0ba8eaaeda9e0c927a73e638d84ad81a1dc7b8935d1807"
+    },
+    "inputs/observed.json": {
+      "bytes": 2676474,
+      "sha256": "19f4e5c532597048a9fd6ad12838db6bdf78544f8379fee73049dc883aca6f53"
+    },
+    "inputs/provenance.json": {
+      "bytes": 693,
+      "sha256": "a15ee1fd38fa96a601956c7093dc86410393885fda2e0d1eef56593ff33710fe"
+    },
+    "inputs/rest.json": {
+      "bytes": 601369,
+      "sha256": "dd8fedcefce7c13e40978b2b5190e58d9cb2460e20e900bdb8e9bf24b740b5cb"
+    },
+    "inputs/scene.json": {
+      "bytes": 1950060,
+      "sha256": "dbb17d4334069f993545a77c36ff8df2f53dc1c73b163b67b5f523356a92a793"
+    },
+    "recipe/capture.h": {
+      "bytes": 7005,
+      "sha256": "bac59989ed990c1ae16d156ce8220a59eeaee377e5316301a37a739a08d83568"
+    },
+    "recipe/gui_parity.py": {
+      "bytes": 5867,
+      "sha256": "f41305124b791413dfd36c3878eb2b56619a3d50ed9559bf0309fa385a72b635"
+    },
+    "recipe/implicit_graph.h": {
+      "bytes": 2946,
+      "sha256": "bdd99af50f2552350eaefdab7a4dcb259f17572d47d316495e2d087447fe640b"
+    },
+    "recipe/implicit_graph_port.h": {
+      "bytes": 1527,
+      "sha256": "892c6c3c3c445511da4eba88dfdd9e99466d74a28a92ee1a9807432764c5e7c6"
+    },
+    "recipe/restored_replay.py": {
+      "bytes": 2430,
+      "sha256": "d11e50a7858dea3dfda2df82ed5f1adb0c242c2ace845d11bf82bbfb126801ca"
+    },
+    "recipe/serial_exact.cpp": {
+      "bytes": 14842,
+      "sha256": "b4abb4230aed7a214851ec644e5a04c12e50b640fe88ab14d4eb74cf7b04f315"
+    },
+    "recipe/serial_exact.py": {
+      "bytes": 7121,
+      "sha256": "40f00e62d83ffac0937b9992ef29aac4a9ea7bf98b17e33b503237eceb6853e7"
+    },
+    "recipe/serial_exact_recipe.py": {
+      "bytes": 7900,
+      "sha256": "9bc7a1f9f9da9d6c1d0ff3c250dc68d7a463de9d1e973df06d9adcd559148dd8"
+    },
+    "recipe/serial_orders.py": {
+      "bytes": 2596,
+      "sha256": "8e0318857b5d734ba078eaba76261da5fa9b12e45adefb3fc7a1519b78615328"
+    },
+    "recipe/serial_orders_one_attempt.py": {
+      "bytes": 2703,
+      "sha256": "72febefb9bf4ffb3ea4060a6f6ac4a61bef3ff80abbc84a4e0ace608e1f9b114"
+    },
+    "restored-replay/identity.json": {
+      "bytes": 617,
+      "sha256": "7de347b75ee61c68d077b6adc948cc0d069386123036cb6f8bacbf0c3d5d5870"
+    },
+    "restored-replay/qualification.json": {
+      "bytes": 1446,
+      "sha256": "86ec9d91056bdb8838b4298185344c85d56738fca4fe320393cafb58790c3eab"
+    },
+    "restored-replay/run.log": {
+      "bytes": 31,
+      "sha256": "01b4247ae4c7bcc6d8aaa83ea3516e1686c0fc8110ebef5fd3bc3ea3ab4d8c5c"
+    },
+    "restored-runtime/20261020-142144-90e34927/build.log": {
+      "bytes": 33348,
+      "sha256": "d4aa60708431d26d71d6b19d614e113b91245bc6f52fa1df96c07eaca3edf570"
+    },
+    "restored-runtime/20261020-142144-90e34927/catalog.log": {
+      "bytes": 419741,
+      "sha256": "1d27fa64ee42d686a3aea1f609b71b450d230acce0c4187a4d902ee5b0742694"
+    },
+    "restored-runtime/20261020-142144-90e34927/diff.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "restored-runtime/20261020-142144-90e34927/java-layout.init.gradle": {
+      "bytes": 151,
+      "sha256": "d9fb151dc4b4568fbe90f062d36cdb5818ef14880f4b107b8a7fda058458edf2"
+    },
+    "restored-runtime/20261020-142144-90e34927/java.log": {
+      "bytes": 47691,
+      "sha256": "0164553a0acd884204703424d8d7315a2d862c7103c1e6b244cd9376d8db3cc2"
+    },
+    "restored-runtime/20261020-142144-90e34927/regression.json": {
+      "bytes": 16135,
+      "sha256": "e5558ebd52aa669e6b1eaab7334e7e6d277798ee27f924cee5860585340f00a7"
+    },
+    "restored-runtime/20261020-142144-90e34927/revision.log": {
+      "bytes": 41,
+      "sha256": "7fc32194d5c76ba88f5c3280b162a7727d1432ab499080e3759f931d90fe7e96"
+    },
+    "restored-runtime/20261020-142144-90e34927/tests.log": {
+      "bytes": 908,
+      "sha256": "e95779d58a2ccf143757319c9101dcf35559d75ab48dbe22382310b60ac275ed"
+    },
+    "restored-runtime/20261020-142144-90e34927/tests.xml": {
+      "bytes": 3725,
+      "sha256": "2975807594e628188e1c3dd255866deafb8360f772f9361dc0001cd80e412964"
+    },
+    "serial-docs-final/20261020-142505-6e1fba04/diff.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "serial-docs-final/20261020-142505-6e1fba04/regression.json": {
+      "bytes": 1575,
+      "sha256": "d4da38e6694416de0dca088740314e0aaf225b4cdbe608fe8cefb0bb07398ea5"
+    },
+    "serial-docs-final/20261020-142505-6e1fba04/revision.log": {
+      "bytes": 41,
+      "sha256": "7fc32194d5c76ba88f5c3280b162a7727d1432ab499080e3759f931d90fe7e96"
+    },
+    "serial-exact-final/compile-client.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "serial-exact-final/compile-native.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "serial-exact-final/implicit_graph.h": {
+      "bytes": 2946,
+      "sha256": "bdd99af50f2552350eaefdab7a4dcb259f17572d47d316495e2d087447fe640b"
+    },
+    "serial-exact-final/implicit_graph_port.h": {
+      "bytes": 1527,
+      "sha256": "892c6c3c3c445511da4eba88dfdd9e99466d74a28a92ee1a9807432764c5e7c6"
+    },
+    "serial-exact-final/link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "serial-exact-final/qualification.json": {
+      "bytes": 4084,
+      "sha256": "8d46bff8e609804eb7d9c33adb11aa3dfe25b12f329b91d9f78922cbceda309d"
+    },
+    "serial-exact-final/result.json": {
+      "bytes": 864991,
+      "sha256": "a47a7fc52852ec5b5a6669aa50b36d32d0df5a959d843a3d48220b1670ec5470"
+    },
+    "serial-exact-final/sequential.log": {
+      "bytes": 150,
+      "sha256": "764215ab2afe0034f54fb8a1b6e7747427ade5a14a7b2069ce0f97b39080c9d4"
+    },
+    "serial-exact-final/state.h": {
+      "bytes": 57,
+      "sha256": "55429e972bdae931108ffe93f812087ec388366a60c455f6950c33b650680cfd"
+    },
+    "serial-exact-final/stationary_ground.cpp": {
+      "bytes": 20938,
+      "sha256": "b34014bb424b831afbfa6279abb98f26597d9d0eec02d2bd6e7e2a8f747e75a5"
+    },
+    "serial-exact/client.cpp": {
+      "bytes": 14624,
+      "sha256": "c7f7686524e06442f9a41adccaef12d9ed9e20c8d018049b3bfb9400409dbc6a"
+    },
+    "serial-exact/compile-client.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "serial-exact/compile-native.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "serial-exact/implicit_graph.h": {
+      "bytes": 2946,
+      "sha256": "bdd99af50f2552350eaefdab7a4dcb259f17572d47d316495e2d087447fe640b"
+    },
+    "serial-exact/implicit_graph_port.h": {
+      "bytes": 1527,
+      "sha256": "892c6c3c3c445511da4eba88dfdd9e99466d74a28a92ee1a9807432764c5e7c6"
+    },
+    "serial-exact/link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "serial-exact/qualification.json": {
+      "bytes": 4084,
+      "sha256": "3db074a40025662477808cefd57d050c27d3b30aac727cd58f742279afed2a24"
+    },
+    "serial-exact/result.json": {
+      "bytes": 864991,
+      "sha256": "a47a7fc52852ec5b5a6669aa50b36d32d0df5a959d843a3d48220b1670ec5470"
+    },
+    "serial-exact/sequential.log": {
+      "bytes": 150,
+      "sha256": "764215ab2afe0034f54fb8a1b6e7747427ade5a14a7b2069ce0f97b39080c9d4"
+    },
+    "serial-exact/state.h": {
+      "bytes": 57,
+      "sha256": "55429e972bdae931108ffe93f812087ec388366a60c455f6950c33b650680cfd"
+    },
+    "serial-exact/stationary_ground.cpp": {
+      "bytes": 20938,
+      "sha256": "b34014bb424b831afbfa6279abb98f26597d9d0eec02d2bd6e7e2a8f747e75a5"
+    },
+    "serial-orders-one-attempt/42-55-58/input.json": {
+      "bytes": 601368,
+      "sha256": "533e6c1c7e35750783d7185bc87555750d487021bba63b7fe3ca6507d7012feb"
+    },
+    "serial-orders-one-attempt/42-55-58/result.json": {
+      "bytes": 864991,
+      "sha256": "a47a7fc52852ec5b5a6669aa50b36d32d0df5a959d843a3d48220b1670ec5470"
+    },
+    "serial-orders-one-attempt/42-55-58/run.log": {
+      "bytes": 150,
+      "sha256": "764215ab2afe0034f54fb8a1b6e7747427ade5a14a7b2069ce0f97b39080c9d4"
+    },
+    "serial-orders-one-attempt/42-58-55/input.json": {
+      "bytes": 601368,
+      "sha256": "3246ee0331b5eb3365bf008e4eb3986ec0df50648911296765d83799903825ec"
+    },
+    "serial-orders-one-attempt/42-58-55/result.json": {
+      "bytes": 864991,
+      "sha256": "8182e0c1d46810ac263fc8669c5af8be97cf0cef59950a92faa59ccc2dba85e6"
+    },
+    "serial-orders-one-attempt/42-58-55/run.log": {
+      "bytes": 150,
+      "sha256": "80dc92a5eb23222f9e67e577371defe81495c0e75bbf9d7e540127b79af380fe"
+    },
+    "serial-orders-one-attempt/55-42-58/input.json": {
+      "bytes": 601368,
+      "sha256": "795b43de8e0383ade607ec36f50a22dc5b050ccd3d0e35f8fe666caa05948126"
+    },
+    "serial-orders-one-attempt/55-42-58/result.json": {
+      "bytes": 864991,
+      "sha256": "38d6f76bb17f25b2697ef24e54fe9a3e9fdf964c0defd21843a61061acc5b860"
+    },
+    "serial-orders-one-attempt/55-42-58/run.log": {
+      "bytes": 150,
+      "sha256": "5326c0ffb3d46e3417c428040a215917aa3fd5846bd1c39a7461eb2ba3ec97af"
+    },
+    "serial-orders-one-attempt/55-58-42/input.json": {
+      "bytes": 601368,
+      "sha256": "eb918d54a0a13fc1059f10ea941afc780d940917da39aaa1847da602c3e4b877"
+    },
+    "serial-orders-one-attempt/55-58-42/result.json": {
+      "bytes": 590061,
+      "sha256": "e348b0a8aac9c21ce1f56d803915922a77f338e18a130c85a2054092043619d2"
+    },
+    "serial-orders-one-attempt/55-58-42/run.log": {
+      "bytes": 150,
+      "sha256": "f8c5d1c0c44726d0c830b52954dab05df90a93d69ec54b8004613429f4d44382"
+    },
+    "serial-orders-one-attempt/58-42-55/input.json": {
+      "bytes": 601368,
+      "sha256": "389bf3d004d72f426b3513853271410180dd66f133a525f03feb59c54c4d9ee7"
+    },
+    "serial-orders-one-attempt/58-42-55/result.json": {
+      "bytes": 590061,
+      "sha256": "ddd66834943a981ced5956ecab460fce69bd4f34f77e55e7c4ce5a842b0635be"
+    },
+    "serial-orders-one-attempt/58-42-55/run.log": {
+      "bytes": 150,
+      "sha256": "1ed3b04e7c796f40da3c63928b62e12c663ce37db1a4ea779ac4c3abd5f60a7e"
+    },
+    "serial-orders-one-attempt/58-55-42/input.json": {
+      "bytes": 601368,
+      "sha256": "52910296cecfbdfbf7047a86fe18ac68234ec82bfc5444160e997f8d4326db81"
+    },
+    "serial-orders-one-attempt/58-55-42/result.json": {
+      "bytes": 590061,
+      "sha256": "f21dd2a8dcac104a783aac48febd47d559703683c73acc76f51412ec3706b2c2"
+    },
+    "serial-orders-one-attempt/58-55-42/run.log": {
+      "bytes": 150,
+      "sha256": "8b2b966512b911631d3fe2df3928572c7f43388074d0869a74f0fa5576c4e11f"
+    },
+    "serial-orders-one-attempt/qualification.json": {
+      "bytes": 7924,
+      "sha256": "1776201bfa7a5c48ba5f88dca6ecc242b9944acecad828bd06edb24d5a435487"
+    },
+    "serial-orders/42-55-58/input.json": {
+      "bytes": 601368,
+      "sha256": "533e6c1c7e35750783d7185bc87555750d487021bba63b7fe3ca6507d7012feb"
+    },
+    "serial-orders/42-55-58/result.json": {
+      "bytes": 864991,
+      "sha256": "a47a7fc52852ec5b5a6669aa50b36d32d0df5a959d843a3d48220b1670ec5470"
+    },
+    "serial-orders/42-55-58/run.log": {
+      "bytes": 150,
+      "sha256": "764215ab2afe0034f54fb8a1b6e7747427ade5a14a7b2069ce0f97b39080c9d4"
+    },
+    "serial-orders/42-58-55/input.json": {
+      "bytes": 601368,
+      "sha256": "3246ee0331b5eb3365bf008e4eb3986ec0df50648911296765d83799903825ec"
+    },
+    "serial-orders/42-58-55/result.json": {
+      "bytes": 864991,
+      "sha256": "8182e0c1d46810ac263fc8669c5af8be97cf0cef59950a92faa59ccc2dba85e6"
+    },
+    "serial-orders/42-58-55/run.log": {
+      "bytes": 150,
+      "sha256": "80dc92a5eb23222f9e67e577371defe81495c0e75bbf9d7e540127b79af380fe"
+    },
+    "serial-orders/55-42-58/input.json": {
+      "bytes": 601368,
+      "sha256": "795b43de8e0383ade607ec36f50a22dc5b050ccd3d0e35f8fe666caa05948126"
+    },
+    "serial-orders/55-42-58/result.json": {
+      "bytes": 864991,
+      "sha256": "38d6f76bb17f25b2697ef24e54fe9a3e9fdf964c0defd21843a61061acc5b860"
+    },
+    "serial-orders/55-42-58/run.log": {
+      "bytes": 150,
+      "sha256": "5326c0ffb3d46e3417c428040a215917aa3fd5846bd1c39a7461eb2ba3ec97af"
+    },
+    "serial-orders/55-58-42/input.json": {
+      "bytes": 601368,
+      "sha256": "eb918d54a0a13fc1059f10ea941afc780d940917da39aaa1847da602c3e4b877"
+    },
+    "serial-orders/55-58-42/result.json": {
+      "bytes": 865194,
+      "sha256": "7a426b007b76a31443cfb86fe834ed1b681a350eb791fc67a2abbd2d9769357f"
+    },
+    "serial-orders/55-58-42/run.log": {
+      "bytes": 200,
+      "sha256": "59a139cef5366e06cf2f5afa98257997f622e50ddeeb067c26a0d7799fca6769"
+    },
+    "serial-orders/58-42-55/input.json": {
+      "bytes": 601368,
+      "sha256": "389bf3d004d72f426b3513853271410180dd66f133a525f03feb59c54c4d9ee7"
+    },
+    "serial-orders/58-42-55/result.json": {
+      "bytes": 865194,
+      "sha256": "fa678d9d6df1df3c8a19586e2019937fb3ffb958be94fc62e6866b03c80ed7f5"
+    },
+    "serial-orders/58-42-55/run.log": {
+      "bytes": 200,
+      "sha256": "f16193e6ec4294c87496e12333d10e009bd0b30056d12e7b1d33f4486e62e06a"
+    },
+    "serial-orders/58-55-42/input.json": {
+      "bytes": 601368,
+      "sha256": "52910296cecfbdfbf7047a86fe18ac68234ec82bfc5444160e997f8d4326db81"
+    },
+    "serial-orders/58-55-42/result.json": {
+      "bytes": 865397,
+      "sha256": "a8f4929fd1c54fc1f0da1405ff089cd5a43aa409e420966481ad28a9d7757c6f"
+    },
+    "serial-orders/58-55-42/run.log": {
+      "bytes": 250,
+      "sha256": "1bbfbf5e2b95c810334b1e7b35a281f449c977e5059aae6bb981b3a616825d2b"
+    },
+    "serial-orders/qualification.json": {
+      "bytes": 7576,
+      "sha256": "cf9492ecfc5465ef84085365dc7b10b0d764a26006351c272089472c013bc8e2"
+    }
+  }
+}
