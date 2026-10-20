@@ -69,7 +69,7 @@ public:
 [[nodiscard]] std::shared_ptr<IRestedArrivalRetarget>
 makeRestedArrivalRetarget(const ArrivalPlacementPolicy&);
 /// Separate explicit, single-attempt recovery after the native progress monitor stalls
-/// outside the original region. Original targets/tolerances and recorded stall failures
+/// outside its assigned subregion. Original targets/tolerances and recorded stall failures
 /// remain unchanged. Unsupported occupations/configurations refuse without publication.
 [[nodiscard]] std::shared_ptr<IRestedArrivalRetarget>
 makeStationaryArrivalGuidance(const ArrivalPlacementPolicy&);

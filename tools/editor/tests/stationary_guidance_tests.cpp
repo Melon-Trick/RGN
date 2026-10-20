@@ -133,6 +133,24 @@ struct Fixture {
         }
     }
 };
+void assignedSubsetEligibility() {
+    for (float scale : {.5F, 1.F, 2.F})
+        for (bool rotated : {false, true})
+            for (bool reverse : {false, true}) {
+                Fixture f(scale, rotated, reverse);
+                f.document.actors[f.mover].controller.arrivalRadius(20 * scale);
+                const auto original = *f.actors[f.mover].arrivalSubset;
+                const auto position = f.actors[f.mover].position;
+                auto owner = makeStationaryArrivalGuidance(f.document.arrivalPlacement);
+                owner->update(f.document, f.actors, 1.F / 60, true);
+                require(owner->audit().publications == 1 && f.actors[f.mover].position == position
+                            && f.actors[f.mover].arrivalSubset->position == original.position
+                            && f.actors[f.mover].arrivalSubset->tolerance == original.tolerance
+                            && !f.actors[f.mover].arrived && !f.actors[f.mover].parked,
+                        "guidance remains eligible outside its assigned subset even inside the "
+                        "broad original region");
+            }
+}
 void routes() {
     std::size_t variants{};
     for (float scale : {.5F, 1.F, 2.F})
@@ -604,6 +622,7 @@ void sourceQueryRequirements() {
 int main() {
     try {
         independentRouting();
+        assignedSubsetEligibility();
         sourceQueryRequirements();
         finalPermissionGate();
         routes();

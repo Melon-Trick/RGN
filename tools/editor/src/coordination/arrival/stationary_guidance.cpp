@@ -139,14 +139,16 @@ public:
             if (actor.targets.size() != 1 || !actor.arrivalSubset
                 || actor.controller.progress().status != NavigationProgressStatus::stalled)
                 return false;
-            requested = requested
-                        || !planning_detail::arrivalSubsetFits(
-                            {actor.targets.front(),
-                             document.actors[i].controller.effectiveArrivalTolerance()},
-                            {actor.position, actor.arrivalSubset->tolerance});
+            requested =
+                requested
+                || !planning_detail::arrivalSubsetFits(*actor.arrivalSubset, {actor.position, 0});
         }
         // Do not spend the single attempt or interrupt members still progressing.
         // This strategy changes spatial access to fixed occupations, not peer scheduling.
+        // Arrival is checked against the assigned subregion, not the broader user
+        // region: an agent can be inside that region and still lack access to its
+        // assigned endpoint. Zero is the radius of the observed point, not a new
+        // tolerance. The original subset/goal/tolerances are never rewritten here.
         return fixed && requested;
     }
     bool acceptsBrake(const RecoverySource&, Vec3 position) const noexcept override {

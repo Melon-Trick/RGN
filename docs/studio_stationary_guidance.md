@@ -7,7 +7,8 @@ Les constantes omises viennent du schéma de configuration généré.
 
 La stratégie attend qu'il existe une occupation terminée et que tous les membres
 encore actifs soient classés `stalled` par leur moniteur natif ; au moins un membre
-doit être hors de sa région originale. Elle ne freine pas les membres qui
+doit être hors de sa sous-région assignée. Le fait d’être déjà dans la grande
+région originale ne suffit pas à atteindre la place assignée. Elle ne freine pas les membres qui
 progressent encore. Aucun nouveau seuil de temps ou de distance n'est introduit.
 
 La transaction commune capture tout le groupe, prévisualise son freinage avec les

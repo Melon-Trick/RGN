@@ -565,6 +565,8 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   inter-OS initiaux sont conservés. Les neuf grands refus Ground restent ouverts.
   [Cinq catégories et limites](test/benchmarks/reports/movement-preparation-20261020/README.md).
 
+  L’admission de guidance compare désormais la position à sa sous-région assignée, sans élargir la destination ni fabriquer une arrivée. Douze variantes rouge/vert couvrent échelle, rotation et ordre ; la validation isolée conserve les anciens contrats et corpus externes. Les grands refus Ground restent ouverts. [Admission et limites](test/benchmarks/reports/studio-assigned-subset-20261020/README.md).
+
   Prochaine action : intégrer cette préparation dans le propriétaire Studio,
   avec autorisation/ordre explicites, persistance, contrôles et rapports, puis
   transfert du contrôleur choisi sous admission et publication atomique. Le suivi
