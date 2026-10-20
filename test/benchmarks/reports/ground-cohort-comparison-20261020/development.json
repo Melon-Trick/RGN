@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "scopes": {
+    "comparison-only": {
+      "targets": [
+        "rgn.editor-report-tests"
+      ],
+      "tests": [
+        "editor-crowd-audit"
+      ],
+      "java": false,
+      "python": false
+    }
+  }
+}

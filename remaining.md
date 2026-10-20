@@ -631,6 +631,12 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   L'orchestrateur de fitting hérité reste à décomposer (cognitif 114→120), ainsi
   que la réparation de bordure (34), sous ARCH-001 / KIN-001 / PLAN-001 ; aucun
   seuil ou contrôle relevé, aucune conformité globale revendiquée.
+  Le comparateur de cohorte sépare le garde d'identité des scènes et le contrat
+  pur d'observation : CLI strict conservé, horloges/cohortes et réussites
+  individuelles protégées, 27 tests Python passants. Toute comparaison entre
+  politiques exige une preuve indépendante des différences autorisées ; aucune
+  qualification native ou collective par cette extraction.
+  [Contrat et limites](test/benchmarks/reports/ground-cohort-comparison-20261020/README.md).
   Prochaine action : définir l'ordre/dépendances et les alternatives spatiales,
   puis contractualiser continuation/publication/exécution face aux occupations
   futures, avec attente certifiée, observations/révisions valides et crédits

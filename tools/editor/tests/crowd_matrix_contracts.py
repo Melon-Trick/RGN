@@ -11,10 +11,41 @@ from crowd_transform import quarter_turn
 from crowd_arrival_region import fixture
 from crowd_matrix import summarize_outcomes
 from campaign.outcomes import assess_outcome_progress
-from compare_crowd_progress import compare_reports
+from compare_crowd_progress import compare_cohort_progress, compare_reports
 
 
 class CrowdMatrixContracts(unittest.TestCase):
+    def test_cross_policy_observations_do_not_bypass_identical_scene_facade(self):
+        source = self.participant_report()
+        candidate = copy.deepcopy(source)
+        candidate["scene"]["policy"] = "explicit-alternative"
+        before = copy.deepcopy(source)
+        after = copy.deepcopy(candidate)
+        with self.assertRaisesRegex(ValueError, "identical scene"):
+            compare_reports(source, candidate)
+        self.assertTrue(compare_cohort_progress(source, candidate)["passed"])
+        self.assertEqual(source, before)
+        self.assertEqual(candidate, after)
+
+    def test_cross_policy_clock_membership_and_participant_losses_stay_strict(self):
+        source = self.participant_report()
+        for field in ("steps", "simulation_s"):
+            candidate = copy.deepcopy(source)
+            candidate[field] += 1
+            with self.assertRaises(ValueError):
+                compare_cohort_progress(source, candidate)
+        for enabled in (True, 1):
+            candidate = copy.deepcopy(source)
+            candidate["scene"]["actors"][1]["enabled"] = enabled
+            with self.assertRaises(ValueError):
+                compare_cohort_progress(source, candidate)
+        candidate = copy.deepcopy(source)
+        candidate["scene"]["policy"] = "explicit-alternative"
+        candidate["agents"][0]["arrival_s"] = None
+        candidate["agents"][1]["arrival_s"] = 1.
+        result = compare_cohort_progress(source, candidate)
+        self.assertFalse(result["passed"])
+        self.assertEqual(result["lost_arrivals"], [0])
     @staticmethod
     def observed_report():
         return {"scene": {"actors": [{"enabled": True}, {"enabled": False}]},
