@@ -140,7 +140,23 @@ stationnaire garde sa politique de toucher autorisé. Le cache conserve son
 layout et une identité exacte ; rejets larges et propositions de témoins ont
 une autorité distincte. [Intégration, cinq catégories et limites](../test/benchmarks/reports/continuous-contacts-20261018/README.md).
 Les autres consommateurs physiques, notamment la validation des formations,
-restent à auditer. Le
+restent à auditer.
+
+Le port [`SerialCohortPreparation`](../native/internal/rgn/planning/coordination/serial_cohort.h)
+sépare préparation conditionnée par un préfixe, certification du groupe et publication.
+Son [noyau](../native/src/planning/coordination/serial_cohort.cpp) partage permutations
+bornées, contrôles capturés, retrait des candidats et résultat sans préfixe partiel.
+L'ordre concerne la préparation, sans imposer une exécution sérielle. Le domaine
+reste responsable des chemins, occupations, crédits cumulés et certificats ; la
+réutilisation exige une faisabilité stable sous le même préfixe et la même source.
+L'[adaptateur de réservations](../native/src/planning/coordination/reservation_batch_scheduler.cpp)
+désactive cette réutilisation pour conserver ses reconstructions, rappels et
+capacités historiques. N membres, K ordres et F signaux : O(K×N×(1+F)) de travail
+d'orchestration, O(N+F) de stockage temporaire ; callbacks, géométrie, allocations
+et réclamation ont leurs coûts distincts. Aucun arbre conservé, nouveau défaut ou
+nouvelle identité ABI ; ce port ne fournit pas encore les candidats spatiaux Ground.
+
+Le
 [diagnostic de représentation](../test/benchmarks/reports/forecast-representation-20261018/README.md)
 conserve un contre-exemple de suppression avant délai. Le contrat privé
 [`ReservationPointReadView`](../native/internal/rgn/planning/coordination/points/read_view.h)

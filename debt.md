@@ -202,9 +202,14 @@ Le support géométrique de préparation est partagé dans le module natif guida
 derrière les deux contrats de terrain existants ; ancienne implémentation Studio
 supprimée, déplacement mécanique et 37 contrats/FFM par OS.
 [Périmètre de l’extraction](test/benchmarks/reports/native-guidance-support-20261021/README.md).
+Le noyau de préparation ordonnée partage préfixes, contrôles et restitution,
+derrière un port de domaine ; l’adaptateur prioritaire garde sa sémantique.
+48 contrats puis 18 contrôles finaux/FFM par OS, 7 776 variantes concordantes
+et 21 benchmarks passent ; quatre replays réussis et deux refus initiaux conservés.
+[Contrat, cinq catégories et limites](test/benchmarks/reports/cohort-preparation-contract-20261021/README.md).
 Prochaine action : produire les candidats conditionnels contre les occupations
 initiales/futures, puis les certifier collectivement sous un grant explicite.
-L’exécuteur livré ne constitue pas encore cet ordonnanceur.
+Le port partagé ne fournit pas encore cette préparation spatiale Ground.
 Réutiliser les réservations/captures/transactions ; séparer certificat de courbe,
 prévision et admission collective, sans imposer le contrat des formations mobiles
 aux routes indépendantes. Ne déplacer aucun agent garé, ne relancer implicitement
@@ -307,6 +312,14 @@ diagnostic ; les corpus Recast versionnés permettent de poursuivre indépendamm
 ## KIN-001 — Continuité dynamique et certification corporelle
 
 Le sélecteur emprunté des deux candidats partage le certificat géométrique ; aucun stockage ajouté, complexités ciblées 2/3/1. Le fitting hérité (114→120) et la réparation de bordure (34) restent à décomposer sous ARCH-001 / KIN-001 / PLAN-001, sans nouvelle exception de seuil. [Revue et qualification ciblées](test/benchmarks/reports/curve-repaired-certificate-20261020/README.md).
+
+La préparation ordonnée dépend d'un port de domaine ; source, contrôles, candidats
+et publication restent séparés. Le noyau et l'admission prioritaire atteignent 21
+de complexité cognitive, le nouveau cas d'exception15 et sa grille6. La fixture
+héritée `closedSpatialContacts` dans `native/tests/reservation_batch_tests.cpp`
+reste à62 : séparer ses données de variations et ses assertions sous ARCH-001 /
+PLAN-001 avant de déclarer une qualification globale de cette famille.
+[Contrats, mesures et limites](test/benchmarks/reports/cohort-preparation-contract-20261021/README.md).
 
 La revue du garde contrôleur conserve trois diagnostics stricts identiques à
 la référence : paramètres Vec3 adjacents de `rotateTowards`/`followTrajectory`

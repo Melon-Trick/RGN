@@ -14,6 +14,8 @@ struct MutableReservationRequest {
     std::vector<NavigationTimedPoint>* points{};
 };
 class ReservationBatchScheduler final {
+    class Preparation;
+
 public:
     /// Coherent private table for evaluating alternatives without publishing them. The caller
     /// owns the snapshot; every later admission into the live table must still be checked.
@@ -25,6 +27,9 @@ public:
     /// Align delays to quantum; preserve the original maximum total delay, and both point quotas.
     /// Try bounded lexicographic permutations after a refusal, starting with input order.
     /// Output remains in input order. This searches priorities on fixed routes, not CBS.
+    /// continueSearch is an internal cooperative poll while the table is uniquely locked;
+    /// it must not invoke host code, mutate inputs or reenter this table. Exceptions propagate
+    /// with public table and point vectors unchanged.
     [[nodiscard]] static NavigationReservationConflict
     schedule(NavigationReservations& table,
              std::uint64_t revision,

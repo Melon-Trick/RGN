@@ -62,6 +62,7 @@ set(RGN_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/coordination/arrival/minimum_cost_perimeter.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/coordination/arrival/navigation_arrival_layout.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/coordination/reservation_batch_scheduler.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/coordination/serial_cohort.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/navigation_cbs_reservations.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/cbs/budget/fixed.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/cbs/budget/time_memory.cpp"

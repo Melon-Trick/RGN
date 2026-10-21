@@ -1,5 +1,7 @@
+#include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/constraints/stationary_sphere_chord.h>
 #include <rgn/native_api.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/coordination/reservation_batch_scheduler.h>
 
@@ -84,7 +86,10 @@ void stationarySpatialContacts() {
                           radius,
                           std::nextafter(radius, std::numeric_limits<float>::infinity())}) {
             const motion_detail::StationarySpherePair pair{
-                from, to, {0x1.5fa9a6p+1F, gap, 0}, radius};
+                from,
+                to,
+                {static_cast<double>(0x1.5fa9a6p+1F), static_cast<double>(gap), 0},
+                static_cast<double>(radius)};
             require(pair.narrowSeparated() == (gap >= radius),
                     "stationary guidance preserves its open-interior boundary policy");
         }
@@ -163,6 +168,59 @@ void cancelledPriorityPublication() {
     require(table.sample(1, 1, 0).position == original.front().position
                 && points.back().seconds == 2 && table.info().points == 2,
             "late cancellation preserves table and caller output");
+}
+void throwingPriorityCase(float scale, std::size_t throwAt, bool admissionException) {
+    NavigationReservations table;
+    require(table.advance(1, 0) == ReservationStatus::success, "throwing priority clock");
+    std::array<std::vector<NavigationTimedPoint>, 2> paths;
+    for (std::size_t i = 0; i < paths.size(); ++i) {
+        const float y = static_cast<float>(i) * 4 * scale;
+        paths[i] = {{{-2 * scale, y, 0}, 0}, {{2 * scale, y, 0}, 1}, {{2 * scale, y, 0}, 2}};
+        const std::array initial{paths[i].front(),
+                                 NavigationTimedPoint{paths[i].front().position, 2}};
+        require(table.reserve(1, i + 1, .2F * scale, initial).status == ReservationStatus::success,
+                "initial owner hold");
+    }
+    const auto original = paths;
+    const std::array requests{
+        coordination_detail::MutableReservationRequest{1, .2F * scale, &paths[0]},
+        coordination_detail::MutableReservationRequest{2, .2F * scale, &paths[1]}};
+    std::size_t polls{};
+    bool caught{};
+    try {
+        static_cast<void>(coordination_detail::ReservationBatchScheduler::schedule(
+            table, 1, requests, .03125, 32, 2, [&] {
+                if (++polls == throwAt) {
+                    if (admissionException)
+                        throw foundation_detail::MemoryBudgetExceeded{};
+                    throw 37;
+                }
+                return true;
+            }));
+    } catch (const foundation_detail::MemoryBudgetExceeded&) {
+        caught = admissionException;
+    } catch (int value) {
+        caught = !admissionException && value == 37;
+    }
+    require(caught && polls == throwAt, "foreign callback exceptions propagate unchanged");
+    require(table.info().agents == 2 && table.info().points == 4,
+            "callback exception never publishes a table prefix");
+    for (std::size_t i = 0; i < paths.size(); ++i) {
+        require(table.sample(1, i + 1, 1).position == original[i].front().position,
+                "live owners retain their initial holds");
+        require(paths[i].size() == original[i].size(), "caller path shape preserved");
+        for (std::size_t j = 0; j < paths[i].size(); ++j)
+            require(paths[i][j].position == original[i][j].position
+                        && paths[i][j].seconds == original[i][j].seconds,
+                    "caller output remains unchanged after callback exception");
+    }
+}
+void throwingPriorityPublication() {
+    for (float scale : {.5F, 1.F, 4.F})
+        for (std::size_t throwAt : {1U, 2U, 3U})
+            for (bool admissionException : {false, true})
+                throwingPriorityCase(scale, throwAt, admissionException);
+    std::cout << "priority_callback_exception_variants=18\n";
 }
 void executionContracts() {
     NavigationReservations table;
@@ -425,6 +483,7 @@ int main() {
         mixedRadiusContacts();
         nativeBatch();
         cancelledPriorityPublication();
+        throwingPriorityPublication();
         executionContracts();
         abiBatch();
         brakingAbiPrefixes();

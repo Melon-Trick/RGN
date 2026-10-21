@@ -691,9 +691,14 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   derrière les deux contrats de terrain existants ; ancienne implémentation Studio
   supprimée, déplacement mécanique et 37 contrats/FFM par OS.
   [Périmètre de l’extraction](test/benchmarks/reports/native-guidance-support-20261021/README.md).
+  Le noyau de préparation ordonnée partage préfixes, contrôles et restitution,
+  derrière un port de domaine ; l’adaptateur prioritaire garde sa sémantique.
+  48 contrats puis 18 contrôles finaux/FFM par OS, 7 776 variantes concordantes
+  et 21 benchmarks passent ; quatre replays réussis et deux refus initiaux conservés.
+  [Contrat, cinq catégories et limites](test/benchmarks/reports/cohort-preparation-contract-20261021/README.md).
   Prochaine action : produire les candidats conditionnels contre les occupations
   initiales/futures, puis les certifier collectivement sous un grant explicite.
-  L’exécuteur livré ne constitue pas encore cet ordonnanceur.
+  Le port partagé ne fournit pas encore cette préparation spatiale Ground.
   Réutiliser les réservations/captures/transactions ; séparer certificat de courbe,
   prévision et admission collective, sans imposer le contrat des formations mobiles
   aux routes indépendantes. Ne déplacer aucun agent garé, ne relancer implicitement
