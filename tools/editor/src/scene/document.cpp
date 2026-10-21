@@ -49,6 +49,8 @@ Document Document::snapshot() const {
     copy.view = view;
     copy.voxelSize = voxelSize;
     copy.retainedRoutingBudgetBytes = retainedRoutingBudgetBytes;
+    copy.maximumTrailPoints = maximumTrailPoints;
+    copy.publicationWorkspaceBytes = publicationWorkspaceBytes;
     copy.trafficEnabled = trafficEnabled;
     copy.groupTraffic = groupTraffic;
     copy.reservationsEnabled = reservationsEnabled;

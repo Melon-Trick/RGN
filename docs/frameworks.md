@@ -703,7 +703,15 @@ portent observation et synchronisation ; la politique de réception reste au Stu
 `selectActorPose` partage l'autorité de position/vitesse entre certification et
 publication, sans appel hôte ni rétention : modèle, état d'action complet,
 position d'action, état physique ordinaire ou intégration réservée/ordinaire.
-Ce contrat de valeur ne publie aucune frame et n'ordonnance aucun agent.
+Ce sélecteur de valeur ne publie aucune frame et n'ordonnance aucun agent.
+`publishActorMotionFrame` possède le contrat de publication physique : staging
+emprunté, capacités de trace préadmises, observations stables, synchronisations
+avant commit sans allocation/callback. Le Runner fournit le scratch possédé
+sur un ledger indépendant du routage ; la scène possède les limites publiques,
+le codec et le rapport transportent leurs valeurs. La synchronisation externe
+peut être partielle sur refus et exige reset ; comportement/terminaison,
+formations mobiles et dispatch de continuation native restent distincts.
+[Qualification bornée](../test/benchmarks/reports/studio-actor-frame-20261021/README.md).
 
 ## Rangement et travail restant
 

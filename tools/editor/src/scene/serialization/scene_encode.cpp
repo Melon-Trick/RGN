@@ -10,8 +10,8 @@
 #include <rgn_editor/scene/scene_json.h>
 #include <rgn_editor/view/layer_catalog.h>
 
-#include "../../serialization/avoidance_intents_json.h"
 #include "../../serialization/arrival_placement_json.h"
+#include "../../serialization/avoidance_intents_json.h"
 #include "../../serialization/avoidance_motion_json.h"
 #include "../../serialization/formation_json.h" // IWYU pragma: keep -- ADL formation program codec.
 #include "../../serialization/reservation_cbs_json.h"
@@ -60,6 +60,8 @@ Json documentJson(const Document& document) {
                           {"maximum_work_items", document.inspection.maximumWorkItems},
                           {"maximum_scratch_bytes", document.inspection.maximumScratchBytes}};
     data["retained_routing_budget_bytes"] = document.retainedRoutingBudgetBytes;
+    data["maximum_trail_points"] = document.maximumTrailPoints;
+    data["publication_workspace_bytes"] = document.publicationWorkspaceBytes;
     data["procedural"] = {{"resolution", document.procedural.terrain.resolution},
                           {"amplitude", document.procedural.terrain.amplitude},
                           {"cell_size", document.procedural.terrain.cellSize},

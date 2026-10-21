@@ -44,6 +44,20 @@ target_link_libraries(rgn.editor-actor-motion-tests PRIVATE rgn_editor_actor_mot
 rgn_enable_clang_tidy(rgn.editor-actor-motion-tests)
 add_test(NAME rgn.editor-actor-motion COMMAND rgn.editor-actor-motion-tests)
 set_tests_properties(rgn.editor-actor-motion PROPERTIES LABELS "editor;architecture;motion" TIMEOUT 30)
+add_executable(rgn.editor-actor-frame-tests tests/actor_frame_publication_tests.cpp
+    "${PROJECT_SOURCE_DIR}/native/tests/src/allocation_failure.cpp")
+target_include_directories(rgn.editor-actor-frame-tests PRIVATE "${PROJECT_SOURCE_DIR}/native/tests/include")
+target_link_libraries(rgn.editor-actor-frame-tests PRIVATE rgn_editor_actor_motion)
+rgn_enable_clang_tidy(rgn.editor-actor-frame-tests)
+add_test(NAME rgn.editor-actor-frame COMMAND rgn.editor-actor-frame-tests)
+set_tests_properties(rgn.editor-actor-frame PROPERTIES LABELS "editor;architecture;motion;publication" TIMEOUT 30)
+add_executable(rgn.editor-frame-recording-tests tests/actor_frame_recording_tests.cpp)
+target_link_libraries(rgn.editor-frame-recording-tests PRIVATE rgn_editor_model)
+rgn_enable_clang_tidy(rgn.editor-frame-recording-tests)
+add_test(NAME rgn.editor-frame-recording COMMAND rgn.editor-frame-recording-tests
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/imported-plane.json"
+    "${CMAKE_CURRENT_BINARY_DIR}/frame-recording-contracts")
+set_tests_properties(rgn.editor-frame-recording PROPERTIES LABELS "editor;configuration;publication" TIMEOUT 60)
 
 # File transport has no model dependency; report values have no scene/runner dependency.
 add_library(rgn_editor_io STATIC src/framework/io/json_file.cpp)

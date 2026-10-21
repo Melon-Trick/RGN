@@ -1,8 +1,15 @@
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 
+#include <algorithm>
+#include <cassert>
+#include <cmath>
+#include <cstddef>
 #include <optional>
+#include <span>
+#include <type_traits>
 
+#include <rgn_editor/actors/dynamics.h>
 #include <rgn_editor/actors/runtime/motion_publication.h>
 
 #include "rgn/motion/avoidance/local_avoidance.h"
@@ -36,10 +43,11 @@ std::optional<ActorPoseCandidate> selectActorPose(const ActorState& actor,
     return ActorPoseCandidate{actor.position + *velocity * timeStep, *velocity};
 }
 namespace {
-bool applyPose(ActorState& actor,
-               const ILocalAvoidance& avoidance,
-               const IPhysicalAvoidance& physicalAvoidance,
-               float timeStep) {
+std::optional<ActorMotionPublication> prepareMotion(ActorState& actor,
+                                                    const ILocalAvoidance& avoidance,
+                                                    const IPhysicalAvoidance& physicalAvoidance,
+                                                    float timeStep,
+                                                    std::size_t maximumTrailPoints) {
     const bool authored = actor.proposedDynamics || actor.actionState || actor.actionPosition;
     const auto physical = !authored && !actor.reservation
                               ? physicalAvoidance.motionState(actor.avoidanceId)
@@ -48,49 +56,122 @@ bool applyPose(ActorState& actor,
                               ? avoidance.velocity(actor.avoidanceId)
                               : std::nullopt;
     const auto pose = selectActorPose(actor, physical, velocity, timeStep);
-    if (!pose)
-        return false;
-    if (actor.actionState)
-        actor.physicalSupport = actor.actionState->support;
-    if (actor.proposedDynamics)
-        actor.dynamics = *actor.proposedDynamics;
-    actor.position = pose->position;
-    actor.velocity = pose->velocity;
-    return true;
-}
-void publishMetadata(ActorState& actor, Vec3 previousVelocity, float timeStep) {
-    actor.proposedDynamics.reset();
-    actor.acceleration = actor.actionState ? actor.actionState->acceleration
-                         : actor.reservation && !actor.model
-                             ? actor.movement.desiredAcceleration
-                             : (actor.velocity - previousVelocity) / timeStep;
-    if (actor.reservation && !actor.model) {
-        actor.dynamics.motion.state.transform.forward =
+    if (!pose || !pose->position.finite() || !pose->velocity.finite())
+        return std::nullopt;
+    ActorMotionPublication result;
+    result.active = true;
+    result.pose = *pose;
+    result.identity = actor.avoidanceId;
+    result.collisionCenter = pose->position + actor.avoidanceOffset;
+    if (!result.collisionCenter.finite())
+        return std::nullopt;
+    result.dynamics = actor.proposedDynamics;
+    result.support = actor.actionState ? actor.actionState->support : actor.physicalSupport;
+    result.acceleration = actor.actionState ? actor.actionState->acceleration
+                          : actor.reservation && !actor.model
+                              ? actor.movement.desiredAcceleration
+                              : (pose->velocity - actor.velocity) / timeStep;
+    result.orient = actor.reservation && !actor.model;
+    if (result.orient) {
+        result.forward =
             actor.actionState ? actor.actionState->forward : actor.movement.desiredForward;
-        actor.dynamics.motion.state.transform.up =
-            actor.actionState ? actor.actionState->up : actor.movement.desiredUp;
+        result.up = actor.actionState ? actor.actionState->up : actor.movement.desiredUp;
     }
     if (actor.arrived && (actor.parked || actor.waitRemaining > 0))
-        actor.acceleration = {};
+        result.acceleration = {};
     // The kinematic action ends at a held landing, with no retained airborne
     // velocity/acceleration for the following ground segment. This is a host
     // landing policy, not a simulated contact impulse.
     if (actor.landed && !actor.model)
-        actor.velocity = actor.acceleration = {};
-    if (actor.trail.size() < 10'000)
+        result.pose.velocity = result.acceleration = {};
+    result.appendTrail = actor.trail.size() < maximumTrailPoints;
+    if (result.appendTrail && actor.trail.size() == actor.trail.capacity()) {
+        // Geometric vector growth, clipped to the public append limit. For G
+        // samples appended from empty storage: O(G) total element copies and
+        // O(1) amortized append work, excluding allocations. Growing by one on
+        // every staged frame would instead copy O(G^2) samples. Capacity doubling
+        // is a storage mechanism, not a hidden behavioral limit; the initial one
+        // element is the minimum nonempty allocation. Old/new buffers overlap
+        // during reserve, before any solver synchronization or actor publication.
+        const auto capacity = actor.trail.capacity();
+        actor.trail.reserve(
+            capacity + std::min(maximumTrailPoints - capacity, std::max(std::size_t{1}, capacity)));
+    }
+    return result;
+}
+void applyMotion(ActorState& actor, const ActorMotionPublication& prepared) noexcept {
+    static_assert(std::is_nothrow_copy_assignable_v<DynamicsFrame>);
+    static_assert(std::is_nothrow_copy_constructible_v<rgn::Vec3>);
+    static_assert(std::is_nothrow_destructible_v<DynamicsFrame>);
+    static_assert(std::is_trivially_copyable_v<DynamicsFrame>);
+    static_assert(std::is_trivially_destructible_v<DynamicsFrame>);
+    static_assert(std::is_trivially_copyable_v<rgn::Vec3>);
+    if (prepared.dynamics)
+        actor.dynamics = *prepared.dynamics;
+    actor.position = prepared.pose.position;
+    actor.velocity = prepared.pose.velocity;
+    actor.acceleration = prepared.acceleration;
+    actor.physicalSupport = prepared.support;
+    if (prepared.orient) {
+        actor.dynamics.motion.state.transform.forward = prepared.forward;
+        actor.dynamics.motion.state.transform.up = prepared.up;
+    }
+    actor.proposedDynamics.reset();
+    if (prepared.appendTrail) {
+        assert(actor.trail.size() < actor.trail.capacity());
         actor.trail.push_back(actor.position);
+    }
 }
 } // namespace
 bool publishActorMotion(ActorState& actor,
                         ILocalAvoidance& avoidance,
                         const IPhysicalAvoidance& physicalAvoidance,
-                        float timeStep) {
-    const auto previousVelocity = actor.velocity;
-    if (!applyPose(actor, avoidance, physicalAvoidance, timeStep))
+                        float timeStep,
+                        std::size_t maximumTrailPoints) {
+    const auto prepared =
+        prepareMotion(actor, avoidance, physicalAvoidance, timeStep, maximumTrailPoints);
+    if (!prepared)
         return false;
-    if (!avoidance.setPosition(actor.avoidanceId, actor.position + actor.avoidanceOffset))
+    if (!avoidance.setPosition(prepared->identity, prepared->collisionCenter))
         return false;
-    publishMetadata(actor, previousVelocity, timeStep);
+    applyMotion(actor, *prepared);
     return true;
+}
+ActorPublicationResult publishActorMotionFrame(std::span<ActorState> actors,
+                                               std::span<ActorMotionPublication> staging,
+                                               ILocalAvoidance& avoidance,
+                                               const IPhysicalAvoidance& physical,
+                                               float timeStep,
+                                               std::size_t maximumTrailPoints) {
+    if (staging.size() < actors.size() || !std::isfinite(timeStep) || timeStep <= 0)
+        return {};
+    // M actor slots, A runnable actors, T existing samples copied on trace growth:
+    // O(M+T) preparation work and O(M) caller-retained staging; old/new trace
+    // payloads may overlap during reserve. Trace allocator overhead and costs of
+    // solver queries/synchronization are separate; this is no global memory/RSS
+    // admission claim. Staging is allocated/admitted by the caller and reused.
+    // After the last foreign call, commit is O(A), no allocation/callback or
+    // retained-owner reclamation: fixed-size copies and preadmitted Vec3 appends.
+    // Three passes guarantee every getter observes the same unpublished actors,
+    // and every solver callback observes the complete pre-publication frame.
+    // This changes publication semantics, not an asymptotic/CPU speedup claim.
+    for (std::size_t i = 0; i < actors.size(); ++i) {
+        staging[i] = {};
+        if (!actors[i].runnable)
+            continue;
+        const auto prepared =
+            prepareMotion(actors[i], avoidance, physical, timeStep, maximumTrailPoints);
+        if (!prepared)
+            return {ActorPublicationStatus::invalidObservation, i};
+        staging[i] = *prepared;
+    }
+    for (std::size_t i = 0; i < actors.size(); ++i)
+        if (staging[i].active
+            && !avoidance.setPosition(staging[i].identity, staging[i].collisionCenter))
+            return {ActorPublicationStatus::synchronizationFailed, i};
+    for (std::size_t i = 0; i < actors.size(); ++i)
+        if (staging[i].active)
+            applyMotion(actors[i], staging[i]);
+    return {ActorPublicationStatus::success, {}};
 }
 } // namespace rgn_editor

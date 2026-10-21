@@ -20,6 +20,7 @@ void Runner::resetBuildState(const Document& document) {
         trafficWork_ = {};
     }
     nextGroupTrafficCheck_ = 0;
+    actorMotionWork_.reset();
     routingBudget_.reset();
     if (document.retainedRoutingBudgetBytes) {
         for (const auto& seed : routingSeeds_)

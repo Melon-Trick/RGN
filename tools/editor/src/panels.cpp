@@ -163,6 +163,18 @@ void scenePanel(Application& app) {
         }
         ImGui::TreePop();
     }
+    auto trailPoints = static_cast<std::uint64_t>(d.maximumTrailPoints);
+    if (ImGui::InputScalar(
+            "Points de trace max / acteur (0 : aucun)", ImGuiDataType_U64, &trailPoints)) {
+        d.maximumTrailPoints = static_cast<std::size_t>(trailPoints);
+        ++d.revision;
+    }
+    auto publicationBytes = static_cast<std::uint64_t>(d.publicationWorkspaceBytes);
+    if (ImGui::InputScalar(
+            "Memoire de publication (0 : sans plafond)", ImGuiDataType_U64, &publicationBytes)) {
+        d.publicationWorkspaceBytes = static_cast<std::size_t>(publicationBytes);
+        ++d.revision;
+    }
     if (ImGui::SliderFloat("Voxel 3D", &d.voxelSize, .25F, 4, "%.2f m"))
         app.changed();
     ImGui::PopItemWidth();

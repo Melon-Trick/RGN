@@ -661,14 +661,20 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   conserve trois fins au repos, 1 029 frames et 29 984 octets retenus puis libérés ;
   ordre privé et hôte exact, aucune publication dans les acteurs Studio qualifiée.
   [Cinq catégories et limites](test/benchmarks/reports/movement-continuation-20261021/README.md).
-  Le contrôle du support et la publication Studio partagent maintenant l'autorité
-  de pose : état d'action complet avant position d'action, commande réservée sans
-  pose empruntée au solveur. Rouge/vert, douze variantes, 17 contrats par OS,
-  revue de trois unités et sanitaires partiels passent ; Memcheck399/399 libérées,
-  zéro erreur/fuite. SDK et preuves natives protégées inchangés ; aucun gain
-  collectif ni transaction de frame qualifié par ce correctif.
-  [Contrat et limites](test/benchmarks/reports/studio-actor-pose-20261021/README.md).
-  Prochaine action : intégrer publication et consommation dans les acteurs Studio,
+  La sélection de pose reste partagée entre support et publication. Le Runner
+  prépare maintenant toutes les observations physiques, admet la capacité des traces,
+  synchronise le solveur puis applique la frame sans allocation/callback. Refus ou
+  exception ne publient aucun préfixe d'acteurs ; la synchronisation externe peut
+  être partielle et impose un reset. Comportement/terminaison et formations mobiles
+  gardent leurs contrats distincts. Limites publiques des traces et du workspace,
+  défauts générés conservés, schéma 8, snapshot/contrôles/rapports concordants.
+  36 variantes de refus/exception, trois échecs de croissance, neuf roundtrips,
+  dix limites invalides et six exécutions configurées ; 31 contrats et FFM/publication
+  par OS puis contrôles finaux ciblés, Clang et sanitaires partiels, Memcheck des
+  deux consommateurs passent. SDK natifs et preuves des 21 benchmarks identiques ;
+  aucun gain CPU/collectif revendiqué, neuf grands refus Ground toujours ouverts.
+  [Publication corporelle, cinq catégories et limites](test/benchmarks/reports/studio-actor-frame-20261021/README.md).
+  Prochaine action : raccorder la continuation native dans les acteurs Studio,
   avec ordre/dépendances explicitement autorisés, observations fraîches, occupations
   futures, attentes et révocation ; conserver ledger/échéance et crédits cumulatifs.
   Réutiliser les réservations/captures/transactions ; séparer certificat de courbe,

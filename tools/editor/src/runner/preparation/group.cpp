@@ -27,6 +27,15 @@ bool Runner::initializeTraffic(const Document& document) {
     return true;
 }
 bool Runner::admitGroup(const Document& document, bool continued) {
+    if (document.formation.enabled && document.formation.moving
+        && document.publicationWorkspaceBytes) {
+        resetReport(document);
+        halted_ = true;
+        report_.stopped = true;
+        message = "Budget de publication des acteurs non pris en charge par les formations mobiles";
+        report_.error = message;
+        return false;
+    }
     if (!prepareArrivalPlacement(document) || !prepareFormation(document)) {
         resetReport(document);
         halted_ = true;
@@ -41,7 +50,8 @@ bool Runner::admitGroup(const Document& document, bool continued) {
             message = "Creation avoidance refusee";
             return false;
         }
-        state.trail.push_back(state.position);
+        if (state.trail.size() < document.maximumTrailPoints)
+            state.trail.push_back(state.position);
     }
     if (navigation_.ground)
         navigation_.debug = navigation_.ground->debugSnapshot();

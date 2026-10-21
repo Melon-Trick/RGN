@@ -236,7 +236,7 @@ bool Runner::stepMovingFormation(const Document& document) {
             actor.completedLegs = 1;
         static_cast<void>(avoidanceRuntime_->solver().setPosition(
             actor.avoidanceId, actor.position + actor.avoidanceOffset));
-        if (actor.trail.size() < 10000)
+        if (actor.trail.size() < document.maximumTrailPoints)
             actor.trail.push_back(actor.position);
     }
     movingFormationPoint_ = proposal.nextPoint;

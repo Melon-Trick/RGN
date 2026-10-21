@@ -28,6 +28,7 @@
 #include "../../serialization/reservation_route_catalog_json.h"
 #include "../../serialization/scene_vector.h"
 #include "../../serialization/settings_json.h" // IWYU pragma: keep -- ADL serializers for native policy values.
+#include "../../serialization/size_json.h"
 #include "scene_codec.h"
 namespace rgn_editor {
 using Json = nlohmann::json;
@@ -88,6 +89,10 @@ void readRuntimeSettings(const Json& data, Document& result) {
         || routingBudget.get<std::uint64_t>() > std::numeric_limits<std::size_t>::max())
         throw std::runtime_error("Budget des champs invalide");
     result.retainedRoutingBudgetBytes = routingBudget.get<std::size_t>();
+    result.maximumTrailPoints =
+        readJsonSize(data, "maximum_trail_points", result.maximumTrailPoints);
+    result.publicationWorkspaceBytes =
+        readJsonSize(data, "publication_workspace_bytes", result.publicationWorkspaceBytes);
     if (data.contains("arrival_placement"))
         readArrivalPlacement(data.at("arrival_placement"), result.arrivalPlacement);
     if (data.contains("avoidance_motion"))
@@ -203,6 +208,7 @@ void decodeEditorScene(const Json& data, Document& result) {
         && data.at("editor_schema") != reservationCadenceSceneSchemaVersion
         && data.at("editor_schema") != stationaryRoutingSceneSchemaVersion
         && data.at("editor_schema") != movementPreparationSceneSchemaVersion
+        && data.at("editor_schema") != stationaryVisibilitySceneSchemaVersion
         && data.at("editor_schema") != editorSceneSchemaVersion)
         throw std::runtime_error("Version de scene inconnue");
     readGeometry(data, result);

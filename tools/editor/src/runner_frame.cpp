@@ -1,9 +1,15 @@
+#include <rgn/framework/memory/owned_budget_memory_resource.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/framework/memory/shared_budget_allocator.h>
 #include <rgn/motion/avoidance/physical_avoidance.h>
 
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
 #include <memory>
+#include <memory_resource>
+#include <utility>
+#include <vector>
 
 #include <rgn_editor/actors/body.h>
 #include <rgn_editor/actors/runtime/motion_publication.h>
@@ -47,14 +53,67 @@ bool Runner::certifyActorFrame(const Document& document,
     }
     return validateDrivenBodies(document);
 }
-// Keep publication order, host synchronization, terminal policy and trail sampling together.
-bool Runner::commitActorFrame(const IPhysicalAvoidance& physicalAvoidance) {
-    for (auto& actor : actors_) {
-        if (!actor.runnable)
-            continue;
-        if (!publishActorMotion(actor, avoidanceRuntime_->solver(), physicalAvoidance, timeStep))
-            return false;
+struct Runner::ActorMotionWork {
+    foundation_detail::OwnedBudgetMemoryResource memory;
+    std::pmr::vector<ActorMotionPublication> staged;
+    std::size_t committedFrames{};
+    explicit ActorMotionWork(std::shared_ptr<RetainedMemoryBudget> budget)
+        : memory(std::move(budget)),
+          staged(memory.get() ? static_cast<std::pmr::memory_resource*>(memory.get())
+                              : std::pmr::get_default_resource()) {}
+};
+ActorPublicationWorkspaceInfo Runner::publicationStorage() const noexcept {
+    if (!actorMotionWork_)
+        return {};
+    const auto& budget = actorMotionWork_->memory.budget();
+    return {actorMotionWork_->staged.capacity() * sizeof(ActorMotionPublication),
+            budget ? budget->used() : 0,
+            budget ? budget->maximum() : 0,
+            actorMotionWork_->committedFrames,
+            true,
+            budget != nullptr};
+}
+bool Runner::commitActorFrame(const Document& document,
+                              const IPhysicalAvoidance& physicalAvoidance) {
+    // M actor slots: retain/admit O(M) staging once per Runner build, reuse it
+    // across frames. Growth and shared-owner allocation/reclamation keep their
+    // allocator costs; the public workspace ledger spans this build without a
+    // per-frame reset. It is independent of the routing/intent ledgers.
+    // Existing trace buffers retain their separate, user-bounded host accounting.
+    try {
+        if (!actorMotionWork_) {
+            const auto budget =
+                document.publicationWorkspaceBytes
+                    ? std::make_shared<RetainedMemoryBudget>(document.publicationWorkspaceBytes)
+                    : nullptr;
+            actorMotionWork_ = std::allocate_shared<ActorMotionWork>(
+                foundation_detail::SharedBudgetAllocator<ActorMotionWork>(budget.get()), budget);
+        }
+        actorMotionWork_->staged.resize(actors_.size());
+    } catch (const foundation_detail::MemoryBudgetExceeded&) {
+        halted_ = true;
+        message = "Budget de publication depasse : reset necessaire";
+        return false;
     }
+    const auto result = publishActorMotionFrame(actors_,
+                                                actorMotionWork_->staged,
+                                                avoidanceRuntime_->solver(),
+                                                physicalAvoidance,
+                                                timeStep,
+                                                document.maximumTrailPoints);
+    if (result.status != ActorPublicationStatus::success) {
+        halted_ = true;
+        message = "Publication corporelle refusee : reset necessaire";
+        if (result.index < actors_.size()) {
+            report_.agents[result.index].navigation = RunVerdict::failed;
+            fail(result.index,
+                 "actor_frame_publication_refused",
+                 message,
+                 actors_[result.index].position);
+        }
+        return false;
+    }
+    ++actorMotionWork_->committedFrames;
     return true;
 }
 bool Runner::finishActorFrame(const Document& document,
@@ -68,7 +127,7 @@ bool Runner::finishActorFrame(const Document& document,
         return false;
     if (!certifyActorFrame(document, *physicalAvoidance, started))
         return false;
-    if (!commitActorFrame(*physicalAvoidance))
+    if (!commitActorFrame(document, *physicalAvoidance))
         return false;
     for (std::size_t i = 0; i < actors_.size(); ++i)
         for (std::size_t j = i + 1; j < actors_.size(); ++j) {

@@ -83,12 +83,13 @@ void publicationContracts() {
     require(publishActorMotion(actor, solver, solver, dt) && actor.trail.size() == 10'000,
             "trail storage remains bounded");
 
-    // A host synchronization refusal retains the existing terminal semantics:
-    // body pose changed, but proposal/trail metadata has not been published.
+    // Solver refusal leaves the complete actor observation/proposal unpublished;
+    // foreign solver state still requires reset before retrying motion.
     require(solver.removeAgent(*id), "remove solver identity");
     actor.proposedDynamics.emplace();
     actor.proposedDynamics->motion.state.transform.translation = {7, 0, 0};
-    require(!publishActorMotion(actor, solver, solver, dt) && actor.position == Vec3{7, 0, 0}
+    const auto beforeRefusal = actor.position;
+    require(!publishActorMotion(actor, solver, solver, dt) && actor.position == beforeRefusal
                 && actor.proposedDynamics.has_value(),
             "sync refusal stops metadata publication and requires caller reset");
 }

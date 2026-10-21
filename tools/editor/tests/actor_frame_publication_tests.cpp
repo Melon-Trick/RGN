@@ -1,0 +1,258 @@
+#include <rgn/motion/avoidance/avoidance_settings.h>
+#include <rgn/motion/avoidance/local_avoidance.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/models/navigation_support_state.h>
+#include <rgn/navigation/foundation/navigation_shape.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <exception>
+#include <functional>
+#include <iostream>
+#include <limits>
+#include <new>
+#include <optional>
+#include <span>
+#include <stdexcept>
+#include <utility>
+#include <vector>
+
+#include <rgn_editor/actors/runtime/actor_state.h>
+#include <rgn_editor/actors/runtime/motion_publication.h>
+
+#include "allocation_failure.h"
+#include "assertions.h"
+
+namespace {
+using namespace rgn;
+using namespace rgn_editor;
+using editor_tests::require;
+class ObservedSolver final : public ILocalAvoidance {
+public:
+    LocalAvoidanceSystem native;
+    std::function<bool(std::size_t)> before;
+    std::function<void(std::size_t)> after;
+    std::size_t calls{};
+    bool valid() const noexcept override {
+        return native.valid();
+    }
+    std::optional<AgentId> addAgent(Vec3 p) override {
+        return native.addAgent(p);
+    }
+    std::optional<AgentId> addAgent(Vec3 p, const AvoidanceAgentSettings& s) override {
+        return native.addAgent(p, s);
+    }
+    bool removeAgent(AgentId id) override {
+        return native.removeAgent(id);
+    }
+    std::size_t agentCount() const noexcept override {
+        return native.agentCount();
+    }
+    bool setPreferredVelocity(AgentId id, Vec3 v) override {
+        return native.setPreferredVelocity(id, v);
+    }
+    bool setShape(AgentId id, NavigationShape shape) override {
+        return native.setShape(id, shape);
+    }
+    std::optional<Vec3> position(AgentId id) const override {
+        return native.position(id);
+    }
+    std::optional<Vec3> velocity(AgentId id) const override {
+        return native.velocity(id);
+    }
+    bool step() override {
+        return native.step();
+    }
+    bool setPosition(AgentId id, Vec3 p) override {
+        const auto index = calls++;
+        if (before && !before(index))
+            return false;
+        const auto result = native.setPosition(id, p);
+        if (after)
+            after(index);
+        return result;
+    }
+};
+struct Fixture {
+    ObservedSolver solver;
+    std::vector<ActorState> actors{3};
+    std::array<ActorMotionPublication, 3> staging;
+    std::array<Vec3, 3> original;
+    float scale;
+    explicit Fixture(float selectedScale = 1, bool reverse = false) : scale(selectedScale) {
+        for (std::size_t i = 0; i < actors.size(); ++i) {
+            auto& actor = actors[i];
+            original[i] = Vec3{static_cast<float>(i) * 8, 2, -4} * scale;
+            actor.position = original[i];
+            actor.velocity = {scale, 0, 0};
+            actor.acceleration = {0, scale, 0};
+            actor.actionState =
+                MovementState{actor.position + Vec3{scale, 0, 0}, {scale, 0, 0}, {0, scale, 0}};
+            actor.actionState->support = NavigationSupportState::supported;
+            actor.trail = {actor.position};
+            actor.runnable = true;
+            const auto id = solver.addAgent(actor.position);
+            require(id.has_value(), "fixture solver identity");
+            actor.avoidanceId = *id;
+        }
+        actors.back().proposedDynamics.emplace();
+        actors.back().proposedDynamics->motion.state.transform.translation =
+            actors.back().actionState->position;
+        actors.back().proposedDynamics->motion.state.linearVelocity = {scale, 0, 0};
+        if (reverse) {
+            std::swap(actors.front(), actors.back());
+            std::swap(original.front(), original.back());
+        }
+    }
+    void unchanged() const {
+        for (std::size_t i = 0; i < actors.size(); ++i) {
+            require(actors[i].position == original[i] && actors[i].trail.size() == 1
+                        && actors[i].trail.front() == original[i]
+                        && actors[i].velocity == Vec3{scale, 0, 0}
+                        && actors[i].acceleration == Vec3{0, scale, 0}
+                        && actors[i].physicalSupport == NavigationSupportState::unknown
+                        && actors[i].dynamics.motion.state.transform.translation == Vec3{},
+                    "no physical observation or trace prefix is published");
+        }
+        require(std::ranges::any_of(
+                    actors, [](const auto& actor) { return actor.proposedDynamics.has_value(); }),
+                "unpublished model proposal remains retained");
+    }
+    ActorPublicationResult publish(std::size_t limit = 4) {
+        return publishActorMotionFrame(actors, staging, solver, solver.native, .5F, limit);
+    }
+};
+void refusals(float scale, bool reverse) {
+    for (std::size_t at = 0; at < 3; ++at) {
+        for (const bool throwing : {false, true}) {
+            Fixture f(scale, reverse);
+            f.solver.before = [&](std::size_t index) {
+                f.unchanged();
+                if (index == at && throwing)
+                    throw std::runtime_error("sync refused");
+                return index != at;
+            };
+            bool caught{};
+            ActorPublicationResult result;
+            try {
+                result = f.publish();
+            } catch (const std::runtime_error&) {
+                caught = true;
+            }
+            require(caught == throwing
+                        && (throwing
+                            || (result.status == ActorPublicationStatus::synchronizationFailed
+                                && result.index == at)),
+                    "foreign refusal/exception preserves exact failure position");
+            f.unchanged();
+            require(f.solver.calls == at + 1, "no later synchronization after refusal");
+            if (at)
+                require(f.solver.position(f.actors.front().avoidanceId)
+                            != std::optional{f.original.front()},
+                        "foreign solver may be partial and needs reset");
+        }
+    }
+}
+void allocationContracts() {
+    for (std::size_t at = 0; at < 3; ++at) {
+        Fixture f;
+        for (std::size_t i = 0; i < at; ++i)
+            f.actors[i].trail.reserve(4);
+        allocation_failure::arm(0);
+        bool caught{};
+        try {
+            static_cast<void>(f.publish());
+        } catch (const std::bad_alloc&) {
+            caught = true;
+        }
+        const auto injected = allocation_failure::disarm();
+        require(caught && injected && !f.solver.calls,
+                "trace admission failure precedes every synchronization");
+        f.unchanged();
+    }
+    Fixture f;
+    f.solver.before = [&](std::size_t) {
+        f.unchanged();
+        return true;
+    };
+    f.solver.after = [&](std::size_t index) {
+        if (index + 1 == f.actors.size())
+            allocation_failure::armPersistent();
+    };
+    const auto result = f.publish(2);
+    const auto allocation = allocation_failure::disarm();
+    require(result.status == ActorPublicationStatus::success && !allocation,
+            "final publication contains no allocation after the last foreign callback");
+    for (const auto& actor : f.actors)
+        require(actor.position == actor.actionState->position && actor.trail.size() == 2
+                    && !actor.proposedDynamics,
+                "complete group observations, traces and proposal consumption");
+}
+void boundsAndRecording() {
+    Fixture shortBuffer;
+    require(publishActorMotionFrame(shortBuffer.actors,
+                                    std::span(shortBuffer.staging).first(2),
+                                    shortBuffer.solver,
+                                    shortBuffer.solver.native,
+                                    .5F,
+                                    4)
+                    .status
+                == ActorPublicationStatus::invalidRequest,
+            "caller staging extent is checked before mutation");
+    shortBuffer.unchanged();
+    for (const std::size_t limit : {0U, 1U, 2U, 5U}) {
+        Fixture f;
+        for (std::size_t step = 0; step < 8; ++step)
+            require(f.publish(limit).status == ActorPublicationStatus::success,
+                    "bounded record replay");
+        for (const auto& actor : f.actors)
+            require(actor.trail.size() == std::max(std::size_t{1}, std::min(limit, std::size_t{9})),
+                    "user append limit neither truncates old samples nor adds hidden samples");
+    }
+}
+void invalidObservations() {
+    for (const auto dt : {0.F,
+                          -1.F,
+                          std::numeric_limits<float>::infinity(),
+                          std::numeric_limits<float>::quiet_NaN()}) {
+        Fixture f;
+        require(
+            publishActorMotionFrame(f.actors, f.staging, f.solver, f.solver.native, dt, 4).status
+                    == ActorPublicationStatus::invalidRequest
+                && !f.solver.calls,
+            "invalid timesteps cannot publish or synchronize a frame");
+        f.unchanged();
+    }
+    Fixture absent;
+    absent.actors.front().actionState.reset();
+    require(absent.solver.removeAgent(absent.actors.front().avoidanceId), "retire observation");
+    require(absent.publish().status == ActorPublicationStatus::invalidObservation
+                && !absent.solver.calls,
+            "missing observation refuses before every synchronization");
+    absent.unchanged();
+    Fixture invalid;
+    invalid.actors.front().actionState->position.x = std::numeric_limits<float>::infinity();
+    require(invalid.publish().status == ActorPublicationStatus::invalidObservation
+                && !invalid.solver.calls,
+            "nonfinite authored observations cannot publish a frame");
+    invalid.unchanged();
+}
+} // namespace
+int main() {
+    try {
+        for (const float scale : {.5F, 1.F, 4.F})
+            for (const bool reverse : {false, true})
+                refusals(scale, reverse);
+        allocationContracts();
+        boundsAndRecording();
+        invalidObservations();
+        std::cout
+            << "actor_frame_refusals=36 actor_frame_growth_failures=3 actor_frame_trace_limits=4\n";
+    } catch (const std::exception& error) {
+        static_cast<void>(allocation_failure::disarm());
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

@@ -11,6 +11,14 @@ namespace rgn::configuration::defaults {
 
 inline constexpr std::uint32_t schemaVersion = RGN_CONFIG_SCHEMA_VERSION;
 
+namespace runtime::studioPublication {
+inline constexpr std::uint64_t maximumWorkspaceBytes = RGN_CONFIG_RUNTIME_STUDIO_PUBLICATION_MAXIMUM_WORKSPACE_BYTES;
+} // namespace runtime::studioPublication
+
+namespace runtime::studioRecording {
+inline constexpr std::uint64_t maximumTrailPoints = RGN_CONFIG_RUNTIME_STUDIO_RECORDING_MAXIMUM_TRAIL_POINTS;
+} // namespace runtime::studioRecording
+
 namespace runtime::arrivalPlacement {
 inline constexpr bool enabled = RGN_CONFIG_RUNTIME_ARRIVAL_PLACEMENT_ENABLED != 0;
 inline constexpr bool allowRestedRetarget = RGN_CONFIG_RUNTIME_ARRIVAL_PLACEMENT_ALLOW_RESTED_RETARGET != 0;

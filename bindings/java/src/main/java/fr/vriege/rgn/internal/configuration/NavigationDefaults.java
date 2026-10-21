@@ -9,6 +9,18 @@ public final class NavigationDefaults {
     public static final class Runtime {
         private Runtime() {}
 
+        public static final class StudioPublication {
+            public static final long MAXIMUM_WORKSPACE_BYTES = 0L;
+
+            private StudioPublication() {}
+        }
+
+        public static final class StudioRecording {
+            public static final long MAXIMUM_TRAIL_POINTS = 10_000L;
+
+            private StudioRecording() {}
+        }
+
         public static final class ArrivalPlacement {
             public static final boolean ENABLED = false;
             public static final boolean ALLOW_RESTED_RETARGET = false;

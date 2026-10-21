@@ -18,6 +18,7 @@
 
 #include <rgn_editor/action_session.h>
 #include <rgn_editor/actors/runtime/actor_state.h>
+#include <rgn_editor/actors/runtime/motion_publication.h>
 #include <rgn_editor/avoidance/runtime.h>
 #include <rgn_editor/body_audit.h>
 #include <rgn_editor/coordination/arrival/rested_retarget.h>
@@ -51,6 +52,7 @@ public:
     /// publication.
     [[nodiscard]] std::optional<RunnerContinuation> continuation() const;
     bool step(const Document& document);
+    [[nodiscard]] ActorPublicationWorkspaceInfo publicationStorage() const noexcept;
     /// GUI forecasts run on an isolated worker; headless defaults to synchronous execution.
     void asynchronousTraffic(bool enabled) noexcept {
         asynchronousTraffic_ = enabled;
@@ -218,7 +220,9 @@ private:
     bool certifyActorFrame(const Document& document,
                            const rgn::IPhysicalAvoidance& physicalAvoidance,
                            std::chrono::steady_clock::time_point started);
-    bool commitActorFrame(const rgn::IPhysicalAvoidance& physicalAvoidance);
+    struct ActorMotionWork;
+    std::shared_ptr<ActorMotionWork> actorMotionWork_;
+    bool commitActorFrame(const Document&, const rgn::IPhysicalAvoidance& physicalAvoidance);
     bool proposeDynamics(const Document& document);
     bool validateDrivenBodies(const Document& document);
     std::shared_ptr<rgn::NavigationMotionModelRegistry> models_;

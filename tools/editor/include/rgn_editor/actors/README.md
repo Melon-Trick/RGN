@@ -21,7 +21,17 @@ physique ordinaire ou intégration. Une réservation garde la commande réservé
 sans emprunter la pose du solveur réciproque. Le contrôle du support et la
 publication des métadonnées restent des responsabilités distinctes ; ces valeurs
 ne constituent pas une transaction de frame ni un contrat de reprise.
-Le profil `editor-motion` couvre ce contrat et ses consommateurs GUI/headless.
+`publishActorMotionFrame` prépare ensuite tous les états et la capacité des traces,
+synchronise toutes les positions du solveur, puis publie observations, propositions
+de modèle consommées et échantillons sans allocation/callback pendant ce commit.
+Un refus ou une exception conserve les observations et traces des acteurs ; les
+capacités réservées peuvent avoir grandi. Le solveur peut être partiellement
+synchronisé : reset obligatoire, sans rollback promis. Métadonnées de comportement,
+physique externe et formations mobiles gardent leurs contrats distincts.
+Le scratch est fourni/admis par l'appelant ; le Runner réutilise son propriétaire
+sur le ledger de publication indépendant du routage. La limite publique des traces
+contrôle les nouveaux ajouts ; zéro les désactive sans tronquer un historique reçu.
+Le scope `actor-frame-publication` couvre ce contrat et ses consommateurs GUI/headless.
 
 Ce sont des contrats de données et d'ownership. Les stratégies natives gardent
 leurs interfaces et leur composition ; aucune hiérarchie virtuelle parallèle

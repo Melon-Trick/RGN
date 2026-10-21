@@ -10,6 +10,7 @@
 
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
+#include <rgn_editor/actors/runtime/motion_publication.h>
 #include <rgn_editor/body_audit.h>
 #include <rgn_editor/coordination/arrival/rested_retarget.h>
 #include <rgn_editor/framework/io/json_file.h>
@@ -29,6 +30,22 @@
 #include "../serialization/settings_json.h" // IWYU pragma: keep -- ADL query policy codec.
 
 namespace rgn_editor {
+namespace {
+// Value transport only: no owner mutation, sampling, allocation admission or
+// motion selection. Absence of a ledger remains JSON null, never zero usage.
+nlohmann::json actorFramePublicationJson(const ActorPublicationWorkspaceInfo& publication,
+                                         const Document& document) {
+    return {{"workspace_present", publication.present},
+            {"ledger_enabled", publication.ledgerEnabled},
+            {"staging_bytes", publication.stagingBytes},
+            {"admitted_bytes",
+             publication.ledgerEnabled ? nlohmann::json(publication.usedBytes)
+                                       : nlohmann::json(nullptr)},
+            {"maximum_workspace_bytes", document.publicationWorkspaceBytes},
+            {"committed_frames", publication.committedFrames},
+            {"maximum_trail_points", document.maximumTrailPoints}};
+}
+} // namespace
 void saveRunReport(const Document& document,
                    const Runner& runner,
                    const std::filesystem::path& path,
@@ -130,6 +147,8 @@ void saveRunReport(const Document& document,
                 info["last_refusal"] = static_cast<unsigned>(*last.refusal);
         }
     }
+    data["actor_frame_publication"] =
+        actorFramePublicationJson(runner.publicationStorage(), document);
     const auto& formed = runner.formationResult;
     data["formation"] = {{"program", document.formation},
                          {"status", static_cast<unsigned>(formed.status)},

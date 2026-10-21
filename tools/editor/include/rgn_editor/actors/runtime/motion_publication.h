@@ -2,7 +2,9 @@
 #include <rgn/motion/avoidance/local_avoidance.h>
 #include <rgn/motion/avoidance/physical_avoidance.h>
 
+#include <cstddef>
 #include <optional>
+#include <span>
 
 #include <rgn_editor/actors/runtime/actor_state.h>
 
@@ -32,6 +34,49 @@ selectActorPose(const ActorState& actor,
                 const std::optional<Vec3>& solverVelocity,
                 float timeStep) noexcept;
 
+/// Caller-owned, fixed-size staging; no controller/action session is copied.
+struct ActorMotionPublication {
+    ActorPoseCandidate pose;
+    Vec3 acceleration{}, forward{}, up{}, collisionCenter{};
+    rgn::NavigationSupportState support{rgn::NavigationSupportState::unknown};
+    std::optional<DynamicsFrame> dynamics;
+    rgn::AgentId identity{};
+    bool active{}, orient{}, appendTrail{};
+};
+enum class ActorPublicationStatus {
+    success,
+    invalidRequest,
+    invalidObservation,
+    synchronizationFailed
+};
+struct ActorPublicationResult {
+    ActorPublicationStatus status{ActorPublicationStatus::invalidRequest};
+    std::size_t index{};
+};
+/// Workspace only. usedBytes is meaningful only with ledgerEnabled; trace
+/// storage, navigation snapshots and allocator overhead have separate contracts.
+struct ActorPublicationWorkspaceInfo {
+    std::size_t stagingBytes{}, usedBytes{}, maximumBytes{}, committedFrames{};
+    bool present{}, ledgerEnabled{};
+};
+/// Stage every runnable actor, admit needed trace capacity, synchronize every
+/// solver position, then publish all physical observations and motion metadata.
+/// Input actors/IDs, controls and solver observations must remain stable, with
+/// unique solver identities. Foreign callbacks may inspect, never mutate/reenter.
+/// Allocation/foreign exceptions and typed refusal publish no actor pose, dynamics,
+/// proposal consumption or trace sample; reserved vector capacity may have grown.
+/// Solver synchronization can partially succeed before refusal/exception: reset
+/// it before any further motion. No rollback of that foreign state is promised.
+/// The caller supplies at least actors.size() staging slots and serializes access.
+/// Terminal/behavior metadata and external physics are outside this transaction.
+[[nodiscard]] ActorPublicationResult
+publishActorMotionFrame(std::span<ActorState> actors,
+                        std::span<ActorMotionPublication> staging,
+                        rgn::ILocalAvoidance& avoidance,
+                        const rgn::IPhysicalAvoidance& physical,
+                        float timeStep,
+                        std::size_t maximumTrailPoints);
+
 /// Read-only certification of one runnable actor's candidate anchor. Action
 /// positions have their own rail/body certification; this checks ordinary support.
 /// The caller must serialize solver access and supply a positive finite timestep.
@@ -40,12 +85,16 @@ selectActorPose(const ActorState& actor,
                                                      const rgn::IPhysicalAvoidance& physical,
                                                      float timeStep);
 
-/// Publishes an already certified runnable actor, then synchronizes the solver.
-/// A synchronization refusal is terminal for the caller's frame: pose fields may
-/// already be changed; metadata/trail publication stops there. No rollback promised.
+/// Stages an already certified runnable actor, synchronizes the solver, then
+/// publishes its physical observations and motion metadata.
+/// A synchronization refusal leaves actor observations unchanged and is terminal
+/// for the solver frame. Solver rollback is not promised.
 /// Native physical/action results retain priority over fallback Euler integration.
-[[nodiscard]] bool publishActorMotion(ActorState& actor,
-                                      rgn::ILocalAvoidance& avoidance,
-                                      const rgn::IPhysicalAvoidance& physical,
-                                      float timeStep);
+[[nodiscard]] bool
+publishActorMotion(ActorState& actor,
+                   rgn::ILocalAvoidance& avoidance,
+                   const rgn::IPhysicalAvoidance& physical,
+                   float timeStep,
+                   std::size_t maximumTrailPoints =
+                       rgn::configuration::defaults::runtime::studioRecording::maximumTrailPoints);
 } // namespace rgn_editor

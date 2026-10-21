@@ -63,6 +63,10 @@ struct Document {
     ViewOptions view;
     float voxelSize{1};
     std::size_t retainedRoutingBudgetBytes{};
+    std::size_t maximumTrailPoints{
+        rgn::configuration::defaults::runtime::studioRecording::maximumTrailPoints};
+    std::size_t publicationWorkspaceBytes{
+        rgn::configuration::defaults::runtime::studioPublication::maximumWorkspaceBytes};
     std::optional<Aabb> importedBounds;
     std::uint64_t revision{};
 

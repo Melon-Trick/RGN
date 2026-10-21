@@ -41,8 +41,16 @@ ne recopient aucun algorithme. Douze variantes, sept horloges, contrats de budge
 révocation et exceptions, 42 contrats/FFM/publication par plateforme et onze
 contrôles natifs finaux passent dans ce périmètre autonome.
 [Cinq catégories et limites](../test/benchmarks/reports/movement-continuation-20261021/README.md).
-Publication/consommation Studio, permissions d'ordre/dépendances, reprise,
-persistance, rapports et rendu restent à intégrer/auditer sous PLAN-001/ARCH-001.
+La publication physique ordinaire Studio possède désormais son propre contrat
+transactionnel : préparation, synchronisation externe puis commit des observations
+et traces, sans préfixe d'acteurs sur refus. Limites utilisateur des traces et du
+workspace, persistance/snapshot, contrôles et rapport sont raccordés et testés ;
+formations mobiles refusent le workspace positif non pris en charge. Le solveur
+peut rester partiellement synchronisé : reset exigé, aucun rollback externe promis.
+[Qualification bornée](../test/benchmarks/reports/studio-actor-frame-20261021/README.md).
+Le raccordement de la continuation native, les permissions d'ordre/dépendances,
+les occupations futures et la reprise Studio restent à intégrer/auditer sous
+PLAN-001/ARCH-001. Comportement/terminaison et physique externe restent distincts.
 Le témoin privé à trois mobiles ne qualifie ni les neuf grands refus Ground,
 ni la physique d'un hôte externe, ni l'admission mémoire globale.
 

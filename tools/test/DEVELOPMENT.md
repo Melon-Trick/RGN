@@ -23,6 +23,7 @@ Le contrôle direct est `python tools/lint/check_java_imports.py`.
 `arrival-storage` construit le rapporteur Studio et son contrat de placement,
 puis vérifie les records compacts, les sous-régions, l'absence de publication
 partielle et les refus de quota, avec les gardes de frontière/configuration.
+
 Le contrat de placement exécute aussi 16 cohortes de quatre acteurs : deux placements,
 priorité/exact/borné/catalogue, poses/ordres et profils variés. Il conserve les
 régions attribuées, les marges, les refus initiaux et l’incompatibilité des permissions
@@ -30,6 +31,16 @@ de remplacement dynamique avec les réservations. Ce passage fini ne qualifie pa
 une cohorte de 64 acteurs ni les grands flux Ground.
 Les quatre variantes de stockage observent un pas ; ce retour ne remplace pas
 les arrivées complètes, les replays historiques ni une mesure CPU comparative.
+
+`actor-frame-publication` construit la publication de poses Studio, son scratch
+admis et les consommateurs historiques : refus/exception à chaque synchronisation,
+échecs d'allocation avant publication, commit sans allocation, limites utilisateur
+des traces et du workspace, codec/migration de scène, réservations/actions/modèles,
+intentions/arrêt et corpus Recast. Il lance aussi les gardes ABI/Java et la suite
+FFM ; `--publication` ajoute la vérification Maven au même graphe. Le desktop est
+construit sous Windows ; l'arbre Linux headless utilise la recette de qualification
+avec rapporteur, en conservant les mêmes contrats. Ce scope ne qualifie pas une
+publication de continuation réservée dans les acteurs ni les grands refus Ground.
 
 `studio-rested-retarget` reprend les contrats de placement réactif, les corpus
 Ground, les contrôles C/Java et le desktop, puis vérifie la transaction de fin
