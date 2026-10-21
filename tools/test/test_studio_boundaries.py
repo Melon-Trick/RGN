@@ -231,6 +231,42 @@ class StudioBoundaryTests(unittest.TestCase):
             errors = self.check(sources)
             self.assertTrue(any(e.startswith("arrival-policy:") for e in errors), errors)
 
+    def test_cohort_pipeline_composes_scene_and_feature_contracts(self):
+        self.assertEqual(self.check({
+            "src/coordination/cohorts/cohort_publication.cpp":
+                '#include <rgn_editor/scene/document.h>\n'
+                '#include <rgn_editor/coordination/arrival/placement.h>\n'
+                '#include <rgn_editor/coordination/reservations/actor_continuation.h>\n',
+            "include/rgn_editor/scene/document.h": "#pragma once\n",
+            "include/rgn_editor/coordination/arrival/placement.h": "#pragma once\n",
+            "include/rgn_editor/coordination/reservations/actor_continuation.h": "#pragma once\n",
+        }), [])
+
+    def test_cohort_pipeline_cannot_depend_on_consumers(self):
+        for consumer in ("runner.h", "application.h"):
+            errors = self.check({
+                "src/coordination/cohorts/cohort_publication.cpp":
+                    f'#include <rgn_editor/{consumer}>\n',
+                "include/rgn_editor/" + consumer: "#pragma once\n",
+            })
+            self.assertTrue(any(e.startswith("cohort-pipeline:") for e in errors), errors)
+
+    def test_cohort_pipeline_cannot_import_backend_transitively(self):
+        errors = self.check({
+            "src/coordination/cohorts/cohort_publication.cpp":
+                '#include <rgn_editor/scene/document.h>\n',
+            "include/rgn_editor/scene/document.h": '#include <Jolt/Jolt.h>\n',
+        })
+        self.assertTrue(any(e.startswith("cohort-pipeline:") for e in errors), errors)
+
+    def test_arrival_policy_cannot_depend_on_cohort_pipeline(self):
+        errors = self.check({
+            "include/rgn_editor/coordination/arrival/placement.h":
+                '#include <rgn_editor/coordination/cohorts/cohort_publication.h>\n',
+            "include/rgn_editor/coordination/cohorts/cohort_publication.h": "#pragma once\n",
+        })
+        self.assertTrue(any(e.startswith("arrival-policy:") for e in errors), errors)
+
     def test_actor_values_may_use_native_contracts(self):
         self.assertEqual(self.check({
             "include/rgn_editor/actors/definition.h": '#include <rgn/motion/agent/agent_profile.h>\n',

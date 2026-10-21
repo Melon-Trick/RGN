@@ -12,4 +12,10 @@ struct MotionPreview {
 };
 /// Bounded sampling of the actual retained native plan, never a second smoother.
 std::shared_ptr<const MotionPreview> captureMotionPreview(const rgn::MotionPlan* plan);
+/// Same native-plan preview with identifier-independent payload admission.
+/// The alias retains its lease until the last UI/timeline view is released.
+/// Supports one curved segment or a discrete plan, as stationary preparation.
+std::shared_ptr<const MotionPreview>
+captureMotionPreview(const rgn::MotionPlan* source,
+                     const std::shared_ptr<rgn::RetainedMemoryBudget>& budget);
 } // namespace rgn_editor

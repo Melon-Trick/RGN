@@ -117,14 +117,21 @@ struct ActorState {
     [[nodiscard]] rgn::NavigationProgressSnapshot movementProgress() const noexcept {
         return executionProgress.value_or(controller.progress());
     }
+    /// Full committed host observation, including orientation/support before a
+    /// reservation or model is installed. Never reads staged proposals or infers
+    /// contact; preparation and bound execution use the same physical source.
+    [[nodiscard]] rgn::MovementState physicalMovementObservation() const noexcept {
+        return {position,
+                velocity,
+                acceleration,
+                dynamics.motion.state.transform.forward,
+                dynamics.motion.state.transform.up,
+                physicalSupport};
+    }
     [[nodiscard]] rgn::MovementState observedMovement() const {
-        rgn::MovementState state{position, velocity, acceleration};
-        if (model || reservation) {
-            state.forward = dynamics.motion.state.transform.forward;
-            state.up = dynamics.motion.state.transform.up;
-            state.support = physicalSupport;
-        }
-        return state;
+        if (model || reservation)
+            return physicalMovementObservation();
+        return {position, velocity, acceleration};
     }
     [[nodiscard]] rgn::NavigationDrivenForecast
     drivenForecast(const ActorDefinition& definition) const {

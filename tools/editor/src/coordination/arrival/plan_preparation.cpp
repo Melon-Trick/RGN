@@ -9,12 +9,25 @@
 #include <rgn/motion/control/navigation_motion_schedule.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
 
 #include <memory>
 #include <span>
 #include <utility>
 
 namespace rgn_editor::arrival_detail {
+bool supportsSourceQuery(const rgn::QueryOptions& query) noexcept {
+    // The visibility graph minimizes geometric length, without heading states or
+    // original terrain cost metadata. Additive zero weights disable those costs;
+    // they are mathematical identities, not copied configuration defaults.
+    // Refuse requirements this adapter cannot preserve before braking or staging.
+    const auto& traversal = query.traversal;
+    return query.search.algorithm != rgn::SearchAlgorithm::kinematicAStar && !query.policies.generic
+           && !query.policies.queryFilter && !query.policies.heuristicCalculator
+           && !query.policies.traversalCostCalculator && !query.kinematic.requireGoalDirection
+           && traversal.clearanceWeight == 0 && traversal.fixedTraversalCost == 0
+           && traversal.slopeWeight == 0 && traversal.actionWeight == 0;
+}
 namespace {
 rgn::PathStatus preparationPathStatus(rgn::MovementPreparationStatus status) noexcept {
     using rgn::MovementPreparationStatus;

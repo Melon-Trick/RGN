@@ -570,6 +570,10 @@ Proposition/fitting partagent le quota de préparation ; les requêtes d'exécut
 sans recherche parcourent le snapshot borné, avec compteurs atomiques cumulatifs.
 Worker uniquement si le terrain autorise les requêtes concurrentes, sans verrou
 autour des callbacks. [Configuration et limites](studio_stationary_guidance.md).
+Le filtre de sémantique des requêtes appartient à `arrival/plan_preparation` ;
+guidance individuelle et cohorte le partagent. La capture de preview admise
+appartient à `motion_preview`, séparée de la politique de récupération ; les
+deux consommateurs retiennent le même lease par vue aliasée.
 Cette autorisation indépendante n'est pas une stratégie de packing ; les
 contrôles, le codec et le rapport consomment la même configuration. La prévision
 terminale native dans `motion/control/schedule/terminal_preview.h` réutilise
@@ -585,8 +589,12 @@ changent pas à la préparation du suivant. Ce producteur privé n'est pas une
 autorité de publication/exécution. La [capture propriétaire publique](stationary_cohort_preparation.md)
 et son grant C++/C/Java sont qualifiés dans le périmètre ABI1.137 : capture
 avant callbacks, résultat possédé et contrôles cumulatifs ; [preuves et limites](../test/benchmarks/reports/stationary-cohort-owner-20261021/README.md).
-La permission/grant Studio, la persistance et la publication/exécution restent
-à composer sous ARCH-001/PLAN-001.
+La [transaction Studio](studio_stationary_cohort.md), en cours de qualification,
+compose la capture hôte, une table privée, le propriétaire natif et le commit
+sans préfixe dans `coordination/cohorts/cohort_publication`. La capture physique
+complète reste dans `ActorState`, les frames dans le service de publication et
+l'exécution dans le port de continuation réservé. Grant persisté et contrôle GUI
+restent à composer sous ARCH-001/PLAN-001.
 [Qualification et limites](../test/benchmarks/reports/stationary-cohort-preparation-20261021/README.md).
 
 Le [certificat continu](../native/internal/rgn/motion/control/guidance/cohort_certificate.h)

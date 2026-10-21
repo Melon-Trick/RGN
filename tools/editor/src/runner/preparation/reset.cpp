@@ -1,7 +1,6 @@
 #include <rgn/motion/avoidance/local_avoidance.h>
 
 #include <atomic>
-#include <cstddef>
 #include <limits>
 #include <memory>
 
@@ -18,10 +17,13 @@ bool Runner::reset(const Document& document) {
     return reset(document, nullptr);
 }
 bool Runner::reset(const Document& document, const RunnerContinuation* continuation) {
+    if (stationaryCohortPreparing_)
+        return false;
     cancelIntentStep();
     if (!current(document)) {
         return false;
     }
+    stationaryCohort = {};
     framePublication_ = {};
     intentCancellation_->store(false, std::memory_order_relaxed);
     AvoidanceSettings settings;

@@ -11,6 +11,8 @@ namespace rgn_editor {
 bool Runner::rebuild(const Document& document,
                      const RunnerContinuation* continuation,
                      const RunnerRoutingCache* routing) {
+    if (stationaryCohortPreparing_)
+        return false;
     cancelIntentStep();
     Runner candidate(models_);
     candidate.asynchronousTraffic_ = asynchronousTraffic_;

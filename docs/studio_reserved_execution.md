@@ -76,9 +76,18 @@ publiées. Le consommateur vérifie capacités, faits hôtes et permission, puis
 installe atomiquement bindings, contrôleurs de support, observations, révisions
 et buffers de points complets avant toute avance. Il conserve les états terminaux
 et programmes compatibles ; la capture ne publie rien et ne choisit aucun ordre.
-Ce port prépare le raccordement d’une cohorte native ; Runner n’active pas encore
-ce remplacement collectif ni son grant persisté.
+Ce port prépare le raccordement d’une cohorte native ; la
+[transaction Runner](studio_stationary_cohort.md) est en cours de qualification,
+tandis que grant persisté et contrôle GUI restent à composer.
 [Qualification et limites](../test/benchmarks/reports/studio-prepared-continuation-20261021/README.md).
+
+Un membre de staging sans contrôleur peut déclarer `fixedHoldMargin` : padding
+du hold fixe déjà publié, repris à l'identique lors des renouvellements. Sans
+override, l'ancienne marge collective reste appliquée. Un membre contrôlé,
+une valeur négative/non finie ou un rayon élargi non fini sont refusés. Zéro
+représente une occupation fixe exacte ; il ne relâche ni le corps physique,
+ni l'observation complète exigée. Le tableau de marges n'est alloué que si un
+override existe ; les anciens consommateurs gardent leur représentation scalaire.
 
 ## Configuration et ressources
 

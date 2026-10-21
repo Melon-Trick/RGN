@@ -12,6 +12,10 @@
 #include <optional>
 #include <span>
 
+namespace rgn {
+struct QueryOptions;
+}
+
 namespace rgn_editor {
 struct ActorState;
 struct ActorDefinition;
@@ -19,6 +23,8 @@ struct ArrivalPlacementPolicy;
 struct MotionPreview;
 class IRestedArrivalRetarget;
 namespace arrival_detail {
+/// Pure capability guard shared by stationary Ground preparation consumers.
+[[nodiscard]] bool supportsSourceQuery(const rgn::QueryOptions&) noexcept;
 class IArrivalRecoveryPolicy;
 /// One synchronous cohort allowance, seeded with previously spent braking forecasts.
 /// All controller trials debit this same allowance. Last diagnostic is optional because

@@ -26,6 +26,8 @@ RULES = {
     "actors": ("include/rgn_editor/actors/", "src/actors/"),
     "avoidance-runtime": ("include/rgn_editor/avoidance/", "src/avoidance/"),
     "arrival-policy": ("include/rgn_editor/coordination/arrival/",),
+    "cohort-pipeline": ("include/rgn_editor/coordination/cohorts/",
+                        "src/coordination/cohorts/"),
     "reserved-execution": ("include/rgn_editor/coordination/reservations/",
                            "src/coordination/reservations/"),
     "navigation-build": ("include/rgn_editor/navigation/", "src/navigation/"),
@@ -150,6 +152,10 @@ def violations(root=ROOT):
                     "include/rgn_editor/runner.h", "include/rgn_editor/application.h",
                     "include/rgn_editor/body_audit.h",
                 }
+                if rule == "cohort-pipeline":
+                    # Composition reads the scene and combines feature contracts;
+                    # it cannot depend on its Runner/UI consumers or a backend.
+                    forbidden = {"include/rgn_editor/runner.h", "include/rgn_editor/application.h"}
                 if rule == "jobs":
                     forbidden = {"include/rgn_editor/application.h"}
                 if rule == "selection":
@@ -168,7 +174,7 @@ def violations(root=ROOT):
                     errors.add(f"geometry: {name} depends on a geometry consumer {relative}")
                 if rule == "scene" and any(s.startswith("Jolt/") for s in external[dependency]):
                     errors.add(f"scene: {name} depends on the physics backend")
-                if rule in {"actors", "rendering", "camera", "selection", "reserved-execution"} and any(s.startswith(("Jolt/", "sokol", "imgui", "ImGuizmo"))
+                if rule in {"actors", "rendering", "camera", "selection", "reserved-execution", "cohort-pipeline"} and any(s.startswith(("Jolt/", "sokol", "imgui", "ImGuizmo"))
                                             for s in external[dependency]):
                     errors.add(f"{rule}: {name} depends on a concrete presentation/physics backend")
                 if rule in ISOLATED:

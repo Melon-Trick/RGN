@@ -1,9 +1,9 @@
 
 #include <chrono>
-#include <cstddef>
 #include <exception>
 #include <memory>
 
+#include <rgn_editor/coordination/arrival/rested_retarget.h>
 #include <rgn_editor/reporting/run_report.h>
 #include <rgn_editor/runner.h>
 #include <rgn_editor/runner_continuation.h>
@@ -19,6 +19,8 @@ bool Runner::current(const Document& document) const {
     return revision_ == document.revision;
 }
 bool Runner::step(const Document& document) {
+    if (stationaryCohortPreparing_)
+        return false;
     if (!current(document)) {
         cancelIntentStep();
         revokeReservedExecution();

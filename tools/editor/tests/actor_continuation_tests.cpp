@@ -22,6 +22,7 @@
 #include <exception>
 #include <functional>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <span>
 #include <utility>
@@ -256,7 +257,7 @@ void playback(bool prepared = false) {
             }
 }
 void preparedRefusals() {
-    for (unsigned kind = 0; kind < 11; ++kind) {
+    for (unsigned kind = 0; kind < 14; ++kind) {
         Fixture f;
         const auto source = f.members();
         std::array<PreparedActorContinuationMember, 3> prepared;
@@ -285,6 +286,12 @@ void preparedRefusals() {
             PreparedActorContinuationMember unbound;
             prepared[1] = unbound;
         }
+        if (kind == 11)
+            prepared[0].fixedHoldMargin = 0;
+        if (kind == 12)
+            prepared[2].fixedHoldMargin = -1;
+        if (kind == 13)
+            prepared[2].fixedHoldMargin = std::numeric_limits<float>::infinity();
         const auto before = f.actors[0].observedMovement();
         const auto count = f.table->info().points;
         const auto result = capturePreparedReservedActorContinuation(
@@ -300,6 +307,28 @@ void preparedRefusals() {
                 && f.table->info().points == count && f.actors[0].reservation->table == f.table
                 && motion_detail::identicalMovementState(before, f.actors[0].observedMovement()),
             "invalid staging, interruption and admission publish nothing and release credit");
+    }
+}
+void fixedPadding() {
+    for (const bool exact : {false, true}) {
+        Fixture f;
+        auto native = f.members();
+        std::array<PreparedActorContinuationMember, 3> input;
+        for (std::size_t i = 0; i < input.size(); ++i)
+            input[i] = {i, native[i]};
+        if (exact)
+            input[2].fixedHoldMargin = 0;
+        auto result =
+            exact
+                ? capturePreparedReservedActorContinuation(
+                      input, f.actors.size(), f.table, dt, 8, .025F)
+                : captureReservedActorContinuation(f.actors, f.definitions, f.table, dt, 8, .025F);
+        require(result.value && result.value->advance(f.actors, 0).status == Status::success,
+                "both inherited and explicit fixed padding admit execution");
+        const auto sample = f.table->sample(1, native[2].execution.identity, dt);
+        require(sample.status == ReservationStatus::success
+                    && sample.radius == native[2].execution.radius + (exact ? 0.F : .025F),
+                "renewed fixed holds preserve the explicitly selected padding contract");
     }
 }
 void refusals() {
@@ -377,8 +406,9 @@ int main() {
         playback();
         playback(true);
         preparedRefusals();
+        fixedPadding();
         refusals();
-        std::cout << "actor_continuation_playbacks=24 prepared_refusal_axes=11 "
+        std::cout << "actor_continuation_playbacks=24 prepared_refusal_axes=14 "
                      "refusal_axes=5 host_publication_refusal=1\n";
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <span>
 
 namespace rgn_editor {
@@ -69,6 +70,11 @@ struct ActorContinuationCapture {
 struct PreparedActorContinuationMember {
     std::size_t actorIndex{};
     rgn::ReservedMovementMember movement;
+    /// Optional padding for a fixed (null-controller) member's renewed hold.
+    /// Omission preserves the explicit group margin. The table must already use
+    /// this same padding. Zero denotes exact fixed occupation, not relaxed
+    /// observation checks; native full-state identity remains mandatory.
+    std::optional<float> fixedHoldMargin{};
 };
 /// Capture an execution owner BEFORE host publication. The supplied table is
 /// already populated (it may still be private); every binding uses that table.

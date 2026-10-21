@@ -42,6 +42,14 @@ construit sous Windows ; l'arbre Linux headless utilise la recette de qualificat
 avec rapporteur, en conservant les mêmes contrats. Ce scope ne qualifie pas une
 publication de continuation réservée dans les acteurs ni les grands refus Ground.
 
+`stationary-cohort-publication` vérifie la transaction de cohorte Studio :
+préparation native, table privée, capture avant installation et publication
+atomique, puis exécution complète de deux routes Recast sous chacun des deux
+modes d’intention ordinaires. Il couvre aussi les refus tardifs, contrôles cumulés,
+rapports/reset, ancien adaptateur et gardes de frontière. Ce retour court ne
+qualifie ni les neuf grands groupes Ground, ni le grant persisté ou le déclencheur
+GUI. La qualification élargie et les comparaisons historiques sont séparées.
+
 `reserved-execution` reprend ces consommateurs et ajoute l'adaptateur Studio du
 propriétaire natif, ses contrats C++/C et l'exécution complète de routes déjà
 réservées : douze variantes de transport, six replays Ground, Volume avec membres

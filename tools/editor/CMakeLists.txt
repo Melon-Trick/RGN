@@ -217,6 +217,8 @@ target_include_directories(rgn_editor_simulation PRIVATE "${PROJECT_SOURCE_DIR}/
 target_sources(rgn_editor_simulation PRIVATE src/ground_motion.cpp src/runner_dynamics.cpp src/runner_traffic.cpp src/runner_reserved_traffic.cpp)
 target_sources(rgn_editor_simulation PRIVATE src/runner_reservations.cpp src/runner_continuation.cpp)
 target_sources(rgn_editor_simulation PRIVATE src/runner_reserved_continuation.cpp)
+target_sources(rgn_editor_simulation PRIVATE src/runner_stationary_cohort.cpp
+    src/coordination/cohorts/cohort_publication.cpp)
 target_link_libraries(rgn_editor_simulation PRIVATE rgn_editor_actor_continuation)
 target_sources(rgn_editor_simulation PRIVATE src/runner_formation.cpp
     src/runner_formation_costs.cpp)
@@ -344,6 +346,13 @@ target_link_libraries(rgn.editor-arrival-placement-tests PRIVATE rgn_editor_mode
 add_executable(rgn.editor-rested-retarget-tests tests/rested_retarget_tests.cpp)
 add_executable(rgn.editor-stationary-guidance-tests tests/stationary_guidance_tests.cpp)
 add_executable(rgn.editor-stationary-preparation-tests tests/stationary_preparation_tests.cpp)
+add_executable(rgn.editor-cohort-publication-tests tests/cohort_publication_tests.cpp)
+target_include_directories(rgn.editor-cohort-publication-tests PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+target_link_libraries(rgn.editor-cohort-publication-tests PRIVATE rgn_editor_model)
+rgn_enable_clang_tidy(rgn.editor-cohort-publication-tests)
+add_test(NAME rgn.editor-cohort-publication COMMAND rgn.editor-cohort-publication-tests
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/imported-plane.json")
+set_tests_properties(rgn.editor-cohort-publication PROPERTIES LABELS "editor;coordination;reservations;motion" TIMEOUT 120)
 target_link_libraries(rgn.editor-stationary-preparation-tests PRIVATE rgn_editor_model)
 rgn_enable_clang_tidy(rgn.editor-stationary-preparation-tests)
 add_test(NAME rgn.editor-stationary-preparation COMMAND rgn.editor-stationary-preparation-tests)

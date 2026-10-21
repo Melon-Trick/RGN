@@ -21,7 +21,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
-#include <limits>
 #include <memory>
 #include <optional>
 #include <span>
@@ -46,19 +45,7 @@ using namespace rgn;
 using guidance_detail::StationaryBodies;
 using guidance_detail::StationaryGuidanceSupport;
 using namespace arrival_detail;
-using foundation_detail::MemoryBudgetExceeded;
 using foundation_detail::SharedBudgetAllocator;
-bool supportsSourceQuery(const QueryOptions& query) noexcept {
-    // The visibility graph minimizes geometric length, without heading states or
-    // original terrain cost metadata. Additive zero weights disable those costs;
-    // they are mathematical identities, not copied configuration defaults.
-    // Refuse requirements this adapter cannot preserve before braking or staging.
-    const auto& traversal = query.traversal;
-    return query.search.algorithm != SearchAlgorithm::kinematicAStar
-           && !query.kinematic.requireGoalDirection && traversal.clearanceWeight == 0
-           && traversal.fixedTraversalCost == 0 && traversal.slopeWeight == 0
-           && traversal.actionWeight == 0;
-}
 NavigationStationaryGroundBody body(const ActorDefinition& definition, const ActorState& actor) {
     return {actor.position,
             actor.velocity,
@@ -68,60 +55,6 @@ NavigationStationaryGroundBody body(const ActorDefinition& definition, const Act
                                 definition.profile.radius,
                                 definition.profile.height,
                                 definition.profile.radius)};
-}
-struct HeldPreview {
-    RetainedMemoryBudget::Reservation storage;
-    std::shared_ptr<const MotionPreview> value;
-};
-std::shared_ptr<const MotionPreview> preview(const MotionPlan& plan,
-                                             const std::shared_ptr<RetainedMemoryBudget>& budget) {
-    std::size_t bytes = sizeof(MotionPreview);
-    const auto add = [&](std::size_t count, std::size_t size) {
-        if (count > (std::numeric_limits<std::size_t>::max() - bytes) / size)
-            throw MemoryBudgetExceeded{};
-        bytes += count * size;
-    };
-    bool curved{};
-    for (std::size_t i = 0; i < plan.segmentCount(); ++i) {
-        const auto segment = plan.segment(i);
-        const auto* curve = segment ? segment->trajectory() : nullptr;
-        if (!curve)
-            continue;
-        curved = true;
-        add(1, sizeof(std::vector<Vec3>));
-        add(std::max<std::size_t>(2, curve->sampleCount()), sizeof(Vec3));
-    }
-    // Capture curves through the existing native-plan consumer; no second smoother.
-    // Reserve header growth conservatively: std::vector's allocation is implementation
-    // dependent, so create the guide's single span directly for a discrete plan and
-    // require a single retained segment for a curved plan (the construction contract).
-    if (curved && plan.segmentCount() != 1)
-        throw std::invalid_argument("guidance preview requires one retained segment");
-    if (!curved) {
-        add(1, sizeof(std::vector<Vec3>));
-        add(plan.path().points.size(), sizeof(Vec3));
-    }
-    auto lease = budget->tryReserve(bytes);
-    if (!lease)
-        throw MemoryBudgetExceeded{};
-    auto held = std::allocate_shared<HeldPreview>(SharedBudgetAllocator<HeldPreview>(budget.get()));
-    held->storage = std::move(*lease);
-    if (curved) {
-        held->value = captureMotionPreview(&plan);
-    } else {
-        auto view = std::make_shared<MotionPreview>();
-        auto& span = view->spans.emplace_back();
-        span.reserve(plan.path().points.size());
-        for (const auto& point : plan.path().points)
-            span.push_back(point.position);
-        held->value = std::move(view);
-    }
-    // O(P) sampling/copying and admitted O(P) payload, P native preview points.
-    // The alias shares one lease until UI/timeline releases the last preview; it
-    // retains neither source plan nor support. Allocator metadata/small make_shared
-    // control block are excluded, as for the legacy preview facade; no RSS bound.
-    const auto* value = held->value.get();
-    return {std::move(held), value};
 }
 class StationaryPreparation final : public IArrivalRecoveryPolicy, public IArrivalPlanPreparation {
 public:
@@ -309,7 +242,7 @@ public:
         auto support = std::move(native.support);
         const auto plan = std::move(native.plan);
         work.controller = std::move(native.controller);
-        work.preview = preview(plan, budget);
+        work.preview = captureMotionPreview(&plan, budget);
         peak = std::max(peak, budget->used());
         support->beginExecution();
         if (requestedModes_) {

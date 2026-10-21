@@ -2306,6 +2306,22 @@
         "rgn.framework"
       ]
     },
+    "stationary-cohort-publication": {
+      "targets": [
+        "rgn.editor-cohort-publication-tests",
+        "rgn.editor-stationary-preparation-tests",
+        "rgn.editor-actor-continuation-tests"
+      ],
+      "tests": [
+        "editor-cohort-publication",
+        "editor-stationary-preparation",
+        "editor-actor-continuation",
+        "editor-boundaries",
+        "editor-boundaries-guard"
+      ],
+      "java": false,
+      "python": false
+    },
     "reserved-execution": {
       "python": false,
       "java": true,

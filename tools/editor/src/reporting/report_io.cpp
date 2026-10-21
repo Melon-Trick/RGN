@@ -13,6 +13,8 @@
 #include <rgn_editor/actors/runtime/motion_publication.h>
 #include <rgn_editor/body_audit.h>
 #include <rgn_editor/coordination/arrival/rested_retarget.h>
+#include <rgn_editor/coordination/cohorts/cohort_publication.h>
+#include <rgn_editor/coordination/reservations/actor_continuation.h>
 #include <rgn_editor/framework/io/json_file.h>
 #include <rgn_editor/reporting/report_io.h>
 #include <rgn_editor/reporting/run_report.h>
@@ -68,6 +70,29 @@ nlohmann::json reservedExecutionJson(const ActorContinuationAudit& audit,
             {"reservation_status", static_cast<unsigned>(execution.reservation.status)},
             {"supports_hot_rebuild", false},
             {"host_contract", "exact_kinematic_reserved_once_idle"}};
+}
+nlohmann::json cohortPreparationJson(const StationaryActorCohortInfo& cohort) {
+    const auto& grant = *cohort.requestedGrant;
+    const auto& prepared = cohort.preparation;
+    return {{"status", static_cast<unsigned>(cohort.status)},
+            {"published", cohort.published},
+            {"capture_status", static_cast<unsigned>(cohort.execution)},
+            {"reservation_status", static_cast<unsigned>(cohort.reservation.status)},
+            {"moving_members", prepared.members},
+            {"orders", prepared.orders},
+            {"physical_steps", prepared.physicalSteps},
+            {"certificate_checks", prepared.certificateChecks},
+            {"host_mirror_bytes", cohort.hostMirrorBytes},
+            {"deadline_enabled", cohort.deadlineEnabled},
+            {"requested_grant",
+             {{"maximum_bodies", grant.maximumBodies},
+              {"maximum_orders", grant.maximumOrders},
+              {"maximum_certificate_checks", grant.maximumCertificateChecks},
+              {"tracking_margin", grant.trackingMargin},
+              {"start_seconds", grant.forecast.startSeconds},
+              {"time_step", grant.forecast.timeStep},
+              {"maximum_steps", grant.forecast.maximumSteps},
+              {"goal_hold_seconds", grant.forecast.goalHoldSeconds}}}};
 }
 } // namespace
 void saveRunReport(const Document& document,
@@ -175,6 +200,23 @@ void saveRunReport(const Document& document,
         actorFramePublicationJson(runner.publicationStorage(), document);
     data["reserved_execution"] =
         reservedExecutionJson(runner.reservedExecutionAudit(), document.reservedExecution);
+    const auto& cohort = runner.stationaryCohort;
+    if (cohort.requestedGrant) {
+        data["cohort_preparation"] = cohortPreparationJson(cohort);
+        if (cohort.published) {
+            auto& active = data["reserved_execution"];
+            active["origin"] = "stationary_cohort";
+            active["startup_policy_enabled"] = document.reservedExecution.enabled;
+            active["enabled"] = true;
+            active["status"] =
+                static_cast<unsigned>(runner.reservedExecutionAudit().execution.status);
+            active["maximum_workspace_bytes"] = runner.reservedExecutionAudit().maximumBytes;
+            // This owner retains an absolute deadline, not the startup policy's
+            // relative duration. Report its presence without inventing a reset.
+            active["maximum_seconds"] = nullptr;
+            active["deadline_enabled"] = cohort.deadlineEnabled;
+        }
+    }
     const auto& formed = runner.formationResult;
     data["formation"] = {{"program", document.formation},
                          {"status", static_cast<unsigned>(formed.status)},

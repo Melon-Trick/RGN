@@ -43,6 +43,7 @@ class NativeReservedActorContinuation final : public IReservedActorContinuation 
     std::pmr::vector<NavigationReservationExecution> bindings_;
     std::pmr::vector<std::array<NavigationTimedPoint, 2>> holds_;
     std::pmr::vector<NavigationReservationRequest> requests_;
+    std::pmr::vector<float> holdMargins_;
     ReservedMovementContinuation execution_;
     MovementContinuationInfo last_;
     std::size_t actorCount_{}, appliedFrames_{};
@@ -138,7 +139,8 @@ class NativeReservedActorContinuation final : public IReservedActorContinuation 
             const auto position = actor.position + binding.centerOffset;
             holds_[slot] = {NavigationTimedPoint{position, seconds},
                             NavigationTimedPoint{position, end}};
-            requests_[count++] = {binding.identity, binding.radius + trackingMargin_, holds_[slot]};
+            const auto margin = holdMargins_.empty() ? trackingMargin_ : holdMargins_[slot];
+            requests_[count++] = {binding.identity, binding.radius + margin, holds_[slot]};
         }
         const auto& binding = bindings_.front();
         const auto result = table_->reserveAll(binding.revision, std::span(requests_).first(count));
@@ -166,8 +168,9 @@ public:
                                     double holdSeconds,
                                     float trackingMargin)
         : memory_(std::move(budget)), table_(std::move(table)), indices_(resource()),
-          bindings_(resource()), holds_(resource()), requests_(resource()), timeStep_(timeStep),
-          trackingMargin_(trackingMargin), holdSeconds_(holdSeconds) {}
+          bindings_(resource()), holds_(resource()), requests_(resource()),
+          holdMargins_(resource()), timeStep_(timeStep), trackingMargin_(trackingMargin),
+          holdSeconds_(holdSeconds) {}
     Status capture(std::span<const ActorState> actors,
                    std::span<const ActorDefinition> definitions,
                    const QueryControl& control) {
@@ -210,17 +213,34 @@ public:
         // Native controller/control capture, geometry callbacks, allocations and
         // reclamation retain their own costs. No speedup is claimed. In
         // particular, no live actor swap is needed before a callback can fail.
+        bool hasFixedMargin{};
         for (std::size_t slot = 0; slot < members.size(); ++slot) {
             const auto& entry = members[slot];
             if (entry.actorIndex >= actorCount
                 || (slot && members[slot - 1].actorIndex >= entry.actorIndex)
                 || entry.movement.execution.table != table_)
                 return Status::invalidRequest;
+            if (entry.fixedHoldMargin) {
+                const auto margin = *entry.fixedHoldMargin;
+                if (entry.movement.controller || !std::isfinite(margin) || margin < 0
+                    || !std::isfinite(entry.movement.execution.radius + margin))
+                    return Status::invalidRequest;
+                hasFixedMargin = true;
+            }
         }
         indices_.reserve(members.size());
         bindings_.reserve(members.size());
         holds_.resize(members.size());
         requests_.resize(members.size());
+        // M records: explicit fixed-member padding costs admitted O(M) storage
+        // and time once. Without overrides the original scalar is reused, with
+        // no array allocation. Per-frame reads are O(1); table/native checks,
+        // callbacks, allocation and reclamation retain their separate costs.
+        if (hasFixedMargin) {
+            holdMargins_.reserve(members.size());
+            for (const auto& entry : members)
+                holdMargins_.push_back(entry.fixedHoldMargin.value_or(trackingMargin_));
+        }
         for (const auto& entry : members) {
             indices_.push_back(entry.actorIndex);
             bindings_.push_back(entry.movement.execution);

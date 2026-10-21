@@ -229,10 +229,10 @@ identiques passent. Neuf comparaisons historiques conservent les faits hors
 CPU ; profil 1 536 échantillons sans perte/pile inconnue. Le témoin public
 conserve trois prévisions conditionnelles à 5 293/8 192 pas, 70 018 contrôles
 cumulés et le refus initial à marge 0,05, sans publication collective Studio.
-[Cinq catégories et limites](test/benchmarks/reports/stationary-cohort-owner-20261021/README.md). Initialisation C++ sans accolades sécurisée : les plafonds requis restent non accordés ; sept omissions, 13 contrats et FFM par OS, Clang et Memcheck passent. [Correctif et limites](test/benchmarks/reports/stationary-cohort-grant-init-20261021/README.md). Capture d’exécution avant installation dans les acteurs qualifiée : 24 replays, onze refus, 35 contrats/FFM par OS et trois contrôles finaux par OS ; ancien client conservé, revue et Memcheck ciblés passent. [Cinq catégories et limites](test/benchmarks/reports/studio-prepared-continuation-20261021/README.md). Départs natifs sériels alignés sur la grille physique commune : 18 configurations rouge/vert, 13 contrats et FFM par OS, revue ciblée et Memcheck (17 942 allocations libérées) ; 21 binaires de benchmark identiques passent leurs contrats absolus sans changement de seuil. [Correctif temporel et limites](test/benchmarks/reports/cohort-departure-grid-20261021/README.md). La transaction collective Runner est en cours de qualification ; le grant persisté reste à composer.
-Prochaine action : exposer la permission/grant Studio et sa configuration
-persistée, puis composer revalidation hôte, publication atomique et exécution
-réservée. La préparation publique ne remplace pas cette intégration.
+[Cinq catégories et limites](test/benchmarks/reports/stationary-cohort-owner-20261021/README.md). Initialisation C++ sans accolades sécurisée : les plafonds requis restent non accordés ; sept omissions, 13 contrats et FFM par OS, Clang et Memcheck passent. [Correctif et limites](test/benchmarks/reports/stationary-cohort-grant-init-20261021/README.md). Capture d’exécution avant installation dans les acteurs qualifiée : 24 replays, onze refus, 35 contrats/FFM par OS et trois contrôles finaux par OS ; ancien client conservé, revue et Memcheck ciblés passent. [Cinq catégories et limites](test/benchmarks/reports/studio-prepared-continuation-20261021/README.md). Départs natifs sériels alignés sur la grille physique commune : 18 configurations rouge/vert, 13 contrats et FFM par OS, revue ciblée et Memcheck (17 942 allocations libérées) ; 21 binaires de benchmark identiques passent leurs contrats absolus sans changement de seuil. [Correctif temporel et limites](test/benchmarks/reports/cohort-departure-grid-20261021/README.md). Transaction collective Runner qualifiée sous appel C++ explicite : préparation native, table privée, capture avant installation et unique exécuteur ; douze variantes, sept refus tardifs, quatre caps mémoire et quatre arrivées Recast par suite sous les deux modes ordinaires. 38 contrats Linux passent ; 37/38 Windows puis frontière réparée et cinq contrôles finaux passent. Neuf replays historiques conservent leurs faits hors CPU ; revue de 14 unités et Memcheck ciblés passent. Copies privées et anciens chemins retirés ; [cinq catégories et limites](test/benchmarks/reports/studio-cohort-publication-20261021/README.md). Le pilote réel64 refuse sans publication, y compris au diagnostic4Mio ; aucun des neuf grands refus Ground n’est clos. Grant persisté/GUI et déclenchement depuis la cohorte réellement arrêtée restent à composer.
+Prochaine action : persister le grant collectif explicitement choisi, raccorder
+son contrôle Studio puis le déclenchement sur la cohorte réellement arrêtée,
+avec les transactions qualifiées et les occupations fixes réobservées.
 Réutiliser les réservations/captures/transactions ; séparer certificat de courbe,
 prévision et admission collective, sans imposer le contrat des formations mobiles
 aux routes indépendantes. Ne déplacer aucun agent garé, ne relancer implicitement
@@ -333,6 +333,8 @@ diagnostic ; les corpus Recast versionnés permettent de poursuivre indépendamm
 
 <a id="kin-001"></a>
 ## KIN-001 — Continuité dynamique et certification corporelle
+
+Le composite Studio appartient à `coordination/cohorts`, derrière une transaction propriétaire, sans retour vers Runner/Application ni backend concret ; gardes transitifs et remplacements partagés de preview/filtre/pose qualifiés. Les nouveaux helpers respectent le seuil cognitif25 ; `saveRunReport`129, `stepFrame`29 et codecs arrivée33/formation31 restent hérités à décomposer sous ARCH-001/PLAN-001/LINT-002, sans suppression ni conformité globale. [Revue et suppressions ciblées](test/benchmarks/reports/studio-cohort-publication-20261021/README.md).
 
 Le sélecteur emprunté des deux candidats partage le certificat géométrique ; aucun stockage ajouté, complexités ciblées 2/3/1. Le fitting hérité (114→120) et la réparation de bordure (34) restent à décomposer sous ARCH-001 / KIN-001 / PLAN-001, sans nouvelle exception de seuil. [Revue et qualification ciblées](test/benchmarks/reports/curve-repaired-certificate-20261020/README.md).
 
@@ -546,9 +548,9 @@ Le sélecteur emprunté des deux candidats partage le certificat géométrique ;
 partagé, sans copie LPA*/D*. La représentation différée et sa parité
 C++/C/Java/Studio sont qualifiées dans leur périmètre, avec politiques/sortie séparées et
 publication finale commune. Deux diagnostics hérités `IndexedAdjacency` restent
-identiques en revue stricte ; aucun nouveau diagnostic ni suppression. Les
-contrats de publication/exécution collective restent à livrer sous PLAN-001 ;
-le succès géométrique ne prouve pas le suivi physique. [Extraction et preuves](test/benchmarks/reports/incremental-graph-port-20261020/README.md).
+identiques en revue stricte ; aucun nouveau diagnostic ni suppression. Le
+grant persisté et le déclencheur de récupération restent à composer sous PLAN-001 ;
+la transaction collective C++ est qualifiée séparément, sans garantie générale de progression. [Extraction et preuves](test/benchmarks/reports/incremental-graph-port-20261020/README.md).
 
 Le suivi anticipé partage le checkpoint de transaction, le contrat statique du
 visiteur ULP et l’identité binaire des états avec les prévisions de réservation.

@@ -1,6 +1,5 @@
 #include <rgn/navigation/ground/ground_navigation_provider.h>
 
-#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <memory>
@@ -23,6 +22,7 @@ void Runner::resetBuildState(const Document& document) {
     actorMotionWork_.reset();
     reservedActorContinuation_.reset();
     reservedExecutionFailure_ = {};
+    stationaryCohort = {};
     routingBudget_.reset();
     if (document.retainedRoutingBudgetBytes) {
         for (const auto& seed : routingSeeds_)
