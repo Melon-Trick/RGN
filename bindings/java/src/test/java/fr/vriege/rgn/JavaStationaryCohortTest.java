@@ -128,23 +128,24 @@ final class JavaStationaryCohortTest {
                 int slot = reverse ? 1 - i : i;
                 var configuration = sdk.createMovementController(profile, config);
                 controllers.add(configuration);
-                members.add(new StationaryCohortMember(
-                        i + 1,
-                        1,
-                        configuration,
-                        terrain,
-                        new TrajectoryConstraintStamp(NavigationDomains.GROUND, 1, 1),
-                        MovementState.stationaryAt(place(slot == 1 ? 4 : -4, -2, scale, turn)),
-                        Vec3.ZERO,
-                        place(slot == 1 ? -4 : 4, 2, scale, turn),
-                        profile.radius(),
-                        profile.radius() * clearanceFactor,
-                        .1F * scale,
-                        routing,
-                        StationaryVisibilityPolicy.MATERIALIZED,
-                        100000,
-                        List.of(MovementPredictionMode.TRACKING, MovementPredictionMode.BRAKING_PREFIX),
-                        control));
+                members.add(StationaryCohortMember.builder()
+                        .identity(i + 1)
+                        .intentionRevision(1)
+                        .configuration(configuration)
+                        .terrain(terrain)
+                        .expectedSource(new TrajectoryConstraintStamp(NavigationDomains.GROUND, 1, 1))
+                        .initial(MovementState.stationaryAt(place(slot == 1 ? 4 : -4, -2, scale, turn)))
+                        .centerOffset(Vec3.ZERO)
+                        .target(place(slot == 1 ? -4 : 4, 2, scale, turn))
+                        .bodyRadius(profile.radius())
+                        .clearanceRadius(profile.radius() * clearanceFactor)
+                        .arrivalPrecision(.1F * scale)
+                        .routing(routing)
+                        .visibility(StationaryVisibilityPolicy.MATERIALIZED)
+                        .maximumPairChecks(100000)
+                        .modes(List.of(MovementPredictionMode.TRACKING, MovementPredictionMode.BRAKING_PREFIX))
+                        .execution(control)
+                        .build());
             }
             fixed.add(new StationaryGroundBody(
                     place(12, 12, scale, turn), Vec3.ZERO, Vec3.ZERO, Vec3.ZERO, profile.radius()));
@@ -310,8 +311,99 @@ final class JavaStationaryCohortTest {
         }
     }
 
+    private static StationaryCohortMember.Builder named(StationaryCohortMember member, int omitted) {
+        var builder = StationaryCohortMember.builder()
+                .configuration(member.configuration())
+                .terrain(member.terrain())
+                .expectedSource(member.expectedSource())
+                .initial(member.initial())
+                .centerOffset(member.centerOffset())
+                .target(member.target())
+                .routing(member.routing())
+                .visibility(member.visibility())
+                .modes(member.modes())
+                .execution(member.execution());
+        if (omitted != 0) builder.identity(member.identity());
+        if (omitted != 1) builder.intentionRevision(member.intentionRevision());
+        if (omitted != 2) builder.bodyRadius(member.bodyRadius());
+        if (omitted != 3) builder.clearanceRadius(member.clearanceRadius());
+        if (omitted != 4) builder.arrivalPrecision(member.arrivalPrecision());
+        if (omitted != 5) builder.maximumPairChecks(member.maximumPairChecks());
+        return builder;
+    }
+
+    private static void namedConstruction(RGN sdk) {
+        try (var fixture = new Fixture(sdk, 1, 0, false)) {
+            var member = fixture.members.getFirst();
+            var legacy = new StationaryCohortMember(
+                    member.identity(),
+                    member.intentionRevision(),
+                    member.configuration(),
+                    member.terrain(),
+                    member.expectedSource(),
+                    member.initial(),
+                    member.centerOffset(),
+                    member.target(),
+                    member.bodyRadius(),
+                    member.clearanceRadius(),
+                    member.arrivalPrecision(),
+                    member.routing(),
+                    member.visibility(),
+                    member.maximumPairChecks(),
+                    member.modes(),
+                    member.execution());
+            check(legacy.equals(member), "named construction retains the public constructor values");
+            var fields = List.of(
+                    "identity",
+                    "intentionRevision",
+                    "bodyRadius",
+                    "clearanceRadius",
+                    "arrivalPrecision",
+                    "maximumPairChecks");
+            for (int omitted = 0; omitted < fields.size(); ++omitted) {
+                boolean refused = false;
+                try {
+                    named(member, omitted).build();
+                } catch (IllegalStateException failure) {
+                    refused = failure.getMessage().equals("Missing required cohort field: " + fields.get(omitted));
+                }
+                check(refused, "a missing numeric input cannot become an implicit zero: " + fields.get(omitted));
+            }
+            var modes = new ArrayList<>(member.modes());
+            var builder = named(member, -1).modes(modes);
+            var first = builder.build();
+            modes.clear();
+            check(first.equals(member), "build snapshots the mode list through canonical validation");
+            var second = builder.identity(0)
+                    .intentionRevision(0)
+                    .clearanceRadius(0)
+                    .maximumPairChecks(0)
+                    .modes(member.modes())
+                    .build();
+            check(
+                    first.equals(member)
+                            && second.identity() == 0
+                            && second.intentionRevision() == 0
+                            && second.clearanceRadius() == 0
+                            && second.maximumPairChecks() == 0,
+                    "explicit zero remains distinct from omission and builder reuse preserves prior inputs");
+            boolean namedNull = false;
+            try {
+                named(member, -1).terrain(null).build();
+            } catch (NullPointerException failure) {
+                namedNull = "terrain".equals(failure.getMessage());
+            }
+            check(namedNull, "a missing reference identifies its owning input");
+            check(
+                    fixture.plane.calls == 0 && fixture.budget.info().usedBytes() == 0,
+                    "named input construction performs no oracle work or native admission");
+        }
+        System.out.println("cohort_builder_required_inputs=6 cohort_builder_snapshot_checks=2");
+    }
+
     static void run() {
         var sdk = RGN.loadDefault();
+        namedConstruction(sdk);
         for (float clearance : new float[] {0, .5F, 1, 2}) transformed(sdk, clearance);
         captureAndLifetime(sdk);
         refusalsAndCallback(sdk);

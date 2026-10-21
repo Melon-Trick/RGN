@@ -83,24 +83,25 @@ struct Capture {
                 std::memcpy(&identity, row->modes + m, sizeof(identity));
                 member.modes.push_back(static_cast<MovementPredictionMode>(identity));
             }
-            requests.push_back({row->identity,
-                                row->intention_revision,
-                                *row->configuration->value,
-                                row->terrain->value,
-                                {NavDomain::fromValue(row->expected_source.domain),
-                                 row->expected_source.source,
-                                 row->expected_source.revision},
-                                convertMovementState(row->initial),
-                                convert(row->center_offset),
-                                convert(row->target),
-                                row->body_radius,
-                                row->clearance_radius,
-                                row->arrival_precision,
-                                std::move(*routing),
-                                static_cast<StationaryVisibilityPolicy>(row->visibility_policy),
-                                static_cast<std::size_t>(row->maximum_pair_checks),
-                                member.modes,
-                                member.control});
+            requests.push_back(
+                {.identity = row->identity,
+                 .revision = row->intention_revision,
+                 .configuration = *row->configuration->value,
+                 .terrain = row->terrain->value,
+                 .expectedSource = {NavDomain::fromValue(row->expected_source.domain),
+                                    row->expected_source.source,
+                                    row->expected_source.revision},
+                 .initial = convertMovementState(row->initial),
+                 .centerOffset = convert(row->center_offset),
+                 .target = convert(row->target),
+                 .bodyRadius = row->body_radius,
+                 .clearanceRadius = row->clearance_radius,
+                 .arrivalPrecision = row->arrival_precision,
+                 .routing = std::move(*routing),
+                 .visibility = static_cast<StationaryVisibilityPolicy>(row->visibility_policy),
+                 .maximumPairChecks = static_cast<std::size_t>(row->maximum_pair_checks),
+                 .modes = member.modes,
+                 .execution = member.control});
         }
         for (std::size_t i = 0; i < fixedCount; ++i) {
             const auto* body = bodies.at(i);

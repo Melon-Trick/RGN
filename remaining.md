@@ -905,14 +905,18 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
 - [ ] Appliquer le [mandat permanent de revue](CODE_REVIEW.md) (ARCH-001) : corriger l'architecture des lots actifs, cartographier les contrats/dépendances du projet entier, migrer par tranches validées et automatiser les gardes. Document rédigé le 29 septembre ; conformité globale non démontrée.
   Facilité de développement C++/Java intégrée au chantier : [parcours des
   propriétaires et commandes](docs/sdk_development.md), catalogue consultable et
-  scopes composables sans perte de contrôles. La simplification des entrées de
-  domaine reste à faire sur la récupération Ground ; aucune case de comportement
-  close par l'outillage. [Qualification ciblée](test/benchmarks/reports/sdk-development-20261021/README.md).
+  scopes composables sans perte de contrôles. La construction de cohorte est
+  nommée dans les trois consommateurs C++ et le client FFM Java : six omissions,
+  snapshots/compatibilité et 96 variantes FFM par OS ; 17 contrats/publication
+  par OS, six objets et deux SDK natifs identiques, revue stricte passent.
+  La récupération Ground reste à composer ; aucune case de progression close.
+  [Construction et limites](test/benchmarks/reports/cohort-named-inputs-20261021/README.md),
+  [outillage](test/benchmarks/reports/sdk-development-20261021/README.md).
   Garde CMake : canonicalisations26 697→12 993 sur9 894 occurrences réelles,
   classifications inchangées Windows/Linux et aucun cache de résolution ajouté ;
   [cinq catégories et limites](test/benchmarks/reports/sdk-include-resolution-20261021/README.md).
-  Les frais Git/WSL et les entrées de cohorte restent à simplifier ; aucun gain CPU
-  global ni comportement supplémentaire qualifié par ce lot.
+  Les frais Git/WSL et l'orchestration de récupération restent à simplifier ; aucun
+  gain CPU global ni progrès de foule supplémentaire qualifié par ces lots.
   Le cycle de vie du contrôleur est séparé du calcul : sept méthodes déplacées,
   15 corps inchangés et reconfiguration CMake restaurée sous la limite600 inchangée.
   [Cycle de vie et garde CMake](test/benchmarks/reports/controller-lifecycle-build-20261018/README.md). Aucun point de progression Ground clos par cette extraction.

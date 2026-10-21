@@ -8,7 +8,8 @@ Facilité de développement C++/Java intégrée aux lots : [parcours et proprié
 catalogue consultable et scopes composables [qualifiés](test/benchmarks/reports/sdk-development-20261021/README.md).
 Garde CMake allégé sans nouveau cache de résolution : 9 894 classifications inchangées,
 26 697→12 993 canonicalisations ; [cinq catégories et limites](test/benchmarks/reports/sdk-include-resolution-20261021/README.md).
-Les entrées de cohorte et leur composition de récupération restent à simplifier.
+Construction de cohorte nommée C++/Java [qualifiée](test/benchmarks/reports/cohort-named-inputs-20261021/README.md) :
+17 contrats par OS, FFM/publication et six objets natifs identiques ; la composition de récupération reste ouverte.
 [Passation](docs/HANDOFF.md) · [Actions](remaining.md) · [Diagnostics](debt.md).
 
 | Ticket | Type | Statut | Acquis | Prochaine action / limite | Preuve |

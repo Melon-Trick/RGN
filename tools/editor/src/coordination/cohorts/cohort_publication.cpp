@@ -231,22 +231,23 @@ struct PreparedStationaryActorCohort::Implementation {
             source.subset ? source.subset->tolerance
                           : motion_detail::ControllerPreparationAccess::settings(actor.controller)
                                 .effectiveArrivalTolerance();
-        requests.push_back({i + 1,
-                            source.revision + 1,
-                            actor.controller,
-                            source.terrain,
-                            *stamp,
-                            source.initial,
-                            source.offset,
-                            source.subset ? source.subset->position : source.goal,
-                            source.bodyRadius,
-                            plan->clearanceRadius(),
-                            precision,
-                            document.arrivalPlacement.stationaryRouting(definition.incremental),
-                            visibility,
-                            pairChecks,
-                            modes,
-                            definition.query.execution});
+        requests.push_back(
+            {.identity = i + 1,
+             .revision = source.revision + 1,
+             .configuration = actor.controller,
+             .terrain = source.terrain,
+             .expectedSource = *stamp,
+             .initial = source.initial,
+             .centerOffset = source.offset,
+             .target = source.subset ? source.subset->position : source.goal,
+             .bodyRadius = source.bodyRadius,
+             .clearanceRadius = plan->clearanceRadius(),
+             .arrivalPrecision = precision,
+             .routing = document.arrivalPlacement.stationaryRouting(definition.incremental),
+             .visibility = visibility,
+             .maximumPairChecks = pairChecks,
+             .modes = modes,
+             .execution = definition.query.execution});
         return Status::success;
     }
     Status capture(const Document& document,

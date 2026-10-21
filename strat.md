@@ -18,9 +18,13 @@ consultable et scopes composables dans un seul graphe CTest/Gradle ;
 Le garde natif évite les sondages de racines sans objet pour les headers système :
 9 894 classifications inchangées par OS, canonicalisations26 697→12 993,
 sans nouveau cache ni exemption de frontière ; [cinq catégories](test/benchmarks/reports/sdk-include-resolution-20261021/README.md).
-Les coûts Git/métadonnées WSL et la simplification des entrées restent distincts.
-La simplification des entrées de cohorte accompagne la récupération Ground ;
-elle ne remplace pas sa correction ni ne clôt une exigence de progression.
+Les coûts Git/métadonnées WSL et la construction des entrées restent distincts.
+Les consommateurs de cohorte utilisent une construction nommée : agrégats C++20
+et builder Java avec présence requise, validation/copie canonique et constructeur
+compatible. 17 contrats/FFM/publication par OS, six objets et deux SDK natifs
+identiques, revue stricte de trois unités passent ; [périmètre](test/benchmarks/reports/cohort-named-inputs-20261021/README.md).
+La composition de récupération Ground reste ouverte ; cette ergonomie ne clôt
+aucune exigence de progression.
 
 Cycle de vie du contrôleur séparé sous son contrat existant : sept méthodes déplacées, 15 corps conservés ; garde CMake de 600 lignes rétabli sans exception. Validation/commandes restent dans le noyau ; aucun détour géométrique livré par cette extraction. [Cycle de vie et garde CMake](test/benchmarks/reports/controller-lifecycle-build-20261018/README.md).
 

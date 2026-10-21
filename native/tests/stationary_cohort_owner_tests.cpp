@@ -41,22 +41,22 @@ struct PublicFixture {
             const auto& member = base.members[i];
             const auto& request = member.request;
             configurations.emplace_back(member.agent, request.controller);
-            requests.push_back({i + 1,
-                                1,
-                                configurations.back(),
-                                request.terrain,
-                                {navigation_domains::ground, 1, 1},
-                                member.initial,
-                                request.mover.centerOffset,
-                                request.target,
-                                request.mover.radius,
-                                request.clearance,
-                                request.arrivalPrecision,
-                                request.routing,
-                                request.visibility,
-                                request.maximumPairChecks,
-                                member.modes,
-                                request.actorControl});
+            requests.push_back({.identity = i + 1,
+                                .revision = 1,
+                                .configuration = configurations.back(),
+                                .terrain = request.terrain,
+                                .expectedSource = {navigation_domains::ground, 1, 1},
+                                .initial = member.initial,
+                                .centerOffset = request.mover.centerOffset,
+                                .target = request.target,
+                                .bodyRadius = request.mover.radius,
+                                .clearanceRadius = request.clearance,
+                                .arrivalPrecision = request.arrivalPrecision,
+                                .routing = request.routing,
+                                .visibility = request.visibility,
+                                .maximumPairChecks = request.maximumPairChecks,
+                                .modes = member.modes,
+                                .execution = request.actorControl});
         }
     }
     PreparedStationaryGroundCohort prepare() {

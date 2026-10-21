@@ -117,12 +117,35 @@ Le [profil du garde](../test/benchmarks/reports/sdk-include-resolution-20261021/
 sépare les opérations supprimées du temps global de compilation. Les frais Git
 et les métadonnées WSL sur `/mnt/c` restent distincts et peuvent dominer ce retour.
 
+## Construire les entrées de cohorte
+
+En C++20, utiliser les initialisations désignées de `StationaryGroundCohortMember` :
+chaque expression indique son champ, dans l'ordre de déclaration. Les vrais
+consommateurs [Studio](../tools/editor/src/coordination/cohorts/cohort_publication.cpp),
+[transport C](../native/src/ffi/coordination/native_api_stationary_cohort.cpp) et
+[contrat natif](../native/tests/stationary_cohort_owner_tests.cpp) montrent cette
+construction sans introduire une seconde représentation des données.
+
+En Java, `StationaryCohortMember.builder()` fournit les mêmes entrées par leur nom.
+Tous les champs sont requis. Les six champs numériques ont une présence distincte
+de leur valeur : `identity`, `intentionRevision`, `bodyRadius`, `clearanceRadius`,
+`arrivalPrecision` et `maximumPairChecks`. Renseigner explicitement un zéro reste
+possible ; omettre un champ numérique refuse `build()` avec son nom. La validation
+native conserve ses règles de valeurs et de permissions. Le constructeur existant
+reste compatible et porte l'unique validation Java et la copie immuable des modes.
+
+Le builder peut être réutilisé ; sérialiser ses setters et appels à `build()`.
+Un membre déjà construit garde ses valeurs et sa
+liste de modes. Construire ces données n'appelle ni terrain ni préparation native.
+Les ressources empruntées doivent rester vivantes jusqu'à la préparation native.
+Le [client FFM](../bindings/java/src/test/java/fr/vriege/rgn/JavaStationaryCohortTest.java)
+emploie cette construction sur les vrais cas de cohorte.
+[Qualification et limites](../test/benchmarks/reports/cohort-named-inputs-20261021/README.md).
+
 ## Simplification encore nécessaire
 
-La cohorte expose encore un membre Java à 16 paramètres et des étapes de
-publication explicites ; le parcours C++ emprunte plusieurs ressources dont les
-durées de vie doivent être garanties. Prochaine tranche : une entrée de domaine
-nommée autour de ces données, utilisée par les consommateurs réels, sans nouvelle
-permission implicite ni double orchestration. Conserver le noyau, les quotas et
-les contrats natifs ; qualifier l'ergonomie C++ et Java sur le même cas d'usage.
-Ce travail accompagne la récupération Ground encore ouverte dans PLAN-001.
+La récupération Ground et les étapes de publication restent à composer. Le parcours
+C++ emprunte plusieurs ressources dont les durées de vie doivent être garanties ;
+l'orchestration de capture d'intentions conserve une complexité cognitive de 47.
+Simplifier ces étapes sous leurs contrats et avec les consommateurs réels, en
+préservant grants explicites, quotas cumulés, observations et publication atomique.
