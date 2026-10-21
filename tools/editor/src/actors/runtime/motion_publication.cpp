@@ -30,8 +30,8 @@ std::optional<ActorPoseCandidate> selectActorPose(const ActorState& actor,
     if (actor.proposedDynamics)
         return ActorPoseCandidate{actor.proposedDynamics->motion.state.transform.translation,
                                   actor.proposedDynamics->motion.state.linearVelocity};
-    if (actor.actionState)
-        return ActorPoseCandidate{actor.actionState->position, actor.actionState->velocity};
+    if (actor.proposedMotion)
+        return ActorPoseCandidate{actor.proposedMotion->position, actor.proposedMotion->velocity};
     if (actor.actionPosition)
         return ActorPoseCandidate{*actor.actionPosition,
                                   (*actor.actionPosition - actor.position) / timeStep};
@@ -42,20 +42,31 @@ std::optional<ActorPoseCandidate> selectActorPose(const ActorState& actor,
         return std::nullopt;
     return ActorPoseCandidate{actor.position + *velocity * timeStep, *velocity};
 }
-namespace {
-std::optional<ActorMotionPublication> prepareMotion(ActorState& actor,
-                                                    const ILocalAvoidance& avoidance,
-                                                    const IPhysicalAvoidance& physicalAvoidance,
-                                                    float timeStep,
-                                                    std::size_t maximumTrailPoints) {
-    const bool authored = actor.proposedDynamics || actor.actionState || actor.actionPosition;
+std::optional<ActorPoseCandidate> observeActorPose(const ActorState& actor,
+                                                   const ILocalAvoidance& avoidance,
+                                                   const IPhysicalAvoidance& physicalAvoidance,
+                                                   float timeStep) {
+    // Fixed-size source selection: O(1) host work and local storage. Query only
+    // observations needed by that source, avoiding redundant foreign getters;
+    // this reduces call constants, not asymptotic cost. No cross-frame cache is
+    // retained. Getter callbacks, allocation and retirement keep their own costs;
+    // stable serialized inputs and a positive finite step remain preconditions.
+    const bool authored = actor.proposedDynamics || actor.proposedMotion || actor.actionPosition;
     const auto physical = !authored && !actor.reservation
                               ? physicalAvoidance.motionState(actor.avoidanceId)
                               : std::nullopt;
     const auto velocity = !authored && !actor.reservation && !physical
                               ? avoidance.velocity(actor.avoidanceId)
                               : std::nullopt;
-    const auto pose = selectActorPose(actor, physical, velocity, timeStep);
+    return selectActorPose(actor, physical, velocity, timeStep);
+}
+namespace {
+std::optional<ActorMotionPublication> prepareMotion(ActorState& actor,
+                                                    const ILocalAvoidance& avoidance,
+                                                    const IPhysicalAvoidance& physicalAvoidance,
+                                                    float timeStep,
+                                                    std::size_t maximumTrailPoints) {
+    const auto pose = observeActorPose(actor, avoidance, physicalAvoidance, timeStep);
     if (!pose || !pose->position.finite() || !pose->velocity.finite())
         return std::nullopt;
     ActorMotionPublication result;
@@ -66,18 +77,18 @@ std::optional<ActorMotionPublication> prepareMotion(ActorState& actor,
     if (!result.collisionCenter.finite())
         return std::nullopt;
     result.dynamics = actor.proposedDynamics;
-    result.support = actor.actionState ? actor.actionState->support : actor.physicalSupport;
-    result.acceleration = actor.actionState ? actor.actionState->acceleration
+    result.support = actor.proposedMotion ? actor.proposedMotion->support : actor.physicalSupport;
+    result.acceleration = actor.proposedMotion ? actor.proposedMotion->acceleration
                           : actor.reservation && !actor.model
                               ? actor.movement.desiredAcceleration
                               : (pose->velocity - actor.velocity) / timeStep;
     result.orient = actor.reservation && !actor.model;
     if (result.orient) {
         result.forward =
-            actor.actionState ? actor.actionState->forward : actor.movement.desiredForward;
-        result.up = actor.actionState ? actor.actionState->up : actor.movement.desiredUp;
+            actor.proposedMotion ? actor.proposedMotion->forward : actor.movement.desiredForward;
+        result.up = actor.proposedMotion ? actor.proposedMotion->up : actor.movement.desiredUp;
     }
-    if (actor.arrived && (actor.parked || actor.waitRemaining > 0))
+    if (!actor.proposedMotion && actor.arrived && (actor.parked || actor.waitRemaining > 0))
         result.acceleration = {};
     // The kinematic action ends at a held landing, with no retained airborne
     // velocity/acceleration for the following ground segment. This is a host

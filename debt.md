@@ -185,9 +185,22 @@ par OS puis contrôles finaux ciblés, Clang et sanitaires partiels, Memcheck de
 deux consommateurs passent. SDK natifs et preuves des 21 benchmarks identiques ;
 aucun gain CPU/collectif revendiqué, neuf grands refus Ground toujours ouverts.
 [Publication corporelle, cinq catégories et limites](test/benchmarks/reports/studio-actor-frame-20261021/README.md).
-Prochaine action : raccorder la continuation native dans les acteurs Studio,
-avec ordre/dépendances explicitement autorisés, observations fraîches, occupations
-futures, attentes et révocation ; conserver ledger/échéance et crédits cumulatifs.
+La continuation native est raccordée aux acteurs Studio sous permission explicite :
+routes indépendantes déjà réservées, observations/horloge exactes, attentes,
+révocation et ledger/échéance cumulatifs. Le module d'adaptation dépend des contrats
+d'acteur et du SDK ; le Runner compose la publication physique partagée. Capture,
+autorisation native et acquittement hôte restent distincts, sans second contrôleur.
+[Contrat et limites](docs/studio_reserved_execution.md).
+Qualification : 35 contrats Linux ; Windows 34/35 puis neuf contrôles ciblés
+après réparation du garde, FFM/publication par OS. Douze variantes d’états, six
+replays Ground et Volume avec membre fixe ; dix unités Clang/tidy, sanitaires
+partiels et deux consommateurs Memcheck sans erreur/fuite. Les 21 clients de
+benchmark sont identiques aux références qualifiées ; profil réel 148 échantillons
+sans perte/cadre inconnu, aucun gain CPU revendiqué.
+[Cinq catégories et limites](test/benchmarks/reports/studio-reserved-execution-20261021/README.md).
+Prochaine action : préparer l'ordre/dépendances explicitement autorisés et les
+occupations futures pour les neuf grands refus Ground ; cet exécuteur seul ne
+constitue pas l'ordonnanceur générique manquant.
 Réutiliser les réservations/captures/transactions ; séparer certificat de courbe,
 prévision et admission collective, sans imposer le contrat des formations mobiles
 aux routes indépendantes. Ne déplacer aucun agent garé, ne relancer implicitement
@@ -466,15 +479,19 @@ Publication corporelle Studio : contrat de valeur et interfaces natives séparé
 de l'orchestration Runner et du transport JSON. Scratch possédé/admis réutilisé,
 frame physique sans préfixe sur refus/exception ; six unités passent la revue
 Clang ciblée, puis le test du rapport est revu après ajout de ses assertions.
-Un ordre d'includes hérité reste non conforme au format dans `scene/document.h` ;
-aucune nouvelle différence de format sur les 17 fichiers C++ propriétaires contrôlés.
+L'ordre d'includes de `scene/document.h` est réparé ; les 35 fichiers C++ du
+raccordement réservé passent le format et dix unités passent Clang/tidy ciblés.
+Le module de continuation dépend d'un contrat explicite, séparé du Runner et de
+la publication physique. Le garde vérifie ses includes transitifs ; le diagnostic
+de progression est une valeur native, sans transfert ou double exécution.
 Le plafond historique de trace est désormais un choix utilisateur issu du schéma,
 copié/persisté/rapporté ; aucun baseline augmenté. L'admission des traces et de
 la mémoire transversale reste ouverte sous ARCH-001/PUB-001 ; le ledger de
 publication ne borne que son owner et le staging, pas le RSS ni les autres owners.
 Formations mobiles, métadonnées de comportement/terminaison et physique externe
-ne relèvent pas de cette transaction. Raccordement de la continuation native
-et permissions d'ordre/dépendances encore ouverts sous PLAN-001.
+ne relèvent pas de cette transaction. La continuation native est raccordée sous
+permission explicite ; ordre/dépendances, occupations futures et récupération
+restent ouverts sous PLAN-001.
 [Cinq catégories et limites](test/benchmarks/reports/studio-actor-frame-20261021/README.md).
 
 Le sélecteur emprunté des deux candidats partage le certificat géométrique ; aucun stockage ajouté, complexités ciblées 2/3/1. Le fitting hérité (114→120) et la réparation de bordure (34) restent à décomposer sous ARCH-001 / KIN-001 / PLAN-001, sans nouvelle exception de seuil. [Revue et qualification ciblées](test/benchmarks/reports/curve-repaired-certificate-20261020/README.md).

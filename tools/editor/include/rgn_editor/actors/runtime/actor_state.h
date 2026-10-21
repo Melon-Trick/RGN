@@ -4,6 +4,7 @@
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
 #include <rgn/motion/control/navigation_reservation_execution.h>
+#include <rgn/motion/following/navigation_progress_monitor.h>
 #include <rgn/planning/coordination/navigation_arrival_layout.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 
@@ -40,7 +41,12 @@ struct ActorState {
     std::shared_ptr<const rgn::GroundNavigationProvider> groundProvider;
     std::unique_ptr<ActionSession> actions;
     std::optional<Vec3> actionPosition;
-    std::optional<rgn::MovementState> actionState;
+    /// Complete authored command result, from an action or an owned reserved
+    /// continuation. Physical observations remain separate until frame commit.
+    std::optional<rgn::MovementState> proposedMotion;
+    /// Committed diagnostic of an independent execution owner. The local
+    /// controller remains a planning/support source; never advance both owners.
+    std::optional<rgn::NavigationProgressSnapshot> executionProgress;
     std::optional<rgn::MotionPlan> actionSupport;
     bool landed{};
     rgn::NavigationSupportState physicalSupport{rgn::NavigationSupportState::unknown};
@@ -107,6 +113,9 @@ struct ActorState {
     [[nodiscard]] Vec3 executionGoal() const {
         return arrivalSubset ? arrivalSubset->position
                              : (targets.empty() ? position : targets.at(targetIndex));
+    }
+    [[nodiscard]] rgn::NavigationProgressSnapshot movementProgress() const noexcept {
+        return executionProgress.value_or(controller.progress());
     }
     [[nodiscard]] rgn::MovementState observedMovement() const {
         rgn::MovementState state{position, velocity, acceleration};

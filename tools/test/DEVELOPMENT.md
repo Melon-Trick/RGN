@@ -42,6 +42,16 @@ construit sous Windows ; l'arbre Linux headless utilise la recette de qualificat
 avec rapporteur, en conservant les mêmes contrats. Ce scope ne qualifie pas une
 publication de continuation réservée dans les acteurs ni les grands refus Ground.
 
+`reserved-execution` reprend ces consommateurs et ajoute l'adaptateur Studio du
+propriétaire natif, ses contrats C++/C et l'exécution complète de routes déjà
+réservées : douze variantes de transport, six replays Ground, Volume avec membres
+fixes/désactivés, refus de capacité/budget/révocation/publication et migration de
+scène. Il vérifie aussi la sélection de pose du contrôle corporel. La physique
+publiée doit conserver les états natifs et leur horloge ; autorisation et
+acquittement restent distincts. Ce scope ne qualifie ni un ordonnanceur générique,
+ni les neuf grands refus Ground, ni une session GUI interactive. Sous Linux
+headless, la recette remplace seulement la cible desktop par le rapporteur.
+
 `studio-rested-retarget` reprend les contrats de placement réactif, les corpus
 Ground, les contrôles C/Java et le desktop, puis vérifie la transaction de fin
 de cohorte au repos, le refus sans publication partielle, les sources périmées,

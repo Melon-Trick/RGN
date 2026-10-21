@@ -21,6 +21,7 @@ bool Runner::current(const Document& document) const {
 bool Runner::step(const Document& document) {
     if (!current(document)) {
         cancelIntentStep();
+        revokeReservedExecution();
         return false;
     }
     report_.stopped = false;
@@ -29,6 +30,7 @@ bool Runner::step(const Document& document) {
             return true;
     } catch (const std::exception& error) {
         cancelIntentStep();
+        revokeReservedExecution();
         message = error.what();
         halted_ = true;
     }
@@ -42,6 +44,8 @@ bool Runner::stepFrame(const Document& document) {
         || actors_.size() != document.actors.size())
         return false;
     const auto started = Clock::now();
+    if (reservedActorContinuation_)
+        return stepReservedExecution(document, started);
     if (intentBusy()) {
         if (!intentStep_->ready())
             return true;

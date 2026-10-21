@@ -23,7 +23,7 @@ struct ActorPoseCandidate {
     Vec3 position{}, velocity{};
 };
 /// Pure pose-source contract shared by certification and publication. Priority:
-/// model proposal, complete action state, action position, physical solver state
+/// model proposal, complete authored motion, action position, physical solver state
 /// (unreserved actors only), then reserved preference or solver velocity. No
 /// missing velocity is invented. Callers supply observations from one serialized
 /// frame and a positive finite timestep; this function does not certify geometry,
@@ -33,6 +33,15 @@ selectActorPose(const ActorState& actor,
                 const std::optional<rgn::MovementState>& physical,
                 const std::optional<Vec3>& solverVelocity,
                 float timeStep) noexcept;
+
+/// Serialized observation adapter for the same pose-source contract. Query
+/// only the solver observations needed by the selected source; no invented
+/// fallback velocity. The solver and input actors remain stable for the frame.
+[[nodiscard]] std::optional<ActorPoseCandidate>
+observeActorPose(const ActorState& actor,
+                 const rgn::ILocalAvoidance& avoidance,
+                 const rgn::IPhysicalAvoidance& physical,
+                 float timeStep);
 
 /// Caller-owned, fixed-size staging; no controller/action session is copied.
 struct ActorMotionPublication {

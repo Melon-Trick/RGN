@@ -148,7 +148,7 @@ public:
                 continue;
             }
             if (actor.targets.size() != 1 || !actor.arrivalSubset
-                || actor.controller.progress().status != NavigationProgressStatus::stalled)
+                || actor.movementProgress().status != NavigationProgressStatus::stalled)
                 return false;
             requested =
                 requested

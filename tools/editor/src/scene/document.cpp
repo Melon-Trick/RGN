@@ -50,6 +50,7 @@ Document Document::snapshot() const {
     copy.voxelSize = voxelSize;
     copy.retainedRoutingBudgetBytes = retainedRoutingBudgetBytes;
     copy.maximumTrailPoints = maximumTrailPoints;
+    copy.reservedExecution = reservedExecution;
     copy.publicationWorkspaceBytes = publicationWorkspaceBytes;
     copy.trafficEnabled = trafficEnabled;
     copy.groupTraffic = groupTraffic;

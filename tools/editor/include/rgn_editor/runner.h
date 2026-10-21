@@ -22,6 +22,7 @@
 #include <rgn_editor/avoidance/runtime.h>
 #include <rgn_editor/body_audit.h>
 #include <rgn_editor/coordination/arrival/rested_retarget.h>
+#include <rgn_editor/coordination/reservations/actor_continuation.h>
 #include <rgn_editor/motion_preview.h>
 #include <rgn_editor/navigation/build.h>
 #include <rgn_editor/reporting/run_report.h>
@@ -53,6 +54,9 @@ public:
     [[nodiscard]] std::optional<RunnerContinuation> continuation() const;
     bool step(const Document& document);
     [[nodiscard]] ActorPublicationWorkspaceInfo publicationStorage() const noexcept;
+    [[nodiscard]] ActorContinuationAudit reservedExecutionAudit() const noexcept;
+    /// Revokes authorization only; neither brakes nor moves a physical actor.
+    void revokeReservedExecution() noexcept;
     /// GUI forecasts run on an isolated worker; headless defaults to synchronous execution.
     void asynchronousTraffic(bool enabled) noexcept {
         asynchronousTraffic_ = enabled;
@@ -149,6 +153,14 @@ private:
     bool stepAvoidance(const Document& document);
     bool acceptIntentStep(const rgn::AvoidanceIntentResult&);
     bool finishActorFrame(const Document&, std::chrono::steady_clock::time_point);
+    bool applyActorFrame(const Document&, std::chrono::steady_clock::time_point);
+    void
+    recordActorFrame(const Document&, std::chrono::steady_clock::time_point, double nextSeconds);
+    bool prepareReservedExecution(const Document&);
+    bool admitReservedExecution(const Document&);
+    bool stepReservedExecution(const Document&, std::chrono::steady_clock::time_point);
+    std::shared_ptr<IReservedActorContinuation> reservedActorContinuation_;
+    ActorContinuationAudit reservedExecutionFailure_;
     std::vector<rgn::AvoidanceMotionIntent> avoidanceIntents_;
     std::unique_ptr<rgn::NavigationFormation> formationMatching_;
     std::size_t formationEvaluationOffset_{};
@@ -224,7 +236,7 @@ private:
     std::shared_ptr<ActorMotionWork> actorMotionWork_;
     bool commitActorFrame(const Document&, const rgn::IPhysicalAvoidance& physicalAvoidance);
     bool proposeDynamics(const Document& document);
-    bool validateDrivenBodies(const Document& document);
+    bool validateDrivenBodies(const Document& document, const rgn::IPhysicalAvoidance& physical);
     std::shared_ptr<rgn::NavigationMotionModelRegistry> models_;
     void resetReport(const Document& document);
     void auditFrame(const Document& document, bool initial);

@@ -92,7 +92,7 @@ void Runner::auditFrame(const Document& document, bool initial) {
                      state.status,
                      state.position);
             }
-            if (state.controller.progress().status == rgn::NavigationProgressStatus::stalled) {
+            if (state.movementProgress().status == rgn::NavigationProgressStatus::stalled) {
                 actor.navigation = RunVerdict::failed;
                 fail(i, "stalled", "Progression bloquee selon le controleur natif", state.position);
             }

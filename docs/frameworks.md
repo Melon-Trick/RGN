@@ -701,9 +701,11 @@ Publication corporelle Studio : [contrat acteur](../tools/editor/include/rgn_edi
 cible `rgn_editor_actor_motion` sans Runner/scène/Jolt. Les interfaces natives
 portent observation et synchronisation ; la politique de réception reste au Studio.
 `selectActorPose` partage l'autorité de position/vitesse entre certification et
-publication, sans appel hôte ni rétention : modèle, état d'action complet,
+publication, sans appel hôte ni rétention : modèle, état proposé complet,
 position d'action, état physique ordinaire ou intégration réservée/ordinaire.
 Ce sélecteur de valeur ne publie aucune frame et n'ordonnance aucun agent.
+`observeActorPose` interroge seulement les observations requises par cette source ;
+support, publication et certification corporelle utilisent cette même adaptation.
 `publishActorMotionFrame` possède le contrat de publication physique : staging
 emprunté, capacités de trace préadmises, observations stables, synchronisations
 avant commit sans allocation/callback. Le Runner fournit le scratch possédé
@@ -712,6 +714,18 @@ le codec et le rapport transportent leurs valeurs. La synchronisation externe
 peut être partielle sur refus et exige reset ; comportement/terminaison,
 formations mobiles et dispatch de continuation native restent distincts.
 [Qualification bornée](../test/benchmarks/reports/studio-actor-frame-20261021/README.md).
+
+Continuation réservée Studio : [contrat](../tools/editor/include/rgn_editor/coordination/reservations/actor_continuation.h),
+cible `rgn_editor_actor_continuation` sans Runner/scène/Jolt. L'adaptateur possède
+les indices, bindings et buffers de renouvellement admis, puis délègue au
+propriétaire natif ; aucune copie du moteur de mouvement. Le Runner choisit cette
+composition, applique la publication corporelle partagée et acquitte une fois.
+Le diagnostic natif privé est une valeur, pas un transfert de contrôleur ; les
+consommateurs utilisent `ActorState::movementProgress`. Le garde Studio suit les
+includes transitifs et refuse orchestrateurs et backends concrets. Les contrats
+d'état acteur conservent leurs dépendances de valeur existantes (actions,
+prévisions, géométrie corporelle et routage retenu).
+[Permission, ownership et limites](studio_reserved_execution.md).
 
 ## Rangement et travail restant
 

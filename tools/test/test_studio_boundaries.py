@@ -236,6 +236,26 @@ class StudioBoundaryTests(unittest.TestCase):
             "include/rgn_editor/actors/definition.h": '#include <rgn/motion/agent/agent_profile.h>\n',
         }), [])
 
+    def test_reserved_execution_depends_on_actor_and_native_contracts(self):
+        self.assertEqual(self.check({
+            "src/coordination/reservations/actor_continuation.cpp":
+                '#include <rgn_editor/actors/runtime/actor_state.h>\n',
+            "include/rgn_editor/actors/runtime/actor_state.h":
+                '#include <rgn/motion/control/reserved_movement_continuation.h>\n',
+        }), [])
+
+    def test_reserved_execution_rejects_transitive_orchestrators_and_backends(self):
+        source = "src/coordination/reservations/actor_continuation.cpp"
+        helper = "include/rgn_editor/actors/runtime/actor_state.h"
+        for dependency in ("rgn_editor/runner.h", "rgn_editor/scene/document.h",
+                           "Jolt/Jolt.h", "imgui.h"):
+            sources = {source: '#include <rgn_editor/actors/runtime/actor_state.h>\n',
+                       helper: f'#include <{dependency}>\n'}
+            if dependency.startswith("rgn_editor/"):
+                sources["include/" + dependency] = "#pragma once\n"
+            errors = self.check(sources)
+            self.assertTrue(any(e.startswith("reserved-execution:") for e in errors), errors)
+
     def test_report_values_cannot_import_the_runner(self):
         errors = self.check({
             "include/rgn_editor/reporting/run_report.h": '#include <rgn_editor/runner.h>\n',

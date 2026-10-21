@@ -1,11 +1,14 @@
+#include <rgn/motion/avoidance/physical_avoidance.h>
 #include <rgn/motion/models/navigation_motion_driver.h>
 
 #include <cstddef>
 #include <exception>
+#include <optional>
 #include <stdexcept>
 #include <string>
 
 #include <rgn_editor/actors/dynamics.h>
+#include <rgn_editor/actors/runtime/motion_publication.h>
 #include <rgn_editor/body_audit.h>
 #include <rgn_editor/reporting/run_report.h>
 #include <rgn_editor/runner.h>
@@ -41,33 +44,33 @@ bool Runner::proposeDynamics(const Document& document) {
     }
     return true;
 }
-bool Runner::validateDrivenBodies(const Document& document) {
+bool Runner::validateDrivenBodies(const Document& document,
+                                  const rgn::IPhysicalAvoidance& physical) {
     // Actions follow their validated rail/arc, not ORCA's alternative velocity.
     // Refuse a complete frame before publishing if any live body blocks that motion.
     for (std::size_t i = 0; i < actors_.size(); ++i) {
         auto& actor = actors_[i];
-        if (!actor.actionPosition && !actor.proposedDynamics)
+        if (!actor.runnable
+            || (!actor.actionPosition && !actor.proposedDynamics && !actor.proposedMotion))
             continue;
-        const auto next = actor.proposedDynamics
-                              ? actor.proposedDynamics->motion.state.transform.translation
-                              : *actor.actionPosition;
+        const auto proposal =
+            observeActorPose(actor, avoidanceRuntime_->solver(), physical, timeStep);
+        if (!proposal)
+            return false;
+        const auto next = proposal->position;
         auto hit = bodyAudit_->terrain(document.actors[i], actor.position, next);
         std::string code = "terrain_collision";
         for (std::size_t j = 0; !hit && j < actors_.size(); ++j) {
             if (i == j || !document.actors[j].enabled)
                 continue;
             const auto& other = actors_[j];
-            const auto otherNext =
-                other.proposedDynamics
-                    ? other.proposedDynamics->motion.state.transform.translation
-                    : other.actionPosition.value_or(
-                          other.position
-                          + (other.runnable ? (other.reservation ? other.preferred
-                                                                 : avoidanceRuntime_->solver()
-                                                                       .velocity(other.avoidanceId)
-                                                                       .value_or(Vec3{}))
-                                                  * timeStep
-                                            : Vec3{}));
+            const auto otherProposal =
+                other.runnable
+                    ? observeActorPose(other, avoidanceRuntime_->solver(), physical, timeStep)
+                    : std::optional{ActorPoseCandidate{other.position, other.velocity}};
+            if (!otherProposal)
+                return false;
+            const auto otherNext = otherProposal->position;
             hit = BodyAudit::actors(document.actors[i],
                                     actor.position,
                                     next,

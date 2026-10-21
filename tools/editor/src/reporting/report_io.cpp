@@ -45,6 +45,30 @@ nlohmann::json actorFramePublicationJson(const ActorPublicationWorkspaceInfo& pu
             {"committed_frames", publication.committedFrames},
             {"maximum_trail_points", document.maximumTrailPoints}};
 }
+nlohmann::json reservedExecutionJson(const ActorContinuationAudit& audit,
+                                     const ActorContinuationPolicy& policy) {
+    const auto& execution = audit.execution;
+    return {{"enabled", policy.enabled},
+            {"retained", audit.retained},
+            {"status",
+             policy.enabled ? nlohmann::json(static_cast<unsigned>(execution.status))
+                            : nlohmann::json(nullptr)},
+            {"active", execution.active},
+            {"members", execution.members},
+            {"controlled", execution.controlled},
+            {"authorized_frames", execution.steps},
+            {"applied_frames", audit.appliedFrames},
+            {"next_seconds", execution.nextSeconds},
+            {"ledger_enabled", audit.ledgerEnabled},
+            {"admitted_bytes",
+             audit.ledgerEnabled ? nlohmann::json(audit.admittedBytes) : nlohmann::json(nullptr)},
+            {"maximum_workspace_bytes", policy.maximumWorkspaceBytes},
+            {"maximum_seconds", policy.maximumSeconds},
+            {"failure_identity", execution.identity},
+            {"reservation_status", static_cast<unsigned>(execution.reservation.status)},
+            {"supports_hot_rebuild", false},
+            {"host_contract", "exact_kinematic_reserved_once_idle"}};
+}
 } // namespace
 void saveRunReport(const Document& document,
                    const Runner& runner,
@@ -149,6 +173,8 @@ void saveRunReport(const Document& document,
     }
     data["actor_frame_publication"] =
         actorFramePublicationJson(runner.publicationStorage(), document);
+    data["reserved_execution"] =
+        reservedExecutionJson(runner.reservedExecutionAudit(), document.reservedExecution);
     const auto& formed = runner.formationResult;
     data["formation"] = {{"program", document.formation},
                          {"status", static_cast<unsigned>(formed.status)},

@@ -48,9 +48,14 @@ workspace, persistance/snapshot, contrôles et rapport sont raccordés et testé
 formations mobiles refusent le workspace positif non pris en charge. Le solveur
 peut rester partiellement synchronisé : reset exigé, aucun rollback externe promis.
 [Qualification bornée](../test/benchmarks/reports/studio-actor-frame-20261021/README.md).
-Le raccordement de la continuation native, les permissions d'ordre/dépendances,
-les occupations futures et la reprise Studio restent à intégrer/auditer sous
-PLAN-001/ARCH-001. Comportement/terminaison et physique externe restent distincts.
+Le raccordement de la continuation native est explicite dans Studio, sans
+réexécuter le contrôleur source : états complets, horloge native, progression par
+valeur et autorisation/acquittement distincts. Permission, budgets, snapshot,
+codec schéma9, panneau et rapport sont raccordés ; les capacités incompatibles
+sont refusées sans repli. [Contrat](studio_reserved_execution.md).
+Les permissions d'ordre/dépendances, les occupations futures et la reprise Studio
+restent à intégrer/auditer sous PLAN-001/ARCH-001. Comportement/terminaison et
+physique externe restent distincts.
 Le témoin privé à trois mobiles ne qualifie ni les neuf grands refus Ground,
 ni la physique d'un hôte externe, ni l'admission mémoire globale.
 

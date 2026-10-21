@@ -62,6 +62,10 @@ Json documentJson(const Document& document) {
     data["retained_routing_budget_bytes"] = document.retainedRoutingBudgetBytes;
     data["maximum_trail_points"] = document.maximumTrailPoints;
     data["publication_workspace_bytes"] = document.publicationWorkspaceBytes;
+    data["reserved_execution"] = {
+        {"enabled", document.reservedExecution.enabled},
+        {"maximum_workspace_bytes", document.reservedExecution.maximumWorkspaceBytes},
+        {"maximum_seconds", document.reservedExecution.maximumSeconds}};
     data["procedural"] = {{"resolution", document.procedural.terrain.resolution},
                           {"amplitude", document.procedural.terrain.amplitude},
                           {"cell_size", document.procedural.terrain.cellSize},

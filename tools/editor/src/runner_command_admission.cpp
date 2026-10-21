@@ -57,8 +57,7 @@ bool Runner::acceptActorCommand(std::size_t index,
         }
         if (!actor.actionPosition)
             actor.status = actor.arrived ? "Arrive" : "En mouvement";
-        if (!actor.arrived
-            && actor.controller.progress().status == NavigationProgressStatus::stalled)
+        if (!actor.arrived && actor.movementProgress().status == NavigationProgressStatus::stalled)
             actor.status = "Bloque : progression nulle";
     }
     if (!avoidanceRuntime_->solver().setPreferredVelocity(

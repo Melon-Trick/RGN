@@ -33,17 +33,17 @@ bool Runner::prepareActionCommand(std::size_t index,
         frame = actor.actions->step(actor.position, actor.velocity, actor.acceleration, timeStep);
     }
     if (actor.reservation) {
-        actor.actionState = frame.dynamics ? std::optional{frame.dynamics->movementState()}
-                                           : frame.apply(observation, timeStep);
-        if (!actor.actionState)
+        actor.proposedMotion = frame.dynamics ? std::optional{frame.dynamics->movementState()}
+                                              : frame.apply(observation, timeStep);
+        if (!actor.proposedMotion)
             return failReservation(index, "action_step_invalid", "Pas d'action invalide");
-        actor.reservationResult =
-            reservations_->checkStep(actor.reservation->revision,
-                                     actor.reservation->identity,
-                                     actor.reservation->radius,
-                                     {actor.position + actor.reservation->centerOffset, seconds},
-                                     {actor.actionState->position + actor.reservation->centerOffset,
-                                      seconds + static_cast<double>(timeStep)});
+        actor.reservationResult = reservations_->checkStep(
+            actor.reservation->revision,
+            actor.reservation->identity,
+            actor.reservation->radius,
+            {actor.position + actor.reservation->centerOffset, seconds},
+            {actor.proposedMotion->position + actor.reservation->centerOffset,
+             seconds + static_cast<double>(timeStep)});
         if (actor.reservationResult.status != ReservationStatus::success)
             return failReservation(
                 index, "action_reservation_deviation", "Action hors reservation");
@@ -51,7 +51,7 @@ bool Runner::prepareActionCommand(std::size_t index,
     if (frame.dynamics) {
         actor.proposedDynamics =
             DynamicsFrame{frame.dynamics->motion, frame.dynamics->control, frame.modelSteps};
-        actor.actionState = frame.dynamics->movementState();
+        actor.proposedMotion = frame.dynamics->movementState();
     }
     command = frame.movement;
     actor.actionPosition = frame.position;

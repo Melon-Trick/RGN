@@ -57,10 +57,10 @@ void publicationContracts() {
                 && actor.trail.back() == actor.position,
             "anchor integration, derivatives and collision center agree");
 
-    actor.actionState = MovementState{{3, 0, 0}, {1, 0, 0}, {2, 0, 0}};
+    actor.proposedMotion = MovementState{{3, 0, 0}, {1, 0, 0}, {2, 0, 0}};
     const auto fullAction = certifyActorSupport(actor, solver, solver, dt);
     require(fullAction.status == ActorSupportStatus::admitted
-                && fullAction.next == actor.actionState->position,
+                && fullAction.next == actor.proposedMotion->position,
             "support must certify the acknowledged full action state actually published");
     require(publishActorMotion(actor, solver, solver, dt), "publish acknowledged action state");
     require(actor.position == Vec3{3, 0, 0} && actor.velocity == Vec3{1, 0, 0}
@@ -191,9 +191,9 @@ void reservedSources(float scale, Vec3 axis) {
     require(rejected.status == ActorSupportStatus::outsideSupport
                 && rejected.next == fixture.at(6.5F) && actor.position == before,
             "a safe solver pose cannot authorize the reserved displacement outside support");
-    actor.actionState = MovementState{fixture.at(3), axis * scale, {}};
+    actor.proposedMotion = MovementState{fixture.at(3), axis * scale, {}};
     fixture.publish(fixture.at(3));
-    actor.actionState->position = fixture.at(6);
+    actor.proposedMotion->position = fixture.at(6);
     require(fixture.certify().status == ActorSupportStatus::outsideSupport,
             "complete action state without a delegated rail still checks actual support");
 }
@@ -201,14 +201,14 @@ void authoredAndSolverSources(float scale, Vec3 axis) {
     PoseFixture fixture(scale, axis);
     auto& actor = fixture.actor;
     actor.actionPosition = fixture.at(2);
-    actor.actionState = MovementState{fixture.at(3), {}, {}};
+    actor.proposedMotion = MovementState{fixture.at(3), {}, {}};
     fixture.publish(fixture.at(3));
     actor.proposedDynamics.emplace();
     actor.proposedDynamics->motion.state.transform.translation = fixture.at(4);
     actor.proposedDynamics->motion.state.linearVelocity = axis * scale;
     fixture.publish(fixture.at(4));
     require(actor.velocity == axis * scale, "model pose and velocity retain priority");
-    actor.actionState.reset();
+    actor.proposedMotion.reset();
     fixture.publish(fixture.at(2));
     actor.actionPosition.reset();
     actor.reservation.reset();

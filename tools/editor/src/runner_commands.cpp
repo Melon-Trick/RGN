@@ -54,7 +54,7 @@ bool Runner::prepareActorCommands(const Document& document) {
         auto& actor = actors_[index];
         const auto& definition = document.actors[index];
         actor.actionPosition.reset();
-        actor.actionState.reset();
+        actor.proposedMotion.reset();
         actor.proposedDynamics.reset();
         if (!actor.arrived)
             actor.actionSupport.reset();

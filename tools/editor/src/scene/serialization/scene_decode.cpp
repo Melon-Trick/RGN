@@ -93,6 +93,17 @@ void readRuntimeSettings(const Json& data, Document& result) {
         readJsonSize(data, "maximum_trail_points", result.maximumTrailPoints);
     result.publicationWorkspaceBytes =
         readJsonSize(data, "publication_workspace_bytes", result.publicationWorkspaceBytes);
+    if (data.contains("reserved_execution")) {
+        const auto& execution = data.at("reserved_execution");
+        result.reservedExecution.enabled =
+            execution.value("enabled", result.reservedExecution.enabled);
+        result.reservedExecution.maximumWorkspaceBytes = readJsonSize(
+            execution, "maximum_workspace_bytes", result.reservedExecution.maximumWorkspaceBytes);
+        result.reservedExecution.maximumSeconds =
+            execution.value("maximum_seconds", result.reservedExecution.maximumSeconds);
+        if (!result.reservedExecution.valid())
+            throw std::runtime_error("Duree d'execution reservee invalide");
+    }
     if (data.contains("arrival_placement"))
         readArrivalPlacement(data.at("arrival_placement"), result.arrivalPlacement);
     if (data.contains("avoidance_motion"))
@@ -209,6 +220,7 @@ void decodeEditorScene(const Json& data, Document& result) {
         && data.at("editor_schema") != stationaryRoutingSceneSchemaVersion
         && data.at("editor_schema") != movementPreparationSceneSchemaVersion
         && data.at("editor_schema") != stationaryVisibilitySceneSchemaVersion
+        && data.at("editor_schema") != actorPublicationSceneSchemaVersion
         && data.at("editor_schema") != editorSceneSchemaVersion)
         throw std::runtime_error("Version de scene inconnue");
     readGeometry(data, result);

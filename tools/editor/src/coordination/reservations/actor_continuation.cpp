@@ -1,0 +1,313 @@
+#include <rgn/framework/memory/owned_budget_memory_resource.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/framework/memory/shared_budget_allocator.h>
+#include <rgn/motion/control/reservation/continuation/entry.h>
+#include <rgn/motion/control/reserved_movement_continuation.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/query_options.h>
+
+#include <algorithm>
+#include <array>
+#include <cassert>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <memory_resource>
+#include <span>
+#include <utility>
+#include <vector>
+
+#include <rgn_editor/actors/behavior/behavior.h>
+#include <rgn_editor/actors/definition.h>
+#include <rgn_editor/actors/runtime/actor_state.h>
+#include <rgn_editor/coordination/reservations/actor_continuation.h>
+
+namespace rgn_editor {
+namespace {
+using namespace rgn;
+using Status = MovementContinuationStatus;
+bool supported(const ActorState& actor, const ActorDefinition& definition) {
+    return !actor.actions && !actor.model && !definition.traffic.enabled
+           && (definition.behavior.kind == BehaviorKind::once
+               || definition.behavior.kind == BehaviorKind::idle)
+           && definition.behavior.points.empty() && (actor.targets.empty() || actor.runnable)
+           && actor.reservation && actor.reservation->valid() && actor.reservedPoints.size() >= 2
+           && actor.routeRevision != std::numeric_limits<std::uint64_t>::max();
+}
+class NativeReservedActorContinuation final : public IReservedActorContinuation {
+    foundation_detail::OwnedBudgetMemoryResource memory_;
+    std::shared_ptr<NavigationReservations> table_;
+    std::pmr::vector<std::size_t> indices_;
+    std::pmr::vector<NavigationReservationExecution> bindings_;
+    std::pmr::vector<std::array<NavigationTimedPoint, 2>> holds_;
+    std::pmr::vector<NavigationReservationRequest> requests_;
+    ReservedMovementContinuation execution_;
+    MovementContinuationInfo last_;
+    std::size_t actorCount_{}, appliedFrames_{};
+    float timeStep_, trackingMargin_;
+    double holdSeconds_;
+    bool pending_{}, busy_{};
+    std::pmr::memory_resource* resource() noexcept {
+        return memory_.get() ? static_cast<std::pmr::memory_resource*>(memory_.get())
+                             : std::pmr::get_default_resource();
+    }
+    struct ReadContext {
+        const NativeReservedActorContinuation& owner;
+        std::span<const ActorState> actors;
+    };
+    static ReservedMovementMember member(const void* raw, std::size_t slot) {
+        const auto& context = *static_cast<const ReadContext*>(raw);
+        const auto& actor = context.actors[context.owner.indices_[slot]];
+        return {actor.runnable && !actor.arrived && !actor.targets.empty() ? &actor.controller
+                                                                           : nullptr,
+                context.owner.bindings_[slot],
+                actor.observedMovement(),
+                actor.routeRevision + 1}; // Zero is the native invalid-intention sentinel.
+    }
+    static ReservedMovementObservation observation(const void* raw, std::size_t slot) {
+        const auto& context = *static_cast<const ReadContext*>(raw);
+        const auto& actor = context.actors[context.owner.indices_[slot]];
+        return {context.owner.bindings_[slot].identity,
+                actor.routeRevision + 1,
+                actor.observedMovement()};
+    }
+    bool stable(std::span<const ActorState> actors) const {
+        if (actors.size() != actorCount_)
+            return false;
+        for (std::size_t slot = 0; slot < indices_.size(); ++slot) {
+            const auto& actor = actors[indices_[slot]];
+            const auto& expected = bindings_[slot];
+            if (!actor.reservation || actor.model || actor.actions
+                || actor.routeRevision == std::numeric_limits<std::uint64_t>::max())
+                return false;
+            const auto& actual = *actor.reservation;
+            if (actual.table != expected.table || actual.revision != expected.revision
+                || actual.identity != expected.identity || actual.radius != expected.radius
+                || actual.centerOffset != expected.centerOffset)
+                return false;
+        }
+        return true;
+    }
+    bool stage(std::span<ActorState> actors) const {
+        const auto frames = motion_detail::MovementContinuationAccess::steps(execution_);
+        for (const auto& frame : frames)
+            if (!frame.next.valid()
+                || (frame.controlled
+                    && (!frame.movement.valid
+                        || (frame.movement.reachedPathEnd
+                            && (frame.next.velocity != Vec3{}
+                                || frame.next.acceleration != Vec3{})))))
+                return false;
+        for (auto& actor : actors) {
+            actor.actionPosition.reset();
+            actor.proposedMotion.reset();
+            actor.proposedDynamics.reset();
+            actor.landed = false;
+        }
+        for (std::size_t slot = 0; slot < frames.size(); ++slot) {
+            auto& actor = actors[indices_[slot]];
+            // Fixed members preserve a complete observation too, without a
+            // fictitious movement command or a second controller update.
+            actor.proposedMotion = frames[slot].next;
+            if (frames[slot].controlled) {
+                actor.movement = frames[slot].movement;
+                actor.preferred = frames[slot].next.velocity;
+            }
+        }
+        return true;
+    }
+    NavigationReservationConflict renewHolds(std::span<ActorState> actors, double seconds) {
+        const auto end = seconds + holdSeconds_;
+        if (!std::isfinite(end) || end <= seconds)
+            return {};
+        std::size_t count{};
+        for (std::size_t slot = 0; slot < indices_.size(); ++slot) {
+            const auto& actor = actors[indices_[slot]];
+            if (!actor.arrived && !actor.targets.empty())
+                continue;
+            if (actor.velocity != Vec3{} || actor.acceleration != Vec3{}
+                || actor.reservedPoints.capacity() < 2)
+                return {};
+            const auto& binding = bindings_[slot];
+            const auto position = actor.position + binding.centerOffset;
+            holds_[slot] = {NavigationTimedPoint{position, seconds},
+                            NavigationTimedPoint{position, end}};
+            requests_[count++] = {binding.identity, binding.radius + trackingMargin_, holds_[slot]};
+        }
+        const auto& binding = bindings_.front();
+        const auto result = table_->reserveAll(binding.revision, std::span(requests_).first(count));
+        if (result.status != ReservationStatus::success)
+            return result;
+        // M captured actors: O(M) host renewal/transport work and O(M) retained
+        // request/point slots, reused on every frame. No per-frame host scratch
+        // allocation or schedule copy: each existing actor buffer has >=2 slots.
+        // Native table transaction/collision checks and allocation/reclamation
+        // have their own costs and accounting; this is not a global/RSS bound.
+        for (std::size_t slot = 0; slot < indices_.size(); ++slot) {
+            auto& actor = actors[indices_[slot]];
+            if (actor.arrived || actor.targets.empty()) {
+                actor.reservedPoints.resize(2);
+                std::ranges::copy(holds_[slot], actor.reservedPoints.begin());
+            }
+        }
+        return result;
+    }
+
+public:
+    NativeReservedActorContinuation(std::shared_ptr<RetainedMemoryBudget> budget,
+                                    std::shared_ptr<NavigationReservations> table,
+                                    float timeStep,
+                                    double holdSeconds,
+                                    float trackingMargin)
+        : memory_(std::move(budget)), table_(std::move(table)), indices_(resource()),
+          bindings_(resource()), holds_(resource()), requests_(resource()), timeStep_(timeStep),
+          trackingMargin_(trackingMargin), holdSeconds_(holdSeconds) {}
+    Status capture(std::span<const ActorState> actors,
+                   std::span<const ActorDefinition> definitions,
+                   const QueryControl& control) {
+        actorCount_ = actors.size();
+        std::size_t count{};
+        for (std::size_t i = 0; i < actors.size(); ++i) {
+            if (!definitions[i].enabled)
+                continue;
+            if (!supported(actors[i], definitions[i]))
+                return Status::unsupportedCapability;
+            if (actors[i].reservation->table != table_)
+                return Status::invalidRequest;
+            ++count;
+        }
+        if (!count)
+            return Status::invalidRequest;
+        indices_.reserve(count);
+        bindings_.reserve(count);
+        holds_.resize(count);
+        requests_.resize(count);
+        for (std::size_t i = 0; i < actors.size(); ++i)
+            if (definitions[i].enabled) {
+                indices_.push_back(i);
+                bindings_.push_back(*actors[i].reservation);
+            }
+        const ReadContext context{*this, actors};
+        execution_ = motion_detail::MovementContinuationAccess::capture(
+            {&context, indices_.size(), member}, timeStep_, control);
+        last_ = execution_.info();
+        return last_.status;
+    }
+    ActorContinuationAudit audit() const noexcept override {
+        const auto& budget = memory_.budget();
+        return {last_,
+                appliedFrames_,
+                budget ? budget->used() : 0,
+                budget ? budget->maximum() : 0,
+                true,
+                budget != nullptr};
+    }
+    MovementContinuationInfo advanceOneFrame(std::span<ActorState> actors, double seconds) {
+        auto state = last_;
+        if (!state.active)
+            return last_ = state;
+        if (pending_ || !stable(actors) || seconds != state.nextSeconds) {
+            revoke();
+            state.status = Status::stale;
+            state.active = false;
+            return last_ = state;
+        }
+        const auto& binding = bindings_.front();
+        const auto clock = table_->advance(binding.revision, seconds);
+        const auto renewal = clock == ReservationStatus::success
+                                 ? renewHolds(actors, seconds)
+                                 : NavigationReservationConflict{clock};
+        if (renewal.status != ReservationStatus::success) {
+            revoke();
+            state.status = Status::rejected;
+            state.reservation = renewal;
+            state.active = false;
+            return last_ = state;
+        }
+        const ReadContext context{*this, actors};
+        state = motion_detail::MovementContinuationAccess::step(
+            execution_, {&context, indices_.size(), observation});
+        pending_ = state.status == Status::success;
+        if (pending_ && !stage(actors)) {
+            revoke();
+            state.status = Status::unsupportedCapability;
+            state.active = false;
+        }
+        return last_ = state;
+    }
+    MovementContinuationInfo advance(std::span<ActorState> actors, double seconds) override {
+        if (busy_) {
+            auto result = last_;
+            result.status = Status::invalidRequest;
+            return result;
+        }
+        busy_ = true;
+        try {
+            const auto result = advanceOneFrame(actors, seconds);
+            busy_ = false;
+            return result;
+        } catch (...) {
+            revoke();
+            busy_ = false;
+            throw;
+        }
+    }
+    std::span<const std::size_t> actorIndices() const noexcept override {
+        return indices_;
+    }
+    std::span<const ReservedMovementStep> frames() const noexcept override {
+        return pending_ ? motion_detail::MovementContinuationAccess::steps(execution_)
+                        : std::span<const ReservedMovementStep>{};
+    }
+    void applied(std::span<ActorState> actors) noexcept override {
+        assert(pending_ && actors.size() == actorCount_);
+        // M members, O(M) fixed-size observation copies, O(1) local space. No
+        // controller transfer, route copy, callback, allocation or reclamation.
+        // Native tracking stays authoritative; only committed diagnostics are
+        // mirrored into actors for reports. Authorization is not a host ack.
+        for (std::size_t slot = 0; slot < indices_.size(); ++slot)
+            actors[indices_[slot]].executionProgress =
+                motion_detail::MovementContinuationAccess::progress(execution_, slot);
+        ++appliedFrames_;
+        pending_ = false;
+    }
+    void revoke() noexcept override {
+        execution_.revoke();
+        if (last_.active)
+            last_ = execution_.info();
+        pending_ = false;
+    }
+};
+} // namespace
+ActorContinuationCapture
+captureReservedActorContinuation(std::span<const ActorState> actors,
+                                 std::span<const ActorDefinition> definitions,
+                                 std::shared_ptr<rgn::NavigationReservations> table,
+                                 float timeStep,
+                                 double goalHoldSeconds,
+                                 float trackingMargin,
+                                 const rgn::QueryControl& control) {
+    using Status = rgn::MovementContinuationStatus;
+    if (!table || actors.empty() || actors.size() != definitions.size() || !std::isfinite(timeStep)
+        || timeStep <= 0 || !std::isfinite(goalHoldSeconds) || goalHoldSeconds < timeStep
+        || !std::isfinite(trackingMargin) || trackingMargin < 0)
+        return {};
+    try {
+        auto value = std::allocate_shared<NativeReservedActorContinuation>(
+            rgn::foundation_detail::SharedBudgetAllocator<NativeReservedActorContinuation>(
+                control.memoryBudget.get()),
+            control.memoryBudget,
+            std::move(table),
+            timeStep,
+            goalHoldSeconds,
+            trackingMargin);
+        const auto status = value->capture(actors, definitions, control);
+        return status == Status::ready ? ActorContinuationCapture{status, std::move(value)}
+                                       : ActorContinuationCapture{status, {}};
+    } catch (const rgn::foundation_detail::MemoryBudgetExceeded&) {
+        return {Status::budgetExceeded, {}};
+    }
+}
+} // namespace rgn_editor

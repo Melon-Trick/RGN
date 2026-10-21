@@ -33,7 +33,8 @@ bool Runner::rebuild(const Document& document,
     return rebuilt;
 }
 std::optional<RunnerContinuation> Runner::continuation() const {
-    if (!continuationSupported_ || actors_.empty() || !std::isfinite(seconds) || seconds < 0)
+    if (reservedActorContinuation_ || !continuationSupported_ || actors_.empty()
+        || !std::isfinite(seconds) || seconds < 0)
         return {};
     RunnerContinuation result;
     result.configuration_ = actorConfiguration_;

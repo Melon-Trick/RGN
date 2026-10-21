@@ -179,11 +179,38 @@ void drawRunnerControls(Application& app) {
         }
         changed |= drawReservationCbsSearchControls(document.reservationRecovery.cbsSettings);
         changed |= drawReservationCbsBudgetControls(document.reservationRecovery.cbsSettings);
+        changed |= ImGui::Checkbox("Execution reservee collective exacte",
+                                   &document.reservedExecution.enabled);
+        if (document.reservedExecution.enabled)
+            ImGui::TextWrapped("Trajets simples reserves, physique cinematique exacte ; "
+                               "sans recalage, trafic ou intentions cooperatives.");
+        auto continuationBytes =
+            static_cast<std::uint64_t>(document.reservedExecution.maximumWorkspaceBytes);
+        if (ImGui::InputScalar(
+                "Memoire continuation (0 : sans plafond)", ImGuiDataType_U64, &continuationBytes)) {
+            document.reservedExecution.maximumWorkspaceBytes =
+                static_cast<std::size_t>(continuationBytes);
+            changed = true;
+        }
+        changed |= ImGui::InputDouble("Delai mural d'autorisation (s, 0 : sans echeance)",
+                                      &document.reservedExecution.maximumSeconds);
+        const auto execution = app.runner.reservedExecutionAudit();
+        if (execution.retained) {
+            ImGui::Text("Frames reservees : %zu autorisees / %zu appliquees",
+                        execution.execution.steps,
+                        execution.appliedFrames);
+            ImGui::BeginDisabled(!execution.execution.active);
+            if (ImGui::Button("Revoquer execution reservee"))
+                app.runner.revokeReservedExecution();
+            ImGui::EndDisabled();
+        }
+        ImGui::BeginDisabled(execution.retained);
         if (ImGui::Button("Reprendre / recaler"))
             app.runner.requestReservationRecovery();
         ImGui::SameLine();
         if (ImGui::Button("Freiner le groupe"))
             app.runner.requestReservationRecovery(true);
+        ImGui::EndDisabled();
         ImGui::Text("Recalages : %zu / %zu | %.2f ms",
                     app.runner.reservationRecoverySuccesses,
                     app.runner.reservationRecoveryAttempts,

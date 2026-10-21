@@ -38,6 +38,17 @@ add_library(rgn_editor_actor_motion STATIC src/actors/runtime/motion_support.cpp
     src/actors/runtime/motion_publication.cpp)
 target_include_directories(rgn_editor_actor_motion PUBLIC include)
 target_link_libraries(rgn_editor_actor_motion PUBLIC RGN::Native)
+add_library(rgn_editor_actor_continuation STATIC src/coordination/reservations/actor_continuation.cpp)
+target_include_directories(rgn_editor_actor_continuation PUBLIC include
+    PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+target_link_libraries(rgn_editor_actor_continuation PUBLIC RGN::Native)
+rgn_enable_clang_tidy(rgn_editor_actor_continuation)
+add_executable(rgn.editor-actor-continuation-tests tests/actor_continuation_tests.cpp)
+target_include_directories(rgn.editor-actor-continuation-tests PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+target_link_libraries(rgn.editor-actor-continuation-tests PRIVATE rgn_editor_actor_continuation rgn_editor_actor_motion)
+rgn_enable_clang_tidy(rgn.editor-actor-continuation-tests)
+add_test(NAME rgn.editor-actor-continuation COMMAND rgn.editor-actor-continuation-tests)
+set_tests_properties(rgn.editor-actor-continuation PROPERTIES LABELS "editor;architecture;reservations;motion" TIMEOUT 60)
 rgn_enable_clang_tidy(rgn_editor_actor_motion)
 add_executable(rgn.editor-actor-motion-tests tests/actor_motion_tests.cpp)
 target_link_libraries(rgn.editor-actor-motion-tests PRIVATE rgn_editor_actor_motion)
@@ -58,6 +69,14 @@ add_test(NAME rgn.editor-frame-recording COMMAND rgn.editor-frame-recording-test
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/imported-plane.json"
     "${CMAKE_CURRENT_BINARY_DIR}/frame-recording-contracts")
 set_tests_properties(rgn.editor-frame-recording PROPERTIES LABELS "editor;configuration;publication" TIMEOUT 60)
+add_executable(rgn.editor-reserved-execution-tests tests/reserved_execution_tests.cpp)
+target_include_directories(rgn.editor-reserved-execution-tests PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+target_link_libraries(rgn.editor-reserved-execution-tests PRIVATE rgn_editor_model)
+rgn_enable_clang_tidy(rgn.editor-reserved-execution-tests)
+add_test(NAME rgn.editor-reserved-execution COMMAND rgn.editor-reserved-execution-tests
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/imported-plane.json"
+    "${CMAKE_CURRENT_BINARY_DIR}/reserved-execution-contracts")
+set_tests_properties(rgn.editor-reserved-execution PROPERTIES LABELS "editor;reservations;motion" TIMEOUT 90)
 
 # File transport has no model dependency; report values have no scene/runner dependency.
 add_library(rgn_editor_io STATIC src/framework/io/json_file.cpp)
@@ -197,6 +216,8 @@ target_sources(rgn_editor_actors PRIVATE
 target_include_directories(rgn_editor_simulation PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 target_sources(rgn_editor_simulation PRIVATE src/ground_motion.cpp src/runner_dynamics.cpp src/runner_traffic.cpp src/runner_reserved_traffic.cpp)
 target_sources(rgn_editor_simulation PRIVATE src/runner_reservations.cpp src/runner_continuation.cpp)
+target_sources(rgn_editor_simulation PRIVATE src/runner_reserved_continuation.cpp)
+target_link_libraries(rgn_editor_simulation PRIVATE rgn_editor_actor_continuation)
 target_sources(rgn_editor_simulation PRIVATE src/runner_formation.cpp
     src/runner_formation_costs.cpp)
 target_sources(rgn_editor_simulation PRIVATE src/runner_avoidance.cpp src/runner_intent_preparation.cpp)

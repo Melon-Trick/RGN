@@ -26,6 +26,8 @@ RULES = {
     "actors": ("include/rgn_editor/actors/", "src/actors/"),
     "avoidance-runtime": ("include/rgn_editor/avoidance/", "src/avoidance/"),
     "arrival-policy": ("include/rgn_editor/coordination/arrival/",),
+    "reserved-execution": ("include/rgn_editor/coordination/reservations/",
+                           "src/coordination/reservations/"),
     "navigation-build": ("include/rgn_editor/navigation/", "src/navigation/"),
     "geometry": ("include/rgn_editor/geometry/", "src/geometry/"),
     "terrain-brush": ("include/rgn_editor/scene/terrain/", "src/scene/terrain/"),
@@ -166,7 +168,7 @@ def violations(root=ROOT):
                     errors.add(f"geometry: {name} depends on a geometry consumer {relative}")
                 if rule == "scene" and any(s.startswith("Jolt/") for s in external[dependency]):
                     errors.add(f"scene: {name} depends on the physics backend")
-                if rule in {"actors", "rendering", "camera", "selection"} and any(s.startswith(("Jolt/", "sokol", "imgui", "ImGuizmo"))
+                if rule in {"actors", "rendering", "camera", "selection", "reserved-execution"} and any(s.startswith(("Jolt/", "sokol", "imgui", "ImGuizmo"))
                                             for s in external[dependency]):
                     errors.add(f"{rule}: {name} depends on a concrete presentation/physics backend")
                 if rule in ISOLATED:

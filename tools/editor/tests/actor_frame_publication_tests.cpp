@@ -88,9 +88,9 @@ struct Fixture {
             actor.position = original[i];
             actor.velocity = {scale, 0, 0};
             actor.acceleration = {0, scale, 0};
-            actor.actionState =
+            actor.proposedMotion =
                 MovementState{actor.position + Vec3{scale, 0, 0}, {scale, 0, 0}, {0, scale, 0}};
-            actor.actionState->support = NavigationSupportState::supported;
+            actor.proposedMotion->support = NavigationSupportState::supported;
             actor.trail = {actor.position};
             actor.runnable = true;
             const auto id = solver.addAgent(actor.position);
@@ -99,7 +99,7 @@ struct Fixture {
         }
         actors.back().proposedDynamics.emplace();
         actors.back().proposedDynamics->motion.state.transform.translation =
-            actors.back().actionState->position;
+            actors.back().proposedMotion->position;
         actors.back().proposedDynamics->motion.state.linearVelocity = {scale, 0, 0};
         if (reverse) {
             std::swap(actors.front(), actors.back());
@@ -186,7 +186,7 @@ void allocationContracts() {
     require(result.status == ActorPublicationStatus::success && !allocation,
             "final publication contains no allocation after the last foreign callback");
     for (const auto& actor : f.actors)
-        require(actor.position == actor.actionState->position && actor.trail.size() == 2
+        require(actor.position == actor.proposedMotion->position && actor.trail.size() == 2
                     && !actor.proposedDynamics,
                 "complete group observations, traces and proposal consumption");
 }
@@ -226,14 +226,14 @@ void invalidObservations() {
         f.unchanged();
     }
     Fixture absent;
-    absent.actors.front().actionState.reset();
+    absent.actors.front().proposedMotion.reset();
     require(absent.solver.removeAgent(absent.actors.front().avoidanceId), "retire observation");
     require(absent.publish().status == ActorPublicationStatus::invalidObservation
                 && !absent.solver.calls,
             "missing observation refuses before every synchronization");
     absent.unchanged();
     Fixture invalid;
-    invalid.actors.front().actionState->position.x = std::numeric_limits<float>::infinity();
+    invalid.actors.front().proposedMotion->position.x = std::numeric_limits<float>::infinity();
     require(invalid.publish().status == ActorPublicationStatus::invalidObservation
                 && !invalid.solver.calls,
             "nonfinite authored observations cannot publish a frame");

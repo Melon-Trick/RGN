@@ -103,7 +103,7 @@ void Runner::reconsiderTraffic(ActorState& state,
             state.previousActions += state.actions->completedActions();
         state.actions = std::move(candidate.actions);
         state.actionPosition.reset();
-        state.actionState.reset();
+        state.proposedMotion.reset();
         state.actionSupport.reset();
         state.landed = false;
         state.controller = std::move(candidate.controller);

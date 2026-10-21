@@ -19,8 +19,9 @@
 
 #include <rgn_editor/actors/definition.h>
 #include <rgn_editor/avoidance_intents.h>
-#include <rgn_editor/formation_program.h>
 #include <rgn_editor/coordination/arrival/placement.h>
+#include <rgn_editor/coordination/reservations/actor_continuation.h>
+#include <rgn_editor/formation_program.h>
 #include <rgn_editor/geometry/scene_object.h>
 #include <rgn_editor/scene/terrain/terrain_brush.h>
 #include <rgn_editor/view/view_options.h>
@@ -35,6 +36,7 @@ enum class InitialScene {
     empty
 };
 struct Document {
+    ActorContinuationPolicy reservedExecution;
     FormationProgram formation;
     ArrivalPlacementPolicy arrivalPlacement;
     rgn::AvoidanceMotionSettings avoidanceMotion;

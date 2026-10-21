@@ -9,6 +9,14 @@ public final class NavigationDefaults {
     public static final class Runtime {
         private Runtime() {}
 
+        public static final class StudioReservedExecution {
+            public static final boolean ENABLED = false;
+            public static final long MAXIMUM_WORKSPACE_BYTES = 0L;
+            public static final double MAXIMUM_SECONDS = 0.0;
+
+            private StudioReservedExecution() {}
+        }
+
         public static final class StudioPublication {
             public static final long MAXIMUM_WORKSPACE_BYTES = 0L;
 

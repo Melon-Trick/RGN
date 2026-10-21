@@ -1,7 +1,9 @@
 #pragma once
 #include <rgn/motion/control/reserved_movement_continuation.h>
+#include <rgn/motion/following/navigation_progress_monitor.h>
 
 #include <cstddef>
+#include <optional>
 #include <span>
 
 namespace rgn::motion_detail {
@@ -24,5 +26,11 @@ struct MovementContinuationAccess {
     /// Borrow only after a successful step, until the next operation on any alias.
     [[nodiscard]] static std::span<const ReservedMovementStep>
     steps(const ReservedMovementContinuation&) noexcept;
+    /// Read-only host diagnostic for a captured slot, not a mutable controller
+    /// transfer. Fixed/unknown slots and a reentrant read during step return none.
+    /// A value snapshot owns no route or cursor; source controllers remain
+    /// independent. O(1) time/space, no allocation, callback or reclamation.
+    [[nodiscard]] static std::optional<NavigationProgressSnapshot>
+    progress(const ReservedMovementContinuation&, std::size_t capturedIndex) noexcept;
 };
 } // namespace rgn::motion_detail

@@ -11,6 +11,12 @@ namespace rgn::configuration::defaults {
 
 inline constexpr std::uint32_t schemaVersion = RGN_CONFIG_SCHEMA_VERSION;
 
+namespace runtime::studioReservedExecution {
+inline constexpr bool enabled = RGN_CONFIG_RUNTIME_STUDIO_RESERVED_EXECUTION_ENABLED != 0;
+inline constexpr std::uint64_t maximumWorkspaceBytes = RGN_CONFIG_RUNTIME_STUDIO_RESERVED_EXECUTION_MAXIMUM_WORKSPACE_BYTES;
+inline constexpr double maximumSeconds = RGN_CONFIG_RUNTIME_STUDIO_RESERVED_EXECUTION_MAXIMUM_SECONDS;
+} // namespace runtime::studioReservedExecution
+
 namespace runtime::studioPublication {
 inline constexpr std::uint64_t maximumWorkspaceBytes = RGN_CONFIG_RUNTIME_STUDIO_PUBLICATION_MAXIMUM_WORKSPACE_BYTES;
 } // namespace runtime::studioPublication

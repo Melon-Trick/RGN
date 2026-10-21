@@ -281,7 +281,7 @@ bool Runner::finishReservedTraffic(const Document& document, bool wait) {
                             actor.previousActions += actor.actions->completedActions();
                         actor.actions = std::move(candidate.actions);
                         actor.actionPosition.reset();
-                        actor.actionState.reset();
+                        actor.proposedMotion.reset();
                         actor.actionSupport.reset();
                         actor.landed = false;
                         actor.controller = std::move(candidate.controller);

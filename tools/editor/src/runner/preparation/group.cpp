@@ -27,6 +27,13 @@ bool Runner::initializeTraffic(const Document& document) {
     return true;
 }
 bool Runner::admitGroup(const Document& document, bool continued) {
+    if (!admitReservedExecution(document)) {
+        resetReport(document);
+        halted_ = true;
+        report_.stopped = true;
+        report_.error = message;
+        return false;
+    }
     if (document.formation.enabled && document.formation.moving
         && document.publicationWorkspaceBytes) {
         resetReport(document);
@@ -67,6 +74,12 @@ bool Runner::admitGroup(const Document& document, bool continued) {
     formationMatching_.reset();
     if (!reserved && !report_.failed())
         return false;
+    if (!prepareReservedExecution(document)) {
+        halted_ = true;
+        report_.stopped = true;
+        report_.error = message;
+        return false;
+    }
     timeline_.record(actors_, report_.steps, seconds);
     return true;
 }

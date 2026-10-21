@@ -10,6 +10,7 @@
 #include <rgn/motion/control/reservation/continuation/entry.h>
 #include <rgn/motion/control/reserved_movement_continuation.h>
 #include <rgn/motion/control/schedule/controller_capture.h>
+#include <rgn/motion/following/navigation_progress_monitor.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
@@ -451,6 +452,16 @@ ReservedMovementContinuation::step(std::span<const ReservedMovementObservation> 
     if (result.status == Status::success)
         std::ranges::copy(motion_detail::MovementContinuationAccess::steps(*this), output.begin());
     return result;
+}
+std::optional<NavigationProgressSnapshot> motion_detail::MovementContinuationAccess::progress(
+    const ReservedMovementContinuation& continuation, std::size_t capturedIndex) noexcept {
+    const auto& owner = continuation.implementation_;
+    if (!owner || owner->busy || capturedIndex >= owner->members.size())
+        return std::nullopt;
+    const auto index = owner->members[capturedIndex].controller;
+    return index == ReservedMovementContinuation::Implementation::noController
+               ? std::nullopt
+               : std::optional{owner->controllers[index].value->progress()};
 }
 void ReservedMovementContinuation::revoke() noexcept {
     if (implementation_)

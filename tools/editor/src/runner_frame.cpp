@@ -21,8 +21,8 @@
 namespace rgn_editor {
 using namespace rgn;
 
-// Avoidance has committed its own certified step. A later refusal halts the
-// Runner and requires reset; it never publishes a partial actor-position frame here.
+// An execution owner may already have authorized its private step. A later
+// refusal requires reset without fabricating physical braking or actor poses.
 bool Runner::certifyActorFrame(const Document& document,
                                const IPhysicalAvoidance& physicalAvoidance,
                                std::chrono::steady_clock::time_point started) {
@@ -36,9 +36,6 @@ bool Runner::certifyActorFrame(const Document& document,
         if (support.status == ActorSupportStatus::missingVelocity)
             return false;
         if (support.status == ActorSupportStatus::outsideSupport) {
-            for (auto& stopped : actors_)
-                if (!stopped.model)
-                    stopped.velocity = {};
             actor.status = "Arret : sortie du support";
             ++blockedSteps;
             halted_ = true;
@@ -51,7 +48,7 @@ bool Runner::certifyActorFrame(const Document& document,
             return false;
         }
     }
-    return validateDrivenBodies(document);
+    return validateDrivenBodies(document, physicalAvoidance);
 }
 struct Runner::ActorMotionWork {
     foundation_detail::OwnedBudgetMemoryResource memory;
@@ -118,6 +115,13 @@ bool Runner::commitActorFrame(const Document& document,
 }
 bool Runner::finishActorFrame(const Document& document,
                               std::chrono::steady_clock::time_point started) {
+    if (!applyActorFrame(document, started))
+        return false;
+    recordActorFrame(document, started, seconds + timeStep);
+    return true;
+}
+bool Runner::applyActorFrame(const Document& document,
+                             std::chrono::steady_clock::time_point started) {
     const auto* physicalAvoidance = queryPhysicalAvoidance(avoidanceRuntime_->solver());
     if (!physicalAvoidance) {
         message = "Capacite d'evitement physique indisponible";
@@ -127,8 +131,11 @@ bool Runner::finishActorFrame(const Document& document,
         return false;
     if (!certifyActorFrame(document, *physicalAvoidance, started))
         return false;
-    if (!commitActorFrame(document, *physicalAvoidance))
-        return false;
+    return commitActorFrame(document, *physicalAvoidance);
+}
+void Runner::recordActorFrame(const Document& document,
+                              std::chrono::steady_clock::time_point started,
+                              double nextSeconds) {
     for (std::size_t i = 0; i < actors_.size(); ++i)
         for (std::size_t j = i + 1; j < actors_.size(); ++j) {
             if (!document.actors[i].enabled || !document.actors[j].enabled)
@@ -146,10 +153,9 @@ bool Runner::finishActorFrame(const Document& document,
                       .supportRadius(direction * -1);
             minimumSeparation = std::min(minimumSeparation, separation);
         }
-    seconds += timeStep;
+    seconds = nextSeconds;
     auditFrame(document, false);
     timeline_.record(actors_, report_.steps, seconds);
     stepMs = elapsedMilliseconds(started);
-    return true;
 }
 } // namespace rgn_editor

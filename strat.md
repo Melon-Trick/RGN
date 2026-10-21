@@ -318,9 +318,22 @@ par OS puis contrôles finaux ciblés, Clang et sanitaires partiels, Memcheck de
 deux consommateurs passent. SDK natifs et preuves des 21 benchmarks identiques ;
 aucun gain CPU/collectif revendiqué, neuf grands refus Ground toujours ouverts.
 [Publication corporelle, cinq catégories et limites](test/benchmarks/reports/studio-actor-frame-20261021/README.md).
-Prochaine action : raccorder la continuation native dans les acteurs Studio,
-avec ordre/dépendances explicitement autorisés, observations fraîches, occupations
-futures, attentes et révocation ; conserver ledger/échéance et crédits cumulatifs.
+La continuation native est raccordée aux acteurs Studio sous permission explicite :
+routes indépendantes déjà réservées, observations/horloge exactes, attentes,
+révocation et ledger/échéance cumulatifs. Le module d'adaptation dépend des contrats
+d'acteur et du SDK ; le Runner compose la publication physique partagée. Capture,
+autorisation native et acquittement hôte restent distincts, sans second contrôleur.
+[Contrat et limites](docs/studio_reserved_execution.md).
+Qualification : 35 contrats Linux ; Windows 34/35 puis neuf contrôles ciblés
+après réparation du garde, FFM/publication par OS. Douze variantes d’états, six
+replays Ground et Volume avec membre fixe ; dix unités Clang/tidy, sanitaires
+partiels et deux consommateurs Memcheck sans erreur/fuite. Les 21 clients de
+benchmark sont identiques aux références qualifiées ; profil réel 148 échantillons
+sans perte/cadre inconnu, aucun gain CPU revendiqué.
+[Cinq catégories et limites](test/benchmarks/reports/studio-reserved-execution-20261021/README.md).
+Prochaine action : préparer l'ordre/dépendances explicitement autorisés et les
+occupations futures pour les neuf grands refus Ground ; cet exécuteur seul ne
+constitue pas l'ordonnanceur générique manquant.
 Réutiliser les réservations/captures/transactions ; séparer certificat de courbe,
 prévision et admission collective, sans imposer le contrat des formations mobiles
 aux routes indépendantes. Ne déplacer aucun agent garé, ne relancer implicitement
