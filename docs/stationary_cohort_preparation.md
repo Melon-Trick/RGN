@@ -24,7 +24,8 @@ au moins aussi grand que le rayon du profil ; ni ce corps, ni les sweeps, ni la
 marge demandée ne sont réduits pour accepter une capture.
 
 Le grant accorde explicitement les plafonds de corps, d’ordres et de contrôles
-de certification. Zéro est invalide/non accordé. La marge et la prévision omises
+de certification. Zéro est invalide/non accordé. Même la déclaration C++ sans accolades
+initialise les trois plafonds à zéro ; [régression et preuve](../test/benchmarks/reports/stationary-cohort-grant-init-20261021/README.md). La marge et la prévision omises
 utilisent les constantes générées existantes de leurs configurations propriétaires.
 Le quota physique de la prévision est cumulatif entre candidats et ordres.
 Le corps global inclut mobiles et observations fixes ; les quotas géométriques

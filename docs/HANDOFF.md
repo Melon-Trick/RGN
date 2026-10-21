@@ -221,7 +221,7 @@ identiques passent. Neuf comparaisons historiques conservent les faits hors
 CPU ; profil 1 536 échantillons sans perte/pile inconnue. Le témoin public
 conserve trois prévisions conditionnelles à 5 293/8 192 pas, 70 018 contrôles
 cumulés et le refus initial à marge 0,05, sans publication collective Studio.
-[Cinq catégories et limites](../test/benchmarks/reports/stationary-cohort-owner-20261021/README.md).
+[Cinq catégories et limites](../test/benchmarks/reports/stationary-cohort-owner-20261021/README.md). Initialisation C++ sans accolades sécurisée : les plafonds requis restent non accordés ; sept omissions, 13 contrats et FFM par OS, Clang et Memcheck passent. [Correctif et limites](../test/benchmarks/reports/stationary-cohort-grant-init-20261021/README.md).
 Prochaine action : exposer la permission/grant Studio et sa configuration
 persistée, puis composer revalidation hôte, publication atomique et exécution
 réservée. La préparation publique ne remplace pas cette intégration.

@@ -46,7 +46,9 @@ struct StationaryGroundCohortMember {
 /// schema defaults; braking and a global centerOffset are unsupported here (each
 /// member supplies its own physical center). All trials share these allowances.
 struct StationaryCohortGrant {
-    std::size_t maximumBodies, maximumOrders, maximumCertificateChecks;
+    // Structural permission sentinels, not behavioral defaults: even plain
+    // default-initialization must leave every required ceiling ungranted.
+    std::size_t maximumBodies{}, maximumOrders{}, maximumCertificateChecks{};
     float trackingMargin{configuration::defaults::runtime::reservationRecovery::trackingMargin};
     NavigationMotionScheduleSettings forecast;
 };

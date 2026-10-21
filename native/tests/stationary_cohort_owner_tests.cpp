@@ -22,6 +22,12 @@
 namespace {
 using namespace rgn;
 using namespace rgn_test::stationary_cohort;
+// Deliberately default-initialize without {}. A constexpr object must have all
+// required permission fields initialized, so this also rejects indeterminate
+// ceilings at compile time, independently of stack contents or optimization.
+constexpr StationaryCohortGrant ungrantedCohort;
+static_assert(ungrantedCohort.maximumBodies == 0 && ungrantedCohort.maximumOrders == 0
+              && ungrantedCohort.maximumCertificateChecks == 0);
 struct PublicFixture {
     Fixture base;
     std::vector<MovementController> configurations;
@@ -57,6 +63,27 @@ struct PublicFixture {
         return prepareStationaryGroundCohort(requests, *base.fixed, grant, base.control);
     }
 };
+void omittedGrantsRefuseBeforeCallbacks() {
+    for (unsigned granted = 0; granted < 7; ++granted) {
+        PublicFixture fixture;
+        StationaryCohortGrant grant;
+        if (granted & 1U)
+            grant.maximumBodies = fixture.grant.maximumBodies;
+        if (granted & 2U)
+            grant.maximumOrders = fixture.grant.maximumOrders;
+        if (granted & 4U)
+            grant.maximumCertificateChecks = fixture.grant.maximumCertificateChecks;
+        bool callback{};
+        fixture.base.terrain->onStamp = [&] { callback = true; };
+        const auto result = prepareStationaryGroundCohort(
+            fixture.requests, *fixture.base.fixed, grant, fixture.base.control);
+        require(result.info().status == MovementPreparationStatus::invalidRequest && !result
+                    && !result.info().orders && !result.info().physicalSteps
+                    && !result.info().certificateChecks && !callback
+                    && fixture.base.budget->used() == 0,
+                "each omitted cohort ceiling refuses before callbacks and releases admission");
+    }
+}
 void certifyPublicOccupations(const PreparedStationaryGroundCohort& cohort) {
     NavigationReservationSettings settings;
     settings.agents(16).points(16384);
@@ -312,6 +339,7 @@ void controlsAndForeignExceptions() {
 }
 } // namespace
 int main() try {
+    omittedGrantsRefuseBeforeCallbacks();
     transformedOwnership(false);
     transformedOwnership(true);
     freezesBeforeFirstCallback();
