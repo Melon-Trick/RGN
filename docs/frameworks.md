@@ -559,8 +559,11 @@ coordinateur conserve freinage, permissions, stamps et swaps de groupe ;
 La composition de guidance stationnaire est dans son fichier propriétaire
 [`stationary_guidance.cpp`](../tools/editor/src/coordination/arrival/stationary_guidance.cpp).
 Elle partage la transaction et l'admission des identifiants, conserve les cibles
-initiales et appelle le proposant public natif. Son support partagé appartient
-désormais au module natif `motion`, sans dépendance envers Studio. Le contrat
+initiales et compose la
+[chaîne native de préparation](../native/internal/rgn/motion/control/guidance/stationary_controller.h)
+partagée avec le producteur conditionnel. Proposition, fitting et adaptation du
+contrôleur ne sont plus recopiés dans Studio. Son support partagé appartient
+au module natif `motion`, sans dépendance envers Studio. Le contrat
 [`StationaryGuidanceSupport`](../native/internal/rgn/motion/control/guidance/preparation_support.h)
 retient le terrain, un snapshot partagé des corps garés et les contrôles possédés.
 Proposition/fitting partagent le quota de préparation ; les requêtes d'exécution
@@ -573,6 +576,15 @@ terminale native dans `motion/control/schedule/terminal_preview.h` réutilise
 `rolloutMotion` avec un sink constant et les contrôles empruntés ; le calcul
 commun des identifiants de contrôleur appartient à `motion/agent`, partagé par
 la prévision d'intentions et cette transaction.
+
+Le [producteur spatial conditionnel](../native/internal/rgn/motion/control/guidance/serial_preparation.h)
+satisfait le port de préparation ordonnée, avec un certificat de cohorte injecté.
+Il garde les prédécesseurs à leur fin prévue et les suivants au départ ; marge,
+contrôles et crédits sont explicites et cumulatifs. Les snapshots d'un plan ne
+changent pas à la préparation du suivant. Ce producteur privé n'est pas une
+autorité de publication/exécution ; propriétaire public, certificat admis et grant
+C++/C/Java/Studio restent à composer sous ARCH-001/PLAN-001.
+[Qualification et limites](../test/benchmarks/reports/stationary-cohort-preparation-20261021/README.md).
 
 La fabrique de contrôleur de sous-région et le contrôle de capacité Ground fixe
 appartiennent à

@@ -38,6 +38,22 @@ ledger ; les compteurs restent cumulatifs. L'accès concurrent dépend de la cap
 du terrain. Le support ne choisit ni route, ni ordre, ni permission et ne publie
 aucun mouvement. Studio le compose avec les mêmes contrats que le code natif.
 
+[`guidance/stationary_controller.h`](guidance/stationary_controller.h) compose
+proposition, fitting et adaptation d'arrivée sous un contrat de requête/staging.
+Le ledger et le lease d'identifiants restent explicites ; les diagnostics de
+proposition sont scellés même sur refus/exception. Le support passe en exécution
+uniquement sur décision du propriétaire, après sa préparation complémentaire.
+Studio et le producteur conditionnel utilisent cette même chaîne native.
+
+[`guidance/serial_preparation.h`](guidance/serial_preparation.h) adapte le port
+de préparation ordonnée partagé : corps encore en attente à leur départ,
+prédécesseurs à leur fin réellement prévue, snapshots immuables et marge fournie
+par le propriétaire. `StationaryCohortCertificate` garde source/certificat complet
+séparés de la préparation et de toute publication. Les entrées empruntées doivent
+être figées avant callbacks ; les crédits restent cumulatifs. Ce composant privé
+ne fournit pas encore le propriétaire public ni la récupération collective Studio.
+[Qualification et limites](../../../../../test/benchmarks/reports/stationary-cohort-preparation-20261021/README.md).
+
 Les données de prévision appartiennent à `reservation/forecast.h` et leurs vues
 empruntées à `reservation/forecast_view.h`. Les réservations ne dépendent pas du
 rollout pour lire ces données. La production ordinaire est déclarée dans

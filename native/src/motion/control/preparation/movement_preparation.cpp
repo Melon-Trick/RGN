@@ -114,7 +114,33 @@ motion_detail::MovementPreparationAccess::prepare(const MovementController& sour
                                                   std::span<const std::byte> authorizedModes,
                                                   const NavigationMotionScheduleSettings& settings,
                                                   const QueryControl& execution) {
+    return prepare(source, initial, authorizedModes, settings, execution, nullptr);
+}
+PreparedMovementController
+motion_detail::MovementPreparationAccess::prepare(const MovementController& source,
+                                                  const MovementState& initial,
+                                                  std::span<const std::byte> authorizedModes,
+                                                  const NavigationMotionScheduleSettings& settings,
+                                                  const QueryControl& execution,
+                                                  MovementPreparationDiagnostics* diagnostics) {
     PreparedMovementController result;
+    // Borrowed private sink: preserve spent work when a foreign oracle exception
+    // prevents returning an owner. O(1) time/storage on exit; no callback,
+    // allocation, result publication or quota reimbursement.
+    struct Observe {
+        const MovementPreparationDiagnostics& source;
+        MovementPreparationDiagnostics* destination;
+        Observe(const MovementPreparationDiagnostics& value, MovementPreparationDiagnostics* sink)
+            : source(value), destination(sink) {}
+        Observe(const Observe&) = delete;
+        Observe& operator=(const Observe&) = delete;
+        Observe(Observe&&) = delete;
+        Observe& operator=(Observe&&) = delete;
+        ~Observe() {
+            if (destination)
+                *destination = source;
+        }
+    } observe{result.diagnostics_, diagnostics};
     if (!source.valid() || !initial.valid() || !settings.valid() || authorizedModes.empty()
         || execution.observer || authorizedModes.size() % sizeof(std::int32_t))
         return result;

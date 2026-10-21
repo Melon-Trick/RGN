@@ -199,9 +199,16 @@ derrière un port de domaine ; l’adaptateur prioritaire garde sa sémantique.
 48 contrats puis 18 contrôles finaux/FFM par OS, 7 776 variantes concordantes
 et 21 benchmarks passent ; quatre replays réussis et deux refus initiaux conservés.
 [Contrat, cinq catégories et limites](../test/benchmarks/reports/cohort-preparation-contract-20261021/README.md).
-Prochaine action : produire les candidats conditionnels contre les occupations
-initiales/futures, puis les certifier collectivement sous un grant explicite.
-Le port partagé ne fournit pas encore cette préparation spatiale Ground.
+Le producteur spatial conditionnel privé est qualifié : chaîne native partagée,
+48 croisements et 48 occupations futures, contrôles tardifs et crédits cumulatifs ;
+46 contrats puis 13 contrôles finaux/FFM par OS, cinq unités Clang et Memcheck
+sans erreur/fuite. Les 21 benchmarks sont identiques à la référence et passent.
+Le cas capturé termine trois prévisions à marge zéro explicite, 5 293/8 192 crédits ;
+la marge demandée 0,05 reste refusée. Aucune récupération collective Studio livrée.
+[Contrat et limites](../test/benchmarks/reports/stationary-cohort-preparation-20261021/README.md).
+Prochaine action : fournir le certificat collectif commun sous admission, puis
+le propriétaire et le grant C++/C/Java/Studio, avant publication/exécution.
+La préparation spatiale privée ne remplace pas cette intégration.
 Réutiliser les réservations/captures/transactions ; séparer certificat de courbe,
 prévision et admission collective, sans imposer le contrat des formations mobiles
 aux routes indépendantes. Ne déplacer aucun agent garé, ne relancer implicitement

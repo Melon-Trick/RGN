@@ -172,6 +172,16 @@ mêmes contrats sous une configuration sans desktop ; il omet explicitement la
 cible GUI indisponible, sans supprimer de test. Aucun de ces scopes ne démontre
 la résolution des neuf grandes foules, une session GUI ou un gain CPU.
 
+`stationary-cohort-preparation` réunit les consommateurs de préparation native
+et Studio, Recast édité aller/retour, les gardes C/Java et FFM/publication. Il ajoute
+le producteur spatial conditionnel privé : 48 croisements et 48 occupations
+futures, marge explicite, source/annulation tardive, quotas cumulatifs, exceptions
+et refus sans préfixe. `stationary-cohort-preparation-headless` conserve les mêmes
+tests et omet seulement la cible desktop indisponible. Aucun de ces scopes ne
+qualifie une nouvelle récupération collective Studio, les neuf grands refus
+Ground, une session GUI ou la mémoire globale du certificat. Les replays,
+profils et comparatifs de benchmark complètent cette boucle de développement.
+
 `support-ownership` complète `ground-guidance` avec le contrat natif `motion-route`.
 Il vérifie l'ownership indépendant du terrain, la libération des anciens plans et
 les remplacements Studio répétés ; les aliases temporaires du read-set restent

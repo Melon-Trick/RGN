@@ -1,8 +1,7 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/framework/memory/shared_budget_allocator.h>
-#include <rgn/motion/control/arrival/controller.h>
-#include <rgn/motion/control/guidance/owned_stationary_path.h>
 #include <rgn/motion/control/guidance/preparation_support.h>
+#include <rgn/motion/control/guidance/stationary_controller.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/movement_prediction_mode.h>
 #include <rgn/motion/control/navigation_stationary_ground.h>
@@ -286,53 +285,30 @@ public:
         const auto terrain = old ? motion_detail::MotionPlanSupportAccess::retain(*old) : nullptr;
         if (!terrain || terrain.get() != input.constraint)
             return PathStatus::staleVolume;
-        auto support = std::allocate_shared<StationaryGuidanceSupport>(
-            SharedBudgetAllocator<StationaryGuidanceSupport>(budget.get()),
-            terrain,
-            bodies_,
-            mover,
-            input.clearance,
-            maximumChecks_);
-        if (const auto status =
-                support->configure(input.definition->query.execution, *input.execution, budget);
-            status != PathStatus::success)
+        guidance_detail::StationaryControllerStaging native;
+        const auto status =
+            guidance_detail::prepareStationaryController({terrain,
+                                                          bodies_,
+                                                          mover,
+                                                          subset.position,
+                                                          input.clearance,
+                                                          subset.tolerance,
+                                                          configured,
+                                                          routing,
+                                                          requestedVisibility_,
+                                                          maximumBodies_,
+                                                          maximumChecks_,
+                                                          input.definition->query.execution,
+                                                          *input.execution,
+                                                          budget},
+                                                         std::move(agent),
+                                                         native);
+        peak = std::max(peak, native.peakBytes);
+        if (status != PathStatus::success)
             return status;
-        // Native output admission owns the actual P returned points, O(P), rather
-        // than a Studio buffer sized from the graph's worst-case seed count O(B).
-        // This also removes a second O(P) coordinate copy. Geometry/search, source
-        // adoption by MotionPlan, retained supports and callback costs remain
-        // separate; both source generations overlap under the same user ledger.
-        auto route = motion_detail::proposeOwnedStationaryGroundPath(
-            {mover,
-             subset.position,
-             *bodies_,
-             support->terrain(),
-             input.clearance,
-             configured.motionPlan.fitting.maximumCurveDeviation,
-             maximumBodies_,
-             maximumChecks_,
-             routing,
-             support->execution(),
-             requestedVisibility_},
-            support->proposalWork());
-        peak = std::max(peak, budget->used());
-        if (route.result.status != PathStatus::success)
-            return route.result.status;
-        support->finishProposal();
-        auto settings = configured.motionPlan;
-        settings.fitting.agentRadius = input.clearance;
-        const auto plan =
-            MotionPlan::buildConstrained(std::move(route.path), support, 0, settings, budget);
-        peak = std::max(peak, budget->used());
-        if (support->status() != PathStatus::success)
-            return support->status();
-        if (plan.status() == MotionPlanStatus::budgetExceeded)
-            return PathStatus::budgetExceeded;
-        work.controller = motion_detail::makeArrivalRegionController(
-            plan, std::move(agent), configured, subset.tolerance);
-        if (!work.controller)
-            return support->status() == PathStatus::success ? PathStatus::invalidRequest
-                                                            : support->status();
+        auto support = std::move(native.support);
+        const auto plan = std::move(native.plan);
+        work.controller = std::move(native.controller);
         work.preview = preview(plan, budget);
         peak = std::max(peak, budget->used());
         support->beginExecution();
