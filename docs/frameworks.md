@@ -582,9 +582,18 @@ satisfait le port de préparation ordonnée, avec un certificat de cohorte injec
 Il garde les prédécesseurs à leur fin prévue et les suivants au départ ; marge,
 contrôles et crédits sont explicites et cumulatifs. Les snapshots d'un plan ne
 changent pas à la préparation du suivant. Ce producteur privé n'est pas une
-autorité de publication/exécution ; propriétaire public, certificat admis et grant
+autorité de publication/exécution ; propriétaire public et grant
 C++/C/Java/Studio restent à composer sous ARCH-001/PLAN-001.
 [Qualification et limites](../test/benchmarks/reports/stationary-cohort-preparation-20261021/README.md).
+
+Le [certificat continu](../native/internal/rgn/motion/control/guidance/cohort_certificate.h)
+implémente ce même port, avec un vérificateur de read-set injecté. Il lit les
+prévisions et représente attentes/occupations finales sans copier leurs points.
+Les réservations et ce certificat utilisent le balayage commun de
+[`continuous_reservation_collision.h`](../native/internal/rgn/planning/coordination/continuous_reservation_collision.h),
+avec contrôle explicite de complétude. Scratch scalaire O(1), contrôles cumulatifs ;
+source, propriété des entrées et publication restent séparées.
+[Contrat et limites](../test/benchmarks/reports/stationary-continuous-certificate-20261021/README.md).
 
 La fabrique de contrôleur de sous-région et le contrôle de capacité Ground fixe
 appartiennent à

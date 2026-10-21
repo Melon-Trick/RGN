@@ -77,21 +77,14 @@ NavigationReservations::checkLocked(std::uint64_t revision,
     for (const auto& [id, other] : reservations_) {
         if (id == agent)
             continue;
-        std::size_t i = 0, j = 0;
-        while (i + 1 < points.size() && j + 1 < other.points.size()) {
-            const auto time = coordination_detail::firstConflict(
-                points[i],
-                points[i + 1],
-                other.points[j],
-                other.points[j + 1],
-                framework_detail::LinearRadiusSum{radius, other.radius});
-            if (time && *time < result.seconds)
-                result = {ReservationStatus::conflict, id, *time};
-            if (points[i + 1].seconds < other.points[j + 1].seconds)
-                ++i;
-            else
-                ++j;
-        }
+        const auto scan = coordination_detail::firstTrajectoryConflict(
+            points,
+            other.points,
+            framework_detail::LinearRadiusSum{static_cast<double>(radius),
+                                              static_cast<double>(other.radius)},
+            [] { return true; });
+        if (scan.conflict && *scan.conflict < result.seconds)
+            result = {ReservationStatus::conflict, id, *scan.conflict};
     }
     if (result.status == ReservationStatus::success)
         result.seconds = 0;

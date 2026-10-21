@@ -176,7 +176,11 @@ la résolution des neuf grandes foules, une session GUI ou un gain CPU.
 et Studio, Recast édité aller/retour, les gardes C/Java et FFM/publication. Il ajoute
 le producteur spatial conditionnel privé : 48 croisements et 48 occupations
 futures, marge explicite, source/annulation tardive, quotas cumulatifs, exceptions
-et refus sans préfixe. `stationary-cohort-preparation-headless` conserve les mêmes
+et refus sans préfixe. Le certificat continu ajoute 96 variantes conditionnelles,
+les attentes/occupations finales, centres décalés, tangence, horloges absolues et
+4 096 comparaisons cartésiennes du balayage partagé. Il vérifie son quota cumulatif
+sans allocation de scratch, y compris avec ledger plein ou allocations scalaires
+refusées. `stationary-cohort-preparation-headless` conserve les mêmes
 tests et omet seulement la cible desktop indisponible. Aucun de ces scopes ne
 qualifie une nouvelle récupération collective Studio, les neuf grands refus
 Ground, une session GUI ou la mémoire globale du certificat. Les replays,

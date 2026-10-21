@@ -24,7 +24,7 @@ d'implémentation ne crée pas une nouvelle politique de steering.
 | `cbs/routes/` | Support complet, normalisation et départ admissible des routes | Ports CBS, réservations ; certification avant gel de la clé |
 | `formation/`, `formation/moving/` | Admission, transitions, séparation et composition des formations mobiles | Contrats publics de mouvement, réservations et kernel partagé |
 | `traffic/` | Prévision du trafic et score de planning | Contrats publics et validation commune des réservations |
-| `guidance/` | Propositions spatiales bornées et support retenu autour d’occupations immobiles ; aucune autorité de mouvement/publication | Contrats de support/géométrie, ledger partagé et port du routeur incrémental ; aucune copie du solveur |
+| `guidance/` | Propositions spatiales, support retenu et préparation/certification conditionnelles autour d’occupations immobiles ; aucune autorité de mouvement/publication | Contrats de support/géométrie, réservations et ledger partagés, port du routeur incrémental ; aucune copie du solveur |
 | `schedule/` | Rollout des mouvements ordinaires/pilotés et holds communs | Contrats publics, commande du contrôleur et réservations |
 | `preparation/` | Préparation ordonnée des politiques autorisées, observation des refus et résultat atomique | Contrats publics, registre de prévision, capture/rollout partagés ; aucun consommateur Studio ou transport |
 
@@ -53,6 +53,15 @@ séparés de la préparation et de toute publication. Les entrées empruntées d
 être figées avant callbacks ; les crédits restent cumulatifs. Ce composant privé
 ne fournit pas encore le propriétaire public ni la récupération collective Studio.
 [Qualification et limites](../../../../../test/benchmarks/reports/stationary-cohort-preparation-20261021/README.md).
+
+[`guidance/cohort_certificate.h`](guidance/cohort_certificate.h) fournit le
+certificat continu privé sous le même port, avec vérification du read-set
+injectée. Les points sont empruntés ; attentes et occupations finales sont des
+vues logiques sans stockage dynamique. Le balayage de segments est partagé avec
+la table de réservations ; un parcours interrompu n'est jamais un certificat.
+Contrôles cumulatifs, marge et début absolu sont explicites. La capture publique,
+son grant et toute publication/exécution restent aux propriétaires.
+[Contrat et limites](../../../../../test/benchmarks/reports/stationary-continuous-certificate-20261021/README.md).
 
 Les données de prévision appartiennent à `reservation/forecast.h` et leurs vues
 empruntées à `reservation/forecast_view.h`. Les réservations ne dépendent pas du

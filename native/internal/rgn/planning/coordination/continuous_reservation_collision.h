@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <optional>
 namespace rgn::coordination_detail {
 inline std::array<double, 3>
@@ -26,8 +27,10 @@ inline std::optional<double> firstConflict(const NavigationTimedPoint& a,
     if (end <= begin)
         return {};
     const auto primitive = [](const NavigationTimedPoint& point) {
-        return framework_detail::TimedLinearPoint{
-            {point.position.x, point.position.y, point.position.z}, point.seconds};
+        return framework_detail::TimedLinearPoint{{static_cast<double>(point.position.x),
+                                                   static_cast<double>(point.position.y),
+                                                   static_cast<double>(point.position.z)},
+                                                  point.seconds};
     };
     // Certification uses primitive endpoints/times, before any rounded temporal
     // clipping. The shared O(1) filter defers ambiguous signs to bounded exact
@@ -56,5 +59,42 @@ inline std::optional<double> firstConflict(const NavigationTimedPoint& a,
             ? std::clamp((-dotProduct - std::sqrt(discriminant)) / lengthSquared, 0., 1.)
             : 0;
     return std::lerp(begin, end, first);
+}
+/// An incomplete sweep cannot certify separation; a witness may be partial.
+struct TrajectoryConflictScan {
+    bool complete{};
+    std::optional<double> conflict;
+};
+/// Merge two immutable, strictly time-ordered sequences, each supplying size()
+/// and value operator[](i); both have at least two finite points. expand
+/// charges/polls BEFORE every examined segment pair; false stops the scan. An
+/// incomplete scan NEVER proves separation, even when conflict is absent. No callbacks
+/// or point views escape. Return the minimum native witness, preserving the
+/// reservation table's primitive endpoint and tie/advance rules.
+/// For P/Q points: O(P+Q) segment probes, O(1) auxiliary/retained storage, no
+/// allocation. Exact predicates have their own bounded arithmetic/stack cost;
+/// point access, charge callbacks and reclamation costs are separate. This shares
+/// the existing sweep, without an asymptotic improvement or measured CPU claim.
+template <class First, class Second, class Expand>
+TrajectoryConflictScan firstTrajectoryConflict(const First& first,
+                                               const Second& second,
+                                               framework_detail::LinearRadiusSum radii,
+                                               const Expand& expand) {
+    std::optional<double> result;
+    std::size_t i = 0, j = 0;
+    while (i + 1 < first.size() && j + 1 < second.size()) {
+        if (!expand())
+            return {false, result};
+        const auto a = first[i], b = first[i + 1];
+        const auto c = second[j], d = second[j + 1];
+        if (const auto time = firstConflict(a, b, c, d, radii);
+            time && (!result || *time < *result))
+            result = time;
+        if (b.seconds < d.seconds)
+            ++i;
+        else
+            ++j;
+    }
+    return {true, result};
 }
 } // namespace rgn::coordination_detail

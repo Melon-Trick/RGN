@@ -703,8 +703,16 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   Le cas capturé termine trois prévisions à marge zéro explicite, 5 293/8 192 crédits ;
   la marge demandée 0,05 reste refusée. Aucune récupération collective Studio livrée.
   [Contrat et limites](test/benchmarks/reports/stationary-cohort-preparation-20261021/README.md).
-  Prochaine action : fournir le certificat collectif commun sous admission, puis
-  le propriétaire et le grant C++/C/Java/Studio, avant publication/exécution.
+  Le certificat continu privé couvre les attentes et occupations finales sans copie
+  des prévisions ni scratch dynamique ; balayage partagé avec la table historique.
+  96 variantes et 4 096 comparaisons cartésiennes ; 78 contrats/FFM/publication par OS,
+  trois contrôles Windows finaux, quatre unités Clang et Memcheck sans erreur/fuite.
+  21 benchmarks passent, dont 20 binaires identiques et un comparatif contrôlé.
+  Le cas capturé conserve ses trois prévisions et son refus à marge 0,05 ;
+  67 938 contrôles sous grant diagnostique explicite. Neuf comparaisons historiques strictes passent, hors temps CPU.
+  [Contrat et limites](test/benchmarks/reports/stationary-continuous-certificate-20261021/README.md).
+  Prochaine action : posséder la capture entière et le grant C++/C/Java/Studio,
+  puis composer publication atomique et exécution réservée.
   La préparation spatiale privée ne remplace pas cette intégration.
   Réutiliser les réservations/captures/transactions ; séparer certificat de courbe,
   prévision et admission collective, sans imposer le contrat des formations mobiles

@@ -231,6 +231,7 @@ set(RGN_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/guidance/preparation_support.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/guidance/stationary_controller.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/guidance/serial_preparation.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/guidance/cohort_certificate.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/schedule/controller_capture.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/actions/navigation_action_schedule.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/actions/navigation_reserved_action.cpp"

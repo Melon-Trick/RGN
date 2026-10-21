@@ -2377,6 +2377,7 @@
     },
     "stationary-cohort-preparation": {
       "targets": [
+        "rgn.stationary-cohort-certificate",
         "rgn.steering-visibility",
         "rgn.movement-controller",
         "rgn.volume-motion",
@@ -2415,6 +2416,7 @@
         "rgn.stationary-ground-guidance"
       ],
       "tests": [
+        "stationary-cohort-certificate",
         "steering-visibility",
         "movement-controller",
         "volume-motion",
@@ -2467,6 +2469,7 @@
     },
     "stationary-cohort-preparation-headless": {
       "targets": [
+        "rgn.stationary-cohort-certificate",
         "rgn.steering-visibility",
         "rgn.movement-controller",
         "rgn.volume-motion",
@@ -2504,6 +2507,7 @@
         "rgn.stationary-ground-guidance"
       ],
       "tests": [
+        "stationary-cohort-certificate",
         "steering-visibility",
         "movement-controller",
         "volume-motion",

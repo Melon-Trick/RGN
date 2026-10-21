@@ -1,0 +1,193 @@
+#include <rgn/motion/control/guidance/cohort_certificate.h>
+#include <rgn/motion/control/guidance/serial_preparation.h>
+#include <rgn/motion/control/movement_preparation.h>
+#include <rgn/motion/control/navigation_stationary_ground.h>
+#include <rgn/planning/coordination/continuous_reservation_collision.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_interruption.h>
+#include <rgn/planning/core/query_options.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <limits>
+#include <span>
+
+namespace rgn::guidance_detail {
+namespace {
+class CertificateWork {
+    const QueryControl& control_;
+    std::size_t maximum_, &used_;
+    PathStatus status_{PathStatus::success};
+
+public:
+    CertificateWork(const QueryControl& control, std::size_t maximum, std::size_t& used)
+        : control_(control), maximum_(maximum), used_(used) {}
+    bool operator()() {
+        status_ = query_detail::interruptionStatus(control_);
+        if (status_ != PathStatus::success)
+            return false;
+        if (used_ >= maximum_) {
+            status_ = PathStatus::budgetExceeded;
+            return false;
+        }
+        ++used_;
+        return true;
+    }
+    [[nodiscard]] PathStatus status() const noexcept {
+        return status_;
+    }
+};
+/// O(1) borrowed logical extension: no shifted clocks, interpolation or copied
+/// forecast generation. The two extra points are exact equal-position holds.
+/// Original primitive positions/timestamps remain unchanged, including zeros.
+/// Point access/count/retained storage are O(1); source ownership is external.
+struct Occupancy {
+    const PreparedMovementController* movement{};
+    const NavigationStationaryGroundBody* fixed{};
+    double begin{}, end{};
+    std::size_t count{};
+    bool waiting{}, holding{};
+    [[nodiscard]] std::size_t size() const noexcept {
+        return movement ? count + waiting + holding : 2;
+    }
+    [[nodiscard]] NavigationTimedPoint operator[](std::size_t index) const noexcept {
+        if (fixed)
+            return {fixed->position + fixed->centerOffset, index ? end : begin};
+        if (waiting && index == 0) {
+            auto point = *movement->point(0);
+            point.seconds = begin;
+            return point;
+        }
+        if (holding && index + 1 == size()) {
+            auto point = *movement->point(count - 1);
+            point.seconds = end;
+            return point;
+        }
+        return *movement->point(index - waiting);
+    }
+};
+PathStatus validateForecast(const StationaryCohortMember& member,
+                            const PreparedMovementController& candidate,
+                            float margin,
+                            double begin,
+                            CertificateWork& charge) {
+    if (!charge())
+        return charge.status();
+    const auto radius = member.request.mover.radius;
+    if (!candidate || candidate.pointCount() < 2 || radius < 0 || !std::isfinite(radius + margin))
+        return PathStatus::invalidRequest;
+    if (candidate.pointCount() > std::numeric_limits<std::size_t>::max() - 2)
+        return PathStatus::budgetExceeded;
+    const auto initialCenter = member.initial.position + member.request.mover.centerOffset;
+    const auto terminal = candidate.terminal();
+    if (!member.initial.valid() || member.initial.velocity != Vec3{}
+        || member.initial.acceleration != Vec3{}
+        || member.initial.position != member.request.mover.position || !terminal.valid()
+        || terminal.velocity != Vec3{} || terminal.acceleration != Vec3{}
+        || candidate.point(0)->position != initialCenter
+        || candidate.point(candidate.pointCount() - 1)->position
+               != terminal.position + member.request.mover.centerOffset)
+        return PathStatus::invalidRequest;
+    double previous = begin;
+    for (std::size_t p = 0; p < candidate.pointCount(); ++p) {
+        if (!charge())
+            return charge.status();
+        const auto point = *candidate.point(p);
+        if (!point.position.finite() || !std::isfinite(point.seconds)
+            || (p ? point.seconds <= previous : point.seconds < begin))
+            return PathStatus::invalidRequest;
+        previous = point.seconds;
+    }
+    return PathStatus::success;
+}
+} // namespace
+StationaryContinuousCertificate::StationaryContinuousCertificate(
+    std::span<const StationaryCohortMember> members,
+    std::span<const NavigationStationaryGroundBody> fixed,
+    float trackingMargin,
+    double beginSeconds,
+    std::size_t maximumChecks,
+    const QueryControl& control,
+    const StationaryCohortReadSet& source) noexcept
+    : members_(members), fixed_(fixed), margin_(trackingMargin), begin_(beginSeconds),
+      maximumChecks_(maximumChecks), control_(control), source_(source) {}
+PathStatus StationaryContinuousCertificate::sourceStatus() const {
+    if (members_.empty() || control_.observer || !std::isfinite(margin_) || margin_ < 0
+        || !std::isfinite(begin_) || begin_ < 0
+        || fixed_.size() > std::numeric_limits<std::size_t>::max() - members_.size())
+        return PathStatus::invalidRequest;
+    const auto before = query_detail::interruptionStatus(control_);
+    if (before != PathStatus::success)
+        return before;
+    const auto status = source_.sourceStatus();
+    return status == PathStatus::success ? query_detail::interruptionStatus(control_) : status;
+}
+PathStatus
+StationaryContinuousCertificate::certify(std::span<const PreparedMovementController> candidates,
+                                         std::span<const std::size_t>) {
+    const auto source = sourceStatus();
+    if (source != PathStatus::success)
+        return source;
+    if (candidates.size() != members_.size())
+        return PathStatus::invalidRequest;
+    CertificateWork charge(control_, maximumChecks_, checks_);
+    double horizon = begin_;
+    for (std::size_t i = 0; i < candidates.size(); ++i) {
+        const auto status = validateForecast(members_[i], candidates[i], margin_, begin_, charge);
+        if (status != PathStatus::success)
+            return status;
+        horizon = std::max(horizon, candidates[i].point(candidates[i].pointCount() - 1)->seconds);
+    }
+    for (const auto& fixed : fixed_) {
+        if (!charge())
+            return charge.status();
+        if (!fixed.position.finite() || !fixed.centerOffset.finite()
+            || !(fixed.position + fixed.centerOffset).finite() || !std::isfinite(fixed.radius)
+            || fixed.radius < 0 || fixed.velocity != Vec3{} || fixed.acceleration != Vec3{})
+            return PathStatus::invalidRequest;
+    }
+    const auto occupancy = [&](std::size_t index) {
+        if (index >= candidates.size())
+            return Occupancy{nullptr, &fixed_[index - candidates.size()], begin_, horizon};
+        const auto& candidate = candidates[index];
+        return Occupancy{&candidate,
+                         nullptr,
+                         begin_,
+                         horizon,
+                         candidate.pointCount(),
+                         candidate.point(0)->seconds > begin_,
+                         candidate.point(candidate.pointCount() - 1)->seconds < horizon};
+    };
+    const auto radius = [&](std::size_t index) {
+        return index < candidates.size() ? members_[index].request.mover.radius + margin_
+                                         : fixed_[index - candidates.size()].radius;
+    };
+    // N moving/fixed occupations, P total extended knots, F control signals:
+    // O(N*P*(1+F)) sweep/poll work and O(1) auxiliary/retained scalar storage.
+    // No N*P point copy, retained table or per-order dynamic allocation; input
+    // owners remain borrowed and immutable. Each native primitive has its own
+    // bounded exact-arithmetic stack/work. Source callbacks, preexisting
+    // owners, allocation/reclamation costs and host fidelity are excluded.
+    // This trades an indexed broad phase for bounded-work constant scratch;
+    // no asymptotic CPU improvement or measured speedup is claimed.
+    const auto count = candidates.size() + fixed_.size();
+    for (std::size_t i = 0; i < count; ++i)
+        for (std::size_t j = i + 1; j < count; ++j) {
+            const auto scan = coordination_detail::firstTrajectoryConflict(
+                occupancy(i),
+                occupancy(j),
+                {static_cast<double>(radius(i)), static_cast<double>(radius(j))},
+                [&] { return charge(); });
+            if (!scan.complete)
+                return charge.status();
+            if (scan.conflict)
+                return PathStatus::noPath;
+        }
+    return sourceStatus();
+}
+std::size_t StationaryContinuousCertificate::checks() const noexcept {
+    return checks_;
+}
+} // namespace rgn::guidance_detail
