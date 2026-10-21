@@ -61,9 +61,8 @@ Runner::prepareStationaryCohort(const Document& document,
         return stationaryCohort;
     };
     if (!current(document) || intentBusy() || trafficBusy() || reservationRecoveryRequested_
-        || reservationResumePending_ || restedRetarget.phase == RestedRetargetPhase::braking
-        || stationaryGuidance.phase == RestedRetargetPhase::braking
-        || grant.forecast.timeStep != timeStep || grant.forecast.startSeconds != seconds)
+        || reservationResumePending_ || grant.forecast.timeStep != timeStep
+        || grant.forecast.startSeconds != seconds)
         return refuse(rgn::MovementPreparationStatus::unsupportedPlan);
     stationaryCohortPreparing_ = true;
     struct EndPreparation {
@@ -92,6 +91,14 @@ Runner::prepareStationaryCohort(const Document& document,
     // Native preparation/table work, source checks and destruction cost separately.
     reservations_.swap(published.table);
     reservedActorContinuation_.swap(published.execution);
+    // The transaction already proved/rechecked exact physical rest. A recovery
+    // may still report braking in this frame, before its next update notices rest.
+    // Detach it only after successful publication and authority installation;
+    // these tokens keep both old owners alive until this commit has finished.
+    // Refused requests leave the old owners, flags and diagnostics untouched.
+    const auto retiredRetarget = retireRestedArrivalRetarget(restedRetarget_, restedRetarget);
+    const auto retiredGuidance =
+        retireRestedArrivalRetarget(stationaryGuidance_, stationaryGuidance);
     halted_ = false;
     report_.stopped = false;
     return stationaryCohort;

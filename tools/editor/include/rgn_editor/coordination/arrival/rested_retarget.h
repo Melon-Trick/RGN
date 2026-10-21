@@ -22,7 +22,10 @@ struct Document;
 enum class RestedRetargetPhase : std::uint32_t {
     idle,
     braking,
-    published
+    published,
+    /// Frozen host audit after a successful transfer to an exclusive executor.
+    /// No individual recovery publication or braking frame is fabricated.
+    transferred
 };
 struct RestedRetargetAudit {
     // peakPreparationBytes is the maximum observed at coordinator checkpoints.
@@ -65,8 +68,18 @@ public:
     IRestedArrivalRetarget& operator=(IRestedArrivalRetarget&&) = delete;
     virtual ~IRestedArrivalRetarget() = default;
     virtual void update(const Document&, std::span<ActorState>, float timeStep, bool current) = 0;
+    /// Observational reference only: no allocation, callback or host mutation.
     [[nodiscard]] virtual const RestedRetargetAudit& audit() const noexcept = 0;
 };
+/// Retire a recovery owner ONLY AFTER the caller atomically installed replacement
+/// movement authority from a revalidated complete rest snapshot. Refusal must never
+/// call this function. Freeze the actual owner's audit; braking becomes transferred,
+/// while existing counters/statuses and idle/published phases remain unchanged.
+/// The returned token retains every old resource: keep it until all authorities
+/// have been installed and all owners detached. No actor/braking flag is changed.
+[[nodiscard]] std::shared_ptr<IRestedArrivalRetarget>
+retireRestedArrivalRetarget(std::shared_ptr<IRestedArrivalRetarget>&,
+                            RestedRetargetAudit&) noexcept;
 /// Explicit composition; a disabled permission creates no runtime owner. The preparation
 /// ledger bounds staging, native plan construction and copied controller identifiers;
 /// shared source support, control blocks and preexisting owners are not a process RSS bound.

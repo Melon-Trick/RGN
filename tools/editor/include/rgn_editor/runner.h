@@ -63,6 +63,8 @@ public:
     /// start/step must match this runner. Never brakes, retries, changes a goal or
     /// clears recorded failures. Callback exceptions publish nothing and propagate.
     /// A successful operation installs the table and sole native execution owner.
+    /// An old recovery in its braking phase can transfer only at exact physical
+    /// rest; it is retired after publication. Refusal preserves its ownership.
     [[nodiscard]] StationaryActorCohortInfo
     prepareStationaryCohort(const Document&,
                             const rgn::StationaryCohortGrant&,

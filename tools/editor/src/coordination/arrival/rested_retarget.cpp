@@ -471,6 +471,23 @@ void NativeRestedArrivalRetarget::update(const Document& document,
 }
 } // namespace
 std::shared_ptr<IRestedArrivalRetarget>
+retireRestedArrivalRetarget(std::shared_ptr<IRestedArrivalRetarget>& owner,
+                            RestedRetargetAudit& audit) noexcept {
+    // For S retained sources, moving one owner and copying its scalar audit take
+    // O(1) time and auxiliary storage. Retained O(S) source payload is unchanged;
+    // no controller, physical state or braking flag is updated. The returned token
+    // defers all reclamation to the caller's completed commit. Allocator, oracle,
+    // plan/controller destruction and native preparation/execution costs are
+    // excluded. This is ownership transfer, not a measured CPU optimization.
+    auto retired = std::move(owner);
+    if (retired) {
+        audit = retired->audit();
+        if (audit.phase == RestedRetargetPhase::braking)
+            audit.phase = RestedRetargetPhase::transferred;
+    }
+    return retired;
+}
+std::shared_ptr<IRestedArrivalRetarget>
 arrival_detail::makeRestedArrivalRetarget(const ArrivalPlacementPolicy& policy,
                                           const IArrivalPlanPreparation& preparation,
                                           const IArrivalRecoveryPolicy& recovery) {

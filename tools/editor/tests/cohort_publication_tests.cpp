@@ -1,11 +1,14 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/avoidance/local_avoidance.h>
 #include <rgn/motion/constraints/movement_state_identity.h>
+#include <rgn/motion/control/command_application.h>
 #include <rgn/motion/control/movement_prediction_mode.h>
 #include <rgn/motion/control/movement_preparation.h>
 #include <rgn/motion/control/reserved_movement_continuation.h>
 #include <rgn/motion/control/stationary_cohort_preparation.h>
 #include <rgn/motion/models/navigation_support_state.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/query_options.h>
 
 #include <array>
@@ -17,6 +20,7 @@
 #include <iostream>
 #include <memory>
 #include <new>
+#include <span>
 
 #include <nlohmann/json.hpp>
 #include <rgn_editor/actors/runtime/motion_publication.h>
@@ -54,6 +58,121 @@ void configure(Fixture& f) {
     f.document.avoidanceIntents.mode = AvoidanceIntentMode::reactiveOnly;
     f.document.arrivalPlacement.guidanceRouting = NavigationIncrementalSettings{}.fineGraph(false);
     f.document.reservationRecovery.goalHoldSeconds = 1;
+}
+class RecoveryLifetime final : public IRestedArrivalRetarget {
+public:
+    RestedRetargetAudit observed;
+    std::size_t updates{};
+    void update(const Document&, std::span<ActorState>, float, bool) override {
+        ++updates;
+    }
+    const RestedRetargetAudit& audit() const noexcept override {
+        return observed;
+    }
+};
+void recoveryRetirement() {
+    for (const auto phase : {RestedRetargetPhase::idle,
+                             RestedRetargetPhase::braking,
+                             RestedRetargetPhase::published}) {
+        auto concrete = std::make_shared<RecoveryLifetime>();
+        concrete->observed.phase = phase;
+        concrete->observed.attempts = 3;
+        concrete->observed.brakingForecastSteps = 17;
+        concrete->observed.status = PathStatus::noPath;
+        std::shared_ptr<IRestedArrivalRetarget> owner = concrete;
+        const std::weak_ptr<IRestedArrivalRetarget> weak = owner;
+        concrete.reset();
+        RestedRetargetAudit audit;
+        auto retired = retireRestedArrivalRetarget(owner, audit);
+        require(!owner && !weak.expired() && retired
+                    && audit.phase
+                           == (phase == RestedRetargetPhase::braking
+                                   ? RestedRetargetPhase::transferred
+                                   : phase)
+                    && audit.attempts == 3 && audit.brakingForecastSteps == 17
+                    && audit.publications == 0 && audit.status == PathStatus::noPath,
+                "retirement preserves counters and retains old resources until commit ends");
+        require(!retireRestedArrivalRetarget(owner, audit) && !weak.expired()
+                    && audit.attempts == 3,
+                "retiring an empty slot neither reclaims the live token nor invents an audit");
+        require(static_cast<const RecoveryLifetime&>(*retired).updates == 0,
+                "ownership transfer never reruns the recovery");
+        retired.reset();
+        require(weak.expired(), "the returned retirement token owns the final resource release");
+    }
+}
+void brakingRecoveryHandoff(float scale, bool rotated, bool reversed) {
+    Fixture f(scale, rotated, reversed);
+    configure(f);
+    auto& actor = f.actors[f.mover];
+    actor.velocity = rotated ? Vec3{0, .1F * scale, 0} : Vec3{.1F * scale, 0, 0};
+    auto recovery = makeStationaryArrivalGuidance(f.document.arrivalPlacement);
+    recovery->update(f.document, f.actors, dt, true);
+    require(recovery->audit().phase == RestedRetargetPhase::braking
+                && recovery->audit().brakingForecastSteps > 0,
+            "a real recovery owner authorizes its native braking forecast");
+    LocalAvoidanceSystem solver;
+    std::array<ActorMotionPublication, 2> staging;
+    for (auto& member : f.actors)
+        member.avoidanceId = *solver.addAgent(member.position);
+    std::size_t frames{};
+    while (frames < 4096 && (actor.velocity != Vec3{} || actor.acceleration != Vec3{})) {
+        auto state = actor.physicalMovementObservation();
+        const auto command = actor.controller.update(state, dt);
+        require(command.valid, "the original native controller brakes physically");
+        motion_detail::applyCommand(state, command, dt);
+        actor.proposedMotion = state;
+        actor.movement = command;
+        require(publishActorMotionFrame(
+                    std::span{&actor, 1}, std::span{staging.data(), 1}, solver, solver, dt, 4096)
+                        .status
+                    == ActorPublicationStatus::success,
+                "publish every actual braking step, without synthesizing rest");
+        ++frames;
+    }
+    require(frames > 0 && actor.velocity == Vec3{} && actor.acceleration == Vec3{},
+            "the native brake reaches exact physical rest before transfer");
+    const auto initial = actor.physicalMovementObservation();
+    const auto fixed = f.actors[f.fixed].physicalMovementObservation();
+    double seconds = static_cast<double>(frames) * dt;
+    auto budget = std::make_shared<RetainedMemoryBudget>(1U << 22);
+    auto transaction = prepareStationaryActorCohort(
+        f.document, f.actors, seconds, grant(dt, seconds), modes, control(budget));
+    auto published = transaction.publish(f.document, f.actors, seconds);
+    require(
+        published
+            && motion_detail::identicalMovementState(initial, actor.physicalMovementObservation()),
+        "a braking controller transfers from its observed rest without pose changes");
+    const std::weak_ptr<IRestedArrivalRetarget> weak = recovery;
+    RestedRetargetAudit audit;
+    auto retired = retireRestedArrivalRetarget(recovery, audit);
+    require(!recovery && !weak.expired() && audit.phase == RestedRetargetPhase::transferred
+                && audit.attempts == 1 && audit.publications == 0,
+            "retire the actual old owner only after the new authority is installed");
+    retired.reset();
+    require(weak.expired(), "the retired recovery is no longer retained during execution");
+    bool arrived{};
+    for (std::size_t step = 0; step < 4096 && !arrived; ++step) {
+        const auto result = published.execution->advance(f.actors, seconds);
+        require(result.status == MovementContinuationStatus::success
+                    && publishActorMotionFrame(f.actors, staging, solver, solver, dt, 4096).status
+                           == ActorPublicationStatus::success,
+                "only the reserved native continuation advances the transferred cohort");
+        published.execution->applied(f.actors);
+        seconds = result.nextSeconds;
+        arrived = actor.movement.reachedPathEnd;
+        require(motion_detail::identicalMovementState(
+                    fixed, f.actors[f.fixed].physicalMovementObservation()),
+                "the fixed participant remains bitwise unchanged");
+    }
+    require(arrived && actor.velocity == Vec3{} && actor.acceleration == Vec3{},
+            "the transferred movement finishes at rest");
+}
+void brakingRecoveryHandoff() {
+    for (float scale : {.5F, 1.F, 2.F})
+        for (bool rotated : {false, true})
+            for (bool reversed : {false, true})
+                brakingRecoveryHandoff(scale, rotated, reversed);
 }
 void publicationAndExecution() {
     for (float scale : {.5F, 1.F, 2.F})
@@ -321,6 +440,22 @@ void configuredRefusals(Document& document, Runner& runner) {
     }
     document.stationaryCohort = chosen;
 }
+void movingHandoffRefusal(const Document& document) {
+    Runner moving;
+    require(moving.rebuild(document) && moving.step(document), "real moving cohort frame");
+    const auto before = moving.actors()[0].physicalMovementObservation();
+    require(before.velocity != Vec3{} || before.acceleration != Vec3{},
+            "the refused observation actually has momentum");
+    moving.stationaryGuidance.phase = RestedRetargetPhase::braking;
+    const auto refused = moving.prepareConfiguredStationaryCohort(document);
+    require(!refused.published && refused.status == MovementPreparationStatus::unsupportedPlan
+                && !moving.reservedExecutionAudit().retained
+                && motion_detail::identicalMovementState(
+                    before, moving.actors()[0].physicalMovementObservation())
+                && moving.stationaryGuidance.phase == RestedRetargetPhase::braking
+                && moving.step(document),
+            "a braking audit never authorizes moving input or changes its ordinary pipeline");
+}
 void runnerConsumer(const char* path,
                     const std::filesystem::path& output,
                     AvoidanceIntentMode ordinaryMode) {
@@ -346,11 +481,19 @@ void runnerConsumer(const char* path,
     const auto configured = output / "configured.json";
     saveDocument(document, configured);
     document = loadDocument(configured);
+    movingHandoffRefusal(document);
     Runner runner;
     require(runner.rebuild(document), "real Studio native Ground consumer rebuilt");
     require(!runner.stationaryCohort.requestedGrant && !runner.reservedExecutionAudit().retained,
             "loading and rebuilding a persisted grant never invoke it");
     configuredRefusals(document, runner);
+    // Eligibility regression only: the physical snapshot is genuinely at rest.
+    // Recovery-owner lifetime is tested separately; this public audit is not
+    // a simulation of an intervening braking trajectory.
+    if (ordinaryMode == AvoidanceIntentMode::reactiveOnly)
+        runner.stationaryGuidance.phase = RestedRetargetPhase::braking;
+    else
+        runner.restedRetarget.phase = RestedRetargetPhase::braking;
     const auto result = runner.prepareConfiguredStationaryCohort(document);
     require(result.published && runner.reservedExecutionAudit().execution.active,
             "Runner owns complete private cohort publication");
@@ -416,6 +559,8 @@ void runnerConsumer(const char* path,
 int main(int argc, char** argv) try {
     require(argc == 2, "fixture path");
     publicationAndExecution();
+    recoveryRetirement();
+    brakingRecoveryHandoff();
     lateRefusals();
     callbacksAndBudget();
     const auto output = std::filesystem::current_path() / "cohort-publication-tests";
@@ -425,8 +570,10 @@ int main(int argc, char** argv) try {
     const auto certified = output / "certified";
     std::filesystem::create_directories(certified);
     runnerConsumer(argv[1], certified, AvoidanceIntentMode::certifiedRecovery);
-    std::cout << "cohort_publication_variants=12 late_refusals=7 budget_caps=4 runner_arrivals=4 "
-                 "codec_omissions=5 codec_malformed=10 configured_refusals=14\n";
+    std::cout
+        << "cohort_publication_variants=12 late_refusals=7 budget_caps=4 runner_arrivals=4 "
+           "codec_omissions=5 codec_malformed=10 configured_refusals=14 "
+           "recovery_retirement_phases=3 moving_handoff_refusals=2 real_braking_handoffs=12\n";
     return 0;
 } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';

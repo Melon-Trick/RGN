@@ -76,10 +76,12 @@ publiées. Le consommateur vérifie capacités, faits hôtes et permission, puis
 installe atomiquement bindings, contrôleurs de support, observations, révisions
 et buffers de points complets avant toute avance. Il conserve les états terminaux
 et programmes compatibles ; la capture ne publie rien et ne choisit aucun ordre.
-Ce port prépare le raccordement d’une cohorte native ; la
-[transaction Runner](studio_stationary_cohort.md) est en cours de qualification,
-tandis que grant persisté et contrôle GUI restent à composer.
-[Qualification et limites](../test/benchmarks/reports/studio-prepared-continuation-20261021/README.md).
+La [transaction Runner et son grant persisté](studio_stationary_cohort.md) sont
+qualifiés dans leurs périmètres ; le transfert explicite depuis une récupération
+au repos conserve ce même exécuteur. Les propriétaires précédents sont retirés
+après publication, avec rétention RAII jusqu'à la fin du commit. Le déclenchement
+automatique et les neuf grands refus Ground restent ouverts.
+[Capture et limites](../test/benchmarks/reports/studio-prepared-continuation-20261021/README.md).
 
 Un membre de staging sans contrôleur peut déclarer `fixedHoldMargin` : padding
 du hold fixe déjà publié, repris à l'identique lors des renouvellements. Sans

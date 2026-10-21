@@ -78,6 +78,28 @@ sur le propriétaire ; les callbacks peuvent inspecter/annuler, jamais avancer,
 réinitialiser ou reconstruire l'hôte. Un publish réentrant est refusé sans invalider
 son appelant. Runner refuse aussi ces mutations pendant la préparation.
 
+## Transfert d'une récupération déjà au repos
+
+Une récupération individuelle peut encore être en phase `braking` pendant la
+première frame où tous ses corps ont physiquement atteint le repos : elle ne
+constaterait ce repos qu'à son prochain `update`. Cette phase ne suffit pas à
+refuser un appel collectif explicite. La même transaction exige et revalide
+l'état complet au repos exact ; elle refuse toujours tout élan restant.
+
+Après publication et installation de la nouvelle table et de l'exécuteur unique,
+Runner détache ses anciens propriétaires de récupération. Le port
+`retireRestedArrivalRetarget` rend un token RAII conservant leurs ressources jusqu'à
+la fin du commit. Son audit est figé ; une phase de freinage devient `transferred`
+(identité 3 ajoutée après 0/1/2), sans inventer de publication individuelle ni modifier
+les compteurs, refus ou observations. Le panneau distingue ce transfert d'un
+freinage encore actif. Les anciens états idle/published restent tels quels.
+
+Tout refus, exception ou mouvement encore présent conserve l'ancienne autorité.
+La demande n'est ni différée automatiquement ni réarmée. Ce transfert ne résout
+pas un recouvrement initial des tubes : le certificat natif conserve la marge
+utilisateur et son refus avant recherche. Les grands replays aller/retour restent
+donc refusés sous leur contrat courant.
+
 ## Exécution, ressources et rapports
 
 Après publication, la continuation réservée existante est la seule autorité

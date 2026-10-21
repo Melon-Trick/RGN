@@ -22,6 +22,8 @@ const char* phaseName(RestedRetargetPhase phase) noexcept {
             return "Freinage";
         case RestedRetargetPhase::published:
             return "Plans installes";
+        case RestedRetargetPhase::transferred:
+            return "Transfere a la cohorte reservee";
     }
     return "Indisponible";
 }
