@@ -8,7 +8,8 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock
 
-from development import POLICY, automatic_scope, changed_files, java_steps, load_policy, select_tests
+from development import POLICY, changed_files, java_steps, load_policy, select_tests
+from development_scopes import automatic_scope
 from regression.core import check_junit
 
 

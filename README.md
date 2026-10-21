@@ -27,6 +27,8 @@ open failures, setup, focused validation and reproducible Studio scenes.
 Find shared services, framework contracts and owned helpers in the
 [framework map](docs/frameworks.md), and C transport packages in the
 [FFI guide](native/src/ffi/readme.md).
+For the C++/Java contribution path and a searchable, composable validation
+catalog, start with [SDK development](docs/sdk_development.md).
 
 The C++ and Java Engine APIs accept fluent configuration callbacks for agents, world geometry
 and physical link envelopes, with no terminal builder call. See

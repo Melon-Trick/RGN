@@ -523,6 +523,14 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
 
+Ergonomie C++/Java : le [guide de contribution](docs/sdk_development.md) relie
+contrats, transports et consommateurs ; le catalogue de validation devient
+consultable et ses scopes composables en un graphe, sans perdre les contrats
+natifs/Java. Les entrées de cohorte restent nombreuses et la récupération Ground
+reste à composer : simplifier les données de domaine et leur usage réel sans
+masquer permissions, ownership, refus ou publication atomique.
+[Qualification d'outillage et limites](test/benchmarks/reports/sdk-development-20261021/README.md).
+
 Publication corporelle Studio : contrat de valeur et interfaces natives séparés
 de l'orchestration Runner et du transport JSON. Scratch possédé/admis réutilisé,
 frame physique sans préfixe sur refus/exception ; six unités passent la revue

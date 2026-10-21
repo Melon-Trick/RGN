@@ -898,6 +898,11 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   ou de duplication. [Reproduction](debt.md#tool-001).
 
 - [ ] Appliquer le [mandat permanent de revue](CODE_REVIEW.md) (ARCH-001) : corriger l'architecture des lots actifs, cartographier les contrats/dépendances du projet entier, migrer par tranches validées et automatiser les gardes. Document rédigé le 29 septembre ; conformité globale non démontrée.
+  Facilité de développement C++/Java intégrée au chantier : [parcours des
+  propriétaires et commandes](docs/sdk_development.md), catalogue consultable et
+  scopes composables sans perte de contrôles. La simplification des entrées de
+  domaine reste à faire sur la récupération Ground ; aucune case de comportement
+  close par l'outillage. [Qualification ciblée](test/benchmarks/reports/sdk-development-20261021/README.md).
   Le cycle de vie du contrôleur est séparé du calcul : sept méthodes déplacées,
   15 corps inchangés et reconfiguration CMake restaurée sous la limite600 inchangée.
   [Cycle de vie et garde CMake](test/benchmarks/reports/controller-lifecycle-build-20261018/README.md). Aucun point de progression Ground clos par cette extraction.

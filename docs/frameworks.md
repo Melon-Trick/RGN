@@ -3,6 +3,9 @@
 Point d'entrée pour trouver un contrat, un service partagé ou son adaptateur.
 Cette carte décrit les emplacements réels, pas une certification de conformité.
 Les règles permanentes sont dans [CODE_REVIEW.md](../CODE_REVIEW.md).
+Le [parcours C++/Java](sdk_development.md) relie ces propriétaires au catalogue
+consultable et composable de validation. `tools/test/development_scopes.py`
+porte uniquement sélection/composition ; `development.py` garde l'exécution.
 
 Le [rangement privé du contrôle de mouvement](../native/internal/rgn/motion/control/readme.md)
 sépare réservations communes, moteur/domaines CBS, formations, trafic et

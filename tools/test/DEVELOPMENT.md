@@ -16,6 +16,29 @@ python tools/test/development.py --scope editor-actors
 python tools/test/development.py --scope full
 ```
 
+Le catalogue est consultable sans Git, compilation ni JDK. Le filtre recherche
+les noms de scopes, cibles et contrats CTest ; `--plan` expose la sélection exacte :
+
+```sh
+python tools/test/development.py --list-scopes
+python tools/test/development.py --list-scopes cohort
+python tools/test/development.py --scope stationary-cohort-publication --scope bindings --build build/Windows/editor --plan
+```
+
+Répéter `--scope` compose plusieurs parcours : une compilation de l'union des
+cibles, un lancement CTest de l'union des contrats, puis au plus un graphe Gradle
+et une suite Python. Les doublons sont retirés dans l'ordre de la demande ; tous
+les contrats et interrupteurs Java/Python sont conservés. `full` impose toujours
+la compilation et les tests complets. `auto` doit rester seul et conserve sa
+sélection prudente. Enlever `--plan` exécute la commande ; `--publication` ajoute
+la vérification Maven quand l'union comprend Java. Le rapport conserve les
+scopes demandés, scopes résolus et leur sélection commune.
+
+Cette composition n'est pas une analyse d'impact : choisir les propriétaires du
+changement et élargir la qualification selon leur contrat. Pour retrouver les
+points d'entrée C++/C/Java et le parcours d'extension, voir le
+[guide de contribution SDK](../../docs/sdk_development.md).
+
 Les scopes qui valident Java ajoutent `rgn.java-import-style` : les types
 qualifiés par leur package vont dans les imports, y compris pour Javadoc.
 Le contrôle direct est `python tools/lint/check_java_imports.py`.

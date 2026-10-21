@@ -335,7 +335,8 @@ ou de qualification multiplateforme/globale. [Import et limites](../test/benchma
    [remaining.md](../remaining.md) : actions ; [debt.md](../debt.md) : diagnostics.
 3. [Carte des frameworks](frameworks.md) et [architecture native](native_architecture.md) :
    contrats, propriétaires, implémentations et dépendances.
-4. [Boucle de validation](../tools/test/DEVELOPMENT.md),
+4. [Parcours de contribution C++/Java](sdk_development.md),
+   [boucle de validation](../tools/test/DEVELOPMENT.md),
    [régressions contrôlées](../tools/test/NATIVE_REGRESSION.md) et
    [Studio](../tools/editor/README.md).
 

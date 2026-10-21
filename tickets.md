@@ -4,6 +4,9 @@
 conflits Studio [qualifiés dans leurs périmètres](test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
 **11 tickets actifs ; aucun clos par ces lots.**
 Priorité : PLAN-001, un chantier à la fois ; ARCH-001 s'applique à chaque lot.
+Facilité de développement C++/Java intégrée aux lots : [parcours et propriétaires](docs/sdk_development.md),
+catalogue consultable et scopes composables [qualifiés](test/benchmarks/reports/sdk-development-20261021/README.md).
+Les entrées de cohorte et leur composition de récupération restent à simplifier.
 [Passation](docs/HANDOFF.md) · [Actions](remaining.md) · [Diagnostics](debt.md).
 
 | Ticket | Type | Statut | Acquis | Prochaine action / limite | Preuve |

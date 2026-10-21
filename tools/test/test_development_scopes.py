@@ -1,0 +1,116 @@
+"""Scope composition must retain coverage and execute shared validation only once."""
+
+from contextlib import redirect_stdout
+import io
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import development
+from development_scopes import compose_scopes, format_catalog, scope_catalog
+
+
+class ScopeCompositionTests(unittest.TestCase):
+    def setUp(self):
+        self.policy = development.load_policy(development.POLICY)
+
+    def test_single_scopes_preserve_every_existing_selection(self):
+        before = json.dumps(self.policy, sort_keys=True)
+        for name, expected in self.policy["scopes"].items():
+            with self.subTest(scope=name):
+                names, result = compose_scopes(self.policy, [name], [])
+                self.assertEqual(names, [name])
+                self.assertEqual(result, expected)
+        self.assertEqual(json.dumps(self.policy, sort_keys=True), before)
+
+    def test_native_java_union_retains_contracts_in_requested_order(self):
+        requested = ["stationary-cohort-publication", "bindings", "stationary-cohort-publication"]
+        names, result = compose_scopes(self.policy, requested, ["native/src/change.cpp"])
+        self.assertEqual(names, requested[:2])
+        for key in ("targets", "tests"):
+            expected = list(dict.fromkeys(entry for name in names for entry in self.policy["scopes"][name][key]))
+            self.assertEqual(result[key], expected)
+            self.assertEqual(len(result[key]), len(set(result[key])))
+        self.assertTrue(result["java"])
+        self.assertFalse(result["python"])
+
+    def test_full_selection_cannot_be_narrowed_by_composition(self):
+        for names in (["bindings", "full", "docs"], ["full", "tools"], ["full", "full"]):
+            _, result = compose_scopes(self.policy, names, [])
+            self.assertEqual(result, self.policy["scopes"]["full"])
+
+    def test_tools_and_java_keep_both_validation_stages(self):
+        _, result = compose_scopes(self.policy, ["tools", "bindings"], [])
+        self.assertTrue(result["java"])
+        self.assertTrue(result["python"])
+        self.assertEqual(result["tests"], self.policy["scopes"]["bindings"]["tests"])
+
+    def test_auto_preserves_conservative_selection_and_rejects_mixing(self):
+        for paths, expected in (([], "full"), (["native/src/a.cpp"], "full"),
+                                (["README.md"], "docs"), (["bindings/java/A.java"], "bindings")):
+            for requested in (None, ["auto"], ["auto", "auto"]):
+                names, result = compose_scopes(self.policy, requested, paths)
+                self.assertEqual(names, [expected])
+                self.assertEqual(result, self.policy["scopes"][expected])
+        for requested in (["auto", "bindings"], ["missing"], ["docs", "missing"]):
+            with self.assertRaises(ValueError):
+                compose_scopes(self.policy, requested, [])
+
+    def test_catalog_discovers_owners_by_name_target_or_contract(self):
+        catalog = scope_catalog(self.policy)
+        self.assertEqual(list(catalog), sorted(self.policy["scopes"]))
+        for query, name in (("STATIONARY-COHORT-PUBLICATION", "stationary-cohort-publication"),
+                            ("rgn_c", "bindings"), ("java-import-style", "bindings")):
+            self.assertIn(name, scope_catalog(self.policy, query))
+        self.assertEqual(scope_catalog(self.policy, "no-such-scope"), {})
+        self.assertIn("full | all | all | yes | yes", format_catalog(catalog))
+
+    def test_inventory_needs_neither_valid_git_base_nor_build(self):
+        result = subprocess.run(
+            [sys.executable, str(Path(development.__file__)), "--list-scopes", "bindings",
+             "--base", "no-such-revision", "--build", "no-such-build"],
+            text=True, capture_output=True, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("bindings |", result.stdout)
+
+    def test_cli_executes_one_combined_graph_and_retains_selection(self):
+        with tempfile.TemporaryDirectory() as directory:
+            argv = ["development.py", "--scope", "bindings", "--scope", "bindings",
+                    "--scope", "tools", "--output", directory]
+            with patch.object(sys, "argv", argv), patch.dict(development.os.environ), redirect_stdout(io.StringIO()), \
+                    patch.object(development, "changed_files", return_value=[]), \
+                    patch.object(development, "native_steps") as native, \
+                    patch.object(development, "java_steps") as java, \
+                    patch.object(development, "resolve_tool", return_value="cmake"), \
+                    patch.object(development.Report, "run", return_value="test-head") as run:
+                self.assertEqual(development.main(), 0)
+            native.assert_called_once()
+            java.assert_called_once()
+            self.assertEqual([call.args[0] for call in run.call_args_list], ["diff", "revision", "python"])
+            reports = list(Path(directory).rglob("regression.json"))
+            self.assertEqual(len(reports), 1)
+            report = json.loads(reports[0].read_text(encoding="utf-8"))
+            self.assertEqual(report["scope"], "bindings+tools")
+            self.assertEqual(report["scopes"], ["bindings", "tools"])
+            self.assertEqual(report["selection"]["tests"], self.policy["scopes"]["bindings"]["tests"])
+            self.assertFalse(report["performance_gate"])
+            self.assertTrue(report["passed"])
+
+    def test_failed_native_stage_never_starts_java(self):
+        with tempfile.TemporaryDirectory() as directory:
+            argv = ["development.py", "--scope", "bindings", "--scope", "docs", "--output", directory]
+            with patch.object(sys, "argv", argv), patch.dict(development.os.environ), redirect_stdout(io.StringIO()), \
+                    patch.object(development, "changed_files", return_value=[]), \
+                    patch.object(development, "native_steps", side_effect=RuntimeError("fixture refusal")), \
+                    patch.object(development, "java_steps") as java, \
+                    patch.object(development.Report, "run", return_value="test-head"):
+                self.assertEqual(development.main(), 1)
+            java.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()

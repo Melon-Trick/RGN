@@ -1,5 +1,8 @@
 # RGN Java SDK
 
+Contributing to the SDK: [C++/Java development workflow](../../docs/sdk_development.md)
+maps public contracts, native transport owners and composable validation scopes.
+
 The Java package is a typed Java 25+ facade requiring native ABI 1.137. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
 dispatch table through `rgn_native_get_api`; it has no JNI glue and exposes no

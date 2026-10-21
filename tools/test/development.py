@@ -12,6 +12,7 @@ import sys
 import time
 import uuid
 
+from development_scopes import compose_scopes, format_catalog, scope_catalog
 from regression.cmake import cache, read_cache
 from regression.core import Report, check_catalogs, check_junit, digest
 
@@ -49,24 +50,6 @@ def changed_files(base, source=ROOT):
     # --no-renames retains both old and new paths, including deleted public headers.
     return sorted(set(filter(None, git("diff", "--name-only", "--no-renames", "-z", base, "--") +
                              git("ls-files", "--others", "--exclude-standard", "-z"))))
-
-
-def automatic_scope(paths):
-    # Unknown paths, native changes and fixture changes deliberately fall back to full.
-    # Empty worktrees also mean full: they may follow an unvalidated commit.
-    categories = set()
-    for name in paths:
-        if name.endswith(".md"):
-            categories.add("docs")
-        elif name.startswith("bindings/java/"):
-            categories.add("bindings")
-        elif name.startswith(("tools/test/", "tools/lint/")):
-            # A changed test selector or guard cannot certify itself with a narrow run.
-            return "full"
-        else:
-            return "full"
-    return "bindings" if categories == {"bindings"} or categories == {"docs", "bindings"} else (
-        "docs" if categories == {"docs"} else "full")
 
 
 def select_tests(catalog, suffixes):
@@ -162,7 +145,9 @@ def java_steps(args, report):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--scope", default="auto", help="auto, docs, tools, bindings, actions, formations, coordination or full")
+    parser.add_argument("--scope", action="append", help="Repeat to combine scopes in one build/test/Gradle graph; default: auto")
+    parser.add_argument("--list-scopes", nargs="?", const="", metavar="QUERY",
+                        help="List scopes, optionally filtering names/targets/tests; no Git/build/test needed")
     parser.add_argument("--policy", type=Path, default=POLICY)
     parser.add_argument("--base", default="HEAD", help="Git revision compared with working tree, including untracked files")
     parser.add_argument("--build", type=Path, default=ROOT / ("build/Windows/native-dev" if os.name == "nt" else "build/native-dev"))
@@ -183,14 +168,23 @@ def main():
         parser.error("jobs and timeout must be positive")
     started = time.perf_counter()
     policy = load_policy(args.policy)
+    if args.list_scopes is not None:
+        catalog = scope_catalog(policy, args.list_scopes)
+        if not catalog:
+            parser.error(f"No scopes match: {args.list_scopes}")
+        print(format_catalog(catalog))
+        return 0
     changes = changed_files(args.base)
-    name = automatic_scope(changes) if args.scope == "auto" else args.scope
-    if name not in policy["scopes"]:
-        parser.error(f"Unknown scope: {name}")
-    scope = policy["scopes"][name]
+    try:
+        names, scope = compose_scopes(policy, args.scope, changes)
+    except ValueError as error:
+        parser.error(str(error))
+    name = "+".join(names)
     if args.publication and not scope["java"]:
         parser.error("Publication requires a scope that validates Java")
-    metadata = {"kind": "development-feedback", "scope": name, "requested_scope": args.scope,
+    requested = args.scope or ["auto"]
+    metadata = {"kind": "development-feedback", "scope": name, "scopes": names,
+                "requested_scope": requested[0] if len(requested) == 1 else requested,
                 "changed_files": changes, "policy_sha256": digest(args.policy), "selection": scope,
                 "performance_gate": False, "publication": args.publication}
     if args.plan:
