@@ -58,6 +58,9 @@ public final class PreparedAvoidanceIntents extends NativeResource {
     /** Certifies and atomically publishes one physical group step on the owner.
      * Preparation and live controls apply through publication. Divergent inputs,
      * stale terrain or interruption publish no movement.
+     * At index zero the source preference matches the captured input (the derived
+     * initial controller command for CONTROLLER_OBSERVATION); certified output
+     * may correct it. Later suffixes retain exact next-command alignment.
      * @param system current native solver
      * @param intents complete current participant intentions
      * @param config current execution bounds

@@ -26,6 +26,24 @@ namespace rgn::avoidance_detail {
 using namespace intent_admission_detail;
 
 namespace {
+bool prepareInitialCommands(MotionIntentCache& cache,
+                            IntentRuntime& runtime,
+                            std::span<const AvoidanceMotionIntent> sources,
+                            const AvoidanceIntentSettings& settings) {
+    if (!unchangedPreparation(cache, runtime, sources, settings))
+        return false;
+    // The successful producer owns a nonempty state trace per captured actor.
+    // Revalidate INPUT preferences, then select its certified OUTPUT at step zero.
+    // For N actors and I controller identifier entries: O(N+I) own validation/
+    // selection work, O(1) auxiliary/retained storage, no allocation. Observation
+    // and terrain-stamp callbacks retain their own costs. This is a read-set fix,
+    // not an asymptotic/CPU optimization. Suffix replay keeps its separate exact
+    // next-command contract; every publication still recertifies actual physics.
+    for (const auto& actor : cache.actors)
+        cache.commands[actor.observation.index] =
+            actor.states[actor.states.size() > 1 ? 1U : 0U].velocity;
+    return true;
+}
 bool workerCapable(const TrajectoryConstraint* support) {
     if (!support)
         return true;
@@ -247,7 +265,10 @@ MotionIntentAdmission::adoptPrepared(IntentPreparation& work,
         if (!validateSources(runtime, sources, settings, result))
             return result;
         work.cache_->cursor = elapsedSteps;
-        if (!reusable(*work.cache_, runtime, sources, settings)) {
+        const bool current = elapsedSteps == 0
+                                 ? prepareInitialCommands(*work.cache_, runtime, sources, settings)
+                                 : reusable(*work.cache_, runtime, sources, settings);
+        if (!current) {
             result.status = AvoidanceIntentStatus::stale;
             return result;
         }

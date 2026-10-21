@@ -77,6 +77,9 @@ public:
     /// Explicitly certifies/publishes one group step at a common exact elapsed index.
     /// Both preparation and live controls apply through physical publication.
     /// Stale state/frame/plan/profile/support, interruption or failure publishes nothing.
+    /// At index zero the source preference must match the captured input (the
+    /// privately derived first command for controllerObservation); the certified
+    /// output may correct it. Later suffixes require exact next-command alignment.
     [[nodiscard]] virtual AvoidanceIntentResult
     admitPreparedIntents(PreparedAvoidanceIntents&,
                          std::span<const AvoidanceMotionIntent>,

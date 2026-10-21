@@ -111,6 +111,10 @@ reste dans `strategies/stopping_pair_improvement.cpp`, séparée du journal et d
 l’ordre d’orchestration de `stopping_forecast.cpp`. Deux captures par témoin,
 prévisions physiques communes, quotas communs ; le verdict final appartient au
 propriétaire du groupe complet. Aucun nouveau mode public ni réglage.
+Le prédicat `unchangedPreparation`, sous `intent_admission_policy.h`, partage
+le read-set initial entre complétion différée et admission explicite. La sortie
+certifiée peut corriger la préférence capturée ; les suffixes gardent leur
+alignement exact. [Contrat et régressions C++/C/Java](../test/benchmarks/reports/prepared-initial-admission-20261021/README.md).
 
 Le [certificat d’arrondi affine binaire32](../native/internal/rgn/framework/math/binary32_affine_rounding.h)
 compare exactement l’erreur à la même borne des deux opérations, à partir des

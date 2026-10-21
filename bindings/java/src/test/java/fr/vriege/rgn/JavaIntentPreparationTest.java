@@ -13,6 +13,7 @@ import fr.vriege.rgn.navigation.avoidance.AvoidanceIntentConfig;
 import fr.vriege.rgn.navigation.avoidance.AvoidanceIntentExecutionThread;
 import fr.vriege.rgn.navigation.avoidance.AvoidanceIntentStatus;
 import fr.vriege.rgn.navigation.avoidance.AvoidanceMotionIntent;
+import fr.vriege.rgn.navigation.avoidance.OrcaAgentConfig;
 import fr.vriege.rgn.navigation.avoidance.OrcaAvoidance;
 import fr.vriege.rgn.navigation.avoidance.PreparedAvoidanceIntents;
 import fr.vriege.rgn.navigation.movement.MovementController;
@@ -73,10 +74,11 @@ final class JavaIntentPreparationTest {
             return captured.work();
         }
 
-        void prepareCurrentCommand() {
+        Vec3 prepareCurrentCommand() {
             var command = controller.update(MovementState.stationaryAt(START), STEP);
             require(command.valid(), "current host command is valid");
             system.setPreferredVelocity(agent, command.desiredVelocity());
+            return command.desiredVelocity();
         }
 
         @Override
@@ -95,6 +97,7 @@ final class JavaIntentPreparationTest {
         callbackAffinityAndBorrow(sdk);
         cancellationAndRetention(sdk);
         staleAndAdmitted(sdk);
+        correctedInitialAdmission(sdk);
         requiredSteps(sdk);
         System.out.println(
                 "Java intent preparation: owning worker, affinity, borrow, cancellation, retain and exact admission passed");
@@ -320,6 +323,64 @@ final class JavaIntentPreparationTest {
                     refused.work() == null && refused.result().status() == AvoidanceIntentStatus.INTERRUPTED,
                     "cancelled capture publishes no owning handle");
         }
+    }
+
+    private static void correctedInitialAdmission(RGN sdk) {
+        var config = AvoidanceIntentConfig.configured(c -> c.forecast(AvoidanceForecastAlgorithm.STOPPING));
+        for (boolean changedPreference : new boolean[] {false, true}) {
+            try (var fixture = new Fixture(sdk)) {
+                var requested = fixture.prepareCurrentCommand();
+                var fixedPosition = new Vec3(
+                        START.x() + OrcaAgentConfig.defaults().shape().radius() + PROFILE.radius() + .0001f,
+                        START.y(),
+                        START.z());
+                long fixed = fixture.system.addAgent(
+                        fixedPosition,
+                        c -> c.shape(NavigationShape.sphere(PROFILE.radius())).maximumSpeed(0));
+                fixture.system.observeMotion(fixed, PROFILE, MovementState.stationaryAt(fixedPosition), c -> {});
+                var sources = List.of(fixture.intents.getFirst(), new AvoidanceMotionIntent(fixed, null, 1));
+                var captured = fixture.system.captureIntents(
+                        sources,
+                        config,
+                        AvoidanceIntentCaptureStart.PREPARED_COMMAND,
+                        AvoidanceIntentExecutionThread.OWNER);
+                require(captured.work() != null, "Java captures the corrected group");
+                try (var work = captured.work()) {
+                    work.execute();
+                    require(
+                            work.diagnostic().orElseThrow().status() == AvoidanceIntentStatus.SUCCESS,
+                            "native corrected forecast succeeds through FFM: "
+                                    + work.diagnostic().orElseThrow());
+                    if (changedPreference) fixture.system.setPreferredVelocity(fixture.agent, Vec3.ZERO);
+                    var result = work.admitIn(fixture.system, sources, config, 0);
+                    if (changedPreference)
+                        require(
+                                !result.applied()
+                                        && result.status() == AvoidanceIntentStatus.STALE
+                                        && fixture.system
+                                                .motionState(fixture.agent)
+                                                .position()
+                                                .equals(START),
+                                "Java preference mutation refuses without physical publication");
+                    else
+                        require(
+                                result.admission() == AvoidanceAdmission.FORECAST
+                                        && !fixture.system
+                                                .motionState(fixture.agent)
+                                                .velocity()
+                                                .equals(requested),
+                                "Java admits a certified correction of an unchanged request");
+                    require(
+                            fixture.system.motionState(fixed).position().equals(fixedPosition)
+                                    && fixture.system
+                                            .motionState(fixed)
+                                            .velocity()
+                                            .equals(Vec3.ZERO),
+                            "Java fixed neighbour remains stationary");
+                }
+            }
+        }
+        System.out.println("java_corrected_initial_admissions=2");
     }
 
     private static void staleAndAdmitted(RGN sdk) {

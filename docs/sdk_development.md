@@ -12,6 +12,7 @@ existant. Ce guide ne déclare pas le projet entièrement simplifié.
 | Navigation hôte, agents, monde | `engine/navigation_engine.h` ; [contrat Engine](navigation_engine.md) | `NavigationEngine`, types `navigation.*` ; [SDK](../bindings/java/README.md) | `session-actions`, puis contrats du domaine concerné |
 | Routage incrémental et champs | `planning/incremental/navigation_incremental_routes.h` | `navigation.world.IncrementalConfig` et `IncrementalSetup` | `incremental`, ou `incremental-kernel` pour le noyau isolé |
 | Préparer un mouvement | `motion/control/movement_preparation.h` | `navigation.movement.PreparedMovement` | `movement-preparation-core`, puis `movement-preparation` |
+| Préparer/publier un pas d'avoidance | `motion/avoidance/prepared_avoidance_intents.h` | `navigation.avoidance.PreparedAvoidanceIntents` | `motion-plan-admission` et `bindings` |
 | Préparer une cohorte au repos | `motion/control/stationary_cohort_preparation.h` | `navigation.coordination.guidance.PreparedStationaryCohort` | `stationary-cohort-preparation` ; variante `-headless` selon le build |
 | Exécuter des mouvements réservés | `motion/control/reserved_movement_continuation.h` | `navigation.movement.ReservedMovementContinuation` | `movement-continuation` |
 | Configurer/publier la cohorte Studio | `tools/editor/include/rgn_editor/coordination/cohorts/cohort_publication.h` ; [contrat](studio_reserved_execution.md) | Consommateur du SDK natif, aucun algorithme Java à ajouter | `stationary-cohort-publication` ; `stationary-cohort-policy` requiert le GUI |
@@ -71,6 +72,25 @@ illustre ce parcours : augmenter le travail de recherche ne corrige pas des
 enveloppes initiales déjà en contact. Distinguer le rayon physique, la clearance
 du terrain et la marge de réservation ; leur propriétaire et leur contrat diffèrent.
 Un blocage observé n'autorise pas à déplacer un corps fixe ou à effacer son élan.
+
+Pour un pas d'avoidance préparé, distinguer **entrée capturée**, **sortie certifiée**
+et **état effectivement publié**. `execute` réussit sans déplacer le monde ;
+`admitPreparedIntents` revalide puis publie un pas. À l'index zéro, conserver la
+préférence d'entrée capturée ; la prévision peut légitimement produire une autre
+vitesse. Pour `controllerObservation`, cette entrée est la première commande
+dérivée du contrôleur, à fournir à l'admission. Un suffixe déjà avancé exige
+l'alignement exact sur sa prochaine commande. Ne pas remplacer l'entrée par la
+sortie pour contourner `stale`. Le [contrat partagé et ses régressions](../test/benchmarks/reports/prepared-initial-admission-20261021/README.md)
+montrent ces deux cas en C++/C/Java : commencer par la régression du port avant
+d'ajouter une récupération propre au consommateur.
+
+Lire les consommateurs exécutables plutôt que recopier un exemple non testé :
+le [contrat natif varié](../native/tests/include/prepared_intent_admission_contract.h)
+compare admission explicite et synchrone ; le [client C](../native/tests/prepared_avoidance_api_tests.cpp)
+vérifie le transport et la publication ; le [client Java FFM](../bindings/java/src/test/java/fr/vriege/rgn/JavaIntentPreparationTest.java)
+utilise les mêmes opérations publiques et conserve la commande native dérivée.
+Ces tests appartiennent aux scopes ci-dessus et restent les exemples maintenus
+avec le contrat, sans wrapper de démonstration supplémentaire.
 
 ## Trouver et lancer le retour utile
 

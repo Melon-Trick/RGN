@@ -137,6 +137,65 @@ bool same(const MovementState& a, const MovementState& b) {
     return a.position == b.position && a.velocity == b.velocity && a.acceleration == b.acceleration
            && a.support == b.support;
 }
+void correctedInitialAdmission() {
+    for (const bool changedPreference : {false, true}) {
+        Fixture f;
+        f.settings.forecast_algorithm = RGN_AVOIDANCE_FORECAST_STOPPING;
+        AvoidanceAgentSettings fixedSettings;
+        fixedSettings.radius = f.profile.radius;
+        fixedSettings.maximumSpeed = 0;
+        const Vec3 fixedPosition{f.profile.radius * 2 + .0001F, 0, 0};
+        const auto fixed = f.solver().addAgent(fixedPosition, fixedSettings);
+        require(fixed.has_value(), "stationary neighbour registration");
+        MovementState fixedState;
+        fixedState.position = fixedPosition;
+        require(f.solver().observeMotion(*fixed, f.profile, fixedState),
+                "stationary neighbour observation");
+        RgnAvoidanceMotionIntent fixedIntent = RGN_AVOIDANCE_MOTION_INTENT_INIT;
+        fixedIntent.agent = *fixed;
+        fixedIntent.revision = 1;
+        const std::array sources{f.source, fixedIntent};
+        RgnPreparedAvoidanceIntents* raw{};
+        require(rgn_avoidance_capture_intents(&f.system,
+                                              sources.data(),
+                                              sources.size(),
+                                              &f.settings,
+                                              RGN_AVOIDANCE_INTENT_CAPTURE_PREPARED_COMMAND,
+                                              RGN_AVOIDANCE_INTENT_EXECUTION_OWNER,
+                                              &raw,
+                                              &f.info)
+                        == RGN_NAVIGATION_SUCCESS
+                    && raw,
+                "C captures a corrected group forecast");
+        std::unique_ptr<RgnPreparedAvoidanceIntents,
+                        decltype(&rgn_prepared_avoidance_intents_destroy)>
+            work(raw, &rgn_prepared_avoidance_intents_destroy);
+        require(rgn_prepared_avoidance_intents_execute(raw) == RGN_NAVIGATION_SUCCESS,
+                "C executes the isolated correction");
+        uint32_t ready{};
+        require(rgn_prepared_avoidance_intents_info(raw, &ready, &f.info) == RGN_NAVIGATION_SUCCESS
+                    && ready && f.info.status == RGN_AVOIDANCE_INTENT_SUCCESS,
+                "C forecast succeeds before admission");
+        const auto requested = *f.solver().preferredVelocity(f.source.agent);
+        const auto before = f.state();
+        if (changedPreference)
+            require(f.solver().setPreferredVelocity(f.source.agent, {}), "mutated C input");
+        require(rgn_avoidance_admit_prepared_intents(
+                    &f.system, raw, sources.data(), sources.size(), &f.settings, 0, &f.info)
+                    == RGN_NAVIGATION_SUCCESS,
+                "C admission transport");
+        if (changedPreference)
+            require(f.info.admission == RGN_AVOIDANCE_ADMISSION_NONE
+                        && f.info.status == RGN_AVOIDANCE_INTENT_STALE && same(before, f.state()),
+                    "C source preference mutation remains stale");
+        else
+            require(f.info.admission == RGN_AVOIDANCE_ADMISSION_FORECAST
+                        && f.state().velocity != requested,
+                    "C admits the certified correction");
+        require(same(*f.solver().motionState(*fixed), fixedState), "C fixed neighbour never moves");
+    }
+    std::cout << "c_corrected_initial_admissions=2\n";
+}
 void forecastStrategies() {
     for (const bool legacy : {false, true}) {
         Fixture f;
@@ -389,6 +448,7 @@ void deferredStepTransport() {
 int main() {
     try {
         forecastStrategies();
+        correctedInitialAdmission();
         deferredStepTransport();
         lifecycle();
         quotasAndValidation();

@@ -213,12 +213,10 @@ bool sameController(const IntentForecast& actor, const AvoidanceMotionIntent& so
     if (!source.controller)
         return !actor.capture;
     return actor.capture && source.controller->motionPlan()->sharedPath() == actor.plan
-           && source.controller->agent().domains.values()
-                  == actor.capture->agent().domains.values()
+           && source.controller->agent().domains.values() == actor.capture->agent().domains.values()
            && source.controller->agent().domains.allowsAll()
                   == actor.capture->agent().domains.allowsAll()
-           && source.controller->agent().actions.values()
-                  == actor.capture->agent().actions.values()
+           && source.controller->agent().actions.values() == actor.capture->agent().actions.values()
            && source.controller->agent().actions.allowsAll()
                   == actor.capture->agent().actions.allowsAll()
            && source.controller->isBraking() == actor.braking;
@@ -230,8 +228,8 @@ bool sameTerminalOccupation(const IntentForecast& actor,
     if (actor.states.empty() || (source.controller && current.effectiveMaximumSpeed != 0)
         || current.state.velocity != Vec3{} || current.preferred != Vec3{}
         || current.radius > actor.observation.radius
-        || !motion_detail::preservesAxialProjection(actor.observation.axialProjection,
-                                                   current.axialProjection, current.radius))
+        || !motion_detail::preservesAxialProjection(
+            actor.observation.axialProjection, current.axialProjection, current.radius))
         return false;
     const auto last = actor.states.size() - 1;
     if (cursor < last && last - cursor > 1)
@@ -306,6 +304,14 @@ bool matchingSources(const MotionIntentCache& cache,
             return false;
     }
     return true;
+}
+
+bool unchangedPreparation(const MotionIntentCache& cache,
+                          IntentRuntime& runtime,
+                          std::span<const AvoidanceMotionIntent> sources,
+                          const AvoidanceIntentSettings& settings) {
+    return sameLimits(cache, runtime, sources.size(), settings) && unchanged(runtime, cache)
+           && matchingSources(cache, sources);
 }
 
 } // namespace rgn::avoidance_detail::intent_admission_detail

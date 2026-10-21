@@ -14,6 +14,7 @@
 #include <thread>
 
 #include "physical_intent_fixture.h"
+#include "prepared_intent_admission_contract.h"
 #include "rgn/framework/memory/retained_memory_budget.h"
 #include "rgn/motion/avoidance/avoidance_motion.h"
 #include "rgn/motion/avoidance/intents/motion_intent_runtime.h"
@@ -565,6 +566,7 @@ void requiredStepCancellationAndExceptions() {
 } // namespace
 int main() {
     try {
+        prepared_intent_admission_test::correctedInitialReadSet();
         requiredStepEquivalence();
         requiredStepInvalidation();
         requiredStepCancellationAndExceptions();

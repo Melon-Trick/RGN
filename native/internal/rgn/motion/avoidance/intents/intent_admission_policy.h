@@ -69,4 +69,11 @@ bool reusable(MotionIntentCache&,
               std::span<const AvoidanceMotionIntent>,
               const AvoidanceIntentSettings&);
 bool unchanged(IntentRuntime&, const MotionIntentCache&, bool comparePreferred = true);
+/// Validate the captured input read-set before its first publication. The certified
+/// output command may differ from that input preference; it is not a source mutation.
+/// Does not select commands, certify a physical step, allocate or publish anything.
+bool unchangedPreparation(const MotionIntentCache&,
+                          IntentRuntime&,
+                          std::span<const AvoidanceMotionIntent>,
+                          const AvoidanceIntentSettings&);
 } // namespace rgn::avoidance_detail::intent_admission_detail

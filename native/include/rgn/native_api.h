@@ -6803,6 +6803,9 @@ RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL
 rgn_prepared_avoidance_intents_destroy(RgnPreparedAvoidanceIntents* work);
 RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL rgn_avoidance_retain_prepared_intents(
     RgnAvoidanceSystem* system, RgnPreparedAvoidanceIntents* work, uint32_t* retained);
+/* At elapsed zero validate captured input preferences, allowing certified output
+ * corrections. CONTROLLER_OBSERVATION derives the expected first source command.
+ * Later suffixes still require exact next-command alignment. */
 RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL
 rgn_avoidance_admit_prepared_intents(RgnAvoidanceSystem* system,
                                      RgnPreparedAvoidanceIntents* work,

@@ -88,9 +88,7 @@ AvoidanceIntentResult IntentStep::complete(IntentPreparation& work) {
         if (!validateSources(runtime, sources, settings, result))
             return result;
         result = forecast;
-        if (!sameLimits(*work.cache_, runtime, sources.size(), settings)
-            || !unchanged(runtime, *work.cache_) || !matchingSources(*work.cache_, sources)
-            || !work.current_) {
+        if (!unchangedPreparation(*work.cache_, runtime, sources, settings) || !work.current_) {
             result.status = AvoidanceIntentStatus::stale;
             return result;
         }

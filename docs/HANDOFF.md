@@ -527,6 +527,9 @@ transformations, corps, dynamique et topologie pour tout correctif générique.
 
 ## Où intervenir
 
+Admission initiale corrigée : read-set capturé distinct de la sortie certifiée, validation commune avec la complétion différée et suffixes exacts conservés ; 24 variantes, ports C/Java rouge-vert, 43 contrats Linux, FFM/publication Windows/Linux, Memcheck ciblé et 21 contrats de benchmark passent (20 binaires identiques, avoidance comparé sous seuils inchangés). Deux timeouts Windows initiaux conservés ; leurs rejeux isolés référence/candidat passent, avec 36 rapports de lissage identiques hors CPU ; aucune qualification globale. [Contrat et limites](../test/benchmarks/reports/prepared-initial-admission-20261021/README.md).
+`captureIntentPreparation` cognitif47 inchangé reste à décomposer sous ARCH-001/PLAN-001 ; nouveaux helpers sous contrat de validation, sans stockage ni algorithme Java.
+
 | Responsabilité | Point d'entrée |
 | --- | --- |
 | Contrôleur partagé des régions d’arrivée | [contrat](../native/internal/rgn/motion/control/arrival/controller.h), [implémentation](../native/src/motion/control/arrival/controller.cpp) |
