@@ -34,7 +34,8 @@ pointillé rouge : plafond demandé. Les axes sont communs aux trois variantes.
    le pas physique existant et un plafond commun décrémenté. Les prévisions
    réussissent dans les 2 Mio explicitement disponibles au diagnostic. Les corps
    déjà au repos restent fixes. `NavigationReservations::reserveAll` refuse
-   ensuite l'ensemble avec `conflict` à `t=0`, sous les rayons/marges inchangés.
+   ensuite l'ensemble avec `conflict` à `t=0`, origine relative de cette prévision
+   depuis l'état courant au blocage, sous les rayons/marges inchangés.
    Ce succès individuel n'accorde aucune autorité collective ni budget de routage.
 3. **Immutabilité et filiation.** États physiques complets avant/après les
    prévisions identiques octet pour octet, deux exécutions reproduisant tous les

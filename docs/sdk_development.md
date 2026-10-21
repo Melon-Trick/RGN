@@ -51,6 +51,27 @@ La préparation exige le repos exact ; un arrêt physique n'est pas un setter de
 vitesse. Voir les [garanties de capture](stationary_cohort_preparation.md) et
 la [continuation](movement_continuation.md) avant d'étendre cette composition.
 
+## Situer un refus avant de modifier le noyau
+
+En C++, lire `PreparedStationaryGroundCohort::info()` ; en Java,
+`PreparedStationaryCohort.info()` expose les mêmes compteurs natifs. Conserver
+le statut, le grant demandé, les observations complètes et les compteurs d'une
+seule tentative. Une préparation privée réussie doit encore passer la revalidation
+hôte et la publication ; les transports ne doivent pas réinterpréter les refus.
+
+| Observation | Étage à examiner |
+| --- | --- |
+| Aucun ordre ni pas physique, mais contrôles de certificat consommés | Admission des occupations initiales, avant le routage collectif |
+| Ordres/candidats essayés | Préparation spatiale, fitting et prévision sous leurs quotas cumulés |
+| Candidats complets mais refus à la publication | Sources, intentions/poses hôtes, permissions et transaction |
+| Publication réussie puis exécution refusée | Horloge, occupation complète et fidélité physique au certificat |
+
+Le [diagnostic Ground](../test/benchmarks/reports/ground-early-admission-20261021/README.md)
+illustre ce parcours : augmenter le travail de recherche ne corrige pas des
+enveloppes initiales déjà en contact. Distinguer le rayon physique, la clearance
+du terrain et la marge de réservation ; leur propriétaire et leur contrat diffèrent.
+Un blocage observé n'autorise pas à déplacer un corps fixe ou à effacer son élan.
+
 ## Trouver et lancer le retour utile
 
 ```sh
@@ -68,6 +89,13 @@ Le catalogue est la source des sélections : aucune liste de cibles à recopier
 dans ce guide ou un nouveau script. `--plan` n'exécute aucun test. Un retour
 ciblé réussi ne clôt pas un comportement ou une performance : corpus externe,
 replays et comparatifs restent nécessaires selon la modification.
+
+Les gardes de dépendances résolvent toujours les chemins et liens des headers
+locaux. Ils évitent les canonicalisations de racines sans objet pour les headers
+système non résolus localement ; aucun cache persistant de propriété n'est ajouté.
+Le [profil du garde](../test/benchmarks/reports/sdk-include-resolution-20261021/README.md)
+sépare les opérations supprimées du temps global de compilation. Les frais Git
+et les métadonnées WSL sur `/mnt/c` restent distincts et peuvent dominer ce retour.
 
 ## Simplification encore nécessaire
 

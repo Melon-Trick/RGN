@@ -15,6 +15,10 @@ points d'entrée nommés, propriété lisible et retour de validation reproducti
 Premier lot : [carte de contribution](docs/sdk_development.md), catalogue
 consultable et scopes composables dans un seul graphe CTest/Gradle ;
 [qualification et limites](test/benchmarks/reports/sdk-development-20261021/README.md).
+Le garde natif évite les sondages de racines sans objet pour les headers système :
+9 894 classifications inchangées par OS, canonicalisations26 697→12 993,
+sans nouveau cache ni exemption de frontière ; [cinq catégories](test/benchmarks/reports/sdk-include-resolution-20261021/README.md).
+Les coûts Git/métadonnées WSL et la simplification des entrées restent distincts.
 La simplification des entrées de cohorte accompagne la récupération Ground ;
 elle ne remplace pas sa correction ni ne clôt une exigence de progression.
 

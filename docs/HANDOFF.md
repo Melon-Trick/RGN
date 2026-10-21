@@ -341,6 +341,9 @@ ou de qualification multiplateforme/globale. [Import et limites](../test/benchma
    [boucle de validation](../tools/test/DEVELOPMENT.md),
    [régressions contrôlées](../tools/test/NATIVE_REGRESSION.md) et
    [Studio](../tools/editor/README.md).
+   Garde CMake : 9 894 classifications inchangées par OS, canonicalisations
+   26 697→12 993 sans nouveau cache ; [cinq catégories et limites](../test/benchmarks/reports/sdk-include-resolution-20261021/README.md).
+   Coûts Git/WSL et entrées de cohorte à simplifier ; aucune qualification globale.
 
 Documentation publique :douze contrats manquants corrigés, garde182 headers/15
 stratégies passant Windows/Linux ;36 flux C++20/macros identiques Clang/GCC

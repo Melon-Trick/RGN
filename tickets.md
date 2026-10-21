@@ -6,6 +6,8 @@ conflits Studio [qualifiés dans leurs périmètres](test/benchmarks/reports/stu
 Priorité : PLAN-001, un chantier à la fois ; ARCH-001 s'applique à chaque lot.
 Facilité de développement C++/Java intégrée aux lots : [parcours et propriétaires](docs/sdk_development.md),
 catalogue consultable et scopes composables [qualifiés](test/benchmarks/reports/sdk-development-20261021/README.md).
+Garde CMake allégé sans nouveau cache de résolution : 9 894 classifications inchangées,
+26 697→12 993 canonicalisations ; [cinq catégories et limites](test/benchmarks/reports/sdk-include-resolution-20261021/README.md).
 Les entrées de cohorte et leur composition de récupération restent à simplifier.
 [Passation](docs/HANDOFF.md) · [Actions](remaining.md) · [Diagnostics](debt.md).
 

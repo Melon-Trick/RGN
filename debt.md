@@ -532,6 +532,12 @@ natifs/Java. Les entrées de cohorte restent nombreuses et la récupération Gro
 reste à composer : simplifier les données de domaine et leur usage réel sans
 masquer permissions, ownership, refus ou publication atomique.
 [Qualification d'outillage et limites](test/benchmarks/reports/sdk-development-20261021/README.md).
+Résolution CMake : 9 894 classifications réelles conservées Windows/Linux,
+canonicalisations26 697→12 993 sans nouveau cache ; 190 tests d'outillage par OS
+(187 exécutés, trois ignorés distincts), 48 configurations de propriété et
+deux contrats après régénération par OS. Les durées instrumentées ne prouvent
+aucun gain CPU global. Coûts Git/WSL et ergonomie des entrées encore ouverts.
+[Cinq catégories et limites](test/benchmarks/reports/sdk-include-resolution-20261021/README.md).
 
 Publication corporelle Studio : contrat de valeur et interfaces natives séparés
 de l'orchestration Runner et du transport JSON. Scratch possédé/admis réutilisé,

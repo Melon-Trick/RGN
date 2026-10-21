@@ -906,6 +906,11 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   scopes composables sans perte de contrôles. La simplification des entrées de
   domaine reste à faire sur la récupération Ground ; aucune case de comportement
   close par l'outillage. [Qualification ciblée](test/benchmarks/reports/sdk-development-20261021/README.md).
+  Garde CMake : canonicalisations26 697→12 993 sur9 894 occurrences réelles,
+  classifications inchangées Windows/Linux et aucun cache de résolution ajouté ;
+  [cinq catégories et limites](test/benchmarks/reports/sdk-include-resolution-20261021/README.md).
+  Les frais Git/WSL et les entrées de cohorte restent à simplifier ; aucun gain CPU
+  global ni comportement supplémentaire qualifié par ce lot.
   Le cycle de vie du contrôleur est séparé du calcul : sept méthodes déplacées,
   15 corps inchangés et reconfiguration CMake restaurée sous la limite600 inchangée.
   [Cycle de vie et garde CMake](test/benchmarks/reports/controller-lifecycle-build-20261018/README.md). Aucun point de progression Ground clos par cette extraction.

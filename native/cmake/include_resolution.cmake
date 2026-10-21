@@ -25,24 +25,33 @@ function(rgn_native_include_namespace output visibility native_root source spell
     endforeach()
     set(package "")
     set(access "external")
-    foreach(kind IN ITEMS include internal src)
-        set(root "${native_root}/${kind}")
-        if(NOT kind STREQUAL "src")
-            string(APPEND root "/rgn")
-        endif()
-        if(NOT EXISTS "${root}")
-            continue()
-        endif()
-        file(REAL_PATH "${root}" root)
-        if(resolved)
+    # For I includes, R=3 ownership roots and C candidate paths per include,
+    # candidate discovery still costs O(I*C) metadata probes. Only the J resolved
+    # includes need O(J*R) ownership-root probes/canonicalizations, instead of
+    # O(I*R). R is fixed, so this reduces a coefficient, not whole-pass big-O.
+    # Auxiliary storage stays O(C+R), with no retained cache. Every resolved
+    # candidate/root is reobserved, including symlink retargeting between calls;
+    # unresolved owned names still take the rejection/index path below. The
+    # basename index, filesystem latency, CMake allocation and reclamation costs
+    # remain separate. Measurements: sdk-include-resolution-20261021 report.
+    if(resolved)
+        foreach(kind IN ITEMS include internal src)
+            set(root "${native_root}/${kind}")
+            if(NOT kind STREQUAL "src")
+                string(APPEND root "/rgn")
+            endif()
+            if(NOT EXISTS "${root}")
+                continue()
+            endif()
+            file(REAL_PATH "${root}" root)
             file(RELATIVE_PATH relative "${root}" "${resolved}")
             if(NOT relative MATCHES "^[.][.](/|$)" AND NOT IS_ABSOLUTE "${relative}")
                 get_filename_component(package "${relative}" DIRECTORY)
                 set(access "${kind}")
                 break()
             endif()
-        endif()
-    endforeach()
+        endforeach()
+    endif()
     if(NOT resolved)
         if(spelling MATCHES "(^|/)rgn/" OR spelling MATCHES "^[.][.]?/")
             message(FATAL_ERROR "Unresolved owned/relative include ${spelling} in ${source}")

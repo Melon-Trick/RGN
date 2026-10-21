@@ -1,5 +1,6 @@
 """Native ownership guards must resolve includes before applying boundaries."""
 import os
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -9,6 +10,64 @@ from development import ROOT, resolve_tool
 
 
 class NativeIncludeArchitectureTests(unittest.TestCase):
+    def resolve_script(self, root, body):
+        cmake_root = Path(os.environ.get("RGN_ARCHITECTURE_CMAKE", ROOT / "native/cmake"))
+        driver = root / "resolve.cmake"
+        driver.write_text(
+            'cmake_minimum_required(VERSION 3.25)\n'
+            f'include("{(cmake_root / "include_resolution.cmake").as_posix()}")\n'
+            f'set(root "{root.as_posix()}")\n' + body, encoding="utf-8")
+        trace = root / "trace.jsonl"
+        result = subprocess.run(
+            [resolve_tool("cmake", os.environ.get("CMAKE")), "--trace-format=json-v1",
+             f"--trace-source={cmake_root / 'include_resolution.cmake'}",
+             f"--trace-redirect={trace}", "-P", str(driver)],
+            capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        return [json.loads(line) for line in trace.read_text(encoding="utf-8").splitlines()]
+
+    def test_system_include_does_not_canonicalize_unrelated_module_roots(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for directory in ("include/rgn/first", "internal/rgn/second", "src/first"):
+                (root / directory).mkdir(parents=True)
+            rows = self.resolve_script(root, '''
+rgn_native_include_namespace(package access "${root}" "${root}/src/first/code.cpp" "vector")
+if(NOT package STREQUAL "" OR NOT access STREQUAL "external")
+    message(FATAL_ERROR "System include acquired an owned namespace")
+endif()
+''')
+            canonicalizations = [row for row in rows if row.get("cmd") == "file"
+                                 and row.get("args", [None])[0] == "REAL_PATH"]
+            self.assertEqual(canonicalizations, [], "Unresolved system headers need no owned-root filesystem queries")
+
+    def test_resolved_header_symlink_is_reobserved_between_calls(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            public = root / "include/rgn/first/api.h"
+            private = root / "internal/rgn/second/private.h"
+            link = root / "src/first/local.h"
+            for path in (public, private, link):
+                path.parent.mkdir(parents=True, exist_ok=True)
+            public.write_text("// public\n", encoding="utf-8")
+            private.write_text("// private\n", encoding="utf-8")
+            try:
+                link.symlink_to(private)
+            except OSError as error:
+                self.skipTest(f"Host does not permit symlinks: {error}")
+            self.resolve_script(root, '''
+rgn_native_include_namespace(package access "${root}" "${root}/src/first/code.cpp" "local.h")
+if(NOT package STREQUAL "second" OR NOT access STREQUAL "internal")
+    message(FATAL_ERROR "Private symlink target lost ownership")
+endif()
+file(REMOVE "${root}/src/first/local.h")
+file(CREATE_LINK "${root}/include/rgn/first/api.h" "${root}/src/first/local.h" SYMBOLIC)
+rgn_native_include_namespace(package access "${root}" "${root}/src/first/code.cpp" "local.h")
+if(NOT package STREQUAL "first" OR NOT access STREQUAL "include")
+    message(FATAL_ERROR "Retargeted symlink reused stale ownership")
+endif()
+''')
+
     def configure(self, spelling, *, public=False, allowed=False, bare_root=False, framework=False):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
