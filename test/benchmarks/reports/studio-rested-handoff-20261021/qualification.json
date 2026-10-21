@@ -36,7 +36,7 @@
     "tools/editor/tests/cohort_publication_tests.cpp": "46482fbff607794ba6c2354bfafdbc2d466c0c33118fcf85ddadba1163533c63",
     "native/src/motion/control/guidance/cohort_certificate.cpp": "15a8e432bbc10975530ac7f07214a73dea83844f3c0cf95f6df8e9cdad1dc39c"
   },
-  "archive_sha256": "c0ed19a397706ec5ef80a44261b56c367e72359f1d193e1d85e14155ad0f9119",
+  "archive_sha256": "81f927a4a7323f7dfd5d634c14e4469d242ee91a1f65b7cdd5da6c4a6dc71ac4",
   "visual_sha256": "25403878a4e228983929a8209c9f13e981ba27c279c56401677ab91615fcf736",
   "entries": {
     "candidate/forward.log": "1bc3d2a4428df3ad02e163d955af4e2f0414171d5509629aacb4b8df75873064",
@@ -89,6 +89,11 @@
     "reference/receipt.json": "301ae446c7ef6f1f5b62c690e7112b315168d7b3cee3dcad088f6f04c2f055b2",
     "reference/reverse.log": "ddc869b3abbbb00e60f3bc59379d0ae82f6935e1aaf02d40fd63893fa5d29670",
     "reference/reverse/final.json": "d3bf0c5ed83214c3e202120f99c7d23de08a94973541034600d84eb1e79030d4",
+    "review-before-extraction/clang-contracts.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "review-before-extraction/cognitive-contracts.log": "4731e6489ef5cfa50cce4a7b8b86cfdc259efa8169fd6f9157045799bb504105",
+    "review-before-extraction/compile_commands.json": "9d7d661a21d118bc787333a28a4ff8ec43806689197b0c9c9d4538e5f704f53e",
+    "review-before-extraction/qualification.json": "142e7eb79d1fd4ddd54dfd3629b2504fef892de8899fd92828229d589c04e032",
+    "review-before-extraction/tidy-contracts.log": "e9de5e82eccc221b97e40acb6f526a016f5bd21b07f3d25a769fe77c1c4c96a0",
     "review-final/clang-contracts.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "review-final/cognitive-contracts.log": "845d54b669d3e461d482f0d29361f536fbea9964065faba086925f4b44c59cdd",
     "review-final/compile_commands.json": "8a909c992d0de9ed18efbe7e07a878f427846a05fbd72fd2b3381f9b021f8e07",

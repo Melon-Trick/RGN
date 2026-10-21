@@ -51,7 +51,8 @@ def main():
             if "contracts" not in stage["name"]:
                 assert stage["exit"] == 0
         assert load("review-final/qualification.json")["passed"]
-        assert "has cognitive complexity of 13" in read("review-final/cognitive-contracts.log")
+        assert "function 'brakingRecoveryHandoff' has cognitive complexity of 31" in read("review-before-extraction/cognitive-contracts.log")
+        assert "function 'brakingRecoveryHandoff' has cognitive complexity of 13" in read("review-final/cognitive-contracts.log")
         memory = load("memory/qualification.json")
         assert memory["passed"] and not memory["runner_jolt_memory_qualified"]
         assert "912,459 allocs, 912,459 frees" in read("memory/memcheck.log")
