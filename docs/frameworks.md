@@ -582,8 +582,11 @@ satisfait le port de préparation ordonnée, avec un certificat de cohorte injec
 Il garde les prédécesseurs à leur fin prévue et les suivants au départ ; marge,
 contrôles et crédits sont explicites et cumulatifs. Les snapshots d'un plan ne
 changent pas à la préparation du suivant. Ce producteur privé n'est pas une
-autorité de publication/exécution ; propriétaire public et grant
-C++/C/Java/Studio restent à composer sous ARCH-001/PLAN-001.
+autorité de publication/exécution. La [capture propriétaire publique](stationary_cohort_preparation.md)
+et son grant C++/C/Java sont qualifiés dans le périmètre ABI1.137 : capture
+avant callbacks, résultat possédé et contrôles cumulatifs ; [preuves et limites](../test/benchmarks/reports/stationary-cohort-owner-20261021/README.md).
+La permission/grant Studio, la persistance et la publication/exécution restent
+à composer sous ARCH-001/PLAN-001.
 [Qualification et limites](../test/benchmarks/reports/stationary-cohort-preparation-20261021/README.md).
 
 Le [certificat continu](../native/internal/rgn/motion/control/guidance/cohort_certificate.h)
@@ -594,6 +597,15 @@ Les réservations et ce certificat utilisent le balayage commun de
 avec contrôle explicite de complétude. Scratch scalaire O(1), contrôles cumulatifs ;
 source, propriété des entrées et publication restent séparées.
 [Contrat et limites](../test/benchmarks/reports/stationary-continuous-certificate-20261021/README.md).
+
+La capture `guidance/cohort_capture` possède les profils, sources, observations,
+modes et contrôles avant callbacks ; `cohort_preparation` compose les ports
+existants et représente les occupations complètes sans recopier les prévisions.
+Les transports C/Java restent des consommateurs. Les codecs Java de contrôle,
+configuration incrémentale, états et prévisions sont partagés ; l'emprunt collectif
+reste itératif et le chemin individuel ne crée pas de listes de groupe.
+Qualification de cette surface publique en cours ; aucune exécution collective
+Studio ni borne RSS globale n'est déduite du certificat privé.
 
 La fabrique de contrôleur de sous-région et le contrôle de capacité Ground fixe
 appartiennent à

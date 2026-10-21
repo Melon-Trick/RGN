@@ -88,7 +88,7 @@ enum {
     RGN_PRODUCT_VERSION_MINOR = 2,
     RGN_PRODUCT_VERSION_PATCH = 0,
     RGN_NATIVE_ABI_VERSION_MAJOR = 1,
-    RGN_NATIVE_ABI_VERSION_MINOR = 136,
+    RGN_NATIVE_ABI_VERSION_MINOR = 137,
     RGN_NATIVE_ABI_VERSION_PATCH = 0,
     RGN_NATIVE_API_VERSION_MAJOR = RGN_NATIVE_ABI_VERSION_MAJOR,
     RGN_NATIVE_API_VERSION_MINOR = RGN_NATIVE_ABI_VERSION_MINOR,
@@ -6025,6 +6025,131 @@ rgn_stationary_ground_info_init(void) { // NOLINT(modernize-redundant-void-arg):
     return result;
 }
 #define RGN_STATIONARY_GROUND_INFO_INIT rgn_stationary_ground_info_init()
+/** ABI 1.137 explicitly granted stationary Ground cohort preparation.
+ * No publication/movement authority. Sources and arrays are borrowed until return;
+ * ALL native capture is admitted on control.memory_budget before world callbacks.
+ * Callers revalidate host intentions/observations and source_status before atomic
+ * publication and reserved execution. Transport handles/caller buffers are separate.
+ * Required nonzero ceilings never follow individual guidance permission. */
+typedef struct RgnPreparedStationaryCohort RgnPreparedStationaryCohort;
+typedef struct RgnStationaryCohortMember {
+    uint32_t struct_size, struct_version;
+    uint64_t identity, intention_revision;
+    const RgnMovementController* configuration;
+    const RgnRetainedConstraint* terrain;
+    RgnTrajectoryConstraintStamp expected_source;
+    RgnMovementState initial;
+    RgnVec3 center_offset, target;
+    /** clearance_radius is nonnegative EXTRA clearance of the compatible oracle;
+     * baked Ground may use zero. body_radius independently encloses the profile. */
+    float body_radius, clearance_radius, arrival_precision;
+    uint32_t visibility_policy;
+    uint64_t maximum_pair_checks;
+    const RgnIncrementalSettings* routing;
+    const RgnMovementPredictionMode* modes;
+    uint64_t mode_count;
+    const struct RgnExecutionControl* control;
+} RgnStationaryCohortMember;
+static inline RgnStationaryCohortMember
+rgn_stationary_cohort_member_init(void) { // NOLINT(modernize-redundant-void-arg): C ABI.
+    RgnStationaryCohortMember value;
+    const RgnMovementState initial = RGN_MOVEMENT_STATE_INIT;
+    memset(&value, 0, sizeof(value));
+    value.struct_size = sizeof(value);
+    value.struct_version = RGN_NATIVE_STRUCT_VERSION_1;
+    value.initial = initial;
+    value.visibility_policy = RGN_CONFIG_PATHFINDING_STATIONARY_GROUND_VISIBILITY_POLICY;
+    return value;
+}
+#define RGN_STATIONARY_COHORT_MEMBER_INIT rgn_stationary_cohort_member_init()
+typedef struct RgnStationaryCohortGrant {
+    uint32_t struct_size, struct_version;
+    uint64_t maximum_bodies, maximum_orders, maximum_certificate_checks;
+    float tracking_margin;
+    uint32_t reserved;
+    const RgnMotionScheduleSettings* forecast;
+} RgnStationaryCohortGrant;
+static inline RgnStationaryCohortGrant
+rgn_stationary_cohort_grant_init(void) { // NOLINT(modernize-redundant-void-arg): C ABI.
+    RgnStationaryCohortGrant value;
+    memset(&value, 0, sizeof(value));
+    value.struct_size = sizeof(value);
+    value.struct_version = RGN_NATIVE_STRUCT_VERSION_1;
+    value.tracking_margin = RGN_CONFIG_RUNTIME_RESERVATION_RECOVERY_TRACKING_MARGIN;
+    return value;
+}
+#define RGN_STATIONARY_COHORT_GRANT_INIT rgn_stationary_cohort_grant_init()
+typedef struct RgnStationaryCohortInfo {
+    uint32_t struct_size, struct_version;
+    RgnMovementPreparationStatus status;
+    uint32_t exhausted_order_space;
+    uint64_t members, orders, candidates, certificates, physical_steps, certificate_checks,
+        observed_admitted_bytes;
+    double begin_seconds, end_seconds;
+    uint32_t has_grant, reserved;
+    uint64_t maximum_bodies, maximum_orders, maximum_certificate_checks;
+    float tracking_margin;
+    uint32_t reserved2;
+    RgnMotionScheduleSettings forecast;
+} RgnStationaryCohortInfo;
+static inline RgnStationaryCohortInfo
+rgn_stationary_cohort_info_init(void) { // NOLINT(modernize-redundant-void-arg): C ABI.
+    RgnStationaryCohortInfo value;
+    const RgnMotionScheduleSettings forecast = RGN_MOTION_SCHEDULE_SETTINGS_INIT;
+    memset(&value, 0, sizeof(value));
+    value.struct_size = sizeof(value);
+    value.struct_version = RGN_NATIVE_STRUCT_VERSION_1;
+    value.status = RGN_MOVEMENT_PREPARATION_INVALID_REQUEST;
+    value.forecast = forecast;
+    return value;
+}
+#define RGN_STATIONARY_COHORT_INFO_INIT rgn_stationary_cohort_info_init()
+typedef struct RgnStationaryCohortReceipt {
+    uint32_t struct_size, struct_version;
+    uint64_t identity, intention_revision;
+    RgnMovementState initial;
+    RgnVec3 center_offset;
+    float body_radius;
+    RgnTrajectoryConstraintStamp source;
+    uint64_t pair_checks, expanded_nodes;
+} RgnStationaryCohortReceipt;
+static inline RgnStationaryCohortReceipt
+rgn_stationary_cohort_receipt_init(void) { // NOLINT(modernize-redundant-void-arg): C ABI.
+    RgnStationaryCohortReceipt value;
+    const RgnMovementState initial = RGN_MOVEMENT_STATE_INIT;
+    memset(&value, 0, sizeof(value));
+    value.struct_size = sizeof(value);
+    value.struct_version = RGN_NATIVE_STRUCT_VERSION_1;
+    value.initial = initial;
+    return value;
+}
+#define RGN_STATIONARY_COHORT_RECEIPT_INIT rgn_stationary_cohort_receipt_init()
+RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL
+rgn_stationary_cohort_prepare(const RgnStationaryCohortMember*,
+                              uint64_t count,
+                              uint64_t stride,
+                              const RgnStationaryGroundBody*,
+                              uint64_t fixed_count,
+                              uint64_t fixed_stride,
+                              const RgnStationaryCohortGrant*,
+                              const struct RgnExecutionControl*,
+                              RgnPreparedStationaryCohort**);
+RGN_NATIVE_API void RGN_NATIVE_CALL rgn_stationary_cohort_destroy(RgnPreparedStationaryCohort*);
+RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL
+rgn_stationary_cohort_info(const RgnPreparedStationaryCohort*, RgnStationaryCohortInfo*);
+RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL rgn_stationary_cohort_member(
+    const RgnPreparedStationaryCohort*, uint64_t, RgnStationaryCohortReceipt*);
+/** Full occupied traces include initial waits/common-horizon terminal holds.
+ * Copies are all-or-none; insufficient capacity writes the required count only. */
+RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL
+rgn_stationary_cohort_order(const RgnPreparedStationaryCohort*, uint64_t*, uint64_t, uint64_t*);
+RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL rgn_stationary_cohort_points(
+    const RgnPreparedStationaryCohort*, uint64_t, RgnTimedPoint*, uint64_t, uint64_t*);
+RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL rgn_stationary_cohort_candidate(
+    const RgnPreparedStationaryCohort*, uint64_t, RgnPreparedMovement**);
+RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL rgn_stationary_cohort_source_status(
+    const RgnPreparedStationaryCohort*, RgnMovementPreparationStatus*);
+
 /** All records, arrays and controls are borrowed synchronously; no callbacks are retained.
  * All geometric settings/quotas are required. Include every fixed occupation except the
  * mover; all velocity/acceleration must be exactly zero. Radius bounds every orientation.
@@ -8593,6 +8718,17 @@ typedef struct RgnNativeApi {
     RgnNavigationStatus(RGN_NATIVE_CALL* movement_continuation_step)(RgnMovementContinuation*, const RgnMovementContinuationObservation*,
         uint64_t, RgnMovementContinuationStep*, uint64_t, RgnMovementContinuationInfo*);
     void(RGN_NATIVE_CALL* movement_continuation_revoke)(RgnMovementContinuation*);
+    /** ABI 1.137: owned explicitly granted stationary Ground preparation. */
+    RgnNavigationStatus(RGN_NATIVE_CALL* stationary_cohort_prepare)(const RgnStationaryCohortMember*, uint64_t, uint64_t,
+        const RgnStationaryGroundBody*, uint64_t, uint64_t, const RgnStationaryCohortGrant*,
+        const struct RgnExecutionControl*, RgnPreparedStationaryCohort**);
+    void(RGN_NATIVE_CALL* stationary_cohort_destroy)(RgnPreparedStationaryCohort*);
+    RgnNavigationStatus(RGN_NATIVE_CALL* stationary_cohort_info)(const RgnPreparedStationaryCohort*, RgnStationaryCohortInfo*);
+    RgnNavigationStatus(RGN_NATIVE_CALL* stationary_cohort_member)(const RgnPreparedStationaryCohort*, uint64_t, RgnStationaryCohortReceipt*);
+    RgnNavigationStatus(RGN_NATIVE_CALL* stationary_cohort_order)(const RgnPreparedStationaryCohort*, uint64_t*, uint64_t, uint64_t*);
+    RgnNavigationStatus(RGN_NATIVE_CALL* stationary_cohort_points)(const RgnPreparedStationaryCohort*, uint64_t, RgnTimedPoint*, uint64_t, uint64_t*);
+    RgnNavigationStatus(RGN_NATIVE_CALL* stationary_cohort_candidate)(const RgnPreparedStationaryCohort*, uint64_t, RgnPreparedMovement**);
+    RgnNavigationStatus(RGN_NATIVE_CALL* stationary_cohort_source_status)(const RgnPreparedStationaryCohort*, RgnMovementPreparationStatus*);
 } RgnNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

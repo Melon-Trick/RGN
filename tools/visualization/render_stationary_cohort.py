@@ -18,7 +18,11 @@ def render(campaign, output, context):
         raise ValueError("Require completed native observations and explicit SDK provenance")
     refused = json.loads((campaign / "requested.json").read_text(encoding="utf-8"))
     complete = json.loads((campaign / "exact-host.json").read_text(encoding="utf-8"))
-    if complete["status"] != 0 or refused["initial_certificate"] == 0 or refused["rows"]:
+    public = proof.get("public_owned_api", False)
+    initial_refusal = (refused["status"] == 1 and refused["orders"] == 0
+                       and refused["physical_steps"] == 0 and refused["certificate_checks"] > 0
+                       if public else refused["initial_certificate"] != 0)
+    if complete["status"] != 0 or not initial_refusal or refused["rows"]:
         raise ValueError("Require complete forecasts and a separately retained initial refusal")
     if complete["observations"] != refused["observations"] or complete["fixed"] != refused["fixed"]:
         raise ValueError("Require identical native physical observations")
@@ -27,7 +31,7 @@ def render(campaign, output, context):
     observations = {row["actor"]: row for row in complete["observations"]}
     if set(observations) != {row["actor"] for row in complete["rows"]}:
         raise ValueError("Refuse partial cohort output")
-    paths = {row["actor"]: np.asarray([p["position"][:2] for p in row["points"]])
+    paths = {row["actor"]: np.asarray([p["position"][:2] for p in row["occupation" if public else "points"]])
              for row in complete["rows"]}
     positions = np.asarray([row["center"][:2] for row in complete["fixed"]]
                            + [row["center"][:2] for row in observations.values()])
@@ -56,7 +60,8 @@ def render(campaign, output, context):
     for identity, path in paths.items():
         axes[1].plot(*path.T, color=colors[identity], linewidth=1.8)
         axes[1].scatter(*path[-1], color=colors[identity], marker="*", s=70, zorder=4)
-    fig.suptitle("Préparation collective privée · observations natives", fontsize=16)
+    label = "possédée / API publique" if public else "privée"
+    fig.suptitle(f"Préparation collective {label} · observations natives", fontsize=15)
     handles = [Line2D([], [], color=colors[i], label=f"Agent {i}") for i in complete["order"]]
     handles.append(Line2D([], [], color="#7b858c", marker="o", linestyle="", label="Corps garés"))
     fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(.5, .12),

@@ -1,4 +1,5 @@
 #include <rgn/ffi/abi/provider_dispatch.h>
+#include <rgn/ffi/abi/stationary_cohort_dispatch.h>
 #include <rgn/ffi/framework/transport/error_boundary.h>
 #include <rgn/ffi/framework/transport/structure_access.h>
 #include <rgn/native_api.h>
@@ -587,6 +588,8 @@ RgnNavigationStatus RGN_NATIVE_CALL rgn_native_get_api(uint32_t requested_abi_ma
     api.movement_continuation_info = &rgn_movement_continuation_info;
     api.movement_continuation_step = &rgn_movement_continuation_step;
     api.movement_continuation_revoke = &rgn_movement_continuation_revoke;
+    bindStationaryCohort(api);
+
     const std::size_t outputSize = output_api->struct_size;
     std::memcpy(output_api, &api, std::min(outputSize, sizeof(api)));
     return RGN_NAVIGATION_SUCCESS;

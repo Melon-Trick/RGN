@@ -1,9 +1,15 @@
 # RGN Java SDK
 
-The Java package is a typed Java 25+ facade requiring native ABI 1.136. It uses the
+The Java package is a typed Java 25+ facade requiring native ABI 1.137. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
 dispatch table through `rgn_native_get_api`; it has no JNI glue and exposes no
 native pointer.
+
+Explicit stationary Ground cohort preparation is available through
+`prepareStationaryGroundCohort`: retained terrain snapshots, caller-owned collective
+ceilings and one shared ledger. The result owns native forecasts and full occupations;
+it does not publish reservations or authorize movement. See the
+[cohort contract](../../docs/stationary_cohort_preparation.md).
 
 The per-agent controller's [short physical forecast](../../docs/movement_prediction.md)
 is configured with `MovementControllerConfig.defaults().predictionSteps(32)`;

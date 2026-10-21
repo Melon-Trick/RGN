@@ -222,9 +222,17 @@ trois contrôles Windows finaux, quatre unités Clang et Memcheck sans erreur/fu
 Le cas capturé conserve ses trois prévisions et son refus à marge 0,05 ;
 67 938 contrôles sous grant diagnostique explicite. Neuf comparaisons historiques strictes passent, hors temps CPU.
 [Contrat et limites](test/benchmarks/reports/stationary-continuous-certificate-20261021/README.md).
-Prochaine action : posséder la capture entière et le grant C++/C/Java/Studio,
-puis composer publication atomique et exécution réservée.
-La préparation spatiale privée ne remplace pas cette intégration.
+Capture propriétaire et grant C++/C/Java qualifiés, ABI1.137 : 192 variantes
+C++, 96 C/96 Java par OS, 80 contrats/FFM/publication par plateforme et quatre
+contrôles Windows finaux ; cinq unités Clang, Memcheck et 21 benchmarks
+identiques passent. Neuf comparaisons historiques conservent les faits hors
+CPU ; profil 1 536 échantillons sans perte/pile inconnue. Le témoin public
+conserve trois prévisions conditionnelles à 5 293/8 192 pas, 70 018 contrôles
+cumulés et le refus initial à marge 0,05, sans publication collective Studio.
+[Cinq catégories et limites](test/benchmarks/reports/stationary-cohort-owner-20261021/README.md).
+Prochaine action : exposer la permission/grant Studio et sa configuration
+persistée, puis composer revalidation hôte, publication atomique et exécution
+réservée. La préparation publique ne remplace pas cette intégration.
 Réutiliser les réservations/captures/transactions ; séparer certificat de courbe,
 prévision et admission collective, sans imposer le contrat des formations mobiles
 aux routes indépendantes. Ne déplacer aucun agent garé, ne relancer implicitement

@@ -2,6 +2,7 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/actions/navigation_action_system.h>
 #include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/movement_preparation.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/motion/trajectory/navigation_trajectory.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
@@ -31,4 +32,9 @@ struct RgnMovementController {
     // Reverse destruction frees the controller before its identifier/owner charge.
     std::unique_ptr<rgn::RetainedMemoryBudget::Reservation> preparationStorage;
     std::unique_ptr<rgn::MovementController> value;
+};
+
+struct RgnPreparedMovement {
+    std::shared_ptr<rgn::RetainedMemoryBudget> budget;
+    rgn::PreparedMovementController value;
 };

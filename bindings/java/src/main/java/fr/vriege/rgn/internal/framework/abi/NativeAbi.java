@@ -2,8 +2,90 @@ package fr.vriege.rgn.internal.framework.abi;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.136. */
+/** Canonical 64-bit memory contract for native ABI 1.137. */
 public final class NativeAbi {
+    public static final class StationaryCohortMember {
+        public static final int SIZE = 216;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long IDENTITY = 8;
+        public static final long INTENTION_REVISION = 16;
+        public static final long CONFIGURATION = 24;
+        public static final long TERRAIN = 32;
+        public static final long EXPECTED_SOURCE = 40;
+        public static final long INITIAL = 64;
+        public static final long CENTER_OFFSET = 136;
+        public static final long TARGET = 148;
+        public static final long BODY_RADIUS = 160;
+        public static final long CLEARANCE_RADIUS = 164;
+        public static final long ARRIVAL_PRECISION = 168;
+        public static final long VISIBILITY_POLICY = 172;
+        public static final long MAXIMUM_PAIR_CHECKS = 176;
+        public static final long ROUTING = 184;
+        public static final long MODES = 192;
+        public static final long MODE_COUNT = 200;
+        public static final long CONTROL = 208;
+
+        private StationaryCohortMember() {}
+    }
+
+    public static final class StationaryCohortGrant {
+        public static final int SIZE = 48;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long MAXIMUM_BODIES = 8;
+        public static final long MAXIMUM_ORDERS = 16;
+        public static final long MAXIMUM_CERTIFICATE_CHECKS = 24;
+        public static final long TRACKING_MARGIN = 32;
+        public static final long RESERVED = 36;
+        public static final long FORECAST = 40;
+
+        private StationaryCohortGrant() {}
+    }
+
+    public static final class StationaryCohortInfo {
+        public static final int SIZE = 192;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long STATUS = 8;
+        public static final long EXHAUSTED_ORDER_SPACE = 12;
+        public static final long MEMBERS = 16;
+        public static final long ORDERS = 24;
+        public static final long CANDIDATES = 32;
+        public static final long CERTIFICATES = 40;
+        public static final long PHYSICAL_STEPS = 48;
+        public static final long CERTIFICATE_CHECKS = 56;
+        public static final long OBSERVED_ADMITTED_BYTES = 64;
+        public static final long BEGIN_SECONDS = 72;
+        public static final long END_SECONDS = 80;
+        public static final long HAS_GRANT = 88;
+        public static final long RESERVED = 92;
+        public static final long MAXIMUM_BODIES = 96;
+        public static final long MAXIMUM_ORDERS = 104;
+        public static final long MAXIMUM_CERTIFICATE_CHECKS = 112;
+        public static final long TRACKING_MARGIN = 120;
+        public static final long RESERVED2 = 124;
+        public static final long FORECAST = 128;
+
+        private StationaryCohortInfo() {}
+    }
+
+    public static final class StationaryCohortReceipt {
+        public static final int SIZE = 152;
+        public static final long STRUCT_SIZE = 0;
+        public static final long STRUCT_VERSION = 4;
+        public static final long IDENTITY = 8;
+        public static final long INTENTION_REVISION = 16;
+        public static final long INITIAL = 24;
+        public static final long CENTER_OFFSET = 96;
+        public static final long BODY_RADIUS = 108;
+        public static final long SOURCE = 112;
+        public static final long PAIR_CHECKS = 136;
+        public static final long EXPANDED_NODES = 144;
+
+        private StationaryCohortReceipt() {}
+    }
+
     public static final class MovementContinuationMember {
         public static final int SIZE = 120;
         public static final long STRUCT_SIZE = 0;
@@ -1853,7 +1935,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 4568;
+        public static final int NATIVE_API = 4632;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 56;
@@ -2537,6 +2619,14 @@ public final class NativeAbi {
         public static final long MOVEMENT_CONTINUATION_INFO = 4544;
         public static final long MOVEMENT_CONTINUATION_STEP = 4552;
         public static final long MOVEMENT_CONTINUATION_REVOKE = 4560;
+        public static final long STATIONARY_COHORT_PREPARE = 4568;
+        public static final long STATIONARY_COHORT_DESTROY = 4576;
+        public static final long STATIONARY_COHORT_INFO = 4584;
+        public static final long STATIONARY_COHORT_MEMBER = 4592;
+        public static final long STATIONARY_COHORT_ORDER = 4600;
+        public static final long STATIONARY_COHORT_POINTS = 4608;
+        public static final long STATIONARY_COHORT_CANDIDATE = 4616;
+        public static final long STATIONARY_COHORT_SOURCE_STATUS = 4624;
 
         public static final long RESERVATIONS_PREVIEW_CBS = 4208;
         public static final long COMPUTE_CAPABILITIES = 4216;
@@ -3786,6 +3876,80 @@ public final class NativeAbi {
     /** Returns every native layout value directly consumed by the Java binding. */
     public static Map<String, Long> contract() {
         return Map.ofEntries(
+                entry("RgnStationaryCohortMember.size", StationaryCohortMember.SIZE),
+                entry("RgnStationaryCohortMember.struct_size", StationaryCohortMember.STRUCT_SIZE),
+                entry("RgnStationaryCohortMember.struct_version", StationaryCohortMember.STRUCT_VERSION),
+                entry("RgnStationaryCohortMember.identity", StationaryCohortMember.IDENTITY),
+                entry("RgnStationaryCohortMember.intention_revision", StationaryCohortMember.INTENTION_REVISION),
+                entry("RgnStationaryCohortMember.configuration", StationaryCohortMember.CONFIGURATION),
+                entry("RgnStationaryCohortMember.terrain", StationaryCohortMember.TERRAIN),
+                entry("RgnStationaryCohortMember.expected_source", StationaryCohortMember.EXPECTED_SOURCE),
+                entry("RgnStationaryCohortMember.initial", StationaryCohortMember.INITIAL),
+                entry("RgnStationaryCohortMember.center_offset", StationaryCohortMember.CENTER_OFFSET),
+                entry("RgnStationaryCohortMember.target", StationaryCohortMember.TARGET),
+                entry("RgnStationaryCohortMember.body_radius", StationaryCohortMember.BODY_RADIUS),
+                entry("RgnStationaryCohortMember.clearance_radius", StationaryCohortMember.CLEARANCE_RADIUS),
+                entry("RgnStationaryCohortMember.arrival_precision", StationaryCohortMember.ARRIVAL_PRECISION),
+                entry("RgnStationaryCohortMember.visibility_policy", StationaryCohortMember.VISIBILITY_POLICY),
+                entry("RgnStationaryCohortMember.maximum_pair_checks", StationaryCohortMember.MAXIMUM_PAIR_CHECKS),
+                entry("RgnStationaryCohortMember.routing", StationaryCohortMember.ROUTING),
+                entry("RgnStationaryCohortMember.modes", StationaryCohortMember.MODES),
+                entry("RgnStationaryCohortMember.mode_count", StationaryCohortMember.MODE_COUNT),
+                entry("RgnStationaryCohortMember.control", StationaryCohortMember.CONTROL),
+                entry("RgnStationaryCohortGrant.size", StationaryCohortGrant.SIZE),
+                entry("RgnStationaryCohortGrant.struct_size", StationaryCohortGrant.STRUCT_SIZE),
+                entry("RgnStationaryCohortGrant.struct_version", StationaryCohortGrant.STRUCT_VERSION),
+                entry("RgnStationaryCohortGrant.maximum_bodies", StationaryCohortGrant.MAXIMUM_BODIES),
+                entry("RgnStationaryCohortGrant.maximum_orders", StationaryCohortGrant.MAXIMUM_ORDERS),
+                entry(
+                        "RgnStationaryCohortGrant.maximum_certificate_checks",
+                        StationaryCohortGrant.MAXIMUM_CERTIFICATE_CHECKS),
+                entry("RgnStationaryCohortGrant.tracking_margin", StationaryCohortGrant.TRACKING_MARGIN),
+                entry("RgnStationaryCohortGrant.reserved", StationaryCohortGrant.RESERVED),
+                entry("RgnStationaryCohortGrant.forecast", StationaryCohortGrant.FORECAST),
+                entry("RgnStationaryCohortInfo.size", StationaryCohortInfo.SIZE),
+                entry("RgnStationaryCohortInfo.struct_size", StationaryCohortInfo.STRUCT_SIZE),
+                entry("RgnStationaryCohortInfo.struct_version", StationaryCohortInfo.STRUCT_VERSION),
+                entry("RgnStationaryCohortInfo.status", StationaryCohortInfo.STATUS),
+                entry("RgnStationaryCohortInfo.exhausted_order_space", StationaryCohortInfo.EXHAUSTED_ORDER_SPACE),
+                entry("RgnStationaryCohortInfo.members", StationaryCohortInfo.MEMBERS),
+                entry("RgnStationaryCohortInfo.orders", StationaryCohortInfo.ORDERS),
+                entry("RgnStationaryCohortInfo.candidates", StationaryCohortInfo.CANDIDATES),
+                entry("RgnStationaryCohortInfo.certificates", StationaryCohortInfo.CERTIFICATES),
+                entry("RgnStationaryCohortInfo.physical_steps", StationaryCohortInfo.PHYSICAL_STEPS),
+                entry("RgnStationaryCohortInfo.certificate_checks", StationaryCohortInfo.CERTIFICATE_CHECKS),
+                entry("RgnStationaryCohortInfo.observed_admitted_bytes", StationaryCohortInfo.OBSERVED_ADMITTED_BYTES),
+                entry("RgnStationaryCohortInfo.begin_seconds", StationaryCohortInfo.BEGIN_SECONDS),
+                entry("RgnStationaryCohortInfo.end_seconds", StationaryCohortInfo.END_SECONDS),
+                entry("RgnStationaryCohortInfo.has_grant", StationaryCohortInfo.HAS_GRANT),
+                entry("RgnStationaryCohortInfo.reserved", StationaryCohortInfo.RESERVED),
+                entry("RgnStationaryCohortInfo.maximum_bodies", StationaryCohortInfo.MAXIMUM_BODIES),
+                entry("RgnStationaryCohortInfo.maximum_orders", StationaryCohortInfo.MAXIMUM_ORDERS),
+                entry(
+                        "RgnStationaryCohortInfo.maximum_certificate_checks",
+                        StationaryCohortInfo.MAXIMUM_CERTIFICATE_CHECKS),
+                entry("RgnStationaryCohortInfo.tracking_margin", StationaryCohortInfo.TRACKING_MARGIN),
+                entry("RgnStationaryCohortInfo.reserved2", StationaryCohortInfo.RESERVED2),
+                entry("RgnStationaryCohortInfo.forecast", StationaryCohortInfo.FORECAST),
+                entry("RgnStationaryCohortReceipt.size", StationaryCohortReceipt.SIZE),
+                entry("RgnStationaryCohortReceipt.struct_size", StationaryCohortReceipt.STRUCT_SIZE),
+                entry("RgnStationaryCohortReceipt.struct_version", StationaryCohortReceipt.STRUCT_VERSION),
+                entry("RgnStationaryCohortReceipt.identity", StationaryCohortReceipt.IDENTITY),
+                entry("RgnStationaryCohortReceipt.intention_revision", StationaryCohortReceipt.INTENTION_REVISION),
+                entry("RgnStationaryCohortReceipt.initial", StationaryCohortReceipt.INITIAL),
+                entry("RgnStationaryCohortReceipt.center_offset", StationaryCohortReceipt.CENTER_OFFSET),
+                entry("RgnStationaryCohortReceipt.body_radius", StationaryCohortReceipt.BODY_RADIUS),
+                entry("RgnStationaryCohortReceipt.source", StationaryCohortReceipt.SOURCE),
+                entry("RgnStationaryCohortReceipt.pair_checks", StationaryCohortReceipt.PAIR_CHECKS),
+                entry("RgnStationaryCohortReceipt.expanded_nodes", StationaryCohortReceipt.EXPANDED_NODES),
+                entry("RgnNativeApi.stationary_cohort_prepare", Api.STATIONARY_COHORT_PREPARE),
+                entry("RgnNativeApi.stationary_cohort_destroy", Api.STATIONARY_COHORT_DESTROY),
+                entry("RgnNativeApi.stationary_cohort_info", Api.STATIONARY_COHORT_INFO),
+                entry("RgnNativeApi.stationary_cohort_member", Api.STATIONARY_COHORT_MEMBER),
+                entry("RgnNativeApi.stationary_cohort_order", Api.STATIONARY_COHORT_ORDER),
+                entry("RgnNativeApi.stationary_cohort_points", Api.STATIONARY_COHORT_POINTS),
+                entry("RgnNativeApi.stationary_cohort_candidate", Api.STATIONARY_COHORT_CANDIDATE),
+                entry("RgnNativeApi.stationary_cohort_source_status", Api.STATIONARY_COHORT_SOURCE_STATUS),
                 entry("RgnNativeApi.mapf_copy_steps", Api.MAPF_COPY_STEPS),
                 entry("RgnMapfRouteInfo.step_count", MapfRouteInfo.STEP_COUNT),
                 entry("RgnMovingFormationSettings.size", MovingFormationSettings.SIZE),

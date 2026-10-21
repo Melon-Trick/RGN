@@ -46,15 +46,21 @@ inline void require(bool condition, const char* message) {
 }
 class Plane final : public TrajectoryConstraint {
 public:
+    std::function<void()> onStamp;
     std::function<void()> onPermit;
+    std::function<void(float)> onRadius;
     std::uint64_t revision{1};
     TrajectoryConstraintStamp stamp() const override {
+        if (onStamp)
+            onStamp();
         return {navigation_domains::ground, 1, revision};
     }
     bool contains(Vec3 point) const override {
         return point.finite();
     }
     bool permitsSegment(Vec3 from, Vec3 to, float radius) const override {
+        if (onRadius)
+            onRadius(radius);
         if (onPermit)
             onPermit();
         return from.finite() && to.finite() && radius >= 0;

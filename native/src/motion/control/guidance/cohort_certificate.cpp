@@ -15,6 +15,44 @@
 #include <span>
 
 namespace rgn::guidance_detail {
+bool validStationaryCohortBody(const NavigationStationaryGroundBody& body) noexcept {
+    return body.position.finite() && body.centerOffset.finite()
+           && (body.position + body.centerOffset).finite() && std::isfinite(body.radius)
+           && body.radius >= 0 && body.velocity == Vec3{} && body.acceleration == Vec3{};
+}
+StationaryCohortOccupation StationaryCohortOccupation::moving(
+    const PreparedMovementController& value, double begin, double end) noexcept {
+    const auto count = value.pointCount();
+    return {&value,
+            nullptr,
+            begin,
+            end,
+            count,
+            value.point(0)->seconds > begin,
+            value.point(count - 1)->seconds < end};
+}
+StationaryCohortOccupation StationaryCohortOccupation::stationary(
+    const NavigationStationaryGroundBody& value, double begin, double end) noexcept {
+    return {nullptr, &value, begin, end};
+}
+std::size_t StationaryCohortOccupation::size() const noexcept {
+    return movement ? count + waiting + holding : 2;
+}
+NavigationTimedPoint StationaryCohortOccupation::operator[](std::size_t index) const noexcept {
+    if (fixed)
+        return {fixed->position + fixed->centerOffset, index ? end : begin};
+    if (waiting && index == 0) {
+        auto point = *movement->point(0);
+        point.seconds = begin;
+        return point;
+    }
+    if (holding && index + 1 == size()) {
+        auto point = *movement->point(count - 1);
+        point.seconds = end;
+        return point;
+    }
+    return *movement->point(index - waiting);
+}
 namespace {
 class CertificateWork {
     const QueryControl& control_;
@@ -39,35 +77,31 @@ public:
         return status_;
     }
 };
-/// O(1) borrowed logical extension: no shifted clocks, interpolation or copied
-/// forecast generation. The two extra points are exact equal-position holds.
-/// Original primitive positions/timestamps remain unchanged, including zeros.
-/// Point access/count/retained storage are O(1); source ownership is external.
-struct Occupancy {
-    const PreparedMovementController* movement{};
-    const NavigationStationaryGroundBody* fixed{};
-    double begin{}, end{};
-    std::size_t count{};
-    bool waiting{}, holding{};
-    [[nodiscard]] std::size_t size() const noexcept {
-        return movement ? count + waiting + holding : 2;
-    }
-    [[nodiscard]] NavigationTimedPoint operator[](std::size_t index) const noexcept {
-        if (fixed)
-            return {fixed->position + fixed->centerOffset, index ? end : begin};
-        if (waiting && index == 0) {
-            auto point = *movement->point(0);
-            point.seconds = begin;
-            return point;
+bool validInitial(const StationaryCohortMember& member, float margin) noexcept {
+    return validStationaryCohortBody(member.request.mover)
+           && std::isfinite(member.request.mover.radius + margin) && member.initial.valid()
+           && member.initial.velocity == Vec3{} && member.initial.acceleration == Vec3{}
+           && member.initial.position == member.request.mover.position;
+}
+template <class Points, class Radius>
+PathStatus certifyPairs(std::size_t count,
+                        const Points& occupancy,
+                        const Radius& radius,
+                        CertificateWork& charge) {
+    for (std::size_t i = 0; i < count; ++i)
+        for (std::size_t j = i + 1; j < count; ++j) {
+            const auto scan = coordination_detail::firstTrajectoryConflict(
+                occupancy(i),
+                occupancy(j),
+                {static_cast<double>(radius(i)), static_cast<double>(radius(j))},
+                [&] { return charge(); });
+            if (!scan.complete)
+                return charge.status();
+            if (scan.conflict)
+                return PathStatus::noPath;
         }
-        if (holding && index + 1 == size()) {
-            auto point = *movement->point(count - 1);
-            point.seconds = end;
-            return point;
-        }
-        return *movement->point(index - waiting);
-    }
-};
+    return PathStatus::success;
+}
 PathStatus validateForecast(const StationaryCohortMember& member,
                             const PreparedMovementController& candidate,
                             float margin,
@@ -75,17 +109,13 @@ PathStatus validateForecast(const StationaryCohortMember& member,
                             CertificateWork& charge) {
     if (!charge())
         return charge.status();
-    const auto radius = member.request.mover.radius;
-    if (!candidate || candidate.pointCount() < 2 || radius < 0 || !std::isfinite(radius + margin))
+    if (!candidate || candidate.pointCount() < 2 || !validInitial(member, margin))
         return PathStatus::invalidRequest;
     if (candidate.pointCount() > std::numeric_limits<std::size_t>::max() - 2)
         return PathStatus::budgetExceeded;
     const auto initialCenter = member.initial.position + member.request.mover.centerOffset;
     const auto terminal = candidate.terminal();
-    if (!member.initial.valid() || member.initial.velocity != Vec3{}
-        || member.initial.acceleration != Vec3{}
-        || member.initial.position != member.request.mover.position || !terminal.valid()
-        || terminal.velocity != Vec3{} || terminal.acceleration != Vec3{}
+    if (!terminal.valid() || terminal.velocity != Vec3{} || terminal.acceleration != Vec3{}
         || candidate.point(0)->position != initialCenter
         || candidate.point(candidate.pointCount() - 1)->position
                != terminal.position + member.request.mover.centerOffset)
@@ -143,22 +173,15 @@ StationaryContinuousCertificate::certify(std::span<const PreparedMovementControl
     for (const auto& fixed : fixed_) {
         if (!charge())
             return charge.status();
-        if (!fixed.position.finite() || !fixed.centerOffset.finite()
-            || !(fixed.position + fixed.centerOffset).finite() || !std::isfinite(fixed.radius)
-            || fixed.radius < 0 || fixed.velocity != Vec3{} || fixed.acceleration != Vec3{})
+        if (!validStationaryCohortBody(fixed))
             return PathStatus::invalidRequest;
     }
     const auto occupancy = [&](std::size_t index) {
         if (index >= candidates.size())
-            return Occupancy{nullptr, &fixed_[index - candidates.size()], begin_, horizon};
+            return StationaryCohortOccupation::stationary(
+                fixed_[index - candidates.size()], begin_, horizon);
         const auto& candidate = candidates[index];
-        return Occupancy{&candidate,
-                         nullptr,
-                         begin_,
-                         horizon,
-                         candidate.pointCount(),
-                         candidate.point(0)->seconds > begin_,
-                         candidate.point(candidate.pointCount() - 1)->seconds < horizon};
+        return StationaryCohortOccupation::moving(candidate, begin_, horizon);
     };
     const auto radius = [&](std::size_t index) {
         return index < candidates.size() ? members_[index].request.mover.radius + margin_
@@ -172,20 +195,43 @@ StationaryContinuousCertificate::certify(std::span<const PreparedMovementControl
     // owners, allocation/reclamation costs and host fidelity are excluded.
     // This trades an indexed broad phase for bounded-work constant scratch;
     // no asymptotic CPU improvement or measured speedup is claimed.
-    const auto count = candidates.size() + fixed_.size();
-    for (std::size_t i = 0; i < count; ++i)
-        for (std::size_t j = i + 1; j < count; ++j) {
-            const auto scan = coordination_detail::firstTrajectoryConflict(
-                occupancy(i),
-                occupancy(j),
-                {static_cast<double>(radius(i)), static_cast<double>(radius(j))},
-                [&] { return charge(); });
-            if (!scan.complete)
-                return charge.status();
-            if (scan.conflict)
-                return PathStatus::noPath;
-        }
-    return sourceStatus();
+    const auto status = certifyPairs(candidates.size() + fixed_.size(), occupancy, radius, charge);
+    return status == PathStatus::success ? sourceStatus() : status;
+}
+PathStatus StationaryContinuousCertificate::certifyInitial() {
+    const auto source = sourceStatus();
+    if (source != PathStatus::success)
+        return source;
+    CertificateWork charge(control_, maximumChecks_, checks_);
+    for (const auto& member : members_) {
+        if (!charge())
+            return charge.status();
+        if (!validInitial(member, margin_))
+            return PathStatus::invalidRequest;
+    }
+    for (const auto& fixed : fixed_) {
+        if (!charge())
+            return charge.status();
+        if (!validStationaryCohortBody(fixed))
+            return PathStatus::invalidRequest;
+    }
+    const auto body = [&](std::size_t index) -> const NavigationStationaryGroundBody& {
+        return index < members_.size() ? members_[index].request.mover
+                                       : fixed_[index - members_.size()];
+    };
+    // N frozen occupations: O(N^2*(1+F)) pair/poll work, O(1) scalar scratch;
+    // each validation and pair uses the same cumulative certificate allowance.
+    // [0,1] is a normalized affine parameter of constant positions: no simulation
+    // time, host duration, interpolation, allocation or alternate collision rule.
+    // Exact arithmetic and source callbacks retain their own bounded costs.
+    const auto points = [&](std::size_t index) {
+        return StationaryCohortOccupation::stationary(body(index), 0, 1);
+    };
+    const auto radius = [&](std::size_t index) {
+        return body(index).radius + (index < members_.size() ? margin_ : 0);
+    };
+    const auto status = certifyPairs(members_.size() + fixed_.size(), points, radius, charge);
+    return status == PathStatus::success ? sourceStatus() : status;
 }
 std::size_t StationaryContinuousCertificate::checks() const noexcept {
     return checks_;

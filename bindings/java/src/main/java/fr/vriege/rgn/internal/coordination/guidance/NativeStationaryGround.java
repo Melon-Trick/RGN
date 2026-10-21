@@ -127,7 +127,8 @@ public final class NativeStationaryGround {
                         counts.get(JAVA_LONG, NativeAbi.StationaryGroundWork.TERRAIN_CHECKS)));
     }
 
-    private static void writeBody(MemorySegment row, StationaryGroundBody value) {
+    /** Shared stationary observation transport; caller owns the record storage. */
+    public static void writeBody(MemorySegment row, StationaryGroundBody value) {
         NativeStructures.initializeHeader(row, NativeAbi.StationaryGroundBody.SIZE);
         NativeGeometry.writeVec3(row, NativeAbi.StationaryGroundBody.POSITION, value.position());
         NativeGeometry.writeVec3(row, NativeAbi.StationaryGroundBody.VELOCITY, value.velocity());

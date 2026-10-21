@@ -21,10 +21,6 @@
 #include <span>
 #include <utility>
 
-struct RgnPreparedMovement {
-    std::shared_ptr<rgn::RetainedMemoryBudget> budget;
-    rgn::PreparedMovementController value;
-};
 using namespace rgn;
 using namespace rgn::ffi_detail;
 extern "C" {

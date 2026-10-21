@@ -665,7 +665,10 @@
       "framework.memory",
       "geometry",
       "motion.constraints",
-      "planning.incremental"
+      "planning.incremental",
+      "framework.ownership",
+      "motion.control",
+      "motion.schedule"
     ]
   }
 }

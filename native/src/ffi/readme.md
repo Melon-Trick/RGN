@@ -59,6 +59,14 @@ Le défaut omis vient du schéma, sans lecture du padding ou d'un champ partiel.
 Les capacités et les algorithmes restent dans `motion/control/guidance` ; aucun
 fallback de backend ou remboursement de quota n'est introduit par le transport.
 
+`coordination/native_api_stationary_cohort.cpp` transporte la capture collective
+ABI 1.137 : emprunts C synchrones, tableaux de conversion admis, propriétaire natif
+et copies bulk sans préfixe partiel. Le port de composition
+`abi/stationary_cohort_dispatch.h` ne dépend que des types ABI publics ; le dispatch
+central garde la copie/version des anciens préfixes. Le handle de candidat réutilise
+le propriétaire `RgnPreparedMovement` partagé par `motion`, sans second algorithme
+ni représentation concurrente. Voir le [contrat de cohorte](../../../docs/stationary_cohort_preparation.md).
+
 `framework/transport` possède le contrat d'erreur par thread et l'admission des
 préfixes de structures. Les helpers d'ownership et de copie l'utilisent sans
 inclure les handles métier. Le test `ffi-transport` vérifie cette fondation sans

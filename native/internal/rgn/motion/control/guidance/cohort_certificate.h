@@ -6,6 +6,26 @@
 #include <span>
 
 namespace rgn::guidance_detail {
+/// Pure O(1) validation of a finite exact-rest enclosing-sphere observation.
+/// No stamp, callback, allocation or source mutation; shared by capture/certification.
+[[nodiscard]] bool validStationaryCohortBody(const NavigationStationaryGroundBody&) noexcept;
+/// Borrowed logical occupation with exact equal-position initial/final holds.
+/// Inputs are validated immutable owners, with >=2 ordered points and enclosing
+/// [begin,end]. O(1) construction/read/storage; no interpolation, clock shifting,
+/// allocation or callbacks. Indices must be below size(); all owners outlive it.
+struct StationaryCohortOccupation {
+    const PreparedMovementController* movement{};
+    const NavigationStationaryGroundBody* fixed{};
+    double begin{}, end{};
+    std::size_t count{};
+    bool waiting{}, holding{};
+    [[nodiscard]] static StationaryCohortOccupation
+    moving(const PreparedMovementController&, double begin, double end) noexcept;
+    [[nodiscard]] static StationaryCohortOccupation
+    stationary(const NavigationStationaryGroundBody&, double begin, double end) noexcept;
+    [[nodiscard]] std::size_t size() const noexcept;
+    [[nodiscard]] NavigationTimedPoint operator[](std::size_t) const noexcept;
+};
 /// Owner's complete frozen read-set/permission check. Implementations validate
 /// all host/source generations; they do not mutate borrowed cohort inputs.
 /// The owner and every borrowed request/profile/control remain alive and stable
@@ -49,6 +69,11 @@ public:
                                     const QueryControl&,
                                     const StationaryCohortReadSet&) noexcept;
     [[nodiscard]] PathStatus sourceStatus() const override;
+    /// Certify frozen initial occupations once, spending this SAME cumulative
+    /// check allowance. Constant positions use the mathematical parameter [0,1],
+    /// not a simulated hold duration or a behavioral horizon/default. No forecast
+    /// is needed and no dynamic scratch is allocated. Source checks still apply.
+    [[nodiscard]] PathStatus certifyInitial();
     [[nodiscard]] PathStatus certify(std::span<const PreparedMovementController>,
                                      std::span<const std::size_t>) override;
     [[nodiscard]] std::size_t checks() const noexcept;

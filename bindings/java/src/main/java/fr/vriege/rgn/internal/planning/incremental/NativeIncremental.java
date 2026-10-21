@@ -29,7 +29,8 @@ public final class NativeIncremental {
         return config.memoryBudget().borrow(runtime, budget -> operation.apply(settings(arena, config, budget)));
     }
 
-    private static MemorySegment settings(Arena arena, IncrementalConfig config, MemorySegment budget) {
+    /** Writes configuration using an already borrowed compatible ledger handle. */
+    public static MemorySegment settings(Arena arena, IncrementalConfig config, MemorySegment budget) {
         var settings = NativeStructures.structure(arena, NativeAbi.IncrementalSettings.SIZE);
         settings.set(JAVA_LONG, NativeAbi.IncrementalSettings.MAXIMUM_NODES, config.maximumNodes());
         settings.set(JAVA_LONG, NativeAbi.IncrementalSettings.MAXIMUM_PORTALS, config.maximumPortals());

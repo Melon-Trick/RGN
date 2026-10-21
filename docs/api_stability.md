@@ -1,3 +1,14 @@
+## ABI 1.137 — Préparation collective Ground possédée
+
+Huit entrées `stationary_cohort_*` sont ajoutées à partir de l’offset **4 568**,
+avec une table de **4 632 octets** sur 64 bits. Les offsets/préfixes précédents
+restent inchangés. `Member`, `Grant`, `Info` et `Receipt` mesurent respectivement
+216, 48, 192 et 152 octets ; l’émetteur compilé et la table Java contrôlent leurs
+champs. Java requiert 1.137 pour cette surface. Les plafonds collectifs sont
+explicitement accordés, distincts de la permission individuelle ; aucun défaut
+n’est relevé. La capture précède les callbacks et ne publie aucun mouvement.
+[Contrat, ownership et limites](stationary_cohort_preparation.md).
+
 ## ABI 1.130 — Propositions de route Ground stationnaire
 
 `stationary_ground_propose` est ajouté à l’offset **4 464**, table de **4 472 octets**

@@ -17,6 +17,7 @@ import fr.vriege.rgn.internal.coordination.arrival.NativeArrivalPlacement;
 import fr.vriege.rgn.internal.coordination.arrival.NativeRestedArrivals;
 import fr.vriege.rgn.internal.coordination.formation.NativeFormation;
 import fr.vriege.rgn.internal.coordination.formation.NativeMovingFormation;
+import fr.vriege.rgn.internal.coordination.guidance.NativeStationaryCohort;
 import fr.vriege.rgn.internal.coordination.guidance.NativeStationaryGround;
 import fr.vriege.rgn.internal.framework.abi.NativeAbi;
 import fr.vriege.rgn.internal.framework.loading.NativeLibraryLoader;
@@ -64,6 +65,10 @@ import fr.vriege.rgn.navigation.coordination.arrival.ArrivalPlacementAlgorithm;
 import fr.vriege.rgn.navigation.coordination.arrival.ArrivalPlacementResult;
 import fr.vriege.rgn.navigation.coordination.arrival.RestedArrivalParticipant;
 import fr.vriege.rgn.navigation.coordination.arrival.RestedArrivalResult;
+import fr.vriege.rgn.navigation.coordination.guidance.PreparedStationaryCohort;
+import fr.vriege.rgn.navigation.coordination.guidance.StationaryCohortGrant;
+import fr.vriege.rgn.navigation.coordination.guidance.StationaryCohortMember;
+import fr.vriege.rgn.navigation.coordination.guidance.StationaryGroundBody;
 import fr.vriege.rgn.navigation.coordination.guidance.StationaryGroundQuery;
 import fr.vriege.rgn.navigation.coordination.guidance.StationaryGroundResult;
 import fr.vriege.rgn.navigation.coordination.guidance.StationaryGroundWork;
@@ -325,6 +330,23 @@ public final class RGN {
             StationaryGroundWork work,
             ExecutionControl control) {
         return NativeStationaryGround.propose(nativeFunctions, query, terrain, work, control);
+    }
+
+    /** Prepares an explicitly granted stationary Ground cohort without publication or movement.
+     * All requests are captured before world callbacks. The finite native search is incomplete;
+     * refusal yields a diagnostic owner, and no margin, order or budget is silently changed.
+     * @param members complete controllable members at exact rest
+     * @param fixed complete immutable fixed observations, excluding members
+     * @param grant explicit collective ceilings, margin and forecast settings
+     * @param control required shared native ledger, cancellation and deadline
+     * @return closeable native preparation; candidates close independently
+     */
+    public PreparedStationaryCohort prepareStationaryGroundCohort(
+            List<StationaryCohortMember> members,
+            List<StationaryGroundBody> fixed,
+            StationaryCohortGrant grant,
+            ExecutionControl control) {
+        return NativeStationaryCohort.prepare(nativeFunctions, members, fixed, grant, control);
     }
 
     /** Retains an immutable host/native collision oracle independently of its originating handle.

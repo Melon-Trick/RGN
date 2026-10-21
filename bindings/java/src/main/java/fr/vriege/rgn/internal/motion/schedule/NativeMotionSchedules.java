@@ -32,6 +32,17 @@ public final class NativeMotionSchedules {
                 MovementSupport.values()[state.get(JAVA_INT, NativeAbi.MovementState.SUPPORT)]);
     }
 
+    /** Reads the exact native forecast configuration, without selecting a policy. */
+    public static MotionScheduleConfig readSettings(MemorySegment settings) {
+        return new MotionScheduleConfig(
+                settings.get(JAVA_DOUBLE, NativeAbi.MotionScheduleSettings.START_SECONDS),
+                settings.get(JAVA_FLOAT, NativeAbi.MotionScheduleSettings.TIME_STEP),
+                settings.get(JAVA_LONG, NativeAbi.MotionScheduleSettings.MAXIMUM_STEPS),
+                settings.get(JAVA_DOUBLE, NativeAbi.MotionScheduleSettings.GOAL_HOLD_SECONDS),
+                NativeGeometry.readVec3(settings, NativeAbi.MotionScheduleSettings.CENTER_OFFSET),
+                settings.get(JAVA_INT, NativeAbi.MotionScheduleSettings.BRAKING) != 0);
+    }
+
     public static void writeSettings(MemorySegment settings, MotionScheduleConfig config) {
         settings.set(JAVA_INT, NativeAbi.MotionScheduleSettings.BRAKING, config.braking() ? 1 : 0);
         settings.set(JAVA_DOUBLE, NativeAbi.MotionScheduleSettings.START_SECONDS, config.startSeconds());

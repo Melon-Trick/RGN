@@ -1,0 +1,321 @@
+package fr.vriege.rgn;
+
+import fr.vriege.rgn.geometry.Vec3;
+import fr.vriege.rgn.navigation.AgentProfile;
+import fr.vriege.rgn.navigation.NavigationDomains;
+import fr.vriege.rgn.navigation.coordination.MotionScheduleConfig;
+import fr.vriege.rgn.navigation.coordination.ReservationConfig;
+import fr.vriege.rgn.navigation.coordination.ReservationStatus;
+import fr.vriege.rgn.navigation.coordination.guidance.PreparedStationaryCohort;
+import fr.vriege.rgn.navigation.coordination.guidance.StationaryCohortGrant;
+import fr.vriege.rgn.navigation.coordination.guidance.StationaryCohortMember;
+import fr.vriege.rgn.navigation.coordination.guidance.StationaryGroundBody;
+import fr.vriege.rgn.navigation.coordination.guidance.StationaryVisibilityPolicy;
+import fr.vriege.rgn.navigation.movement.MovementController;
+import fr.vriege.rgn.navigation.movement.MovementControllerConfig;
+import fr.vriege.rgn.navigation.movement.MovementPredictionMode;
+import fr.vriege.rgn.navigation.movement.MovementPreparationStatus;
+import fr.vriege.rgn.navigation.movement.MovementState;
+import fr.vriege.rgn.navigation.trajectory.MotionPlanConfig;
+import fr.vriege.rgn.navigation.trajectory.RetainedTrajectoryConstraint;
+import fr.vriege.rgn.navigation.trajectory.SmoothingConfig;
+import fr.vriege.rgn.navigation.trajectory.SmoothingCurve;
+import fr.vriege.rgn.navigation.trajectory.SmoothingOptimizer;
+import fr.vriege.rgn.navigation.trajectory.TrajectoryConstraint;
+import fr.vriege.rgn.navigation.trajectory.TrajectoryConstraintStamp;
+import fr.vriege.rgn.navigation.world.ComputeBackend;
+import fr.vriege.rgn.navigation.world.IncrementalAlgorithm;
+import fr.vriege.rgn.navigation.world.IncrementalConfig;
+import fr.vriege.rgn.runtime.ExecutionControl;
+import fr.vriege.rgn.runtime.RetainedMemoryBudget;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Same finite input family as the public C11 owner, with Java callback/lifetime checks. */
+final class JavaStationaryCohortTest {
+    private JavaStationaryCohortTest() {}
+
+    private static void check(boolean value, String message) {
+        if (!value) throw new AssertionError(message);
+    }
+
+    private static final class Plane implements TrajectoryConstraint {
+        long revision = 1, calls, exactRadiusCalls;
+        float minimumRadius;
+        Runnable onStamp = () -> {};
+
+        @Override
+        public TrajectoryConstraintStamp stamp() {
+            ++calls;
+            onStamp.run();
+            return new TrajectoryConstraintStamp(NavigationDomains.GROUND, 1, revision);
+        }
+
+        @Override
+        public boolean contains(Vec3 point) {
+            return true;
+        }
+
+        @Override
+        public boolean permitsSegment(Vec3 from, Vec3 to, float radius) {
+            if (radius == minimumRadius) ++exactRadiusCalls;
+            return radius >= minimumRadius;
+        }
+    }
+
+    private static Vec3 place(float x, float y, float scale, int turn) {
+        for (int i = 0; i < turn; ++i) {
+            float previous = x;
+            x = -y;
+            y = previous;
+        }
+        return new Vec3(16 + scale * x, -8 + scale * y, 2);
+    }
+
+    private static final class Fixture implements AutoCloseable {
+        final RGN sdk;
+        final Plane plane = new Plane();
+        final RetainedMemoryBudget budget;
+        final RetainedTrajectoryConstraint terrain;
+        final List<MovementController> controllers = new ArrayList<>();
+        final List<StationaryCohortMember> members = new ArrayList<>();
+        final List<StationaryGroundBody> fixed = new ArrayList<>();
+        final ExecutionControl control;
+        StationaryCohortGrant grant;
+
+        Fixture(RGN sdk, float scale, int turn, boolean reverse) {
+            this(sdk, scale, turn, reverse, 1);
+        }
+
+        Fixture(RGN sdk, float scale, int turn, boolean reverse, float clearanceFactor) {
+            this.sdk = sdk;
+            plane.minimumRadius = .125F * scale * clearanceFactor;
+            budget = sdk.retainedMemoryBudget(2097152);
+            terrain = sdk.retainConstraint(plane);
+            control = ExecutionControl.defaults().memory(budget);
+            grant = new StationaryCohortGrant(
+                    16, 2, 100000, .025F * scale, new MotionScheduleConfig(0, 1.F / 30, 4096, 0, Vec3.ZERO));
+            var defaults = AgentProfile.defaults();
+            var profile = new AgentProfile(
+                    List.of(NavigationDomains.GROUND),
+                    List.of(),
+                    .125F * scale,
+                    .25F * scale,
+                    2 * scale,
+                    8 * scale,
+                    8 * scale,
+                    64 * scale,
+                    defaults.maximumTurnRateRadians(),
+                    false);
+            var settings = MovementControllerConfig.defaults();
+            var config = new MovementControllerConfig(
+                    .1F * scale,
+                    .5F * scale,
+                    scale,
+                    settings.minimumProgressDistance(),
+                    settings.stallTimeoutSeconds(),
+                    settings.maximumProgressSampleSeconds(),
+                    MotionPlanConfig.defaults()
+                            .withSmoothing(SmoothingConfig.defaults()
+                                    .withCurve(SmoothingCurve.POLYLINE)
+                                    .withOptimizer(SmoothingOptimizer.NONE)),
+                    settings.maximumPredictionSteps(),
+                    .2F * scale,
+                    MovementPredictionMode.TRACKING);
+            var routing = new IncrementalConfig(
+                    64, 256, 4096, IncrementalAlgorithm.REVERSE_LPA, false, budget, ComputeBackend.CPU);
+            for (int i = 0; i < 2; ++i) {
+                int slot = reverse ? 1 - i : i;
+                var configuration = sdk.createMovementController(profile, config);
+                controllers.add(configuration);
+                members.add(new StationaryCohortMember(
+                        i + 1,
+                        1,
+                        configuration,
+                        terrain,
+                        new TrajectoryConstraintStamp(NavigationDomains.GROUND, 1, 1),
+                        MovementState.stationaryAt(place(slot == 1 ? 4 : -4, -2, scale, turn)),
+                        Vec3.ZERO,
+                        place(slot == 1 ? -4 : 4, 2, scale, turn),
+                        profile.radius(),
+                        profile.radius() * clearanceFactor,
+                        .1F * scale,
+                        routing,
+                        StationaryVisibilityPolicy.MATERIALIZED,
+                        100000,
+                        List.of(MovementPredictionMode.TRACKING, MovementPredictionMode.BRAKING_PREFIX),
+                        control));
+            }
+            fixed.add(new StationaryGroundBody(
+                    place(12, 12, scale, turn), Vec3.ZERO, Vec3.ZERO, Vec3.ZERO, profile.radius()));
+        }
+
+        PreparedStationaryCohort prepare() {
+            return sdk.prepareStationaryGroundCohort(members, fixed, grant, control);
+        }
+
+        void closeInputs() {
+            for (var controller : controllers) controller.close();
+            terrain.close();
+        }
+
+        @Override
+        public void close() {
+            closeInputs();
+            budget.close();
+        }
+    }
+
+    private static void transformed(RGN sdk, float clearanceFactor) {
+        int variants = 0;
+        for (float scale : new float[] {.5F, 1, 2})
+            for (int turn = 0; turn < 4; ++turn)
+                for (boolean reverse : new boolean[] {false, true}) {
+                    try (var fixture = new Fixture(sdk, scale, turn, reverse, clearanceFactor)) {
+                        try (var owner = fixture.prepare();
+                                var table = sdk.reservations(new ReservationConfig(16, 16384, .1, 0))) {
+                            var info = owner.info();
+                            check(
+                                    info.status() == MovementPreparationStatus.SUCCESS
+                                            && info.members() == 2
+                                            && info.orders() == 1
+                                            && info.grant().orElseThrow().equals(fixture.grant)
+                                            && info.certificateChecks() > 3
+                                            && fixture.plane.exactRadiusCalls > 0,
+                                    "native grant/configuration/counters are transported exactly");
+                            check(owner.order().equals(List.of(0L, 1L)), "native selected permutation");
+                            check(
+                                    table.advance(1, info.beginSeconds()) == ReservationStatus.SUCCESS,
+                                    "same table begin");
+                            for (int i = 0; i < 2; ++i) {
+                                var receipt = owner.member(i);
+                                var points = owner.points(i);
+                                check(
+                                        receipt.identity() == i + 1 && receipt.intentionRevision() == 1,
+                                        "owned receipt remains in input order");
+                                check(
+                                        points.getFirst().seconds() == info.beginSeconds()
+                                                && points.getLast().seconds() == info.endSeconds(),
+                                        "full waits and terminal holds");
+                                check(
+                                        table.reserve(
+                                                                1,
+                                                                receipt.identity(),
+                                                                receipt.bodyRadius() + fixture.grant.trackingMargin(),
+                                                                points)
+                                                        .status()
+                                                == ReservationStatus.SUCCESS,
+                                        "unchanged native continuous table accepts full cohort");
+                            }
+                        }
+                        check(fixture.budget.info().usedBytes() == 0, "all native owner storage retired");
+                        ++variants;
+                    }
+                }
+        check(variants == 24, "complete transformed family ran");
+    }
+
+    private static void captureAndLifetime(RGN sdk) {
+        try (var fixture = new Fixture(sdk, 1, 0, false)) {
+            fixture.plane.onStamp = () -> {
+                if (fixture.plane.calls != 1) return;
+                fixture.members.clear();
+                fixture.fixed.clear();
+                fixture.grant = new StationaryCohortGrant(0, 0, 0);
+                boolean refused = false;
+                try {
+                    fixture.controllers.getFirst().close();
+                } catch (IllegalStateException expected) {
+                    refused = true;
+                }
+                check(refused, "no resource closes during its active synchronous borrow");
+            };
+            var owner = fixture.prepare();
+            try {
+                check(
+                        owner.info().status() == MovementPreparationStatus.SUCCESS
+                                && owner.info().grant().orElseThrow().maximumOrders() == 2,
+                        "pre-callback frozen input lists and grant");
+                fixture.closeInputs();
+                check(
+                        owner.sourceStatus() == MovementPreparationStatus.SUCCESS,
+                        "native source outlives Java source handles");
+                try (var candidate = owner.candidate(0)) {
+                    ++fixture.plane.revision;
+                    check(
+                            owner.sourceStatus() == MovementPreparationStatus.STALE_SOURCE,
+                            "generation revalidation remains explicit");
+                    owner.close();
+                    check(
+                            candidate.info().status() == MovementPreparationStatus.SUCCESS
+                                    && candidate.info().selectedMode().orElseThrow() == MovementPredictionMode.TRACKING
+                                    && candidate.forecast().points().size() > 2,
+                            "extracted native candidate survives complete cohort");
+                }
+            } finally {
+                owner.close();
+            }
+            check(fixture.budget.info().usedBytes() == 0, "last extracted candidate releases its independent ledger");
+        }
+    }
+
+    private static void refusalsAndCallback(RGN sdk) {
+        try (var fixture = new Fixture(sdk, 1, 0, false)) {
+            fixture.grant =
+                    new StationaryCohortGrant(16, 0, 100000, fixture.grant.trackingMargin(), fixture.grant.forecast());
+            try (var owner = fixture.prepare()) {
+                check(
+                        owner.info().status() == MovementPreparationStatus.INVALID_REQUEST
+                                && fixture.plane.calls == 0
+                                && owner.order().isEmpty(),
+                        "no implicit order permission and no partial result");
+            }
+            fixture.grant =
+                    new StationaryCohortGrant(16, 2, 1, fixture.grant.trackingMargin(), fixture.grant.forecast());
+            try (var owner = fixture.prepare()) {
+                check(
+                        owner.info().status() == MovementPreparationStatus.BUDGET_EXCEEDED
+                                && owner.info().certificateChecks() == 1
+                                && owner.info().physicalSteps() == 0,
+                        "initial certificate shares the cumulative quota");
+            }
+            fixture.grant =
+                    new StationaryCohortGrant(16, 2, 100000, fixture.grant.trackingMargin(), fixture.grant.forecast());
+            var failure = new IllegalStateException("cohort original Java stamp failure");
+            fixture.plane.onStamp = () -> {
+                throw failure;
+            };
+            boolean same = false;
+            try (var unexpected = fixture.prepare()) {
+                throw new AssertionError("foreign failure returned a result: " + unexpected.info());
+            } catch (IllegalStateException actual) {
+                // Retained callbacks use the established invokeChecked contract:
+                // the wrapper preserves the original host failure as its exact cause.
+                same = actual.getCause() == failure;
+            }
+            check(
+                    same && fixture.budget.info().usedBytes() == 0,
+                    "foreign Java exception preserved with complete retirement");
+            fixture.plane.onStamp = () -> {};
+            try (var cancellation = sdk.cancellationToken()) {
+                cancellation.cancel();
+                try (var owner = sdk.prepareStationaryGroundCohort(
+                        fixture.members, fixture.fixed, fixture.grant, fixture.control.cancellation(cancellation))) {
+                    check(
+                            owner.info().status() == MovementPreparationStatus.CANCELLED
+                                    && owner.info().orders() == 0,
+                            "collective cancellation spends no physical work");
+                }
+            }
+        }
+    }
+
+    static void run() {
+        var sdk = RGN.loadDefault();
+        for (float clearance : new float[] {0, .5F, 1, 2}) transformed(sdk, clearance);
+        captureAndLifetime(sdk);
+        refusalsAndCallback(sdk);
+        System.out.println(
+                "Stationary cohort Java: 96 transforms/oracle-clearance cases, capture/lifetime, quotas and callback refusals passed");
+    }
+}

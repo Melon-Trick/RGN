@@ -20,6 +20,7 @@ public final class JavaBindingTestSuite {
         JavaArrivalLayoutTest.run();
         JavaRestedArrivalTest.run();
         JavaStationaryGroundTest.run();
+        JavaStationaryCohortTest.run();
         JavaArrivalLayoutCorpus.run();
         if (groundAvailable(RGN.loadDefault())) {
             JavaGroundStreamingStateTest.run();
