@@ -1,6 +1,6 @@
 # Transaction de cohorte stationnaire Studio
 
-Contrat PLAN-001 / ARCH-001, [qualification ciblée](../test/benchmarks/reports/studio-cohort-publication-20261021/README.md). Ce port de composition
+Contrat PLAN-001 / ARCH-001, [transaction qualifiée](../test/benchmarks/reports/studio-cohort-publication-20261021/README.md) et [grant persisté qualifié](../test/benchmarks/reports/studio-cohort-policy-20261021/README.md). Ce port de composition
 utilise la [préparation native possédée](stationary_cohort_preparation.md) et
 la [capture d'exécution réservée](studio_reserved_execution.md#capture-avant-publication).
 Il n'ajoute ni solveur, ni intégrateur, ni relance implicite.
@@ -8,11 +8,34 @@ Il n'ajoute ni solveur, ni intégrateur, ni relance implicite.
 ## Permission et capacités
 
 `Runner::prepareStationaryCohort` reçoit un grant natif, la liste explicite des
-modes autorisés et le contrôle d'exécution avec son ledger obligatoire. Cet appel
-est la permission du consommateur C++ hôte. Il n'est pas déclenché automatiquement
-par le mode de démarrage `reserved_execution` : contrôle GUI, grant persisté et
-déclenchement de récupération restent à composer. Les valeurs de configuration
-existantes et les refus des anciens modes sont conservés.
+modes et le contrôle avec son ledger obligatoire. Le port de consommation
+`prepareConfiguredStationaryCohort` lit `Document::stationaryCohort`, lie l'origine
+au temps réellement observé, puis appelle cette même transaction. La permission,
+les plafonds et les modes sont persistés au schéma Studio10 ; les anciens formats
+1 à9 restent lisibles sans nouvelle permission. Les anciens lecteurs refusent10.
+
+Le panneau « Preparation collective au repos » configure cette permission et
+ses limites. Une seconde action « Preparer et publier une fois » demande
+l'exécution sur une scène reconstruite, courante et en pause. Modifier un réglage
+invalide la scène comme les autres réglages Studio ; configurer avant le parcours.
+Chargement, reconstruction et reset ne demandent jamais une préparation. Le
+freinage/déclenchement automatique après blocage reste à composer séparément.
+
+Les compteurs requis nuls et les modes absents sont des états non accordés.
+L'utilisateur choisit corps (fixes compris), ordres, contrôles, mémoire et modes ;
+aucun plafond positif n'est inventé pour une omission. Le reste reprend les défauts
+possédés par `StationaryCohortGrant`/`NavigationMotionScheduleSettings` et
+`ActorContinuationPolicy`, sans ajout au baseline. Les modes sont des identités
+natives validées, dans l'ordre demandé ; le codec et leur contrôle ordonné sont
+partagés avec le détour individuel. La permission collective est indépendante
+de celle du détour individuel et de l'exécution des réservations initiales.
+
+La durée positive est convertie une fois en échéance monotone avant préparation ;
+pauses et exécution consomment la même autorisation. Zéro désactive cette échéance.
+La mémoire collective doit être explicitement positive. Le pas demandé doit
+correspondre au pas physique de Runner ; il n'est jamais remplacé. Origine,
+braking et offset global ne sont pas des réglages persistés de ce port : seule
+l'origine zéro est une configuration valide, liée à l'instant de l'appel.
 
 La capture inclut tous les acteurs physiques activés, exactement au repos.
 Les mobiles utilisent Ground, un plan et son terrain retenu, un provider encore

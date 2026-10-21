@@ -2306,6 +2306,25 @@
         "rgn.framework"
       ]
     },
+    "stationary-cohort-policy": {
+      "targets": [
+        "rgn.editor-cohort-controls-tests",
+        "rgn.editor-cohort-publication-tests",
+        "rgn.editor-stationary-preparation-tests",
+        "rgn.editor-actor-continuation-tests",
+        "rgn.editor"
+      ],
+      "tests": [
+        "editor-cohort-controls",
+        "editor-cohort-publication",
+        "editor-stationary-preparation",
+        "editor-actor-continuation",
+        "editor-boundaries",
+        "editor-boundaries-guard"
+      ],
+      "java": false,
+      "python": false
+    },
     "stationary-cohort-publication": {
       "targets": [
         "rgn.editor-cohort-publication-tests",

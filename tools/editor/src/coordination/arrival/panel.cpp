@@ -1,17 +1,16 @@
 #include <rgn/planning/core/navigation_pathing_types.h>
 
-#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <imgui.h>
 #include <string>
 #include <utility>
-#include <vector>
 
 #include <rgn_editor/application.h>
 #include <rgn_editor/coordination/arrival/placement.h>
 #include <rgn_editor/coordination/arrival/rested_retarget.h>
 #include <rgn_editor/panels/incremental_controls.h>
+#include <rgn_editor/panels/movement_prediction_controls.h>
 #include <rgn_editor/panels/movement_prediction_options.h>
 namespace rgn_editor {
 namespace {
@@ -44,71 +43,6 @@ const char* resultName(rgn::PathStatus status) noexcept {
             return "Aucune proposition admissible";
     }
 }
-const char* preparationName(rgn::MovementPreparationStatus status) noexcept {
-    using rgn::MovementPreparationStatus;
-    switch (status) {
-        case MovementPreparationStatus::success:
-            return "Prevision complete";
-        case MovementPreparationStatus::noPath:
-            return "Aucun mouvement admissible";
-        case MovementPreparationStatus::invalidRequest:
-            return "Demande invalide";
-        case MovementPreparationStatus::budgetExceeded:
-            return "Quota atteint";
-        case MovementPreparationStatus::staleSource:
-            return "Source modifiee";
-        case MovementPreparationStatus::cancelled:
-            return "Annule";
-        case MovementPreparationStatus::timedOut:
-            return "Echeance atteinte";
-        case MovementPreparationStatus::unsupportedPlan:
-            return "Plan non pris en charge";
-        case MovementPreparationStatus::unclassifiedRefusal:
-            return "Refus de support non classe";
-    }
-    return "Resultat inconnu";
-}
-bool drawPredictionGrants(ArrivalPlacementPolicy& policy) {
-    bool changed{};
-    ImGui::TextWrapped("Preparer le mouvement uniquement avec les comportements coches. "
-                       "Sans choix, le comportement historique est conserve.");
-    for (const auto& [mode, name] : movementPredictionOptions) {
-        const auto selected = [&] {
-            return policy.guidancePredictionModes
-                   && std::ranges::find(*policy.guidancePredictionModes, mode)
-                          != policy.guidancePredictionModes->end();
-        };
-        bool checked = selected();
-        if (ImGui::Checkbox(name.data(), &checked)) {
-            if (checked) {
-                if (!policy.guidancePredictionModes)
-                    policy.guidancePredictionModes.emplace();
-                policy.guidancePredictionModes->push_back(mode);
-            } else {
-                std::erase(*policy.guidancePredictionModes, mode);
-                if (policy.guidancePredictionModes->empty())
-                    policy.guidancePredictionModes.reset();
-            }
-            changed = true;
-        }
-    }
-    if (policy.guidancePredictionModes) {
-        auto& modes = *policy.guidancePredictionModes;
-        for (std::size_t index = 0; index < modes.size(); ++index) {
-            ImGui::PushID(static_cast<int>(index));
-            ImGui::Text("%zu. %s", index + 1, movementPredictionName(modes[index]).data());
-            if (index > 0) {
-                ImGui::SameLine();
-                if (ImGui::SmallButton("Monter")) {
-                    std::swap(modes[index], modes[index - 1]);
-                    changed = true;
-                }
-            }
-            ImGui::PopID();
-        }
-    }
-    return changed;
-}
 } // namespace
 void drawArrivalPlacementControls(Application& app) {
     if (!ImGui::CollapsingHeader("Places d'arrivee reactives"))
@@ -130,7 +64,7 @@ void drawArrivalPlacementControls(Application& app) {
         changed |= ImGui::Checkbox("Autoriser un detour apres blocage natif",
                                    &policy.allowStationaryGuidance);
         if (policy.allowStationaryGuidance)
-            changed |= drawPredictionGrants(policy);
+            changed |= drawMovementPredictionGrants(policy.guidancePredictionModes);
         else
             policy.guidancePredictionModes.reset();
         const char* visibility = "Inconnu";
@@ -139,7 +73,8 @@ void drawArrivalPlacementControls(Application& app) {
                 visibility = name.data();
         if (ImGui::BeginCombo("Visibilite de guidance", visibility)) {
             for (const auto& [value, name] : stationaryVisibilityNames)
-                if (ImGui::Selectable(name.data(), value == policy.guidanceVisibilityPolicy)) {
+                if (ImGui::Selectable(std::string(name).c_str(),
+                                      value == policy.guidanceVisibilityPolicy)) {
                     policy.guidanceVisibilityPolicy = value;
                     changed = true;
                 }
@@ -230,13 +165,13 @@ void drawArrivalPlacementControls(Application& app) {
                     guidance.peakPreparationBytes);
         if (guidance.lastPreparation) {
             ImGui::Text("Preparation : %s | essais %zu | pas %zu (+ freinage %zu)",
-                        preparationName(guidance.lastPreparation->status),
+                        movementPreparationStatusName(guidance.lastPreparation->status),
                         guidance.preparationModeAttempts,
                         guidance.preparationForecastSteps,
                         guidance.brakingForecastSteps);
             if (guidance.lastPreparation->selected)
                 ImGui::Text("Dernier choix : %s",
-                            movementPredictionName(*guidance.lastPreparation->selected).data());
+                            movementPredictionName(*guidance.lastPreparation->selected));
         }
     }
     if (changed)

@@ -1,8 +1,12 @@
+#include <rgn/framework/execution/relative_deadline.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/control/movement_prediction_mode.h>
 #include <rgn/motion/control/movement_preparation.h>
 #include <rgn/motion/control/stationary_cohort_preparation.h>
 #include <rgn/planning/core/query_options.h>
 
+#include <chrono>
+#include <memory>
 #include <span>
 
 #include <rgn_editor/coordination/arrival/rested_retarget.h>
@@ -11,6 +15,32 @@
 #include <rgn_editor/scene/document.h>
 
 namespace rgn_editor {
+StationaryActorCohortInfo Runner::prepareConfiguredStationaryCohort(const Document& document) {
+    const auto& policy = document.stationaryCohort;
+    auto grant = policy.grant;
+    grant.forecast.start(seconds);
+    const auto refuse = [&] {
+        StationaryActorCohortInfo result;
+        result.requestedGrant = grant;
+        // Inspection/reentrant refusal must not replace a live or in-flight receipt.
+        if (!reservedActorContinuation_ && !stationaryCohortPreparing_)
+            stationaryCohort = result;
+        return result;
+    };
+    if (!policy.ready())
+        return refuse();
+    rgn::QueryControl control;
+    control.memoryBudget =
+        std::make_shared<rgn::RetainedMemoryBudget>(policy.execution.maximumWorkspaceBytes);
+    if (policy.execution.maximumSeconds > 0) {
+        const auto deadline = rgn::execution_detail::relativeDeadline(
+            policy.execution.maximumSeconds, std::chrono::steady_clock::now());
+        if (!deadline)
+            return refuse();
+        control.deadline = *deadline;
+    }
+    return prepareStationaryCohort(document, grant, *policy.modes, control);
+}
 StationaryActorCohortInfo
 Runner::prepareStationaryCohort(const Document& document,
                                 const rgn::StationaryCohortGrant& grant,

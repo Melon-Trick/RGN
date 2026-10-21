@@ -23,6 +23,7 @@
 #include "../../serialization/arrival_placement_json.h"
 #include "../../serialization/avoidance_intents_json.h"
 #include "../../serialization/avoidance_motion_json.h"
+#include "../../serialization/cohort_policy_json.h"
 #include "../../serialization/formation_json.h" // IWYU pragma: keep -- ADL formation program codec.
 #include "../../serialization/reservation_cbs_json.h"
 #include "../../serialization/reservation_route_catalog_json.h"
@@ -93,6 +94,8 @@ void readRuntimeSettings(const Json& data, Document& result) {
         readJsonSize(data, "maximum_trail_points", result.maximumTrailPoints);
     result.publicationWorkspaceBytes =
         readJsonSize(data, "publication_workspace_bytes", result.publicationWorkspaceBytes);
+    if (data.contains("stationary_cohort"))
+        readStationaryCohort(data.at("stationary_cohort"), result.stationaryCohort);
     if (data.contains("reserved_execution")) {
         const auto& execution = data.at("reserved_execution");
         result.reservedExecution.enabled =
@@ -221,6 +224,7 @@ void decodeEditorScene(const Json& data, Document& result) {
         && data.at("editor_schema") != movementPreparationSceneSchemaVersion
         && data.at("editor_schema") != stationaryVisibilitySceneSchemaVersion
         && data.at("editor_schema") != actorPublicationSceneSchemaVersion
+        && data.at("editor_schema") != reservedExecutionSceneSchemaVersion
         && data.at("editor_schema") != editorSceneSchemaVersion)
         throw std::runtime_error("Version de scene inconnue");
     readGeometry(data, result);

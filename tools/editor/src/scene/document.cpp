@@ -51,6 +51,7 @@ Document Document::snapshot() const {
     copy.retainedRoutingBudgetBytes = retainedRoutingBudgetBytes;
     copy.maximumTrailPoints = maximumTrailPoints;
     copy.reservedExecution = reservedExecution;
+    copy.stationaryCohort = stationaryCohort;
     copy.publicationWorkspaceBytes = publicationWorkspaceBytes;
     copy.trafficEnabled = trafficEnabled;
     copy.groupTraffic = groupTraffic;

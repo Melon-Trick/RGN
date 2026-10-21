@@ -589,12 +589,19 @@ changent pas à la préparation du suivant. Ce producteur privé n'est pas une
 autorité de publication/exécution. La [capture propriétaire publique](stationary_cohort_preparation.md)
 et son grant C++/C/Java sont qualifiés dans le périmètre ABI1.137 : capture
 avant callbacks, résultat possédé et contrôles cumulatifs ; [preuves et limites](../test/benchmarks/reports/stationary-cohort-owner-20261021/README.md).
-La [transaction Studio](studio_stationary_cohort.md), en cours de qualification,
-compose la capture hôte, une table privée, le propriétaire natif et le commit
-sans préfixe dans `coordination/cohorts/cohort_publication`. La capture physique
-complète reste dans `ActorState`, les frames dans le service de publication et
-l'exécution dans le port de continuation réservé. Grant persisté et contrôle GUI
-restent à composer sous ARCH-001/PLAN-001.
+La [transaction Studio](studio_stationary_cohort.md) compose la capture hôte,
+une table privée, le propriétaire natif et le commit sans préfixe dans
+`coordination/cohorts/cohort_publication`. `cohort_policy` possède son grant
+persisté ; le port configuré de Runner appelle la même transaction, sans nouvelle
+recherche ou physique. Le codec de modes est partagé dans
+`serialization/movement_prediction_modes_json.h`, les contrôles et libellés dans
+`panels/movement_prediction_controls` ; leurs copies privées sont retirées.
+Le panneau `panels/cohort_controls` est un consommateur de ces contrats, séparé
+du package de composition sans dépendance vers Runner/GUI. La scène10, son snapshot
+et les rapports conservent la permission ; chargement/reset ne l'invoquent pas.
+La capture physique complète reste dans `ActorState`, les frames dans le service
+de publication et l'exécution dans le port de continuation réservé. Le
+freinage/déclenchement automatique après blocage reste sous ARCH-001/PLAN-001.
 [Qualification et limites](../test/benchmarks/reports/stationary-cohort-preparation-20261021/README.md).
 
 Le [certificat continu](../native/internal/rgn/motion/control/guidance/cohort_certificate.h)

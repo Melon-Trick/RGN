@@ -25,7 +25,9 @@
 #include <rgn_editor/coordination/cohorts/cohort_publication.h>
 #include <rgn_editor/reporting/report_io.h>
 #include <rgn_editor/runner.h>
+#include <rgn_editor/scene/document.h>
 #include <rgn_editor/scene/scene_io.h>
+#include <rgn_editor/scene/scene_json.h>
 
 #include "assertions.h"
 #include "stationary_guidance_fixture.h"
@@ -219,6 +221,106 @@ void callbacksAndBudget() {
     require(propagated && budget->used() == 0,
             "foreign allocation exception is not a private budget refusal");
 }
+void persistedGrantCodec(const std::filesystem::path& output) {
+    Document document(InitialScene::empty);
+    auto source = documentJson(document);
+    source["stationary_cohort"] = {{"enabled", true},
+                                   {"maximum_bodies", 16},
+                                   {"maximum_orders", 4},
+                                   {"maximum_certificate_checks", 100000},
+                                   {"tracking_margin", .025F},
+                                   {"time_step", Runner::timeStep},
+                                   {"maximum_steps", 8192},
+                                   {"goal_hold_seconds", 1.},
+                                   {"prediction_modes", {0, 1}},
+                                   {"maximum_workspace_bytes", 1U << 22},
+                                   {"maximum_seconds", 2.5}};
+    const auto file = output / "grant.json";
+    std::ofstream(file) << source.dump();
+    const auto copy = loadDocument(file);
+    const auto saved = documentJson(copy);
+    require(saved.contains("stationary_cohort")
+                && saved.at("stationary_cohort") == source.at("stationary_cohort")
+                && documentJson(copy.snapshot()).at("stationary_cohort")
+                       == source.at("stationary_cohort"),
+            "explicit collective grant survives scene codec and snapshot without opt-in loss");
+    for (const auto field : {"maximum_bodies",
+                             "maximum_orders",
+                             "maximum_certificate_checks",
+                             "maximum_workspace_bytes",
+                             "prediction_modes"}) {
+        auto omitted = source;
+        omitted["stationary_cohort"].erase(field);
+        std::ofstream(file) << omitted.dump();
+        const auto ungranted = loadDocument(file);
+        require(!ungranted.stationaryCohort.ready(),
+                "omitted required collective ceiling or modes never creates permission");
+    }
+    auto old = source;
+    old["editor_schema"] = reservedExecutionSceneSchemaVersion;
+    old.erase("stationary_cohort");
+    std::ofstream(file) << old.dump();
+    const auto legacy = loadDocument(file);
+    require(!legacy.stationaryCohort.execution.enabled && !legacy.stationaryCohort.ready(),
+            "schema9 retains its ordinary pipeline without a new grant");
+    for (const auto& invalid :
+         {nlohmann::json(-1), nlohmann::json(true), nlohmann::json("quota"), nlohmann::json(1.5)}) {
+        auto bad = source;
+        bad["stationary_cohort"]["maximum_bodies"] = invalid;
+        std::ofstream(file) << bad.dump();
+        bool refused{};
+        try {
+            static_cast<void>(loadDocument(file));
+        } catch (const std::exception&) {
+            refused = true;
+        }
+        require(refused, "malformed collective ceiling cannot become an implicit grant");
+    }
+    for (const auto& invalid : {nlohmann::json::array(),
+                                nlohmann::json::array({-1}),
+                                nlohmann::json::array({99}),
+                                nlohmann::json::array({true}),
+                                nlohmann::json::array({.5}),
+                                nlohmann::json("mode")}) {
+        auto bad = source;
+        bad["stationary_cohort"]["prediction_modes"] = invalid;
+        std::ofstream(file) << bad.dump();
+        bool refused{};
+        try {
+            static_cast<void>(loadDocument(file));
+        } catch (const std::exception&) {
+            refused = true;
+        }
+        require(refused, "collective modes preserve the native identity contract");
+    }
+}
+void configuredRefusals(Document& document, Runner& runner) {
+    const auto chosen = document.stationaryCohort;
+    for (unsigned missing = 0; missing < 7; ++missing) {
+        document.stationaryCohort = chosen;
+        auto& policy = document.stationaryCohort;
+        if (missing == 0)
+            policy.execution.enabled = false;
+        if (missing == 1)
+            policy.execution.maximumWorkspaceBytes = 0;
+        if (missing == 2)
+            policy.grant.maximumBodies = 0;
+        if (missing == 3)
+            policy.grant.maximumOrders = 0;
+        if (missing == 4)
+            policy.grant.maximumCertificateChecks = 0;
+        if (missing == 5)
+            policy.modes.reset();
+        if (missing == 6)
+            policy.execution.maximumSeconds = 1e300;
+        const auto refused = runner.prepareConfiguredStationaryCohort(document);
+        require(!refused.published && !runner.reservedExecutionAudit().retained
+                    && runner.stationaryCohort.requestedGrant && runner.seconds == 0
+                    && !runner.actors()[0].reservation && !runner.actors()[1].reservation,
+                "configured refusal cannot publish, change observations or create permission");
+    }
+    document.stationaryCohort = chosen;
+}
 void runnerConsumer(const char* path,
                     const std::filesystem::path& output,
                     AvoidanceIntentMode ordinaryMode) {
@@ -238,18 +340,23 @@ void runnerConsumer(const char* path,
     document.avoidanceIntents.mode = ordinaryMode;
     document.arrivalPlacement.guidanceRouting = NavigationIncrementalSettings{}.fineGraph(false);
     document.arrivalPlacement.guidancePairChecks = 100000;
+    document.stationaryCohort.execution = {true, 1U << 22, 0};
+    document.stationaryCohort.grant = grant(Runner::timeStep);
+    document.stationaryCohort.modes = std::vector(modes.begin(), modes.end());
+    const auto configured = output / "configured.json";
+    saveDocument(document, configured);
+    document = loadDocument(configured);
     Runner runner;
     require(runner.rebuild(document), "real Studio native Ground consumer rebuilt");
-    auto budget = std::make_shared<RetainedMemoryBudget>(1U << 22);
-    const auto result = runner.prepareStationaryCohort(
-        document, grant(Runner::timeStep, runner.seconds), modes, control(budget));
+    require(!runner.stationaryCohort.requestedGrant && !runner.reservedExecutionAudit().retained,
+            "loading and rebuilding a persisted grant never invoke it");
+    configuredRefusals(document, runner);
+    const auto result = runner.prepareConfiguredStationaryCohort(document);
     require(result.published && runner.reservedExecutionAudit().execution.active,
             "Runner owns complete private cohort publication");
     require(document.avoidanceIntents.mode == ordinaryMode,
             "explicit cohort execution preserves the ordinary scene policy");
-    require(!runner.prepareStationaryCohort(
-                       document, grant(Runner::timeStep, runner.seconds), modes, control(budget))
-                    .published
+    require(!runner.prepareConfiguredStationaryCohort(document).published
                 && runner.stationaryCohort.published,
             "refused second request preserves the installed receipt");
     saveRunReport(document, runner, output / "initial.json");
@@ -288,9 +395,16 @@ void runnerConsumer(const char* path,
                 && reserved.at("status")
                        == static_cast<unsigned>(runner.reservedExecutionAudit().execution.status)
                 && reserved.at("enabled").get<bool>() && reserved.at("maximum_seconds").is_null()
-                && reserved.at("maximum_workspace_bytes") == budget->maximum(),
+                && reserved.at("maximum_workspace_bytes")
+                       == document.stationaryCohort.execution.maximumWorkspaceBytes,
             "saved report transports actual cohort receipt and cumulative execution allowance");
-    require(runner.reset(document), "reset clears the retired collective owner");
+    const auto late = runner.prepareConfiguredStationaryCohort(document);
+    require(!late.published && late.requestedGrant
+                && late.requestedGrant->forecast.startSeconds == runner.seconds
+                && runner.seconds > 0 && runner.stationaryCohort.published,
+            "a later explicit request binds current time and preserves the installed receipt");
+    require(runner.reset(document) && !runner.reservedExecutionAudit().retained,
+            "reset clears the retired collective owner without invoking persisted permission");
     saveRunReport(document, runner, output / "reset.json");
     std::ifstream resetStream(output / "reset.json");
     const auto resetReport = nlohmann::json::parse(resetStream);
@@ -306,11 +420,13 @@ int main(int argc, char** argv) try {
     callbacksAndBudget();
     const auto output = std::filesystem::current_path() / "cohort-publication-tests";
     std::filesystem::create_directories(output);
+    persistedGrantCodec(output);
     runnerConsumer(argv[1], output, AvoidanceIntentMode::reactiveOnly);
     const auto certified = output / "certified";
     std::filesystem::create_directories(certified);
     runnerConsumer(argv[1], certified, AvoidanceIntentMode::certifiedRecovery);
-    std::cout << "cohort_publication_variants=12 late_refusals=7 budget_caps=4 runner_arrivals=4\n";
+    std::cout << "cohort_publication_variants=12 late_refusals=7 budget_caps=4 runner_arrivals=4 "
+                 "codec_omissions=5 codec_malformed=10 configured_refusals=14\n";
     return 0;
 } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';

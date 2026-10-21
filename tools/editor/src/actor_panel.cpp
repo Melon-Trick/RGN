@@ -1,4 +1,5 @@
 #include <rgn/engine/navigation_engine.h>
+#include <rgn/motion/control/movement_prediction_mode.h>
 #include <rgn/motion/trajectory/smoothing_mode.h>
 #include <rgn/planning/core/query_capabilities.h>
 #include <rgn/planning/core/query_options.h>
@@ -209,9 +210,9 @@ void drawActorInspector(Application& app) {
             app.changed();
         }
         if (ImGui::BeginCombo("Continuation de prevision",
-                              movementPredictionName(actor->controller.predictionMode).data())) {
+                              movementPredictionName(actor->controller.predictionMode))) {
             for (const auto& [mode, name] : movementPredictionOptions) {
-                if (ImGui::Selectable(name.data(), actor->controller.predictionMode == mode)) {
+                if (ImGui::Selectable(name, actor->controller.predictionMode == mode)) {
                     actor->controller.prediction(mode);
                     app.changed();
                 }

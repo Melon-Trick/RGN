@@ -56,6 +56,9 @@ public:
     bool step(const Document& document);
     [[nodiscard]] ActorPublicationWorkspaceInfo publicationStorage() const noexcept;
     [[nodiscard]] ActorContinuationAudit reservedExecutionAudit() const noexcept;
+    /// Invoke the persisted permission once; scene loading/reset never invoke it.
+    /// One new ledger/deadline spans preparation and the captured execution owner.
+    [[nodiscard]] StationaryActorCohortInfo prepareConfiguredStationaryCohort(const Document&);
     /// Explicit synchronous replacement from a complete rest snapshot. The grant
     /// start/step must match this runner. Never brakes, retries, changes a goal or
     /// clears recorded failures. Callback exceptions publish nothing and propagate.

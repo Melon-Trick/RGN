@@ -10,6 +10,7 @@
 
 #include <rgn_editor/application.h>
 #include <rgn_editor/file_dialog.h>
+#include <rgn_editor/panels/cohort_controls.h>
 #include <rgn_editor/panels/reservation_cbs_controls.h>
 #include <rgn_editor/reporting/run_report.h>
 #include <rgn_editor/scene/reservation_settings.h>
@@ -77,6 +78,7 @@ void drawRunnerControls(Application& app) {
         ImGui::TextUnformatted("Calcul de trajectoires...");
     drawAvoidanceMotionControls(app);
     drawArrivalPlacementControls(app);
+    drawStationaryCohortControls(app);
     drawFormationControls(app);
     if (ImGui::TreeNodeEx("Memoire des champs",
                           app.document.retainedRoutingBudgetBytes ? ImGuiTreeNodeFlags_DefaultOpen

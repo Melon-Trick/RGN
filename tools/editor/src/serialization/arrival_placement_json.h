@@ -3,8 +3,6 @@
 #include <rgn/planning/coordination/navigation_arrival_placement.h>
 
 #include <cstddef>
-#include <cstdint>
-#include <limits>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -12,6 +10,7 @@
 #include <nlohmann/json.hpp>
 #include <rgn_editor/coordination/arrival/placement.h>
 
+#include "movement_prediction_modes_json.h"
 #include "settings_json.h"
 namespace rgn_editor {
 inline std::string_view arrivalPlacementName(rgn::NavigationArrivalPlacementAlgorithm algorithm) {
@@ -36,11 +35,9 @@ inline nlohmann::json arrivalPlacementJson(const ArrivalPlacementPolicy& policy)
     for (const auto& [value, name] : stationaryVisibilityNames)
         if (value == policy.guidanceVisibilityPolicy)
             result["guidance_visibility"] = name;
-    if (policy.guidancePredictionModes) {
-        auto& modes = result["guidance_prediction_modes"] = nlohmann::json::array();
-        for (const auto mode : *policy.guidancePredictionModes)
-            modes.push_back(static_cast<std::int32_t>(mode));
-    }
+    if (policy.guidancePredictionModes)
+        result["guidance_prediction_modes"] =
+            movementPredictionModesJson(policy.guidancePredictionModes);
     return result;
 }
 inline void readArrivalPlacement(const nlohmann::json& source, ArrivalPlacementPolicy& policy) {
@@ -76,23 +73,9 @@ inline void readArrivalPlacement(const nlohmann::json& source, ArrivalPlacementP
         if (!matched)
             throw std::runtime_error("Politique de visibilite de guidance inconnue");
     }
-    if (source.contains("guidance_prediction_modes")) {
-        const auto& modes = source.at("guidance_prediction_modes");
-        policy.guidancePredictionModes.reset();
-        if (!modes.is_null()) {
-            if (!modes.is_array())
-                throw std::runtime_error("Les modes de guidance attendent une liste ordonnee");
-            auto& selected = policy.guidancePredictionModes.emplace();
-            selected.reserve(modes.size());
-            for (const auto& mode : modes) {
-                if (!mode.is_number_integer() || mode < std::numeric_limits<std::int32_t>::min()
-                    || mode > std::numeric_limits<std::int32_t>::max())
-                    throw std::runtime_error("Identite de prevision invalide");
-                selected.push_back(
-                    static_cast<rgn::MovementPredictionMode>(mode.get<std::int32_t>()));
-            }
-        }
-    }
+    if (source.contains("guidance_prediction_modes"))
+        policy.guidancePredictionModes =
+            readMovementPredictionModes(source.at("guidance_prediction_modes"));
     if (source.contains("guidance_routing")) {
         if (source.at("guidance_routing").is_null())
             policy.guidanceRouting.reset();

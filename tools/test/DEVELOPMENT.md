@@ -42,6 +42,15 @@ construit sous Windows ; l'arbre Linux headless utilise la recette de qualificat
 avec rapporteur, en conservant les mêmes contrats. Ce scope ne qualifie pas une
 publication de continuation réservée dans les acteurs ni les grands refus Ground.
 
+`stationary-cohort-policy` reprend le retour de transaction et compile le desktop.
+Il teste aussi le vrai panneau ImGui par événements souris : permission absente,
+plafonds/modes non accordés, lecture, scène périmée et worker actif, refus d’un
+groupe en mouvement, publication unique et quatre arrivées sous les deux modes
+ordinaires. Ce scope requiert le build GUI ; le build headless garde le retour
+`stationary-cohort-publication` et la campagne élargie de codec/consommateurs.
+Chargement et reset ne déclenchent aucune tentative. Il ne qualifie pas le
+freinage automatique ni les neuf grands groupes Ground.
+
 `stationary-cohort-publication` vérifie la transaction de cohorte Studio :
 préparation native, table privée, capture avant installation et publication
 atomique, puis exécution complète de deux routes Recast sous chacun des deux

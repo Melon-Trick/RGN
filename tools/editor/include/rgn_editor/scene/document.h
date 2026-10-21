@@ -20,6 +20,7 @@
 #include <rgn_editor/actors/definition.h>
 #include <rgn_editor/avoidance_intents.h>
 #include <rgn_editor/coordination/arrival/placement.h>
+#include <rgn_editor/coordination/cohorts/cohort_policy.h>
 #include <rgn_editor/coordination/reservations/actor_continuation.h>
 #include <rgn_editor/formation_program.h>
 #include <rgn_editor/geometry/scene_object.h>
@@ -37,6 +38,7 @@ enum class InitialScene {
 };
 struct Document {
     ActorContinuationPolicy reservedExecution;
+    StationaryCohortPolicy stationaryCohort;
     FormationProgram formation;
     ArrivalPlacementPolicy arrivalPlacement;
     rgn::AvoidanceMotionSettings avoidanceMotion;

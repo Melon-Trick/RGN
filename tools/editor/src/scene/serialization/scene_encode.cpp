@@ -13,6 +13,7 @@
 #include "../../serialization/arrival_placement_json.h"
 #include "../../serialization/avoidance_intents_json.h"
 #include "../../serialization/avoidance_motion_json.h"
+#include "../../serialization/cohort_policy_json.h"
 #include "../../serialization/formation_json.h" // IWYU pragma: keep -- ADL formation program codec.
 #include "../../serialization/reservation_cbs_json.h"
 #include "../../serialization/reservation_route_catalog_json.h"
@@ -62,6 +63,7 @@ Json documentJson(const Document& document) {
     data["retained_routing_budget_bytes"] = document.retainedRoutingBudgetBytes;
     data["maximum_trail_points"] = document.maximumTrailPoints;
     data["publication_workspace_bytes"] = document.publicationWorkspaceBytes;
+    data["stationary_cohort"] = stationaryCohortJson(document.stationaryCohort);
     data["reserved_execution"] = {
         {"enabled", document.reservedExecution.enabled},
         {"maximum_workspace_bytes", document.reservedExecution.maximumWorkspaceBytes},
