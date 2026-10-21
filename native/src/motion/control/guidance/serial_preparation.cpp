@@ -16,11 +16,33 @@
 #include <cmath>
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <span>
 #include <utility>
 
 namespace rgn::guidance_detail {
 namespace {
+std::optional<double> nextDeparture(double earliest, double origin, float timeStep) noexcept {
+    const auto quantum = static_cast<double>(timeStep);
+    auto tick = std::ceil((earliest - origin) / quantum);
+    if (!std::isfinite(tick) || tick < 0 || tick + 1 == tick)
+        return std::nullopt;
+    auto result = std::fma(tick, quantum, origin);
+    if (result < earliest) {
+        ++tick;
+        result = std::fma(tick, quantum, origin);
+    }
+    // Earliest is the predecessor's complete occupation end, including the
+    // caller's dwell; origin/quantum are this cohort's configured physical grid.
+    // One ceiling and at most two projections: O(1) time/auxiliary/retained space,
+    // no allocation, callbacks or forecast replay. The correction prevents a
+    // rounded quotient/product from starting before the promised end. Lost tick
+    // granularity/nonfinite clocks refuse; native libm costs remain separate.
+    // This schedules an initial wait, never retimes a published route, shortens
+    // a requested dwell or resets physical/search/certificate credits. It is a
+    // temporal validity rule, not a CPU speedup. Exact-host clock limits remain.
+    return std::isfinite(result) && result >= earliest ? std::optional{result} : std::nullopt;
+}
 // For N members and F total actor/group cancellation signals: O(N+F) polling time,
 // O(1) auxiliary/retained storage, no callback or allocation. Recheck after
 // every source oracle: a later member/certificate may revoke an earlier one.
@@ -203,7 +225,12 @@ PathStatus StationarySerialPreparation::prepareMember(std::size_t member,
     settings.centerOffset = source.request.mover.centerOffset;
     if (!prefix.empty()) {
         const auto& previous = candidates_[prefix.back()];
-        settings.startSeconds = previous.point(previous.pointCount() - 1)->seconds;
+        const auto start = nextDeparture(previous.point(previous.pointCount() - 1)->seconds,
+                                         settings_.startSeconds,
+                                         settings_.timeStep);
+        if (!start)
+            return PathStatus::invalidRequest;
+        settings.startSeconds = *start;
     }
     auto candidate = motion_detail::MovementPreparationAccess::prepare(*staging.controller,
                                                                        source.initial,

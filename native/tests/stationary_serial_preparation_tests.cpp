@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <cmath>
 #include <cstddef>
 #include <exception>
 #include <iostream>
@@ -345,8 +346,32 @@ void cumulativeSearchGrant() {
                 && output == std::array<std::size_t, 2>{9, 9},
             "another order cannot refund the earlier member's routing expansions");
 }
+void departureTickAlignment() {
+    for (const float step : {1.F / 60, 1.F / 30, .03125F})
+        for (const double hold : {0., .17, 1.})
+            for (const double origin : {0., 3.25}) {
+                Fixture fixture;
+                fixture.forecast.step(step).hold(hold).start(origin);
+                Certificate certificate(fixture);
+                StationarySerialPreparation preparation(
+                    fixture.members, fixture.forecast, fixture.margin, certificate, fixture.budget);
+                std::array<std::size_t, 2> order{};
+                const auto result = coordination_detail::prepareSerialCohort(
+                    preparation, 2, 2, order, fixture.control);
+                require(result.status == PathStatus::success, "time-grid cohort prepares");
+                const auto previous = preparation.candidates()[order[0]];
+                const auto next = preparation.candidates()[order[1]];
+                const auto end = previous.point(previous.pointCount() - 1)->seconds;
+                const auto begin = next.point(0)->seconds;
+                const auto tick = (begin - origin) / static_cast<double>(step);
+                require(begin >= end && begin < end + static_cast<double>(step)
+                            && tick == std::floor(tick),
+                        "every departure respects dwell and the common physical step grid");
+            }
+}
 } // namespace
 int main() try {
+    departureTickAlignment();
     cumulativeSearchGrant();
     invalidMargins();
     lateActorRevocation();

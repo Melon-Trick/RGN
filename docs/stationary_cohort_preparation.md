@@ -55,6 +55,17 @@ superposés sont refusés avant recherche et prévision. Le certificat final cou
 attentes initiales, mouvements, occupations finales et corps fixes jusqu’au même
 horizon. Les observations mobiles ne sont jamais assimilées à des corps garés.
 
+Les départs sériels utilisent la grille physique commune : origine
+`forecast.startSeconds`, quantum `forecast.timeStep`. Le membre suivant démarre
+au premier tick représentable qui ne précède pas la fin complète de son
+prédécesseur, dwell demandé inclus. Une durée de hold non multiple du pas ne
+permet donc pas un départ au milieu d'un pas. L'attente supplémentaire reste
+inférieure à un quantum pour les horloges représentables prises en charge ;
+aucune trajectoire publiée n'est retimée et aucun hold ni crédit n'est raccourci.
+Une horloge non finie ou ne distinguant plus deux ticks successifs est refusée.
+L'hôte conserve l'obligation d'exécuter cette même horloge et les observations
+certifiées ; cet alignement ne garantit pas une physique hôte approximative.
+
 Le succès possède les reçus dans l’ordre d’entrée, la permutation retenue, les
 prévisions et leurs contrôleurs initiaux. Les points publics ajoutent logiquement
 attentes et occupations terminales complètes. Les copies C sont sans préfixe
