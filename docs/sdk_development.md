@@ -48,6 +48,12 @@ gardes et consommateurs déclarés dans le catalogue, pas tout le projet.
 
 La cohorte illustre une frontière à conserver : **préparer → revalider les
 sources et l'état hôte → publier atomiquement → exécuter les réservations**.
+Dans Studio, `CohortPublicationWorkspace` porte ce transport commun ;
+`PreparedCohortTrajectories` fournit les résultats natifs immuables. Un nouveau
+préparateur réutilise le workspace et conserve son propre contrat d'admission.
+Il ne recopie pas les contrôles, bindings ou swaps du composite stationnaire.
+Publication et exécution lisent le grant figé du résultat, sans relire ses valeurs
+chez l'appelant après un callback. [Propriétaires, preuve et limites](../test/benchmarks/reports/cohort-publication-workspace-20261022/README.md).
 `PreparedStationaryCohort` ne publie ni réservation ni pose. L'hôte revalide les
 identités, permissions et observations réelles, puis utilise l'exécuteur natif.
 La préparation exige le repos exact ; un arrêt physique n'est pas un setter de

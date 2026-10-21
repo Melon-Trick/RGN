@@ -50,6 +50,13 @@ struct ActorContinuationAudit {
 /// outer operation. Foreign exceptions revoke and propagate.
 class IReservedActorContinuation {
 public:
+    // Preserve the stateless interface's existing value semantics. Concrete
+    // implementations define ownership of their retained execution state.
+    IReservedActorContinuation() = default;
+    IReservedActorContinuation(const IReservedActorContinuation&) = default;
+    IReservedActorContinuation& operator=(const IReservedActorContinuation&) = default;
+    IReservedActorContinuation(IReservedActorContinuation&&) = default;
+    IReservedActorContinuation& operator=(IReservedActorContinuation&&) = default;
     virtual ~IReservedActorContinuation() = default;
     [[nodiscard]] virtual ActorContinuationAudit audit() const noexcept = 0;
     [[nodiscard]] virtual rgn::MovementContinuationInfo advance(std::span<ActorState> actors,
@@ -74,7 +81,7 @@ struct PreparedActorContinuationMember {
     /// Omission preserves the explicit group margin. The table must already use
     /// this same padding. Zero denotes exact fixed occupation, not relaxed
     /// observation checks; native full-state identity remains mandatory.
-    std::optional<float> fixedHoldMargin{};
+    std::optional<float> fixedHoldMargin;
 };
 /// Capture an execution owner BEFORE host publication. The supplied table is
 /// already populated (it may still be private); every binding uses that table.

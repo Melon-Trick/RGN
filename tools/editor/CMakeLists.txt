@@ -218,7 +218,8 @@ target_sources(rgn_editor_simulation PRIVATE src/ground_motion.cpp src/runner_dy
 target_sources(rgn_editor_simulation PRIVATE src/runner_reservations.cpp src/runner_continuation.cpp)
 target_sources(rgn_editor_simulation PRIVATE src/runner_reserved_continuation.cpp)
 target_sources(rgn_editor_simulation PRIVATE src/runner_stationary_cohort.cpp
-    src/coordination/cohorts/cohort_publication.cpp)
+    src/coordination/cohorts/cohort_publication.cpp
+    src/coordination/cohorts/publication_workspace.cpp)
 target_link_libraries(rgn_editor_simulation PRIVATE rgn_editor_actor_continuation)
 target_sources(rgn_editor_simulation PRIVATE src/runner_formation.cpp
     src/runner_formation_costs.cpp)

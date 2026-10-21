@@ -362,7 +362,7 @@ Les rapports négatifs sont conservés ; `budgetExceeded`, `noPath` et
 
 | Chantier | Acquis | Restant déterminant |
 | --- | --- | --- |
-| Congestion/réservations | Coûts, observations, horaires, actions Engine/C/Java/Studio ; transition native initiale de 64 acteurs au repos en 33 pas sur six captures, source inchangée | Propriétaire hôte transactionnel, reprise et progression des neuf grands refus Ground ; [périmètre](../test/benchmarks/reports/braking-cohort-pipeline-20261021/README.md) |
+| Congestion/réservations | Coûts, observations, horaires, actions Engine/C/Java/Studio ; transition native initiale de 64 acteurs au repos en 33 pas sur six captures, source inchangée | Mécanisme de publication partagé qualifié ; freinage initial hôte, reprise et progression des neuf grands refus Ground ; [périmètre](../test/benchmarks/reports/braking-cohort-pipeline-20261021/README.md) |
 | Incrémental/champs | LPA*, D* Lite, graphes fins, champs retenus et copies indépendantes | Foules, latence froide, grands volumes et mémoire hors buffers |
 | Formations/CBS | Formations mobiles, affectations alternatives, routes physiques et catalogues | Deux catalogues Volume 24 au quota ; fluidité et capacités mixtes |
 | GPU | Vulkan Bellman–Ford matériel, parité CPU et refus explicites | Gain total non démontré ; build/réparation CPU, autres plateformes non qualifiées |
@@ -528,6 +528,8 @@ n'est pas un 27/27. Garder le rejeu initial, puis varier ordre, échelle,
 transformations, corps, dynamique et topologie pour tout correctif générique.
 
 ## Où intervenir
+
+La publication de cohorte utilise maintenant `PreparedCohortTrajectories` et `publication_workspace` pour contrôles, staging, table, capture, read-set et swaps. La préparation Ground/repos reste dans le composite stationnaire. Ne recopier aucun de ces mécanismes pour le freinage initial ; capturer ses contrôleurs avant callbacks et maintenir les occupations après l’arrêt. [Validation ciblée et limites](../test/benchmarks/reports/cohort-publication-workspace-20261022/README.md).
 
 Admission initiale corrigée : read-set capturé distinct de la sortie certifiée, validation commune avec la complétion différée et suffixes exacts conservés ; 24 variantes, ports C/Java rouge-vert, 43 contrats Linux, FFM/publication Windows/Linux, Memcheck ciblé et 21 contrats de benchmark passent (20 binaires identiques, avoidance comparé sous seuils inchangés). Deux timeouts Windows initiaux conservés ; leurs rejeux isolés référence/candidat passent, avec 36 rapports de lissage identiques hors CPU ; aucune qualification globale. [Contrat et limites](../test/benchmarks/reports/prepared-initial-admission-20261021/README.md).
 Capture d’intentions décomposée dans son propriétaire unique : orchestrateur cognitif 47→12, étapes 7/19/8, sans fichier de production, stockage ou algorithme Java ajouté. 26 contrats et FFM/publication par OS, 64 rapports historiques identiques hors CPU, 21 benchmarks Linux et Memcheck ciblés passent ; scope permanent de développement 8/8 par OS et neuf tests de composition par OS. [Cinq catégories et limites](../test/benchmarks/reports/intent-capture-pipeline-20261022/README.md).

@@ -60,6 +60,16 @@ inférer de contact. L'observation historique des acteurs ordinaires reste intac
 
 Le producteur natif prépare et certifie les occupations, puis la transaction
 construit une table privée, les contrôleurs de support, previews et points hôtes.
+La publication utilise le workspace privé partagé
+[`CohortPublicationWorkspace`](../tools/editor/src/coordination/cohorts/publication_workspace.h),
+derrière le contrat statique `PreparedCohortTrajectories`. Les capacités Ground,
+le repos et le producteur restent dans le composite stationnaire ; le workspace
+ne choisit aucun algorithme. Le reçu et la paire table/exécuteur ont leurs
+[types communs](../tools/editor/include/rgn_editor/coordination/cohorts/cohort_publication_types.h).
+Marge et horloge proviennent du grant figé par la préparation native, pour garder
+le certificat, la table et l'exécuteur concordants après les callbacks.
+Les [preuves du déplacement et du grant figé](../test/benchmarks/reports/cohort-publication-workspace-20261022/README.md)
+ne qualifient pas encore l'adaptateur hôte de freinage initial.
 L'exécuteur natif est capturé avec les futurs bindings/révisions avant installation.
 Le certificat et la table utilisent les mêmes corps : marge demandée des mobiles,
 corps physiques exacts des membres fixes. L'override de padding fixe ne change

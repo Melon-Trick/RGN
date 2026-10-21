@@ -6,27 +6,14 @@
 #include <optional>
 #include <span>
 
-#include <rgn_editor/coordination/reservations/actor_continuation.h>
+#include <rgn_editor/coordination/cohorts/cohort_publication_types.h>
 
 namespace rgn_editor {
 struct ActorState;
 struct Document;
-struct StationaryActorCohortInfo {
-    rgn::MovementPreparationStatus status{rgn::MovementPreparationStatus::invalidRequest};
+struct StationaryActorCohortInfo : ActorCohortPublicationInfo {
     rgn::StationaryCohortPreparationInfo preparation;
     std::optional<rgn::StationaryCohortGrant> requestedGrant;
-    rgn::MovementContinuationStatus execution{rgn::MovementContinuationStatus::invalidRequest};
-    rgn::NavigationReservationConflict reservation{rgn::ReservationStatus::invalidRequest};
-    std::size_t hostMirrorBytes{};
-    bool published{};
-    bool deadlineEnabled{};
-};
-struct PublishedActorCohort {
-    std::shared_ptr<rgn::NavigationReservations> table;
-    std::shared_ptr<IReservedActorContinuation> execution;
-    [[nodiscard]] explicit operator bool() const noexcept {
-        return table && execution;
-    }
 };
 /// Owner-thread transaction over a complete, exactly rested actor cohort.
 /// Preparation changes no actor/table visible to the host. Documents/configuration
@@ -52,6 +39,7 @@ struct PublishedActorCohort {
 class PreparedStationaryActorCohort {
 public:
     PreparedStationaryActorCohort() = default;
+    ~PreparedStationaryActorCohort() = default;
     PreparedStationaryActorCohort(const PreparedStationaryActorCohort&) = delete;
     PreparedStationaryActorCohort& operator=(const PreparedStationaryActorCohort&) = delete;
     PreparedStationaryActorCohort(PreparedStationaryActorCohort&&) noexcept = default;

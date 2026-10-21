@@ -602,7 +602,13 @@ et son grant C++/C/Java sont qualifiés dans le périmètre ABI1.137 : capture
 avant callbacks, résultat possédé et contrôles cumulatifs ; [preuves et limites](../test/benchmarks/reports/stationary-cohort-owner-20261021/README.md).
 La [transaction Studio](studio_stationary_cohort.md) compose la capture hôte,
 une table privée, le propriétaire natif et le commit sans préfixe dans
-`coordination/cohorts/cohort_publication`. `cohort_policy` possède son grant
+`coordination/cohorts/cohort_publication`. Son mécanisme partagé appartient à
+[`publication_workspace`](../tools/editor/src/coordination/cohorts/publication_workspace.h) :
+contrôles, staging des résultats natifs sous `PreparedCohortTrajectories`, table,
+capture, read-set et swaps. Le [reçu commun](../tools/editor/include/rgn_editor/coordination/cohorts/cohort_publication_types.h)
+reste distinct du producteur stationnaire ; aucun routage n'est copié. Marge et
+horloge utilisent le grant figé natif. [Validation et limites](../test/benchmarks/reports/cohort-publication-workspace-20261022/README.md).
+`cohort_policy` possède son grant
 persisté ; le port configuré de Runner appelle la même transaction, sans nouvelle
 recherche ou physique. Le codec de modes est partagé dans
 `serialization/movement_prediction_modes_json.h`, les contrôles et libellés dans

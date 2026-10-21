@@ -34,6 +34,7 @@
 #include <rgn_editor/scene/scene_json.h>
 
 #include "assertions.h"
+#include "cohort_publication_grant_contract.h"
 #include "stationary_guidance_fixture.h"
 
 namespace {
@@ -558,6 +559,7 @@ void runnerConsumer(const char* path,
 } // namespace
 int main(int argc, char** argv) try {
     require(argc == 2, "fixture path");
+    cohort_publication_test::frozenGrant();
     publicationAndExecution();
     recoveryRetirement();
     brakingRecoveryHandoff();

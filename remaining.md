@@ -729,12 +729,21 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   pas cumulés, soit l'unique ordre après noPath ; ces limites sont distinctes.
   Le plafond privé total de 16 384 n'est pas l'horizon par acteur de la récupération.
   [Cinq catégories et limites](test/benchmarks/reports/braking-cohort-pipeline-20261021/README.md).
-  Prochaine action : intégrer le propriétaire transactionnel du freinage initial
-  d'un groupe non réservé, sous invocation explicite. Réutiliser prévision,
-  réservation et continuation, capturer/revalider tout le read-set puis installer
-  table/bindings/exécuteur atomiquement ; garder contrôle/ledger et occupations
-  pendant le transfert. Traiter ensuite la reprise et le modèle de coordination
-  sans hausse de plafonds, retries implicites, déplacement de corps garé ou marge réduite.
+  Publication partagée extraite sous PreparedCohortTrajectories : sources, contrôles,
+  staging, table, capture et swaps ont un seul propriétaire de mécanisme ; admission
+  Ground/repos et préparation restent stationnaires. Le grant figé natif alimente
+  table et exécution : neuf variantes protègent marge/horloge contre un alias mutable.
+  14/13 contrats et FFM/publication par OS, puis 6/5 contrôles finaux, revue ciblée,
+  Memcheck sans Jolt et neuf comparaisons historiques passent. Stage reste cognitif26 ;
+  aucune conformité ou optimisation globale revendiquée.
+  [Cinq catégories et limites](test/benchmarks/reports/cohort-publication-workspace-20261022/README.md).
+  Prochaine action : brancher le freinage initial d'un groupe non réservé sur ce
+  workspace partagé, sous invocation explicite, sans recopier le composite.
+  Capturer tous les contrôleurs avant les callbacks, préserver le read-set complet,
+  les contrôles/ledger cumulatifs et renouveler les occupations des corps freinés
+  au repos, sans les déclarer arrivés. Installer table/bindings/exécuteur atomiquement,
+  puis traiter la reprise et le modèle de coordination sans hausse de plafonds,
+  retry implicite, déplacement de corps garé ou marge réduite.
   Réutiliser les réservations/captures/transactions ; séparer certificat de courbe,
   prévision et admission collective, sans imposer le contrat des formations mobiles
   aux routes indépendantes. Ne déplacer aucun agent garé, ne relancer implicitement
