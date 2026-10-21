@@ -50,6 +50,20 @@ private:
                                                   IntentCaptureStart);
     friend void executeIntentPreparation(IntentPreparation&);
     void account(const AvoidanceIntentSettings&);
+    /// Owner-only capture stage after accounting. Copies the full retained graph,
+    /// rechecks its worker capability and validates the live read-set after all
+    /// callbacks. Failure leaves only private partial storage, never host motion.
+    [[nodiscard]] bool captureSources(IntentRuntime&,
+                                      std::span<const AvoidanceMotionIntent>,
+                                      const AvoidanceIntentSettings&,
+                                      bool forWorker,
+                                      AvoidanceIntentResult&);
+    /// Advances only the private controller copies to derive their first commands,
+    /// then revalidates the live physical read-set without comparing preferences.
+    /// The host controllers/states and the captured settings remain unmodified.
+    [[nodiscard]] bool captureControllerCommands(IntentRuntime&,
+                                                 const AvoidanceIntentSettings&,
+                                                 AvoidanceIntentResult&);
     std::shared_ptr<MotionIntentCache> cache_;
     std::pmr::vector<AvoidanceMotionIntent> sources_;
     std::pmr::vector<Vec3> reactiveCommands_;

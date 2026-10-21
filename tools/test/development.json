@@ -283,6 +283,26 @@
       "java": true,
       "python": false
     },
+    "intent-preparation-core": {
+      "targets": [
+        "rgn.intent-preparation",
+        "rgn.intent-controller-capture",
+        "rgn.intent-forecast-replacement",
+        "rgn.prepared-avoidance-api"
+      ],
+      "tests": [
+        "intent-preparation",
+        "intent-controller-capture",
+        "intent-forecast-replacement",
+        "prepared-avoidance-api",
+        "motion-control-packages",
+        "configuration-contract",
+        "java-api-parity",
+        "java-import-style"
+      ],
+      "java": false,
+      "python": false
+    },
     "motion-plan-admission": {
       "targets": [
         "rgn.action-trajectory",

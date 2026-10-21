@@ -530,7 +530,7 @@ transformations, corps, dynamique et topologie pour tout correctif générique.
 ## Où intervenir
 
 Admission initiale corrigée : read-set capturé distinct de la sortie certifiée, validation commune avec la complétion différée et suffixes exacts conservés ; 24 variantes, ports C/Java rouge-vert, 43 contrats Linux, FFM/publication Windows/Linux, Memcheck ciblé et 21 contrats de benchmark passent (20 binaires identiques, avoidance comparé sous seuils inchangés). Deux timeouts Windows initiaux conservés ; leurs rejeux isolés référence/candidat passent, avec 36 rapports de lissage identiques hors CPU ; aucune qualification globale. [Contrat et limites](../test/benchmarks/reports/prepared-initial-admission-20261021/README.md).
-`captureIntentPreparation` cognitif47 inchangé reste à décomposer sous ARCH-001/PLAN-001 ; nouveaux helpers sous contrat de validation, sans stockage ni algorithme Java.
+Capture d’intentions décomposée dans son propriétaire unique : orchestrateur cognitif 47→12, étapes 7/19/8, sans fichier de production, stockage ou algorithme Java ajouté. 26 contrats et FFM/publication par OS, 64 rapports historiques identiques hors CPU, 21 benchmarks Linux et Memcheck ciblés passent ; scope permanent de développement 8/8 par OS et neuf tests de composition par OS. [Cinq catégories et limites](../test/benchmarks/reports/intent-capture-pipeline-20261022/README.md).
 
 | Responsabilité | Point d'entrée |
 | --- | --- |

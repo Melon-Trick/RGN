@@ -110,6 +110,14 @@ Gradle compile une seule fois ; il réutilise ses classes pour `nativeTest`.
 Il n'est donc pas nécessaire de relancer `run_tests.ps1` après ce passage.
 `--publication` ajoute les artefacts et leur vérification Maven au même graphe.
 
+`intent-preparation-core` construit quatre exécutables : capture/préparation,
+copie de contrôleur, remplacement de prévision et transport C. Il rejoue leurs
+contrats de worker, durée de vie, quota, read-set et publication, ainsi que quatre
+gardes de frontières/configuration/style. Composer `bindings` pour ajouter toute
+la suite Java FFM et `--publication` pour Maven dans le même graphe. Ce retour
+court ne remplace ni les consommateurs Studio, ni le corpus Recast, ni le gate
+de performance requis par un changement de comportement ou de coût.
+
 `framework` vérifie le kernel technique lié sans navigation/Engine, puis ses
 consommateurs historiques : budgets des graphes, registres réentrants, mémoire
 temporaire des requêtes et scheduler, ABI et Java. Il ne certifie pas les routes

@@ -50,6 +50,24 @@ bool workerCapable(const TrajectoryConstraint* support) {
     const auto* capability = dynamic_cast<const ConcurrentTrajectoryQueries*>(support);
     return capability && capability->concurrentTrajectoryQueries();
 }
+// Preflight before private allocation. The retained graph is checked again after
+// capture: an observation callback may return a different support on the next call.
+bool workerSourcesCapable(IntentRuntime& runtime,
+                          std::span<const AvoidanceMotionIntent> sources,
+                          AvoidanceIntentResult& result) {
+    for (const auto& source : sources) {
+        IntentObservation observation;
+        if (!runtime.observe(source.agent, observation))
+            return false;
+        if (!workerCapable(observation.support.get())
+            || (source.controller
+                && !workerCapable(source.controller->motionPlan()->constraint()))) {
+            result.status = AvoidanceIntentStatus::unsupportedCapability;
+            return false;
+        }
+    }
+    return true;
+}
 } // namespace
 void IntentPreparation::account(const AvoidanceIntentSettings& settings) {
     auto& work = *this;
@@ -75,6 +93,67 @@ void IntentPreparation::account(const AvoidanceIntentSettings& settings) {
     }
     work.settings_ = settings;
 }
+bool IntentPreparation::captureSources(IntentRuntime& runtime,
+                                       std::span<const AvoidanceMotionIntent> sources,
+                                       const AvoidanceIntentSettings& settings,
+                                       bool forWorker,
+                                       AvoidanceIntentResult& result) {
+    cache_->actors.reserve(sources.size());
+    cache_->commands.resize(sources.size());
+    sources_.reserve(sources.size());
+    for (const auto& source : sources) {
+        if (interruption(settings, result))
+            return false;
+        cache_->actors.emplace_back(&cache_->resource);
+        auto& actor = cache_->actors.back();
+        actor.id = source.agent;
+        actor.revision = source.revision;
+        actor.braking = source.controller && source.controller->isBraking();
+        if (!runtime.observe(source.agent, actor.observation))
+            return false;
+        actor.plan = source.controller ? source.controller->motionPlan()->sharedPath() : nullptr;
+        if (source.controller && !captureIntentController(actor, *cache_, *source.controller)) {
+            result.status = AvoidanceIntentStatus::unsupportedCapability;
+            return false;
+        }
+        // Admit the graph actually retained, not only the earlier observation.
+        if (forWorker
+            && (!workerCapable(actor.observation.support.get())
+                || (actor.capture && !workerCapable(actor.capture->motionPlan()->constraint())))) {
+            result.status = AvoidanceIntentStatus::unsupportedCapability;
+            return false;
+        }
+        cache_->commands[actor.observation.index] = actor.observation.preferred;
+        sources_.push_back({actor.id, actor.capture ? &*actor.capture : nullptr, actor.revision});
+    }
+    if (!unchanged(runtime, *cache_)) {
+        result.status = AvoidanceIntentStatus::stale;
+        return false;
+    }
+    return true;
+}
+bool IntentPreparation::captureControllerCommands(IntentRuntime& runtime,
+                                                  const AvoidanceIntentSettings& settings,
+                                                  AvoidanceIntentResult& result) {
+    for (auto& actor : cache_->actors) {
+        if (interruption(settings, result))
+            return false;
+        if (!actor.capture)
+            continue;
+        const auto command = actor.capture->update(actor.observation.state, cache_->timeStep);
+        if (!command.valid) {
+            result.status = AvoidanceIntentStatus::forecastRejected;
+            return false;
+        }
+        actor.observation.preferred = command.desiredVelocity;
+        cache_->commands[actor.observation.index] = command.desiredVelocity;
+    }
+    if (!unchanged(runtime, *cache_, false)) {
+        result.status = AvoidanceIntentStatus::stale;
+        return false;
+    }
+    return true;
+}
 IntentCapture captureIntentPreparation(IntentRuntime& runtime,
                                        std::span<const AvoidanceMotionIntent> sources,
                                        const AvoidanceIntentSettings& settings,
@@ -86,19 +165,8 @@ IntentCapture captureIntentPreparation(IntentRuntime& runtime,
     try {
         if (interruption(settings, result) || !validateSources(runtime, sources, settings, result))
             return capture;
-        // Reject affinity before worker submission and before private capture allocation.
-        if (forWorker)
-            for (const auto& source : sources) {
-                IntentObservation observation;
-                if (!runtime.observe(source.agent, observation))
-                    return capture;
-                if (!workerCapable(observation.support.get())
-                    || (source.controller
-                        && !workerCapable(source.controller->motionPlan()->constraint()))) {
-                    result.status = AvoidanceIntentStatus::unsupportedCapability;
-                    return capture;
-                }
-            }
+        if (forWorker && !workerSourcesCapable(runtime, sources, result))
+            return capture;
         if (settings.maximumBytes < sizeof(MotionIntentCache) + sizeof(IntentPreparation)
                                         + sizeof(PreparedAvoidanceIntents))
             throw foundation_detail::MemoryBudgetExceeded{};
@@ -112,61 +180,11 @@ IntentCapture captureIntentPreparation(IntentRuntime& runtime,
                 settings.execution.memoryBudget.get()),
             cache);
         work->account(settings);
-        cache->actors.reserve(sources.size());
-        cache->commands.resize(sources.size());
-        work->sources_.reserve(sources.size());
-        for (const auto& source : sources) {
-            if (interruption(settings, result))
-                return capture;
-            cache->actors.emplace_back(&cache->resource);
-            auto& actor = cache->actors.back();
-            actor.id = source.agent;
-            actor.revision = source.revision;
-            actor.braking = source.controller && source.controller->isBraking();
-            if (!runtime.observe(source.agent, actor.observation))
-                return capture;
-            actor.plan =
-                source.controller ? source.controller->motionPlan()->sharedPath() : nullptr;
-            if (source.controller && !captureIntentController(actor, *cache, *source.controller)) {
-                result.status = AvoidanceIntentStatus::unsupportedCapability;
-                return capture;
-            }
-            // Admit the graph actually retained, not only the earlier observation.
-            if (forWorker
-                && (!workerCapable(actor.observation.support.get())
-                    || (actor.capture
-                        && !workerCapable(actor.capture->motionPlan()->constraint())))) {
-                result.status = AvoidanceIntentStatus::unsupportedCapability;
-                return capture;
-            }
-            cache->commands[actor.observation.index] = actor.observation.preferred;
-            work->sources_.push_back(
-                {actor.id, actor.capture ? &*actor.capture : nullptr, actor.revision});
-        }
-        if (!unchanged(runtime, *cache)) {
-            result.status = AvoidanceIntentStatus::stale;
+        if (!work->captureSources(runtime, sources, settings, forWorker, result))
             return capture;
-        }
-        if (start == IntentCaptureStart::controllerObservation) {
-            for (auto& actor : cache->actors) {
-                if (interruption(settings, result))
-                    return capture;
-                if (!actor.capture)
-                    continue;
-                const auto command =
-                    actor.capture->update(actor.observation.state, cache->timeStep);
-                if (!command.valid) {
-                    result.status = AvoidanceIntentStatus::forecastRejected;
-                    return capture;
-                }
-                actor.observation.preferred = command.desiredVelocity;
-                cache->commands[actor.observation.index] = command.desiredVelocity;
-            }
-            if (!unchanged(runtime, *cache, false)) {
-                result.status = AvoidanceIntentStatus::stale;
-                return capture;
-            }
-        }
+        if (start == IntentCaptureStart::controllerObservation
+            && !work->captureControllerCommands(runtime, settings, result))
+            return capture;
         if (interruption(settings, result))
             return capture;
         work->workerAllowed_ = forWorker;

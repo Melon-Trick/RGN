@@ -13,11 +13,13 @@ existant. Ce guide ne déclare pas le projet entièrement simplifié.
 | Routage incrémental et champs | `planning/incremental/navigation_incremental_routes.h` | `navigation.world.IncrementalConfig` et `IncrementalSetup` | `incremental`, ou `incremental-kernel` pour le noyau isolé |
 | Préparer un mouvement | `motion/control/movement_preparation.h` | `navigation.movement.PreparedMovement` | `movement-preparation-core`, puis `movement-preparation` |
 | Préparer/publier un pas d'avoidance | `motion/avoidance/prepared_avoidance_intents.h` | `navigation.avoidance.PreparedAvoidanceIntents` | `motion-plan-admission` et `bindings` |
+| Maintenir la capture d'intentions | `motion/avoidance/intents/intent_preparation.h` sous `native/internal/rgn/` | Même producteur natif derrière `AvoidanceSystem` | `intent-preparation-core`, puis composer `bindings` pour FFM/publication |
 | Préparer une cohorte au repos | `motion/control/stationary_cohort_preparation.h` | `navigation.coordination.guidance.PreparedStationaryCohort` | `stationary-cohort-preparation` ; variante `-headless` selon le build |
 | Exécuter des mouvements réservés | `motion/control/reserved_movement_continuation.h` | `navigation.movement.ReservedMovementContinuation` | `movement-continuation` |
 | Configurer/publier la cohorte Studio | `tools/editor/include/rgn_editor/coordination/cohorts/cohort_publication.h` ; [contrat](studio_reserved_execution.md) | Consommateur du SDK natif, aucun algorithme Java à ajouter | `stationary-cohort-publication` ; `stationary-cohort-policy` requiert le GUI |
 
-Les chemins C++ de la table sont relatifs à `native/include/rgn/`, sauf Studio ;
+Les chemins C++ de la table sont relatifs à `native/include/rgn/`, sauf Studio
+et le propriétaire interne indiqué explicitement ;
 les packages Java sont relatifs à `fr.vriege.rgn`. Les scopes comprennent leurs
 gardes et consommateurs déclarés dans le catalogue, pas tout le projet.
 
@@ -142,6 +144,41 @@ Le [client FFM](../bindings/java/src/test/java/fr/vriege/rgn/JavaStationaryCohor
 emploie cette construction sur les vrais cas de cohorte.
 [Qualification et limites](../test/benchmarks/reports/cohort-named-inputs-20261021/README.md).
 
+## Modifier la capture d'intentions
+
+La composition native reste dans un seul propriétaire,
+[`IntentPreparation`](../native/internal/rgn/motion/avoidance/intents/intent_preparation.h),
+avec ses étapes dans [le même fichier source](../native/src/motion/avoidance/intents/motion_intent_preparation.cpp) :
+
+| Étape | Responsabilité et frontière |
+| --- | --- |
+| `workerSourcesCapable` | Vérifier les capacités annoncées avant l'allocation privée ; aucune soumission de tâche |
+| `account`, puis `captureSources` | Admettre le stockage, copier le graphe retenu, vérifier ses capacités et revalider le read-set complet |
+| `captureControllerCommands` | Pour l'entrée par observation uniquement, dériver les premières commandes sur les contrôleurs privés, puis revalider la physique hôte |
+| `captureIntentPreparation` | Composer ces étapes et remettre un propriétaire seulement après le dernier contrôle d'interruption |
+
+Une capacité vérifiée avant copie ne dispense pas de vérifier le graphe réellement
+retenu : deux observations peuvent retourner des supports différents. Garder les
+exceptions et refus sous la frontière commune, sans publication partielle.
+L'exécution différée et l'admission restent deux opérations distinctes, avec leur
+propre contrôle de thread et de read-set. Aucun nouvel état de capture n'est ajouté.
+
+Le transport C et Java consomment cette composition. En Java, les ports publics
+`AvoidanceSystem.captureIntents`, `beginIntentStep` et `stepWithIntents` gardent
+leurs usages distincts ; modifier l'algorithme dans le propriétaire natif plutôt
+que reproduire ces étapes dans un builder ou un wrapper Java.
+
+```sh
+python tools/test/development.py --scope intent-preparation-core --build build/Windows/editor
+python tools/test/development.py --scope intent-preparation-core --scope bindings --build build/Windows/editor --publication
+```
+
+Le premier retour rejoue quatre exécutables natifs/C et quatre gardes ; le second
+compose le même noyau avec la suite Java complète dans un seul graphe Gradle.
+Étendre ensuite aux consommateurs Studio et aux corpus externes avant de qualifier
+un changement de comportement ; ce retour court ne les remplace pas.
+[Qualification de la composition et limites](../test/benchmarks/reports/intent-capture-pipeline-20261022/README.md).
+
 ## Simplification encore nécessaire
 
 Le [contrat de freinage initial](../native/tests/reserved_movement_continuation_tests.cpp)
@@ -160,6 +197,8 @@ membre refusé ; ne pas l'attribuer automatiquement au compteur de pas.
 
 La récupération Ground et la publication hôte restent à composer. Le parcours
 C++ emprunte plusieurs ressources dont les durées de vie doivent être garanties ;
-l'orchestration de capture d'intentions conserve une complexité cognitive de 47.
-Simplifier ces étapes sous leurs contrats et avec les consommateurs réels, en
-préservant grants explicites, quotas cumulés, observations et publication atomique.
+l'orchestration de capture d'intentions est maintenant décomposée : complexité
+cognitive centrale de 12 contre 47, étapes de 7/19/8 dans le même propriétaire.
+Poursuivre la simplification de la publication hôte sous ses contrats et avec les
+consommateurs réels, en préservant grants explicites, quotas cumulés, observations
+et publication atomique.
