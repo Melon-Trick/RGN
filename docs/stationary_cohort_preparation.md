@@ -89,5 +89,7 @@ compatibles sont pris en charge. Braking global et offset global de prévision
 sont refusés : chaque membre fournit son propre centre. Sérialiser les mutations
 des sources et les opérations sur le résultat. La recherche finie d’ordres et
 de visibilité reste incomplète ; un refus ne prouve pas l’impossibilité MAPF.
+La capture d’exécution Studio accepte désormais les contrôleurs et bindings
+préparés avant leur installation dans les acteurs ; [contrat et limites](studio_reserved_execution.md#capture-avant-publication).
 L’intégration Studio exige encore permission/configuration persistée, capture
 fraîche, publication et exécution réservée ; les neuf grands refus restent ouverts.

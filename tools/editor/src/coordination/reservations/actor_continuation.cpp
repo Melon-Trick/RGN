@@ -66,6 +66,10 @@ class NativeReservedActorContinuation final : public IReservedActorContinuation 
                 actor.observedMovement(),
                 actor.routeRevision + 1}; // Zero is the native invalid-intention sentinel.
     }
+    static ReservedMovementMember preparedMember(const void* raw, std::size_t slot) {
+        return (*static_cast<const std::span<const PreparedActorContinuationMember>*>(raw))[slot]
+            .movement;
+    }
     static ReservedMovementObservation observation(const void* raw, std::size_t slot) {
         const auto& context = *static_cast<const ReadContext*>(raw);
         const auto& actor = context.actors[context.owner.indices_[slot]];
@@ -195,6 +199,37 @@ public:
         last_ = execution_.info();
         return last_.status;
     }
+    Status capture(std::span<const PreparedActorContinuationMember> members,
+                   std::size_t actorCount,
+                   const QueryControl& control) {
+        actorCount_ = actorCount;
+        // M staged members, A host slots: O(M) index/binding validation and O(M)
+        // admitted metadata, independent of A and without a shadow ActorState
+        // array. Strictly increasing indices prove uniqueness in one scan with
+        // O(1) auxiliary scalars, preserving the public member/output order.
+        // Native controller/control capture, geometry callbacks, allocations and
+        // reclamation retain their own costs. No speedup is claimed. In
+        // particular, no live actor swap is needed before a callback can fail.
+        for (std::size_t slot = 0; slot < members.size(); ++slot) {
+            const auto& entry = members[slot];
+            if (entry.actorIndex >= actorCount
+                || (slot && members[slot - 1].actorIndex >= entry.actorIndex)
+                || entry.movement.execution.table != table_)
+                return Status::invalidRequest;
+        }
+        indices_.reserve(members.size());
+        bindings_.reserve(members.size());
+        holds_.resize(members.size());
+        requests_.resize(members.size());
+        for (const auto& entry : members) {
+            indices_.push_back(entry.actorIndex);
+            bindings_.push_back(entry.movement.execution);
+        }
+        execution_ = motion_detail::MovementContinuationAccess::capture(
+            {&members, members.size(), preparedMember}, timeStep_, control);
+        last_ = execution_.info();
+        return last_.status;
+    }
     ActorContinuationAudit audit() const noexcept override {
         const auto& budget = memory_.budget();
         return {last_,
@@ -280,7 +315,52 @@ public:
         pending_ = false;
     }
 };
+template <class Capture>
+ActorContinuationCapture captureOwner(std::shared_ptr<NavigationReservations> table,
+                                      float timeStep,
+                                      double goalHoldSeconds,
+                                      float trackingMargin,
+                                      const QueryControl& control,
+                                      Capture capture) {
+    if (!table || !std::isfinite(timeStep) || timeStep <= 0 || !std::isfinite(goalHoldSeconds)
+        || goalHoldSeconds < timeStep || !std::isfinite(trackingMargin) || trackingMargin < 0)
+        return {};
+    try {
+        auto value = std::allocate_shared<NativeReservedActorContinuation>(
+            foundation_detail::SharedBudgetAllocator<NativeReservedActorContinuation>(
+                control.memoryBudget.get()),
+            control.memoryBudget,
+            std::move(table),
+            timeStep,
+            goalHoldSeconds,
+            trackingMargin);
+        const auto status = capture(*value);
+        return status == Status::ready ? ActorContinuationCapture{status, std::move(value)}
+                                       : ActorContinuationCapture{status, {}};
+    } catch (const foundation_detail::MemoryBudgetExceeded&) {
+        return {Status::budgetExceeded, {}};
+    }
+}
 } // namespace
+ActorContinuationCapture
+capturePreparedReservedActorContinuation(std::span<const PreparedActorContinuationMember> members,
+                                         std::size_t actorCount,
+                                         std::shared_ptr<rgn::NavigationReservations> table,
+                                         float timeStep,
+                                         double goalHoldSeconds,
+                                         float trackingMargin,
+                                         const rgn::QueryControl& control) {
+    if (members.empty() || members.size() > actorCount)
+        return {};
+    return captureOwner(std::move(table),
+                        timeStep,
+                        goalHoldSeconds,
+                        trackingMargin,
+                        control,
+                        [&](NativeReservedActorContinuation& owner) {
+                            return owner.capture(members, actorCount, control);
+                        });
+}
 ActorContinuationCapture
 captureReservedActorContinuation(std::span<const ActorState> actors,
                                  std::span<const ActorDefinition> definitions,
@@ -289,25 +369,15 @@ captureReservedActorContinuation(std::span<const ActorState> actors,
                                  double goalHoldSeconds,
                                  float trackingMargin,
                                  const rgn::QueryControl& control) {
-    using Status = rgn::MovementContinuationStatus;
-    if (!table || actors.empty() || actors.size() != definitions.size() || !std::isfinite(timeStep)
-        || timeStep <= 0 || !std::isfinite(goalHoldSeconds) || goalHoldSeconds < timeStep
-        || !std::isfinite(trackingMargin) || trackingMargin < 0)
+    if (actors.empty() || actors.size() != definitions.size())
         return {};
-    try {
-        auto value = std::allocate_shared<NativeReservedActorContinuation>(
-            rgn::foundation_detail::SharedBudgetAllocator<NativeReservedActorContinuation>(
-                control.memoryBudget.get()),
-            control.memoryBudget,
-            std::move(table),
-            timeStep,
-            goalHoldSeconds,
-            trackingMargin);
-        const auto status = value->capture(actors, definitions, control);
-        return status == Status::ready ? ActorContinuationCapture{status, std::move(value)}
-                                       : ActorContinuationCapture{status, {}};
-    } catch (const rgn::foundation_detail::MemoryBudgetExceeded&) {
-        return {Status::budgetExceeded, {}};
-    }
+    return captureOwner(std::move(table),
+                        timeStep,
+                        goalHoldSeconds,
+                        trackingMargin,
+                        control,
+                        [&](NativeReservedActorContinuation& owner) {
+                            return owner.capture(actors, definitions, control);
+                        });
 }
 } // namespace rgn_editor

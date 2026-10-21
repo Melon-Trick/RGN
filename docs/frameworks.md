@@ -775,6 +775,10 @@ consommateurs utilisent `ActorState::movementProgress`. Le garde Studio suit les
 includes transitifs et refuse orchestrateurs et backends concrets. Les contrats
 d'état acteur conservent leurs dépendances de valeur existantes (actions,
 prévisions, géométrie corporelle et routage retenu).
+La capture accepte aussi les membres de staging avant installation dans les
+acteurs, derrière le même propriétaire ; table privée et validation/publication
+collective restent à composer. Les indices croissants évitent un tableau de
+tous les emplacements hôtes.
 [Permission, ownership et limites](studio_reserved_execution.md).
 
 ## Rangement et travail restant

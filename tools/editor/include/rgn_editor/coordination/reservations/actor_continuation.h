@@ -62,6 +62,32 @@ struct ActorContinuationCapture {
     rgn::MovementContinuationStatus status{rgn::MovementContinuationStatus::invalidRequest};
     std::shared_ptr<IReservedActorContinuation> value;
 };
+/// Private staging input, borrowed synchronously during capture. Entries use
+/// strictly increasing actor indices within actorCount; each native member has
+/// its future binding, complete initial observation and future intention revision.
+/// No live ActorState or controller must be replaced to construct this input.
+struct PreparedActorContinuationMember {
+    std::size_t actorIndex{};
+    rgn::ReservedMovementMember movement;
+};
+/// Capture an execution owner BEFORE host publication. The supplied table is
+/// already populated (it may still be private); every binding uses that table.
+/// All values/controllers/controls are copied before any source callback, and
+/// no borrowed staging record survives this call. The caller still owns scene
+/// capability/read-set checks and must atomically install matching bindings,
+/// initial observations, revisions, support controllers and complete reservedPoints
+/// buffers before first advance. Host terminal/behavior state must match each
+/// controlled/fixed member; fixed members need at least two retained point slots.
+/// Refusal/exception publishes nothing. Actions/models require a separate host
+/// contract. This operation never changes an actor or publishes a reservation.
+[[nodiscard]] ActorContinuationCapture
+capturePreparedReservedActorContinuation(std::span<const PreparedActorContinuationMember> members,
+                                         std::size_t actorCount,
+                                         std::shared_ptr<rgn::NavigationReservations> table,
+                                         float timeStep,
+                                         double goalHoldSeconds,
+                                         float trackingMargin,
+                                         const rgn::QueryControl& control = {});
 /// control is captured once by the native owner; its ledger and absolute deadline
 /// are never reset on advance. New host metadata/workspaces use that same ledger;
 /// existing actor, table, trace and navigation storage retains separate accounting.

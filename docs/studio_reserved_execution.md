@@ -61,6 +61,25 @@ un callback synchrone est permise ; une avance réentrante est refusée avant to
 mutation de table, sans invalider l'opération extérieure. Une exception révoque
 le propriétaire et se propage.
 
+## Capture avant publication
+
+`capturePreparedReservedActorContinuation` accepte des membres de staging : index
+acteur, contrôleur initial emprunté, binding futur, observation physique complète
+et révision d’intention future. Les indices strictement croissants prouvent leur
+unicité sans tableau de tous les acteurs. L’adaptateur capture ces valeurs avant
+les callbacks ; records et contrôleurs temporaires peuvent disparaître au retour.
+L’entrée historique conserve sa capture des acteurs déjà réservés. Les deux
+utilisent le même propriétaire admis et le même exécuteur natif.
+
+La table fournie peut être privée, mais ses occupations doivent déjà être
+publiées. Le consommateur vérifie capacités, faits hôtes et permission, puis
+installe atomiquement bindings, contrôleurs de support, observations, révisions
+et buffers de points complets avant toute avance. Il conserve les états terminaux
+et programmes compatibles ; la capture ne publie rien et ne choisit aucun ordre.
+Ce port prépare le raccordement d’une cohorte native ; Runner n’active pas encore
+ce remplacement collectif ni son grant persisté.
+[Qualification et limites](../test/benchmarks/reports/studio-prepared-continuation-20261021/README.md).
+
 ## Configuration et ressources
 
 Les valeurs omises viennent de `runtime.studioReservedExecution` dans le schéma

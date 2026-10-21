@@ -23,6 +23,7 @@
 #include <functional>
 #include <iostream>
 #include <memory>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -143,6 +144,37 @@ struct Fixture {
     ActorContinuationCapture capture(const QueryControl& control = {}) {
         return captureReservedActorContinuation(actors, definitions, table, dt, 8, 0, control);
     }
+    ActorContinuationCapture capturePrepared(const QueryControl& control = {}) {
+        auto first = snapshotMotionController(actors[0].controller);
+        auto second = snapshotMotionController(actors[1].controller);
+        require(first && second, "independent staged controller snapshots");
+        std::array<MovementController, 2> staged{std::move(*first), std::move(*second)};
+        auto sources = members();
+        std::array<PreparedActorContinuationMember, 3> prepared;
+        for (std::size_t i = 0; i < prepared.size(); ++i) {
+            sources[i].controller = i < staged.size() ? &staged[i] : nullptr;
+            prepared[i] = {i, sources[i]};
+            actors[i].reservation.reset();
+        }
+        // The live group has NOT received its future bindings when native
+        // source callbacks execute. Mutating borrowed staging then must not
+        // alter a later member's captured binding or intended revision.
+        support->onStamp = [&] {
+            for (std::size_t i = 0; i < prepared.size(); ++i)
+                require(!actors[i].reservation, "capture precedes live binding publication");
+            prepared[1].movement.revision = 0;
+            prepared[1].movement.controller = nullptr;
+            prepared[1].movement.execution = {};
+            prepared[1].actorIndex = actors.size();
+        };
+        auto result = capturePreparedReservedActorContinuation(
+            prepared, actors.size(), table, dt, 8, 0, control);
+        for (std::size_t i = 0; i < sources.size(); ++i)
+            actors[i].reservation = sources[i].execution;
+        // staged controllers and input records die on return. Neither is the
+        // live controller nor the retained native execution owner.
+        return result;
+    }
     std::array<ReservedMovementMember, 3> members() const {
         std::array<ReservedMovementMember, 3> result;
         for (std::size_t i = 0; i < 3; ++i)
@@ -161,7 +193,7 @@ struct Fixture {
         return result;
     }
 };
-void playback() {
+void playback(bool prepared = false) {
     for (const float scale : {.5F, 1.F, 4.F})
         for (const bool reverse : {false, true})
             for (const auto mode : {SmoothingMode::linear, SmoothingMode::cubicHermite}) {
@@ -169,7 +201,7 @@ void playback() {
                 auto budget = std::make_shared<RetainedMemoryBudget>(1U << 20);
                 QueryControl control;
                 control.memoryBudget = budget;
-                auto captured = f.capture(control);
+                auto captured = prepared ? f.capturePrepared(control) : f.capture(control);
                 require(captured.status == Status::ready && captured.value,
                         "owned host capture admitted");
                 auto reference = ReservedMovementContinuation::capture(f.members(), dt);
@@ -222,6 +254,53 @@ void playback() {
                 captured.value.reset();
                 require(budget->used() == 0, "last owner returns every admitted byte");
             }
+}
+void preparedRefusals() {
+    for (unsigned kind = 0; kind < 11; ++kind) {
+        Fixture f;
+        const auto source = f.members();
+        std::array<PreparedActorContinuationMember, 3> prepared;
+        for (std::size_t i = 0; i < prepared.size(); ++i)
+            prepared[i] = {i, source[i]};
+        auto budget = std::make_shared<RetainedMemoryBudget>(kind == 9 ? 1 : 1U << 20);
+        QueryControl control;
+        control.memoryBudget = budget;
+        float step = dt;
+        double hold = 8;
+        if (kind == 2)
+            prepared.back().actorIndex = f.actors.size();
+        if (kind == 3)
+            prepared[1].actorIndex = prepared[0].actorIndex;
+        if (kind == 4)
+            std::swap(prepared[0], prepared[1]);
+        if (kind == 5)
+            prepared[1].movement.execution.table = std::make_shared<NavigationReservations>();
+        if (kind == 6)
+            step = 0;
+        if (kind == 7)
+            hold = 0;
+        if (kind == 8)
+            control.cancellationFlag = std::make_shared<std::atomic_bool>(true);
+        if (kind == 10) {
+            PreparedActorContinuationMember unbound;
+            prepared[1] = unbound;
+        }
+        const auto before = f.actors[0].observedMovement();
+        const auto count = f.table->info().points;
+        const auto result = capturePreparedReservedActorContinuation(
+            kind == 0 ? std::span<const PreparedActorContinuationMember>{} : prepared,
+            kind == 1 ? 2 : f.actors.size(),
+            f.table,
+            step,
+            hold,
+            0,
+            control);
+        require(
+            !result.value && result.status != Status::ready && budget->used() == 0
+                && f.table->info().points == count && f.actors[0].reservation->table == f.table
+                && motion_detail::identicalMovementState(before, f.actors[0].observedMovement()),
+            "invalid staging, interruption and admission publish nothing and release credit");
+    }
 }
 void refusals() {
     for (unsigned kind = 0; kind < 5; ++kind) {
@@ -296,8 +375,11 @@ void refusals() {
 int main() {
     try {
         playback();
+        playback(true);
+        preparedRefusals();
         refusals();
-        std::cout << "actor_continuation_playbacks=12 refusal_axes=5 host_publication_refusal=1\n";
+        std::cout << "actor_continuation_playbacks=24 prepared_refusal_axes=11 "
+                     "refusal_axes=5 host_publication_refusal=1\n";
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;
