@@ -1,6 +1,6 @@
 # Stratégie et décisions de développement
 
-Consolidation du **21 octobre 2026**. Ce document porte les décisions et objectifs,
+Consolidation du **22 octobre 2026**. Ce document porte les décisions et objectifs,
 pas un journal de livraison. [tickets.md](tickets.md) est l'état courant,
 [remaining.md](remaining.md) les actions, [debt.md](debt.md) les diagnostics.
 [Passation et commandes](docs/HANDOFF.md).
@@ -382,12 +382,20 @@ cumulés et le refus initial à marge 0,05, sans publication collective Studio.
 [Cinq catégories et limites](test/benchmarks/reports/stationary-cohort-owner-20261021/README.md). Initialisation C++ sans accolades sécurisée : les plafonds requis restent non accordés ; sept omissions, 13 contrats et FFM par OS, Clang et Memcheck passent. [Correctif et limites](test/benchmarks/reports/stationary-cohort-grant-init-20261021/README.md). Capture d’exécution avant installation dans les acteurs qualifiée : 24 replays, onze refus, 35 contrats/FFM par OS et trois contrôles finaux par OS ; ancien client conservé, revue et Memcheck ciblés passent. [Cinq catégories et limites](test/benchmarks/reports/studio-prepared-continuation-20261021/README.md). Départs natifs sériels alignés sur la grille physique commune : 18 configurations rouge/vert, 13 contrats et FFM par OS, revue ciblée et Memcheck (17 942 allocations libérées) ; 21 binaires de benchmark identiques passent leurs contrats absolus sans changement de seuil. [Correctif temporel et limites](test/benchmarks/reports/cohort-departure-grid-20261021/README.md). Transaction collective Runner qualifiée sous appel C++ explicite : préparation native, table privée, capture avant installation et unique exécuteur ; douze variantes, sept refus tardifs, quatre caps mémoire et quatre arrivées Recast par suite sous les deux modes ordinaires. 38 contrats Linux passent ; 37/38 Windows puis frontière réparée et cinq contrôles finaux passent. Neuf replays historiques conservent leurs faits hors CPU ; revue de 14 unités et Memcheck ciblés passent. Copies privées et anciens chemins retirés ; [cinq catégories et limites](test/benchmarks/reports/studio-cohort-publication-20261021/README.md). Le pilote réel64 refuse sans publication, y compris au diagnostic4Mio ; aucun des neuf grands refus Ground n’est clos. Grant collectif persisté et contrôle Studio qualifiés, schéma10 : modes ordonnés et plafonds conservés sans invocation au chargement/reset ; 20 contrats par OS, six contrôles Windows finaux avec vraies entrées ImGui et quatre arrivées, onze unités revues, Memcheck codec/transaction (898 460 allocations libérées), neuf comparaisons historiques après migration exacte du seul bloc non accordé9→10. Ancien lecteur9 refusant10 et pilote64 refusant son budget sans publication conservés. [Cinq catégories et limites](test/benchmarks/reports/studio-cohort-policy-20261021/README.md). Le transfert explicite depuis le repos d’une récupération est qualifié, avec retrait RAII après publication ; refus/mouvement conservent l’ancienne autorité. Les deux grands replays refusent toujours leurs enveloppes initiales (75/72 contrôles), avec états complets avant/après identiques et poursuite historique inchangée hors CPU. [Quatre catégories et limites](test/benchmarks/reports/studio-rested-handoff-20261021/README.md). Admission anticipée encore à composer : sur les trois ordres historiques, premier contact des enveloppes à l’image272, blocage445/447/445 ; les freinages individuels consomment911/905/841pas sur16384 mais le certificat collectif refuse déjà à t=0. Corps physiques sans contact dans ces captures ; aucune marge réduite, aucun cas clos. [Diagnostic en trois catégories](test/benchmarks/reports/ground-early-admission-20261021/README.md). Certifier la transition collective avant perte de séparation ; une demande armée au blocage puis transférée au repos ne suffit pas. Neuf grands refus ouverts.
 Admission initiale corrigée : read-set capturé distinct de la sortie certifiée, validation commune avec la complétion différée et suffixes exacts conservés ; 24 variantes, ports C/Java rouge-vert, 43 contrats Linux, FFM/publication Windows/Linux, Memcheck ciblé et 21 contrats de benchmark passent (20 binaires identiques, avoidance comparé sous seuils inchangés). Deux timeouts Windows initiaux conservés ; leurs rejeux isolés référence/candidat passent, avec 36 rapports de lissage identiques hors CPU ; aucune qualification globale. [Contrat et limites](test/benchmarks/reports/prepared-initial-admission-20261021/README.md).
 `captureIntentPreparation` cognitif47 inchangé reste à décomposer sous ARCH-001/PLAN-001 ; nouveaux helpers sous contrat de validation, sans stockage ni algorithme Java.
-Prochaine action : composer une admission collective explicitement autorisée
-avant perte de séparation des enveloppes, avec certificat de la transition
-physique, grant persisté, délais/crédits conservés et corps fixes réobservés.
-Une demande armée au blocage puis transférée au repos ne suffit pas :
-les trois replays perdent cette séparation avant leur premier blocage.
-Conserver la marge demandée et distinguer contacts réservés/physiques.
+Transition initiale native composée : sur trois ordres, les captures 128/256
+arrêtent chacune 64 acteurs en 33 pas ; source et terminal prévu identiques bit
+à bit. À 272, les trois publications refusent. Douze variantes permanentes,
+quatre contrats par OS, Clang et Memcheck ciblés passent ; aucun nouveau mode
+de production ni arrivée finale. Les reprises du diagnostic refusent soit les
+pas cumulés, soit l'unique ordre après noPath ; ces limites sont distinctes.
+Le plafond privé total de 16 384 n'est pas l'horizon par acteur de la récupération.
+[Cinq catégories et limites](test/benchmarks/reports/braking-cohort-pipeline-20261021/README.md).
+Prochaine action : intégrer le propriétaire transactionnel du freinage initial
+d'un groupe non réservé, sous invocation explicite. Réutiliser prévision,
+réservation et continuation, capturer/revalider tout le read-set puis installer
+table/bindings/exécuteur atomiquement ; garder contrôle/ledger et occupations
+pendant le transfert. Traiter ensuite la reprise et le modèle de coordination
+sans hausse de plafonds, retries implicites, déplacement de corps garé ou marge réduite.
 Réutiliser les réservations/captures/transactions ; séparer certificat de courbe,
 prévision et admission collective, sans imposer le contrat des formations mobiles
 aux routes indépendantes. Ne déplacer aucun agent garé, ne relancer implicitement

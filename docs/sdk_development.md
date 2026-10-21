@@ -144,7 +144,21 @@ emploie cette construction sur les vrais cas de cohorte.
 
 ## Simplification encore nécessaire
 
-La récupération Ground et les étapes de publication restent à composer. Le parcours
+Le [contrat de freinage initial](../native/tests/reserved_movement_continuation_tests.cpp)
+compose préparation native, publication complète sur une table vide et continuation
+jusqu'au repos. Le [rejeu sur captures Ground](../test/benchmarks/reports/braking-cohort-pipeline-20261021/README.md)
+réussit cette transition, sans intégration automatique du propriétaire hôte.
+Ce chaînage C++ ne constitue pas une nouvelle qualification du chaînage Java.
+
+Conserver la portée de chaque plafond : `prepareMovementController.maximumSteps`
+est partagé entre les essais de modes d'un contrôleur ;
+`reservationRecovery.maximumSteps` borne chaque acteur ;
+`StationaryCohortGrant.forecast.maximumSteps` borne tous les membres/ordres du groupe.
+Un même entier ne transporte pas la même permission entre ces ports. Un refus de
+cohorte peut aussi épuiser les ordres après `noPath`, avant toute prévision du
+membre refusé ; ne pas l'attribuer automatiquement au compteur de pas.
+
+La récupération Ground et la publication hôte restent à composer. Le parcours
 C++ emprunte plusieurs ressources dont les durées de vie doivent être garanties ;
 l'orchestration de capture d'intentions conserve une complexité cognitive de 47.
 Simplifier ces étapes sous leurs contrats et avec les consommateurs réels, en

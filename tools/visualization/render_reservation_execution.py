@@ -11,7 +11,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 
-def render_group(rows, output, environment, title="CBS · réservations exécutées"):
+def render_group(rows, output, environment, title="CBS · réservations exécutées", *,
+                 terminal_label="Arrivée", group_labels=None, agent_legend=True):
     """Render measured multi-agent playback, keeping each route direction separate."""
     directions = sorted({row["direction"] for row in rows})
     colors = ("#00879a", "#ce811e", "#7950a5", "#4265ad")
@@ -43,13 +44,13 @@ def render_group(rows, output, environment, title="CBS · réservations exécut�
                 raise ValueError("This top-down evidence view requires a planar playback")
             color = colors[index % len(colors)]
             spatial.plot(points[:, 0], points[:, 1], color=color, lw=2,
-                         label=f"Agent {agent} · trajet exécuté")
+                         label=f"Agent {agent} · trajet exécuté" if agent_legend else None)
             spatial.scatter(*points[0, :2], color=color, marker="o", s=40)
             spatial.scatter(*points[-1, :2], color=color, marker="*", s=130)
             speed_plot.plot(times, speeds, color=color, lw=2)
             speed_plot.plot(times, limits, color=color, ls="--", lw=1, alpha=.65)
-        spatial.set_title("Aller" if direction == "forward" else
-                          "Retour" if direction == "reverse" else direction, fontsize=17)
+        labels = group_labels if group_labels is not None else {"forward": "Aller", "reverse": "Retour"}
+        spatial.set_title(labels.get(direction, direction), fontsize=17)
         spatial.set(xlabel="X (m)", ylabel="Y (m)",
                     xlim=(lower[0] - margin[0], upper[0] + margin[0]),
                     ylim=(lower[1] - margin[1], upper[1] + margin[1]))
@@ -60,9 +61,10 @@ def render_group(rows, output, environment, title="CBS · réservations exécut�
             axis.grid(alpha=.2)
     fig.text(.08, .94, title, color=ink, fontsize=25, weight="bold")
     fig.text(.08, .89, environment, color=ink, fontsize=12)
-    fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="upper left",
-               bbox_to_anchor=(.075, .875), frameon=False, ncol=4, fontsize=11)
-    fig.text(.08, .06, "● Premier échantillon   ★ Arrivée   — Vitesse observée   – – Limite de l’agent",
+    if agent_legend:
+        fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="upper left",
+                   bbox_to_anchor=(.075, .875), frameon=False, ncol=4, fontsize=11)
+    fig.text(.08, .06, f"● Premier échantillon   ★ {terminal_label}   — Vitesse observée   – – Limite de l’agent",
              color=ink, fontsize=12)
     output.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output, dpi=150, facecolor=background)

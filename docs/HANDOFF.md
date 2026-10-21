@@ -1,6 +1,6 @@
 # Reprendre RGN
 
-Passation du **21 octobre 2026**. Le lot de migration a validé Clang 22 Release,
+Passation du **22 octobre 2026**. Le lot de migration a validé Clang 22 Release,
 le SDK installé C++/C/plugin et ses contrats de frontière ; qualification datée.
 Transport CBS Java : propriétaire et six packages consommateurs déclarés,
 13 gardes et bindings7/7, FFM/publication locale passent.
@@ -362,7 +362,7 @@ Les rapports négatifs sont conservés ; `budgetExceeded`, `noPath` et
 
 | Chantier | Acquis | Restant déterminant |
 | --- | --- | --- |
-| Congestion/réservations | Coûts, observations, horaires, reprise et actions Engine/C/Java/Studio | Combinaisons physiques et progression de foules contraintes ; neuf refus locaux Ground |
+| Congestion/réservations | Coûts, observations, horaires, actions Engine/C/Java/Studio ; transition native initiale de 64 acteurs au repos en 33 pas sur six captures, source inchangée | Propriétaire hôte transactionnel, reprise et progression des neuf grands refus Ground ; [périmètre](../test/benchmarks/reports/braking-cohort-pipeline-20261021/README.md) |
 | Incrémental/champs | LPA*, D* Lite, graphes fins, champs retenus et copies indépendantes | Foules, latence froide, grands volumes et mémoire hors buffers |
 | Formations/CBS | Formations mobiles, affectations alternatives, routes physiques et catalogues | Deux catalogues Volume 24 au quota ; fluidité et capacités mixtes |
 | GPU | Vulkan Bellman–Ford matériel, parité CPU et refus explicites | Gain total non démontré ; build/réparation CPU, autres plateformes non qualifiées |

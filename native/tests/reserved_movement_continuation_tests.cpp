@@ -1,6 +1,7 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/agent/agent_profile.h>
 #include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/movement_preparation.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
 #include <rgn/motion/control/reserved_movement_continuation.h>
 #include <rgn/motion/trajectory/motion_plan.h>
@@ -12,6 +13,7 @@
 #include <rgn/planning/core/query_options.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <chrono>
@@ -186,6 +188,92 @@ void playback() {
                 ++variants;
             }
     std::cout << "continuation_playback_variants=" << variants << '\n';
+}
+void brakingPipelineCase(float scale, bool reverse, SmoothingMode smoothing) {
+    Fixture input(scale, reverse, smoothing);
+    auto table = std::make_shared<NavigationReservations>();
+    require(table->advance(1, 0) == ReservationStatus::success && table->info().agents == 0,
+            "initial braking needs no preexisting reservation");
+    std::array<PreparedMovementController, 2> prepared;
+    std::array<std::vector<NavigationTimedPoint>, 3> tracks;
+    auto members = input.members;
+    auto observed = input.observations;
+    std::size_t spent{};
+    double end{};
+    constexpr std::size_t forecastLimit = 2048;
+    for (std::size_t i = 0; i < 2; ++i) {
+        const auto& profile = input.controllers[i].agent();
+        const Vec3 axis{reverse ? -1.F : 1.F, 0, 0};
+        observed[i].state.velocity = axis * (profile.maximumSpeed / 2);
+        observed[i].state.acceleration = axis * (profile.maximumAcceleration / 2);
+        const std::array modes{input.controllers[i].predictionMode()};
+        prepared[i] = prepareMovementController(input.controllers[i],
+                                                observed[i].state,
+                                                modes,
+                                                NavigationMotionScheduleSettings{}
+                                                    .step(dt)
+                                                    .steps(forecastLimit - spent)
+                                                    .hold(0)
+                                                    .brake());
+        require(bool(prepared[i]) && prepared[i].controller()->isBraking(),
+                "private braking forecast retains the matching initial controller");
+        spent += prepared[i].diagnostics().physicalSteps;
+        require(spent < forecastLimit && !input.controllers[i].isBraking(),
+                "one cumulative allowance and unchanged live controller");
+        members[i].controller = prepared[i].controller();
+        for (std::size_t p = 0; p < prepared[i].pointCount(); ++p)
+            tracks[i].push_back(*prepared[i].point(p));
+        end = std::max(end, tracks[i].back().seconds);
+    }
+    end += static_cast<double>(dt);
+    tracks[2].push_back({observed[2].state.position, 0});
+    std::array<NavigationReservationRequest, 3> requests;
+    for (std::size_t i = 0; i < 3; ++i) {
+        tracks[i].push_back({tracks[i].back().position, end});
+        requests[i] = {i + 1, members[i].execution.radius, tracks[i]};
+        members[i].execution.source(table);
+        members[i].initial = observed[i].state;
+    }
+    require(table->reserveAll(1, requests).status == ReservationStatus::success,
+            "complete initial braking group publishes atomically");
+    auto unsafe = requests;
+    unsafe[1].points = tracks[0];
+    const auto accepted = table->info();
+    require(table->reserveAll(1, unsafe).status == ReservationStatus::conflict
+                && table->info().agents == accepted.agents
+                && table->info().points == accepted.points,
+            "unsafe replacement preserves the accepted complete braking group");
+    auto owner = ReservedMovementContinuation::capture(members, dt);
+    require(owner.info().active && owner.info().controlled == 2,
+            "braking execution is captured before changing host states");
+    std::array<ReservedMovementStep, 3> out;
+    std::size_t frames{};
+    while (observed[0].state.velocity != Vec3{} || observed[0].state.acceleration != Vec3{}
+           || observed[1].state.velocity != Vec3{} || observed[1].state.acceleration != Vec3{}) {
+        require(frames < forecastLimit
+                    && table->advance(1, owner.info().nextSeconds) == ReservationStatus::success,
+                "braking execution preserves its clock and bounded horizon");
+        require(owner.step(observed, out).status == Status::success,
+                "one native braking frame is admitted for the whole group");
+        require(!out[2].controlled && out[2].next.position == input.observations[2].state.position
+                    && out[2].next.velocity == Vec3{} && out[2].next.acceleration == Vec3{},
+                "fixed occupation remains fixed throughout braking");
+        for (std::size_t i = 0; i < 3; ++i)
+            observed[i].state = out[i].next;
+        ++frames;
+    }
+    require(frames > 0 && owner.info().steps == frames,
+            "nonzero velocity and acceleration reach real rest without clearing momentum");
+    for (std::size_t i = 0; i < 2; ++i)
+        require(observed[i].state.position == prepared[i].terminal().position,
+                "braking playback reaches its actual native forecast terminal");
+}
+void brakingPipeline() {
+    for (const auto scale : {.5F, 1.F, 4.F})
+        for (const bool reverse : {false, true})
+            for (const auto smoothing : {SmoothingMode::linear, SmoothingMode::cubicHermite})
+                brakingPipelineCase(scale, reverse, smoothing);
+    std::cout << "initial_braking_pipeline_variants=12\n";
 }
 void refusals() {
     Fixture input;
@@ -440,6 +528,7 @@ void clockIntervals() {
 } // namespace
 int main() try {
     playback();
+    brakingPipeline();
     refusals();
     callbacks();
     budgets();
