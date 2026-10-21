@@ -24,9 +24,19 @@ d'implémentation ne crée pas une nouvelle politique de steering.
 | `cbs/routes/` | Support complet, normalisation et départ admissible des routes | Ports CBS, réservations ; certification avant gel de la clé |
 | `formation/`, `formation/moving/` | Admission, transitions, séparation et composition des formations mobiles | Contrats publics de mouvement, réservations et kernel partagé |
 | `traffic/` | Prévision du trafic et score de planning | Contrats publics et validation commune des réservations |
-| `guidance/` | Propositions spatiales bornées autour d’occupations immobiles ; aucune autorité de mouvement/publication | Contrats de support/géométrie, ledger partagé et port du routeur incrémental ; aucune copie du solveur |
+| `guidance/` | Propositions spatiales bornées et support retenu autour d’occupations immobiles ; aucune autorité de mouvement/publication | Contrats de support/géométrie, ledger partagé et port du routeur incrémental ; aucune copie du solveur |
 | `schedule/` | Rollout des mouvements ordinaires/pilotés et holds communs | Contrats publics, commande du contrôleur et réservations |
 | `preparation/` | Préparation ordonnée des politiques autorisées, observation des refus et résultat atomique | Contrats publics, registre de prévision, capture/rollout partagés ; aucun consommateur Studio ou transport |
+
+Le support retenu [`guidance/preparation_support.h`](guidance/preparation_support.h)
+implémente `TrajectoryConstraint` et `ClassifiedTrajectoryQueries`. La composition
+fournit un terrain non nul, un snapshot non nul de corps valides et immuables,
+le gabarit du mobile, la réserve et les crédits choisis par l'appelant. Elle
+configure les contrôles une fois, termine la proposition avant fitting/requêtes,
+puis ouvre l'exécution avant publication. Les signaux sont possédés et admis au
+ledger ; les compteurs restent cumulatifs. L'accès concurrent dépend de la capacité
+du terrain. Le support ne choisit ni route, ni ordre, ni permission et ne publie
+aucun mouvement. Studio le compose avec les mêmes contrats que le code natif.
 
 Les données de prévision appartiennent à `reservation/forecast.h` et leurs vues
 empruntées à `reservation/forecast_view.h`. Les réservations ne dépendent pas du

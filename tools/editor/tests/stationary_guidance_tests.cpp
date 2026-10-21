@@ -3,12 +3,12 @@
 #include <rgn/motion/avoidance/physical_avoidance.h>
 #include <rgn/motion/avoidance/physical_avoidance_intents.h>
 #include <rgn/motion/avoidance/prepared_avoidance_intents.h>
+#include <rgn/motion/control/guidance/preparation_support.h>
 #include <rgn/motion/control/navigation_stationary_ground.h>
 #include <rgn/motion/following/navigation_progress_monitor.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/motion/trajectory/motion_plan_support.h>
 #include <rgn/motion/trajectory/smoothing_mode.h>
-#include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/navigation/ground/ground_navigation_provider.h>
 #include <rgn/planning/coordination/navigation_arrival_layout.h>
@@ -17,14 +17,12 @@
 #include <rgn/planning/incremental/navigation_compute_backend.h>
 #include <rgn/planning/incremental/navigation_incremental_routes.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
-#include <rgn/world/geometry/trajectory_constraint_execution.h>
 #include <rgn/world/geometry/trajectory_segment_query.h>
 
 #include <array>
 #include <atomic>
 #include <chrono>
 #include <cstddef>
-#include <cstdint>
 #include <exception>
 #include <functional>
 #include <future>
@@ -32,21 +30,22 @@
 #include <memory>
 #include <stdexcept>
 #include <thread>
-#include <utility>
 #include <vector>
 
 #include <rgn_editor/actors/body.h>
 #include <rgn_editor/actors/runtime/actor_state.h>
 #include <rgn_editor/avoidance/runtime.h>
+#include <rgn_editor/coordination/arrival/placement.h>
 #include <rgn_editor/coordination/arrival/rested_retarget.h>
 #include <rgn_editor/scene/document.h>
 
-#include "../src/coordination/arrival/guidance_support.h"
 #include "assertions.h"
 #include "stationary_guidance_fixture.h"
 
 namespace {
 using namespace rgn;
+using guidance_detail::StationaryBodies;
+using guidance_detail::StationaryGuidanceSupport;
 using namespace rgn_editor;
 using editor_tests::require;
 using stationary_guidance_test::Fixture;
@@ -228,7 +227,6 @@ void independentRouting() {
     }
 }
 void retainedQuotaAndControls() {
-    using namespace arrival_detail;
     auto budget = std::make_shared<RetainedMemoryBudget>(65536);
     auto ground = std::make_shared<Ground>();
     auto bodies = std::make_shared<StationaryBodies>();
@@ -276,7 +274,6 @@ void retainedQuotaAndControls() {
     require(budget->used() == 0, "retained signal leases retire with their support");
 }
 void typedQueryProvenance() {
-    using namespace arrival_detail;
     class TypedGround final : public TrajectoryConstraint, public ClassifiedTrajectoryQueries {
     public:
         TrajectorySegmentStatus result{TrajectorySegmentStatus::permitted};
@@ -354,7 +351,6 @@ void typedQueryProvenance() {
     require(budget->used() == 0, "typed queries retain no per-query allocation");
 }
 void concurrentQuota() {
-    using namespace arrival_detail;
     auto budget = std::make_shared<RetainedMemoryBudget>(65536);
     auto ground = std::make_shared<Ground>();
     auto bodies = std::make_shared<StationaryBodies>();
@@ -396,7 +392,6 @@ void concurrentQuota() {
             "unsupported terrain never advertises worker access");
 }
 void executionScope() {
-    using namespace arrival_detail;
     auto budget = std::make_shared<RetainedMemoryBudget>(65536);
     auto ground = std::make_shared<Ground>();
     auto bodies = std::make_shared<StationaryBodies>();

@@ -13,7 +13,7 @@
 #include <memory>
 #include <optional>
 
-namespace rgn_editor::arrival_detail {
+namespace rgn::guidance_detail {
 using StationaryBodies =
     rgn::foundation_detail::SharedBudgetVector<rgn::NavigationStationaryGroundBody>;
 /// Retained oracle: immutable geometry, cumulative lifetime diagnostics.
@@ -91,4 +91,4 @@ private:
     mutable std::atomic_size_t broad_, pairs_, terrainQueries_;
     mutable std::atomic<rgn::PathStatus> status_{rgn::PathStatus::success};
 };
-} // namespace rgn_editor::arrival_detail
+} // namespace rgn::guidance_detail

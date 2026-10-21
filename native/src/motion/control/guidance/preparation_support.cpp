@@ -1,8 +1,7 @@
-#include "guidance_support.h"
-
 #include <rgn/framework/hashing/hash_mix.h>
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/constraints/stationary_sphere_chord.h>
+#include <rgn/motion/control/guidance/preparation_support.h>
 #include <rgn/motion/control/navigation_stationary_ground.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
@@ -23,8 +22,7 @@
 #include <stdexcept>
 #include <utility>
 
-namespace rgn_editor::arrival_detail {
-using namespace rgn;
+namespace rgn::guidance_detail {
 StationaryGuidanceSupport::StationaryGuidanceSupport(
     std::shared_ptr<const TrajectoryConstraint> terrain,
     std::shared_ptr<const StationaryBodies> bodies,
@@ -241,4 +239,4 @@ TrajectorySegmentStatus StationaryGuidanceSupport::evaluateSegment(
     }
     return check() ? permitted : segmentFailure(status());
 }
-} // namespace rgn_editor::arrival_detail
+} // namespace rgn::guidance_detail

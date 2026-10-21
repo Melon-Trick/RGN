@@ -198,9 +198,13 @@ partiels et deux consommateurs Memcheck sans erreur/fuite. Les 21 clients de
 benchmark sont identiques aux références qualifiées ; profil réel 148 échantillons
 sans perte/cadre inconnu, aucun gain CPU revendiqué.
 [Cinq catégories et limites](test/benchmarks/reports/studio-reserved-execution-20261021/README.md).
-Prochaine action : préparer l'ordre/dépendances explicitement autorisés et les
-occupations futures pour les neuf grands refus Ground ; cet exécuteur seul ne
-constitue pas l'ordonnanceur générique manquant.
+Le support géométrique de préparation est partagé dans le module natif guidance,
+derrière les deux contrats de terrain existants ; ancienne implémentation Studio
+supprimée, déplacement mécanique et 37 contrats/FFM par OS.
+[Périmètre de l’extraction](test/benchmarks/reports/native-guidance-support-20261021/README.md).
+Prochaine action : produire les candidats conditionnels contre les occupations
+initiales/futures, puis les certifier collectivement sous un grant explicite.
+L’exécuteur livré ne constitue pas encore cet ordonnanceur.
 Réutiliser les réservations/captures/transactions ; séparer certificat de courbe,
 prévision et admission collective, sans imposer le contrat des formations mobiles
 aux routes indépendantes. Ne déplacer aucun agent garé, ne relancer implicitement

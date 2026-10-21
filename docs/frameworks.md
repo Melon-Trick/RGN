@@ -543,8 +543,9 @@ coordinateur conserve freinage, permissions, stamps et swaps de groupe ;
 La composition de guidance stationnaire est dans son fichier propriétaire
 [`stationary_guidance.cpp`](../tools/editor/src/coordination/arrival/stationary_guidance.cpp).
 Elle partage la transaction et l'admission des identifiants, conserve les cibles
-initiales et appelle le proposant public natif. Son support indépendant
-[`StationaryGuidanceSupport`](../tools/editor/src/coordination/arrival/guidance_support.h)
+initiales et appelle le proposant public natif. Son support partagé appartient
+désormais au module natif `motion`, sans dépendance envers Studio. Le contrat
+[`StationaryGuidanceSupport`](../native/internal/rgn/motion/control/guidance/preparation_support.h)
 retient le terrain, un snapshot partagé des corps garés et les contrôles possédés.
 Proposition/fitting partagent le quota de préparation ; les requêtes d'exécution
 sans recherche parcourent le snapshot borné, avec compteurs atomiques cumulatifs.

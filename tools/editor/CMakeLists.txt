@@ -227,7 +227,6 @@ target_sources(rgn_editor_simulation PRIVATE src/runner_reservation_catalog.cpp 
 target_sources(rgn_editor_simulation PRIVATE src/coordination/arrival/rested_retarget.cpp
       src/coordination/arrival/rested_endpoint.cpp
       src/coordination/arrival/plan_preparation.cpp
-      src/coordination/arrival/guidance_support.cpp
       src/coordination/arrival/stationary_guidance.cpp)
 target_include_directories(rgn_editor_simulation SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/test/integrations/jolt")
 add_executable(rgn.editor-ground-support-tests tests/ground_support_tests.cpp)

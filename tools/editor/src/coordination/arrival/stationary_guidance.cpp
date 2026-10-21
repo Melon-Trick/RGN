@@ -2,6 +2,7 @@
 #include <rgn/framework/memory/shared_budget_allocator.h>
 #include <rgn/motion/control/arrival/controller.h>
 #include <rgn/motion/control/guidance/owned_stationary_path.h>
+#include <rgn/motion/control/guidance/preparation_support.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/movement_prediction_mode.h>
 #include <rgn/motion/control/navigation_stationary_ground.h>
@@ -37,13 +38,14 @@
 #include <rgn_editor/motion_preview.h>
 #include <rgn_editor/scene/document.h>
 
-#include "guidance_support.h"
 #include "plan_preparation.h"
 #include "recovery_policy.h"
 
 namespace rgn_editor {
 namespace {
 using namespace rgn;
+using guidance_detail::StationaryBodies;
+using guidance_detail::StationaryGuidanceSupport;
 using namespace arrival_detail;
 using foundation_detail::MemoryBudgetExceeded;
 using foundation_detail::SharedBudgetAllocator;
