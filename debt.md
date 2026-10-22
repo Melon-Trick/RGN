@@ -288,15 +288,20 @@ les entrées capturées membres/fixes, pas des candidats retenus sur refus.
 L'essai explicite de sphères d'avoidance avec marge préserve l'admission
 initiale mais régresse : terminaux 61/23/25 → 13/9/9 et événements d'arrivée
 26/15/21 → 9/8/8 aux mêmes 3 600 pas. Variante exclue, aucun réglage livré.
-Le catalogue initial existant ne garde qu'une route par acteur : les 192
-alternatives de chaque ordre échouent au routage Ground retenu avant prévision.
-Une reproduction native hors CBS confirme 12 succès directs contre 12 refus
-retenus sous la même proposition de points de passage et une requête compatible.
-Prochaine action : partager ce raffinement avec la matérialisation Ground
-retenue, sous les budgets cumulés, callbacks et générations du graphe choisi ;
-aucun fallback implicite vers le provider. Rejouer ensuite les catalogues et
-leurs plafonds indépendants, puis la progression couplée avant contact.
-[Essais rejetés, reproduction et limites](test/benchmarks/reports/coordination-envelope-20261022/README.md).
+Le raffinement Ground retenu partage maintenant le noyau de propositions du
+provider : portions empruntées du corridor dirigé choisi, sans autre recherche,
+backend ou plafond d'expansion. Le refus de filtre est identifié sans comparer
+son message ni répéter son callback. 96 variantes, 12 cas de portions de
+corridor, refus/contrôles/mémoire, 25 contrats Windows et 36 Linux avec
+Java/FFM/publication passent ; les neuf historiques conservent leurs faits.
+Les trois catalogues réels atteignent désormais 79/86/84 routes préparées,
+puis refusent leur plafond commun de 65 536 points sans publication. Ces routes
+incluent des alternatives, pas autant de membres complètement préparés.
+Prochaine action : préparer les bases du groupe complet puis admettre les
+alternatives sous les plafonds communs, en conservant les refus, les crédits
+cumulés et le contrat de qualité du catalogue réellement fourni. Aucun
+remboursement, relance implicite ou hausse de plafond pour obtenir un passage.
+[Cinq catégories, comparatifs et limites](test/benchmarks/reports/retained-waypoint-refinement-20261022/README.md).
 Les neuf grands Ground restent ouverts, sans nouvelle case cochée ; préserver
 corps garés, marges, permissions, quotas et événements historiques.
 Réutiliser les réservations/captures/transactions ; séparer certificat de courbe,
@@ -613,6 +618,11 @@ canonicalisations26 697→12 993 sans nouveau cache ; 190 tests d'outillage par 
 (187 exécutés, trois ignorés distincts), 48 configurations de propriété et
 deux contrats après régénération par OS. Les durées instrumentées ne prouvent
 aucun gain CPU global. Coûts Git/WSL et orchestration de récupération encore ouverts.
+Le build de ce lot observe 237 globulations récursives dans `VerifyGlobs.cmake` ;
+premier build Linux 693 s, final 96 s, sans attribution exhaustive ni gain
+robuste déduit. Prochaine action d'ergonomie : mesurer puis partager l'inventaire
+surveillé, avec équivalence des gardes, détection des nouveaux fichiers et noms
+interdits ; aucun contrôle supprimé. [Observation qualifiée](test/benchmarks/reports/retained-waypoint-refinement-20261022/README.md).
 [Cinq catégories et limites](test/benchmarks/reports/sdk-include-resolution-20261021/README.md).
 
 Publication corporelle Studio : contrat de valeur et interfaces natives séparés

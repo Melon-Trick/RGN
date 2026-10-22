@@ -9,6 +9,8 @@
 #include <rgn/planning/core/query_capability_validation.h>
 #include <rgn/planning/core/query_interruption.h>
 #include <rgn/planning/core/query_policy_invocation.h>
+#include <rgn/planning/core/query_waypoint_proposals.h>
+#include <rgn/planning/core/query_waypoint_route.h>
 #include <rgn/planning/incremental/navigation_incremental_routes.h>
 #include <rgn/planning/incremental/navigation_provider_graph.h>
 
@@ -21,6 +23,7 @@
 #include <ground_query.h>
 #include <ground_query_mesh.h>
 #include <ground_query_status.h>
+#include <limits>
 #include <memory>
 #include <new>
 #include <optional>
@@ -39,6 +42,13 @@
 
 namespace rgn::ground::routing_detail {
 namespace {
+/// Borrowed contiguous portion of the already selected directed corridor.
+/// No new route search, topology owner or per-leg expansion allowance.
+struct GroundRouteSpan {
+    std::span<const NavigationTopologyNodeId> nodes;
+    std::span<const NavigationPortal> portals;
+    float estimatedCost;
+};
 std::array<float, 3> toGround(Vec3 p) {
     return {p.x, p.z, p.y};
 }
@@ -215,14 +225,82 @@ struct GraphAccess {
                                                            &options.execution);
             if (invocation.failed())
                 return invocation.finish({});
+            bool rejectedSegment{};
+            const GroundRouteSpan full{route.nodes, route.portals, route.estimatedCost};
             auto result = materializeImpl(start,
                                           goal,
-                                          route,
+                                          full,
                                           expanded,
                                           options,
-                                          options.policies.generic ? &invocation : nullptr);
-            return invocation.validatePath(
-                std::move(result), {navigation_domains::ground, state_->source, state_->source});
+                                          options.policies.generic ? &invocation : nullptr,
+                                          rejectedSegment);
+            const QueryPolicyContext context{
+                navigation_domains::ground, state_->source, state_->source};
+            result = invocation.validatePath(std::move(result), context);
+            const auto* proposals = dynamic_cast<const query_detail::QueryWaypointProposals*>(
+                options.policies.generic.get());
+            if (result.status == PathStatus::noPath && proposals
+                && (rejectedSegment || invocation.rejectedPath())) {
+                const auto subquery = [&](Vec3 from, Vec3 to) {
+                    const auto first = project(from, options), last = project(to, options);
+                    if (!first || !last)
+                        return PathResult{
+                            PathStatus::noPath, {}, "waypoint outside captured graph"};
+                    const auto begin = std::ranges::find(full.nodes, *first);
+                    const auto end = std::find(begin, full.nodes.end(), *last);
+                    if (begin == full.nodes.end() || end == full.nodes.end())
+                        return PathResult{
+                            PathStatus::noPath, {}, "waypoint outside selected directed corridor"};
+                    const auto offset = static_cast<std::size_t>(begin - full.nodes.begin());
+                    const auto edges = static_cast<std::size_t>(end - begin);
+                    const auto portals = full.portals.subspan(offset, edges);
+                    double cost{};
+                    for (const auto& portal : portals)
+                        cost += static_cast<double>(portal.traversalCost);
+                    if (!std::isfinite(cost)
+                        || cost > static_cast<double>(std::numeric_limits<float>::max()))
+                        return PathResult{
+                            PathStatus::budgetExceeded, {}, "waypoint corridor cost overflow"};
+                    bool ignored{};
+                    auto leg = materializeImpl(
+                        from,
+                        to,
+                        {full.nodes.subspan(offset, edges + 1), portals, static_cast<float>(cost)},
+                        0,
+                        options,
+                        &invocation,
+                        ignored);
+                    return invocation.validatePath(std::move(leg), context);
+                };
+                // N captured corridor nodes and K finite proposals: at most 3K
+                // O(N) span lookups/cost reductions, O(1) local span metadata.
+                // Existing materialization/policy callbacks keep their own costs;
+                // no graph search, allocation for a slice, new expansion grant or
+                // solver/backend substitution occurs. The shared proposal kernel
+                // admits overlapping leg/composition storage and enforces the SAME
+                // configured point/cell ceilings. Source/control checks and native
+                // result allocations/reclamation remain their owning contracts.
+                // This adds missing corridor-local behavior, not a CPU speedup.
+                const auto memory =
+                    options.execution.memoryBudget ? options.execution.memoryBudget : owner_;
+                const auto maximumCells =
+                    options.postProcessing.maximumCorridorCells
+                        ? std::min(state_->settings.maximumPathPolygons,
+                                   options.postProcessing.maximumCorridorCells)
+                        : state_->settings.maximumPathPolygons;
+                auto refined = query_detail::planWaypointRoute(
+                    *proposals,
+                    context,
+                    start,
+                    goal,
+                    query_detail::WaypointSubquery(subquery),
+                    {state_->settings.maximumStraightPathPoints, maximumCells, memory.get()},
+                    options.execution);
+                if (refined.status != PathStatus::noPath)
+                    result = std::move(refined);
+                result.path.expandedNodes = expanded;
+            }
+            return invocation.finish(std::move(result));
         }
 
     private:
@@ -290,10 +368,11 @@ struct GraphAccess {
         }
         PathResult materializeImpl(Vec3 start,
                                    Vec3 goal,
-                                   const NavigationRoute& route,
+                                   GroundRouteSpan route,
                                    std::size_t expanded,
                                    const QueryOptions& options,
-                                   query_detail::QueryPolicyInvocation* host) const {
+                                   query_detail::QueryPolicyInvocation* host,
+                                   bool& rejectedSegment) const {
             if (route.nodes.size() > state_->settings.maximumPathPolygons)
                 return {PathStatus::budgetExceeded, {}, "retained ground corridor budget exceeded"};
             for (const auto& edge : route.portals) {
@@ -352,6 +431,7 @@ struct GraphAccess {
                     from->first,
                     polygon,
                     distance(fromGround(from->second.data()), fromGround(to->second.data())));
+                rejectedSegment = context.rejectedSegment;
                 if (!std::isfinite(*cost) || *cost < 0)
                     return {PathStatus::noPath, {}, "ground endpoint cost refused"};
             }

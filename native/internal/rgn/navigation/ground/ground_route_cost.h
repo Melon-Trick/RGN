@@ -14,6 +14,8 @@ struct RouteCostContext {
     float bakedRadius;
     query_detail::QueryPolicyInvocation* host{};
     QueryPolicyContext context{};
+    /// Local history of a host-rejected segment, distinct from invalid costs.
+    mutable bool rejectedSegment{};
     RouteCostContext(const TraversalPolicy& selected, float radius)
         : policy(selected), bakedRadius(radius) {}
     static float cost(const void* data,

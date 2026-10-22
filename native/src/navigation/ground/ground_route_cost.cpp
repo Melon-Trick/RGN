@@ -23,8 +23,10 @@ float RouteCostContext::cost(const void* data,
         request.from = {from[0], from[2], from[1]};
         request.to = {to[0], to[2], to[1]};
         request.fromReference = reference;
-        if (!context.host->allows(request))
+        if (!context.host->allows(request)) {
+            context.rejectedSegment = true;
             return std::numeric_limits<float>::infinity();
+        }
         value = context.host->evaluate(request, QueryPolicyOperation::traversalCost, value);
     }
     if (polygon->getType() == RGN_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION)

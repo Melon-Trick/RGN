@@ -735,6 +735,7 @@ if(RGN_NATIVE_ENABLE_GROUND)
             LABELS "corpus;regression;profiling" TIMEOUT 240 RUN_SERIAL TRUE)
     endforeach()
     rgn_native_test(rgn.ground-incremental ground_incremental_tests.cpp)
+    target_include_directories(rgn.ground-incremental PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
     foreach(mesh dungeon undulating)
         add_test(NAME rgn.ground-incremental.${mesh}
             COMMAND rgn.ground-incremental "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/${mesh}.obj")

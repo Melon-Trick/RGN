@@ -242,6 +242,14 @@ sans les retenir dans l’état ; façade directe sans contrôle conservée. Rou
 CPU complets, safe points GPU et refus sans préfixe sous le même contrat.
 [Qualification et limites](../test/benchmarks/reports/incremental-cooperative-20261018/README.md). [Extraction qualifiée](../test/benchmarks/reports/incremental-state-kernel-20261018/README.md). [Port de graphe et limites](../test/benchmarks/reports/incremental-graph-port-20261020/README.md).
 
+Le [noyau de propositions finies de points de passage](../native/internal/rgn/planning/core/query_waypoint_route.h)
+compose les sous-requêtes du provider direct et de la matérialisation Ground
+retenue. Cette dernière emprunte des portions du corridor dirigé capturé,
+sans nouveau solveur ou budget d'expansion. Le domaine conserve projection,
+coûts, géométrie et filtre ; le noyau commun admet la composition et applique
+les limites/contrôles. Le propriétaire revalide sa génération avant retour.
+[Régression et limites](../test/benchmarks/reports/retained-waypoint-refinement-20261022/README.md).
+
 Le contrat public de [guidage Ground stationnaire](../native/include/rgn/motion/control/navigation_stationary_ground.h)
 compose observations immuables, contrainte de terrain, géométrie native et routeur
 retenu ; aucune autorité de mouvement ou publication de contrôleurs. Son graphe

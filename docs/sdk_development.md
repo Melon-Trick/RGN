@@ -103,12 +103,16 @@ privé pour identifier le couple. Le rapport Studio le transporte directement.
 [Contrat et exemples mesurés](stationary_cohort_preparation.md).
 
 Un catalogue qui ne conserve que ses bases ne démontre pas un problème CBS :
-vérifier d'abord où ses alternatives sont refusées. Le cas
-`ground endpoint cost refused` est reproduit avant prévision dans la
-matérialisation retenue, alors que le provider consomme ses propositions de
-points de passage. Le raffinement commun reste à raccorder au graphe retenu,
-avec contrôle cumulatif ; ne pas contourner la configuration par un fallback.
-[Reproduction minimale et essai d'enveloppe exclu](../test/benchmarks/reports/coordination-envelope-20261022/README.md).
+vérifier d'abord où ses alternatives sont refusées. Le raffinement des stratégies
+natives fournissant `QueryWaypointProposals` est partagé entre provider direct
+et matérialisation Ground retenue. Cette dernière utilise les portions du
+corridor choisi ; elle n'invente ni autre graphe ni plafond de recherche.
+Étendre le contrat et le noyau commun, sans recopier le raffinement dans Studio
+ou Java. [Régression, contrôles et limites](../test/benchmarks/reports/retained-waypoint-refinement-20261022/README.md).
+Compter séparément routes préparées, membres complets et publication : un
+catalogue peut épuiser son plafond de points en préparant des alternatives
+avant d'avoir couvert le groupe entier. Les plafonds par candidat et communs
+gardent leurs propriétaires, sans crédit remboursé ni retry caché.
 
 Pour un pas d'avoidance préparé, distinguer **entrée capturée**, **sortie certifiée**
 et **état effectivement publié**. `execute` réussit sans déplacer le monde ;
