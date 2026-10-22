@@ -74,10 +74,7 @@ ServicePlanning::assignFormation(NavigationService& service,
         QueryControl execution;
         for (const auto& request : requests) {
             const auto& control = request.settings.pathfinding.execution;
-            execution.deadline = std::min(execution.deadline, control.deadline);
-            execution.addRuntimeCancellationFlag(control.cancellationFlag);
-            for (const auto& flag : control.runtimeCancellationFlags)
-                execution.addRuntimeCancellationFlag(flag);
+            query_detail::inheritQueryInterruption(execution, control);
         }
         const auto validateContext = [&] {
             const auto interruption = query_detail::interruptionStatus(execution);

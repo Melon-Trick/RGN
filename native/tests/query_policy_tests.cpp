@@ -1,4 +1,6 @@
 #include <rgn/engine/world/navigation_reference_frame_system.h>
+#include <rgn/framework/execution/cooperative_control.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/native_api.h>
 #include <rgn/navigation/foundation/navigation_transform.h>
 #include <rgn/navigation/foundation/navigation_types.h>
@@ -6,21 +8,26 @@
 #include <rgn/navigation/surface/surface_navigation_provider.h>
 #include <rgn/planning/core/i_navigation_provider.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/navigation_query_observer.h>
 #include <rgn/planning/core/navigation_query_policy.h>
+#include <rgn/planning/core/query_interruption.h>
 #include <rgn/planning/core/query_options.h>
 #include <rgn/world/geometry/triangle_soup.h>
 #include <rgn/world/volume/volume.h>
 #include <rgn/world/volume/volume_build_settings.h>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <fstream>
 #include <thread>
 #include <utility>
+#include <vector>
 
 #include "coordination_path_support.h"
 #if defined(RGN_HAS_GROUND)
     #include <rgn/navigation/ground/ground_navigation_provider.h>
+
     #include "query_policy_detour_fixture.h"
 #endif
 #include <array>
@@ -36,6 +43,103 @@ bool require(bool value, const char* message) {
     if (!value)
         std::cerr << message << '\n';
     return value;
+}
+struct ControlObserver final : NavigationQueryObserver {
+    unsigned calls{};
+    void expanded(VolumeId, Int3, float) noexcept override {
+        ++calls;
+    }
+};
+bool inheritedDeadlines() {
+    using Clock = std::chrono::steady_clock;
+    const std::array deadlines{
+        Clock::time_point::min(), Clock::time_point{}, Clock::time_point::max()};
+    bool ok = true;
+    for (const auto first : deadlines)
+        for (const auto second : deadlines) {
+            QueryControl child, parent;
+            child.deadline = first;
+            parent.deadline = second;
+            query_detail::inheritQueryInterruption(child, parent);
+            ok &= require(
+                child.deadline == std::min(first, second) && parent.deadline == second,
+                "nested controls keep the earliest absolute deadline without changing its source");
+        }
+    return ok;
+}
+bool inheritedSignals() {
+    auto caller = std::make_shared<std::atomic_bool>(false);
+    auto parentCaller = std::make_shared<std::atomic_bool>(false);
+    auto first = std::make_shared<std::atomic_bool>(false);
+    auto second = std::make_shared<std::atomic_bool>(false);
+    QueryControl child, parent;
+    child.cancellationFlag = caller;
+    child.runtimeCancellationFlags = {second};
+    parent.cancellationFlag = parentCaller;
+    parent.runtimeCancellationFlags = {nullptr, first, second, first};
+    query_detail::inheritQueryInterruption(child, parent);
+    query_detail::inheritQueryInterruption(child, parent);
+    bool ok = require(
+        child.cancellationFlag == caller
+            && child.runtimeCancellationFlags
+                   == std::vector<execution_detail::CancellationSignal>{second, parentCaller, first}
+            && parent.runtimeCancellationFlags.size() == 4,
+        "inheritance preserves identities, source slots and first insertion order");
+    child.deadline = std::chrono::steady_clock::time_point::min();
+    for (const auto& flag : {caller, parentCaller, first, second}) {
+        flag->store(true, std::memory_order_relaxed);
+        ok &= require(query_detail::interruptionStatus(child) == PathStatus::cancelled,
+                      "every inherited or caller signal cancels before timeout");
+        flag->store(false, std::memory_order_relaxed);
+    }
+    return require(query_detail::interruptionStatus(child) == PathStatus::timedOut,
+                   "clearing flags preserves the expired deadline")
+           && ok;
+}
+bool inheritedOwnership() {
+    QueryControl child;
+    std::weak_ptr<const std::atomic_bool> signal;
+    {
+        QueryControl parent;
+        parent.cancellationFlag = std::make_shared<std::atomic_bool>(false);
+        signal = parent.cancellationFlag;
+        query_detail::inheritQueryInterruption(child, parent);
+    }
+    bool ok = require(!signal.expired(), "child retains inherited signals after the source dies");
+    child.runtimeCancellationFlags.clear();
+    ok &= require(signal.expired(), "destroyed child entries release their signal owners");
+    child.cancellationFlag = std::make_shared<std::atomic_bool>(false);
+    query_detail::inheritQueryInterruption(child, child);
+    query_detail::inheritQueryInterruption(child, child);
+    return require(child.runtimeCancellationFlags.size() == 1
+                       && child.runtimeCancellationFlags.front() == child.cancellationFlag,
+                   "self-composition remains valid and does not accumulate duplicates")
+           && ok;
+}
+bool interruptionQuotaScopes() {
+    QueryOptions child;
+    QueryControl parent;
+    const auto observer = std::make_shared<ControlObserver>();
+    const auto sourceObserver = std::make_shared<ControlObserver>();
+    const auto budget = std::make_shared<RetainedMemoryBudget>(64);
+    const auto sourceBudget = std::make_shared<RetainedMemoryBudget>(128);
+    auto retained = budget->tryReserve(5);
+    auto sourceRetained = sourceBudget->tryReserve(7);
+    child.execution.observer = observer;
+    child.execution.memoryBudget = budget;
+    child.search.maximumExpandedNodes = 13;
+    parent.observer = sourceObserver;
+    parent.memoryBudget = sourceBudget;
+    query_detail::inheritQueryInterruption(child.execution, parent);
+    QueryControl empty;
+    query_detail::inheritQueryInterruption(empty, parent);
+    return require(
+        retained && sourceRetained && budget->used() == 5 && sourceBudget->used() == 7
+            && child.execution.memoryBudget == budget && child.execution.observer == observer
+            && child.search.maximumExpandedNodes == 13 && !empty.memoryBudget && !empty.observer
+            && parent.observer == sourceObserver && parent.memoryBudget == sourceBudget
+            && observer->calls == 0 && sourceObserver->calls == 0,
+        "interruption composition neither transfers ledgers/observers nor renews work quotas");
 }
 TriangleSoup floor(float s) {
     return TriangleSoup({{{-4 * s, -4 * s, 0}, {4 * s, -4 * s, 0}, {4 * s, 4 * s, 0}},
@@ -328,7 +432,11 @@ bool detour(const char* output) {
 }
 } // namespace
 int main(int argc, char** argv) {
-    bool ok = domains();
+    bool ok = inheritedDeadlines();
+    ok &= inheritedSignals();
+    ok &= inheritedOwnership();
+    ok &= interruptionQuotaScopes();
+    ok &= domains();
 #if defined(RGN_HAS_GROUND)
     ok &= policy_detour_test::run();
 #endif

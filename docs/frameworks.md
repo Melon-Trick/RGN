@@ -11,6 +11,15 @@ synchrones typées retenu/ignoré/terminé/refusé, conserve le quota logique de
 entre membres et termine chaque membre avant le suivant. Publication CBS et
 autorité d'exécution restent séparées ; ce contrat ne change pas la politique de
 couverture et ne fournit pas un grant global de travail.
+L'héritage des interruptions appartient à
+[`inheritQueryInterruption`](../native/internal/rgn/planning/core/query_interruption.h) :
+minimum des échéances absolues, rétention des signaux dans l'ordre, sans transfert
+de ledger/observer ni changement de quota de travail. Les six consommateurs
+Engine/Studio réutilisent ce contrat de données ; les règles de mémoire restent
+dans leurs propriétaires. La concaténation préadmise des signaux de cohorte et
+le contrôle propre du scheduler gardent leurs contrats distincts.
+[Qualification bornée et portées](../test/benchmarks/reports/query-interruption-composition-20261022/README.md).
+
 Les contextes privés `ServicePlanning::ReservationCatalogPreparation`
 ([Engine](../native/src/engine/session/navigation_service_reservation_catalog.cpp))
 et `Runner::ReservationCatalogPreparation`

@@ -3,7 +3,6 @@
 #include <rgn/motion/control/reservation/recovery_validation.h>
 #include <rgn/planning/core/query_interruption.h>
 
-#include <algorithm>
 #include <chrono>
 #include <optional>
 #include <utility>
@@ -43,10 +42,7 @@ PathStatus ServicePlanning::prepareReservationReplacement(
     auto controlled = request.settings;
     auto& execution = controlled.pathfinding.execution;
     const auto& groupControl = settings.cbsSettings.execution;
-    execution.deadline = std::min(execution.deadline, groupControl.deadline);
-    execution.addRuntimeCancellationFlag(groupControl.cancellationFlag);
-    for (const auto& flag : groupControl.runtimeCancellationFlags)
-        execution.addRuntimeCancellationFlag(flag);
+    query_detail::inheritQueryInterruption(execution, groupControl);
     if (!execution.memoryBudget)
         execution.memoryBudget = settings.cbsSettings.sharedMemory();
     const auto interrupted = query_detail::interruptionStatus(execution);

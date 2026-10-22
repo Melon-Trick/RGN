@@ -8,6 +8,7 @@
 #include <rgn/planning/coordination/navigation_arrival_placement.h>
 #include <rgn/planning/core/navigation_path.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_interruption.h>
 #include <rgn/planning/core/query_options.h>
 #include <rgn/planning/incremental/navigation_incremental_routes.h>
 
@@ -216,10 +217,7 @@ private:
         QueryControl execution;
         for (const auto index : indices_) {
             const auto& source = document_.actors[index].query.execution;
-            execution.deadline = std::min(execution.deadline, source.deadline);
-            execution.addRuntimeCancellationFlag(source.cancellationFlag);
-            for (const auto& flag : source.runtimeCancellationFlags)
-                execution.addRuntimeCancellationFlag(flag);
+            query_detail::inheritQueryInterruption(execution, source);
         }
         const auto& policy = document_.arrivalPlacement;
         const auto result =

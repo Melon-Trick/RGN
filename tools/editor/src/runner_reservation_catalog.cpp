@@ -14,6 +14,7 @@
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/planning/coordination/navigation_congestion.h>
 #include <rgn/planning/core/navigation_path.h>
+#include <rgn/planning/core/query_interruption.h>
 #include <rgn/planning/core/query_options.h>
 
 #include <algorithm>
@@ -63,10 +64,7 @@ void prepareCatalogQuery(QueryOptions& query,
                          const QueryControl& control,
                          const std::shared_ptr<NavigationCongestion>& traffic) {
     auto& execution = query.execution;
-    execution.deadline = std::min(execution.deadline, control.deadline);
-    execution.addRuntimeCancellationFlag(control.cancellationFlag);
-    for (const auto& flag : control.runtimeCancellationFlags)
-        execution.addRuntimeCancellationFlag(flag);
+    query_detail::inheritQueryInterruption(execution, control);
     if (traffic && !traffic->empty())
         query.policies.generic = traffic->capture(query.policies.generic);
 }
@@ -544,10 +542,7 @@ bool Runner::prepareReservationCatalog(const Document& document) {
     auto control = settings.cbsSettings.execution;
     for (const auto index : indices) {
         const auto& execution = document.actors[index].query.execution;
-        control.deadline = std::min(control.deadline, execution.deadline);
-        control.addRuntimeCancellationFlag(execution.cancellationFlag);
-        for (const auto& flag : execution.runtimeCancellationFlags)
-            control.addRuntimeCancellationFlag(flag);
+        query_detail::inheritQueryInterruption(control, execution);
     }
     settings.cbsSettings.control(control);
     ReservationCatalogPreparation preparation(*this, document, settings, control, indices, started);

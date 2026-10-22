@@ -1,8 +1,8 @@
 #include <rgn/engine/session/navigation_service_state.h>
 #include <rgn/engine/session/service_planning.h>
 #include <rgn/motion/control/reservation/recovery_validation.h>
+#include <rgn/planning/core/query_interruption.h>
 
-#include <algorithm>
 #include <cstddef>
 #include <memory>
 #include <span>
@@ -43,10 +43,7 @@ NavigationReservedTrafficResult ServicePlanning::reconsiderReservations(
             return result;
         }
         const auto& execution = request.settings.pathfinding.execution;
-        control.deadline = std::min(control.deadline, execution.deadline);
-        control.addRuntimeCancellationFlag(execution.cancellationFlag);
-        for (const auto& flag : execution.runtimeCancellationFlags)
-            control.addRuntimeCancellationFlag(flag);
+        query_detail::inheritQueryInterruption(control, execution);
     }
     bool compared{};
     auto admitted = replanReservations(

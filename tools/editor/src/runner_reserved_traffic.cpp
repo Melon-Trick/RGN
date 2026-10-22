@@ -6,6 +6,7 @@
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/navigation_query_policy.h>
+#include <rgn/planning/core/query_interruption.h>
 #include <rgn/planning/core/query_options.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
 
@@ -135,10 +136,7 @@ bool Runner::reconsiderReservedTraffic(const Document& document, bool asynchrono
                     if (moving) {
                         auto definition = snapshot.actors[work->indices[i]];
                         const auto& execution = definition.query.execution;
-                        control.deadline = std::min(control.deadline, execution.deadline);
-                        control.addRuntimeCancellationFlag(execution.cancellationFlag);
-                        for (const auto& flag : execution.runtimeCancellationFlags)
-                            control.addRuntimeCancellationFlag(flag);
+                        query_detail::inheritQueryInterruption(control, execution);
                         definition.query.policies.generic = work->traffic;
                         if (!work->planner->planLeg(
                                 candidate, definition, snapshot, false, false)) {
