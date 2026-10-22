@@ -988,16 +988,17 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   passage ; dix configurations et treize contrats Windows/FFM/publication passent,
   avec rejeu identique contre le SDK figé1.138. Linux est qualifié dans le lot de catalogue commun ci-dessous ; aucune clôture
   générale. [Cinq catégories et limites](test/benchmarks/reports/ground-composition-journey-20261022/README.md).
-  Le catalogue Engine/Studio partage le port producteur et la traversée membre
-  par membre. Côté Engine, le propriétaire privé synchrone de préparation sépare
-  capture, candidats, revalidation, publication et installation ; ordre, budgets et
-  ABI1.138 conservés. Entrée cognitive110→7, unités extraites≤24 ; 16 refus mémoire
-  préservent publication/ancienne autorité et libèrent les leases partagés, y compris
-  après préparation partielle. 38 contrats/FFM/publication et cinquante rapports
-  Studio identiques hors CPU par OS passent ; replays contre le SDK figé conservés.
-  La décomposition Studio reste prioritaire, puis le contexte de tentative entre
-  opérations ; aucun grant global ni conformité générale annoncé.
-  [Cinq catégories et limites](test/benchmarks/reports/catalog-engine-owner-20261022/README.md).
+  Les catalogues Engine/Studio partagent le contrat producteur et la traversée
+  membre par membre ; chacun possède désormais son contexte privé synchrone de
+  préparation, ressources, candidats et publication avant installation. Entrées
+  cognitives Engine110→7 et Studio98→12, unités extraites≤24 ; ordre, quotas et
+  ABI1.138 conservés. Les 32 nouveaux refus mémoire Studio conservent les attentes
+  publiées et libèrent les crédits partagés, y compris après préparation partielle.
+  60 contrats Windows/38 Linux, FFM/publication et cinquante rapports Studio
+  identiques hors CPU par OS passent. Le contexte de tentative entre opérations,
+  les provenances/portées de quotas et les parcours complets restent à qualifier ;
+  aucun grant global ni conformité générale annoncé.
+  [Cinq catégories et limites](test/benchmarks/reports/catalog-studio-owner-20261022/README.md).
   Vérifier crédits cumulés, causes de refus, revalidation, autorité et acquittement
   hôte ; différer les nouveaux algorithmes pendant cette qualification. Les parcours
   individuel/dense/perturbé et la matrice exécutable restent à qualifier, sans

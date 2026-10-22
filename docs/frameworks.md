@@ -11,14 +11,18 @@ synchrones typées retenu/ignoré/terminé/refusé, conserve le quota logique de
 entre membres et termine chaque membre avant le suivant. Publication CBS et
 autorité d'exécution restent séparées ; ce contrat ne change pas la politique de
 couverture et ne fournit pas un grant global de travail.
-Côté Engine, `ServicePlanning::ReservationCatalogPreparation` dans le
-[catalogue existant](../native/src/engine/session/navigation_service_reservation_catalog.cpp)
-possède les ressources, candidats et vues pendant l'appel synchrone : capture,
-préparation, revalidation/publication puis installation seulement sur succès.
-Non copiable/non déplaçable, il conserve la destruction des données avant leurs
-leases ; aucun type public ni nouveau grant. Les refus mémoire préservent table
-et ancienne autorité. [Qualification bornée](../test/benchmarks/reports/catalog-engine-owner-20261022/README.md).
-Studio et le contexte de tentative entre opérations restent à restructurer/qualifier.
+Les contextes privés `ServicePlanning::ReservationCatalogPreparation`
+([Engine](../native/src/engine/session/navigation_service_reservation_catalog.cpp))
+et `Runner::ReservationCatalogPreparation`
+([Studio](../tools/editor/src/runner_reservation_catalog.cpp)) possèdent les
+ressources, candidats et vues pendant leur appel synchrone. Ils composent le
+même `CatalogRouteProducer` ; chaque domaine garde ses captures, certificats et
+contrôles existants. Non copiables/non déplaçables, ils détruisent les données
+avant les leases et installent seulement après publication réussie. Les refus
+conservent l'autorité antérieure ; aucun type public ni nouveau grant.
+[Qualification Studio et limites](../test/benchmarks/reports/catalog-studio-owner-20261022/README.md).
+Le contexte de tentative entre opérations, ses provenances et portées de quotas
+restent à restructurer/qualifier.
 
 Le [parcours C++/Java](sdk_development.md) relie ces propriétaires au catalogue
 consultable et composable de validation. Sa [pipeline multi-agent](sdk_development.md#pipeline-globale-de-navigation-multi-agent)

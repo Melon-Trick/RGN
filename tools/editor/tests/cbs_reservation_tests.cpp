@@ -1,16 +1,23 @@
+#include <rgn/engine/routing/navigation_reservation_route_catalog.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/control/navigation_reservation_cbs_settings.h>
 #include <rgn/motion/control/navigation_reservation_recovery.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <cstddef>
 #include <exception>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <memory>
 #include <string>
 
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
+#include <rgn_editor/actors/runtime/actor_state.h>
 #include <rgn_editor/geometry/scene_object.h>
 #include <rgn_editor/reporting/report_io.h>
 #include <rgn_editor/reporting/run_report.h>
@@ -25,6 +32,56 @@ using namespace rgn;
 using namespace rgn_editor;
 using editor_tests::require;
 namespace {
+void verifyInitialHold(const ActorState& actor, Vec3 initialPosition) {
+    require(actor.position == initialPosition && actor.reservation
+                && actor.reservedPoints.size() == 2,
+            "refused catalog keeps the initial stationary authority");
+    const auto& execution = *actor.reservation;
+    const auto center = actor.position + execution.centerOffset;
+    const auto& points = actor.reservedPoints;
+    require(points.front().position == center && points.back().position == center,
+            "refused catalog keeps the original wait geometry");
+    for (const auto seconds : {points.front().seconds,
+                               (points.front().seconds + points.back().seconds) / 2,
+                               points.back().seconds}) {
+        const auto sample =
+            execution.table->sample(execution.revision, execution.identity, seconds);
+        require(sample.status == ReservationStatus::success && sample.position == center
+                    && sample.velocity == Vec3{},
+                "refused catalog leaves the published stationary reservation intact");
+    }
+}
+void catalogWorkspaceRefusals(const Document& source, const Runner& accepted) {
+    const auto peak = accepted.reservationCatalog.peakRetainedPreparationBytes;
+    require(peak > 4, "successful catalog exposes a nontrivial preparation peak");
+    std::size_t partial{};
+    for (const bool shared : {false, true}) {
+        const auto ledger = shared ? std::make_shared<RetainedMemoryBudget>(
+                                         source.reservationRouteCatalog.maximumBytes)
+                                   : nullptr;
+        auto document = source;
+        document.reservationRecovery.cbsSettings.memory(ledger);
+        for (const auto bytes : {std::size_t{1}, peak / 4, peak / 2, peak / 4 * 3}) {
+            document.reservationRouteCatalog.bytes(bytes);
+            ++document.revision;
+            Runner refused;
+            const bool built = refused.rebuild(document);
+            require((!built || refused.report().failed())
+                        && refused.reservationCatalog.catalog.recovery.status
+                               == PathStatus::budgetExceeded
+                        && refused.reservationRecoverySuccesses == 0
+                        && refused.reservationCatalog.catalog.recovery.schedules.empty()
+                        && refused.reservationCatalog.catalog.selectedRoutes.empty(),
+                    "catalog workspace refusal never publishes a subset");
+            partial += static_cast<std::size_t>(refused.reservationCatalog.preparedRoutes > 0);
+            for (std::size_t index = 0; index < refused.actors().size(); ++index)
+                verifyInitialHold(refused.actors()[index], accepted.actors()[index].position);
+            require(!ledger || ledger->used() == 0,
+                    "catalog releases shared leases before returning a refusal");
+        }
+    }
+    require(partial > 0, "workspace refusals include privately prepared alternatives");
+}
 void scenario(const std::filesystem::path& input,
               const std::filesystem::path& output,
               bool flight,
@@ -96,6 +153,8 @@ void scenario(const std::filesystem::path& input,
                 "Studio selects native profile-aware alternatives");
     require(runner.reservationRecoveryAttempts == 1 && runner.reservationRecoverySuccesses == 1,
             "CBS initializes a complete group even with one priority order");
+    if (catalog)
+        catalogWorkspaceRefusals(document, runner);
     std::size_t steps{};
     for (; steps < 3000 && runner.report().navigation() != RunVerdict::succeeded; ++steps)
         require(runner.step(document), "CBS Studio physically executes prepared schedules");

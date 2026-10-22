@@ -271,20 +271,21 @@ Java/FFM/publication passent ; les neuf historiques conservent leurs faits.
 Sur la référence livrée du lot de raffinement, les trois catalogues réels atteignent 79/86/84 routes préparées,
 puis refusent leur plafond commun de 65 536 points sans publication. Ces routes
 incluent des alternatives, pas autant de membres complètement préparés.
-Prochaine action prioritaire : décomposer le contexte possédé et les étapes du
-catalogue Studio ; le propriétaire Engine est qualifié ci-dessous. Puis raccorder
-le contrôle cumulé entre opérations selon le
+Prochaine action prioritaire : auditer et séparer le contexte de tentative,
+les provenances et les portées de quotas entre opérations ; les propriétaires de
+catalogue Engine/Studio sont qualifiés ci-dessous. Suivre le
 [mandat des cinq contrats](../CODE_REVIEW.md#composition-par-cinq-contrats).
-Le catalogue Engine/Studio partage le port producteur et la traversée membre
-par membre. Côté Engine, le propriétaire privé synchrone de préparation sépare
-capture, candidats, revalidation, publication et installation ; ordre, budgets et
-ABI1.138 conservés. Entrée cognitive110→7, unités extraites≤24 ; 16 refus mémoire
-préservent publication/ancienne autorité et libèrent les leases partagés, y compris
-après préparation partielle. 38 contrats/FFM/publication et cinquante rapports
-Studio identiques hors CPU par OS passent ; replays contre le SDK figé conservés.
-La décomposition Studio reste prioritaire, puis le contexte de tentative entre
-opérations ; aucun grant global ni conformité générale annoncé.
-[Cinq catégories et limites](../test/benchmarks/reports/catalog-engine-owner-20261022/README.md).
+Les catalogues Engine/Studio partagent le contrat producteur et la traversée
+membre par membre ; chacun possède désormais son contexte privé synchrone de
+préparation, ressources, candidats et publication avant installation. Entrées
+cognitives Engine110→7 et Studio98→12, unités extraites≤24 ; ordre, quotas et
+ABI1.138 conservés. Les 32 nouveaux refus mémoire Studio conservent les attentes
+publiées et libèrent les crédits partagés, y compris après préparation partielle.
+60 contrats Windows/38 Linux, FFM/publication et cinquante rapports Studio
+identiques hors CPU par OS passent. Le contexte de tentative entre opérations,
+les provenances/portées de quotas et les parcours complets restent à qualifier ;
+aucun grant global ni conformité générale annoncé.
+[Cinq catégories et limites](../test/benchmarks/reports/catalog-studio-owner-20261022/README.md).
 Le témoin C++ ajoute dix configurations, treize contrats Windows/FFM/publication
 et un rejeu identique contre le SDK figé1.138. La variation privée à1s passe avec
 deux mobiles ; aucun grant global de travail ni hôte physique externe qualifié.

@@ -242,6 +242,7 @@ private:
     bool reservationRecoveryRequested_{};
     bool reservationBrakeRequested_{};
     bool reservationResumePending_{};
+    struct ReservationCatalogPreparation;
     bool prepareReservationCatalog(const Document& document);
     bool prepareReservations(const Document& document, bool continuation = false);
     bool reserveLeg(std::size_t index, const Document& document);
