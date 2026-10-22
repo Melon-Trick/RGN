@@ -39,6 +39,26 @@ contrats de données/calcul ; ils n'exigent pas une hiérarchie virtuelle.
 Ces formes réalisent l'exigence **interface-based**, elles ne la rendent pas
 facultative. Les extensions runtime ont un port avec cycle de vie explicite.
 
+Décision utilisateur du **22 octobre 2026** : appliquer abstraction, polymorphisme,
+interchangeabilité et composition par fonctionnalité à **toutes** les familles,
+quelle que soit leur nature. Une frontière de fonctionnalité décrit ses commandes
+et événements typés : état constaté, proposition prête/refusée, invalidation,
+publication ou révocation selon son contrat. L'événement rapporte un fait ; seule
+une commande autorisée demande un effet. La composition câble les propriétaires
+et adaptateurs explicitement, sans dépendance inversée du noyau vers Studio/Java.
+
+Définir pour ces événements l'émetteur propriétaire, les données/provenances,
+l'ordre de livraison, la durée de vie, la réentrance et le traitement d'erreur.
+Une proposition prête reste privée ; une publication réussie précède son événement
+de publication. Aucun abonné n'acquiert implicitement l'autorité, le droit de
+réessayer ou de renouveler un budget. Réutiliser les résultats/transitions et ports
+existants quand ils portent déjà ces faits. Le synchrone typé convient ; un bus
+global, une file asynchrone ou un callback par calcul ne sont pas des prérequis.
+Les types valeurs/helpers purs gardent leur contrat de données/calcul ; leur
+fonctionnalité propriétaire porte les événements de cycle de vie. Tester au moins
+deux producteurs/adaptateurs substituables sous la même suite contractuelle quand
+la frontière est extraite, et conserver les tests des consommateurs réels.
+
 Préférer les petits contrats cohérents aux interfaces énormes avec opérations
 vides. Une implémentation refuse explicitement une capacité non prise en charge.
 Ne pas imposer la sémantique Ground à Volume ou Surface sous prétexte d'unifier.
@@ -154,8 +174,13 @@ Avant de coder ou d'intégrer un lot de comportement :
 Ce mandat est un critère de revue immédiat des nouveaux changements. Il ne
 certifie pas rétroactivement tous les chaînages existants : leurs écarts restent
 visibles dans le suivi et sont traités dans l'ordre des chantiers autorisés.
-La priorité temporaire est la composition ; différer l'ajout de nouveaux
-algorithmes pour qualifier d'abord une tranche Ground existante : deux routes
+La priorité utilisateur actuelle est la **restructuration du code de production
+avant toute nouvelle fonctionnalité** : suspendre nouveaux modes, API/comportements
+publics et optimisations algorithmiques pendant ce chantier. Conserver séparément
+les modifications fonctionnelles déjà préparées ; les extractions architecturales
+préservent ordre, erreurs, budgets, ownership et compatibilité. Cette décision
+remplace l'ancien ordre autorisant les fonctionnalités avant ARCH-001. Qualifier
+d'abord les frontières d'une tranche Ground existante : deux routes
 croisées, préparation physique, réservation CBS et exécution contrôlée, puis
 fermeture d'un passage et reprise autorisée. Avant de déclarer le protocole
 généralisé, qualifier trois parcours reproductibles : individuel simple,
@@ -163,7 +188,8 @@ coordination dense et replanification après perturbation. Chacun conserve ses
 refus, budgets, sources, publication et autorité active. Reprendre ensuite les
 captures des grands refus Ground ; ne pas attendre leur blocage pour examiner
 une occupation collective initialement incompatible. Le périmètre CBS borné
-accepté et les priorités PLAN-001 restent conservés.
+accepté reste conservé ; l'ordre fonctionnel PLAN-001 reprend après cette
+restructuration, sans déclarer ARCH-001 globalement conforme par un seul lot.
 
 ## 2. Responsabilités, patterns et complexité
 

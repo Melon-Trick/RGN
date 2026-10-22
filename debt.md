@@ -594,6 +594,15 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
 
+Priorité utilisateur du22octobre : restructuration du code de production
+avant nouvelles fonctionnalités, modes/API et optimisations algorithmiques.
+Toutes les familles doivent offrir contrats substituables, composition par
+fonctionnalité et commandes/événements typés possédés. Prochaine extraction :
+traversée et quota logique du catalogue, communs à Engine/Studio, sans modifier
+la stratégie historique membre par membre. Conserver séparément le lot
+fonctionnelABI1.139 préparé ; ne pas mélanger couverture des bases, reçus et
+changements ABI avec une extraction architecturale.
+
 La composition de freinage initial réutilise le workspace et le contrat de
 résultats natifs ; les sources communes et le maintien d'occupation ont un seul
 propriétaire. [Revue et limites du lot](test/benchmarks/reports/initial-braking-host-20261022/README.md).

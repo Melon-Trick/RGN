@@ -969,6 +969,11 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   ou de duplication. [Reproduction](debt.md#tool-001).
 
 - [ ] Appliquer le [mandat permanent de revue](CODE_REVIEW.md) (ARCH-001) : corriger l'architecture des lots actifs, cartographier les contrats/dépendances du projet entier, migrer par tranches validées et automatiser les gardes. Document rédigé le 29 septembre ; conformité globale non démontrée.
+  Priorité du22octobre : restructurer les propriétaires de production avant
+  toute nouvelle fonctionnalité, mode/API ou optimisation. Imposer pour toutes
+  les familles contrats substituables, composition par fonctionnalité et
+  commandes/événements typés avec propriétaire explicite. Le lot fonctionnel
+  catalogueABI1.139 reste conservé séparément, hors de ce chantier.
   Facilité de développement C++/Java intégrée au chantier : [parcours des
   propriétaires et commandes](docs/sdk_development.md), catalogue consultable et
   scopes composables sans perte de contrôles.

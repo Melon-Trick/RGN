@@ -447,8 +447,14 @@ Les formations 20/28 passent **8/8**, mais le retour Volume 28 dure **104,65 s
 simulées**, avec des arrêts. Ces ensembles mesurent des propriétés différentes.
 [Dernières preuves](../test/benchmarks/reports/cbs-occupancy-20261002/README.md).
 
-Priorité de travail : PLAN-001 un chantier à la fois, seul ; architecture
-appliquée dans chaque lot. État au 10 octobre : État courant CBS et prochaines limites : voir le point de reprise en tête et les [cinq catégories retenues](../test/benchmarks/reports/cbs-contact-following-20261010/README.md).
+Priorité actuelle du22octobre : restructuration architecturale de production,
+seul, sans nouvelles fonctionnalités/modes/API ni optimisations algorithmiques
+pendant ce chantier. Contrats substituables et événements typés par fonctionnalité
+obligatoires. Le lot fonctionnel de catalogueABI1.139 est préservé hors des
+sources actives sous `build/catalog-cohort-acquisition-20261022/parked-functional-unit/`
+(sources exactes, manifeste, patch réapplicable vérifiés) ; ne pas le réintégrer
+comme une extraction sans changement comportemental. Le grand objectif
+`remaining` reste en pause ; ce chantier est autorisé séparément. État au 10 octobre : État courant CBS et prochaines limites : voir le point de reprise en tête et les [cinq catégories retenues](../test/benchmarks/reports/cbs-contact-following-20261010/README.md).
 [Cinq catégories et limites](../test/benchmarks/reports/cbs-fractional-triangle-values-20261005/README.md).
 La référence b89937cf et ses 333/183 états en introduction sont historiques,
 pas les compteurs actuels. La qualification courante couvre les scopes retenus,

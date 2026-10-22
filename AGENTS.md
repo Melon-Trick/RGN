@@ -27,6 +27,12 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
   implementations. Static and dynamic interfaces are both valid when substitutability,
   ownership and performance are verified. Keep SRP, cohesive feature subpackages,
   shared kernel/runtime services and domain helpers; prevent semantic duplication.
+  This applies to every feature regardless of domain: define interchangeable
+  implementations and typed commands/state-transition events at its boundary.
+  Composition owns wiring; events report facts under explicit ordering, lifetime,
+  failure, reentrancy and budget contracts. Do not hide authority in a global bus.
+  Value types/pure helpers retain data/calculation contracts; their owning feature
+  carries lifecycle events, without mandatory virtual hierarchies or per-call events.
   Before integrating an agent's work, review and repair its architecture, then extend
   the review across the project. Passing tests alone does not establish architectural
   compliance. Record remaining findings under ARCH-001 and the owning feature ticket.
@@ -49,7 +55,8 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
   provenance and explicit quota scopes; releasing memory does not refund work.
   Preserve typed refusal causes and the host application/acknowledgement boundary;
   internal atomic publication is not an external physics transaction. Defer new
-  algorithms while qualifying the first Ground composition and its perturbation.
+  features, modes, public behavior and algorithm optimizations during the current
+  architecture-first restructuring; preserve behavior while extracting shared owners.
   Require complete individual/dense/perturbed journeys before claiming generalized
   composition. Add CoordinationEpisode only for a demonstrated ownership gap;
   keep it synchronous and free of navigation algorithms. Derive executable composed
@@ -75,11 +82,13 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
 - Communicate briefly in French. Continue authorized work without repeatedly asking to proceed.
 - Work with a single agent. Do not restart delegation or parallel agents unless the user
   explicitly asks again. Prefer small, validated commits and bounded validation scopes.
-- Current user priority (30 September): finish PLAN-001 one workstream at a time:
-  congestion/reservations, incremental routing/flow fields, formations/CBS, GPU.
-  Work alone. Keep the architecture mandate active within each feature; ARCH-001
-  remains open but is no longer a prerequisite for resuming these four workstreams.
-  Retain shared contracts, C++/C/Java/Studio parity and validation throughout.
+- Current user priority (22 October): restructure production architecture first,
+  without new features until the requested composition/ownership restructuring
+  is qualified. This supersedes the 30 September feature-first order. Work alone;
+  preserve existing semantics, budgets, C++/C/Java/Studio parity and useful regressions.
+  Park pending functional changes separately. After this restructuring, resume
+  PLAN-001 one workstream at a time: congestion/reservations, incremental routing/
+  flow fields, formations/CBS, GPU. ARCH-001/PLAN-001 remain open until evidenced.
 - CBS delivery scope (14 October): the user accepts the validated bounded mode
   as the operational qualification. Solving the eight large exact optima and
   exhausting every optimization are no longer closure requirements. Preserve

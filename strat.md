@@ -22,7 +22,13 @@ dans chaque consommateur. Priorité du22octobre : appliquer les cinq rôles du
 nouveau lot fonctionnel. Correspondance aux propriétaires existants, régression
 de l'invariant partagé, migration verticale bornée et suppression des anciens
 chemins validés remplacent l'empilement de corrections dans les consommateurs.
-Le raccordement de récupération Ground reste partiel.
+Le raccordement de récupération Ground reste partiel. La dernière consigne
+utilisateur impose maintenant une restructuration de production avant toute
+fonctionnalité, mode/API ou optimisation algorithmique. Abstraction et
+interchangeabilité concernent toutes les familles, avec commandes/événements
+typés possédés ; les types valeurs gardent leurs contrats de données. Préserver
+les travaux fonctionnels préparés séparément, puis extraire les propriétaires
+communs en conservant exactement comportements, ordre et budgets existants.
 Le premier témoin des deux routes Ground croisées et perturbées utilise les
 propriétaires existants : dix configurations C++, treize contrats Windows et
 FFM/publication, rejeu identique contre le SDK figé1.138 ; Linux en cours.
@@ -117,12 +123,13 @@ protocolaires restent fixes. Garde documentaire182/15 et36 flux C++20/macros
 identiques, sans qualification statique globale ni changement comportemental.
 [Périmètre validé](test/benchmarks/reports/public-header-contracts-20261007/README.md).
 
-Travail seul sur `main`, une unité validée par commit. Terminer PLAN-001 dans
-l'ordre congestion/réservations, incrémental/champs, formations/CBS, GPU ;
-appliquer ARCH-001 dans chaque lot. La consigne historique « architecture avant
-toute fonctionnalité » est remplacée par cet ordre. Ne pas rouvrir une équipe.
+Travail seul sur `main`, une unité validée par commit. La consigne du22octobre
+rétablit la restructuration architecturale avant toute nouvelle fonctionnalité.
+Après qualification de ce chantier, reprendre PLAN-001 dans l'ordre congestion/
+réservations, incrémental/champs, formations/CBS, GPU. Ne pas rouvrir une équipe.
 
-Objectif actif demandé le 17 octobre : conclure `remaining.md` par unités
+Objectif demandé le17octobre, actuellement en pause à la demande utilisateur :
+conclure `remaining.md` par unités
 cohérentes validées, avec commits sur `main` et pushes réguliers. Une case ne
 se ferme que sur son contrat et ses preuves ; une hypothèse rejetée reste
 documentée sans devenir un correctif livré. Conserver l’ordre des chantiers,
@@ -223,8 +230,8 @@ Guidance stationnaire composée dans Studio sous permission distincte, désactiv
 
 Point de reprise PLAN-001 au 20 octobre : CBS borné livré dans le
 [périmètre accepté](docs/cbs_delivery_scope.md), modes exacts et refus conservés.
-Priorité inchangée : congestion/réservations Ground, puis incrémental/fields,
-formations et GPU. Les neuf grands refus locaux restent ouverts.
+Après le chantier architectural prioritaire du22octobre : congestion/
+réservations Ground, puis incrémental/fields, formations et GPU. Les neuf grands refus locaux restent ouverts.
 
 La guidance stationnaire compose trois familles natives derrière le même
 collecteur de propositions, certificat géométrique et routeur incrémental : coins,
