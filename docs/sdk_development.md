@@ -15,6 +15,7 @@ existant. Ce guide ne déclare pas le projet entièrement simplifié.
 | Préparer/publier un pas d'avoidance | `motion/avoidance/prepared_avoidance_intents.h` | `navigation.avoidance.PreparedAvoidanceIntents` | `motion-plan-admission` et `bindings` |
 | Maintenir la capture d'intentions | `motion/avoidance/intents/intent_preparation.h` sous `native/internal/rgn/` | Même producteur natif derrière `AvoidanceSystem` | `intent-preparation-core`, puis composer `bindings` pour FFM/publication |
 | Préparer une cohorte au repos | `motion/control/stationary_cohort_preparation.h` | `navigation.coordination.guidance.PreparedStationaryCohort` | `stationary-cohort-preparation` ; variante `-headless` selon le build |
+| Modifier le noyau de cohorte / ses ports | Contrats `planning/coordination/serial_cohort.h` interne et `motion/control/stationary_cohort_preparation.h` public | Même noyau derrière `PreparedStationaryCohort` | `stationary-cohort-core` puis composer `bindings` ; aucune dépendance Studio |
 | Exécuter des mouvements réservés | `motion/control/reserved_movement_continuation.h` | `navigation.movement.ReservedMovementContinuation` | `movement-continuation` |
 | Configurer/publier la cohorte Studio | `tools/editor/include/rgn_editor/coordination/cohorts/cohort_publication.h` ; [contrat](studio_reserved_execution.md) | Consommateur du SDK natif, aucun algorithme Java à ajouter | `stationary-cohort-publication` ; `stationary-cohort-policy` requiert le GUI |
 
@@ -220,3 +221,10 @@ cognitive centrale de 12 contre 47, étapes de 7/19/8 dans le même propriétair
 Poursuivre la simplification de la publication hôte sous ses contrats et avec les
 consommateurs réels, en préservant grants explicites, quotas cumulés, observations
 et publication atomique.
+
+Le quota d'ordres compte les essais effectivement visités. Un `noPath` ordinaire
+sur un préfixe réutilisable exclut toutes ses permutations suffixes : le noyau
+les saute, sans recopier ce raisonnement dans C ou Java. Un refus de ressource,
+de source ou de contrôle reste final ; un certificat collectif négatif ne prouve
+pas qu'un préfixe plus court est impossible. La préparation sérielle peut encore
+exclure des mouvements simultanés faisables. [Contrat et preuves](stationary_cohort_preparation.md).

@@ -39,6 +39,13 @@ changement et élargir la qualification selon leur contrat. Pour retrouver les
 points d'entrée C++/C/Java et le parcours d'extension, voir le
 [guide de contribution SDK](../../docs/sdk_development.md).
 
+`stationary-cohort-core` construit cinq propriétaires natifs et lance huit
+contrats : noyau d'ordre, producteur spatial/physique, certificat, propriétaire
+public C++ et port C11, avec gardes de configuration et de packages. Composer
+`--scope bindings --publication` ajoute le port Java/FFM et sa publication dans
+le même graphe. Le scope large `stationary-cohort-preparation` garde ses
+consommateurs Studio ; ce retour court ne les qualifie pas à lui seul.
+
 Les scopes qui valident Java ajoutent `rgn.java-import-style` : les types
 qualifiés par leur package vont dans les imports, y compris pour Javadoc.
 Le contrôle direct est `python tools/lint/check_java_imports.py`.

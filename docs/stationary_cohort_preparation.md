@@ -31,6 +31,16 @@ Le quota physique de la prévision est cumulatif entre candidats et ordres.
 Le corps global inclut mobiles et observations fixes ; les quotas géométriques
 et de recherche individuels restent cumulatifs. Aucun rejet ne rembourse du travail.
 
+Le nombre d'ordres désigne les essais visités. Quand le producteur certifie un
+`noPath` stable pour un préfixe ordonné et déclare sa réutilisation, toutes les
+permutations du suffixe sont exclues sans nouveaux essais. Le noyau conserve
+le premier ordre admissible lexicographique, puis exige le certificat complet.
+Sans cette capacité, les ordres restent visités consécutivement. Un refus de
+quota, une interruption, une source périmée ou un certificat final négatif
+n'autorise jamais à exclure un préfixe plus court. L'épuisement signifie que
+chaque ordre a été visité ou exclu par cette preuve, pas une impossibilité MAPF.
+[Régressions partagées, ressources et limites](../test/benchmarks/reports/rested-routability-20261022/README.md).
+
 Le contrôle collectif fournit obligatoirement un ledger partagé. Les contrôles
 individuels et configurations de routage utilisent ce même ledger ou aucun ledger
 distinct ; leurs signaux sont conservés et la plus proche échéance s’applique.

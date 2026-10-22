@@ -345,10 +345,54 @@ done:
     destroy(&fixture);
     return ok;
 }
+static int pruned_ordering(float scale, unsigned turn) {
+    int ok = 1;
+    unsigned i = 0;
+    Fixture fixture;
+    RgnStationaryCohortMember members[4];
+    RgnPreparedStationaryCohort* owner = NULL;
+    RgnStationaryCohortInfo info = RGN_STATIONARY_COHORT_INFO_INIT;
+    uint64_t order[4], written = 0;
+    CHECK(initialize(&fixture, scale, turn, 0));
+    members[0] = fixture.members[0].value;
+    members[1] = fixture.members[1].value;
+    members[0].target = members[1].initial.position;
+    members[1].target = transform(4, 2, scale, turn);
+    for (i = 2; i < 4; ++i) {
+        float y = i == 2 ? -8.F : -6.F;
+        members[i] = members[0];
+        members[i].identity = i + 1;
+        members[i].initial.position = transform(12, y, scale, turn);
+        members[i].target = transform(14, y, scale, turn);
+    }
+    CHECK(fixture.api.stationary_cohort_prepare(members,
+                                                4,
+                                                sizeof(members[0]),
+                                                &fixture.fixed,
+                                                1,
+                                                sizeof(fixture.fixed),
+                                                &fixture.grant,
+                                                &fixture.execution,
+                                                &owner)
+          == RGN_NAVIGATION_SUCCESS);
+    CHECK(fixture.api.stationary_cohort_info(owner, &info) == RGN_NAVIGATION_SUCCESS
+          && info.status == RGN_MOVEMENT_PREPARATION_SUCCESS && info.orders == 2
+          && info.candidates == 5 && info.certificates == 1 && info.members == 4);
+    CHECK(fixture.api.stationary_cohort_order(owner, order, 4, &written) == RGN_NAVIGATION_SUCCESS
+          && written == 4 && order[0] == 1 && order[1] == 0 && order[2] == 2 && order[3] == 3);
+done:
+    rgn_stationary_cohort_destroy(owner);
+    destroy(&fixture);
+    return ok;
+}
 int main(void) {
     unsigned s, turn, reverse, mode, clearance;
     const float scales[] = {.5F, 1.F, 2.F};
     const float clearances[] = {0.F, .5F, 1.F, 2.F};
+    for (s = 0; s < 3; ++s)
+        for (turn = 0; turn < 4; ++turn)
+            if (!pruned_ordering(scales[s], turn))
+                return EXIT_FAILURE;
     for (s = 0; s < 3; ++s)
         for (turn = 0; turn < 4; ++turn)
             for (reverse = 0; reverse < 2; ++reverse)

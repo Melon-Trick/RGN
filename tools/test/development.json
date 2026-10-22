@@ -2613,6 +2613,27 @@
       "java": true,
       "python": false
     },
+    "stationary-cohort-core": {
+      "targets": [
+        "rgn.serial-cohort-preparation",
+        "rgn.stationary-serial-preparation",
+        "rgn.stationary-cohort-owner",
+        "rgn.stationary-cohort-certificate",
+        "rgn.c-api-stationary-cohort"
+      ],
+      "tests": [
+        "serial-cohort-preparation",
+        "stationary-serial-preparation",
+        "stationary-cohort-owner",
+        "stationary-cohort-certificate",
+        "c-api-stationary-cohort",
+        "configuration-contract",
+        "numeric-default-baseline",
+        "motion-control-packages"
+      ],
+      "java": false,
+      "python": false
+    },
     "initial-braking": {
       "targets": [
         "rgn.editor-initial-braking-tests",

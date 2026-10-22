@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
+#include <functional>
 #include <limits>
 #include <memory_resource>
 #include <numeric>
@@ -71,7 +72,7 @@ class Search {
     const std::chrono::steady_clock::time_point deadline_;
     const execution_detail::CancellationSignal primary_;
     std::pmr::vector<execution_detail::CancellationSignal> signals_;
-    std::pmr::vector<std::size_t> order_, rejected_;
+    std::pmr::vector<std::size_t> order_;
     Candidates candidates_;
     const bool reuse_;
     bool& callbackFailed_;
@@ -107,20 +108,12 @@ class Search {
         candidates_.trim(common);
         if (!increment(result_.reusedPrefixMembers, common))
             return PathStatus::budgetExceeded;
-        // N slots, K orders: prefix comparison/retirement and rejected-prefix
-        // comparison cost O(N) per order, O(K*N) in total. At most three O(N)
-        // index buffers are admitted once; no retained tree or per-order allocation.
-        // Reuse requires the identical ordered prefix under one stable, explicitly
-        // granted preparation source. A rejection is reusable only for that full
-        // rejected prefix. Callback/geometry/forecast work and candidate reclamation
-        // retain their own costs and cumulative credits. Cooperative F-signal
-        // polling adds O((K+Q+C)*(1+F)) for Q preparations and C certificates.
-        // This saves callback work,
-        // not the factorial worst-case number of priority orderings.
-        if (reuse_ && !rejected_.empty()
-            && std::equal(rejected_.begin(), rejected_.end(), order_.begin()))
-            return PathStatus::noPath;
-        rejected_.clear();
+        // N slots, K visited orders: prefix comparison/retirement costs O(K*N).
+        // Two O(N) index buffers are admitted once; no retained tree or per-order
+        // allocation. Reuse requires the identical ordered prefix under one stable,
+        // explicitly granted preparation source. Callback/geometry/forecast work
+        // and candidate reclamation keep their costs and cumulative credits.
+        // F-signal polling adds O((K+Q+C)*(1+F)) for Q preparations/C certificates.
         for (auto slot = common; slot < order_.size(); ++slot) {
             if (!increment(result_.candidates))
                 return PathStatus::budgetExceeded;
@@ -132,9 +125,27 @@ class Search {
             if (guarded != PathStatus::success)
                 return guarded;
             if (status == PathStatus::noPath) {
-                if (reuse_)
-                    rejected_.assign(order_.begin(),
-                                     order_.begin() + static_cast<std::ptrdiff_t>(slot + 1));
+                if (reuse_) {
+                    // R=slot+1 is a certified rejected ordered prefix; every
+                    // permutation of its S=N-R unprepared suffix has the SAME
+                    // feasibility by the port's explicit reuse contract. Put that
+                    // suffix in descending order, so next_permutation visits the
+                    // first lexicographic order outside this entire subtree.
+                    // This skips S! proven redundant visits, not S! callbacks
+                    // (the old cache already avoided those). Sort costs O(S log S)
+                    // comparisons, O(log S) stack, no allocation/retained rejection
+                    // vector; orchestration is O(K*N log N) worst case with two
+                    // O(N) buffers, versus scanning each redundant permutation.
+                    // Successful prefix ownership is unchanged until trim(); no
+                    // candidate is published, refunded or retimed. Only a guarded
+                    // ordinary noPath from a reusable port permits this pruning;
+                    // resource/source/execution refusals and full certificates do
+                    // not. Callbacks, allocation/reclamation and sorting-library
+                    // constants are separate. The factorial worst case remains
+                    // when failures occur only at complete orders. Regression and
+                    // observed work: rested-routability-20261022 evidence.
+                    std::ranges::sort(std::span(order_).subspan(slot + 1), std::greater{});
+                }
                 return status;
             }
             if (status != PathStatus::success)
@@ -167,11 +178,9 @@ public:
           signals_(execution.runtimeCancellationFlags.begin(),
                    execution.runtimeCancellationFlags.end(),
                    memory),
-          order_(members, memory), rejected_(memory), candidates_(source, memory),
+          order_(members, memory), candidates_(source, memory),
           reuse_(source.reusesPreparationPrefix()), callbackFailed_(callbackFailed) {
         std::iota(order_.begin(), order_.end(), std::size_t{});
-        if (reuse_)
-            rejected_.reserve(members);
         candidates_.prefix.reserve(members);
     }
     void run(std::span<std::size_t> output) {

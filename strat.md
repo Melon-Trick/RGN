@@ -23,6 +23,12 @@ Les consommateurs de cohorte utilisent une construction nommée : agrégats C++2
 et builder Java avec présence requise, validation/copie canonique et constructeur
 compatible. 17 contrats/FFM/publication par OS, six objets et deux SDK natifs
 identiques, revue stricte de trois unités passent ; [périmètre](test/benchmarks/reports/cohort-named-inputs-20261021/README.md).
+Le retour `stationary-cohort-core` isole les cinq propriétaires natifs, y compris
+le propriétaire public et le port C11 ; `bindings` ajoute Java/FFM/publication.
+Un préfixe impossible réutilisable exclut désormais son sous-arbre dans le noyau
+partagé, sans cache de refus retenu ni algorithme Java. Les grands essais à un
+ordre restent refusés ; distinguer dépendance spatiale, quota d'ordres et quota
+physique avant de choisir une extension. [Preuves et limites](test/benchmarks/reports/rested-routability-20261022/README.md).
 La composition de récupération Ground reste ouverte ; cette ergonomie ne clôt
 aucune exigence de progression.
 

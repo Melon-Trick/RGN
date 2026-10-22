@@ -401,9 +401,45 @@ final class JavaStationaryCohortTest {
         System.out.println("cohort_builder_required_inputs=6 cohort_builder_snapshot_checks=2");
     }
 
+    private static void prunedOrdering(RGN sdk) {
+        for (float scale : new float[] {.5F, 1, 2})
+            for (int turn = 0; turn < 4; ++turn)
+                try (var fixture = new Fixture(sdk, scale, turn, false)) {
+                    var first = fixture.members.getFirst();
+                    var second = fixture.members.get(1);
+                    fixture.members.set(
+                            0,
+                            named(first, -1).target(second.initial().position()).build());
+                    fixture.members.set(
+                            1,
+                            named(second, -1).target(place(4, 2, scale, turn)).build());
+                    for (int i = 0; i < 2; ++i) {
+                        float y = i == 0 ? -8 : -6;
+                        fixture.members.add(named(first, -1)
+                                .identity(i + 3)
+                                .initial(MovementState.stationaryAt(place(12, y, scale, turn)))
+                                .target(place(14, y, scale, turn))
+                                .build());
+                    }
+                    try (var prepared = fixture.prepare()) {
+                        var info = prepared.info();
+                        check(
+                                info.status() == MovementPreparationStatus.SUCCESS
+                                        && info.orders() == 2
+                                        && info.candidates() == 5
+                                        && info.certificates() == 1
+                                        && info.members() == 4
+                                        && prepared.order().equals(List.of(1L, 0L, 2L, 3L)),
+                                "native pruning changes the first member within two explicit trials");
+                    }
+                }
+        System.out.println("stationary_java_pruned_orders=12");
+    }
+
     static void run() {
         var sdk = RGN.loadDefault();
         namedConstruction(sdk);
+        prunedOrdering(sdk);
         for (float clearance : new float[] {0, .5F, 1, 2}) transformed(sdk, clearance);
         captureAndLifetime(sdk);
         refusalsAndCallback(sdk);

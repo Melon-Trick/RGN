@@ -265,10 +265,20 @@ atteignent le plafond d'ordre avec un travail partiel. Ancien maintien conservé
 aucune arrivée supplémentaire, aucun plafond relevé.
 [Contrat de transfert](docs/initial_braking_cohort.md#transfert-explicite-depuis-le-repos),
 [cinq catégories et limites](test/benchmarks/reports/rested-cohort-transfer-20261022/README.md).
-Prochaine action : diagnostiquer la routabilité/préparation spatiale couplée
-sur ces états réellement arrêtés, en distinguant l'échec du candidat, le
-plafond d'ordre et le plafond physique. Réutiliser les mini-pipelines et les
-contrats de graphes/occupations ; aucune correction liée à un nom de scène,
+Diagnostic sur les états réellement arrêtés : en ordre direct/inversé à 128,
+la première cible est occupée par un autre membre ; en mélange à 128, le quatrième
+candidat rencontre cette même cause. À 256, direct/inversé épuisent les 14 272 pas
+restants après 23/27 candidats complets ; le mélange échoue spatialement après
+trois candidats, sans cible occupée. Les six refus à un ordre sont conservés.
+Le noyau saute maintenant le sous-arbre d'un préfixe géométriquement refusé sous
+contrat de réutilisation : 5 038 comparaisons exhaustives, même premier ordre
+admissible, trois ports publics et aucun remboursement ni nouveau réglage.
+Le tableau des refus conservés disparaît ; ordres/candidats/certificats restent
+distincts. [Cinq catégories et limites](test/benchmarks/reports/rested-routability-20261022/README.md).
+Prochaine action : traiter les dépendances spatiales entre occupations initiales
+et finales dans les contrats partagés, puis la progression couplée et son coût
+physique. Le saut des sous-arbres n'autorise pas un second ordre quand un seul
+est accordé et le producteur sériel reste incomplet. Aucun patch de scène,
 hausse de budget, déplacement de corps garé ou réduction de marge. Les neuf
 grands refus Ground restent ouverts.
 Réutiliser les réservations/captures/transactions ; séparer certificat de courbe,
@@ -907,6 +917,14 @@ zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce tic
 
 <a id="lint-002"></a>
 ## LINT-002 — Analyse statique globale à requalifier
+
+Revue de cohorte du 22 octobre, périmètre PLAN-001/ARCH-001 : les trois unités
+C++ examinées passent la règle stricte ciblée. L'unité de contrats C11 compile
+mais garde 52 diagnostics tidy sur le fichier complet, dont les expansions du
+macro `CHECK`/`fprintf`, les anciens imports et variables ; une variable du
+nouveau cas est initialisée explicitement. Rapport brut conservé, aucune règle
+supprimée ni qualification statique globale. Traiter ce propriétaire de tests
+séparément du noyau d'ordonnancement ; [périmètre et preuves](test/benchmarks/reports/rested-routability-20261022/README.md).
 
 Revue ciblée du suivi anticipé : 17 diagnostics stricts Clang du contrat CBS sont
 reproduits identiquement sur référence/candidat, notamment promotions float→double

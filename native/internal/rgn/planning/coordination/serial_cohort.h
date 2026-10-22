@@ -63,13 +63,16 @@ struct SerialCohortPreparationResult {
     bool exhaustedOrderSpace{};
 };
 
-/// Search at most maximumOrders lexicographic permutations of the input slots.
+/// Visit at most maximumOrders lexicographic trials of the input slots. A guarded
+/// noPath from a reusable preparation prunes ALL permutations sharing that rejected
+/// prefix; those proven redundant orders consume no additional trial or callbacks.
+/// Nonreusable sources still visit consecutive permutations. Full-order certificate
+/// refusals cannot prune a shorter prefix. orders/rejectedOrders count visited trials.
 /// Freeze the owned control signals before callbacks. No implicit default/order
 /// quota, observer, moving-body recovery or retry of an execution/resource refusal.
 /// Only ordinary noPath may select another order. A successful prefix is reused
-/// while its exact predecessor sequence is unchanged; the same rejected prefix
-/// is not prepared again. A caller wanting alternatives supplies its explicit
-/// candidate/preparation contract, not an exception based on a scene identity.
+/// while its exact predecessor sequence is unchanged. A caller wanting alternatives supplies its
+/// explicit candidate/preparation contract, not an exception based on a scene identity.
 ///
 /// On success, output receives the complete order and the port retains its full
 /// candidates. Refusal/exception preserves output and discards every retained
@@ -80,7 +83,8 @@ struct SerialCohortPreparationResult {
 /// resource; only an explicitly supplied ledger controls preparation admission.
 ///
 /// N members, K visited orders and F captured cancellation signals: at most
-/// O(K*N*(1+F)) orchestration time, including cooperative polling; O(N+F) temporary
+/// O(K*N*log(N)+K*N*F) worst-case orchestration time, including cooperative polling
+/// and suffix sorting at reusable rejections; O(N+F) temporary
 /// admitted storage for permutations/prefix and captured signals;
 /// no per-order allocation or retained tree. Callback, preparation, exact
 /// geometry, allocation and reclamation costs are excluded. Prefix reuse reduces

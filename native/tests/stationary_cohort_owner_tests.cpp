@@ -337,6 +337,29 @@ void controlsAndForeignExceptions() {
     require(propagated && fixture.base.budget->used() == 0,
             "foreign allocation exceptions are not misclassified as owner admission");
 }
+void prunedOrderingPublic() {
+    for (const float scale : {.5F, 1.F, 2.F})
+        for (unsigned turn = 0; turn < 4; ++turn) {
+            PublicFixture fixture(scale, turn);
+            fixture.requests[0].target = fixture.requests[1].initial.position;
+            fixture.requests[1].target = transform({4, 2, 0}, scale, turn, {});
+            for (unsigned i = 0; i < 2; ++i) {
+                auto member = fixture.requests.front();
+                member.identity = i + 3;
+                const auto y = i ? -6.F : -8.F;
+                member.initial.position = transform({12, y, 0}, scale, turn, {});
+                member.target = transform({14, y, 0}, scale, turn, {});
+                fixture.requests.push_back(member);
+            }
+            const auto prepared = fixture.prepare();
+            require(prepared && prepared.info().orders == 2 && prepared.info().candidates == 5
+                        && prepared.info().certificates == 1 && prepared.info().members == 4
+                        && prepared.order(0) == 1 && prepared.order(1) == 0,
+                    "public owner reaches a different first member within two granted trials");
+            certifyPublicOccupations(prepared);
+        }
+    std::cout << "stationary_public_pruned_orders=12\n";
+}
 } // namespace
 int main() try {
     omittedGrantsRefuseBeforeCallbacks();
@@ -348,6 +371,7 @@ int main() try {
     oracleClearanceContract();
     admittedCaptureAndLastOwner();
     controlsAndForeignExceptions();
+    prunedOrderingPublic();
     std::cout << "Stationary cohort owner contracts passed\n";
     return 0;
 } catch (const std::exception& error) {

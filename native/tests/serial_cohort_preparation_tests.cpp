@@ -18,6 +18,7 @@
 #include <span>
 #include <stdexcept>
 #include <utility>
+#include <vector>
 
 namespace {
 using namespace rgn;
@@ -166,6 +167,120 @@ void boundsAndReuse() {
                 && impossible.empty() && output == before
                 && rejected.candidates < rejected.orders * 3,
             "rejected prefixes are reused; finite order exhaustion exposes no candidates");
+}
+class PrefixPreparation final : public SerialCohortPreparation {
+public:
+    std::vector<bool> retained;
+    std::vector<std::size_t> forbidden;
+    bool reusable{true}, rejectEveryFirst{};
+    PathStatus rejection{PathStatus::noPath};
+    std::size_t calls{}, certificates{};
+    explicit PrefixPreparation(std::size_t count) : retained(count) {}
+    bool reusesPreparationPrefix() const noexcept override {
+        return reusable;
+    }
+    PathStatus sourceStatus() const override {
+        return PathStatus::success;
+    }
+    bool rejects(std::size_t member, std::span<const std::size_t> prefix) const {
+        return (rejectEveryFirst && prefix.empty())
+               || (prefix.size() + 1 == forbidden.size() && member == forbidden.back()
+                   && std::equal(prefix.begin(), prefix.end(), forbidden.begin()));
+    }
+    PathStatus prepare(std::size_t member, std::span<const std::size_t> prefix) override {
+        ++calls;
+        require(!retained[member], "pruned search never overwrites a candidate");
+        for (std::size_t i = 0; i < retained.size(); ++i)
+            require(retained[i] == (std::ranges::find(prefix, i) != prefix.end()),
+                    "pruned search restores exactly its ordered retained prefix");
+        if (rejects(member, prefix))
+            return rejection;
+        retained[member] = true;
+        return PathStatus::success;
+    }
+    void discard(std::size_t member) noexcept override {
+        retained[member] = false;
+    }
+    PathStatus certify(std::span<const std::size_t>) override {
+        ++certificates;
+        require(std::ranges::all_of(retained, [](bool value) { return value; }),
+                "pruning cannot bypass a complete certificate");
+        return PathStatus::success;
+    }
+    bool empty() const {
+        return std::ranges::none_of(retained, [](bool value) { return value; });
+    }
+};
+void rejectedSubtreePruning() {
+    // The parent kernel consumes both orders on permutations beginning with 0;
+    // this is a red witness for visiting a different first member under the SAME grant.
+    for (const auto count : {4U, 8U, 64U}) {
+        PrefixPreparation source(count);
+        source.forbidden = {0};
+        std::vector<std::size_t> output(count, 99);
+        const auto result = prepareSerialCohort(source, count, 2, output, {});
+        require(result.status == PathStatus::success && result.orders == 2
+                    && result.candidates == count + 1 && output.front() == 1
+                    && source.certificates == 1,
+                "one certified bad first member skips its entire factorial suffix");
+    }
+    for (const auto count : {4U, 8U}) {
+        PrefixPreparation source(count);
+        source.rejectEveryFirst = true;
+        std::vector<std::size_t> output(count, 99);
+        const auto result = prepareSerialCohort(source, count, count, output, {});
+        require(result.status == PathStatus::noPath && result.exhaustedOrderSpace
+                    && result.orders == count && result.candidates == count && source.empty()
+                    && std::ranges::all_of(output, [](auto value) { return value == 99; }),
+                "complete pruned coverage is exhaustion, without partial output or retained work");
+    }
+    for (const auto status : {PathStatus::noPath,
+                              PathStatus::budgetExceeded,
+                              PathStatus::cancelled,
+                              PathStatus::timedOut,
+                              PathStatus::staleVolume,
+                              PathStatus::invalidRequest}) {
+        PrefixPreparation source(8);
+        source.forbidden = {0};
+        source.reusable = false;
+        source.rejection = status;
+        std::array<std::size_t, 8> output{};
+        const auto result = prepareSerialCohort(source, 8, 2, output, {});
+        require(result.status
+                        == (status == PathStatus::noPath ? PathStatus::budgetExceeded : status)
+                    && result.orders == (status == PathStatus::noPath ? 2U : 1U)
+                    && source.calls == result.orders && source.empty(),
+                "nonreusable sources keep fresh permutations and resource/execution refusals stay "
+                "final");
+    }
+    std::size_t cases{};
+    for (std::size_t count = 2; count <= 6; ++count) {
+        std::vector<std::size_t> forbidden(count);
+        for (std::size_t i = 0; i < count; ++i)
+            forbidden[i] = i;
+        do {
+            for (std::size_t depth = 1; depth <= count; ++depth) {
+                PrefixPreparation source(count);
+                source.forbidden.assign(forbidden.begin(),
+                                        forbidden.begin() + static_cast<std::ptrdiff_t>(depth));
+                std::vector<std::size_t> expected(count), output(count, 99);
+                for (std::size_t i = 0; i < count; ++i)
+                    expected[i] = i;
+                // Independent exhaustive oracle: never calls the pruning implementation.
+                while (
+                    std::equal(source.forbidden.begin(), source.forbidden.end(), expected.begin()))
+                    require(std::ranges::next_permutation(expected).found,
+                            "one forbidden prefix leaves a feasible ordering");
+                const auto result = prepareSerialCohort(source, count, 720, output, {});
+                require(result.status == PathStatus::success && output == expected
+                            && source.certificates == 1,
+                        "all prefix depths and input orders preserve the first feasible "
+                        "lexicographic order");
+                ++cases;
+            }
+        } while (std::ranges::next_permutation(forbidden).found);
+    }
+    std::cout << "serial_cohort_exhaustive_pruning_cases=" << cases << '\n';
 }
 void certificatesAndFreshOrders() {
     GeometryPreparation fresh({2, 0, 1});
@@ -365,6 +480,7 @@ int main() {
     try {
         geometryOrders();
         boundsAndReuse();
+        rejectedSubtreePruning();
         certificatesAndFreshOrders();
         interruptionAndMutation();
         resourceAndException();
