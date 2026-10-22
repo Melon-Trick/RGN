@@ -606,14 +606,18 @@ stratégies ordinaire/catalogue ; seize cas communs passent avant/après, avec
 refus sans publication, travail async conservé et destinations installées après
 admission. 78 contrats et FFM/publication par OS, revue12 étapes et cinquante
 rapports Studio identiques hors CPU par OS passent ; ABI1.138, permissions,
-budgets et alternatives de formation conservés. Memcheck libère237441 allocations,
-mais garde huit alertes de valeur indéfinie dans un contexte CBS earliest/root,
-identiques sur le témoin avant extraction et le candidat, y compris en analyse
-renforcée ; aucune qualification mémoire propre. Priorité : isoler cette origine
-sous ARCH-001/LINT-002/PLAN-001 sans masquer les alertes ni changer l'algorithme
-par scénario, puis extraire capture/horloge du trafic réservé Engine.
+budgets et alternatives de formation conservés. Le diagnostic des huit alertes
+CBS est isolé dans l'émission GCC13 du filtre optionnel de route : intervalle
+explicite partagé, mêmes crédits/résultats, sans suppression ou padding initialisé.
+40 cas de frontières et27648 comparaisons passent avant/après ;78 contrats/FFM
+par OS, six étapes Clang et contrôle ciblé final par OS passent. Memcheck libère
+les mêmes237441 allocations, zéro erreur/fuite ;50 rapports Studio par OS
+conservent leurs faits hors CPU. Ce diagnostic est clos dans son seul périmètre.
+Priorité : terminer la migration entière, en commençant par capture/horloge du
+trafic réservé Engine, puis contexte, capacités composées et parcours complets.
 Le contexte entre opérations et l'acquittement hôte restent partiels.
 [Cinq catégories et limites](test/benchmarks/reports/engine-reservation-owner-20261022/README.md).
+[Diagnostic mémoire résolu et limites](test/benchmarks/reports/cbs-route-range-20261022/README.md).
 Conserver séparément le lot
 fonctionnelABI1.139 préparé ; ne pas mélanger couverture des bases, reçus et
 changements ABI avec une extraction architecturale.
@@ -990,16 +994,7 @@ zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce tic
 <a id="lint-002"></a>
 ## LINT-002 — Analyse statique globale à requalifier
 
-Diagnostic dynamique associé à ARCH-001/PLAN-001 : la nouvelle suite commune
-Engine ordinaire/catalogue révèle huit alertes Memcheck dans un seul contexte
-`earliestReservationDeparture`/`prepareCbsSearchRoot`. Le témoin avant extraction
-relié au même noyau et le candidat ont les mêmes sorties, CSV et237441 allocations
-libérées ; l'analyse renforcée garde les huit alertes. La provenance pointe une
-allocation de pile à la racine CBS, sans preuve suffisante pour trancher entre
-défaut source, émission optimisée et instrumentation. Isoler une reproduction
-minimale et comparer la compilation instrumentée avant tout correctif ; aucune
-suppression, initialisation de padding pour faire taire l'outil ou changement de
-budget autorisé. [Traces, sources et limites](test/benchmarks/reports/engine-reservation-owner-20261022/README.md).
+
 
 
 Revue de cohorte du 22 octobre, périmètre PLAN-001/ARCH-001 : les six unités

@@ -20,6 +20,11 @@ dans leurs propriétaires. La concaténation préadmise des signaux de cohorte e
 le contrôle propre du scheduler gardent leurs contrats distincts.
 [Qualification bornée et portées](../test/benchmarks/reports/query-interruption-composition-20261022/README.md).
 
+La sélection optionnelle d'une route appartient au [départ commun](../native/internal/rgn/motion/control/reservation/departure/search.h) : plage explicite avant
+les politiques statiques de recherche, sans lecture de charge optionnelle vide
+dans le filtre généré. Ordre, callbacks et crédits restent communs aux deux vues.
+[Diagnostic, contrats et portée](../test/benchmarks/reports/cbs-route-range-20261022/README.md).
+
 Le replan collectif utilise `ServicePlanning::ReservationReplanPreparation` dans
 son [fichier propriétaire](../native/src/engine/session/navigation_service_reservation_replan.cpp).
 Ce contexte synchrone stable possède remplacements/playbacks et prévisions ; il

@@ -19,9 +19,28 @@ earliestReservationDeparture(ReservationRouteReadView routes,
                              std::optional<std::size_t> selectedRoute,
                              const Search& search) {
     std::optional<ReservationDepartureOption> best;
-    for (std::size_t route = 0; route < routes.size(); ++route) {
-        if (selectedRoute && *selectedRoute != route)
-            continue;
+    // Decode the optional selection into an ordinary half-open range before
+    // enumeration. GCC 13 may otherwise emit a branch on the disengaged payload
+    // before testing its presence flag; both outcomes converge, but Memcheck
+    // correctly observes that machine-level undefined branch. No payload storage
+    // is initialized or hidden from instrumentation by this representation.
+    // For R immutable routes: O(R) visits without a selection and O(1) with one,
+    // replacing R skipped-loop visits in the selected case. Auxiliary/retained
+    // space is O(1), with no allocation/reclamation. These bounds exclude the
+    // unchanged search/accept/expand callbacks and their physical work. Invalid
+    // selections, including size_t::max(), invoke none of those callbacks; valid
+    // routes retain their order, options and cumulative charges. Since first is
+    // below last, first + 1 cannot overflow. Retained before/after evidence:
+    // test/benchmarks/reports/cbs-route-range-20261022 (no CPU/RSS gain claimed).
+    std::size_t first{};
+    auto last = routes.size();
+    if (selectedRoute) {
+        if (*selectedRoute >= last)
+            return best;
+        first = *selectedRoute;
+        last = first + 1;
+    }
+    for (auto route = first; route < last; ++route) {
         const auto& candidate = routes[route];
         const bool canWait = reservationCanDelay(candidate, recovery);
         const auto maximum = canWait ? delaySteps : 0;

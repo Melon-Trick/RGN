@@ -969,6 +969,12 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   ou de duplication. [Reproduction](debt.md#tool-001).
 
 - [ ] Appliquer le [mandat permanent de revue](CODE_REVIEW.md) (ARCH-001) : corriger l'architecture des lots actifs, cartographier les contrats/dépendances du projet entier, migrer par tranches validées et automatiser les gardes. Document rédigé le 29 septembre ; conformité globale non démontrée.
+  Clôture de la migration demandée :
+  - [x] Isoler les huit alertes mémoire CBS et conserver le rouge/vert sans suppression : [preuve bornée](test/benchmarks/reports/cbs-route-range-20261022/README.md).
+  - [ ] Terminer le propriétaire de capture/tentative/publication du trafic réservé, en conservant délais, refus et autorité.
+  - [ ] Qualifier le contexte de tentative, crédits cumulatifs, provenances et portées de quotas dans les propriétaires partagés C++/Java/Studio.
+  - [ ] Rendre les vérifications de capacités composées exécutables depuis les contrats natifs, avec refus explicites des combinaisons non prises en charge.
+  - [ ] Qualifier les parcours complets individuel/dense/perturbé et les frontières d'autorisation/application/acquittement hôte, puis retirer les chemins remplacés.
   Priorité du22octobre : restructurer les propriétaires de production avant
   toute nouvelle fonctionnalité, mode/API ou optimisation. Imposer pour toutes
   les familles contrats substituables, composition par fonctionnalité et
@@ -996,14 +1002,18 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   refus sans publication, travail async conservé et destinations installées après
   admission. 78 contrats et FFM/publication par OS, revue12 étapes et cinquante
   rapports Studio identiques hors CPU par OS passent ; ABI1.138, permissions,
-  budgets et alternatives de formation conservés. Memcheck libère237441 allocations,
-  mais garde huit alertes de valeur indéfinie dans un contexte CBS earliest/root,
-  identiques sur le témoin avant extraction et le candidat, y compris en analyse
-  renforcée ; aucune qualification mémoire propre. Priorité : isoler cette origine
-  sous ARCH-001/LINT-002/PLAN-001 sans masquer les alertes ni changer l'algorithme
-  par scénario, puis extraire capture/horloge du trafic réservé Engine.
+  budgets et alternatives de formation conservés. Le diagnostic des huit alertes
+  CBS est isolé dans l'émission GCC13 du filtre optionnel de route : intervalle
+  explicite partagé, mêmes crédits/résultats, sans suppression ou padding initialisé.
+  40 cas de frontières et27648 comparaisons passent avant/après ;78 contrats/FFM
+  par OS, six étapes Clang et contrôle ciblé final par OS passent. Memcheck libère
+  les mêmes237441 allocations, zéro erreur/fuite ;50 rapports Studio par OS
+  conservent leurs faits hors CPU. Ce diagnostic est clos dans son seul périmètre.
+  Priorité : terminer la migration entière, en commençant par capture/horloge du
+  trafic réservé Engine, puis contexte, capacités composées et parcours complets.
   Le contexte entre opérations et l'acquittement hôte restent partiels.
   [Cinq catégories et limites](test/benchmarks/reports/engine-reservation-owner-20261022/README.md).
+  [Diagnostic mémoire résolu et limites](test/benchmarks/reports/cbs-route-range-20261022/README.md).
   Vérifier crédits cumulés, causes de refus, revalidation, autorité et acquittement
   hôte ; différer les nouveaux algorithmes pendant cette qualification. Les parcours
   individuel/dense/perturbé et la matrice exécutable restent à qualifier, sans

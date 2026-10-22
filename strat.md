@@ -41,14 +41,18 @@ stratégies ordinaire/catalogue ; seize cas communs passent avant/après, avec
 refus sans publication, travail async conservé et destinations installées après
 admission. 78 contrats et FFM/publication par OS, revue12 étapes et cinquante
 rapports Studio identiques hors CPU par OS passent ; ABI1.138, permissions,
-budgets et alternatives de formation conservés. Memcheck libère237441 allocations,
-mais garde huit alertes de valeur indéfinie dans un contexte CBS earliest/root,
-identiques sur le témoin avant extraction et le candidat, y compris en analyse
-renforcée ; aucune qualification mémoire propre. Priorité : isoler cette origine
-sous ARCH-001/LINT-002/PLAN-001 sans masquer les alertes ni changer l'algorithme
-par scénario, puis extraire capture/horloge du trafic réservé Engine.
+budgets et alternatives de formation conservés. Le diagnostic des huit alertes
+CBS est isolé dans l'émission GCC13 du filtre optionnel de route : intervalle
+explicite partagé, mêmes crédits/résultats, sans suppression ou padding initialisé.
+40 cas de frontières et27648 comparaisons passent avant/après ;78 contrats/FFM
+par OS, six étapes Clang et contrôle ciblé final par OS passent. Memcheck libère
+les mêmes237441 allocations, zéro erreur/fuite ;50 rapports Studio par OS
+conservent leurs faits hors CPU. Ce diagnostic est clos dans son seul périmètre.
+Priorité : terminer la migration entière, en commençant par capture/horloge du
+trafic réservé Engine, puis contexte, capacités composées et parcours complets.
 Le contexte entre opérations et l'acquittement hôte restent partiels.
 [Cinq catégories et limites](test/benchmarks/reports/engine-reservation-owner-20261022/README.md).
+[Diagnostic mémoire résolu et limites](test/benchmarks/reports/cbs-route-range-20261022/README.md).
 La [matrice de qualification](docs/extensibility_audit.md#qualification-des-compositions)
 nomme les acquis et lacunes ; les plafonds entre appels n'établissent pas un grant
 global de travail. Différer les nouveaux algorithmes pendant cette

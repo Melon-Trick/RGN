@@ -62,8 +62,13 @@ inline void substitutableEnumeration() {
     const ReservationCandidateView agents(catalogs);
     const std::array<std::optional<DepartureOption>, 4> exclusions{
         std::nullopt, DepartureOption{0, 0}, DepartureOption{1, 1}, DepartureOption{2, 3}};
-    const std::array<std::optional<std::size_t>, 4> selected{
-        std::nullopt, std::size_t{0}, std::size_t{1}, std::size_t{2}};
+    const std::array<std::optional<std::size_t>, 6> selected{
+        std::nullopt,
+        std::size_t{0},
+        std::size_t{1},
+        std::size_t{2},
+        routes.size(),
+        std::numeric_limits<std::size_t>::max()};
     const ReservationCanonicalRouteDeparture lazy;
     const ReservationLazyRouteDeparture<ZeroTickSeed> full;
     std::size_t cases{};
@@ -134,7 +139,7 @@ inline void substitutableEnumeration() {
                             }
                         }
             }
-    if (cases != 18432)
+    if (cases != 27648)
         throw std::runtime_error("departure search matrix lost an axis");
     std::cout << "departure_search_cases=" << cases << '\n';
 }
@@ -316,7 +321,48 @@ inline void chargedPrefixes() {
     }
 }
 
+inline void selectedRouteBounds() {
+    std::size_t cases{};
+    for (const std::size_t count : {0U, 1U, 3U, 16U}) {
+        std::vector<NavigationPreparedReservation> raw(count);
+        std::vector<ReservationPreparedReadView> adapted;
+        adapted.reserve(raw.size());
+        for (const auto& route : raw)
+            adapted.emplace_back(route);
+        const std::array<std::optional<std::size_t>, 5> selections{
+            std::nullopt,
+            0,
+            count == 0 ? 0 : count - 1,
+            count,
+            std::numeric_limits<std::size_t>::max()};
+        for (const auto selected : selections)
+            for (const auto routes :
+                 {ReservationRouteReadView(raw), ReservationRouteReadView(adapted)}) {
+                std::size_t calls{}, work{};
+                const auto result = earliestReservationDeparture(
+                    routes,
+                    std::nullopt,
+                    NavigationReservationRecoverySettings{}.delay(false),
+                    0,
+                    1,
+                    [&](DepartureOption option) {
+                        if (option.route >= count || (selected && option.route != *selected))
+                            throw std::runtime_error("departure accessed an unselected route");
+                        ++calls;
+                        return false;
+                    },
+                    [&] { ++work; },
+                    selected);
+                const auto expected = selected ? (*selected < count ? 1U : 0U) : count;
+                if (result || calls != expected || work != expected)
+                    throw std::runtime_error("departure selection changed work or callback scope");
+                ++cases;
+            }
+    }
+    std::cout << "departure selected range cases=" << cases << '\n';
+}
 inline void verify() {
+    selectedRouteBounds();
     numericSeeds();
     substitutableEnumeration();
     coarseClockOptima();
