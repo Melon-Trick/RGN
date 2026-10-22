@@ -158,6 +158,19 @@ Le [profil du garde](../test/benchmarks/reports/sdk-include-resolution-20261021/
 sépare les opérations supprimées du temps global de compilation. Les frais Git
 et les métadonnées WSL sur `/mnt/c` restent distincts et peuvent dominer ce retour.
 
+Les gardes CMake partagent un inventaire des arbres possédés pendant chaque
+configuration. L'ajout ou la suppression d'un fichier déclenche toujours la
+régénération au prochain build ; les contrôles de nom, propriété, dépendance et
+fuite privée restent obligatoires. Déclarer un chemin supplémentaire dans les
+`ROOTS` du module conserve son propre inventaire surveillé. Les chemins extérieurs,
+alias, liens et motifs gardent le glob CMake d'origine. Ne pas modifier
+`CMakeFiles/VerifyGlobs.cmake` pour contourner un refus. Le contrat
+[`source_inventory.cmake`](../native/cmake/source_inventory.cmake) exige des arbres
+immuables après capture, sans cache conservé entre configurations.
+[Équivalence, mesures et limites](../test/benchmarks/reports/source-inventory-20261022/README.md).
+Ce retour bénéficie aux builds natifs utilisés par C++ et Java ; il ne change
+pas leurs API et ne garantit pas une compilation globale plus rapide.
+
 ## Construire les entrées de cohorte
 
 En C++20, utiliser les initialisations désignées de `StationaryGroundCohortMember` :

@@ -971,7 +971,11 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
 - [ ] Appliquer le [mandat permanent de revue](CODE_REVIEW.md) (ARCH-001) : corriger l'architecture des lots actifs, cartographier les contrats/dépendances du projet entier, migrer par tranches validées et automatiser les gardes. Document rédigé le 29 septembre ; conformité globale non démontrée.
   Facilité de développement C++/Java intégrée au chantier : [parcours des
   propriétaires et commandes](docs/sdk_development.md), catalogue consultable et
-  scopes composables sans perte de contrôles. La construction de cohorte est
+  scopes composables sans perte de contrôles.
+  L'inventaire partagé des gardes CMake conserve les 114 sous-racines/1 291
+  fichiers observés par OS, avec 237→15 expressions récursives surveillées ;
+  ajouts, suppressions, liens et refus restent couverts. [Mesures et limites](test/benchmarks/reports/source-inventory-20261022/README.md).
+  La construction de cohorte est
   nommée dans les trois consommateurs C++ et le client FFM Java : six omissions,
   snapshots/compatibilité et 96 variantes FFM par OS ; 17 contrats/publication
   par OS, six objets et deux SDK natifs identiques, revue stricte passent.

@@ -72,7 +72,8 @@ endif()
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             cmake_root = Path(os.environ.get("RGN_ARCHITECTURE_CMAKE", ROOT / "native/cmake"))
-            for name in ("validate_architecture.cmake", "include_resolution.cmake", "package_ownership.cmake"):
+            for name in ("validate_architecture.cmake", "include_resolution.cmake", "package_ownership.cmake",
+                         "source_inventory.cmake"):
                 source = cmake_root / name
                 if not source.exists():
                     source = ROOT / "native/cmake" / name

@@ -8,6 +8,9 @@ Facilité de développement C++/Java intégrée aux lots : [parcours et proprié
 catalogue consultable et scopes composables [qualifiés](test/benchmarks/reports/sdk-development-20261021/README.md).
 Garde CMake allégé sans nouveau cache de résolution : 9 894 classifications inchangées,
 26 697→12 993 canonicalisations ; [cinq catégories et limites](test/benchmarks/reports/sdk-include-resolution-20261021/README.md).
+L'inventaire partagé des gardes conserve les 114 sous-racines/1 291 fichiers
+observés et réduit leurs expressions récursives surveillées de 237 à 15 ;
+[mesures, mutations et limites](test/benchmarks/reports/source-inventory-20261022/README.md).
 Reçu de conflit initial C++/C/Java et rapport Studio en ABI 1.138 : même certificat,
 préfixe C antérieur conservé, indices membres/fixes explicites ;
 [qualification et limites](test/benchmarks/reports/cohort-spatial-dependencies-20261022/README.md). Admission trop tardive constatée aux trois

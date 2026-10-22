@@ -18,6 +18,10 @@ consultable et scopes composables dans un seul graphe CTest/Gradle ;
 Le garde natif évite les sondages de racines sans objet pour les headers système :
 9 894 classifications inchangées par OS, canonicalisations26 697→12 993,
 sans nouveau cache ni exemption de frontière ; [cinq catégories](test/benchmarks/reports/sdk-include-resolution-20261021/README.md).
+Les gardes partagent maintenant un inventaire limité à la configuration :
+114 sous-racines/1 291 fichiers identiques par OS, 237→15 expressions
+récursives surveillées. Ajouts/suppressions restent observés au build ; chemins
+extérieurs, motifs et liens conservent le glob natif. [Mesures et limites](test/benchmarks/reports/source-inventory-20261022/README.md).
 Les coûts Git/métadonnées WSL et la construction des entrées restent distincts.
 Les consommateurs de cohorte utilisent une construction nommée : agrégats C++20
 et builder Java avec présence requise, validation/copie canonique et constructeur

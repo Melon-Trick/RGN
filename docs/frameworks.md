@@ -802,7 +802,7 @@ leurs espaces d'entrée. Aucun consommateur ne refait le prédicat géométrique
 | Studio : durée de vie d’une tâche différée | [framework/tasks](../tools/editor/include/rgn_editor/framework/tasks) : admission unique, signal partagé, résultat consommé une fois et jointure RAII, sans domaine |
 | Studio : stratégies de comportement et géométrie | [actors/behavior](../tools/editor/include/rgn_editor/actors/behavior/README.md), [geometry/primitives](../tools/editor/src/geometry/primitives) |
 | Tests et régressions partagés | [development](../tools/test/DEVELOPMENT.md), [framework de régression](../tools/test/NATIVE_REGRESSION.md) |
-| Règles de packages et dépendances CMake | [modules](../native/cmake/modules.cmake), [validation](../native/cmake/validate_architecture.cmake) |
+| Règles de packages et dépendances CMake | [modules](../native/cmake/modules.cmake), [validation](../native/cmake/validate_architecture.cmake), [inventaire surveillé partagé](../native/cmake/source_inventory.cmake) limité à la configuration |
 
 Étapes privées de session : [execution](../native/src/engine/session/execution/readme.md).
 Le contexte de frame partagé exprime admission/réception/suivi/départ ; actions, modèles,

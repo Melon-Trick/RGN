@@ -1,6 +1,15 @@
 include_guard(GLOBAL)
 include("${CMAKE_CURRENT_LIST_DIR}/package_ownership.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/include_resolution.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/source_inventory.cmake")
+
+# Owned sources are already materialized when the architecture audit starts.
+# Pass this configure-local inventory explicitly; independent/additional roots
+# still use their own watched glob through the collection contract.
+rgn_capture_source_inventory(rgn_architecture_sources
+    "${CMAKE_CURRENT_SOURCE_DIR}/include/rgn"
+    "${CMAKE_CURRENT_SOURCE_DIR}/internal/rgn"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src")
 
 function(rgn_assert_declared_module_dependencies)
     get_property(boundaries GLOBAL PROPERTY RGN_NATIVE_BOUNDARIES)
@@ -34,7 +43,7 @@ function(rgn_assert_declared_module_dependencies)
             "${CMAKE_CURRENT_SOURCE_DIR}/include/rgn"
             "${CMAKE_CURRENT_SOURCE_DIR}/internal/rgn"
             "${CMAKE_CURRENT_SOURCE_DIR}/src")
-        file(GLOB_RECURSE package_files CONFIGURE_DEPENDS "${root}/*.h" "${root}/*.cpp")
+        rgn_sources_from_inventory(package_files "${root}" rgn_architecture_sources)
         foreach(source IN LISTS package_files)
             file(RELATIVE_PATH relative "${root}" "${source}")
             if(relative STREQUAL "ffi/abi/native_api_internal.h")
@@ -106,9 +115,7 @@ function(rgn_assert_declared_module_dependencies)
             if(NOT EXISTS "${root}")
                 continue()
             endif()
-            file(GLOB_RECURSE root_files CONFIGURE_DEPENDS
-                "${root}/*.h"
-                "${root}/*.cpp")
+            rgn_sources_from_inventory(root_files "${root}" rgn_architecture_sources)
             list(APPEND files ${root_files})
         endforeach()
 
@@ -245,9 +252,7 @@ function(rgn_assert_no_legacy_kernel_identity layer)
     cmake_parse_arguments(ARG "" "" "ROOTS" ${ARGN})
     set(files)
     foreach(root IN LISTS ARG_ROOTS)
-        file(GLOB_RECURSE root_files CONFIGURE_DEPENDS
-            "${root}/*.h"
-            "${root}/*.cpp")
+        rgn_sources_from_inventory(root_files "${root}" rgn_architecture_sources)
         list(APPEND files ${root_files})
     endforeach()
 

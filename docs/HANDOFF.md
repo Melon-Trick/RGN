@@ -394,6 +394,9 @@ ou de qualification multiplateforme/globale. [Import et limites](../test/benchma
    [Studio](../tools/editor/README.md).
    Garde CMake : 9 894 classifications inchangées par OS, canonicalisations
    26 697→12 993 sans nouveau cache ; [cinq catégories et limites](../test/benchmarks/reports/sdk-include-resolution-20261021/README.md).
+   Inventaire partagé pendant la configuration : 114 sous-racines/1 291 fichiers
+   identiques par OS, 237→15 expressions récursives surveillées, régénération et
+   refus conservés ; [mesures et limites](../test/benchmarks/reports/source-inventory-20261022/README.md).
    Construction nommée C++/Java : 17 contrats/FFM/publication par OS, six objets
    et deux SDK natifs identiques ; [quatre catégories](../test/benchmarks/reports/cohort-named-inputs-20261021/README.md).
    Coûts Git/WSL et composition de récupération encore ouverts ; aucune qualification globale.

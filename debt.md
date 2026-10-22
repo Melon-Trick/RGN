@@ -618,11 +618,14 @@ canonicalisations26 697→12 993 sans nouveau cache ; 190 tests d'outillage par 
 (187 exécutés, trois ignorés distincts), 48 configurations de propriété et
 deux contrats après régénération par OS. Les durées instrumentées ne prouvent
 aucun gain CPU global. Coûts Git/WSL et orchestration de récupération encore ouverts.
-Le build de ce lot observe 237 globulations récursives dans `VerifyGlobs.cmake` ;
-premier build Linux 693 s, final 96 s, sans attribution exhaustive ni gain
-robuste déduit. Prochaine action d'ergonomie : mesurer puis partager l'inventaire
-surveillé, avec équivalence des gardes, détection des nouveaux fichiers et noms
-interdits ; aucun contrôle supprimé. [Observation qualifiée](test/benchmarks/reports/retained-waypoint-refinement-20261022/README.md).
+Les gardes partagent un inventaire explicite limité à la configuration :
+114 sous-racines/1 291 fichiers identiques Windows/Linux, 237→15 expressions
+récursives surveillées. Les gardes de propriété/noms restent actifs, ainsi que
+la régénération sur ajout/suppression ; liens, alias et motifs conservent le
+parcours natif. Les mesures de vérification des globulations sont isolées du
+coût total de configuration/compilation. Prochaine action d'ergonomie : conserver
+ce retour court dans la composition du catalogue Ground ; coûts Git/WSL et
+entrées de récupération toujours ouverts. [Cinq catégories et limites](test/benchmarks/reports/source-inventory-20261022/README.md).
 [Cinq catégories et limites](test/benchmarks/reports/sdk-include-resolution-20261021/README.md).
 
 Publication corporelle Studio : contrat de valeur et interfaces natives séparés
