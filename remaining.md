@@ -971,7 +971,7 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
 - [ ] Appliquer le [mandat permanent de revue](CODE_REVIEW.md) (ARCH-001) : corriger l'architecture des lots actifs, cartographier les contrats/dépendances du projet entier, migrer par tranches validées et automatiser les gardes. Document rédigé le 29 septembre ; conformité globale non démontrée.
   Clôture de la migration demandée :
   - [x] Isoler les huit alertes mémoire CBS et conserver le rouge/vert sans suppression : [preuve bornée](test/benchmarks/reports/cbs-route-range-20261022/README.md).
-  - [ ] Terminer le propriétaire de capture/tentative/publication du trafic réservé, en conservant délais, refus et autorité.
+  - [x] Terminer le propriétaire de capture/tentative/publication du trafic réservé, en conservant délais, refus et autorité : [qualification bornée](test/benchmarks/reports/reserved-traffic-owner-20261022/README.md).
   - [ ] Qualifier le contexte de tentative, crédits cumulatifs, provenances et portées de quotas dans les propriétaires partagés C++/Java/Studio.
   - [ ] Rendre les vérifications de capacités composées exécutables depuis les contrats natifs, avec refus explicites des combinaisons non prises en charge.
   - [ ] Qualifier les parcours complets individuel/dense/perturbé et les frontières d'autorisation/application/acquittement hôte, puis retirer les chemins remplacés.
@@ -994,26 +994,21 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   passage ; dix configurations et treize contrats Windows/FFM/publication passent,
   avec rejeu identique contre le SDK figé1.138. Linux est qualifié dans le lot de catalogue commun ci-dessous ; aucune clôture
   générale. [Cinq catégories et limites](test/benchmarks/reports/ground-composition-journey-20261022/README.md).
-  Les catalogues Engine/Studio, le replan collectif et son adaptateur Engine
-  possèdent leurs contextes privés synchrones. L'adaptateur sépare capture des
-  observations/intention, staging des destinations, formation et publication :
-  entrée cognitive56→4, unités extraites≤10. Son port statique contraint admet les
-  stratégies ordinaire/catalogue ; seize cas communs passent avant/après, avec
-  refus sans publication, travail async conservé et destinations installées après
-  admission. 78 contrats et FFM/publication par OS, revue12 étapes et cinquante
-  rapports Studio identiques hors CPU par OS passent ; ABI1.138, permissions,
-  budgets et alternatives de formation conservés. Le diagnostic des huit alertes
-  CBS est isolé dans l'émission GCC13 du filtre optionnel de route : intervalle
-  explicite partagé, mêmes crédits/résultats, sans suppression ou padding initialisé.
-  40 cas de frontières et27648 comparaisons passent avant/après ;78 contrats/FFM
-  par OS, six étapes Clang et contrôle ciblé final par OS passent. Memcheck libère
-  les mêmes237441 allocations, zéro erreur/fuite ;50 rapports Studio par OS
-  conservent leurs faits hors CPU. Ce diagnostic est clos dans son seul périmètre.
-  Priorité : terminer la migration entière, en commençant par capture/horloge du
-  trafic réservé Engine, puis contexte, capacités composées et parcours complets.
-  Le contexte entre opérations et l'acquittement hôte restent partiels.
-  [Cinq catégories et limites](test/benchmarks/reports/engine-reservation-owner-20261022/README.md).
-  [Diagnostic mémoire résolu et limites](test/benchmarks/reports/cbs-route-range-20261022/README.md).
+  Les propriétaires de préparation des catalogues/replan et l'adaptateur Engine
+  restent partagés. Le trafic réservé possède maintenant son contexte synchrone
+  de source/bindings/requêtes : tentative seulement après capture complète,
+  remplacement seulement après admission ; refus/cooldown/quotas inchangés.
+  Entrée cognitive28→5, étapes≤6 ; huit assertions passent avant/après dans les
+  quatre parcours2/64 agents,132 arrivées et mêmes sorties `steps=196`.
+  78 contrats/FFM/publication par OS, revue12 étapes et50 rapports Studio par OS
+  concordants hors CPU. Memcheck intégral :11930305 allocations libérées, zéro
+  erreur/fuite ; l'essai300s reste inconclusif, la même suite isolée termine sous
+  limite d'analyse900s, sans changer navigation ou tests. ABI1.138 conservée.
+  La migration entière reste prioritaire : contexte cumulé, capacités composées
+  exécutables et parcours individuel/dense/perturbé avec acquittement hôte.
+  [Cinq catégories et limites](test/benchmarks/reports/reserved-traffic-owner-20261022/README.md).
+  Le diagnostic précédent des huit alertes GCC13 est clos dans son périmètre,
+  avec crédits/résultats conservés et sans suppression : [preuve](test/benchmarks/reports/cbs-route-range-20261022/README.md).
   Vérifier crédits cumulés, causes de refus, revalidation, autorité et acquittement
   hôte ; différer les nouveaux algorithmes pendant cette qualification. Les parcours
   individuel/dense/perturbé et la matrice exécutable restent à qualifier, sans

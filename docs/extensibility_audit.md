@@ -136,6 +136,13 @@ stratégie termine avant attribution finale/installation. La table précède le
 transfert des identifiants de requête. [Qualification et limites](../test/benchmarks/reports/collective-replan-owner-20261022/README.md).
 
 
+Le [trafic réservé Engine](../native/src/engine/navigation_engine_reserved_traffic.cpp)
+utilise `ReservedTrafficAttempt` : capture complète et source retenue, enregistrement
+de tentative avant le port `ServicePlanning`, metadata de remplacement seulement
+après publication native. Un refus garde l'horloge ; les callbacks synchrones et
+les critères intervalle/cooldown/requête/source ne changent pas.
+[Qualification du propriétaire et limites](../test/benchmarks/reports/reserved-traffic-owner-20261022/README.md).
+
 L'adaptateur [Engine des réservations](../native/src/engine/navigation_engine_reservations.cpp)
 possède sa capture et ses files privées dans `ReservationReconciliation`, sous le
 même verrou d'opération. `ReservationAdmissionPolicy` contraint le port statique

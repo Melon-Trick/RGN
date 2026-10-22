@@ -327,6 +327,12 @@ void engineScenario(bool reverse, std::size_t count = 2) {
                 == PathStatus::success,
             "initial admission");
     observeLayerPressure(*congestion, count);
+    auto invalid = observations;
+    invalid.back().agent = {};
+    const auto invalidResult = engine.reconsiderReservations(*table, invalid, settings, recovery);
+    require(invalidResult.traffic.decision == NavigationTrafficDecision::failed
+                && invalidResult.traffic.status == PathStatus::invalidRequest,
+            "a late invalid binding refuses before publishing any group attempt clock");
     const auto result = engine.reconsiderReservations(*table, observations, settings, recovery);
     std::cout << "engine group agents=" << count << " reverse=" << reverse
               << " decision=" << static_cast<int>(result.traffic.decision)
@@ -363,6 +369,10 @@ void engineScenario(bool reverse, std::size_t count = 2) {
                         && table->sample(1, 1, now).position == old.position
                         && engine.route(observations[0].agent)->path.length == route->path.length,
                     "failed group replacement preserves live routes and schedules");
+            require(engine.reconsiderReservations(*table, observations, settings, recovery)
+                            .traffic.decision
+                        == NavigationTrafficDecision::deferred,
+                    "failed candidate keeps its attempt clock and cannot implicitly retry");
         }
         std::vector<Vec3> before, after;
         for (const auto& observation : observations)
