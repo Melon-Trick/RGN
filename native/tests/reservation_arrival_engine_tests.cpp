@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -24,6 +25,7 @@
 #include <memory>
 #include <span>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 #include "reserved_capsule_cases.h"
@@ -125,6 +127,209 @@ playGroup(NavigationEngine& engine, NavigationReservations& table, NativePlaybac
     }
     return {trace, frames, minimumGap};
 }
+// A complete two-member Ground journey using existing public owners. Each replan is an
+// explicit caller-authorized operation; these tests do NOT establish a shared cumulative
+// work grant across the two calls or an atomic transaction with an external physics engine.
+enum class GroundChange {
+    none,
+    detour,
+    disconnected,
+    cancelled,
+    points
+};
+TriangleSoup crossedGroundFloor(GroundChange change, float sign) {
+    std::vector<Triangle> triangles;
+    const auto rectangle = [&](float x0, float y0, float x1, float y1) {
+        triangles.push_back({{x0, y0, 0}, {x1, y1, 0}, {x0, y1, 0}});
+        triangles.push_back({{x0, y0, 0}, {x1, y0, 0}, {x1, y1, 0}});
+    };
+    if (change == GroundChange::none)
+        rectangle(-16, -16, 16, 16);
+    else {
+        const float x0 = sign > 0 ? 2.F : -3.F, x1 = x0 + 1.F;
+        rectangle(-16, -16, x0, 16);
+        rectangle(x1, -16, 16, 16);
+        if (change != GroundChange::disconnected) {
+            rectangle(x0, -16, x1, -2);
+            rectangle(x0, 2, x1, 16);
+        }
+    }
+    return TriangleSoup(std::move(triangles));
+}
+double crossedGroundGap(Vec3 a, Vec3 a1, Vec3 b, Vec3 b1) {
+    const auto point = [](Vec3 value) { return std::array{value.x, value.y, value.z}; };
+    return capsule_swept_gap(
+        point(a).data(), point(a1).data(), point(b).data(), point(b1).data(), .4F);
+}
+void crossedGroundJourney(bool reverse, GroundChange change) {
+    NavigationEngine engine;
+    const float sign = reverse ? -1.F : 1.F;
+    const Aabb bounds{{-16, -16, -1}, {16, 16, 4}};
+    const auto region = engine.buildGround(
+        crossedGroundFloor(GroundChange::none, sign), bounds, GroundBuildSettings{});
+    require(bool(region), "ground build");
+    auto table = std::make_shared<NavigationReservations>(
+        NavigationReservationSettings{}.agents(2).points(65536).delayStep(.125).delaySteps(128));
+    require(table->advance(1, 0) == ReservationStatus::success, "clock");
+    std::array<NavigationEngineAgentHandle, 2> handles;
+    std::array<MovementState, 2> states;
+    std::array<NavigationReservationObservation<NavigationEngineAgentHandle>, 2> observations;
+    std::array<Vec3, 2> goals{Vec3{6 * sign, 0, 0}, Vec3{0, 6 * sign, 0}};
+    for (std::size_t i = 0; i < 2; ++i) {
+        const auto binding =
+            NavigationReservationExecution{}.source(table).owner(1, i + 1).body(.2F, {0, 0, .2F});
+        const auto actor = engine.agent([&](auto& setup) {
+            setup.radius(.2F)
+                .height(.4F)
+                .speed(2)
+                .acceleration(4)
+                .deceleration(4)
+                .jerk(20)
+                .reservations(binding);
+        });
+        require(bool(actor), "actor");
+        handles[i] = *actor;
+        states[i].position = i == 0 ? Vec3{-6 * sign, 0, 0} : Vec3{0, -6 * sign, 0};
+        observations[i] = {handles[i], states[i]};
+    }
+    auto recovery = NavigationReservationRecoverySettings{}
+                        .cbs(NavigationReservationCbsSettings{}
+                                 .search(NavigationReservationCbsSearchAlgorithm::boundedArrival)
+                                 .factor(1.25)
+                                 .expansions(1000000))
+                        .step(.03125F)
+                        .steps(4096)
+                        .points(65536)
+                        .delay()
+                        .margin(.05F);
+    auto cancellation = std::make_shared<std::atomic_bool>(false);
+    recovery.cbsSettings.execution.cancellationFlag = cancellation;
+    const auto catalog = NavigationReservationRouteCatalogSettings{}.routes(1);
+    auto admitted =
+        engine.navigateReservationCatalog(*table, observations, goals, catalog, recovery);
+    std::cout << "initial reverse=" << reverse << " change=" << static_cast<int>(change)
+              << " status=" << int(admitted.catalog.recovery.status)
+              << " routes=" << admitted.preparedRoutes << " points=" << table->info().points
+              << std::endl;
+    require(admitted.catalog.recovery.status == PathStatus::success, "initial admission");
+    std::array<bool, 2> arrived{};
+    std::size_t frames{};
+    double gap = std::numeric_limits<double>::infinity();
+    bool changed{};
+    for (std::size_t frame = 0; frame < 4096; ++frame) {
+        const double time = double(frame) * double(recovery.timeStep);
+        require(table->advance(1, time) == ReservationStatus::success, "advance");
+        if (change != GroundChange::none && frame == 8) {
+            const auto old = table->info();
+            std::array<NavigationMoveRequestId, 2> ids{engine.status(handles[0]).request,
+                                                       engine.status(handles[1]).request};
+            require(bool(engine.replaceGround(region.region,
+                                              crossedGroundFloor(change, sign),
+                                              bounds,
+                                              GroundBuildSettings{})),
+                    "replace Ground");
+            for (std::size_t i = 0; i < 2; ++i)
+                observations[i].observed = states[i];
+            const auto before = states;
+            std::array<std::vector<NavigationReservationSample>, 2> samples;
+            for (std::size_t i = 0; i < 2; ++i)
+                for (const auto& point : admitted.catalog.recovery.schedules[i].points)
+                    samples[i].push_back(table->sample(1, i + 1, point.seconds));
+            auto attempt = recovery;
+            if (change == GroundChange::cancelled)
+                cancellation->store(true);
+            if (change == GroundChange::points)
+                attempt.points(3);
+            auto replanned =
+                engine.replanReservationCatalog(*table, observations, catalog, attempt);
+            const auto expected = change == GroundChange::detour         ? PathStatus::success
+                                  : change == GroundChange::disconnected ? PathStatus::noPath
+                                  : change == GroundChange::cancelled    ? PathStatus::cancelled
+                                                                      : PathStatus::budgetExceeded;
+            require(replanned.catalog.recovery.status == expected, "typed perturbation result");
+            if (change == GroundChange::cancelled)
+                require(replanned.fineQueries == 0, "interruption before route preparation");
+            std::cout << "perturb reverse=" << reverse << " change=" << static_cast<int>(change)
+                      << " status=" << int(replanned.catalog.recovery.status)
+                      << " routes=" << replanned.preparedRoutes
+                      << " moving=" << (states[0].velocity.length() > 0) << ","
+                      << (states[1].velocity.length() > 0) << std::endl;
+            for (std::size_t i = 0; i < 2; ++i)
+                require(states[i].position == before[i].position
+                            && states[i].velocity == before[i].velocity
+                            && states[i].acceleration == before[i].acceleration
+                            && states[i].forward == before[i].forward
+                            && states[i].up == before[i].up
+                            && engine.status(handles[i]).request == ids[i],
+                        "replan preserves observations and intent identities");
+            if (replanned.catalog.recovery.status != PathStatus::success) {
+                require(table->info().points == old.points && table->info().agents == old.agents
+                            && table->info().revision == old.revision
+                            && table->info().seconds == old.seconds,
+                        "refusal preserves whole table metadata");
+                for (std::size_t i = 0; i < 2; ++i) {
+                    std::size_t index{};
+                    for (const auto& point : admitted.catalog.recovery.schedules[i].points) {
+                        const auto actual = table->sample(1, i + 1, point.seconds);
+                        const auto& sample = samples[i][index++];
+                        require(actual.status == sample.status && actual.position == sample.position
+                                    && actual.velocity == sample.velocity
+                                    && actual.nextSeconds == sample.nextSeconds
+                                    && actual.radius == sample.radius,
+                                "refusal preserves every old schedule knot sample");
+                    }
+                }
+                std::cout << "result reverse=" << reverse << " change=" << static_cast<int>(change)
+                          << " refused=" << int(replanned.catalog.recovery.status)
+                          << " frames=" << frame << std::endl;
+                return;
+            }
+            changed = true;
+        }
+        const auto previous = states;
+        for (std::size_t i = 0; i < 2; ++i) {
+            if (arrived[i])
+                continue;
+            const auto command = engine.update(handles[i], states[i], recovery.timeStep);
+            if (!command.movement.valid)
+                std::cout << "invalid frame=" << frame << " member=" << i
+                          << " state=" << int(command.state) << std::endl;
+            require(command.movement.valid && command.destination == goals[i],
+                    "admitted command preserves the original goal");
+            states[i].position += command.movement.desiredVelocity * recovery.timeStep;
+            states[i].velocity = command.movement.desiredVelocity;
+            states[i].acceleration = command.movement.desiredAcceleration;
+            states[i].forward = command.movement.desiredForward;
+            states[i].up = command.movement.desiredUp;
+            require(table->checkStep(1,
+                                     i + 1,
+                                     .2F,
+                                     {previous[i].position + Vec3{0, 0, .2F}, time},
+                                     {states[i].position + Vec3{0, 0, .2F},
+                                      time + double(recovery.timeStep)})
+                            .status
+                        == ReservationStatus::success,
+                    "physical movement in reserved tube");
+            arrived[i] = command.state == NavigationEngineAgentState::succeeded;
+        }
+        gap = std::min(gap,
+                       crossedGroundGap(previous[0].position,
+                                        states[0].position,
+                                        previous[1].position,
+                                        states[1].position));
+        require(gap >= -1e-6, "independent continuous separation");
+        ++frames;
+        if (arrived[0] && arrived[1])
+            break;
+    }
+    require(arrived[0] && arrived[1], "both agents arrive");
+    for (const auto& state : states)
+        require(state.velocity == Vec3{} && state.acceleration == Vec3{}, "arrivals are at rest");
+    std::cout << "result reverse=" << reverse << " change=" << static_cast<int>(change)
+              << " arrived=2 frames=" << frames << " gap=" << gap << " changed=" << changed
+              << std::endl;
+}
+
 void execute(bool reverse, std::size_t count = 4, const ReservedCapsuleCase* fixture = nullptr) {
     NavigationEngine engine;
     const TriangleSoup floor(std::vector<Triangle>{{{-16, -16, 0}, {16, 16, 0}, {-16, 16, 0}},
@@ -219,6 +424,13 @@ int main(int argc, char** argv) {
         require(capsule_oracle_contract(.25F) && capsule_oracle_contract(1)
                     && capsule_oracle_contract(4),
                 "independent swept-sphere oracle negative and boundary cases at three scales");
+        for (auto change : {GroundChange::none,
+                            GroundChange::detour,
+                            GroundChange::disconnected,
+                            GroundChange::cancelled,
+                            GroundChange::points})
+            for (bool reverse : {false, true})
+                crossedGroundJourney(reverse, change);
         execute(false, 1);
         execute(false);
         execute(true);

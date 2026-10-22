@@ -101,22 +101,28 @@ physiques puis exécution contrôlée. Garder les réglages et modes publics exi
 | `ExecutionAuthority` | Contrôleur actif Engine ou [continuation réservée](../native/include/rgn/motion/control/reserved_movement_continuation.h), selon le parcours | Un propriétaire par corps, horloge/observations exactes, application et acquittement hôte sans double intégration ; transfert explicite. |
 
 Les [tests d'arrivée Ground](../native/tests/reservation_arrival_engine_tests.cpp)
-offrent des consommateurs individuels et collectifs avec audit des mouvements.
-Ils utilisent une destination commune ; ce ne sont pas déjà les deux routes
-croisées demandées. Les [tests du catalogue](../native/tests/cbs_catalog_engine_tests.cpp)
-ont des croisements Volume, qui ne prouvent pas ce parcours Ground. Les
+conservent les destinations communes et ajoutent un parcours à deux destinations
+croisées : dix configurations, coupure avec détour, déconnexion, annulation et
+quota de points, dans les deux directions. Treize contrats Windows et la suite
+Java/publication passent ; le même nouveau test passe contre le SDK figé1.138,
+avec résultats observables identiques. Linux reste en validation.
+[Cinq catégories et limites](../test/benchmarks/reports/ground-composition-journey-20261022/README.md).
+Les appels ont des plafonds par opération ; un grant global de travail cumulé
+entre la navigation initiale et son remplacement n'est pas démontré. Les
+[tests du catalogue](../native/tests/cbs_catalog_engine_tests.cpp)
+gardent leurs croisements Volume, distincts de ce parcours Ground. Les
 [tests de continuation](../native/tests/reserved_movement_continuation_tests.cpp)
 couvrent des refus et révocations de leur propriétaire autonome. Réutiliser ces
-contrats et leurs oracles ; la présence de ces tests séparés ne suffit pas à
-qualifier leur chaînage avec fermeture d'un passage.
+contrats et leurs oracles ; leurs qualifications ne s'additionnent pas pour
+garantir toute composition avec une autorité hôte externe.
 
 | Parcours exigé avant généralisation | Acquis utilisable | Travail restant |
 | --- | --- | --- |
 | Individuel simple | Routage et exécution Engine existants | Vérifier explicitement les cinq rôles et le contexte de tentative de bout en bout. |
-| Coordination dense | Préparation, CBS borné, transactions et continuations existants | Qualifier d'abord les deux routes Ground croisées puis leurs variations ; rejouer les captures de cohortes avec provenance, budget et autorité suivis. |
-| Perturbation pendant l'exécution | Invalidations de sources et révocations déjà contractuelles | Fermer un passage, recapturer et reprendre seulement si autorisé ; conserver état physique, crédits et autorité sur chaque refus et transfert. |
+| Coordination dense | Préparation, CBS borné, transactions et continuations existants ; premier croisement Ground C++ borné testé | Rejouer les captures de cohortes avec provenance, budget et autorité suivis ; deux agents ne qualifient pas une foule dense. |
+| Perturbation pendant l'exécution | Fermeture Ground avec détour et trois refus testés en C++ ; invalidations et révocations contractuelles | Raccorder le contrôle de travail entre opérations et qualifier les ports exposés et l'acquittement hôte ; conserver état physique et autorité à chaque transition. |
 
-Les trois parcours restent à qualifier dans ce cadre. Aucun nouveau niveau de
+La généralisation des trois parcours reste à qualifier dans ce cadre. Aucun nouveau niveau de
 support public, aucun nouveau certificat universel et aucune clôture Ground
 ne sont annoncés par cette cartographie. Les actions restent sous ARCH-001/PLAN-001.
 

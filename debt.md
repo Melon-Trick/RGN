@@ -612,8 +612,12 @@ et retrait des chemins remplacés ; [mandat](CODE_REVIEW.md#composition-par-cinq
 Les points d'entrée actuels et la règle d'extension sont documentés, sans déclarer
 le chaînage Ground entièrement qualifié. Le contexte de tentative, les refus
 typés et l'acquittement hôte font partie du mandat. La première tranche Ground
-croisée puis perturbée est [cartographiée](docs/extensibility_audit.md#qualification-des-compositions),
-mais les trois parcours de généralisation et la matrice exécutable restent à
+croisée puis perturbée est [cartographiée](docs/extensibility_audit.md#qualification-des-compositions).
+Le témoin C++ ajoute dix configurations, treize contrats Windows/FFM/publication
+et un rejeu identique contre le SDK figé1.138 ; Linux en cours. Les crédits globaux
+entre ces opérations et l'autorité de toutes les familles ne sont pas démontrés.
+[Cinq catégories et limites](test/benchmarks/reports/ground-composition-journey-20261022/README.md).
+Les trois parcours de généralisation et la matrice exécutable restent à
 qualifier. Pas d'épisode transversal sans manque reproduit ; les nouveaux
 algorithmes sont différés pendant cette qualification. [Cadrage et limites](test/benchmarks/reports/transactional-composition-20261022/README.md).
 Le catalogue de validation devient

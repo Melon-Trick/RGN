@@ -271,8 +271,13 @@ Java/FFM/publication passent ; les neuf historiques conservent leurs faits.
 Sur la référence livrée du lot de raffinement, les trois catalogues réels atteignent 79/86/84 routes préparées,
 puis refusent leur plafond commun de 65 536 points sans publication. Ces routes
 incluent des alternatives, pas autant de membres complètement préparés.
-Prochaine action prioritaire : qualifier les deux routes Ground croisées puis la
-fermeture d'un passage selon le [mandat des cinq contrats](../CODE_REVIEW.md#composition-par-cinq-contrats).
+Prochaine action prioritaire : terminer le rejeu Linux du premier témoin Ground
+croisé/perturbé, puis raccorder le contrôle cumulé entre opérations selon le
+[mandat des cinq contrats](../CODE_REVIEW.md#composition-par-cinq-contrats).
+Le témoin C++ ajoute dix configurations, treize contrats Windows/FFM/publication
+et un rejeu identique contre le SDK figé1.138. La variation privée à1s passe avec
+deux mobiles ; aucun grant global de travail ni hôte physique externe qualifié.
+[Cinq catégories et limites](../test/benchmarks/reports/ground-composition-journey-20261022/README.md).
 Les [propriétaires et lacunes](extensibility_audit.md#qualification-des-compositions)
 sont cartographiés ; conserver contexte de tentative, refus et acquittement hôte.
 Différer les nouveaux algorithmes pendant cette qualification, sans épisode

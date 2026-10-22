@@ -979,8 +979,10 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   obligatoires selon [le mandat de composition](CODE_REVIEW.md#composition-par-cinq-contrats) :
   expliciter les propriétaires actuels avant de coder et migrer une tranche
   verticale bornée, sans architecture parallèle ni wrappers sans responsabilité.
-  Prochain parcours : deux agents Ground aux routes croisées, puis fermeture d'un
-  passage ; [propriétaires et lacunes](docs/extensibility_audit.md#qualification-des-compositions).
+  Premier témoin C++ : deux agents Ground aux routes croisées, puis fermeture d'un
+  passage ; dix configurations et treize contrats Windows/FFM/publication passent,
+  avec rejeu identique contre le SDK figé1.138. Linux en cours ; aucune clôture
+  générale. [Cinq catégories et limites](test/benchmarks/reports/ground-composition-journey-20261022/README.md).
   Vérifier crédits cumulés, causes de refus, revalidation, autorité et acquittement
   hôte ; différer les nouveaux algorithmes pendant cette qualification. Les parcours
   individuel/dense/perturbé et la matrice exécutable restent à qualifier, sans

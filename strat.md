@@ -23,9 +23,13 @@ nouveau lot fonctionnel. Correspondance aux propriétaires existants, régressio
 de l'invariant partagé, migration verticale bornée et suppression des anciens
 chemins validés remplacent l'empilement de corrections dans les consommateurs.
 Le raccordement de récupération Ground reste partiel.
-Commencer par les deux routes Ground croisées et leur perturbation dans les
-propriétaires existants ; la [matrice de qualification](docs/extensibility_audit.md#qualification-des-compositions)
-nomme les acquis et lacunes. Différer les nouveaux algorithmes pendant cette
+Le premier témoin des deux routes Ground croisées et perturbées utilise les
+propriétaires existants : dix configurations C++, treize contrats Windows et
+FFM/publication, rejeu identique contre le SDK figé1.138 ; Linux en cours.
+[Cinq catégories et limites](test/benchmarks/reports/ground-composition-journey-20261022/README.md).
+La [matrice de qualification](docs/extensibility_audit.md#qualification-des-compositions)
+nomme les acquis et lacunes ; les plafonds entre appels n'établissent pas un grant
+global de travail. Différer les nouveaux algorithmes pendant cette
 qualification. Le contexte de tentative conserve crédits et provenances ; la
 publication interne et l'acquittement physique hôte ont leurs frontières propres.
 Introduire un épisode synchrone uniquement pour un manque d'ownership reproduit.

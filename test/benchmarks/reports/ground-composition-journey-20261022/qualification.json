@@ -1,0 +1,246 @@
+{
+  "scope": "five categories of public two-agent Ground C++ journey; not generalized protocol qualification",
+  "windows_passed": true,
+  "windows_contracts": 13,
+  "java_existing_suite_publication_passed": true,
+  "frozen_full_sdk_passed": true,
+  "reference_candidate_output_equal": true,
+  "private_both_moving_passed": true,
+  "linux_status": "running, not a pass",
+  "permanent_configurations": 10,
+  "general_cumulative_work_grant_proven": false,
+  "production_changes_in_unit": false,
+  "archive_sha256": "7ac8c623a21ced963dd55e6dfa32b9c40b7f93f43fbe7274045a0ae7de009488",
+  "files": [
+    {
+      "path": "candidate-windows/proof.json",
+      "bytes": 466,
+      "sha256": "849b8453c83e77f5f8058481f595716b41d3e7f6330502f7ceaf19664de2b325"
+    },
+    {
+      "path": "candidate-windows/tests.log",
+      "bytes": 1689,
+      "sha256": "2e439b2f20144618930e19c4f1d1437e6ab6fd1b4d5d059bc4c19fe10223eeb4"
+    },
+    {
+      "path": "frozen-windows/compile.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "frozen-windows/link.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "frozen-windows/proof.json",
+      "bytes": 2833,
+      "sha256": "3a22627cdd564eb3975ad94af78cbf3c335e5255c0cbfa651368ce23e9b21c87"
+    },
+    {
+      "path": "frozen-windows/tests.log",
+      "bytes": 1689,
+      "sha256": "2e439b2f20144618930e19c4f1d1437e6ab6fd1b4d5d059bc4c19fe10223eeb4"
+    },
+    {
+      "path": "moving-windows/compile.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "moving-windows/link.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "moving-windows/proof.json",
+      "bytes": 2942,
+      "sha256": "7c773e9a14ef4f28d37e6b97967e65d82e2d16e651a646bbed65aca0e10d981f"
+    },
+    {
+      "path": "moving-windows/tests.log",
+      "bytes": 1698,
+      "sha256": "c1aedf7e0d244639d45f11599fc7ac90fdb6f979a1136c2235aa497ca8ec42ac"
+    },
+    {
+      "path": "reference.json",
+      "bytes": 696,
+      "sha256": "25255daf21808f87193164d67bc8e54a377faca4ae6899464e2322761daf35d3"
+    },
+    {
+      "path": "scripts/baseline.py",
+      "bytes": 2018,
+      "sha256": "04f692eb7703c5b4ad97a4c0ebd681ba6bd6b3e86aecbec43a126917d5c178d2"
+    },
+    {
+      "path": "scripts/feedback.py",
+      "bytes": 1632,
+      "sha256": "45bc6b0495ad71ef1d6dfbfe86773ad8d331fc123fbc6641a68aa0a9c51c9833"
+    },
+    {
+      "path": "scripts/moving.py",
+      "bytes": 2103,
+      "sha256": "fbdaf8f1a985072602f0c13abc51aad42439b0a6d621059fb1cb5b6f6dd30269"
+    },
+    {
+      "path": "scripts/moving_probe.cpp",
+      "bytes": 22801,
+      "sha256": "287f009a1407cea5f8f4546df6c893d213b364fbe06d68d2235a148034e8a463"
+    },
+    {
+      "path": "scripts/render.py",
+      "bytes": 917,
+      "sha256": "82f4dd8b3c04854264a3819a59504c5e1690e3ad66e7e3c4dba58f7393514d6c"
+    },
+    {
+      "path": "scripts/visual.py",
+      "bytes": 2129,
+      "sha256": "618850e765def69ed6a736d7977b64ea0f3d0738b52ac151186dc161820e45d6"
+    },
+    {
+      "path": "scripts/visual_probe.cpp",
+      "bytes": 23604,
+      "sha256": "726f77ed0a5c1078e90e1a0437a5c9a52d6a199a1d8a3e57ec5d31e922306924"
+    },
+    {
+      "path": "sources/native/tests/reservation_arrival_engine_tests.cpp",
+      "bytes": 22800,
+      "sha256": "58d1c810369b5bd0bc002cf5dbcc0adf616d8aecf8bb62f8b637228c635d5445"
+    },
+    {
+      "path": "sources/native/tests/reserved_capsule_cases.h",
+      "bytes": 4712,
+      "sha256": "2c87bdef93d301d44ceed78ee2aeb3246d9d6180ac7cdf3c25504e72cd2c300d"
+    },
+    {
+      "path": "sources/tools/visualization/render_reservation_execution.py",
+      "bytes": 10008,
+      "sha256": "19168952b20617fd33494f137d73d874494217282a7338b43ed163c1a44a4e74"
+    },
+    {
+      "path": "visual-windows/compile.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "visual-windows/link.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "visual-windows/proof.json",
+      "bytes": 2942,
+      "sha256": "9f4005c85871dd1a363bd5c6da811e0019cd6b29c624559746a9a12881c428a1"
+    },
+    {
+      "path": "visual-windows/tests.log",
+      "bytes": 1689,
+      "sha256": "2e439b2f20144618930e19c4f1d1437e6ab6fd1b4d5d059bc4c19fe10223eeb4"
+    },
+    {
+      "path": "visual-windows/trace-0-0.csv",
+      "bytes": 37125,
+      "sha256": "4299b5bcc3c854499da6fd30cbbc7772aa79480c733dbd86cfe31b4e82a34ad7"
+    },
+    {
+      "path": "visual-windows/trace-0-1.csv",
+      "bytes": 37155,
+      "sha256": "f80a66497e74e296d698284c15c192f199fb90ab3bcebfa0dfe093c910e7974c"
+    },
+    {
+      "path": "visual-windows/trace-1-0.csv",
+      "bytes": 54867,
+      "sha256": "992cfc7a33eaa541d64270380805b832619ce9536cfee03c548ad52565d3d042"
+    },
+    {
+      "path": "visual-windows/trace-1-1.csv",
+      "bytes": 48756,
+      "sha256": "4a49a3fa319f79d85fe966c0ae1b5959dda7a2b95df6971102233651e2c2e7c5"
+    },
+    {
+      "path": "visual-windows/trace-2-0.csv",
+      "bytes": 998,
+      "sha256": "8440ba3df7b3e488ca362a599c7f8786964bcdd434bc04a52e338ad7fa9b008f"
+    },
+    {
+      "path": "visual-windows/trace-2-1.csv",
+      "bytes": 980,
+      "sha256": "3292218b187a9cbd34ae6e15a4ae916f13995605b60743c8038a9fa478b5de95"
+    },
+    {
+      "path": "visual-windows/trace-3-0.csv",
+      "bytes": 998,
+      "sha256": "8440ba3df7b3e488ca362a599c7f8786964bcdd434bc04a52e338ad7fa9b008f"
+    },
+    {
+      "path": "visual-windows/trace-3-1.csv",
+      "bytes": 980,
+      "sha256": "3292218b187a9cbd34ae6e15a4ae916f13995605b60743c8038a9fa478b5de95"
+    },
+    {
+      "path": "visual-windows/trace-4-0.csv",
+      "bytes": 998,
+      "sha256": "8440ba3df7b3e488ca362a599c7f8786964bcdd434bc04a52e338ad7fa9b008f"
+    },
+    {
+      "path": "visual-windows/trace-4-1.csv",
+      "bytes": 980,
+      "sha256": "3292218b187a9cbd34ae6e15a4ae916f13995605b60743c8038a9fa478b5de95"
+    },
+    {
+      "path": "visuals/ground-0.png",
+      "bytes": 204733,
+      "sha256": "9f5e7f1b6222a08e8088dbc4574df3559a3305df6657c0c2d6efce05a4c39de5"
+    },
+    {
+      "path": "visuals/ground-1.png",
+      "bytes": 230610,
+      "sha256": "ce32a96105c44f162de906afca44c2019b6dca122462b9890827cba504ad6335"
+    },
+    {
+      "path": "windows/build.log",
+      "bytes": 247,
+      "sha256": "7b65c20ea89638a56c7bd1dde8ab0ced93761e7703680f5a5308ed84fe3460ce"
+    },
+    {
+      "path": "windows/catalog.log",
+      "bytes": 437184,
+      "sha256": "7e7e9b05cbe6c5010de978cd5c26e08ab0cb325e954501c3b6fba6363050d4b5"
+    },
+    {
+      "path": "windows/diff.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "windows/java-layout.init.gradle",
+      "bytes": 151,
+      "sha256": "d9fb151dc4b4568fbe90f062d36cdb5818ef14880f4b107b8a7fda058458edf2"
+    },
+    {
+      "path": "windows/java.log",
+      "bytes": 51952,
+      "sha256": "dfc135af70f063650e1e76e471218084769d859ac56bea47cd7ee755852b572d"
+    },
+    {
+      "path": "windows/regression.json",
+      "bytes": 18865,
+      "sha256": "22e19017033fc99b5cca8339d31187a3e880de7910a9d459e6a9965dab86c2fc"
+    },
+    {
+      "path": "windows/revision.log",
+      "bytes": 41,
+      "sha256": "673070e52cd8fce96ad746ebfc0af8f2586291181f5018402dbed2142af0e748"
+    },
+    {
+      "path": "windows/tests.log",
+      "bytes": 2177,
+      "sha256": "c55678d943f8e72b1ba213f19256db44dc0a833a1463168185b81e2780787d72"
+    },
+    {
+      "path": "windows/tests.xml",
+      "bytes": 9268,
+      "sha256": "fac9d0087f7dae775004bc8b2107fa3919dda5e2c98a87e3caf60557acaad301"
+    }
+  ]
+}

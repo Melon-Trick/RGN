@@ -14,8 +14,11 @@ aux propriétaires existants et migration verticale bornée. La
 les situe ; CBS est une stratégie de la composition haute. Ce mandat ne qualifie
 pas rétroactivement la récupération Ground, toujours partielle sous PLAN-001/ARCH-001.
 Le [premier parcours et les lacunes](docs/extensibility_audit.md#qualification-des-compositions)
-sont cartographiés dans l'audit existant. Priorité aux deux routes Ground croisées,
-puis à leur perturbation, avec contexte de tentative cumulé et acquittement hôte.
+sont cartographiés dans l'audit existant. Le témoin C++ de deux routes Ground
+croisées puis perturbées ajoute dix configurations permanentes : treize contrats
+Windows/FFM/publication et rejeu contre le SDK figé1.138 passent ; Linux en cours.
+Crédits globaux entre opérations et acquittement hôte restent à qualifier.
+[Cinq catégories et limites](test/benchmarks/reports/ground-composition-journey-20261022/README.md).
 Les nouveaux algorithmes sont différés pendant cette qualification ; aucun
 `CoordinationEpisode` ajouté sans manque démontré. [Périmètre du cadrage](test/benchmarks/reports/transactional-composition-20261022/README.md).
 Garde CMake allégé sans nouveau cache de résolution : 9 894 classifications inchangées,

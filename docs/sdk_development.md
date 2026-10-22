@@ -49,9 +49,11 @@ appels pour une navigation. La publication interne et l'acquittement du moteur
 physique externe gardent leurs contrats distincts.
 
 La [matrice de composition](extensibility_audit.md#qualification-des-compositions)
-sépare les points d'entrée disponibles des parcours réellement qualifiés. Commencer
-par deux agents Ground aux routes croisées, puis fermer un passage pendant leur
-exécution. Les parcours individuel, dense et perturbé doivent être qualifiés avant
+sépare les points d'entrée disponibles des parcours réellement qualifiés. Le
+[premier témoin C++](../test/benchmarks/reports/ground-composition-journey-20261022/README.md)
+compose deux routes Ground croisées puis une fermeture de passage, avec refus
+conservés. Les crédits globaux entre opérations et la parité dédiée restent à
+qualifier. Les parcours individuel, dense et perturbé doivent être qualifiés avant
 la généralisation. Les raccordements Ground restent partiels, avec neuf grands
 refus ouverts ; le CBS borné conserve son [périmètre accepté](cbs_delivery_scope.md).
 
