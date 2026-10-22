@@ -764,12 +764,22 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   admissible, trois ports publics et aucun remboursement ni nouveau réglage.
   Le tableau des refus conservés disparaît ; ordres/candidats/certificats restent
   distincts. [Cinq catégories et limites](test/benchmarks/reports/rested-routability-20261022/README.md).
-  Prochaine action : traiter les dépendances spatiales entre occupations initiales
-  et finales dans les contrats partagés, puis la progression couplée et son coût
-  physique. Le saut des sous-arbres n'autorise pas un second ordre quand un seul
-  est accordé et le producteur sériel reste incomplet. Aucun patch de scène,
-  hausse de budget, déplacement de corps garé ou réduction de marge. Les neuf
-  grands refus Ground restent ouverts.
+  Le diagnostic est affiné aux véritables frontières de récupération : après
+  freinage réel, les trois ordres ont respectivement 15/41/39 membres encore à
+  préparer. Les trois admissions refusent leurs tubes initiaux avant tout ordre,
+  candidat ou pas de prévision. Les couples signalés sont séparés d'environ
+  0,6001 m pour 0,60 m de rayons corporels cumulés et 0,70 m de tubes demandés.
+  Le certificat natif conserve maintenant ce premier couple dans
+  `initialConflict`, partagé C++/C/Java et rapport Studio en ABI 1.138 : aucune
+  nouvelle recherche de collision dans les consommateurs. Les indices désignent
+  les entrées capturées membres/fixes, pas des candidats retenus sur refus.
+  [Cinq catégories et limites](test/benchmarks/reports/cohort-spatial-dependencies-20261022/README.md).
+  Prochaine action : traiter l'admission de la marge de coordination en amont du
+  contact, sous permission et contrôles explicites, puis la progression couplée.
+  Les dépendances nominales acycliques ne lèvent pas un refus d'occupation initiale.
+  Préserver les refus, les budgets et les événements déjà enregistrés ; aucun patch
+  de scène, déplacement de corps garé ou réduction de marge. Les neuf grands
+  Ground restent ouverts, sans nouvelle case cochée.
   Réutiliser les réservations/captures/transactions ; séparer certificat de courbe,
   prévision et admission collective, sans imposer le contrat des formations mobiles
   aux routes indépendantes. Ne déplacer aucun agent garé, ne relancer implicitement

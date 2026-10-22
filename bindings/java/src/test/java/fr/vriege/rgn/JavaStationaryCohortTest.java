@@ -8,6 +8,8 @@ import fr.vriege.rgn.navigation.coordination.ReservationConfig;
 import fr.vriege.rgn.navigation.coordination.ReservationStatus;
 import fr.vriege.rgn.navigation.coordination.guidance.PreparedStationaryCohort;
 import fr.vriege.rgn.navigation.coordination.guidance.StationaryCohortGrant;
+import fr.vriege.rgn.navigation.coordination.guidance.StationaryCohortInfo;
+import fr.vriege.rgn.navigation.coordination.guidance.StationaryCohortInitialConflict;
 import fr.vriege.rgn.navigation.coordination.guidance.StationaryCohortMember;
 import fr.vriege.rgn.navigation.coordination.guidance.StationaryGroundBody;
 import fr.vriege.rgn.navigation.coordination.guidance.StationaryVisibilityPolicy;
@@ -436,10 +438,71 @@ final class JavaStationaryCohortTest {
         System.out.println("stationary_java_pruned_orders=12");
     }
 
+    private static void initialConflicts(RGN sdk) {
+        for (float scale : new float[] {.5F, 1, 2})
+            for (int turn = 0; turn < 4; ++turn)
+                for (int kind = 0; kind < 3; ++kind)
+                    try (var fixture = new Fixture(sdk, scale, turn, false)) {
+                        var expected = new StationaryCohortInitialConflict(0, 1, false, false);
+                        if (kind == 0)
+                            fixture.members.set(
+                                    1,
+                                    named(fixture.members.get(1), -1)
+                                            .initial(fixture.members.getFirst().initial())
+                                            .build());
+                        else if (kind == 1) {
+                            var fixed = fixture.fixed.getFirst();
+                            fixture.fixed.set(
+                                    0,
+                                    new StationaryGroundBody(
+                                            fixture.members.getFirst().initial().position(),
+                                            fixed.velocity(),
+                                            fixed.acceleration(),
+                                            fixed.centerOffset(),
+                                            fixed.radius()));
+                            expected = new StationaryCohortInitialConflict(0, 0, false, true);
+                        } else {
+                            fixture.fixed.add(fixture.fixed.getFirst());
+                            expected = new StationaryCohortInitialConflict(0, 1, true, true);
+                        }
+                        try (var prepared = fixture.prepare()) {
+                            var info = prepared.info();
+                            check(
+                                    info.status() == MovementPreparationStatus.NO_PATH
+                                            && info.initialConflict()
+                                                    .orElseThrow()
+                                                    .equals(expected)
+                                            && info.members() == 0
+                                            && info.orders() == 0
+                                            && info.physicalSteps() == 0
+                                            && fixture.budget.info().usedBytes() == 0,
+                                    "native initial conflict survives refusal without retaining inputs or candidates");
+                            var compatible = new StationaryCohortInfo(
+                                    info.status(),
+                                    info.members(),
+                                    info.orders(),
+                                    info.candidates(),
+                                    info.certificates(),
+                                    info.physicalSteps(),
+                                    info.certificateChecks(),
+                                    info.observedAdmittedBytes(),
+                                    info.beginSeconds(),
+                                    info.endSeconds(),
+                                    info.exhaustedOrderSpace(),
+                                    info.grant());
+                            check(
+                                    compatible.initialConflict().isEmpty(),
+                                    "previous diagnostic constructor remains available");
+                        }
+                    }
+        System.out.println("stationary_java_initial_conflicts=36");
+    }
+
     static void run() {
         var sdk = RGN.loadDefault();
         namedConstruction(sdk);
         prunedOrdering(sdk);
+        initialConflicts(sdk);
         for (float clearance : new float[] {0, .5F, 1, 2}) transformed(sdk, clearance);
         captureAndLifetime(sdk);
         refusalsAndCallback(sdk);

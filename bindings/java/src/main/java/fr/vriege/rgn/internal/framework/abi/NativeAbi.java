@@ -2,7 +2,7 @@ package fr.vriege.rgn.internal.framework.abi;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.137. */
+/** Canonical 64-bit memory contract for native ABI 1.138. */
 public final class NativeAbi {
     public static final class StationaryCohortMember {
         public static final int SIZE = 216;
@@ -44,7 +44,7 @@ public final class NativeAbi {
     }
 
     public static final class StationaryCohortInfo {
-        public static final int SIZE = 192;
+        public static final int SIZE = 224;
         public static final long STRUCT_SIZE = 0;
         public static final long STRUCT_VERSION = 4;
         public static final long STATUS = 8;
@@ -66,6 +66,12 @@ public final class NativeAbi {
         public static final long TRACKING_MARGIN = 120;
         public static final long RESERVED2 = 124;
         public static final long FORECAST = 128;
+        public static final long HAS_INITIAL_CONFLICT = 192;
+        public static final long FIRST_FIXED = 196;
+        public static final long FIRST_INDEX = 200;
+        public static final long SECOND_FIXED = 208;
+        public static final long RESERVED3 = 212;
+        public static final long SECOND_INDEX = 216;
 
         private StationaryCohortInfo() {}
     }
@@ -3931,6 +3937,12 @@ public final class NativeAbi {
                 entry("RgnStationaryCohortInfo.tracking_margin", StationaryCohortInfo.TRACKING_MARGIN),
                 entry("RgnStationaryCohortInfo.reserved2", StationaryCohortInfo.RESERVED2),
                 entry("RgnStationaryCohortInfo.forecast", StationaryCohortInfo.FORECAST),
+                entry("RgnStationaryCohortInfo.has_initial_conflict", StationaryCohortInfo.HAS_INITIAL_CONFLICT),
+                entry("RgnStationaryCohortInfo.first_fixed", StationaryCohortInfo.FIRST_FIXED),
+                entry("RgnStationaryCohortInfo.first_index", StationaryCohortInfo.FIRST_INDEX),
+                entry("RgnStationaryCohortInfo.second_fixed", StationaryCohortInfo.SECOND_FIXED),
+                entry("RgnStationaryCohortInfo.reserved3", StationaryCohortInfo.RESERVED3),
+                entry("RgnStationaryCohortInfo.second_index", StationaryCohortInfo.SECOND_INDEX),
                 entry("RgnStationaryCohortReceipt.size", StationaryCohortReceipt.SIZE),
                 entry("RgnStationaryCohortReceipt.struct_size", StationaryCohortReceipt.STRUCT_SIZE),
                 entry("RgnStationaryCohortReceipt.struct_version", StationaryCohortReceipt.STRUCT_VERSION),

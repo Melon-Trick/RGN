@@ -360,6 +360,45 @@ void prunedOrderingPublic() {
         }
     std::cout << "stationary_public_pruned_orders=12\n";
 }
+void initialConflictReceipts() {
+    for (const float scale : {.5F, 1.F, 2.F})
+        for (unsigned turn = 0; turn < 4; ++turn)
+            for (unsigned kind = 0; kind < 3; ++kind) {
+                PublicFixture fixture(scale, turn);
+                StationaryCohortInitialConflict expected{0, 1, false, false};
+                fixture.base.fixed->push_back(
+                    {transform({12, 12, 0}, scale, turn, {}), {}, {}, {}, .125F * scale});
+                if (kind == 0)
+                    fixture.requests[1].initial.position = fixture.requests[0].initial.position;
+                else if (kind == 1) {
+                    (*fixture.base.fixed)[0].position = fixture.requests[0].initial.position;
+                    expected = {0, 0, false, true};
+                } else {
+                    fixture.base.fixed->push_back((*fixture.base.fixed)[0]);
+                    expected = {0, 1, true, true};
+                }
+                const auto refused = fixture.prepare();
+                require(!refused && refused.info().status == MovementPreparationStatus::noPath
+                            && refused.info().initialConflict == expected && !refused.info().members
+                            && !refused.info().orders && !refused.info().physicalSteps
+                            && fixture.base.budget->used() == 0,
+                        "initial pair receipt preserves its member/fixed namespaces without "
+                        "retaining an owner");
+                fixture.requests[0].initial.position = {};
+                fixture.base.fixed->clear();
+                require(refused.info().initialConflict == expected,
+                        "a diagnostic receipt does not alias later caller mutations");
+            }
+    PublicFixture limited;
+    limited.grant.maximumCertificateChecks = 1;
+    const auto refused = limited.prepare();
+    require(refused.info().status == MovementPreparationStatus::budgetExceeded
+                && !refused.info().initialConflict,
+            "an incomplete scan cannot fabricate a geometric pair witness");
+    require(!PublicFixture{}.prepare().info().initialConflict,
+            "a successful preparation has no initial conflict receipt");
+    std::cout << "stationary_initial_conflict_variants=36\n";
+}
 } // namespace
 int main() try {
     omittedGrantsRefuseBeforeCallbacks();
@@ -372,6 +411,7 @@ int main() try {
     admittedCaptureAndLastOwner();
     controlsAndForeignExceptions();
     prunedOrderingPublic();
+    initialConflictReceipts();
     std::cout << "Stationary cohort owner contracts passed\n";
     return 0;
 } catch (const std::exception& error) {

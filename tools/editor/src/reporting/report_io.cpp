@@ -76,25 +76,32 @@ nlohmann::json reservedExecutionJson(const ActorContinuationAudit& audit,
 nlohmann::json cohortPreparationJson(const StationaryActorCohortInfo& cohort) {
     const auto& grant = *cohort.requestedGrant;
     const auto& prepared = cohort.preparation;
-    return {{"status", static_cast<unsigned>(cohort.status)},
-            {"published", cohort.published},
-            {"capture_status", static_cast<unsigned>(cohort.execution)},
-            {"reservation_status", static_cast<unsigned>(cohort.reservation.status)},
-            {"moving_members", prepared.members},
-            {"orders", prepared.orders},
-            {"physical_steps", prepared.physicalSteps},
-            {"certificate_checks", prepared.certificateChecks},
-            {"host_mirror_bytes", cohort.hostMirrorBytes},
-            {"deadline_enabled", cohort.deadlineEnabled},
-            {"requested_grant",
-             {{"maximum_bodies", grant.maximumBodies},
-              {"maximum_orders", grant.maximumOrders},
-              {"maximum_certificate_checks", grant.maximumCertificateChecks},
-              {"tracking_margin", grant.trackingMargin},
-              {"start_seconds", grant.forecast.startSeconds},
-              {"time_step", grant.forecast.timeStep},
-              {"maximum_steps", grant.forecast.maximumSteps},
-              {"goal_hold_seconds", grant.forecast.goalHoldSeconds}}}};
+    nlohmann::json result{{"status", static_cast<unsigned>(cohort.status)},
+                          {"published", cohort.published},
+                          {"capture_status", static_cast<unsigned>(cohort.execution)},
+                          {"reservation_status", static_cast<unsigned>(cohort.reservation.status)},
+                          {"moving_members", prepared.members},
+                          {"orders", prepared.orders},
+                          {"physical_steps", prepared.physicalSteps},
+                          {"certificate_checks", prepared.certificateChecks},
+                          {"host_mirror_bytes", cohort.hostMirrorBytes},
+                          {"deadline_enabled", cohort.deadlineEnabled},
+                          {"requested_grant",
+                           {{"maximum_bodies", grant.maximumBodies},
+                            {"maximum_orders", grant.maximumOrders},
+                            {"maximum_certificate_checks", grant.maximumCertificateChecks},
+                            {"tracking_margin", grant.trackingMargin},
+                            {"start_seconds", grant.forecast.startSeconds},
+                            {"time_step", grant.forecast.timeStep},
+                            {"maximum_steps", grant.forecast.maximumSteps},
+                            {"goal_hold_seconds", grant.forecast.goalHoldSeconds}}}};
+    if (const auto& conflict = prepared.initialConflict) {
+        result["initial_conflict"] = {{"first_index", conflict->firstIndex},
+                                      {"second_index", conflict->secondIndex},
+                                      {"first_fixed", conflict->firstFixed},
+                                      {"second_fixed", conflict->secondFixed}};
+    }
+    return result;
 }
 void explicitExecutionJson(nlohmann::json& active,
                            const Runner& runner,

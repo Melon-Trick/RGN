@@ -749,11 +749,19 @@ privés sous `native/internal/rgn`, les implémentations sous
 | Publication de frame Studio | [runner](../tools/editor/include/rgn_editor/runner) | `FramePublication` conserve les métadonnées visibles ; `RunnerIntentStep` possède, annule et joint le travail natif avant libération. Son attente de complétion prend une échéance choisie par le propriétaire, garde le ticket et ne publie rien ; `Runner::step` conserve les contrôles finaux. Poll GUI et attente explicite partagent le même future, sans prévision recopiée ni pool supplémentaire. [Contrats et coût](../test/benchmarks/reports/studio-intent-completion-20261019/README.md) |
 | Monde, terrain et algorithmes de navigation | [world](../native/include/rgn/world), [navigation](../native/include/rgn/navigation), [planning](../native/include/rgn/planning) | Contrats et implémentations restent dans leur domaine propriétaire |
 
+Le certificat initial de cohorte partage son premier témoin sous forme de
+`StationaryCohortInitialConflict`, valeur C++/Java sans propriétaire de trajectoire.
+Le même scan de `guidance/cohort_certificate` produit le reçu ; `cohort_preparation`
+le conserve sur refus, FFI/Java/rapport Studio transportent les indices dans
+leurs espaces d'entrée. Aucun consommateur ne refait le prédicat géométrique.
+[Contrat](stationary_cohort_preparation.md).
+
 ## Adaptateurs et consommateurs
 
 | Besoin | Emplacement |
 | --- | --- |
 | Binding C et helpers de transport | [Carte FFI](../native/src/ffi/readme.md) : souspackages métier et `ffi/framework/{ownership,transport,execution}` |
+| C : préfixes de sortie extensibles | [structure_access.h](../native/internal/rgn/ffi/framework/transport/structure_access.h) : validation/présence de champs et `writeStructurePrefix`, capacité du buffer conservée et octets futurs intacts ; la feature compose ses groupes optionnels, sans algorithme dans le transport |
 | Java : cycle de vie, emprunts, contrôles d'exécution | [runtime](../bindings/java/src/main/java/fr/vriege/rgn/runtime) ; notamment `NativeResource` et `ExecutionControl` |
 | Java : allocation et en-têtes ABI | [framework/memory](../bindings/java/src/main/java/fr/vriege/rgn/internal/framework/memory) : `NativeStructures`, sans dépendance aux politiques métier ; garde `java-transport-boundaries` |
 | Java : conversions des valeurs métier | Codecs dans `internal/{query,world,ground,surface,engine,motion/{profile,trajectory,control,steering}}` ; géométrie partagée dans `NativeGeometry`. L'ancienne façade `NativeMemory` est supprimée |

@@ -21,6 +21,7 @@ import fr.vriege.rgn.navigation.coordination.TimedPoint;
 import fr.vriege.rgn.navigation.coordination.guidance.PreparedStationaryCohort;
 import fr.vriege.rgn.navigation.coordination.guidance.StationaryCohortGrant;
 import fr.vriege.rgn.navigation.coordination.guidance.StationaryCohortInfo;
+import fr.vriege.rgn.navigation.coordination.guidance.StationaryCohortInitialConflict;
 import fr.vriege.rgn.navigation.coordination.guidance.StationaryCohortMember;
 import fr.vriege.rgn.navigation.coordination.guidance.StationaryCohortReceipt;
 import fr.vriege.rgn.navigation.coordination.guidance.StationaryGroundBody;
@@ -221,7 +222,14 @@ public final class NativeStationaryCohort {
                     row.get(JAVA_DOUBLE, NativeAbi.StationaryCohortInfo.BEGIN_SECONDS),
                     row.get(JAVA_DOUBLE, NativeAbi.StationaryCohortInfo.END_SECONDS),
                     row.get(JAVA_INT, NativeAbi.StationaryCohortInfo.EXHAUSTED_ORDER_SPACE) != 0,
-                    grant);
+                    grant,
+                    row.get(JAVA_INT, NativeAbi.StationaryCohortInfo.HAS_INITIAL_CONFLICT) == 0
+                            ? Optional.empty()
+                            : Optional.of(new StationaryCohortInitialConflict(
+                                    row.get(JAVA_LONG, NativeAbi.StationaryCohortInfo.FIRST_INDEX),
+                                    row.get(JAVA_LONG, NativeAbi.StationaryCohortInfo.SECOND_INDEX),
+                                    row.get(JAVA_INT, NativeAbi.StationaryCohortInfo.FIRST_FIXED) != 0,
+                                    row.get(JAVA_INT, NativeAbi.StationaryCohortInfo.SECOND_FIXED) != 0)));
         }
     }
 

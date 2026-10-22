@@ -8,6 +8,10 @@ Facilité de développement C++/Java intégrée aux lots : [parcours et proprié
 catalogue consultable et scopes composables [qualifiés](test/benchmarks/reports/sdk-development-20261021/README.md).
 Garde CMake allégé sans nouveau cache de résolution : 9 894 classifications inchangées,
 26 697→12 993 canonicalisations ; [cinq catégories et limites](test/benchmarks/reports/sdk-include-resolution-20261021/README.md).
+Reçu de conflit initial C++/C/Java et rapport Studio en ABI 1.138 : même certificat,
+préfixe C antérieur conservé, indices membres/fixes explicites ;
+[qualification et limites](test/benchmarks/reports/cohort-spatial-dependencies-20261022/README.md). Admission trop tardive constatée aux trois
+frontières réelles ; aucun grand Ground clos ni marge/budget relâché.
 Parcours des ordres : sous-arbres de préfixes impossibles exclus dans le noyau partagé,
 ancien tableau de refus retiré, scope court natif/C11 composable avec Java ;
 [régressions et limites](test/benchmarks/reports/rested-routability-20261022/README.md). Les neuf grands Ground restent ouverts.

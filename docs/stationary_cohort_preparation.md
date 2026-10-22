@@ -65,6 +65,26 @@ superposés sont refusés avant recherche et prévision. Le certificat final cou
 attentes initiales, mouvements, occupations finales et corps fixes jusqu’au même
 horizon. Les observations mobiles ne sont jamais assimilées à des corps garés.
 
+Le premier conflit d'occupation initiale est conservé dans
+`StationaryCohortPreparationInfo::initialConflict` en C++ et
+`StationaryCohortInfo.initialConflict()` en Java. `firstIndex`/`secondIndex`
+indexent les requêtes mobiles d'origine quand leur indicateur `Fixed` est faux,
+ou les observations fixes quand il est vrai. Le reçu est scalaire et indépendant
+des sources vivantes ; il demeure lisible sur refus alors que `members` vaut
+zéro et qu'aucun contrôleur, terrain ou point de préparation n'est retenu.
+Un scan interrompu/incomplet, une entrée invalide et les refus spatiaux/physiques
+ultérieurs ne fabriquent pas ce témoin. Une absence de témoin n'est donc pas un
+certificat de séparation. La superposition des tubes demandés ne démontre ni
+pénétration des corps physiques ni impossibilité MAPF générale.
+
+L'ABI 1.138 ajoute ce reçu à la fin de `RgnStationaryCohortInfo` : 224 octets,
+préfixe 1.137 de 192 octets accepté. Les tailles et offsets antérieurs restent
+inchangés ; une capacité partielle ne produit pas un reçu incomplet et les
+octets futurs restent intacts. Java requiert 1.138 et conserve son ancien
+constructeur de diagnostics, avec reçu vide. Le rapport Studio émet les mêmes
+indices et indicateurs, sans recalcul de collision.
+[Parité, compatibilité et limites](../test/benchmarks/reports/cohort-spatial-dependencies-20261022/README.md).
+
 Les départs sériels utilisent la grille physique commune : origine
 `forecast.startSeconds`, quantum `forecast.timeStep`. Le membre suivant démarre
 au premier tick représentable qui ne précède pas la fin complète de son

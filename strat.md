@@ -29,6 +29,13 @@ Un préfixe impossible réutilisable exclut désormais son sous-arbre dans le no
 partagé, sans cache de refus retenu ni algorithme Java. Les grands essais à un
 ordre restent refusés ; distinguer dépendance spatiale, quota d'ordres et quota
 physique avant de choisir une extension. [Preuves et limites](test/benchmarks/reports/rested-routability-20261022/README.md).
+Le diagnostic partagé d'admission initiale est maintenant une valeur C++/C/Java
+en ABI 1.138, produite par le certificat existant et conservée sans préparation
+retenue sur refus. Aux trois véritables frontières de récupération, les tubes
+sont déjà incompatibles avant recherche ; l'action suivante porte donc sur
+l'admission de la marge en amont, sous permission explicite, puis sur les
+trajectoires couplées. Les graphes nominaux acycliques et un budget de recherche
+plus grand ne corrigent pas cette précondition. [Preuves et limites](test/benchmarks/reports/cohort-spatial-dependencies-20261022/README.md).
 La composition de récupération Ground reste ouverte ; cette ergonomie ne clôt
 aucune exigence de progression.
 

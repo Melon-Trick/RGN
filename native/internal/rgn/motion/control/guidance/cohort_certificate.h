@@ -1,8 +1,10 @@
 #pragma once
 
 #include <rgn/motion/control/guidance/serial_preparation.h>
+#include <rgn/motion/control/stationary_cohort_preparation.h>
 
 #include <cstddef>
+#include <optional>
 #include <span>
 
 namespace rgn::guidance_detail {
@@ -77,6 +79,7 @@ public:
     [[nodiscard]] PathStatus certify(std::span<const PreparedMovementController>,
                                      std::span<const std::size_t>) override;
     [[nodiscard]] std::size_t checks() const noexcept;
+    [[nodiscard]] std::optional<StationaryCohortInitialConflict> initialConflict() const noexcept;
 
 private:
     std::span<const StationaryCohortMember> members_;
@@ -86,5 +89,6 @@ private:
     std::size_t maximumChecks_, checks_{};
     const QueryControl& control_;
     const StationaryCohortReadSet& source_;
+    std::optional<StationaryCohortInitialConflict> initialConflict_;
 };
 } // namespace rgn::guidance_detail

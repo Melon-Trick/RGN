@@ -4,6 +4,7 @@
 #include <rgn/motion/control/guidance/stationary_controller.h>
 #include <rgn/motion/control/movement_preparation.h>
 #include <rgn/motion/control/navigation_stationary_ground.h>
+#include <rgn/motion/control/stationary_cohort_preparation.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/continuous_reservation_collision.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
@@ -168,6 +169,27 @@ void cumulativeGrantAndNoAllocation() {
     require(baseline.certify(preparation.candidates(), order) == PathStatus::success,
             "certificate needs no extra admitted dynamic bytes");
 }
+void initialWitnessWithoutAllocation() {
+    Fixture fixture;
+    fixture.members[1].initial.position = fixture.members[1].request.mover.position =
+        fixture.members[0].initial.position;
+    Source source;
+    StationaryContinuousCertificate certificate(
+        fixture.members, *fixture.fixed, fixture.margin, 0, 100000, fixture.control, source);
+    allocation_failure::armPersistent();
+    const auto status = certificate.certifyInitial();
+    const auto witness = certificate.initialConflict();
+    const bool allocated = allocation_failure::disarm();
+    require(status == PathStatus::noPath && !allocated
+                && witness == StationaryCohortInitialConflict{0, 1, false, false},
+            "the existing exact pair scan retains only scalar witness metadata without allocation");
+    source.status = PathStatus::staleVolume;
+    StationaryContinuousCertificate stale(
+        fixture.members, *fixture.fixed, fixture.margin, 0, 100000, fixture.control, source);
+    require(stale.certifyInitial() == PathStatus::staleVolume && !stale.initialConflict()
+                && certificate.initialConflict() == witness,
+            "a new refused scan has no witness; the earlier snapshot receipt remains independent");
+}
 void controlsAndInvalidInputs() {
     Fixture fixture;
     const auto candidates = independent(fixture);
@@ -308,6 +330,7 @@ int main() try {
     transformedCohorts(true);
     waitsAndTerminalHolds();
     cumulativeGrantAndNoAllocation();
+    initialWitnessWithoutAllocation();
     controlsAndInvalidInputs();
     fixedBodiesOffsetsAndMargins();
     sweepAgainstCartesianOracle();

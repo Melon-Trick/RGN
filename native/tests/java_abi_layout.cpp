@@ -2663,6 +2663,12 @@ int main(int argumentCount, char** arguments) {
         RGN_EMIT_OFFSET(RgnStationaryCohortInfo, tracking_margin);
         RGN_EMIT_OFFSET(RgnStationaryCohortInfo, reserved2);
         RGN_EMIT_OFFSET(RgnStationaryCohortInfo, forecast);
+        RGN_EMIT_OFFSET(RgnStationaryCohortInfo, has_initial_conflict);
+        RGN_EMIT_OFFSET(RgnStationaryCohortInfo, first_fixed);
+        RGN_EMIT_OFFSET(RgnStationaryCohortInfo, first_index);
+        RGN_EMIT_OFFSET(RgnStationaryCohortInfo, second_fixed);
+        RGN_EMIT_OFFSET(RgnStationaryCohortInfo, reserved3);
+        RGN_EMIT_OFFSET(RgnStationaryCohortInfo, second_index);
         RGN_EMIT_SIZE(RgnStationaryCohortReceipt);
         RGN_EMIT_OFFSET(RgnStationaryCohortReceipt, struct_size);
         RGN_EMIT_OFFSET(RgnStationaryCohortReceipt, struct_version);

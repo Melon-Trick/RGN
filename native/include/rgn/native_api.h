@@ -88,7 +88,7 @@ enum {
     RGN_PRODUCT_VERSION_MINOR = 2,
     RGN_PRODUCT_VERSION_PATCH = 0,
     RGN_NATIVE_ABI_VERSION_MAJOR = 1,
-    RGN_NATIVE_ABI_VERSION_MINOR = 137,
+    RGN_NATIVE_ABI_VERSION_MINOR = 138,
     RGN_NATIVE_ABI_VERSION_PATCH = 0,
     RGN_NATIVE_API_VERSION_MAJOR = RGN_NATIVE_ABI_VERSION_MAJOR,
     RGN_NATIVE_API_VERSION_MINOR = RGN_NATIVE_ABI_VERSION_MINOR,
@@ -6091,6 +6091,15 @@ typedef struct RgnStationaryCohortInfo {
     float tracking_margin;
     uint32_t reserved2;
     RgnMotionScheduleSettings forecast;
+    /** ABI 1.138 tail. Each index refers to the frozen member input when its
+     * fixed flag is zero, or the fixed-body input otherwise. A witnessed tube
+     * conflict does not imply physical penetration or general infeasibility.
+     * The full tail is required for has_initial_conflict to become nonzero;
+     * the ABI 1.137 prefix remains accepted and bounded by its struct_size. */
+    uint32_t has_initial_conflict, first_fixed;
+    uint64_t first_index;
+    uint32_t second_fixed, reserved3;
+    uint64_t second_index;
 } RgnStationaryCohortInfo;
 static inline RgnStationaryCohortInfo
 rgn_stationary_cohort_info_init(void) { // NOLINT(modernize-redundant-void-arg): C ABI.

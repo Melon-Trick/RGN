@@ -81,6 +81,7 @@ struct PreparedStationaryGroundCohort::Implementation {
     void observe(StationaryCohortPreparationInfo& info) const noexcept {
         info.certificateChecks = certificate ? certificate->checks() : 0;
         info.physicalSteps = producer ? producer->physicalSteps() : 0;
+        info.initialConflict = certificate ? certificate->initialConflict() : std::nullopt;
         info.observedAdmittedBytes = captured.budget()->used();
     }
     [[nodiscard]] guidance_detail::StationaryCohortOccupation

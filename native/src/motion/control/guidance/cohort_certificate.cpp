@@ -2,6 +2,7 @@
 #include <rgn/motion/control/guidance/serial_preparation.h>
 #include <rgn/motion/control/movement_preparation.h>
 #include <rgn/motion/control/navigation_stationary_ground.h>
+#include <rgn/motion/control/stationary_cohort_preparation.h>
 #include <rgn/planning/coordination/continuous_reservation_collision.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
@@ -12,7 +13,9 @@
 #include <cmath>
 #include <cstddef>
 #include <limits>
+#include <optional>
 #include <span>
+#include <utility>
 
 namespace rgn::guidance_detail {
 bool validStationaryCohortBody(const NavigationStationaryGroundBody& body) noexcept {
@@ -87,7 +90,8 @@ template <class Points, class Radius>
 PathStatus certifyPairs(std::size_t count,
                         const Points& occupancy,
                         const Radius& radius,
-                        CertificateWork& charge) {
+                        CertificateWork& charge,
+                        std::optional<std::pair<std::size_t, std::size_t>>* conflict = nullptr) {
     for (std::size_t i = 0; i < count; ++i)
         for (std::size_t j = i + 1; j < count; ++j) {
             const auto scan = coordination_detail::firstTrajectoryConflict(
@@ -97,8 +101,11 @@ PathStatus certifyPairs(std::size_t count,
                 [&] { return charge(); });
             if (!scan.complete)
                 return charge.status();
-            if (scan.conflict)
+            if (scan.conflict) {
+                if (conflict)
+                    conflict->emplace(i, j);
                 return PathStatus::noPath;
+            }
         }
     return PathStatus::success;
 }
@@ -199,6 +206,7 @@ StationaryContinuousCertificate::certify(std::span<const PreparedMovementControl
     return status == PathStatus::success ? sourceStatus() : status;
 }
 PathStatus StationaryContinuousCertificate::certifyInitial() {
+    initialConflict_.reset();
     const auto source = sourceStatus();
     if (source != PathStatus::success)
         return source;
@@ -230,10 +238,32 @@ PathStatus StationaryContinuousCertificate::certifyInitial() {
     const auto radius = [&](std::size_t index) {
         return body(index).radius + (index < members_.size() ? margin_ : 0);
     };
-    const auto status = certifyPairs(members_.size() + fixed_.size(), points, radius, charge);
+    std::optional<std::pair<std::size_t, std::size_t>> conflict;
+    const auto status =
+        certifyPairs(members_.size() + fixed_.size(), points, radius, charge, &conflict);
+    if (conflict) {
+        const auto members = members_.size();
+        const auto [first, second] = *conflict;
+        initialConflict_ =
+            StationaryCohortInitialConflict{first < members ? first : first - members,
+                                            second < members ? second : second - members,
+                                            first >= members,
+                                            second >= members};
+    }
+    // N initial bodies retain the SAME O(N^2) scan/credit/predicate contract.
+    // At the already witnessed first conflict, O(1) index conversion and O(1)
+    // scalar metadata preserve the input namespace without retaining bodies,
+    // controls or a rejected owner. No second collision pass, heap allocation,
+    // callback, forgiveness of a margin or publication is introduced. Exact
+    // predicates/source callbacks/reclamation retain their separate costs.
+    // This improves diagnostics, not asymptotic work or measured CPU time.
     return status == PathStatus::success ? sourceStatus() : status;
 }
 std::size_t StationaryContinuousCertificate::checks() const noexcept {
     return checks_;
+}
+std::optional<StationaryCohortInitialConflict>
+StationaryContinuousCertificate::initialConflict() const noexcept {
+    return initialConflict_;
 }
 } // namespace rgn::guidance_detail

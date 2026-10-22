@@ -217,7 +217,7 @@ extern "C" void RGN_NATIVE_CALL rgn_stationary_cohort_destroy(RgnPreparedStation
 extern "C" RgnNavigationStatus RGN_NATIVE_CALL rgn_stationary_cohort_info(
     const RgnPreparedStationaryCohort* owner, RgnStationaryCohortInfo* output) {
     using namespace rgn::ffi_detail;
-    if (!owner || !validStructure(output, sizeof(*output)))
+    if (!owner || !validStructure(output, offsetof(RgnStationaryCohortInfo, has_initial_conflict)))
         return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid cohort information output");
     const auto& value = owner->value.info();
     auto result = rgn_stationary_cohort_info_init();
@@ -240,7 +240,15 @@ extern "C" RgnNavigationStatus RGN_NATIVE_CALL rgn_stationary_cohort_info(
         result.tracking_margin = grant->trackingMargin;
         writeForecast(grant->forecast, result.forecast);
     }
-    *output = result;
+    if (output->struct_size >= sizeof(result) && value.initialConflict) {
+        const auto& conflict = *value.initialConflict;
+        result.has_initial_conflict = 1;
+        result.first_fixed = conflict.firstFixed ? 1U : 0U;
+        result.first_index = conflict.firstIndex;
+        result.second_fixed = conflict.secondFixed ? 1U : 0U;
+        result.second_index = conflict.secondIndex;
+    }
+    writeStructurePrefix(output, result);
     return RGN_NAVIGATION_SUCCESS;
 }
 extern "C" RgnNavigationStatus RGN_NATIVE_CALL

@@ -52,6 +52,18 @@ struct StationaryCohortGrant {
     float trackingMargin{configuration::defaults::runtime::reservationRecovery::trackingMargin};
     NavigationMotionScheduleSettings forecast;
 };
+/// First closed initial-occupation conflict in the frozen input snapshot. Each
+/// index belongs to requests when its fixed flag is false, or fixed observations
+/// when true; these are NOT indices into a published/retained candidate array.
+/// The witness is independent of subsequent source changes and owns no source.
+/// It proves incompatibility with the requested spherical tubes at capture, not
+/// physical penetration or general MAPF infeasibility. No conflict is retained
+/// for invalid/interrupted/incomplete scans or later routing/forecast refusals.
+struct StationaryCohortInitialConflict {
+    std::size_t firstIndex{}, secondIndex{};
+    bool firstFixed{}, secondFixed{};
+    bool operator==(const StationaryCohortInitialConflict&) const = default;
+};
 /// Work includes rejected orders and initial occupancy certification. certificates
 /// counts full-order certificates only; certificateChecks includes the initial check. Byte usage
 /// is an observed shared-ledger checkpoint, not a transient peak or process RSS.
@@ -61,6 +73,9 @@ struct StationaryCohortPreparationInfo {
     std::size_t physicalSteps{}, certificateChecks{}, observedAdmittedBytes{};
     double beginSeconds{}, endSeconds{};
     bool exhaustedOrderSpace{};
+    /// Present only when the initial complete pair predicate witnessed noPath.
+    /// Available on refusal even though members is zero and no owner is retained.
+    std::optional<StationaryCohortInitialConflict> initialConflict;
 };
 /// Immutable host receipt in input order. Revisions are caller identities, not
 /// permission to publish; sourceStatus also cannot validate unknown host state.

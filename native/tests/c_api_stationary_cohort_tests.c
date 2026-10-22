@@ -1,15 +1,18 @@
 #include <rgn/native_api.h>
+#include <rgn/navigation/foundation/navigation_identity_values.h>
 
 #include <math.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
+#define TEST_STRINGIFY_IMPL(value) #value
+#define TEST_STRINGIFY(value) TEST_STRINGIFY_IMPL(value)
 #define CHECK(value)                                                                               \
     do {                                                                                           \
         if (!(value)) {                                                                            \
-            fprintf(stderr, "line %d: %s\n", __LINE__, #value);                                    \
+            fputs("line " TEST_STRINGIFY(__LINE__) ": " #value "\n", stderr);                      \
             ok = 0;                                                                                \
             goto done;                                                                             \
         }                                                                                          \
@@ -46,7 +49,7 @@ static RgnNavigationStatus RGN_NATIVE_CALL stamp(void* data, RgnTrajectoryConstr
     Fixture* fixture = (Fixture*)data;
     ++fixture->stamps;
     if (fixture->mutate && fixture->stamps == 1) {
-        unsigned i;
+        unsigned i = 0;
         fixture->grant.maximum_orders = fixture->grant.maximum_certificate_checks = 0;
         fixture->modes[0] = fixture->modes[1] = RGN_MOVEMENT_PREDICTION_BRAKING_PREFIX;
         fixture->routing.maximum_expansions = 0;
@@ -78,7 +81,7 @@ sweep(void* data, const RgnVec3* from, const RgnVec3* to, float radius, uint32_t
     return RGN_NAVIGATION_SUCCESS;
 }
 static RgnVec3 transform(float x, float y, float scale, unsigned turn) {
-    unsigned i;
+    unsigned i = 0;
     for (i = 0; i < turn; ++i) {
         float previous = x;
         x = -y;
@@ -87,14 +90,14 @@ static RgnVec3 transform(float x, float y, float scale, unsigned turn) {
     return (RgnVec3){16 + scale * x, -8 + scale * y, 2};
 }
 static int initialize(Fixture* fixture, float scale, unsigned turn, unsigned reverse) {
-    unsigned i;
+    unsigned i = 0;
     int ok = 1;
     const uint64_t ground = RGN_NAVIGATION_DOMAIN_GROUND;
     RgnNavigationAgentProfile profile = RGN_NAVIGATION_AGENT_PROFILE_INIT;
     RgnMovementControllerSettings settings = RGN_MOVEMENT_CONTROLLER_SETTINGS_INIT;
     RgnTrajectoryConstraint callbacks = RGN_TRAJECTORY_CONSTRAINT_INIT;
     RgnRetainedConstraintSettings retained = RGN_RETAINED_CONSTRAINT_SETTINGS_INIT;
-    memset(fixture, 0, sizeof(*fixture));
+    *fixture = (Fixture){0};
     fixture->api = RGN_NATIVE_API_INIT;
     CHECK(rgn_native_get_api(RGN_NATIVE_ABI_VERSION_MAJOR, &fixture->api)
           == RGN_NAVIGATION_SUCCESS);
@@ -168,7 +171,7 @@ done:
     return ok;
 }
 static void destroy(Fixture* fixture) {
-    unsigned i;
+    unsigned i = 0;
     for (i = 0; i < 2; ++i)
         rgn_movement_controller_destroy(fixture->configuration[i]);
     rgn_navigation_constraint_destroy(fixture->terrain);
@@ -189,7 +192,7 @@ static RgnNavigationStatus prepare(Fixture* fixture, RgnPreparedStationaryCohort
 static int
 success(float scale, unsigned turn, unsigned reverse, unsigned mutation, float clearance_factor) {
     int ok = 1;
-    unsigned i;
+    unsigned i = 0;
     Fixture fixture;
     RgnPreparedStationaryCohort* owner = NULL;
     RgnPreparedMovement* candidate = NULL;
@@ -385,10 +388,80 @@ done:
     destroy(&fixture);
     return ok;
 }
+static int initial_conflict(unsigned kind) {
+    int ok = 1;
+    Fixture fixture;
+    RgnPreparedStationaryCohort* owner = NULL;
+    RgnStationaryGroundBody fixed[2];
+    RgnStationaryCohortInfo info = RGN_STATIONARY_COHORT_INFO_INIT;
+    unsigned first_fixed = 0, second_fixed = 0;
+    uint64_t second_index = 1;
+    size_t capacity = 0, index = 0;
+    struct {
+        RgnStationaryCohortInfo info;
+        uint64_t canary;
+    } output;
+    const size_t capacities[] = {offsetof(RgnStationaryCohortInfo, has_initial_conflict),
+                                 offsetof(RgnStationaryCohortInfo, first_index),
+                                 sizeof(RgnStationaryCohortInfo),
+                                 sizeof(output)};
+    CHECK(initialize(&fixture, 1, 0, 0));
+    fixed[0] = fixed[1] = fixture.fixed;
+    if (kind == 0)
+        fixture.members[1].value.initial.position = fixture.members[0].value.initial.position;
+    else if (kind == 1) {
+        fixed[0].position = fixture.members[0].value.initial.position;
+        second_index = 0;
+        second_fixed = 1;
+    } else
+        first_fixed = second_fixed = 1;
+    CHECK(fixture.api.stationary_cohort_prepare(&fixture.members[0].value,
+                                                2,
+                                                sizeof(PaddedMember),
+                                                fixed,
+                                                kind == 2 ? 2 : 1,
+                                                sizeof(fixed[0]),
+                                                &fixture.grant,
+                                                &fixture.execution,
+                                                &owner)
+          == RGN_NAVIGATION_SUCCESS);
+    CHECK(fixture.api.stationary_cohort_info(owner, &info) == RGN_NAVIGATION_SUCCESS
+          && info.status == RGN_MOVEMENT_PREPARATION_NO_PATH && info.has_initial_conflict
+          && info.first_fixed == first_fixed && info.second_fixed == second_fixed
+          && info.first_index == 0 && info.second_index == second_index);
+    for (index = 0; index < sizeof(capacities) / sizeof(capacities[0]); ++index) {
+        unsigned char* bytes = (unsigned char*)&output;
+        capacity = capacities[index];
+        // Poison exactly this record and its future tail; every written byte is
+        // bounded by the actual object, independently of the advertised capacity.
+        for (size_t byte = 0; byte < sizeof(output); ++byte)
+            bytes[byte] = 0xA5;
+        output.info.struct_size = (uint32_t)capacity;
+        output.info.struct_version = RGN_NATIVE_STRUCT_VERSION_1;
+        CHECK(fixture.api.stationary_cohort_info(owner, &output.info) == RGN_NAVIGATION_SUCCESS
+              && output.info.struct_size == capacity && output.info.status == info.status);
+        if (capacity >= sizeof(info))
+            CHECK(output.info.has_initial_conflict && output.info.second_index == second_index);
+        else if (capacity > offsetof(RgnStationaryCohortInfo, has_initial_conflict))
+            CHECK(!output.info.has_initial_conflict);
+        CHECK(output.canary == UINT64_C(0xA5A5A5A5A5A5A5A5));
+        while (capacity < sizeof(output)) {
+            CHECK(bytes[capacity] == 0xA5);
+            ++capacity;
+        }
+    }
+done:
+    rgn_stationary_cohort_destroy(owner);
+    destroy(&fixture);
+    return ok;
+}
 int main(void) {
-    unsigned s, turn, reverse, mode, clearance;
+    unsigned s = 0, turn = 0, reverse = 0, mode = 0, clearance = 0;
     const float scales[] = {.5F, 1.F, 2.F};
     const float clearances[] = {0.F, .5F, 1.F, 2.F};
+    for (mode = 0; mode < 3; ++mode)
+        if (!initial_conflict(mode))
+            return EXIT_FAILURE;
     for (s = 0; s < 3; ++s)
         for (turn = 0; turn < 4; ++turn)
             if (!pruned_ordering(scales[s], turn))

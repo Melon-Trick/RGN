@@ -83,7 +83,7 @@ hôte et la publication ; les transports ne doivent pas réinterpréter les refu
 
 | Observation | Étage à examiner |
 | --- | --- |
-| Aucun ordre ni pas physique, mais contrôles de certificat consommés | Admission des occupations initiales, avant le routage collectif |
+| Aucun ordre ni pas physique, mais contrôles de certificat consommés | Admission initiale ; lire `initialConflict` pour le premier couple de tubes incompatible |
 | Ordres/candidats essayés | Préparation spatiale, fitting et prévision sous leurs quotas cumulés |
 | Candidats complets mais refus à la publication | Sources, intentions/poses hôtes, permissions et transaction |
 | Publication réussie puis exécution refusée | Horloge, occupation complète et fidélité physique au certificat |
@@ -93,6 +93,14 @@ illustre ce parcours : augmenter le travail de recherche ne corrige pas des
 enveloppes initiales déjà en contact. Distinguer le rayon physique, la clearance
 du terrain et la marge de réservation ; leur propriétaire et leur contrat diffèrent.
 Un blocage observé n'autorise pas à déplacer un corps fixe ou à effacer son élan.
+
+Le même reçu se lit avec `prepared.info().initialConflict` en C++,
+`owner.info().initialConflict()` en Java et `has_initial_conflict`/indices à la
+frontière C 1.138. Conserver le snapshot d'entrée pour traduire ces indices :
+les espaces membres et corps fixes sont distincts. Le résultat refusé ne garde
+aucune trajectoire à inspecter ; ce reçu évite de reconstruire un préparateur
+privé pour identifier le couple. Le rapport Studio le transporte directement.
+[Contrat et exemples mesurés](stationary_cohort_preparation.md).
 
 Pour un pas d'avoidance préparé, distinguer **entrée capturée**, **sortie certifiée**
 et **état effectivement publié**. `execute` réussit sans déplacer le monde ;

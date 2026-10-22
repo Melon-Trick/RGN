@@ -1,12 +1,24 @@
-## ABI 1.137 — Préparation collective Ground possédée
+## ABI 1.137/1.138 — Préparation collective Ground possédée
 
-Huit entrées `stationary_cohort_*` sont ajoutées à partir de l’offset **4 568**,
-avec une table de **4 632 octets** sur 64 bits. Les offsets/préfixes précédents
-restent inchangés. `Member`, `Grant`, `Info` et `Receipt` mesurent respectivement
-216, 48, 192 et 152 octets ; l’émetteur compilé et la table Java contrôlent leurs
-champs. Java requiert 1.137 pour cette surface. Les plafonds collectifs sont
-explicitement accordés, distincts de la permission individuelle ; aucun défaut
-n’est relevé. La capture précède les callbacks et ne publie aucun mouvement.
+Les huit entrées `stationary_cohort_*` introduites en 1.137 restent à partir de
+l'offset **4 568**, table **4 632 octets** sur 64 bits. Aucun offset de dispatch
+ne change en 1.138. `Member`, `Grant` et `Receipt` gardent 216, 48 et 152 octets.
+`Info` garde son préfixe 1.137 de 192 octets et ajoute un reçu de conflit initial
+en 1.138, pour 224 octets : présence, deux indices et leurs espaces membres/fixes.
+L'émetteur compilé et la table Java contrôlent chaque taille et offset.
+
+Le reader accepte l'ancien préfixe et écrit au plus la capacité déclarée ;
+un suffixe partiel ne produit pas un témoin incomplet. La capacité est conservée
+pour la réutilisation du buffer et les octets futurs restent intacts. Le
+mécanisme partagé `ffi/framework/transport/structure_access.h` porte cette
+écriture de préfixe ; le souspackage de cohorte garde la conversion métier.
+Les canaris couvrent 192/200/224/232 octets. Java requiert 1.138 pour le nouveau
+reçu ; son ancien constructeur de diagnostics reste disponible avec reçu vide.
+
+Les plafonds collectifs restent explicitement accordés, distincts de la
+permission individuelle ; aucun défaut n'est relevé. La capture précède les
+callbacks et ne publie aucun mouvement. Le reçu d'un refus initial conserve
+seulement le couple constaté, sans contrôleur ou snapshot source retenu.
 [Contrat, ownership et limites](stationary_cohort_preparation.md).
 
 ## ABI 1.130 — Propositions de route Ground stationnaire
