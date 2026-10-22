@@ -640,8 +640,14 @@ et validation de données commune. Les209 lignes remplacées sont retirées ;
 pas sont bit à bit identiques avant/après par OS. Six étapes Clang et Memcheck
 97 allocations libérées passent ; somme d'instructions des deux pas conservée
 sur le probe Linux, aucun gain CPU global revendiqué. L'inspection réconcilie
-les descriptions périmées de Volume/géométrie/comportements Studio ; l'adaptateur
-de partition Ground reste à qualifier avant migration entière.
+les descriptions périmées de Volume/géométrie/comportements Studio.
+Le contrat partagé de partition Ground et ses trois producteurs sont qualifiés :
+192 requêtes et24 refus identiques avant/après par OS,12 étapes Clang et
+Memcheck104413 allocations libérées.26 contrats Linux/FFM/publication passent ;
+Windows25/26 puis ports/FFM et gardes passent. Le contrat long `undulating-links`
+reste non validé à600s, également dépassées par le builder original. Prochaine
+tranche de migration : propriétaire du fitting et réparation de bordure,
+sans nouvelle fonctionnalité. [Contrat Ground et limites](test/benchmarks/reports/ground-partition-owner-20261022/README.md).
 [Propriétaires des modèles et limites](test/benchmarks/reports/motion-model-owners-20261022/README.md).
 
 
@@ -1127,6 +1133,12 @@ prototypes stricts, exports et portabilité ; pas de suppressions générales.
 
 <a id="reg-002"></a>
 ## REG-002 — Mesures et qualification multiplateforme
+
+Contrat Recast Windows `ground-corpus.undulating-links` :600s dépassées en
+campagne puis seul après extraction Ground ; le builder original vérifié contre
+Git dépasse aussi600s avec la même archive restante. Limite conservée et contrôle
+non passant ; Linux passe le contrat d’origine. Ce coût hérité n’est pas une
+qualification temporelle de la migration. [Reproduction et preuves](test/benchmarks/reports/ground-partition-owner-20261022/README.md).
 
 Contact temporel partagé corrigé depuis les primitives : 120 000 tangences sans perte ni désaccord de découpage, 10 787 cas rationnels sans écart ; rayons mixtes conservés, MAPF public rouge/vert. 105 contrats Windows et 105 Linux avec FFM/publication ; 27 faits natifs Ground identiques et huit catalogues bornés par plateforme, 21 benchmarks par identité/requalification, quatre comparatifs réels et quatre profils passants. Le coût de préparation augmente de 1,4 à 4,3 % sous les gardes conservés. Représentation : suppression affine avant décalage refusée après contact perdu à0,15s ; plat20octets bit-exact candidat, séries refusées pour lecture trop lente. Régression de frontière24variantes Windows/Linux conservée. Vue logique brute intégrée depuis : 105contrats et Java/publication par plateforme ; replays Ground/CBS identiques, audits natifs conservés, 20entrées de benchmarks identiques/une requalifiée, quatre préparations contrôlées et quatre profils passent. Hausse observée +6,1% sur la grille à seize sous le garde inchangé, aucun gain CPU ou mémoire revendiqué. [Qualification actuelle de la vue et limites](test/benchmarks/reports/logical-point-read-20261018/README.md). Aucun stockage nouveau intégré. [Cinq catégories et limites](test/benchmarks/reports/forecast-representation-20261018/README.md). [Cinq catégories et limites](test/benchmarks/reports/continuous-contacts-20261018/README.md).
 

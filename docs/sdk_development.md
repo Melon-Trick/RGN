@@ -52,9 +52,10 @@ La [matrice de composition](extensibility_audit.md#qualification-des-composition
 sépare les points d'entrée disponibles des parcours réellement qualifiés. Le
 [premier témoin C++](../test/benchmarks/reports/ground-composition-journey-20261022/README.md)
 compose deux routes Ground croisées puis une fermeture de passage, avec refus
-conservés. Les crédits globaux entre opérations et la parité dédiée restent à
-qualifier. Les parcours individuel, dense et perturbé doivent être qualifiés avant
-la généralisation. Les raccordements Ground restent partiels, avec neuf grands
+conservés. Les [parcours individuel/dense/perturbé et capacités composées](../test/benchmarks/reports/composition-closure-20261022/README.md)
+sont maintenant qualifiés dans leur périmètre ; les crédits de commandes
+indépendantes gardent leurs portées explicites. Cette campagne ne qualifie pas
+toutes les combinaisons ou limites mémoire transversales. Les raccordements Ground restent partiels, avec neuf grands
 refus ouverts ; le CBS borné conserve son [périmètre accepté](cbs_delivery_scope.md).
 
 ## Retrouver le bon étage
@@ -142,8 +143,14 @@ et validation de données commune. Les209 lignes remplacées sont retirées ;
 pas sont bit à bit identiques avant/après par OS. Six étapes Clang et Memcheck
 97 allocations libérées passent ; somme d'instructions des deux pas conservée
 sur le probe Linux, aucun gain CPU global revendiqué. L'inspection réconcilie
-les descriptions périmées de Volume/géométrie/comportements Studio ; l'adaptateur
-de partition Ground reste à qualifier avant migration entière.
+les descriptions périmées de Volume/géométrie/comportements Studio.
+Le contrat partagé de partition Ground et ses trois producteurs sont qualifiés :
+192 requêtes et24 refus identiques avant/après par OS,12 étapes Clang et
+Memcheck104413 allocations libérées.26 contrats Linux/FFM/publication passent ;
+Windows25/26 puis ports/FFM et gardes passent. Le contrat long `undulating-links`
+reste non validé à600s, également dépassées par le builder original. Prochaine
+tranche de migration : propriétaire du fitting et réparation de bordure,
+sans nouvelle fonctionnalité. [Contrat Ground et limites](../test/benchmarks/reports/ground-partition-owner-20261022/README.md).
 [Propriétaires des modèles et limites](../test/benchmarks/reports/motion-model-owners-20261022/README.md).
 
 

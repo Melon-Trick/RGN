@@ -993,8 +993,14 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   pas sont bit à bit identiques avant/après par OS. Six étapes Clang et Memcheck
   97 allocations libérées passent ; somme d'instructions des deux pas conservée
   sur le probe Linux, aucun gain CPU global revendiqué. L'inspection réconcilie
-  les descriptions périmées de Volume/géométrie/comportements Studio ; l'adaptateur
-  de partition Ground reste à qualifier avant migration entière.
+  les descriptions périmées de Volume/géométrie/comportements Studio.
+  Le contrat partagé de partition Ground et ses trois producteurs sont qualifiés :
+  192 requêtes et24 refus identiques avant/après par OS,12 étapes Clang et
+  Memcheck104413 allocations libérées.26 contrats Linux/FFM/publication passent ;
+  Windows25/26 puis ports/FFM et gardes passent. Le contrat long `undulating-links`
+  reste non validé à600s, également dépassées par le builder original. Prochaine
+  tranche de migration : propriétaire du fitting et réparation de bordure,
+  sans nouvelle fonctionnalité. [Contrat Ground et limites](test/benchmarks/reports/ground-partition-owner-20261022/README.md).
   [Propriétaires des modèles et limites](test/benchmarks/reports/motion-model-owners-20261022/README.md).
 
   Priorité du22octobre : restructurer les propriétaires de production avant
@@ -1056,7 +1062,8 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   - [x] Centraliser les cinq défauts du follower et la fabrique Java d’arrivée ; préserver les choix utilisateur. [Défauts du follower sous contrat](test/benchmarks/reports/follower-config-source-20261012/README.md).
   - [ ] Migrer les préréglages/fallbacks Studio et classer les coefficients techniques de suivi sous leurs contrats ; appliquer l’interdiction du hard coding métier sans élargir le baseline pour accepter de nouveaux réglages manuels.
 - [ ] Terminer les frontières Studio restantes (autres responsabilités de session et consommateurs de commandes), puis vérifier chaque famille de fonctionnalités. Composition de reconstruction, admission des agents, commandes de sélection/édition découplées d’Application, contrôleurs de viewport, backend graphique propriétaire, caméra et recettes de rendu, jobs de préparation, construction de navigation, chargement/édition de scène, publication corporelle, contrôle coopératif technique et étapes d’exécution Engine sont désormais séparés et validés ; ne pas les réimplémenter. Les autres responsabilités de session et l’audit global restent ouverts. [Carte des frameworks et helpers](docs/frameworks.md).
-- [ ] Poursuivre les extractions de stratégies identifiées par l'[audit transversal](docs/algorithm_strategies.md) : partitions Ground, orchestration des frames Studio et unités des modèles physiques. Conserver contrats partagés, IDs C/Java, budgets, persistance et validations comportementales ; steering, courbes, optimiseurs, dispositions de formation et dispatch de recherche sont désormais séparés.
+- [x] Séparer les unités des modèles physiques et les trois partitions Ground sous leurs contrats partagés ; IDs, budgets et comportement conservés. [Modèles](test/benchmarks/reports/motion-model-owners-20261022/README.md), [Ground et limite temporelle Windows](test/benchmarks/reports/ground-partition-owner-20261022/README.md).
+- [ ] Achever la migration des propriétaires restants : fitting/certification et réparation de bordure, puis réconcilier les responsabilités de frames/session Studio avec leurs propriétaires actuels. Les constats de l'[audit transversal](docs/algorithm_strategies.md) restent distincts des transactions et des dettes globales ARCH-001 ; aucune famille n’est close par simple déplacement de fichiers.
 - [x] Rejouer les anciens lots sur Linux x86_64 Clang 22 Release : build complet,
   379/379 fonctionnels (dont saut Studio), 21/21 benchmarks, 142 tests d'outillage
   exécutés / trois ignorés et Java/publication locale réussis. Les 396 anciens

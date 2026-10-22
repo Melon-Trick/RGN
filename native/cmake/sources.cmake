@@ -491,6 +491,10 @@ set(RGN_NATIVE_RECIPROCAL_AVOIDANCE_SOURCES
 
 set(RGN_NATIVE_GROUND_SOURCES
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_builder.cpp"
+      "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/partition/strategies.cpp"
+      "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/partition/watershed.cpp"
+      "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/partition/monotone.cpp"
+      "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/partition/layers.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_provider.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_query.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_corridor_materialization.cpp"

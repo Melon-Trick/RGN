@@ -763,6 +763,14 @@ if(RGN_NATIVE_ENABLE_GROUND)
     set_tests_properties(rgn.reservation-capsule-engine rgn.c-api-capsule-reservations
         PROPERTIES LABELS "coordination;ground;bindings;regression" TIMEOUT 120)
     rgn_native_test(rgn.ground ground_tests.cpp)
+    rgn_native_test(rgn.ground-partition-contract ground_partition_tests.cpp
+        "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj"
+        "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/undulating.obj")
+    target_include_directories(rgn.ground-partition-contract PRIVATE
+        "${PROJECT_SOURCE_DIR}/native/internal"
+        "${PROJECT_SOURCE_DIR}/native/internal/rgn/navigation/ground/build")
+    set_tests_properties(rgn.ground-partition-contract PROPERTIES
+        LABELS "ground;contracts;architecture;regression" TIMEOUT 120)
     target_include_directories(rgn.ground PRIVATE
         "${PROJECT_SOURCE_DIR}/native/internal/rgn/navigation/ground/query")
     rgn_native_test(rgn.ground-streaming ground_streaming_tests.cpp)

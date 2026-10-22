@@ -1,0 +1,731 @@
+{
+  "passed": true,
+  "reference": "57599330",
+  "scope": "Ground partition ownership only; Windows long-corpus timing not qualified",
+  "abi": "1.138",
+  "sources": [
+    "native/cmake/sources.cmake",
+    "native/src/navigation/ground/ground_navigation_builder.cpp",
+    "native/internal/rgn/navigation/ground/partition/strategy.h",
+    "native/src/navigation/ground/partition/strategies.cpp",
+    "native/src/navigation/ground/partition/watershed.cpp",
+    "native/src/navigation/ground/partition/monotone.cpp",
+    "native/src/navigation/ground/partition/layers.cpp",
+    "native/tests/CMakeLists.txt",
+    "native/tests/ground_partition_tests.cpp",
+    "native/tests/ground_partition_backend_contract.h",
+    "tools/test/algorithm_parity.py",
+    "tools/test/test_java_api_parity.py"
+  ],
+  "archive_sha256": "3d280d049eb09250dda96c6c41017096ee45820eff05176092db3b29b9a83d34",
+  "files": [
+    {
+      "path": "bindings-windows/build.log",
+      "sha256": "7716162f3cd3b99cf3b8a8dd6decf324e08c7e941aae7e730baba5e4fc8c075b"
+    },
+    {
+      "path": "bindings-windows/catalog.log",
+      "sha256": "cd459ed1042f219478dbf7b7745be38ceb7e504723db8c45827feead77bfcc83"
+    },
+    {
+      "path": "bindings-windows/diff.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "bindings-windows/java-layout.init.gradle",
+      "sha256": "d9fb151dc4b4568fbe90f062d36cdb5818ef14880f4b107b8a7fda058458edf2"
+    },
+    {
+      "path": "bindings-windows/java.log",
+      "sha256": "97739b5c13510d1636d2b76333b6e00054f5948cfb54639c3d7e45c851d7f402"
+    },
+    {
+      "path": "bindings-windows/regression.json",
+      "sha256": "41a98adaa3bcac8230a0b53490329fa5b2b080bb454bb723aebcf0880d419cf3"
+    },
+    {
+      "path": "bindings-windows/revision.log",
+      "sha256": "2d05ff7801dcf85ae1e96eecf388114b450073b11299f8a0f7b60f0e235ed8d8"
+    },
+    {
+      "path": "bindings-windows/tests.log",
+      "sha256": "658cad912ab2198f7caeac21781d2282cbfe1e07057d562fe15a1f7a4898f5d5"
+    },
+    {
+      "path": "bindings-windows/tests.xml",
+      "sha256": "54ece8f8d4677fddf6836e19dfe1c25cb745731ea1cb9a2dce9b7af00a6bdf54"
+    },
+    {
+      "path": "blocked-bindings-windows/build.log",
+      "sha256": "7716162f3cd3b99cf3b8a8dd6decf324e08c7e941aae7e730baba5e4fc8c075b"
+    },
+    {
+      "path": "blocked-bindings-windows/catalog.log",
+      "sha256": "cd459ed1042f219478dbf7b7745be38ceb7e504723db8c45827feead77bfcc83"
+    },
+    {
+      "path": "blocked-bindings-windows/diff.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "blocked-bindings-windows/java-layout.init.gradle",
+      "sha256": "d9fb151dc4b4568fbe90f062d36cdb5818ef14880f4b107b8a7fda058458edf2"
+    },
+    {
+      "path": "blocked-bindings-windows/java.log",
+      "sha256": "ff3409839b1cd6d69b05d4458c5ff926a6308abb9cf71396bd9723b650d57146"
+    },
+    {
+      "path": "blocked-bindings-windows/regression.json",
+      "sha256": "04a655e4677e92643d83cc5d0e87470336692c7ac11432268d7dfbcfddd7c6cc"
+    },
+    {
+      "path": "blocked-bindings-windows/revision.log",
+      "sha256": "2d05ff7801dcf85ae1e96eecf388114b450073b11299f8a0f7b60f0e235ed8d8"
+    },
+    {
+      "path": "blocked-bindings-windows/tests.log",
+      "sha256": "7ab91e7a548f74925aa68322794b98fdec84f38877bc043282bec4a3ab713144"
+    },
+    {
+      "path": "blocked-bindings-windows/tests.xml",
+      "sha256": "25bc255e0722bd4036bf3ca94824b6793fa761bdd54eb7913b29a2c54f307bb9"
+    },
+    {
+      "path": "guard-linux/build.log",
+      "sha256": "c2ed93ffd93c840755c0e91392ae593b1b52de9b7aaf6c208123feaceb1dde2e"
+    },
+    {
+      "path": "guard-linux/catalog.log",
+      "sha256": "42a110a386bb40d6b5cdd6d80f18ab1cdd03c0ba4f6050389f8f67ac68d60496"
+    },
+    {
+      "path": "guard-linux/diff.log",
+      "sha256": "e6c6b1bbe17105d60a1f35160b46b9a993e206f866531c29bee6a53b579ccc21"
+    },
+    {
+      "path": "guard-linux/regression.json",
+      "sha256": "908ae5c15c1c339fda865c5ce0b2ad624b72c1582d44153678a022270f77f14d"
+    },
+    {
+      "path": "guard-linux/revision.log",
+      "sha256": "2d05ff7801dcf85ae1e96eecf388114b450073b11299f8a0f7b60f0e235ed8d8"
+    },
+    {
+      "path": "guard-linux/tests.log",
+      "sha256": "68db5029a3a94ba1fa87c5b73c5b1e3a4c5b93f143524dbc6b25cbc5156193fd"
+    },
+    {
+      "path": "guard-linux/tests.xml",
+      "sha256": "9240e698083489884011cc0bd278aa3727858e92bbe1fe4942e9903693ee44d5"
+    },
+    {
+      "path": "guard-windows/build.log",
+      "sha256": "7716162f3cd3b99cf3b8a8dd6decf324e08c7e941aae7e730baba5e4fc8c075b"
+    },
+    {
+      "path": "guard-windows/catalog.log",
+      "sha256": "cd459ed1042f219478dbf7b7745be38ceb7e504723db8c45827feead77bfcc83"
+    },
+    {
+      "path": "guard-windows/diff.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "guard-windows/regression.json",
+      "sha256": "3cd04d82ab78ba557bf9197883f0033a02ee8e3772ca52fed69924befaec12d9"
+    },
+    {
+      "path": "guard-windows/revision.log",
+      "sha256": "2d05ff7801dcf85ae1e96eecf388114b450073b11299f8a0f7b60f0e235ed8d8"
+    },
+    {
+      "path": "guard-windows/tests.log",
+      "sha256": "088b497a3c3952a2c25e83d21aa3f28e321c338037079faebb45fc2baf321d20"
+    },
+    {
+      "path": "guard-windows/tests.xml",
+      "sha256": "95ff9329e768095175d1ad25205e9f0cdaf02bc843d74828f781169e05c87808"
+    },
+    {
+      "path": "isolated-windows/build.log",
+      "sha256": "7716162f3cd3b99cf3b8a8dd6decf324e08c7e941aae7e730baba5e4fc8c075b"
+    },
+    {
+      "path": "isolated-windows/catalog.log",
+      "sha256": "cd459ed1042f219478dbf7b7745be38ceb7e504723db8c45827feead77bfcc83"
+    },
+    {
+      "path": "isolated-windows/diff.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "isolated-windows/regression.json",
+      "sha256": "3356827eaaac5a7fc039a9c1a9819a6b18a9739cb423a50c920df437a30be1c8"
+    },
+    {
+      "path": "isolated-windows/revision.log",
+      "sha256": "2d05ff7801dcf85ae1e96eecf388114b450073b11299f8a0f7b60f0e235ed8d8"
+    },
+    {
+      "path": "isolated-windows/tests.log",
+      "sha256": "fb923bde13a4dc9f8f7332e3d57a88f279e81ff3c2df6abaa760c1e65326d5ea"
+    },
+    {
+      "path": "isolated-windows/tests.xml",
+      "sha256": "188261dcc7b9ac8b73fcc5ac5caa0cbb09e7d06ee53a503298d0eb58543bf3a3"
+    },
+    {
+      "path": "linux/build.log",
+      "sha256": "bcf199b3b20867364c8ea196ad4a2c8b88883363618d1d0fa75b8ef807e60e8e"
+    },
+    {
+      "path": "linux/catalog.log",
+      "sha256": "42a110a386bb40d6b5cdd6d80f18ab1cdd03c0ba4f6050389f8f67ac68d60496"
+    },
+    {
+      "path": "linux/diff.log",
+      "sha256": "e6c6b1bbe17105d60a1f35160b46b9a993e206f866531c29bee6a53b579ccc21"
+    },
+    {
+      "path": "linux/java-layout.init.gradle",
+      "sha256": "979ff7fd918ab8a6c70d391c17b7d2609c66e64d25b0a8157cf549e35ddfd16a"
+    },
+    {
+      "path": "linux/java.log",
+      "sha256": "3092353a011452203919532c318382817ff701a356b121916048f98ba76c5f1d"
+    },
+    {
+      "path": "linux/regression.json",
+      "sha256": "e9d62575733a08adef365cb88f06b6254c26472756c6a4ec91e6906f7ad0c20a"
+    },
+    {
+      "path": "linux/revision.log",
+      "sha256": "2d05ff7801dcf85ae1e96eecf388114b450073b11299f8a0f7b60f0e235ed8d8"
+    },
+    {
+      "path": "linux/tests.log",
+      "sha256": "9228303363782741c8ec37a8dd4ecc88d9a00bb3d12560b6cfef7cf47095c9b9"
+    },
+    {
+      "path": "linux/tests.xml",
+      "sha256": "3bbcae73bcaebc0f59ded552e0cce0eed36b80c3027b32419b532843b631a7a4"
+    },
+    {
+      "path": "memory/memory.log",
+      "sha256": "93b9873b163bf8cd6784294d33014d3fbfc0060cc02f7ec9c07a6c49fc9eceb8"
+    },
+    {
+      "path": "memory/qualification.json",
+      "sha256": "72564aa106ec7ce5cfaeb01a0c997ad2f7505f8ea975f47f1b72b5a8c2967432"
+    },
+    {
+      "path": "memory/stdout.log",
+      "sha256": "b2e38d4ba69cec5fcb7a3fad7a75082b3ec70afc57d6070c338142ddbf2b3a9d"
+    },
+    {
+      "path": "negative/enum-review/0/compile_commands.json",
+      "sha256": "b7cfabaefb848e8243098d63dfa1a5d2f935eafe1a3ce63d4d8095cd815998c2"
+    },
+    {
+      "path": "negative/enum-review/1/compile_commands.json",
+      "sha256": "c6b90823bbfbfefb3ad69190324aecf48bc7a47061483edaef5491ee7512813c"
+    },
+    {
+      "path": "negative/enum-review/2/compile_commands.json",
+      "sha256": "a975c4f885259b219da0196ee0b68951c80fe1a78f947956bbdf0fb899085f2f"
+    },
+    {
+      "path": "negative/enum-review/3/compile_commands.json",
+      "sha256": "fd317e59de8e160af75b5c2a737f8398aa9ad5de4f0b1817e86172b7df642873"
+    },
+    {
+      "path": "negative/enum-review/4/compile_commands.json",
+      "sha256": "d5eb8679b48f1aa0304172e346ed197e502029eb1514cbe4b9e1961f35d110b5"
+    },
+    {
+      "path": "negative/enum-review/5/compile_commands.json",
+      "sha256": "07dd5e9199d1d027a4170f32277dfca46f37187cc38b92a4ad0f37b9ad6f85c9"
+    },
+    {
+      "path": "negative/enum-review/clang-0.log",
+      "sha256": "c0dfd6e9b18be552a395cf6926f6b5a980860390e69e21ff087b60fe6e044bd7"
+    },
+    {
+      "path": "negative/enum-review/clang-1.log",
+      "sha256": "6147e441c52810c4fbb62c098d29bf707fab8ac7e6092d844c03c89c722d72c5"
+    },
+    {
+      "path": "negative/enum-review/clang-2.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "negative/enum-review/clang-3.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "negative/enum-review/clang-4.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "negative/enum-review/clang-5.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "negative/enum-review/qualification.json",
+      "sha256": "24a4c73473aa5edf47952e1ae122580fd1bfc9fade569a0d21d37673216d027f"
+    },
+    {
+      "path": "negative/enum-review/tidy-0.log",
+      "sha256": "02649e8938fb4a125038a8171dc9b636daacf38e8933df377408a7e33edc430b"
+    },
+    {
+      "path": "negative/enum-review/tidy-1.log",
+      "sha256": "9f32beda196eea0ed030986901318e4bbfb6ec75f02def6b428bdd8e266c3df3"
+    },
+    {
+      "path": "negative/enum-review/tidy-2.log",
+      "sha256": "20539706bbbad400e9d2dd2319f8c7d155764a42cb879c98c9e7cc3c5bb10bfa"
+    },
+    {
+      "path": "negative/enum-review/tidy-3.log",
+      "sha256": "20539706bbbad400e9d2dd2319f8c7d155764a42cb879c98c9e7cc3c5bb10bfa"
+    },
+    {
+      "path": "negative/enum-review/tidy-4.log",
+      "sha256": "20539706bbbad400e9d2dd2319f8c7d155764a42cb879c98c9e7cc3c5bb10bfa"
+    },
+    {
+      "path": "negative/enum-review/tidy-5.log",
+      "sha256": "5c5397cbe3f7a33174fb40909ba848a8fb9c28b7da79ef194a57295ba575c2c3"
+    },
+    {
+      "path": "negative/fixture-review/0/compile_commands.json",
+      "sha256": "1d9660ea3de6b7e83016b873d39cbbf34c596ed9f67af595467ba879d58ba1d6"
+    },
+    {
+      "path": "negative/fixture-review/1/compile_commands.json",
+      "sha256": "2f93a0dd1c3dc93c3912091e300d5f9497c3330bfa836636524cc39056363977"
+    },
+    {
+      "path": "negative/fixture-review/2/compile_commands.json",
+      "sha256": "2975075826708d4bec52d24eb422b773177a3305df03ebb58bd589c53ab3047a"
+    },
+    {
+      "path": "negative/fixture-review/3/compile_commands.json",
+      "sha256": "74df2dc3f246146783fd449996e93bbe25209031f236c60f04adc6b86a96d90b"
+    },
+    {
+      "path": "negative/fixture-review/4/compile_commands.json",
+      "sha256": "eb6459e7858002765677a2a622eb2bea36ab35f0d99820918f5ad9e32ac9269e"
+    },
+    {
+      "path": "negative/fixture-review/5/compile_commands.json",
+      "sha256": "9d1e5f8ea7984915ed6cdfaa51979533a2bf2fe81e52c1ff4cc3d3927b7b770a"
+    },
+    {
+      "path": "negative/fixture-review/clang-0.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "negative/fixture-review/clang-1.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "negative/fixture-review/clang-2.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "negative/fixture-review/clang-3.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "negative/fixture-review/clang-4.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "negative/fixture-review/clang-5.log",
+      "sha256": "3e64600f201574b65cb49ca6dd3faeba7e80219fadd00edc3852ee3aa715a5c6"
+    },
+    {
+      "path": "negative/fixture-review/qualification.json",
+      "sha256": "22e39be005d5d2e01b661cd877378ea7ed719dc282705de68c62ff8bb92b8966"
+    },
+    {
+      "path": "negative/fixture-review/tidy-0.log",
+      "sha256": "7e3beb878368b1139ff992ad67702b3cef450df5174d715ce527bbd6997de6e6"
+    },
+    {
+      "path": "negative/fixture-review/tidy-1.log",
+      "sha256": "54bb77e56191650d3bc3a2dcd0eae39badc2d55c29f9bb64e2b407d182bbd6bf"
+    },
+    {
+      "path": "negative/fixture-review/tidy-2.log",
+      "sha256": "20539706bbbad400e9d2dd2319f8c7d155764a42cb879c98c9e7cc3c5bb10bfa"
+    },
+    {
+      "path": "negative/fixture-review/tidy-3.log",
+      "sha256": "20539706bbbad400e9d2dd2319f8c7d155764a42cb879c98c9e7cc3c5bb10bfa"
+    },
+    {
+      "path": "negative/fixture-review/tidy-4.log",
+      "sha256": "20539706bbbad400e9d2dd2319f8c7d155764a42cb879c98c9e7cc3c5bb10bfa"
+    },
+    {
+      "path": "negative/fixture-review/tidy-5.log",
+      "sha256": "08f89b82d7f3d8f4dfa1ec2033bc963276c4187ab224d3d7a70ffc67242b280f"
+    },
+    {
+      "path": "negative/probe-before-windows-initial/compile.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "negative/probe-before-windows-initial/link.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "negative/probe-before-windows-initial/probe.log",
+      "sha256": "b47eeb525c40e158d5e38240ccf1ebc9ba0ec8f8941ba7f22d7c346d0ed45d6d"
+    },
+    {
+      "path": "negative/probe-before-windows-initial/qualification.json",
+      "sha256": "a81c02f1e6e2f039d9bdf63131ef71f5f74883c2154de161abfa42032d3c4c10"
+    },
+    {
+      "path": "negative/rgn-ground-partition-probe-before-d781tkkq/compile.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "negative/rgn-ground-partition-probe-before-d781tkkq/link.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "negative/rgn-ground-partition-probe-before-d781tkkq/probe.log",
+      "sha256": "6ff7547e8344af48d1ae9356293ee40941263816e8c889e034e67db868265e64"
+    },
+    {
+      "path": "negative/rgn-ground-partition-probe-before-d781tkkq/qualification.json",
+      "sha256": "36331632166ecf18bb92d3565c88fd1d119c9896bed7ed7aa3c3808d1dba0771"
+    },
+    {
+      "path": "probe/linux/after/compile.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "probe/linux/after/link.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "probe/linux/after/probe.log",
+      "sha256": "72ed1aae21ac424aa053d5a504d337f5b2f3f4da283af10ab1ba4a77f0cf736f"
+    },
+    {
+      "path": "probe/linux/after/qualification.json",
+      "sha256": "55c5e2a3e3b644babed958b2d7eaa85a9ac91b9f80db73b898f94ec3a4966ec4"
+    },
+    {
+      "path": "probe/linux/before/compile.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "probe/linux/before/link.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "probe/linux/before/probe.log",
+      "sha256": "72ed1aae21ac424aa053d5a504d337f5b2f3f4da283af10ab1ba4a77f0cf736f"
+    },
+    {
+      "path": "probe/linux/before/qualification.json",
+      "sha256": "c4c46a4a5ab7f65270dc7555311a25f6a9f3108ddaeef5aa31dbf387ccfc72ba"
+    },
+    {
+      "path": "probe/windows/after/compile.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "probe/windows/after/link.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "probe/windows/after/probe.log",
+      "sha256": "e76fc06521f79fa391e65f6c4a391f8f76bcd60c8ea2fe717e5b3ca8a150f0c0"
+    },
+    {
+      "path": "probe/windows/after/qualification.json",
+      "sha256": "7b1694dc2e3e95a2b00238a190836c51a9ba1c836273b07518efb63ef4286b59"
+    },
+    {
+      "path": "probe/windows/before/compile.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "probe/windows/before/link.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "probe/windows/before/probe.log",
+      "sha256": "e76fc06521f79fa391e65f6c4a391f8f76bcd60c8ea2fe717e5b3ca8a150f0c0"
+    },
+    {
+      "path": "probe/windows/before/qualification.json",
+      "sha256": "3694192640e21ed7b363f23e7af170be3af8e47cd08f4ce1c568b2cbe9d65a09"
+    },
+    {
+      "path": "reference-corpus-windows/compile.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "reference-corpus-windows/link.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "reference-corpus-windows/qualification.json",
+      "sha256": "f961ad606bac75b0c7acabe7947b01a14570f6a06b6663a4d1b3f6b20d6081ff"
+    },
+    {
+      "path": "reference-corpus-windows/run.json",
+      "sha256": "96375b0552f23904c004c2f260a49c826127e10ed5543ac418c7b486abade6a0"
+    },
+    {
+      "path": "reference-corpus-windows/run.log",
+      "sha256": "52c40e0d57c8c9d53be9bf71e7a7b4ffc8ed0ad2380768e130453d79af89c1fe"
+    },
+    {
+      "path": "reference/native/cmake/sources.cmake",
+      "sha256": "0ea49ded468bd687ad6a47910d7c2b0c9f028f6fb67995c314c78ab8fcd85350"
+    },
+    {
+      "path": "reference/native/src/navigation/ground/ground_navigation_builder.cpp",
+      "sha256": "699f66eb578c9764eaff76896d8d0bb60520b3f25054ca52ea400023c1fb6ef2"
+    },
+    {
+      "path": "review/0/compile_commands.json",
+      "sha256": "be9f2c1f8e063a89059f37b552f982858a2107565a0ee6a2dd8964c2b770d33a"
+    },
+    {
+      "path": "review/1/compile_commands.json",
+      "sha256": "872e060a59d029acd3c4b67ac7bdcacdf3542b26f6f01b71b27e801251d370c0"
+    },
+    {
+      "path": "review/2/compile_commands.json",
+      "sha256": "8c469c3beb10e86b51029ba19339fa6bcb634774774770fa388ebe1df2cae6a6"
+    },
+    {
+      "path": "review/3/compile_commands.json",
+      "sha256": "dbfd656c29c658675b164da98637eeae23efb27843008829e7a41a8e216a9d1a"
+    },
+    {
+      "path": "review/4/compile_commands.json",
+      "sha256": "4699097af2d8f2ad01cdf10955402c599b00c0f75726edf973ee84c18230e2fb"
+    },
+    {
+      "path": "review/5/compile_commands.json",
+      "sha256": "a9ff2e6aa55cd3a048faa44f92a1a8bfecca04902fbb998a56c6fc78254f66f0"
+    },
+    {
+      "path": "review/clang-0.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "review/clang-1.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "review/clang-2.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "review/clang-3.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "review/clang-4.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "review/clang-5.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "review/qualification.json",
+      "sha256": "c5f86d4b8073c32b3fbf7505ab2bdda3a7cb7f7bf499b77046ae5ea1f5cb70ed"
+    },
+    {
+      "path": "review/tidy-0.log",
+      "sha256": "7e3beb878368b1139ff992ad67702b3cef450df5174d715ce527bbd6997de6e6"
+    },
+    {
+      "path": "review/tidy-1.log",
+      "sha256": "54bb77e56191650d3bc3a2dcd0eae39badc2d55c29f9bb64e2b407d182bbd6bf"
+    },
+    {
+      "path": "review/tidy-2.log",
+      "sha256": "20539706bbbad400e9d2dd2319f8c7d155764a42cb879c98c9e7cc3c5bb10bfa"
+    },
+    {
+      "path": "review/tidy-3.log",
+      "sha256": "20539706bbbad400e9d2dd2319f8c7d155764a42cb879c98c9e7cc3c5bb10bfa"
+    },
+    {
+      "path": "review/tidy-4.log",
+      "sha256": "20539706bbbad400e9d2dd2319f8c7d155764a42cb879c98c9e7cc3c5bb10bfa"
+    },
+    {
+      "path": "review/tidy-5.log",
+      "sha256": "ed08da9375952011cc57b93e2143b1fb665e6494350053d27b5d954f00065aba"
+    },
+    {
+      "path": "scripts/bindings-policy.json",
+      "sha256": "d4f82926bca5db9659f4575325a75fe6b4711f1b8ed90b32d8946180649398ee"
+    },
+    {
+      "path": "scripts/bindings.py",
+      "sha256": "6d6f75b054ead8017635d290b6cde30cab01b187c7e7b73755b1578cbe50ee0c"
+    },
+    {
+      "path": "scripts/collect.py",
+      "sha256": "154a34a996cee3ed5b82f9b5a00e1d5d04daa3ea2922dddb9df1b625ef6cc02f"
+    },
+    {
+      "path": "scripts/feedback.py",
+      "sha256": "f0877fc972d94467acaf030889975534869ad31a87177252be323511a39cf710"
+    },
+    {
+      "path": "scripts/guard-policy.json",
+      "sha256": "2a44cf5d457d251f2554c207b6e8b05e08437e2db11df46b65e28e6a8f9d0c09"
+    },
+    {
+      "path": "scripts/guard.py",
+      "sha256": "62bc42d1217b0c096b607f4accaad8499bdd1134b79de646530c2e1eabd79ab5"
+    },
+    {
+      "path": "scripts/isolated-policy.json",
+      "sha256": "d7ac1b8b9060247897fa180e5b2a4a997ddc34e70ed9b17b769eb5e1b90469cc"
+    },
+    {
+      "path": "scripts/isolated.py",
+      "sha256": "c639c0622c9d3bdc72163af5b6ac9d61e5a852151bf170670b42bd1fbf0713a8"
+    },
+    {
+      "path": "scripts/memory.py",
+      "sha256": "9c3b3749090cb6d775a6d6abb0c67ad2fa72bca42b8529088fae6343a6500043"
+    },
+    {
+      "path": "scripts/policy.json",
+      "sha256": "d67f735e1c3c7b4480b2d5c62510431cff2dbbff239cceb3e462cbd9866034e0"
+    },
+    {
+      "path": "scripts/probe.cpp",
+      "sha256": "06e6a805e351ab382e583eb7100f441e7386ec903cf555e140239b30f109ef8c"
+    },
+    {
+      "path": "scripts/probe.py",
+      "sha256": "94d4153d4d6c8d6e4b761a2c480d27d01e4c5da04cfe4d5479312841b7bfa7a4"
+    },
+    {
+      "path": "scripts/reference_corpus.py",
+      "sha256": "28a2c41f1e8cfd94b77238ef49dc76472f0967b21358b097c0f786d6104276a0"
+    },
+    {
+      "path": "scripts/reference_run.py",
+      "sha256": "cd4a1f102ff188d001efb1864054cb6d3455a2a5f8c7e76de73688caee93dc81"
+    },
+    {
+      "path": "scripts/review.py",
+      "sha256": "d9512faea93e15ae49faaa92e5237c50ced755a530692a3d284216c4da7ed63a"
+    },
+    {
+      "path": "scripts/source-equivalence.json",
+      "sha256": "4d2552809dd4628b319e71b13a19cc5e95e8d7eb0f93fe651725b67b63d34a4d"
+    },
+    {
+      "path": "scripts/source_equivalence.py",
+      "sha256": "4c3d265b6486300298ae9d9419099e4d75c740c4e6d00c6a0afdd8a4faef285f"
+    },
+    {
+      "path": "source-equivalence.json",
+      "sha256": "4d2552809dd4628b319e71b13a19cc5e95e8d7eb0f93fe651725b67b63d34a4d"
+    },
+    {
+      "path": "sources/native/cmake/sources.cmake",
+      "sha256": "93b7940a990283de1770b1d67ea6f8767272c694bdb86aabc4f9b2678a3fecba"
+    },
+    {
+      "path": "sources/native/internal/rgn/navigation/ground/partition/strategy.h",
+      "sha256": "2ec4f91a9ed5cdf2bd7adf273bd600fe793117aee50f2cd522e3ab7c4f50576c"
+    },
+    {
+      "path": "sources/native/src/navigation/ground/ground_navigation_builder.cpp",
+      "sha256": "ed213fc074eb7438dd20c0778f44477178386953921ebb3c3ec390a818f335c2"
+    },
+    {
+      "path": "sources/native/src/navigation/ground/partition/layers.cpp",
+      "sha256": "1377ab67dffd58aa2cf8640030393c918548c4dd3346e766d5fff35ad1f86226"
+    },
+    {
+      "path": "sources/native/src/navigation/ground/partition/monotone.cpp",
+      "sha256": "40fdea802ff8b338e63ed07178c50e4b24f4d133c4790aae0c57b85199c1051e"
+    },
+    {
+      "path": "sources/native/src/navigation/ground/partition/strategies.cpp",
+      "sha256": "8c5fb12b76483957e928ffa6e2f902a75ede38de4d719fc284ad2136e7946fa9"
+    },
+    {
+      "path": "sources/native/src/navigation/ground/partition/watershed.cpp",
+      "sha256": "58d7c7c123144e645be21fc87efb1976dac7ad53b1d2c1ee3c3a5cd24a821691"
+    },
+    {
+      "path": "sources/native/tests/CMakeLists.txt",
+      "sha256": "4fead664906e0f0cd89a7e1f0f9c94ece7cfedf419532be3c063c48978375459"
+    },
+    {
+      "path": "sources/native/tests/ground_partition_backend_contract.h",
+      "sha256": "5db4fe83d420995c9d699b47298990296fed15eeaaa04526cc4d1a6a357e50f6"
+    },
+    {
+      "path": "sources/native/tests/ground_partition_tests.cpp",
+      "sha256": "2721b4bea0379603170752c2fb78abec6d6a164d04bf1055aa048c44a42e7644"
+    },
+    {
+      "path": "sources/tools/test/algorithm_parity.py",
+      "sha256": "d63d99648f77b33cb3ffb3ff822dff2fa42161c5ede5b0ec375e84dfa05637ec"
+    },
+    {
+      "path": "sources/tools/test/test_java_api_parity.py",
+      "sha256": "8302dc66ff642dc91ea6e07384028b8667e1bd72594f2f96271c22267d3df31a"
+    },
+    {
+      "path": "windows-producer-direct.log",
+      "sha256": "b2c0dc6eced4b18f7a686adf2ddc20e871ef0193608c9ea27332b7f26ced409d"
+    },
+    {
+      "path": "windows/build.log",
+      "sha256": "3c9c670e8d2ef2324fe00cb0b098e4537ec11204d9f59797bf1b1619a485b2cd"
+    },
+    {
+      "path": "windows/catalog.log",
+      "sha256": "cd459ed1042f219478dbf7b7745be38ceb7e504723db8c45827feead77bfcc83"
+    },
+    {
+      "path": "windows/diff.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "windows/regression.json",
+      "sha256": "520db4a555c6aadd553b95947705360c028692803fedd545a12dbba856e3d2b3"
+    },
+    {
+      "path": "windows/revision.log",
+      "sha256": "2d05ff7801dcf85ae1e96eecf388114b450073b11299f8a0f7b60f0e235ed8d8"
+    },
+    {
+      "path": "windows/tests.log",
+      "sha256": "a6a42e6ceb10152c7b5e33432f65b78ef0c7c7a22ddf0574b032d26532a911dc"
+    },
+    {
+      "path": "windows/tests.xml",
+      "sha256": "533c52e9e9275aba618ce7f25e3783c4f17a3229a572c17c16b264b144721807"
+    }
+  ]
+}

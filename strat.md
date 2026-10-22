@@ -75,8 +75,14 @@ et validation de données commune. Les209 lignes remplacées sont retirées ;
 pas sont bit à bit identiques avant/après par OS. Six étapes Clang et Memcheck
 97 allocations libérées passent ; somme d'instructions des deux pas conservée
 sur le probe Linux, aucun gain CPU global revendiqué. L'inspection réconcilie
-les descriptions périmées de Volume/géométrie/comportements Studio ; l'adaptateur
-de partition Ground reste à qualifier avant migration entière.
+les descriptions périmées de Volume/géométrie/comportements Studio.
+Le contrat partagé de partition Ground et ses trois producteurs sont qualifiés :
+192 requêtes et24 refus identiques avant/après par OS,12 étapes Clang et
+Memcheck104413 allocations libérées.26 contrats Linux/FFM/publication passent ;
+Windows25/26 puis ports/FFM et gardes passent. Le contrat long `undulating-links`
+reste non validé à600s, également dépassées par le builder original. Prochaine
+tranche de migration : propriétaire du fitting et réparation de bordure,
+sans nouvelle fonctionnalité. [Contrat Ground et limites](test/benchmarks/reports/ground-partition-owner-20261022/README.md).
 [Propriétaires des modèles et limites](test/benchmarks/reports/motion-model-owners-20261022/README.md).
 
 

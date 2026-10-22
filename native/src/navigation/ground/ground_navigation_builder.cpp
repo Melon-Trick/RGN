@@ -1,6 +1,7 @@
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/navigation/ground/ground_navigation_provider.h>
 #include <rgn/navigation/ground/ground_navigation_state.h>
+#include <rgn/navigation/ground/partition/strategy.h>
 #include <rgn/navigation/ground/traversal/ground_traversal_link_builder.h>
 #include <rgn/world/geometry/geometry_provider.h>
 
@@ -43,13 +44,7 @@ using BuildClock = std::chrono::steady_clock;
 }
 
 [[nodiscard]] bool validPartitioning(GroundRegionPartitioning partitioning) noexcept {
-    switch (partitioning) {
-        case GroundRegionPartitioning::watershed:
-        case GroundRegionPartitioning::monotone:
-        case GroundRegionPartitioning::layers:
-            return true;
-    }
-    return false;
+    return ground::build_detail::regionPartition(partitioning) != nullptr;
 }
 
 [[nodiscard]] std::optional<GeometryData> collectGeometry(const GeometryProvider& geometry,
@@ -315,22 +310,10 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
         && !rgnGroundBuildErodeWalkableArea(&context, config.walkableRadius, *compact))
         return fail(GroundBuildStatus::navigationMeshFailure,
                     "ground walkable-region build failed");
-    bool regionsBuilt{};
-    switch (settings.regionPartitioning) {
-        case GroundRegionPartitioning::watershed:
-            regionsBuilt = rgnGroundBuildBuildDistanceField(&context, *compact)
-                           && rgnGroundBuildBuildRegions(
-                               &context, *compact, 0, config.minRegionArea, config.mergeRegionArea);
-            break;
-        case GroundRegionPartitioning::monotone:
-            regionsBuilt = rgnGroundBuildBuildRegionsMonotone(
-                &context, *compact, 0, config.minRegionArea, config.mergeRegionArea);
-            break;
-        case GroundRegionPartitioning::layers:
-            regionsBuilt =
-                rgnGroundBuildBuildLayerRegions(&context, *compact, 0, config.minRegionArea);
-            break;
-    }
+    const auto partition = ground::build_detail::regionPartition(settings.regionPartitioning);
+    const ground::build_detail::RegionPartitionInput partitionInput{
+        context, *compact, config.minRegionArea, config.mergeRegionArea};
+    const bool regionsBuilt = partition && partition(partitionInput);
     if (!regionsBuilt)
         return fail(GroundBuildStatus::navigationMeshFailure,
                     "ground walkable-region build failed");
