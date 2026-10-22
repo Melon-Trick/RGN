@@ -271,18 +271,20 @@ Java/FFM/publication passent ; les neuf historiques conservent leurs faits.
 Sur la référence livrée du lot de raffinement, les trois catalogues réels atteignent 79/86/84 routes préparées,
 puis refusent leur plafond commun de 65 536 points sans publication. Ces routes
 incluent des alternatives, pas autant de membres complètement préparés.
-Prochaine action prioritaire : décomposer les contextes possédés et les
-orchestrateurs de catalogue Engine/Studio encore au-dessus de25, puis raccorder
+Prochaine action prioritaire : décomposer le contexte possédé et les étapes du
+catalogue Studio ; le propriétaire Engine est qualifié ci-dessous. Puis raccorder
 le contrôle cumulé entre opérations selon le
 [mandat des cinq contrats](../CODE_REVIEW.md#composition-par-cinq-contrats).
-Le catalogue Engine/Studio partage désormais le port producteur et la traversée
-membre par membre : cinq catégories sous deux formes de producteurs, 38 contrats
-par OS avec FFM/publication, cinquante rapports historiques identiques hors CPU
-par OS et23 contrats Studio Windows. Revue stricte réparée et trois contrôles
-finaux par OS ; ABI1.138 et comportements conservés. Les orchestrateurs hérités
-restent au-dessus de25 : poursuivre la séparation de leurs contextes possédés,
-captures et admission, puis du contexte de tentative entre opérations ; aucune
-conformité globale ni nouveau grant de travail annoncé. [Contrat commun, cinq catégories et limites](../test/benchmarks/reports/catalog-member-contract-20261022/README.md).
+Le catalogue Engine/Studio partage le port producteur et la traversée membre
+par membre. Côté Engine, le propriétaire privé synchrone de préparation sépare
+capture, candidats, revalidation, publication et installation ; ordre, budgets et
+ABI1.138 conservés. Entrée cognitive110→7, unités extraites≤24 ; 16 refus mémoire
+préservent publication/ancienne autorité et libèrent les leases partagés, y compris
+après préparation partielle. 38 contrats/FFM/publication et cinquante rapports
+Studio identiques hors CPU par OS passent ; replays contre le SDK figé conservés.
+La décomposition Studio reste prioritaire, puis le contexte de tentative entre
+opérations ; aucun grant global ni conformité générale annoncé.
+[Cinq catégories et limites](../test/benchmarks/reports/catalog-engine-owner-20261022/README.md).
 Le témoin C++ ajoute dix configurations, treize contrats Windows/FFM/publication
 et un rejeu identique contre le SDK figé1.138. La variation privée à1s passe avec
 deux mobiles ; aucun grant global de travail ni hôte physique externe qualifié.

@@ -80,6 +80,7 @@ struct ServicePlanning {
                        const std::function<PathStatus()>& generationCheck,
                        const ReservationAdmissionStrategy& admission = {});
 
+    struct ReservationCatalogPreparation;
     [[nodiscard]] static NavigationReservationRouteCatalogResult
     replanReservationCatalog(NavigationService& service,
                              NavigationReservations& table,

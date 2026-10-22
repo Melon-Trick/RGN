@@ -89,6 +89,15 @@ est un exemple : [port producteur commun](../native/internal/rgn/motion/control/
 étapes de domaine dans les adaptateurs et publication séparée. Les extensions
 C/Java publiques restent inchangées par cette extraction.
 
+Côté Engine, `ServicePlanning::ReservationCatalogPreparation` dans le
+[catalogue existant](../native/src/engine/session/navigation_service_reservation_catalog.cpp)
+possède les ressources, candidats et vues pendant l'appel synchrone : capture,
+préparation, revalidation/publication puis installation seulement sur succès.
+Non copiable/non déplaçable, il conserve la destruction des données avant leurs
+leases ; aucun type public ni nouveau grant. Les refus mémoire préservent table
+et ancienne autorité. [Qualification bornée](../test/benchmarks/reports/catalog-engine-owner-20261022/README.md).
+Studio et le contexte de tentative entre opérations restent à restructurer/qualifier.
+
 1. Décrire entrées, résultats/refus, unités, ownership, capacité, contrôle et
    budget dans le contrat de la fonctionnalité. Conserver les refus explicites
    des domaines incompatibles. Les réglages utilisateur et défauts appartiennent

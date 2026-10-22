@@ -11,6 +11,15 @@ synchrones typées retenu/ignoré/terminé/refusé, conserve le quota logique de
 entre membres et termine chaque membre avant le suivant. Publication CBS et
 autorité d'exécution restent séparées ; ce contrat ne change pas la politique de
 couverture et ne fournit pas un grant global de travail.
+Côté Engine, `ServicePlanning::ReservationCatalogPreparation` dans le
+[catalogue existant](../native/src/engine/session/navigation_service_reservation_catalog.cpp)
+possède les ressources, candidats et vues pendant l'appel synchrone : capture,
+préparation, revalidation/publication puis installation seulement sur succès.
+Non copiable/non déplaçable, il conserve la destruction des données avant leurs
+leases ; aucun type public ni nouveau grant. Les refus mémoire préservent table
+et ancienne autorité. [Qualification bornée](../test/benchmarks/reports/catalog-engine-owner-20261022/README.md).
+Studio et le contexte de tentative entre opérations restent à restructurer/qualifier.
+
 Le [parcours C++/Java](sdk_development.md) relie ces propriétaires au catalogue
 consultable et composable de validation. Sa [pipeline multi-agent](sdk_development.md#pipeline-globale-de-navigation-multi-agent)
 situe l'orchestration de groupe au-dessus des services individuels. Les cinq

@@ -21,14 +21,16 @@ Le [premier parcours et les lacunes](docs/extensibility_audit.md#qualification-d
 sont cartographiés dans l'audit existant. Le témoin C++ de deux routes Ground
 croisées puis perturbées ajoute dix configurations permanentes : treize contrats
 Windows/FFM/publication et rejeu contre le SDK figé1.138 passent ; le rejeu Linux est qualifié dans le lot de catalogue commun ci-dessous.
-Le catalogue Engine/Studio partage désormais le port producteur et la traversée
-membre par membre : cinq catégories sous deux formes de producteurs, 38 contrats
-par OS avec FFM/publication, cinquante rapports historiques identiques hors CPU
-par OS et23 contrats Studio Windows. Revue stricte réparée et trois contrôles
-finaux par OS ; ABI1.138 et comportements conservés. Les orchestrateurs hérités
-restent au-dessus de25 : poursuivre la séparation de leurs contextes possédés,
-captures et admission, puis du contexte de tentative entre opérations ; aucune
-conformité globale ni nouveau grant de travail annoncé. [Contrat commun, cinq catégories et limites](test/benchmarks/reports/catalog-member-contract-20261022/README.md).
+Le catalogue Engine/Studio partage le port producteur et la traversée membre
+par membre. Côté Engine, le propriétaire privé synchrone de préparation sépare
+capture, candidats, revalidation, publication et installation ; ordre, budgets et
+ABI1.138 conservés. Entrée cognitive110→7, unités extraites≤24 ; 16 refus mémoire
+préservent publication/ancienne autorité et libèrent les leases partagés, y compris
+après préparation partielle. 38 contrats/FFM/publication et cinquante rapports
+Studio identiques hors CPU par OS passent ; replays contre le SDK figé conservés.
+La décomposition Studio reste prioritaire, puis le contexte de tentative entre
+opérations ; aucun grant global ni conformité générale annoncé.
+[Cinq catégories et limites](test/benchmarks/reports/catalog-engine-owner-20261022/README.md).
 Crédits globaux entre opérations et acquittement hôte restent à qualifier.
 [Cinq catégories et limites](test/benchmarks/reports/ground-composition-journey-20261022/README.md).
 Fonctionnalités, modes, nouveaux comportements publics et optimisations sont

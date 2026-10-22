@@ -118,6 +118,15 @@ avec résultats observables identiques. Le rejeu Linux est maintenant qualifié
 dans le [lot du catalogue commun](../test/benchmarks/reports/catalog-member-contract-20261022/README.md), avec 38 contrats par OS,
 Java/publication et cinquante rapports historiques concordants par OS.
 [Cinq catégories et limites](../test/benchmarks/reports/ground-composition-journey-20261022/README.md).
+Côté Engine, `ServicePlanning::ReservationCatalogPreparation` dans le
+[catalogue existant](../native/src/engine/session/navigation_service_reservation_catalog.cpp)
+possède les ressources, candidats et vues pendant l'appel synchrone : capture,
+préparation, revalidation/publication puis installation seulement sur succès.
+Non copiable/non déplaçable, il conserve la destruction des données avant leurs
+leases ; aucun type public ni nouveau grant. Les refus mémoire préservent table
+et ancienne autorité. [Qualification bornée](../test/benchmarks/reports/catalog-engine-owner-20261022/README.md).
+Studio et le contexte de tentative entre opérations restent à restructurer/qualifier.
+
 Les appels ont des plafonds par opération ; un grant global de travail cumulé
 entre la navigation initiale et son remplacement n'est pas démontré. Les
 [tests du catalogue](../native/tests/cbs_catalog_engine_tests.cpp)

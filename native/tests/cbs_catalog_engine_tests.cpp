@@ -1,4 +1,7 @@
+#include <rgn/engine/agents/navigation_navigator.h>
 #include <rgn/engine/navigation_engine.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/motion/control/navigation_motion_schedule.h>
 #include <rgn/motion/control/reservation/catalog/member_preparation.h>
 #include <rgn/navigation/providers/volume_navigation_provider.h>
 #include <rgn/planning/core/navigation_query_policy.h>
@@ -240,6 +243,91 @@ void providerProvenance() {
     require(bool(plan.constraint()), "provider provenance physical plan");
     wrappedProviderPolicy(plan);
 }
+struct CatalogPublicationWitness {
+    NavigationReservationInfo info;
+    std::vector<NavigationMoveRequestId> requests;
+    std::vector<MotionPlan> plans;
+    std::vector<std::vector<NavigationReservationSample>> samples;
+
+    CatalogPublicationWitness(NavigationEngine& engine,
+                              const NavigationReservations& table,
+                              std::span<const NavigationEngineAgentHandle> handles,
+                              std::span<const NavigationMotionSchedule> schedules)
+        : info(table.info()), samples(handles.size()) {
+        for (std::size_t i = 0; i < handles.size(); ++i) {
+            requests.push_back(engine.status(handles[i]).request);
+            plans.push_back(*engine.motionPlan(handles[i]));
+            for (const auto& point : schedules[i].points)
+                samples[i].push_back(table.sample(info.revision, i + 1, point.seconds));
+        }
+    }
+    void unchanged(NavigationEngine& engine,
+                   const NavigationReservations& table,
+                   std::span<const NavigationEngineAgentHandle> handles,
+                   std::span<const NavigationMotionSchedule> schedules) const {
+        const auto actual = table.info();
+        require(actual.revision == info.revision && actual.seconds == info.seconds
+                    && actual.agents == info.agents && actual.points == info.points,
+                "workspace refusal preserves published table metadata");
+        for (std::size_t i = 0; i < handles.size(); ++i) {
+            require(engine.status(handles[i]).request == requests[i]
+                        && engine.motionPlan(handles[i])->constraint() == plans[i].constraint(),
+                    "workspace refusal preserves request and installed physical plan");
+            verifySamples(table, i, schedules[i].points);
+        }
+    }
+    void verifySamples(const NavigationReservations& table,
+                       std::size_t member,
+                       std::span<const NavigationTimedPoint> points) const {
+        for (std::size_t i = 0; i < points.size(); ++i) {
+            const auto actual = table.sample(info.revision, member + 1, points[i].seconds);
+            const auto& expected = samples[member][i];
+            require(actual.status == expected.status && actual.position == expected.position
+                        && actual.velocity == expected.velocity
+                        && actual.nextSeconds == expected.nextSeconds
+                        && actual.radius == expected.radius,
+                    "workspace refusal preserves every old schedule knot sample");
+        }
+    }
+};
+
+void catalogWorkspaceRefusals(
+    NavigationEngine& engine,
+    NavigationReservations& table,
+    std::span<const NavigationEngineAgentHandle> handles,
+    std::span<const NavigationReservationObservation<NavigationEngineAgentHandle>> observations,
+    std::span<const Vec3> goals,
+    const NavigationReservationRecoverySettings& recovery,
+    const NavigationReservationRouteCatalogResult& accepted) {
+    const CatalogPublicationWitness witness(
+        engine, table, handles, accepted.catalog.recovery.schedules);
+    const auto peak = accepted.peakRetainedPreparationBytes;
+    require(peak > 4, "public preparation receipt provides a nontrivial quota reference");
+    std::size_t partial{};
+    for (const bool shared : {false, true}) {
+        const auto ledger = shared ? std::make_shared<RetainedMemoryBudget>(
+                                         NavigationReservationRouteCatalogSettings{}.maximumBytes)
+                                   : nullptr;
+        auto settings = recovery;
+        settings.cbsSettings.memory(ledger);
+        for (const auto bytes : {std::size_t{1}, peak / 4, peak / 2, peak / 4 * 3}) {
+            const auto refused = engine.navigateReservationCatalog(
+                table,
+                observations,
+                goals,
+                NavigationReservationRouteCatalogSettings{}.routes(4).radius(1).bytes(bytes),
+                settings);
+            require(refused.catalog.recovery.status == PathStatus::budgetExceeded
+                        && refused.catalog.recovery.schedules.empty(),
+                    "workspace resource exhaustion exposes no partial publication");
+            partial += static_cast<std::size_t>(refused.preparedRoutes > 0);
+            require(!ledger || ledger->used() == 0,
+                    "workspace releases shared leases after every refusal");
+            witness.unchanged(engine, table, handles, accepted.catalog.recovery.schedules);
+        }
+    }
+    require(partial > 0, "resource campaign reaches prepared private routes before refusing");
+}
 void execute(bool reverse) {
     NavigationEngine engine;
     require(bool(engine.buildVolume(TriangleSoup{}, {{-12, -12, -4}, {12, 12, 4}})),
@@ -324,6 +412,7 @@ void execute(bool reverse) {
                 && accepted.catalog.selectedRoutes.size() == 2
                 && accepted.peakRetainedPreparationBytes > 0,
             "actual native alternatives and selection metrics");
+    catalogWorkspaceRefusals(engine, *table, handles, observations, goals, recovery, accepted);
     std::array<MotionPlan, 2> plans;
     for (std::size_t a = 0; a < 2; ++a) {
         auto plan = engine.motionPlan(handles[a]);

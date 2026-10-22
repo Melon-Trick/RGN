@@ -598,14 +598,16 @@ Priorité utilisateur du22octobre : restructuration du code de production
 avant nouvelles fonctionnalités, modes/API et optimisations algorithmiques.
 Toutes les familles doivent offrir contrats substituables, composition par
 fonctionnalité et commandes/événements typés possédés.
-Le catalogue Engine/Studio partage désormais le port producteur et la traversée
-membre par membre : cinq catégories sous deux formes de producteurs, 38 contrats
-par OS avec FFM/publication, cinquante rapports historiques identiques hors CPU
-par OS et23 contrats Studio Windows. Revue stricte réparée et trois contrôles
-finaux par OS ; ABI1.138 et comportements conservés. Les orchestrateurs hérités
-restent au-dessus de25 : poursuivre la séparation de leurs contextes possédés,
-captures et admission, puis du contexte de tentative entre opérations ; aucune
-conformité globale ni nouveau grant de travail annoncé. [Contrat commun, cinq catégories et limites](test/benchmarks/reports/catalog-member-contract-20261022/README.md).
+Le catalogue Engine/Studio partage le port producteur et la traversée membre
+par membre. Côté Engine, le propriétaire privé synchrone de préparation sépare
+capture, candidats, revalidation, publication et installation ; ordre, budgets et
+ABI1.138 conservés. Entrée cognitive110→7, unités extraites≤24 ; 16 refus mémoire
+préservent publication/ancienne autorité et libèrent les leases partagés, y compris
+après préparation partielle. 38 contrats/FFM/publication et cinquante rapports
+Studio identiques hors CPU par OS passent ; replays contre le SDK figé conservés.
+La décomposition Studio reste prioritaire, puis le contexte de tentative entre
+opérations ; aucun grant global ni conformité générale annoncé.
+[Cinq catégories et limites](test/benchmarks/reports/catalog-engine-owner-20261022/README.md).
 Conserver séparément le lot
 fonctionnelABI1.139 préparé ; ne pas mélanger couverture des bases, reçus et
 changements ABI avec une extraction architecturale.
