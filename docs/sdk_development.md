@@ -106,6 +106,15 @@ interruption puis routes proposées/courantes gardent leur ordre ; un refus de
 stratégie termine avant attribution finale/installation. La table précède le
 transfert des identifiants de requête. [Qualification et limites](../test/benchmarks/reports/collective-replan-owner-20261022/README.md).
 
+
+L'adaptateur [Engine des réservations](../native/src/engine/navigation_engine_reservations.cpp)
+possède sa capture et ses files privées dans `ReservationReconciliation`, sous le
+même verrou d'opération. `ReservationAdmissionPolicy` contraint le port statique
+ordinaire/catalogue ; résultats typés et callbacks restent synchrones, empruntés
+et non réentrants. Les alternatives de formation réutilisent leur contrôle
+cumulatif ; seules les admissions réussies publient observations/destinations.
+[Contrats, tests communs et limites](../test/benchmarks/reports/engine-reservation-owner-20261022/README.md).
+
 Les contextes privés `ServicePlanning::ReservationCatalogPreparation`
 ([Engine](../native/src/engine/session/navigation_service_reservation_catalog.cpp))
 et `Runner::ReservationCatalogPreparation`

@@ -1,6 +1,7 @@
 #include <rgn/engine/navigation_engine.h>
 #include <rgn/engine/navigation_engine_runtime.h>
 #include <rgn/engine/navigation_engine_types.h>
+#include <rgn/engine/routing/navigation_reservation_route_catalog.h>
 #include <rgn/engine/session/navigation_service.h>
 #include <rgn/engine/session/service_planning.h>
 #include <rgn/motion/agent/agent_profile.h>
@@ -17,8 +18,11 @@
 #include <fstream>
 #include <functional>
 #include <iostream>
+#include <latch>
+#include <limits>
 #include <memory>
 #include <ratio>
+#include <semaphore>
 #include <span>
 #include <stdexcept>
 #include <utility>
@@ -227,6 +231,159 @@ void callbackOwnership(bool reverse) {
     callbackSourceRefusal(reverse);
     callbackPublishedHandoff(reverse);
     std::cout << "collective callback ownership reverse=" << reverse << " cases=5\n";
+}
+struct EngineReconciliationFixture {
+    NavigationEngine engine{NavigationEngineSettings{}.workers(1)};
+    std::shared_ptr<MutableProvider> provider = std::make_shared<MutableProvider>();
+    std::shared_ptr<NavigationReservations> table = std::make_shared<NavigationReservations>();
+    NavigationReservationRecoverySettings settings =
+        NavigationReservationRecoverySettings{}.step(dt).steps(2048).points(8192);
+    std::array<NavigationReservationObservation<NavigationEngineAgentHandle>, 2> observations;
+    std::array<Vec3, 2> goals;
+    std::array<NavigationEngineFrame, 2> before;
+    NavigationReservationRecovery initial;
+
+    explicit EngineReconciliationFixture(bool reverse) {
+        require(static_cast<bool>(engine.registerProvider(provider)), "adapter provider");
+        require(table->advance(1, 0) == ReservationStatus::success, "adapter table clock");
+        for (std::size_t i = 0; i < observations.size(); ++i) {
+            const auto handle = engine.agent([&](auto& agent) {
+                agent.flight().radius(.25F).height(.5F).speed(2).reservations(
+                    NavigationReservationExecution{}.source(table).owner(1, i + 1).body(.5F));
+            });
+            require(handle.has_value(), "adapter agent");
+            const Vec3 start{reverse ? 8.F : -8.F, i == 0 ? -4.F : 4.F, 0};
+            observations[i] = {*handle, {}};
+            observations[i].observed.position = start;
+            goals[i] = {reverse ? -6.F : 6.F, start.y, 0};
+            require(static_cast<bool>(engine.navigate(*handle, start, {-start.x, start.y, 0})),
+                    "adapter initial request");
+            before[i] = engine.status(*handle);
+        }
+        initial = engine.recoverReservations(*table, observations, settings);
+        require(initial.status == PathStatus::success, "adapter initial publication");
+    }
+    NavigationReservationRecovery
+    navigate(bool catalog,
+             std::span<const NavigationReservationObservation<NavigationEngineAgentHandle>> group) {
+        return catalog ? engine
+                             .navigateReservationCatalog(
+                                 *table,
+                                 group,
+                                 goals,
+                                 NavigationReservationRouteCatalogSettings{}.routes(1),
+                                 settings)
+                             .catalog.recovery
+                       : engine.navigateReservations(*table, group, goals, settings);
+    }
+    void unchanged() const {
+        for (std::size_t i = 0; i < observations.size(); ++i) {
+            const auto actual = engine.status(observations[i].agent);
+            require(actual.request == before[i].request
+                        && actual.destination == before[i].destination,
+                    "adapter refusal preserves both requests and destinations");
+            for (const auto& point : initial.schedules[i].points)
+                require(table->sample(1, i + 1, point.seconds).position == point.position,
+                        "adapter refusal preserves every old schedule knot");
+        }
+    }
+};
+void adapterPublication(bool reverse, bool catalog) {
+    EngineReconciliationFixture f(reverse);
+    require(f.engine.appendDestination(f.observations[0].agent, {-2, -4, 0}),
+            "adapter retains an old destination suffix");
+    const auto published = f.navigate(catalog, f.observations);
+    require(published.status == PathStatus::success, "adapter retarget publication");
+    for (std::size_t i = 0; i < f.observations.size(); ++i) {
+        const auto actual = f.engine.status(f.observations[i].agent);
+        require(actual.request != f.before[i].request && actual.destination == f.goals[i],
+                "adapter publishes each new goal with its new request");
+        require(distance(published.schedules[i].points.back().position, f.goals[i])
+                    <= MovementControllerSettings{}.waypointTolerance,
+                "adapter schedule reaches the configured arrival region");
+        f.before[i] = actual;
+    }
+    const auto replanned =
+        catalog
+            ? f.engine
+                  .replanReservationCatalog(*f.table,
+                                            f.observations,
+                                            NavigationReservationRouteCatalogSettings{}.routes(1),
+                                            f.settings)
+                  .catalog.recovery
+            : f.engine.replanReservations(*f.table, f.observations, f.settings);
+    require(replanned.status == PathStatus::success, "adapter replan retained goals");
+    f.initial = f.engine.recoverReservations(*f.table, f.observations, f.settings);
+    require(f.initial.status == PathStatus::success, "adapter recovery after retarget and replan");
+    f.unchanged();
+}
+void adapterInvalidDestination(bool reverse, bool catalog) {
+    EngineReconciliationFixture f(reverse);
+    f.goals[1].x = std::numeric_limits<float>::quiet_NaN();
+    const auto retained = f.engine.runtimeStats().retainedPayloadBytes;
+    const auto refused = f.navigate(catalog, f.observations);
+    require(refused.status == PathStatus::invalidRequest && refused.failedAgent == 1,
+            "adapter invalid final destination refuses without publication");
+    require(f.engine.runtimeStats().retainedPayloadBytes == retained,
+            "adapter releases the staged prefix destination queue");
+    f.unchanged();
+}
+void adapterInvalidMember(bool reverse, bool catalog) {
+    EngineReconciliationFixture f(reverse);
+    auto invalid = f.observations;
+    invalid[1].agent = {};
+    const auto refused = f.navigate(catalog, invalid);
+    require(refused.status == PathStatus::invalidRequest && refused.failedAgent == 1,
+            "adapter attributes the invalid final binding");
+    f.unchanged();
+}
+struct PendingQueryGate {
+    std::atomic_bool waiting{false};
+    std::binary_semaphore entered{0};
+    std::latch released{1};
+};
+struct ReleasePendingQuery {
+    std::shared_ptr<PendingQueryGate> gate;
+    explicit ReleasePendingQuery(std::shared_ptr<PendingQueryGate> selectedGate)
+        : gate(std::move(selectedGate)) {}
+    ReleasePendingQuery(const ReleasePendingQuery&) = delete;
+    ReleasePendingQuery& operator=(const ReleasePendingQuery&) = delete;
+    ReleasePendingQuery(ReleasePendingQuery&&) = delete;
+    ReleasePendingQuery& operator=(ReleasePendingQuery&&) = delete;
+    ~ReleasePendingQuery() {
+        gate->released.count_down();
+    }
+};
+void adapterPendingRequest(bool reverse, bool catalog) {
+    EngineReconciliationFixture f(reverse);
+    const auto gate = std::make_shared<PendingQueryGate>();
+    const ReleasePendingQuery release{gate};
+    // Pause outside operationMutex while the public async worker queries its provider.
+    // The guard releases it on every assertion exit; callback ownership keeps the gate alive.
+    f.provider->onQuery = [gate] {
+        if (!gate->waiting.exchange(true))
+            gate->entered.release();
+        gate->released.wait();
+    };
+    const auto request = f.engine.navigateAsync(
+        f.observations[1].agent, f.observations[1].observed.position, f.goals[1]);
+    require(request.valid() && !request.ready(), "adapter pending async request");
+    require(gate->entered.try_acquire_for(std::chrono::seconds(5)), "adapter worker enters query");
+    f.before[1] = f.engine.status(f.observations[1].agent);
+    const auto refused = f.navigate(catalog, f.observations);
+    require(refused.status == PathStatus::invalidRequest && refused.failedAgent == 1
+                && !request.ready(),
+            "adapter does not replace or run pending async work");
+    f.unchanged();
+    require(request.cancel(), "adapter cancels its fixture job");
+}
+void engineReconciliation(bool reverse, bool catalog) {
+    adapterPublication(reverse, catalog);
+    adapterInvalidDestination(reverse, catalog);
+    adapterInvalidMember(reverse, catalog);
+    adapterPendingRequest(reverse, catalog);
+    std::cout << "engine reconciliation reverse=" << reverse << " catalog=" << catalog
+              << " cases=4\n";
 }
 void atomicRefusals() {
     NavigationEngine engine;
@@ -470,6 +627,9 @@ int main(int argc, char** argv) {
         atomicRefusals();
         callbackOwnership(false);
         callbackOwnership(true);
+        for (const bool reverse : {false, true})
+            for (const bool catalog : {false, true})
+                engineReconciliation(reverse, catalog);
         editedVolume(false, output ? &output : nullptr);
         editedVolume(true, output ? &output : nullptr);
         return 0;

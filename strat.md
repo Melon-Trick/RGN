@@ -33,18 +33,22 @@ Le premier témoin des deux routes Ground croisées et perturbées utilise les
 propriétaires existants : dix configurations C++, treize contrats Windows et
 FFM/publication, rejeu identique contre le SDK figé1.138 ; le rejeu Linux est qualifié dans le lot de catalogue commun ci-dessous.
 [Cinq catégories et limites](test/benchmarks/reports/ground-composition-journey-20261022/README.md).
-Les catalogues Engine/Studio et le replan collectif possèdent leurs contextes
-privés synchrones. Le replan sépare maintenant candidats/prévisions, provenance,
-callbacks, admission et installation : entrée cognitive78→3, unités extraites≤12.
-Dix cas de callbacks passent avant/après ; refus sans mutation des requêtes/table,
-attribution conservée et transfert seulement après publication. 77 contrats et
-FFM/publication par OS, revue12 étapes, Memcheck et cinquante rapports Studio
-identiques hors CPU par OS passent ; ABI1.138 et comportements conservés.
-Interruptions partagées, portées de quotas inchangées. Prochaine tranche : capture
-d'intention/observation et publication des destinations dans l'adaptateur Engine
-de réservations ; garder les alternatives de formation sous leurs permissions.
+Les catalogues Engine/Studio, le replan collectif et son adaptateur Engine
+possèdent leurs contextes privés synchrones. L'adaptateur sépare capture des
+observations/intention, staging des destinations, formation et publication :
+entrée cognitive56→4, unités extraites≤10. Son port statique contraint admet les
+stratégies ordinaire/catalogue ; seize cas communs passent avant/après, avec
+refus sans publication, travail async conservé et destinations installées après
+admission. 78 contrats et FFM/publication par OS, revue12 étapes et cinquante
+rapports Studio identiques hors CPU par OS passent ; ABI1.138, permissions,
+budgets et alternatives de formation conservés. Memcheck libère237441 allocations,
+mais garde huit alertes de valeur indéfinie dans un contexte CBS earliest/root,
+identiques sur le témoin avant extraction et le candidat, y compris en analyse
+renforcée ; aucune qualification mémoire propre. Priorité : isoler cette origine
+sous ARCH-001/LINT-002/PLAN-001 sans masquer les alertes ni changer l'algorithme
+par scénario, puis extraire capture/horloge du trafic réservé Engine.
 Le contexte entre opérations et l'acquittement hôte restent partiels.
-[Cinq catégories et limites](test/benchmarks/reports/collective-replan-owner-20261022/README.md).
+[Cinq catégories et limites](test/benchmarks/reports/engine-reservation-owner-20261022/README.md).
 La [matrice de qualification](docs/extensibility_audit.md#qualification-des-compositions)
 nomme les acquis et lacunes ; les plafonds entre appels n'établissent pas un grant
 global de travail. Différer les nouveaux algorithmes pendant cette

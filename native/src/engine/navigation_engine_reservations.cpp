@@ -5,6 +5,7 @@
 #include <rgn/engine/session/service_planning.h>
 #include <rgn/planning/coordination/formation_alternatives.h>
 
+#include <concepts>
 #include <cstddef>
 #include <functional>
 #include <limits>
@@ -44,7 +45,208 @@ struct RouteAdmission {
             service, table, requests, settings, generationCheck);
     }
 };
-template <class Admission = RouteAdmission>
+// Admission is a synchronous statically substituted port: ordinary route recovery
+// and catalog preparation return the same typed publication/refusal fact. Inputs
+// and generation checks are borrowed only for the call; Engine's operationMutex
+// stays held. Implementations must not reenter Engine or retain these views.
+template <class Admission>
+concept ReservationAdmissionPolicy =
+    requires(Admission& admission,
+             NavigationService& service,
+             NavigationReservations& table,
+             std::span<const engine_detail::ServicePlanning::ReservationReplan> requests,
+             const NavigationReservationRecoverySettings& settings,
+             const std::function<PathStatus()>& generationCheck) {
+        {
+            admission(service, table, requests, settings, generationCheck)
+        } -> std::same_as<NavigationReservationRecovery>;
+    };
+
+// One owner for this serialized operation's captured intent, private destination
+// queues and formation work. ServicePlanning owns route candidates/certification
+// and native admission; only a successful result permits Engine state publication.
+// Destroy private queues/formation before captured requests, still under the lock.
+template <ReservationAdmissionPolicy Admission>
+class ReservationReconciliation final {
+public:
+    ReservationReconciliation(
+        engine_detail::NavigationEngineState& selectedImplementation,
+        NavigationReservations& selectedTable,
+        std::span<const NavigationReservationObservation<NavigationEngineAgentHandle>>
+            selectedObservations,
+        const NavigationReservationRecoverySettings& selectedSettings,
+        bool selectedReplan,
+        std::span<const Vec3> selectedDestinations,
+        FormationOperation* selectedFormation,
+        Admission& selectedAdmission,
+        NavigationReservationRecovery& selectedResult)
+        : implementation(selectedImplementation), table(selectedTable),
+          observations(selectedObservations), settings(selectedSettings), replan(selectedReplan),
+          destinations(selectedDestinations), formation(selectedFormation),
+          admission(selectedAdmission), result(selectedResult) {}
+    ReservationReconciliation(const ReservationReconciliation&) = delete;
+    ReservationReconciliation& operator=(const ReservationReconciliation&) = delete;
+    ReservationReconciliation(ReservationReconciliation&&) = delete;
+    ReservationReconciliation& operator=(ReservationReconciliation&&) = delete;
+    ~ReservationReconciliation() = default;
+
+    void run() {
+        group.reserve(observations.size());
+        if (replan)
+            requests.reserve(observations.size());
+        if (!captureMembers() || !prepareFormation())
+            return;
+        for (;;) {
+            if (!stageDestinations())
+                return;
+            admit();
+            if (!mayTryFormationAlternative() || !advanceFormation())
+                break;
+        }
+        if (result.status == PathStatus::success)
+            publish();
+    }
+
+private:
+    engine_detail::NavigationEngineState& implementation;
+    NavigationReservations& table;
+    std::span<const NavigationReservationObservation<NavigationEngineAgentHandle>> observations;
+    const NavigationReservationRecoverySettings& settings;
+    bool replan;
+    std::span<const Vec3> destinations;
+    FormationOperation* formation;
+    Admission& admission;
+    NavigationReservationRecovery& result;
+    std::vector<NavigationReservationObservation<NavigationAgentHandle>> group;
+    std::vector<engine_detail::ServicePlanning::ReservationReplan> requests;
+    std::vector<Vec3> goals;
+    engine_detail::ServicePlanning::FormationWork formed;
+    std::vector<runtime_detail::DestinationQueue> preparedDestinations;
+
+    bool captureMember(std::size_t i) {
+        result.failedAgent = i;
+        const auto binding = implementation.agents.resolve(observations[i].agent);
+        if (!binding || !binding->runtime)
+            return false;
+        if (!replan && binding->runtime->pendingRepath) {
+            result.status = PathStatus::staleVolume;
+            result.conflict.status = ReservationStatus::stale;
+            return false;
+        }
+        const auto pending = binding->runtime->asyncRequest.load();
+        if (pending)
+            return false;
+        group.push_back({binding->serviceAgent,
+                         observations[i].state(),
+                         observations[i].dynamics,
+                         observations[i].actionPrediction});
+        if (replan) {
+            const auto* destination =
+                destinations.empty() ? binding->runtime->destinations.current() : &destinations[i];
+            requests.push_back({group.back(),
+                                destination ? std::optional<Vec3>{*destination} : std::nullopt,
+                                engine_detail::captureRequestSettings(
+                                    implementation, binding->runtime->requestSettings),
+                                !destinations.empty(),
+                                binding->runtime->formationSlot});
+        }
+        return true;
+    }
+    bool captureMembers() {
+        for (std::size_t i = 0; i < observations.size(); ++i)
+            if (!captureMember(i))
+                return false;
+        return true;
+    }
+    void captureFormationGoals() {
+        for (const auto& assignment : formation->placement.assignments)
+            goals.at(assignment.agent - 1) = assignment.position;
+        destinations = goals;
+    }
+    bool prepareFormation() {
+        if (!formation)
+            return true;
+        result.failedAgent = std::numeric_limits<std::size_t>::max();
+        formed =
+            engine_detail::ServicePlanning::assignFormation(implementation.service,
+                                                            requests,
+                                                            formation->frame,
+                                                            formation->settings,
+                                                            settings,
+                                                            formation->slots,
+                                                            implementation.settings.workerCount);
+        formation->placement = std::move(formed.placement);
+        if (formation->placement.status != PathStatus::success) {
+            result.status = formation->placement.status;
+            return false;
+        }
+        goals.resize(observations.size());
+        captureFormationGoals();
+        return true;
+    }
+    bool stageDestinations() {
+        preparedDestinations.clear();
+        if (destinations.empty())
+            return true;
+        preparedDestinations.reserve(destinations.size());
+        for (std::size_t i = 0; i < destinations.size(); ++i) {
+            preparedDestinations.emplace_back(implementation.retention->retainedBudget.get());
+            if (!preparedDestinations.back().reset(destinations[i]))
+                return false;
+            requests[i].destination = destinations[i];
+            requests[i].newRequest = true;
+        }
+        return true;
+    }
+    void admit() {
+        result =
+            replan ? admission(
+                         implementation.service, table, requests, settings, formed.generationCheck)
+                   : implementation.service.recoverReservations(table, group, settings);
+    }
+    bool mayTryFormationAlternative() const {
+        return formation && result.status != PathStatus::success
+               && (result.conflict.status == ReservationStatus::conflict
+                   || (result.conflict.status == ReservationStatus::budgetExceeded
+                       && result.conflict.otherAgent != 0))
+               && formation->settings.maximumAssignments != 1;
+    }
+    bool advanceFormation() {
+        formation_detail::Alternatives& alternatives = *formed.alternatives;
+        auto next = alternatives.next(formed.control);
+        next.evaluations += formed.evaluationOffset;
+        next.shape = formation->placement.shape;
+        next.columns = formation->placement.columns;
+        next.narrowed = formation->placement.narrowed;
+        formation->placement = std::move(next);
+        if (formation->placement.status != PathStatus::success) {
+            result.status = formation->placement.status;
+            return false;
+        }
+        captureFormationGoals();
+        return true;
+    }
+    void publish() {
+        // Admission has already published the full native group. These nonallocating
+        // updates transfer only Engine intent/observation state; they do not advance
+        // a body or acknowledge any external physics transaction.
+        for (std::size_t i = 0; i < observations.size(); ++i) {
+            const auto& observation = observations[i];
+            const auto binding = implementation.agents.resolve(observation.agent);
+            binding->runtime->lastPosition = observation.state().position;
+            binding->runtime->hasObservation = true;
+            if (replan)
+                binding->runtime->pendingRepath = false;
+            if (!destinations.empty()) {
+                binding->runtime->destinations.swap(preparedDestinations[i]);
+                binding->runtime->formationSlot =
+                    formation ? formation->placement.assignments[i].slot : 0;
+            }
+        }
+    }
+};
+
+template <ReservationAdmissionPolicy Admission = RouteAdmission>
 NavigationReservationRecovery reconcileReservations(
     engine_detail::NavigationEngineState* implementation_,
     NavigationReservations& table,
@@ -64,114 +266,16 @@ NavigationReservationRecovery reconcileReservations(
         return result;
     }
     std::scoped_lock lock(implementation_->operationMutex);
-    std::vector<NavigationReservationObservation<NavigationAgentHandle>> group;
-    group.reserve(observations.size());
-    std::vector<engine_detail::ServicePlanning::ReservationReplan> requests;
-    if (replan)
-        requests.reserve(observations.size());
-    for (std::size_t i = 0; i < observations.size(); ++i) {
-        result.failedAgent = i;
-        const auto binding = implementation_->agents.resolve(observations[i].agent);
-        if (!binding || !binding->runtime)
-            return result;
-        if (!replan && binding->runtime->pendingRepath) {
-            result.status = PathStatus::staleVolume;
-            result.conflict.status = ReservationStatus::stale;
-            return result;
-        }
-        const auto pending = binding->runtime->asyncRequest.load();
-        if (pending)
-            return result;
-        group.push_back({binding->serviceAgent,
-                         observations[i].state(),
-                         observations[i].dynamics,
-                         observations[i].actionPrediction});
-        if (replan) {
-            const auto* destination =
-                destinations.empty() ? binding->runtime->destinations.current() : &destinations[i];
-            requests.push_back({group.back(),
-                                destination ? std::optional<Vec3>{*destination} : std::nullopt,
-                                engine_detail::captureRequestSettings(
-                                    *implementation_, binding->runtime->requestSettings),
-                                !destinations.empty(),
-                                binding->runtime->formationSlot});
-        }
-    }
-    std::vector<Vec3> goals;
-    engine_detail::ServicePlanning::FormationWork formed;
-    if (formation) {
-        result.failedAgent = std::numeric_limits<std::size_t>::max();
-        formed =
-            engine_detail::ServicePlanning::assignFormation(implementation_->service,
-                                                            requests,
-                                                            formation->frame,
-                                                            formation->settings,
-                                                            settings,
-                                                            formation->slots,
-                                                            implementation_->settings.workerCount);
-        formation->placement = std::move(formed.placement);
-        if (formation->placement.status != PathStatus::success) {
-            result.status = formation->placement.status;
-            return result;
-        }
-        goals.resize(observations.size());
-        for (const auto& assignment : formation->placement.assignments)
-            goals.at(assignment.agent - 1) = assignment.position;
-        destinations = goals;
-    }
-    std::vector<runtime_detail::DestinationQueue> preparedDestinations;
-    for (;;) {
-        preparedDestinations.clear();
-        if (!destinations.empty()) {
-            preparedDestinations.reserve(destinations.size());
-            for (std::size_t i = 0; i < destinations.size(); ++i) {
-                preparedDestinations.emplace_back(implementation_->retention->retainedBudget.get());
-                if (!preparedDestinations.back().reset(destinations[i]))
-                    return result;
-                requests[i].destination = destinations[i];
-                requests[i].newRequest = true;
-            }
-        }
-        result =
-            replan
-                ? admission(
-                      implementation_->service, table, requests, settings, formed.generationCheck)
-                : implementation_->service.recoverReservations(table, group, settings);
-        if (!formation || result.status == PathStatus::success
-            || (result.conflict.status != ReservationStatus::conflict
-                && (result.conflict.status != ReservationStatus::budgetExceeded
-                    || result.conflict.otherAgent == 0))
-            || formation->settings.maximumAssignments == 1)
-            break;
-        formation_detail::Alternatives& alternatives = *formed.alternatives;
-        auto next = alternatives.next(formed.control);
-        next.evaluations += formed.evaluationOffset;
-        next.shape = formation->placement.shape;
-        next.columns = formation->placement.columns;
-        next.narrowed = formation->placement.narrowed;
-        formation->placement = std::move(next);
-        if (formation->placement.status != PathStatus::success) {
-            result.status = formation->placement.status;
-            break;
-        }
-        for (const auto& assignment : formation->placement.assignments)
-            goals.at(assignment.agent - 1) = assignment.position;
-        destinations = goals;
-    }
-    if (result.status == PathStatus::success)
-        for (std::size_t i = 0; i < observations.size(); ++i) {
-            const auto& observation = observations[i];
-            const auto binding = implementation_->agents.resolve(observation.agent);
-            binding->runtime->lastPosition = observation.state().position;
-            binding->runtime->hasObservation = true;
-            if (replan)
-                binding->runtime->pendingRepath = false;
-            if (!destinations.empty()) {
-                binding->runtime->destinations.swap(preparedDestinations[i]);
-                binding->runtime->formationSlot =
-                    formation ? formation->placement.assignments[i].slot : 0;
-            }
-        }
+    ReservationReconciliation preparation(*implementation_,
+                                          table,
+                                          observations,
+                                          settings,
+                                          replan,
+                                          destinations,
+                                          formation,
+                                          admission,
+                                          result);
+    preparation.run();
     return result;
 }
 } // namespace
