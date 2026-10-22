@@ -71,6 +71,17 @@ public:
                             const rgn::StationaryCohortGrant&,
                             std::span<const rgn::MovementPredictionMode>,
                             const rgn::QueryControl&);
+    /// Explicit transfer from a completed captured braking authority. Inherits
+    /// its ledger, absolute deadline and cancellation; no new QueryControl is
+    /// accepted. The grant's step/order/certificate ceilings include all prior
+    /// preparation work and refused handoff attempts on that authority. Runtime
+    /// frames are not forecast credits. Foreign preparation exceptions exhaust admitted
+    /// remaining credits. Refusal preserves old execution/occupations; success
+    /// replaces both authorities atomically. No automatic retry/configured grant.
+    [[nodiscard]] StationaryActorCohortInfo
+    prepareRestedStationaryCohort(const Document&,
+                                  const rgn::StationaryCohortGrant&,
+                                  std::span<const rgn::MovementPredictionMode>);
     /// One explicit initial braking transaction for a complete unreserved group.
     /// Scene recovery capacities/margin and the caller's mandatory ledger/control
     /// govern the operation. Never invoked by build/load/reset or an automatic retry.
@@ -168,6 +179,13 @@ public:
 
 private:
     friend struct RunnerIntentPreparation;
+    StationaryActorCohortInfo
+    prepareStationaryCohortImpl(const Document&,
+                                const rgn::StationaryCohortGrant&,
+                                std::span<const rgn::MovementPredictionMode>,
+                                const rgn::QueryControl&,
+                                const std::shared_ptr<IReservedActorContinuation>& parent = {});
+
     bool observeAvoidanceActors(const Document&);
     bool collectAvoidanceIntents(const Document&);
     std::size_t movingFormationPoint_{};

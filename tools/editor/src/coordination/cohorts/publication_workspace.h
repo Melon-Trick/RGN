@@ -85,6 +85,7 @@ struct CohortPublicationWorkspace {
     std::pmr::vector<Staged> staged;
     std::shared_ptr<NavigationReservations> table;
     std::shared_ptr<IReservedActorContinuation> execution;
+    std::shared_ptr<const IReservedActorContinuation> inheritedExecution;
     std::optional<NavigationReservationSettings> tableSettings;
     std::uint64_t revision{};
     double seconds{}, holdSeconds{};
@@ -102,7 +103,10 @@ struct CohortPublicationWorkspace {
     template <PreparedCohortTrajectories View>
     [[nodiscard]] Status
     stage(ActorCohortPublicationInfo&, const View&, double endSeconds, float trackingMargin);
-    void captureExecution(ActorCohortPublicationInfo&, float timeStep, float trackingMargin);
+    void captureExecution(ActorCohortPublicationInfo&,
+                          float timeStep,
+                          float trackingMargin,
+                          std::optional<CohortPreparationWork> handoff = std::nullopt);
     [[nodiscard]] bool
     currentSources(const Document&, std::span<const ActorState>, double) const noexcept;
     /// The composition supplies a publication annotation, never an algorithm

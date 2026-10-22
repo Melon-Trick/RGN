@@ -171,7 +171,8 @@ Status CohortPublicationWorkspace::stageController(const PreparedMovementControl
 }
 void CohortPublicationWorkspace::captureExecution(ActorCohortPublicationInfo& info,
                                                   float timeStep,
-                                                  float trackingMargin) {
+                                                  float trackingMargin,
+                                                  std::optional<CohortPreparationWork> handoff) {
     std::pmr::vector<PreparedActorContinuationMember> members(memory.get());
     try {
         members.reserve(staged.size());
@@ -192,13 +193,19 @@ void CohortPublicationWorkspace::captureExecution(ActorCohortPublicationInfo& in
         return;
     }
     const auto captured = capturePreparedReservedActorContinuation(
-        members, sources.size(), table, timeStep, holdSeconds, trackingMargin, control);
+        members, sources.size(), table, timeStep, holdSeconds, trackingMargin, control, handoff);
     info.execution = captured.status;
     execution = captured.value;
 }
 bool CohortPublicationWorkspace::currentSources(const Document& document,
                                                 std::span<const ActorState> actors,
                                                 double now) const noexcept {
+    // Parent authority is checked after all source callbacks, before any swap.
+    // This pure O(M) gate cannot renew, advance or reclaim the old occupation.
+    if (inheritedExecution
+        && inheritedExecution->restedHandoff(actors, now).status
+               != MovementContinuationStatus::ready)
+        return false;
     if (document.revision != revision || actors.size() != sources.size()
         || document.actors.size() != sources.size() || now != seconds
         || document.reservationRecovery.goalHoldSeconds != holdSeconds)

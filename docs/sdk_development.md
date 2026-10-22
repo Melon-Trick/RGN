@@ -56,6 +56,11 @@ Le [freinage initial explicite](initial_braking_cohort.md) constitue un second
 consommateur de ce même port : capture de tous les contrôleurs, prévisions
 natives, publication, puis maintien des occupations. Son scope `initial-braking`
 compose les nouveaux contrats avec les consommateurs stationnaires et historiques.
+Pour continuer après l'arrêt, appeler `prepareRestedStationaryCohort` avec le
+grant total et les modes autorisés : les contrôles hérités et le débit sont pris
+en charge par le préparateur. Le port `restedHandoff` vérifie l'observation
+attendue native ; aucune reconstruction d'état d'exécution n'est demandée à
+l'application. [Contrat de transfert](initial_braking_cohort.md#transfert-explicite-depuis-le-repos).
 Pour une évolution du moteur, conserver la parité C++/C/Java ; pour une composition
 propre à Studio, étendre son adaptateur C++ et ses rapports sans recopier le moteur
 dans les bindings Java. Déclarer précisément la portée publique du nouvel appel.

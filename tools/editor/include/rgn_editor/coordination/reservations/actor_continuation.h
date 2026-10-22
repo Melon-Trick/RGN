@@ -27,6 +27,17 @@ struct ActorContinuationAudit {
     std::size_t appliedFrames{}, admittedBytes{}, maximumBytes{};
     bool retained{}, ledgerEnabled{};
 };
+/// Cumulative preparation work, including refused attempts; not runtime frames.
+/// These counters consume an explicit total cohort grant, never create one.
+struct CohortPreparationWork {
+    std::size_t physicalSteps{}, orders{}, certificateChecks{};
+    bool operator==(const CohortPreparationWork&) const = default;
+};
+struct RestedActorContinuation {
+    rgn::MovementContinuationStatus status{rgn::MovementContinuationStatus::unsupportedCapability};
+    const rgn::QueryControl* control{};
+    CohortPreparationWork spent;
+};
 /// Owner-thread adapter for ALREADY reserved, independent exact-kinematic routes.
 /// Captures enabled once/idle actors, immutable configuration and stable source
 /// controllers. Actions/models/repeating behavior need another execution contract.
@@ -65,6 +76,21 @@ public:
     [[nodiscard]] virtual std::span<const rgn::ReservedMovementStep> frames() const noexcept = 0;
     virtual void applied(std::span<ActorState> actors) noexcept = 0;
     virtual void revoke() noexcept = 0;
+    /// Optional explicit replacement capability. Ready requires quiescent, fully
+    /// applied exact rest matching native expected observations, bindings and
+    /// clock. Ordinary tracking/legacy owners are unsupported. Read-only, no
+    /// oracle/allocation/reclamation. Retain this owner while borrowing control;
+    /// never replace its ledger, absolute deadline or cancellation signals.
+    [[nodiscard]] virtual RestedActorContinuation restedHandoff(std::span<const ActorState>,
+                                                                double) const noexcept {
+        return {};
+    }
+    /// Monotonic debit on the same owner, even if preparation/publication fails.
+    /// Caller serializes it; never use from callbacks. Overflow disables future
+    /// replacement. Unknown exception work must debit the full admitted limits.
+    [[nodiscard]] virtual bool debitHandoff(CohortPreparationWork) noexcept {
+        return false;
+    }
 };
 struct ActorContinuationCapture {
     rgn::MovementContinuationStatus status{rgn::MovementContinuationStatus::invalidRequest};
@@ -93,14 +119,15 @@ struct PreparedActorContinuationMember {
 /// controlled/fixed member; fixed members need at least two retained point slots.
 /// Refusal/exception publishes nothing. Actions/models require a separate host
 /// contract. This operation never changes an actor or publishes a reservation.
-[[nodiscard]] ActorContinuationCapture
-capturePreparedReservedActorContinuation(std::span<const PreparedActorContinuationMember> members,
-                                         std::size_t actorCount,
-                                         std::shared_ptr<rgn::NavigationReservations> table,
-                                         float timeStep,
-                                         double goalHoldSeconds,
-                                         float trackingMargin,
-                                         const rgn::QueryControl& control = {});
+[[nodiscard]] ActorContinuationCapture capturePreparedReservedActorContinuation(
+    std::span<const PreparedActorContinuationMember> members,
+    std::size_t actorCount,
+    std::shared_ptr<rgn::NavigationReservations> table,
+    float timeStep,
+    double goalHoldSeconds,
+    float trackingMargin,
+    const rgn::QueryControl& control = {},
+    std::optional<CohortPreparationWork> handoff = std::nullopt);
 /// control is captured once by the native owner; its ledger and absolute deadline
 /// are never reset on advance. New host metadata/workspaces use that same ledger;
 /// existing actor, table, trace and navigation storage retains separate accounting.

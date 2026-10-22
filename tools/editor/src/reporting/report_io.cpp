@@ -246,9 +246,20 @@ void saveRunReport(const Document& document,
                                   "stationary_cohort",
                                   cohort.deadlineEnabled);
     }
+    if (cohort.inheritedWork) {
+        const auto workJson = [](const CohortPreparationWork& work) {
+            return nlohmann::json{{"physical_steps", work.physicalSteps},
+                                  {"orders", work.orders},
+                                  {"certificate_checks", work.certificateChecks}};
+        };
+        data["cohort_preparation"]["inherited_work"] = workJson(*cohort.inheritedWork);
+        data["cohort_preparation"]["consumed_work"] = workJson(*cohort.consumedWork);
+        data["cohort_preparation"]["unaccounted_work"] = cohort.unaccountedWork;
+    }
     if (runner.initialBraking.requested) {
         data["initial_braking"] = initialBrakingJson(runner.initialBraking);
-        if (runner.initialBraking.published)
+        data["initial_braking"]["transferred"] = runner.initialBraking.transferred;
+        if (runner.initialBraking.published && !runner.initialBraking.transferred)
             explicitExecutionJson(data["reserved_execution"],
                                   runner,
                                   document,

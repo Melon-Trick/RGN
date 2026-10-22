@@ -467,4 +467,18 @@ void ReservedMovementContinuation::revoke() noexcept {
     if (implementation_)
         static_cast<void>(implementation_->refuse(Status::revoked));
 }
+const QueryControl* motion_detail::MovementContinuationAccess::control(
+    const ReservedMovementContinuation& value) noexcept {
+    const auto& owner = value.implementation_;
+    return owner && !owner->busy ? &owner->control : nullptr;
+}
+std::optional<ReservedMovementObservation>
+motion_detail::MovementContinuationAccess::expectedObservation(
+    const ReservedMovementContinuation& value, std::size_t index) noexcept {
+    const auto& owner = value.implementation_;
+    if (!owner || owner->busy || index >= owner->members.size())
+        return std::nullopt;
+    const auto& member = owner->members[index];
+    return ReservedMovementObservation{member.execution.identity, member.revision, member.expected};
+}
 } // namespace rgn

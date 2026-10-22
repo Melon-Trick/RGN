@@ -229,12 +229,22 @@ l'identité de freinage capturée et le repos complet, sans tronquer une attente
 ordinaire ni déclarer une arrivée. Les six captures64 avant contact arrêtent les
 64 corps et gardent leur occupation ; les trois captures272 refusent sans préfixe.
 [Contrat](initial_braking_cohort.md), [cinq catégories et limites](../test/benchmarks/reports/initial-braking-host-20261022/README.md).
-Prochaine action : contractualiser le transfert explicite depuis cet exécuteur
-au repos vers la préparation collective, avec le même ledger/échéance/contrôles
-et crédits conservés. Le remplacement d'une autorité réservée reste actuellement
-refusé ; aucun réarmement, retry ou nouveau réglage implicite. Puis résoudre la
-coordination/routabilité réobservée sans déplacer les corps garés ni réduire
-les marges. Les neuf grands refus Ground restent ouverts.
+Transfert au repos implémenté sous capacité explicite : observation attendue
+native, table et contrôles hérités revalidés, crédits cumulés débités dans le
+préparateur partagé même après refus ou abandon. Quatre arrivées Recast passent
+par suite, sous les deux modes ordinaires ; l'ancienne autorité reste en place
+sur refus. Les six grands essais au repos restent refusés à un ordre : deux
+épuisent 14 272 pas disponibles après les 2 112 déjà consommés ; les autres
+atteignent le plafond d'ordre avec un travail partiel. Ancien maintien conservé,
+aucune arrivée supplémentaire, aucun plafond relevé.
+[Contrat de transfert](initial_braking_cohort.md#transfert-explicite-depuis-le-repos),
+[cinq catégories et limites](../test/benchmarks/reports/rested-cohort-transfer-20261022/README.md).
+Prochaine action : diagnostiquer la routabilité/préparation spatiale couplée
+sur ces états réellement arrêtés, en distinguant l'échec du candidat, le
+plafond d'ordre et le plafond physique. Réutiliser les mini-pipelines et les
+contrats de graphes/occupations ; aucune correction liée à un nom de scène,
+hausse de budget, déplacement de corps garé ou réduction de marge. Les neuf
+grands refus Ground restent ouverts.
 Réutiliser les réservations/captures/transactions ; séparer certificat de courbe,
 prévision et admission collective, sans imposer le contrat des formations mobiles
 aux routes indépendantes. Ne déplacer aucun agent garé, ne relancer implicitement

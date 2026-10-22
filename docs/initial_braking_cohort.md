@@ -61,9 +61,27 @@ L'extension réutilise `publication_workspace`, la préparation native et
 algorithme de freinage. Les ports C/Java du moteur restent propriétaires de leur
 transport natif ; l'opération Runner est propre au consommateur Studio C++.
 
+## Transfert explicite depuis le repos
+
+`Runner::prepareRestedStationaryCohort(document, grant, modes)` conserve le
+ledger, l'échéance absolue et tous les signaux déjà capturés. Aucun nouveau
+`QueryControl` n'est accepté. Les plafonds physiques/d'ordres/de certificat du
+grant sont des **totaux** : ils comprennent les prévisions du freinage et les
+tentatives précédentes, même refusées ou non publiées. Les frames d'exécution
+ne sont pas des crédits de prévision. Les exceptions étrangères de préparation
+sans compteurs épuisent conservativement les crédits restants.
+
+Le port `IReservedActorContinuation::restedHandoff` vérifie le repos complet,
+l'absence de frame en attente, l'horloge, les bindings et l'observation attendue
+par le natif. Mettre une vitesse à zéro côté hôte ne suffit pas. Une mutation
+de génération de table ou une révocation tardive empêche la publication. Le
+préparateur partagé débite les crédits ; le Runner ne recopie pas ce mécanisme.
+L'ancienne autorité reste retenue jusqu'à l'installation atomique de la nouvelle.
+Les exécuteurs ordinaires ne proposent pas cette capacité par défaut.
+
 La table et les miroirs standards restent bornés par leurs capacités publiques,
 distinctes du ledger des préparations et de l'exécution. Ce ledger ne borne pas
 le RSS du processus. L'arrêt certifié ne prouve pas qu'une reprise ou une route
-collective finale est réalisable. Aucun transfert depuis cet exécuteur, bouton
-GUI, permission persistée supplémentaire ou progrès sur les neuf grands cas
-Ground n'est implicite dans cet appel. Chargement et reset ne le déclenchent pas.
+collective finale est réalisable. Un transfert réussi sur les routes accessibles
+ne qualifie pas les neuf grands cas Ground. Aucun bouton GUI, permission
+persistée supplémentaire ou retry n'est implicite dans ces appels. Chargement et reset ne le déclenchent pas.

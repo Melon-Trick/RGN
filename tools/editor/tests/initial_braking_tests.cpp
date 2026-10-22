@@ -1,8 +1,10 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/avoidance/local_avoidance.h>
 #include <rgn/motion/constraints/movement_state_identity.h>
+#include <rgn/motion/control/movement_prediction_mode.h>
 #include <rgn/motion/control/movement_preparation.h>
 #include <rgn/motion/control/reserved_movement_continuation.h>
+#include <rgn/motion/control/stationary_cohort_preparation.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/motion/trajectory/smoothing_mode.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
@@ -38,6 +40,7 @@
 
 #include "assertions.h"
 #include "braking_hold_contract.h"
+#include "rested_handoff_contract.h"
 #include "stationary_guidance_fixture.h"
 
 namespace {
@@ -343,6 +346,46 @@ void runnerConsumer(const char* scene) {
                            == budget->maximum(),
                 "report retains explicit origin, work and ledger without startup permission");
         stream.close();
+        const std::array modes{MovementPredictionMode::tracking,
+                               MovementPredictionMode::brakingPrefix};
+        StationaryCohortGrant grant{16, 4, 100000};
+        grant.trackingMargin = document.reservationRecovery.trackingMargin;
+        grant.forecast.start(runner.seconds).step(Runner::timeStep).steps(8192).hold(1);
+        auto tooSmall = grant;
+        tooSmall.forecast.maximumSteps = info.physicalSteps;
+        const auto rejected = runner.prepareRestedStationaryCohort(document, tooSmall, modes);
+        require(!rejected.published && rejected.status == Status::budgetExceeded
+                    && rejected.consumedWork->physicalSteps == info.physicalSteps
+                    && runner.reservedExecutionAudit().execution.active,
+                "initial forecasts are not refunded by an exhausted handoff grant");
+        const auto stationary = runner.prepareRestedStationaryCohort(document, grant, modes);
+        if (!stationary.published)
+            std::cerr << "handoff refused status=" << static_cast<unsigned>(stationary.status)
+                      << " steps=" << stationary.preparation.physicalSteps
+                      << " checks=" << stationary.preparation.certificateChecks << '\n';
+        require(stationary.published
+                    && stationary.inheritedWork->physicalSteps == info.physicalSteps
+                    && stationary.consumedWork->physicalSteps
+                           == info.physicalSteps + stationary.preparation.physicalSteps
+                    && runner.initialBraking.transferred
+                    && runner.reservedExecutionAudit().maximumBytes == budget->maximum(),
+                "rested transfer inherits controls and cumulative work without changing ledger");
+        for (std::size_t i = 0;
+             i < 4096 && (!runner.actors()[0].arrived || !runner.actors()[1].arrived);
+             ++i)
+            require(runner.step(document), "transferred cohort executes its native routes");
+        require(runner.actors()[0].arrived && runner.actors()[1].arrived,
+                "braking then real stationary cohort transfer reaches both destinations");
+        saveRunReport(document, runner, output);
+        {
+            std::ifstream transferred(output);
+            const auto json = nlohmann::json::parse(transferred);
+            require(json.at("reserved_execution").at("origin") == "stationary_cohort"
+                        && json.at("initial_braking").at("transferred") == true
+                        && json.at("cohort_preparation").at("inherited_work").at("physical_steps")
+                               == info.physicalSteps,
+                    "report retains both phases and the current execution authority");
+        }
         require(runner.reset(document) && !runner.initialBraking.requested
                     && !runner.reservedExecutionAudit().retained,
                 "reset retires authority and receipt without retry");
@@ -362,6 +405,7 @@ void runnerConsumer(const char* scene) {
 int main(int argc, char** argv) {
     try {
         require(argc == 2, "scene argument required");
+        rested_handoff_test::contracts();
         braking_hold_test::capturedHold();
         playback();
         playback(true);

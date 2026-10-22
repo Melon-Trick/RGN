@@ -1,9 +1,12 @@
 #include <rgn/framework/memory/owned_budget_memory_resource.h>
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/framework/memory/shared_budget_allocator.h>
+#include <rgn/motion/constraints/movement_state_identity.h>
 #include <rgn/motion/control/reservation/continuation/entry.h>
 #include <rgn/motion/control/reserved_movement_continuation.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_interruption.h>
 #include <rgn/planning/core/query_options.h>
 
 #include <algorithm>
@@ -15,6 +18,7 @@
 #include <limits>
 #include <memory>
 #include <memory_resource>
+#include <optional>
 #include <span>
 #include <utility>
 #include <vector>
@@ -45,8 +49,10 @@ class NativeReservedActorContinuation final : public IReservedActorContinuation 
     std::pmr::vector<NavigationReservationRequest> requests_;
     std::pmr::vector<float> holdMargins_;
     std::pmr::vector<std::uint8_t> stopping_;
+    std::optional<CohortPreparationWork> handoff_;
     ReservedMovementContinuation execution_;
     MovementContinuationInfo last_;
+    NavigationReservationInfo tableEpoch_;
     std::size_t actorCount_{}, appliedFrames_{};
     float timeStep_, trackingMargin_;
     double holdSeconds_;
@@ -226,11 +232,19 @@ public:
         execution_ = motion_detail::MovementContinuationAccess::capture(
             {&context, indices_.size(), member}, timeStep_, control);
         last_ = execution_.info();
+        if (handoff_)
+            tableEpoch_ = table_->info();
         return last_.status;
     }
     Status capture(std::span<const PreparedActorContinuationMember> members,
                    std::size_t actorCount,
-                   const QueryControl& control) {
+                   const QueryControl& control,
+                   std::optional<CohortPreparationWork> handoff) {
+        handoff_ = handoff;
+        if (handoff)
+            for (const auto& entry : members)
+                if (entry.movement.controller && !entry.movement.controller->isBraking())
+                    return Status::unsupportedCapability;
         actorCount_ = actorCount;
         // M staged members, A host slots: O(M) index/binding validation and O(M)
         // admitted metadata, independent of A and without a shadow ActorState
@@ -278,7 +292,64 @@ public:
         execution_ = motion_detail::MovementContinuationAccess::capture(
             {&members, members.size(), preparedMember}, timeStep_, control);
         last_ = execution_.info();
+        if (handoff_)
+            tableEpoch_ = table_->info();
         return last_.status;
+    }
+    RestedActorContinuation restedHandoff(std::span<const ActorState> actors,
+                                          double seconds) const noexcept override {
+        if (!handoff_)
+            return {};
+        if (busy_ || pending_ || !last_.active || seconds != last_.nextSeconds || !stable(actors))
+            return {Status::stale};
+        const auto table = table_->info();
+        if (table.revision != tableEpoch_.revision || table.seconds != tableEpoch_.seconds
+            || table.agents != tableEpoch_.agents || table.points != tableEpoch_.points
+            || table.revision != bindings_.front().revision || table.agents != indices_.size())
+            return {Status::stale};
+        const auto* control = motion_detail::MovementContinuationAccess::control(execution_);
+        if (!control || !control->memoryBudget)
+            return {};
+        switch (query_detail::interruptionStatus(*control)) {
+            case PathStatus::cancelled:
+                return {Status::cancelled};
+            case PathStatus::timedOut:
+                return {Status::timedOut};
+            default:
+                break;
+        }
+        // M captured members: O(M) read-only comparisons, O(1) local space.
+        // Native readbacks are O(1); no snapshot, oracle, allocation or reclamation.
+        // Exact full-state identity prevents a host-authored zero velocity from
+        // masquerading as completed braking. This does not validate world stamps:
+        // the new preparation validates sources before the final publication gate.
+        for (std::size_t slot = 0; slot < indices_.size(); ++slot) {
+            const auto& actor = actors[indices_[slot]];
+            const auto expected =
+                motion_detail::MovementContinuationAccess::expectedObservation(execution_, slot);
+            if (!expected || expected->revision != actor.routeRevision + 1
+                || expected->identity != bindings_[slot].identity || actor.velocity != Vec3{}
+                || actor.acceleration != Vec3{}
+                || !motion_detail::identicalMovementState(expected->state,
+                                                          actor.physicalMovementObservation()))
+                return {Status::stale};
+        }
+        return {Status::ready, control, *handoff_};
+    }
+    bool debitHandoff(CohortPreparationWork work) noexcept override {
+        if (!handoff_ || busy_ || pending_)
+            return false;
+        auto& old = *handoff_;
+        const auto maximum = std::numeric_limits<std::size_t>::max();
+        if (work.physicalSteps > maximum - old.physicalSteps || work.orders > maximum - old.orders
+            || work.certificateChecks > maximum - old.certificateChecks) {
+            handoff_.reset();
+            return false;
+        }
+        old.physicalSteps += work.physicalSteps;
+        old.orders += work.orders;
+        old.certificateChecks += work.certificateChecks;
+        return true;
     }
     ActorContinuationAudit audit() const noexcept override {
         const auto& budget = memory_.budget();
@@ -312,6 +383,13 @@ public:
             return last_ = state;
         }
         const ReadContext context{*this, actors};
+        // O(1) metadata refresh only for an explicit handoff capability. Ordinary
+        // owners avoid the extra table mutex/read entirely. Retained space stays
+        // O(1); no callback/allocation/reclamation occurs here. Native lock
+        // contention and step/certification costs are separate; no measured
+        // speedup or asymptotic change is claimed.
+        if (handoff_)
+            tableEpoch_ = table_->info();
         state = motion_detail::MovementContinuationAccess::step(
             execution_, {&context, indices_.size(), observation});
         pending_ = state.status == Status::success;
@@ -362,6 +440,8 @@ public:
         execution_.revoke();
         if (last_.active)
             last_ = execution_.info();
+        if (handoff_)
+            tableEpoch_ = table_->info();
         pending_ = false;
     }
 };
@@ -399,7 +479,10 @@ capturePreparedReservedActorContinuation(std::span<const PreparedActorContinuati
                                          float timeStep,
                                          double goalHoldSeconds,
                                          float trackingMargin,
-                                         const rgn::QueryControl& control) {
+                                         const rgn::QueryControl& control,
+                                         std::optional<CohortPreparationWork> handoff) {
+    if (handoff && !control.memoryBudget)
+        return {Status::unsupportedCapability, {}};
     if (members.empty() || members.size() > actorCount)
         return {};
     return captureOwner(std::move(table),
@@ -408,7 +491,7 @@ capturePreparedReservedActorContinuation(std::span<const PreparedActorContinuati
                         trackingMargin,
                         control,
                         [&](NativeReservedActorContinuation& owner) {
-                            return owner.capture(members, actorCount, control);
+                            return owner.capture(members, actorCount, control, handoff);
                         });
 }
 ActorContinuationCapture

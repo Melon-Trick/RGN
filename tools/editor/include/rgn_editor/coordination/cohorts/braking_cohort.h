@@ -10,7 +10,7 @@ namespace rgn_editor {
 struct Document;
 struct ActorState;
 struct BrakingActorCohortInfo : ActorCohortPublicationInfo {
-    bool requested{};
+    bool requested{}, transferred{};
     std::size_t members{}, attempts{}, physicalSteps{}, maximumStepsPerActor{};
     std::size_t failedActor{std::numeric_limits<std::size_t>::max()};
     double beginSeconds{}, endSeconds{};

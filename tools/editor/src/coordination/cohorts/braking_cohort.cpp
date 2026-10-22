@@ -25,6 +25,7 @@
 #include <rgn_editor/actors/runtime/actor_state.h>
 #include <rgn_editor/coordination/cohorts/braking_cohort.h>
 #include <rgn_editor/coordination/cohorts/cohort_publication_types.h>
+#include <rgn_editor/coordination/reservations/actor_continuation.h>
 #include <rgn_editor/scene/document.h>
 #include <rgn_editor/scene/reservation_settings.h>
 
@@ -252,7 +253,10 @@ PreparedBrakingActorCohort prepareInitialBrakingActorCohort(const Document& docu
     }
     if (info.status != Status::success)
         return result;
-    owner->captureExecution(info, owner->timeStep, owner->trackingMargin);
+    owner->captureExecution(info,
+                            owner->timeStep,
+                            owner->trackingMargin,
+                            CohortPreparationWork{info.physicalSteps, 0, 0});
     if (!owner->execution) {
         switch (info.execution) {
             case MovementContinuationStatus::budgetExceeded:

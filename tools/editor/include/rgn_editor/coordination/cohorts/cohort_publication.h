@@ -14,6 +14,8 @@ struct Document;
 struct StationaryActorCohortInfo : ActorCohortPublicationInfo {
     rgn::StationaryCohortPreparationInfo preparation;
     std::optional<rgn::StationaryCohortGrant> requestedGrant;
+    std::optional<CohortPreparationWork> inheritedWork, consumedWork;
+    bool unaccountedWork{};
 };
 /// Owner-thread transaction over a complete, exactly rested actor cohort.
 /// Preparation changes no actor/table visible to the host. Documents/configuration
@@ -60,17 +62,26 @@ private:
                                  double,
                                  const rgn::StationaryCohortGrant&,
                                  std::span<const rgn::MovementPredictionMode>,
-                                 const rgn::QueryControl&);
+                                 const rgn::QueryControl&,
+                                 std::shared_ptr<IReservedActorContinuation>);
 };
 /// The grant is a caller-authorized value, not an implicit retry. Its absolute
 /// start must equal seconds; all trials share its physical/certificate ceilings.
 /// Per-actor and global cancellation/deadlines remain active after publication.
 /// Foreign callback exceptions propagate without host publication.
+/// An inherited authority must yield a ready restedHandoff and the exact borrowed
+/// control passed here. Its step/order/certificate work consumes this TOTAL grant;
+/// the preparer debits even refused/discarded results before returning. Unknown
+/// foreign exception work exhausts the remaining ceilings. Publication rechecks
+/// that authority after callbacks. Omit inheritance only when the host owns no
+/// independent exclusive executor; ordinary actor reservation bindings remain
+/// supported under the caller's serialized authority contract.
 [[nodiscard]] PreparedStationaryActorCohort
 prepareStationaryActorCohort(const Document&,
                              std::span<const ActorState>,
                              double seconds,
                              const rgn::StationaryCohortGrant&,
                              std::span<const rgn::MovementPredictionMode>,
-                             const rgn::QueryControl&);
+                             const rgn::QueryControl&,
+                             std::shared_ptr<IReservedActorContinuation> inherited = {});
 } // namespace rgn_editor

@@ -615,6 +615,12 @@ prévisions natives dans leur mode existant, puis le même workspace de publicat
 `coordination/reservations/actor_continuation` possède le renouvellement commun.
 Il retient l'identité de freinage capturée pour maintenir l'occupation au repos
 sans tronquer une route ordinaire en attente ni fabriquer une arrivée.
+Le port optionnel `IReservedActorContinuation::restedHandoff` emprunte le contrôle
+figé et compare les observations attendues via le
+[readback natif](../native/internal/rgn/motion/control/reservation/continuation/entry.h).
+Il ne duplique ni contrôleurs ni états attendus. Le préparateur stationnaire
+soustrait/débite le travail cumulé et retient l'autorité héritée ; le workspace
+revalide cette autorité après les callbacks. Runner ne garde que l'orchestration.
 `cohort_policy` possède son grant
 persisté ; le port configuré de Runner appelle la même transaction, sans nouvelle
 recherche ou physique. Le codec de modes est partagé dans

@@ -32,5 +32,13 @@ struct MovementContinuationAccess {
     /// independent. O(1) time/space, no allocation, callback or reclamation.
     [[nodiscard]] static std::optional<NavigationProgressSnapshot>
     progress(const ReservedMovementContinuation&, std::size_t capturedIndex) noexcept;
+    /// Quiescent owner-thread readback, not mutable execution or a new grant.
+    /// O(1) time/space, no allocation/callback. The borrowed immutable control
+    /// survives while the facade is retained; busy/empty owners return null.
+    [[nodiscard]] static const QueryControl* control(const ReservedMovementContinuation&) noexcept;
+    /// Full expected physical observation, including captured intention revision.
+    /// Busy/empty/out-of-range returns absent. Never advances or acknowledges.
+    [[nodiscard]] static std::optional<ReservedMovementObservation>
+    expectedObservation(const ReservedMovementContinuation&, std::size_t) noexcept;
 };
 } // namespace rgn::motion_detail

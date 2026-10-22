@@ -2,6 +2,7 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/control/movement_prediction_mode.h>
 #include <rgn/motion/control/movement_preparation.h>
+#include <rgn/motion/control/reserved_movement_continuation.h>
 #include <rgn/motion/control/stationary_cohort_preparation.h>
 #include <rgn/planning/core/query_options.h>
 
@@ -11,6 +12,7 @@
 
 #include <rgn_editor/coordination/arrival/rested_retarget.h>
 #include <rgn_editor/coordination/cohorts/cohort_publication.h>
+#include <rgn_editor/coordination/reservations/actor_continuation.h>
 #include <rgn_editor/runner.h>
 #include <rgn_editor/scene/document.h>
 
@@ -54,6 +56,36 @@ Runner::prepareStationaryCohort(const Document& document,
         refused.requestedGrant = grant;
         return refused; // Preserve the receipt of the execution still installed.
     }
+    const auto frozen = grant;
+    return prepareStationaryCohortImpl(document, frozen, modes, execution);
+}
+StationaryActorCohortInfo
+Runner::prepareRestedStationaryCohort(const Document& document,
+                                      const rgn::StationaryCohortGrant& grant,
+                                      std::span<const rgn::MovementPredictionMode> modes) {
+    const auto frozen = grant;
+    StationaryActorCohortInfo refused;
+    refused.requestedGrant = frozen;
+    refused.status = rgn::MovementPreparationStatus::unsupportedPlan;
+    if (cohortPreparing_ || !reservedActorContinuation_)
+        return refused;
+    auto parent = reservedActorContinuation_;
+    const auto view = parent->restedHandoff(actors_, seconds);
+    if (view.status != rgn::MovementContinuationStatus::ready) {
+        if (view.status == rgn::MovementContinuationStatus::cancelled)
+            refused.status = rgn::MovementPreparationStatus::cancelled;
+        if (view.status == rgn::MovementContinuationStatus::timedOut)
+            refused.status = rgn::MovementPreparationStatus::timedOut;
+        return refused;
+    }
+    return prepareStationaryCohortImpl(document, frozen, modes, *view.control, parent);
+}
+StationaryActorCohortInfo
+Runner::prepareStationaryCohortImpl(const Document& document,
+                                    const rgn::StationaryCohortGrant& grant,
+                                    std::span<const rgn::MovementPredictionMode> modes,
+                                    const rgn::QueryControl& execution,
+                                    const std::shared_ptr<IReservedActorContinuation>& parent) {
     const auto refuse = [&](rgn::MovementPreparationStatus status) {
         stationaryCohort = {};
         stationaryCohort.status = status;
@@ -77,9 +109,10 @@ Runner::prepareStationaryCohort(const Document& document,
         }
     } end{cohortPreparing_};
     auto transaction =
-        prepareStationaryActorCohort(document, actors_, seconds, grant, modes, execution);
-    if (transaction.info().status != rgn::MovementPreparationStatus::success)
-        return stationaryCohort = transaction.info();
+        prepareStationaryActorCohort(document, actors_, seconds, grant, modes, execution, parent);
+    stationaryCohort = transaction.info();
+    if (stationaryCohort.status != rgn::MovementPreparationStatus::success)
+        return stationaryCohort;
     auto published = transaction.publish(document, actors_, seconds);
     stationaryCohort = transaction.info();
     if (!published)
@@ -99,6 +132,8 @@ Runner::prepareStationaryCohort(const Document& document,
     const auto retiredRetarget = retireRestedArrivalRetarget(restedRetarget_, restedRetarget);
     const auto retiredGuidance =
         retireRestedArrivalRetarget(stationaryGuidance_, stationaryGuidance);
+    if (parent)
+        initialBraking.transferred = true;
     halted_ = false;
     report_.stopped = false;
     return stationaryCohort;

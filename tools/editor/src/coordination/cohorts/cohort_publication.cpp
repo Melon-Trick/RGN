@@ -156,89 +156,147 @@ PreparedStationaryActorCohort
 prepareStationaryActorCohort(const Document& document,
                              std::span<const ActorState> actors,
                              double seconds,
-                             const StationaryCohortGrant& grant,
+                             const StationaryCohortGrant& requested,
                              std::span<const MovementPredictionMode> modes,
-                             const QueryControl& execution) {
+                             const QueryControl& execution,
+                             std::shared_ptr<IReservedActorContinuation> inherited) {
     PreparedStationaryActorCohort result;
-    result.info_.requestedGrant = grant;
+    const auto frozen = requested;
+    auto grant = frozen;
+    result.info_.requestedGrant = frozen;
+    if (inherited) {
+        const auto view = inherited->restedHandoff(actors, seconds);
+        if (view.status != MovementContinuationStatus::ready || view.control != &execution) {
+            result.info_.status = Status::unsupportedPlan;
+            return result;
+        }
+        result.info_.inheritedWork = view.spent;
+        result.info_.consumedWork = view.spent;
+        if (grant.forecast.maximumSteps <= view.spent.physicalSteps
+            || grant.maximumOrders <= view.spent.orders
+            || grant.maximumCertificateChecks <= view.spent.certificateChecks) {
+            result.info_.status = Status::budgetExceeded;
+            return result;
+        }
+        grant.forecast.maximumSteps -= view.spent.physicalSteps;
+        grant.maximumOrders -= view.spent.orders;
+        grant.maximumCertificateChecks -= view.spent.certificateChecks;
+    }
+    // O(1) monotonic work accounting; no allocation, callback or release. Native
+    // preparation costs are separate. Refused/discarded candidates still debit
+    // the same parent; no reusable facade can refund forecast/order/certificate
+    // work. An unaccounted foreign exception consumes the full remaining grant.
+    const auto account = [&] {
+        if (!result.info_.inheritedWork)
+            return;
+        const auto work = result.info_.unaccountedWork
+                              ? CohortPreparationWork{grant.forecast.maximumSteps,
+                                                      grant.maximumOrders,
+                                                      grant.maximumCertificateChecks}
+                              : CohortPreparationWork{result.info_.preparation.physicalSteps,
+                                                      result.info_.preparation.orders,
+                                                      result.info_.preparation.certificateChecks};
+        if (!inherited->debitHandoff(work)) {
+            result.info_.status = Status::budgetExceeded;
+            result.implementation_.reset();
+            return;
+        }
+        auto& total = *result.info_.consumedWork;
+        total.physicalSteps += work.physicalSteps;
+        total.orders += work.orders;
+        total.certificateChecks += work.certificateChecks;
+    };
+    const auto finish = [&]() -> PreparedStationaryActorCohort {
+        account();
+        return std::move(result);
+    };
     if (!execution.memoryBudget || !grant.maximumBodies || !grant.maximumOrders
         || !grant.maximumCertificateChecks)
-        return result;
-    std::shared_ptr<PreparedStationaryActorCohort::Implementation> owner;
+        return finish();
     try {
-        owner = std::allocate_shared<PreparedStationaryActorCohort::Implementation>(
-            foundation_detail::SharedBudgetAllocator<PreparedStationaryActorCohort::Implementation>(
-                execution.memoryBudget.get()),
-            execution.memoryBudget);
-        result.info_.status = owner->capture(document, actors, seconds, grant, modes, execution);
-        result.info_.deadlineEnabled =
-            owner->control.deadline != std::chrono::steady_clock::time_point::max();
-    } catch (const std::bad_alloc&) {
-        result.info_.status = Status::budgetExceeded;
-        return result;
-    } catch (const std::length_error&) {
-        result.info_.status = Status::budgetExceeded;
-        return result;
-    }
-    if (result.info_.status != Status::success)
-        return result;
-    // Foreign callbacks are deliberately outside allocation-error translation.
-    try {
-        owner->native =
-            prepareStationaryGroundCohort(owner->requests, owner->fixed, grant, owner->control);
-    } catch (const NavigationComputeNotSupported&) {
-        result.info_.status = Status::unsupportedPlan;
-        return result;
-    }
-    result.info_.preparation = owner->native.info();
-    result.info_.status = owner->native.info().status;
-    if (!owner->native)
-        return result;
-    // Both publication and execution consume the immutable native receipt.
-    // Re-reading caller-owned grant fields after a source callback could weaken
-    // the certified padding or select a different clock from the actual forecast.
-    const auto preparedGrant = *owner->native.grant();
-    try {
-        result.info_.status = owner->stage(result.info_,
-                                           owner->native,
-                                           owner->native.info().endSeconds,
-                                           preparedGrant.trackingMargin);
-    } catch (const std::bad_alloc&) {
-        result.info_.status = Status::budgetExceeded;
-        return result;
-    } catch (const std::length_error&) {
-        result.info_.status = Status::budgetExceeded;
-        return result;
-    }
-    if (result.info_.status != Status::success)
-        return result;
-    owner->captureExecution(
-        result.info_, preparedGrant.forecast.timeStep, preparedGrant.trackingMargin);
-    if (!owner->execution) {
-        switch (result.info_.execution) {
-            case MovementContinuationStatus::budgetExceeded:
-                result.info_.status = Status::budgetExceeded;
-                break;
-            case MovementContinuationStatus::cancelled:
-                result.info_.status = Status::cancelled;
-                break;
-            case MovementContinuationStatus::timedOut:
-                result.info_.status = Status::timedOut;
-                break;
-            case MovementContinuationStatus::stale:
-                result.info_.status = Status::staleSource;
-                break;
-            case MovementContinuationStatus::invalidRequest:
-                result.info_.status = Status::invalidRequest;
-                break;
-            default:
-                result.info_.status = Status::unsupportedPlan;
-                break;
+        std::shared_ptr<PreparedStationaryActorCohort::Implementation> owner;
+        try {
+            owner = std::allocate_shared<PreparedStationaryActorCohort::Implementation>(
+                foundation_detail::SharedBudgetAllocator<
+                    PreparedStationaryActorCohort::Implementation>(execution.memoryBudget.get()),
+                execution.memoryBudget);
+            owner->inheritedExecution = inherited;
+            result.info_.status =
+                owner->capture(document, actors, seconds, grant, modes, execution);
+            result.info_.deadlineEnabled =
+                owner->control.deadline != std::chrono::steady_clock::time_point::max();
+        } catch (const std::bad_alloc&) {
+            result.info_.status = Status::budgetExceeded;
+            return finish();
+        } catch (const std::length_error&) {
+            result.info_.status = Status::budgetExceeded;
+            return finish();
         }
-        return result;
+        if (result.info_.status != Status::success)
+            return finish();
+        // Foreign callbacks are deliberately outside allocation-error translation.
+        try {
+            owner->native =
+                prepareStationaryGroundCohort(owner->requests, owner->fixed, grant, owner->control);
+        } catch (const NavigationComputeNotSupported&) {
+            result.info_.unaccountedWork = true;
+            result.info_.status = Status::unsupportedPlan;
+            return finish();
+        }
+        result.info_.preparation = owner->native.info();
+        result.info_.status = owner->native.info().status;
+        if (!owner->native)
+            return finish();
+        // Both publication and execution consume the immutable native receipt.
+        // Re-reading caller-owned grant fields after a source callback could weaken
+        // the certified padding or select a different clock from the actual forecast.
+        const auto preparedGrant = *owner->native.grant();
+        try {
+            result.info_.status = owner->stage(result.info_,
+                                               owner->native,
+                                               owner->native.info().endSeconds,
+                                               preparedGrant.trackingMargin);
+        } catch (const std::bad_alloc&) {
+            result.info_.status = Status::budgetExceeded;
+            return finish();
+        } catch (const std::length_error&) {
+            result.info_.status = Status::budgetExceeded;
+            return finish();
+        }
+        if (result.info_.status != Status::success)
+            return finish();
+        owner->captureExecution(
+            result.info_, preparedGrant.forecast.timeStep, preparedGrant.trackingMargin);
+        if (!owner->execution) {
+            switch (result.info_.execution) {
+                case MovementContinuationStatus::budgetExceeded:
+                    result.info_.status = Status::budgetExceeded;
+                    break;
+                case MovementContinuationStatus::cancelled:
+                    result.info_.status = Status::cancelled;
+                    break;
+                case MovementContinuationStatus::timedOut:
+                    result.info_.status = Status::timedOut;
+                    break;
+                case MovementContinuationStatus::stale:
+                    result.info_.status = Status::staleSource;
+                    break;
+                case MovementContinuationStatus::invalidRequest:
+                    result.info_.status = Status::invalidRequest;
+                    break;
+                default:
+                    result.info_.status = Status::unsupportedPlan;
+                    break;
+            }
+            return finish();
+        }
+        result.implementation_ = std::move(owner);
+        return finish();
+    } catch (...) {
+        result.info_.unaccountedWork = true;
+        account();
+        throw;
     }
-    result.implementation_ = std::move(owner);
-    return result;
 }
 PublishedActorCohort PreparedStationaryActorCohort::publish(const Document& document,
                                                             std::span<ActorState> actors,
