@@ -285,12 +285,20 @@ Le certificat natif conserve maintenant ce premier couple dans
 nouvelle recherche de collision dans les consommateurs. Les indices désignent
 les entrées capturées membres/fixes, pas des candidats retenus sur refus.
 [Cinq catégories et limites](test/benchmarks/reports/cohort-spatial-dependencies-20261022/README.md).
-Prochaine action : traiter l'admission de la marge de coordination en amont du
-contact, sous permission et contrôles explicites, puis la progression couplée.
-Les dépendances nominales acycliques ne lèvent pas un refus d'occupation initiale.
-Préserver les refus, les budgets et les événements déjà enregistrés ; aucun patch
-de scène, déplacement de corps garé ou réduction de marge. Les neuf grands
-Ground restent ouverts, sans nouvelle case cochée.
+L'essai explicite de sphères d'avoidance avec marge préserve l'admission
+initiale mais régresse : terminaux 61/23/25 → 13/9/9 et événements d'arrivée
+26/15/21 → 9/8/8 aux mêmes 3 600 pas. Variante exclue, aucun réglage livré.
+Le catalogue initial existant ne garde qu'une route par acteur : les 192
+alternatives de chaque ordre échouent au routage Ground retenu avant prévision.
+Une reproduction native hors CBS confirme 12 succès directs contre 12 refus
+retenus sous la même proposition de points de passage et une requête compatible.
+Prochaine action : partager ce raffinement avec la matérialisation Ground
+retenue, sous les budgets cumulés, callbacks et générations du graphe choisi ;
+aucun fallback implicite vers le provider. Rejouer ensuite les catalogues et
+leurs plafonds indépendants, puis la progression couplée avant contact.
+[Essais rejetés, reproduction et limites](test/benchmarks/reports/coordination-envelope-20261022/README.md).
+Les neuf grands Ground restent ouverts, sans nouvelle case cochée ; préserver
+corps garés, marges, permissions, quotas et événements historiques.
 Réutiliser les réservations/captures/transactions ; séparer certificat de courbe,
 prévision et admission collective, sans imposer le contrat des formations mobiles
 aux routes indépendantes. Ne déplacer aucun agent garé, ne relancer implicitement

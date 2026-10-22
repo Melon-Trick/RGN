@@ -33,9 +33,13 @@ Le diagnostic partagé d'admission initiale est maintenant une valeur C++/C/Java
 en ABI 1.138, produite par le certificat existant et conservée sans préparation
 retenue sur refus. Aux trois véritables frontières de récupération, les tubes
 sont déjà incompatibles avant recherche ; l'action suivante porte donc sur
-l'admission de la marge en amont, sous permission explicite, puis sur les
-trajectoires couplées. Les graphes nominaux acycliques et un budget de recherche
-plus grand ne corrigent pas cette précondition. [Preuves et limites](test/benchmarks/reports/cohort-spatial-dependencies-20261022/README.md).
+la progression couplée avant contact, sous permission explicite. L'essai
+d'enveloppe d'avoidance est exclu après perte de terminaux et d'événements sur
+les trois ordres. Le catalogue perd ses alternatives dans le routage retenu,
+avant prévision/CBS : partager le raffinement des points de passage et ses
+contrôles avec la matérialisation du graphe, sans changer de backend.
+[Reproduction hors CBS et limites](test/benchmarks/reports/coordination-envelope-20261022/README.md). Les graphes nominaux acycliques
+et un budget de recherche plus grand ne corrigent pas cette précondition. [Preuves et limites](test/benchmarks/reports/cohort-spatial-dependencies-20261022/README.md).
 La composition de récupération Ground reste ouverte ; cette ergonomie ne clôt
 aucune exigence de progression.
 

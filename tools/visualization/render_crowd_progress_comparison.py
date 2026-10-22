@@ -55,10 +55,9 @@ def main():
         axis.title.set_fontsize(11)
         axis.set_aspect("equal")
         axis.grid(alpha=.15)
-    ids = ", ".join(map(str, sorted(lost))) or "aucune"
     fig.suptitle(f"Progression collective · {reports[0]['steps']} pas · "
                  f"{reports[0]['simulation_s']:.2f} s simulées\n"
-                 f"Réussites individuelles perdues : {ids}")
+                 f"Participants perdant une réussite : {len(lost)}", fontsize=14)
     fig.legend(handles=[
         Line2D([], [], color="#b83a44", label="Rouge : participant perdant une réussite"),
         Line2D([], [], color="#89959f", label="Gris : autres trajectoires natives"),

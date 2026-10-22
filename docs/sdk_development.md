@@ -102,6 +102,14 @@ aucune trajectoire à inspecter ; ce reçu évite de reconstruire un préparateu
 privé pour identifier le couple. Le rapport Studio le transporte directement.
 [Contrat et exemples mesurés](stationary_cohort_preparation.md).
 
+Un catalogue qui ne conserve que ses bases ne démontre pas un problème CBS :
+vérifier d'abord où ses alternatives sont refusées. Le cas
+`ground endpoint cost refused` est reproduit avant prévision dans la
+matérialisation retenue, alors que le provider consomme ses propositions de
+points de passage. Le raffinement commun reste à raccorder au graphe retenu,
+avec contrôle cumulatif ; ne pas contourner la configuration par un fallback.
+[Reproduction minimale et essai d'enveloppe exclu](../test/benchmarks/reports/coordination-envelope-20261022/README.md).
+
 Pour un pas d'avoidance préparé, distinguer **entrée capturée**, **sortie certifiée**
 et **état effectivement publié**. `execute` réussit sans déplacer le monde ;
 `admitPreparedIntents` revalide puis publie un pas. À l'index zéro, conserver la

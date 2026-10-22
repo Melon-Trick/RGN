@@ -12,6 +12,9 @@ Reçu de conflit initial C++/C/Java et rapport Studio en ABI 1.138 : même certi
 préfixe C antérieur conservé, indices membres/fixes explicites ;
 [qualification et limites](test/benchmarks/reports/cohort-spatial-dependencies-20261022/README.md). Admission trop tardive constatée aux trois
 frontières réelles ; aucun grand Ground clos ni marge/budget relâché.
+Essai de marge d'avoidance rejeté après régression des trois ordres ; 192
+alternatives par ordre refusées dans le routage retenu, avant leur prévision.
+Partager le raffinement des points de passage : [12 reproductions et limites](test/benchmarks/reports/coordination-envelope-20261022/README.md).
 Parcours des ordres : sous-arbres de préfixes impossibles exclus dans le noyau partagé,
 ancien tableau de refus retiré, scope court natif/C11 composable avec Java ;
 [régressions et limites](test/benchmarks/reports/rested-routability-20261022/README.md). Les neuf grands Ground restent ouverts.
