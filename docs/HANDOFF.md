@@ -1,6 +1,6 @@
 # Reprendre RGN
 
-Passation du **22 octobre 2026**. Le lot de migration a validé Clang 22 Release,
+Passation du **23 octobre 2026**. Le lot de migration a validé Clang 22 Release,
 le SDK installé C++/C/plugin et ses contrats de frontière ; qualification datée.
 Transport CBS Java : propriétaire et six packages consommateurs déclarés,
 13 gardes et bindings7/7, FFM/publication locale passent.
@@ -131,9 +131,8 @@ implicite privé avec le SDK final termine trois prévisions conditionnelles,
 5 293/8 192 pas, 2 016 paires initiales et 64 764 audits mobile/attente : aucune
 publication/exécution collective ou admission mémoire globale n'est qualifiée.
 [Cinq catégories, rejet mémoire et limites](../test/benchmarks/reports/curve-repaired-certificate-20261020/README.md).
-L'orchestrateur de fitting hérité reste à décomposer (cognitif 114→120), ainsi
-que la réparation de bordure (34), sous ARCH-001 / KIN-001 / PLAN-001 ; aucun
-seuil ou contrôle relevé, aucune conformité globale revendiquée.
+Le fitting et sa réparation sont désormais séparés et qualifiés dans le
+[lot propriétaire actuel](../test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md) ; la revue globale reste ouverte.
 Le comparateur de cohorte sépare le garde d'identité des scènes et le contrat
 pur d'observation : CLI strict conservé, horloges/cohortes et réussites
 individuelles protégées, 27 tests Python passants. Toute comparaison entre
@@ -271,11 +270,11 @@ Java/FFM/publication passent ; les neuf historiques conservent leurs faits.
 Sur la référence livrée du lot de raffinement, les trois catalogues réels atteignent 79/86/84 routes préparées,
 puis refusent leur plafond commun de 65 536 points sans publication. Ces routes
 incluent des alternatives, pas autant de membres complètement préparés.
-Prochaine action prioritaire : séparer le propriétaire du fitting et ses phases
-validation/construction/certificat/sélection, puis la réparation de bordure.
-Modèles et partitions Ground sont séparés ; les cinq portes du protocole sont
-qualifiées. Le prototype de fitting reste privé sous build ; le code livré
-n’a pas encore changé. Aucune fonctionnalité nouvelle pendant cette migration.
+Prochaine action prioritaire : intégrer les phases de frame Runner et le codec
+de formations, puis terminer la revue des écarts. Modèles, partitions Ground et
+fitting sont séparés et qualifiés dans les rapports actuels ; les cinq portes
+du protocole sont qualifiées. La migration entière reste ouverte.
+Aucune fonctionnalité nouvelle pendant cette migration.
 Suivre le [mandat des cinq contrats](../CODE_REVIEW.md#composition-par-cinq-contrats).
 Les propriétaires de préparation des catalogues/replan et l'adaptateur Engine
 restent partagés. Le trafic réservé possède maintenant son contexte synchrone
@@ -324,9 +323,18 @@ Le contrat partagé de partition Ground et ses trois producteurs sont qualifiés
 192 requêtes et24 refus identiques avant/après par OS,12 étapes Clang et
 Memcheck104413 allocations libérées.26 contrats Linux/FFM/publication passent ;
 Windows25/26 puis ports/FFM et gardes passent. Le contrat long `undulating-links`
-reste non validé à600s, également dépassées par le builder original. Prochaine
-tranche de migration : propriétaire du fitting et réparation de bordure,
-sans nouvelle fonctionnalité. [Contrat Ground et limites](../test/benchmarks/reports/ground-partition-owner-20261022/README.md).
+reste non validé à600s, également dépassées par le builder original.
+Le fitting possède maintenant une tentative synchrone privée et ses phases
+de validation/certification/réparation partagées.1800 reçus par OS et les
+callbacks/ressources sont identiques avant/après ; trois tests permanents
+de durée de vie passent sur les deux versions.50 contrats/FFM/publication
+par OS,12 étapes Clang et Memcheck62633+5326 allocations libérées passent.
+Entrée cognitive120→2, raffinage12, bordure34→16 ; aucun seuil relevé.
+Le profil conserve un surcoût mesuré de+0,0443% dans le build inclusif,
+pas un gain CPU. ABI1.138 et header public conservés. Prochaine tranche :
+phases de frame Runner, codec de formations et revue des écarts restants.
+Migration entière encore ouverte, sans nouvelle fonctionnalité.
+[Fitting, cinq catégories et limites](../test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md). [Contrat Ground et limites](../test/benchmarks/reports/ground-partition-owner-20261022/README.md).
 [Propriétaires des modèles et limites](../test/benchmarks/reports/motion-model-owners-20261022/README.md).
 
 

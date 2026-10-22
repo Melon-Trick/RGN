@@ -58,6 +58,7 @@ inline Vec3 secondDerivative(const CurveSegment& segment, float t) noexcept {
 
 } // namespace trajectory_detail
 struct NavigationTrajectory::Implementation {
+    struct FittingAttempt;
     explicit Implementation(std::shared_ptr<RetainedMemoryBudget> budget,
                             std::optional<RetainedMemoryBudget::Reservation> lease)
         : memoryBudget(std::move(budget)), storageLease(std::move(lease)),

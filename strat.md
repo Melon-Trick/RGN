@@ -1,6 +1,6 @@
 # Stratégie et décisions de développement
 
-Consolidation du **22 octobre 2026**. Ce document porte les décisions et objectifs,
+Consolidation du **23 octobre 2026**. Ce document porte les décisions et objectifs,
 pas un journal de livraison. [tickets.md](tickets.md) est l'état courant,
 [remaining.md](remaining.md) les actions, [debt.md](debt.md) les diagnostics.
 [Passation et commandes](docs/HANDOFF.md).
@@ -80,9 +80,18 @@ Le contrat partagé de partition Ground et ses trois producteurs sont qualifiés
 192 requêtes et24 refus identiques avant/après par OS,12 étapes Clang et
 Memcheck104413 allocations libérées.26 contrats Linux/FFM/publication passent ;
 Windows25/26 puis ports/FFM et gardes passent. Le contrat long `undulating-links`
-reste non validé à600s, également dépassées par le builder original. Prochaine
-tranche de migration : propriétaire du fitting et réparation de bordure,
-sans nouvelle fonctionnalité. [Contrat Ground et limites](test/benchmarks/reports/ground-partition-owner-20261022/README.md).
+reste non validé à600s, également dépassées par le builder original.
+Le fitting possède maintenant une tentative synchrone privée et ses phases
+de validation/certification/réparation partagées.1800 reçus par OS et les
+callbacks/ressources sont identiques avant/après ; trois tests permanents
+de durée de vie passent sur les deux versions.50 contrats/FFM/publication
+par OS,12 étapes Clang et Memcheck62633+5326 allocations libérées passent.
+Entrée cognitive120→2, raffinage12, bordure34→16 ; aucun seuil relevé.
+Le profil conserve un surcoût mesuré de+0,0443% dans le build inclusif,
+pas un gain CPU. ABI1.138 et header public conservés. Prochaine tranche :
+phases de frame Runner, codec de formations et revue des écarts restants.
+Migration entière encore ouverte, sans nouvelle fonctionnalité.
+[Fitting, cinq catégories et limites](test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md). [Contrat Ground et limites](test/benchmarks/reports/ground-partition-owner-20261022/README.md).
 [Propriétaires des modèles et limites](test/benchmarks/reports/motion-model-owners-20261022/README.md).
 
 
@@ -398,9 +407,8 @@ implicite privé avec le SDK final termine trois prévisions conditionnelles,
 5 293/8 192 pas, 2 016 paires initiales et 64 764 audits mobile/attente : aucune
 publication/exécution collective ou admission mémoire globale n'est qualifiée.
 [Cinq catégories, rejet mémoire et limites](test/benchmarks/reports/curve-repaired-certificate-20261020/README.md).
-L'orchestrateur de fitting hérité reste à décomposer (cognitif 114→120), ainsi
-que la réparation de bordure (34), sous ARCH-001 / KIN-001 / PLAN-001 ; aucun
-seuil ou contrôle relevé, aucune conformité globale revendiquée.
+Le fitting et sa réparation sont désormais séparés et qualifiés dans le
+[lot propriétaire actuel](test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md) ; la revue globale reste ouverte.
 Le comparateur de cohorte sépare le garde d'identité des scènes et le contrat
 pur d'observation : CLI strict conservé, horloges/cohortes et réussites
 individuelles protégées, 27 tests Python passants. Toute comparaison entre

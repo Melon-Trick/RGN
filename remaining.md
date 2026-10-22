@@ -1,6 +1,6 @@
 # Travail restant — RGN
 
-État du **22 octobre 2026**. La migration RGN dispose d’une
+État du **23 octobre 2026**. La migration RGN dispose d’une
 [qualification limitée et de refus conservés](test/benchmarks/reports/rgn-identity-20261002/README.md) ;
 le lot daté du 2 octobre conserve 375 contrats fonctionnels Linux et
 21 contrats de benchmark séparés après correction du suivi. Mesures comparées et autres plateformes restent
@@ -10,8 +10,9 @@ ajoute 12 scènes coordonnées / 36 arrivées et huit contrats de refus de capac
 après correction de l'admission des alternatives catalogue.
 [Cartes, tests et limites](test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
 
-Priorité : **PLAN-001, un chantier à la fois**, avec les règles ARCH-001
-appliquées à chaque changement. Les quatre chantiers restent partiels.
+Priorité : **migration des propriétaires ARCH-001 avant toute fonctionnalité**.
+L’objectif général remaining reste suspendu ; après cette restructuration,
+PLAN-001 reprend un chantier à la fois. Les quatre chantiers restent partiels.
 Demande du 2 octobre : migrer d'abord les identités publiques vers RGN, puis
 reprendre les défauts ci-dessous ; [contrat de migration](docs/product_identity.md).
 Les cases décrivent des corrections, fonctionnalités ou validations encore
@@ -628,9 +629,8 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   5 293/8 192 pas, 2 016 paires initiales et 64 764 audits mobile/attente : aucune
   publication/exécution collective ou admission mémoire globale n'est qualifiée.
   [Cinq catégories, rejet mémoire et limites](test/benchmarks/reports/curve-repaired-certificate-20261020/README.md).
-  L'orchestrateur de fitting hérité reste à décomposer (cognitif 114→120), ainsi
-  que la réparation de bordure (34), sous ARCH-001 / KIN-001 / PLAN-001 ; aucun
-  seuil ou contrôle relevé, aucune conformité globale revendiquée.
+  Le fitting et sa réparation sont désormais séparés et qualifiés dans le
+  [lot propriétaire actuel](test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md) ; la revue globale reste ouverte.
   Le comparateur de cohorte sépare le garde d'identité des scènes et le contrat
   pur d'observation : CLI strict conservé, horloges/cohortes et réussites
   individuelles protégées, 27 tests Python passants. Toute comparaison entre
@@ -998,9 +998,18 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   192 requêtes et24 refus identiques avant/après par OS,12 étapes Clang et
   Memcheck104413 allocations libérées.26 contrats Linux/FFM/publication passent ;
   Windows25/26 puis ports/FFM et gardes passent. Le contrat long `undulating-links`
-  reste non validé à600s, également dépassées par le builder original. Prochaine
-  tranche de migration : propriétaire du fitting et réparation de bordure,
-  sans nouvelle fonctionnalité. [Contrat Ground et limites](test/benchmarks/reports/ground-partition-owner-20261022/README.md).
+  reste non validé à600s, également dépassées par le builder original.
+  Le fitting possède maintenant une tentative synchrone privée et ses phases
+  de validation/certification/réparation partagées.1800 reçus par OS et les
+  callbacks/ressources sont identiques avant/après ; trois tests permanents
+  de durée de vie passent sur les deux versions.50 contrats/FFM/publication
+  par OS,12 étapes Clang et Memcheck62633+5326 allocations libérées passent.
+  Entrée cognitive120→2, raffinage12, bordure34→16 ; aucun seuil relevé.
+  Le profil conserve un surcoût mesuré de+0,0443% dans le build inclusif,
+  pas un gain CPU. ABI1.138 et header public conservés. Prochaine tranche :
+  phases de frame Runner, codec de formations et revue des écarts restants.
+  Migration entière encore ouverte, sans nouvelle fonctionnalité.
+  [Fitting, cinq catégories et limites](test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md). [Contrat Ground et limites](test/benchmarks/reports/ground-partition-owner-20261022/README.md).
   [Propriétaires des modèles et limites](test/benchmarks/reports/motion-model-owners-20261022/README.md).
 
   Priorité du22octobre : restructurer les propriétaires de production avant
@@ -1063,7 +1072,8 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   - [ ] Migrer les préréglages/fallbacks Studio et classer les coefficients techniques de suivi sous leurs contrats ; appliquer l’interdiction du hard coding métier sans élargir le baseline pour accepter de nouveaux réglages manuels.
 - [ ] Terminer les frontières Studio restantes (autres responsabilités de session et consommateurs de commandes), puis vérifier chaque famille de fonctionnalités. Composition de reconstruction, admission des agents, commandes de sélection/édition découplées d’Application, contrôleurs de viewport, backend graphique propriétaire, caméra et recettes de rendu, jobs de préparation, construction de navigation, chargement/édition de scène, publication corporelle, contrôle coopératif technique et étapes d’exécution Engine sont désormais séparés et validés ; ne pas les réimplémenter. Les autres responsabilités de session et l’audit global restent ouverts. [Carte des frameworks et helpers](docs/frameworks.md).
 - [x] Séparer les unités des modèles physiques et les trois partitions Ground sous leurs contrats partagés ; IDs, budgets et comportement conservés. [Modèles](test/benchmarks/reports/motion-model-owners-20261022/README.md), [Ground et limite temporelle Windows](test/benchmarks/reports/ground-partition-owner-20261022/README.md).
-- [ ] Achever la migration des propriétaires restants : fitting/certification et réparation de bordure, puis réconcilier les responsabilités de frames/session Studio avec leurs propriétaires actuels. Les constats de l'[audit transversal](docs/algorithm_strategies.md) restent distincts des transactions et des dettes globales ARCH-001 ; aucune famille n’est close par simple déplacement de fichiers.
+- [x] Séparer le propriétaire du fitting, ses phases de certification et la réparation de bordure ; comportement, durées de vie et ressources conservés. [Qualification ciblée](test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md).
+- [ ] Achever les phases de frames et le codec de formations Studio, puis réconcilier les responsabilités de session et les écarts restants avec leurs propriétaires actuels. Les constats de l'[audit transversal](docs/algorithm_strategies.md) restent distincts des transactions et des dettes globales ARCH-001 ; aucune famille n’est close par simple déplacement de fichiers.
 - [x] Rejouer les anciens lots sur Linux x86_64 Clang 22 Release : build complet,
   379/379 fonctionnels (dont saut Studio), 21/21 benchmarks, 142 tests d'outillage
   exécutés / trois ignorés et Java/publication locale réussis. Les 396 anciens

@@ -74,9 +74,18 @@ Le contrat partagé de partition Ground et ses trois producteurs sont qualifiés
 192 requêtes et24 refus identiques avant/après par OS,12 étapes Clang et
 Memcheck104413 allocations libérées.26 contrats Linux/FFM/publication passent ;
 Windows25/26 puis ports/FFM et gardes passent. Le contrat long `undulating-links`
-reste non validé à600s, également dépassées par le builder original. Prochaine
-tranche de migration : propriétaire du fitting et réparation de bordure,
-sans nouvelle fonctionnalité. [Contrat Ground et limites](../test/benchmarks/reports/ground-partition-owner-20261022/README.md).
+reste non validé à600s, également dépassées par le builder original.
+Le fitting possède maintenant une tentative synchrone privée et ses phases
+de validation/certification/réparation partagées.1800 reçus par OS et les
+callbacks/ressources sont identiques avant/après ; trois tests permanents
+de durée de vie passent sur les deux versions.50 contrats/FFM/publication
+par OS,12 étapes Clang et Memcheck62633+5326 allocations libérées passent.
+Entrée cognitive120→2, raffinage12, bordure34→16 ; aucun seuil relevé.
+Le profil conserve un surcoût mesuré de+0,0443% dans le build inclusif,
+pas un gain CPU. ABI1.138 et header public conservés. Prochaine tranche :
+phases de frame Runner, codec de formations et revue des écarts restants.
+Migration entière encore ouverte, sans nouvelle fonctionnalité.
+[Fitting, cinq catégories et limites](../test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md). [Contrat Ground et limites](../test/benchmarks/reports/ground-partition-owner-20261022/README.md).
 [Propriétaires des modèles et limites](../test/benchmarks/reports/motion-model-owners-20261022/README.md).
 
 
@@ -578,8 +587,14 @@ défaut ou nouvelle surface C/Java ; leurs consommateurs partagent le noyau.
 [Qualification et limites](../test/benchmarks/reports/curve-repaired-certificate-20261020/README.md) :
 72 variantes réparées supplémentaires, 72 originales et 72 incumbents conservés,
 76+6 contrats par OS, FFM/publication et 12 grands replays sans perte ; aucune
-réparation collective. Fitting hérité cognitif 120 et réparation de bordure 34
-restent à décomposer sous ARCH-001 / KIN-001 / PLAN-001.
+réparation collective. Le propriétaire privé
+[`FittingAttempt`](../native/internal/rgn/motion/trajectory/fitting/attempt.h)
+conserve l’incumbent, les pins et les étapes ordonnées ; le
+[kernel partagé](../native/internal/rgn/motion/trajectory/fitting/pipeline.h)
+porte validation, objectif, passage certifié, sélection et réparation pure.
+Les buffers restent locaux dans leur ordre de destruction original ; les vues
+restent synchrones. Les ports SmoothingStrategy/TrajectoryConstraint ne changent pas.
+[Fitting qualifié et limites](../test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md).
 
 Le follower consomme les réglages typés de son propriétaire ; ses défauts
 proviennent des groupes runtime.controller/runtime.agent du schéma généré.

@@ -362,6 +362,8 @@ set(RGN_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/trajectory/motion_plan.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/trajectory/motion_route_layout.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/trajectory/navigation_trajectory.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/trajectory/fitting/attempt.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/trajectory/fitting/pipeline.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/trajectory/smoothing.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/trajectory/curves/catmull_rom.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/trajectory/curves/hermite.cpp"

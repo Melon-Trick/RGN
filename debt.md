@@ -1,6 +1,6 @@
 # Diagnostics ouverts
 
-État du **22 octobre 2026**, avec les
+État du **23 octobre 2026**, avec les
 [résultats Studio limités](test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
 Ce document distingue défaut reproduit, limite contractuelle et validation
 manquante. Aucun ticket n'est clos par cette migration. Les anciennes
@@ -139,9 +139,8 @@ implicite privé avec le SDK final termine trois prévisions conditionnelles,
 5 293/8 192 pas, 2 016 paires initiales et 64 764 audits mobile/attente : aucune
 publication/exécution collective ou admission mémoire globale n'est qualifiée.
 [Cinq catégories, rejet mémoire et limites](test/benchmarks/reports/curve-repaired-certificate-20261020/README.md).
-L'orchestrateur de fitting hérité reste à décomposer (cognitif 114→120), ainsi
-que la réparation de bordure (34), sous ARCH-001 / KIN-001 / PLAN-001 ; aucun
-seuil ou contrôle relevé, aucune conformité globale revendiquée.
+Le fitting et sa réparation sont désormais séparés et qualifiés dans le
+[lot propriétaire actuel](test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md) ; la revue globale reste ouverte.
 Le comparateur de cohorte sépare le garde d'identité des scènes et le contrat
 pur d'observation : CLI strict conservé, horloges/cohortes et réussites
 individuelles protégées, 27 tests Python passants. Toute comparaison entre
@@ -407,7 +406,7 @@ diagnostic ; les corpus Recast versionnés permettent de poursuivre indépendamm
 
 Le composite Studio appartient à `coordination/cohorts`, derrière une transaction propriétaire, sans retour vers Runner/Application ni backend concret ; gardes transitifs et remplacements partagés de preview/filtre/pose qualifiés. Les nouveaux helpers respectent le seuil cognitif25 ; `readArrivalPlacement`33→20 est qualifié par le codec partagé ; `saveRunReport`129, `stepFrame`29, codec formation31 et inspecteur acteur156 restent hérités à décomposer sous ARCH-001/PLAN-001/LINT-002. Le156 est reproduit sur le parent ; aucune conformité globale. [Revue et filiation](test/benchmarks/reports/studio-cohort-policy-20261021/README.md). [Revue et suppressions ciblées](test/benchmarks/reports/studio-cohort-publication-20261021/README.md).
 
-Le sélecteur emprunté des deux candidats partage le certificat géométrique ; aucun stockage ajouté, complexités ciblées 2/3/1. Le fitting hérité (114→120) et la réparation de bordure (34) restent à décomposer sous ARCH-001 / KIN-001 / PLAN-001, sans nouvelle exception de seuil. [Revue et qualification ciblées](test/benchmarks/reports/curve-repaired-certificate-20261020/README.md).
+Le sélecteur emprunté des deux candidats partage le certificat géométrique ; aucun stockage ajouté, complexités ciblées 2/3/1. Fitting et bordure sont séparés dans le lot propriétaire actuel, sans nouvelle exception de seuil ; la revue globale reste ouverte. [Revue et qualification ciblées](test/benchmarks/reports/curve-repaired-certificate-20261020/README.md).
 
 La préparation ordonnée dépend d'un port de domaine ; source, contrôles, candidats
 et publication restent séparés. Le noyau et l'admission prioritaire atteignent 21
@@ -645,9 +644,18 @@ Le contrat partagé de partition Ground et ses trois producteurs sont qualifiés
 192 requêtes et24 refus identiques avant/après par OS,12 étapes Clang et
 Memcheck104413 allocations libérées.26 contrats Linux/FFM/publication passent ;
 Windows25/26 puis ports/FFM et gardes passent. Le contrat long `undulating-links`
-reste non validé à600s, également dépassées par le builder original. Prochaine
-tranche de migration : propriétaire du fitting et réparation de bordure,
-sans nouvelle fonctionnalité. [Contrat Ground et limites](test/benchmarks/reports/ground-partition-owner-20261022/README.md).
+reste non validé à600s, également dépassées par le builder original.
+Le fitting possède maintenant une tentative synchrone privée et ses phases
+de validation/certification/réparation partagées.1800 reçus par OS et les
+callbacks/ressources sont identiques avant/après ; trois tests permanents
+de durée de vie passent sur les deux versions.50 contrats/FFM/publication
+par OS,12 étapes Clang et Memcheck62633+5326 allocations libérées passent.
+Entrée cognitive120→2, raffinage12, bordure34→16 ; aucun seuil relevé.
+Le profil conserve un surcoût mesuré de+0,0443% dans le build inclusif,
+pas un gain CPU. ABI1.138 et header public conservés. Prochaine tranche :
+phases de frame Runner, codec de formations et revue des écarts restants.
+Migration entière encore ouverte, sans nouvelle fonctionnalité.
+[Fitting, cinq catégories et limites](test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md). [Contrat Ground et limites](test/benchmarks/reports/ground-partition-owner-20261022/README.md).
 [Propriétaires des modèles et limites](test/benchmarks/reports/motion-model-owners-20261022/README.md).
 
 
@@ -729,7 +737,7 @@ permission explicite ; ordre/dépendances, occupations futures et récupération
 restent ouverts sous PLAN-001.
 [Cinq catégories et limites](test/benchmarks/reports/studio-actor-frame-20261021/README.md).
 
-Le sélecteur emprunté des deux candidats partage le certificat géométrique ; aucun stockage ajouté, complexités ciblées 2/3/1. Le fitting hérité (114→120) et la réparation de bordure (34) restent à décomposer sous ARCH-001 / KIN-001 / PLAN-001, sans nouvelle exception de seuil. [Revue et qualification ciblées](test/benchmarks/reports/curve-repaired-certificate-20261020/README.md).
+Le sélecteur emprunté des deux candidats partage le certificat géométrique ; aucun stockage ajouté, complexités ciblées 2/3/1. Fitting et bordure sont séparés dans le lot propriétaire actuel, sans nouvelle exception de seuil ; la revue globale reste ouverte. [Revue et qualification ciblées](test/benchmarks/reports/curve-repaired-certificate-20261020/README.md).
 
 `RouteGraphView` sépare désormais les valeurs/adjacences du noyau de réparation
 partagé, sans copie LPA*/D*. La représentation différée et sa parité

@@ -4,6 +4,8 @@
 #include <rgn/motion/trajectory/motion_plan_support.h>
 #include <rgn/motion/trajectory/navigation_trajectory.h>
 #include <rgn/motion/trajectory/smoothing_mode.h>
+#include <rgn/motion/trajectory/smoothing_settings.h>
+#include <rgn/motion/trajectory/smoothing_strategy.h>
 #include <rgn/navigation/foundation/navigation_action.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/navigation/foundation/navigation_types.h>
@@ -22,9 +24,110 @@
 #include <iostream>
 #include <limits>
 #include <memory>
+#include <span>
+#include <stdexcept>
+#include <string_view>
+#include <utility>
 
 namespace {
 using namespace rgn;
+
+struct FittingReleaseFacts {
+    unsigned released{}, proposals{};
+    long budgetReferences{};
+};
+class FittingReleaseWitness final {
+public:
+    FittingReleaseWitness(FittingReleaseFacts& facts, std::weak_ptr<RetainedMemoryBudget> budget)
+        : facts_(facts), budget_(std::move(budget)) {}
+    ~FittingReleaseWitness() {
+        ++facts_.released;
+        facts_.budgetReferences = budget_.use_count();
+    }
+    FittingReleaseWitness(const FittingReleaseWitness&) = delete;
+    FittingReleaseWitness& operator=(const FittingReleaseWitness&) = delete;
+    FittingReleaseWitness(FittingReleaseWitness&&) = delete;
+    FittingReleaseWitness& operator=(FittingReleaseWitness&&) = delete;
+
+private:
+    FittingReleaseFacts& facts_;
+    std::weak_ptr<RetainedMemoryBudget> budget_;
+};
+enum class FittingOwnerCase {
+    invalidSource,
+    throwingOracle,
+    success
+};
+class FittingOwnerConstraint final : public TrajectoryConstraint {
+public:
+    FittingOwnerConstraint(SmoothingSettings& smoothing,
+                           std::shared_ptr<RetainedMemoryBudget>& budget,
+                           FittingOwnerCase mode)
+        : smoothing_(smoothing), budget_(budget), mode_(mode) {}
+    TrajectoryConstraintStamp stamp() const override {
+        return {navigation_domains::volume, 101, 1};
+    }
+    bool contains(Vec3 point) const override {
+        // The caller drops BOTH handles from the first foreign callback.
+        // Only the build's parameter/pin may keep their owners alive.
+        smoothing_.strategy.reset();
+        budget_.reset();
+        return point.finite() && mode_ != FittingOwnerCase::invalidSource;
+    }
+    bool permitsSegment(Vec3 a, Vec3 b, float) const override {
+        if (mode_ == FittingOwnerCase::throwingOracle)
+            throw std::runtime_error("fitting lifetime oracle sentinel");
+        return a.finite() && b.finite();
+    }
+
+private:
+    SmoothingSettings& smoothing_;
+    std::shared_ptr<RetainedMemoryBudget>& budget_;
+    FittingOwnerCase mode_;
+};
+bool fittingOwnerLifetimes() {
+    for (const auto mode : {FittingOwnerCase::invalidSource,
+                            FittingOwnerCase::throwingOracle,
+                            FittingOwnerCase::success}) {
+        FittingReleaseFacts facts;
+        auto budget = std::make_shared<RetainedMemoryBudget>(4 * 1024 * 1024);
+        const std::weak_ptr<RetainedMemoryBudget> observed = budget;
+        SmoothingSettings smoothing;
+        {
+            const auto witness = std::make_shared<FittingReleaseWitness>(facts, observed);
+            smoothing.strategy = std::make_shared<const SmoothingStrategy>(
+                [witness, &facts](const SmoothingContext&, std::span<Vec3>) {
+                    ++facts.proposals;
+                    return true;
+                });
+        }
+        FittingOwnerConstraint constraint(smoothing, budget, mode);
+        Path path;
+        path.points = {{{0, 0, 0}}, {{2, 0, 0}}};
+        try {
+            const auto result =
+                NavigationTrajectory::build(path, constraint, {}, smoothing, budget);
+            if ((mode == FittingOwnerCase::success) != static_cast<bool>(result)
+                || mode == FittingOwnerCase::throwingOracle)
+                return false;
+            if (result && (facts.released != 0 || !result.trajectory->valid()))
+                return false;
+            if (!result && result.status != NavigationTrajectoryBuildStatus::invalidPath)
+                return false;
+        } catch (const std::runtime_error& error) {
+            if (mode != FittingOwnerCase::throwingOracle
+                || std::string_view(error.what()) != "fitting lifetime oracle sentinel")
+                throw;
+        }
+        const long expectedReferences = mode == FittingOwnerCase::success ? 1 : 0;
+        if (facts.released != 1 || facts.budgetReferences != expectedReferences
+            || !observed.expired() || budget || smoothing.strategy
+            || facts.proposals != (mode == FittingOwnerCase::invalidSource ? 0U : 1U))
+            return false;
+    }
+    std::cout << "fitting_owner_lifetimes=3\n";
+    return true;
+}
 
 bool require(bool condition, const char* message) {
     if (!condition)
@@ -44,7 +147,11 @@ std::shared_ptr<const NavigationCorridorSnapshot> quad(float x, std::uint64_t so
     return result;
 }
 
-enum class LedgerEdit { unchanged, release, replace };
+enum class LedgerEdit {
+    unchanged,
+    release,
+    replace
+};
 
 // The geometry is immutable. Only the external caller's ownership handle is
 // reseated; its original ledger remains observable through our independent copy.
@@ -76,8 +183,8 @@ private:
         if (edit_ == LedgerEdit::release)
             caller_->reset();
         else if (edit_ == LedgerEdit::replace)
-            *caller_ = std::make_shared<RetainedMemoryBudget>(
-                std::numeric_limits<std::size_t>::max());
+            *caller_ =
+                std::make_shared<RetainedMemoryBudget>(std::numeric_limits<std::size_t>::max());
     }
 };
 
@@ -105,14 +212,18 @@ bool ledgerCallbackVariant(float scale, LedgerEdit edit, std::size_t maximum, bo
     auto routeLedger = std::make_shared<RetainedMemoryBudget>(maximum);
     auto routeSupport = std::make_shared<LedgerCallbackConstraint>(routeLedger, edit);
     auto plan = MotionPlan::buildRoute(
-        route, 0.3F, 1.8F, {}, {},
-        [&](NavProviderId, const Path&) { return routeSupport; }, routeLedger);
+        route,
+        0.3F,
+        1.8F,
+        {},
+        {},
+        [&](NavProviderId, const Path&) { return routeSupport; },
+        routeLedger);
     bool ok = true;
     if (fits) {
         auto leaf = plan.segment(0);
         auto alias = leaf ? leaf->sharedPath() : nullptr;
-        ok &= require(leaf && leaf->trajectory() && alias
-                          && routeSupport->observed->used() > 0,
+        ok &= require(leaf && leaf->trajectory() && alias && routeSupport->observed->used() > 0,
                       "callbacks must preserve admitted plans on the originally selected ledger");
         plan = {};
         leaf.reset();
@@ -122,9 +233,8 @@ bool ledgerCallbackVariant(float scale, LedgerEdit edit, std::size_t maximum, bo
         ok &= require(routeSupport->observed->used() == 0,
                       "last alias release must free all original-ledger charges");
     } else {
-        ok &= require(plan.status() == MotionPlanStatus::budgetExceeded
-                          && plan.segmentCount() == 0 && plan.path().empty()
-                          && routeSupport->observed->used() == 0,
+        ok &= require(plan.status() == MotionPlanStatus::budgetExceeded && plan.segmentCount() == 0
+                          && plan.path().empty() && routeSupport->observed->used() == 0,
                       "callbacks must not disable or replace the retained plan ledger");
     }
     ok &= curveLedgerContract(route.query.path, edit, maximum, fits);
@@ -149,10 +259,10 @@ bool constrainedMemoryVariant(float scale, LedgerEdit edit, SmoothingMode mode) 
     auto support = std::make_shared<LedgerCallbackConstraint>(ledger, edit);
     auto plan = MotionPlan::buildConstrained(path, support, 0.3F, settings, ledger);
     const bool linear = mode == SmoothingMode::linear;
-    bool ok = require(plan.status() == (linear ? MotionPlanStatus::discrete
-                                              : MotionPlanStatus::certifiedProvider)
-                          && support->observed->used() > 0,
-                      "whole-construction admission must retain the selected ledger");
+    bool ok = require(
+        plan.status() == (linear ? MotionPlanStatus::discrete : MotionPlanStatus::certifiedProvider)
+            && support->observed->used() > 0,
+        "whole-construction admission must retain the selected ledger");
     auto alias = plan.sharedPath();
     const std::weak_ptr<const Path> retired = alias;
     const auto independent = motion_detail::MotionPlanSupportAccess::retain(plan);
@@ -171,8 +281,7 @@ bool constrainedMemoryVariant(float scale, LedgerEdit edit, SmoothingMode mode) 
     route.query.path = path;
     route.segments = {{7, navigation_domains::volume, 0, path.points.size() - 1}};
     auto wrapper = MotionPlan::buildRoute(
-        route, .3F, 1.8F, settings, {},
-        [support](NavProviderId, const Path&) { return support; });
+        route, .3F, 1.8F, settings, {}, [support](NavProviderId, const Path&) { return support; });
     const std::weak_ptr<const Path> wrapperSource = wrapper.sharedPath();
     const auto wrappedSupport = motion_detail::MotionPlanSupportAccess::retain(wrapper);
     ok &= require(wrapper.segmentCount() == 1 && wrappedSupport.get() == independent.get(),
@@ -198,16 +307,16 @@ bool constrainedMemoryRefusals(float scale) {
     for (const auto limit : {std::size_t{1}, inputBytes}) {
         auto limited = std::make_shared<RetainedMemoryBudget>(limit);
         auto refusal = MotionPlan::buildConstrained(path, support, 0.3F, {}, limited);
-        ok &= require(refusal.status() == MotionPlanStatus::budgetExceeded
-                          && refusal.path().empty() && refusal.segmentCount() == 0
-                          && limited->used() == 0
+        ok &= require(refusal.status() == MotionPlanStatus::budgetExceeded && refusal.path().empty()
+                          && refusal.segmentCount() == 0 && limited->used() == 0
                           && !motion_detail::MotionPlanSupportAccess::retain(refusal),
                       "owner and in-fit exhaustion must roll back without executable payload");
     }
     auto curve = MotionPlan::buildConstrained(path, support, 0.3F, {}, ledger);
     ok &= require(curve.trajectory()
-                      && ledger->used() == inputBytes - pathOwnedStorageBytes(path)
-                                               + curve.trajectory()->ownedStorageBytes(),
+                      && ledger->used()
+                             == inputBytes - pathOwnedStorageBytes(path)
+                                    + curve.trajectory()->ownedStorageBytes(),
                   "certified preparation must release only its destroyed duplicate source");
     const auto retained = ledger->used();
     auto pressure = ledger->tryReserve(ledger->maximum() - retained * 2 + 1);
@@ -228,7 +337,8 @@ bool constrainedMemoryContracts() {
     for (const float scale : {0.125F, 1.F, 16.F}) {
         ok &= constrainedMemoryRefusals(scale);
         for (const auto edit : {LedgerEdit::unchanged, LedgerEdit::release, LedgerEdit::replace})
-            for (const auto mode : {SmoothingMode::linear, SmoothingMode::cubicHermite,
+            for (const auto mode : {SmoothingMode::linear,
+                                    SmoothingMode::cubicHermite,
                                     SmoothingMode::naturalCubicSpline,
                                     SmoothingMode::coordinateSearchHermite,
                                     SmoothingMode::gradientDescentNaturalSpline})
@@ -242,8 +352,12 @@ public:
     TrajectoryConstraintStamp stamp() const override {
         throw foundation_detail::MemoryBudgetExceeded{};
     }
-    bool contains(Vec3) const override { return true; }
-    bool permitsSegment(Vec3, Vec3, float) const override { return true; }
+    bool contains(Vec3) const override {
+        return true;
+    }
+    bool permitsSegment(Vec3, Vec3, float) const override {
+        return true;
+    }
 };
 
 bool constrainedHostRefusalContracts() {
@@ -270,7 +384,8 @@ bool constrainedHostRefusalContracts() {
 
 int main() {
     using namespace rgn;
-    bool ok = ledgerCallbackContracts();
+    bool ok = require(fittingOwnerLifetimes(), "fitting strategy and ledger release ordering");
+    ok &= ledgerCallbackContracts();
     ok &= constrainedMemoryContracts();
     ok &= require(!motion_detail::MotionPlanSupportAccess::retain(MotionPlan{}),
                   "an empty plan has no retained support");
