@@ -608,6 +608,13 @@ contrôles, staging des résultats natifs sous `PreparedCohortTrajectories`, tab
 capture, read-set et swaps. Le [reçu commun](../tools/editor/include/rgn_editor/coordination/cohorts/cohort_publication_types.h)
 reste distinct du producteur stationnaire ; aucun routage n'est copié. Marge et
 horloge utilisent le grant figé natif. [Validation et limites](../test/benchmarks/reports/cohort-publication-workspace-20261022/README.md).
+Le [freinage initial](initial_braking_cohort.md) fournit un second producteur
+dans `coordination/cohorts/braking_cohort` : capture des contrôleurs avant oracle,
+prévisions natives dans leur mode existant, puis le même workspace de publication.
+`runner_initial_braking` sélectionne explicitement cette composition ;
+`coordination/reservations/actor_continuation` possède le renouvellement commun.
+Il retient l'identité de freinage capturée pour maintenir l'occupation au repos
+sans tronquer une route ordinaire en attente ni fabriquer une arrivée.
 `cohort_policy` possède son grant
 persisté ; le port configuré de Runner appelle la même transaction, sans nouvelle
 recherche ou physique. Le codec de modes est partagé dans

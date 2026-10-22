@@ -74,6 +74,15 @@ ordinaires. Ce scope requiert le build GUI ; le build headless garde le retour
 Chargement et reset ne déclenchent aucune tentative. Il ne qualifie pas le
 freinage automatique ni les neuf grands groupes Ground.
 
+Le scope `initial-braking` ajoute le contrat d'arrêt initial explicite, sans
+configuration supplémentaire ni déclenchement automatique : conservation de
+l'élan à la publication, arrêt réel Ground/Volume, occupation renouvelée après
+l'horizon initial, refus sans préfixe, réentrance/exception et reset/rapport.
+Il rejoue aussi le composite stationnaire, l'ancien adaptateur et les gardes.
+Le témoin de maintien utilise l'ancien port public : un contrôleur en suivi
+ordinaire, momentanément immobile, doit conserver sa trajectoire future.
+Ce retour ciblé ne qualifie pas une reprise collective ni les neuf grands cas.
+
 `stationary-cohort-publication` vérifie la transaction de cohorte Studio :
 préparation native, table privée, capture avant installation et publication
 atomique, puis exécution complète de deux routes Recast sous chacun des deux

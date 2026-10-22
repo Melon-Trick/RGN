@@ -23,6 +23,7 @@ void Runner::resetBuildState(const Document& document) {
     reservedActorContinuation_.reset();
     reservedExecutionFailure_ = {};
     stationaryCohort = {};
+    initialBraking = {};
     routingBudget_.reset();
     if (document.retainedRoutingBudgetBytes) {
         for (const auto& seed : routingSeeds_)

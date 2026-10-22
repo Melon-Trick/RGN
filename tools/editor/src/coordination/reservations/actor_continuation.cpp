@@ -44,6 +44,7 @@ class NativeReservedActorContinuation final : public IReservedActorContinuation 
     std::pmr::vector<std::array<NavigationTimedPoint, 2>> holds_;
     std::pmr::vector<NavigationReservationRequest> requests_;
     std::pmr::vector<float> holdMargins_;
+    std::pmr::vector<std::uint8_t> stopping_;
     ReservedMovementContinuation execution_;
     MovementContinuationInfo last_;
     std::size_t actorCount_{}, appliedFrames_{};
@@ -123,6 +124,26 @@ class NativeReservedActorContinuation final : public IReservedActorContinuation 
         }
         return true;
     }
+    template <class IsStopping>
+    void captureStopping(std::size_t count, IsStopping stopping) {
+        bool any{};
+        for (std::size_t i = 0; i < count; ++i)
+            any = any || stopping(i);
+        if (!any)
+            return;
+        // M members: O(M) immutable flag capture, one admitted byte per member
+        // only when a captured controller is explicitly braking. Ordinary route
+        // owners allocate no flag payload. Per-frame eligibility is O(1), with no
+        // callback/allocation; native/table work and reclamation cost separately.
+        stopping_.reserve(count);
+        for (std::size_t i = 0; i < count; ++i)
+            stopping_.push_back(stopping(i) ? 1U : 0U);
+    }
+    bool holding(const ActorState& actor, std::size_t slot) const noexcept {
+        return actor.arrived || actor.targets.empty()
+               || (!stopping_.empty() && stopping_[slot] && actor.velocity == Vec3{}
+                   && actor.acceleration == Vec3{});
+    }
     NavigationReservationConflict renewHolds(std::span<ActorState> actors, double seconds) {
         const auto end = seconds + holdSeconds_;
         if (!std::isfinite(end) || end <= seconds)
@@ -130,7 +151,7 @@ class NativeReservedActorContinuation final : public IReservedActorContinuation 
         std::size_t count{};
         for (std::size_t slot = 0; slot < indices_.size(); ++slot) {
             const auto& actor = actors[indices_[slot]];
-            if (!actor.arrived && !actor.targets.empty())
+            if (!holding(actor, slot))
                 continue;
             if (actor.velocity != Vec3{} || actor.acceleration != Vec3{}
                 || actor.reservedPoints.capacity() < 2)
@@ -153,7 +174,7 @@ class NativeReservedActorContinuation final : public IReservedActorContinuation 
         // have their own costs and accounting; this is not a global/RSS bound.
         for (std::size_t slot = 0; slot < indices_.size(); ++slot) {
             auto& actor = actors[indices_[slot]];
-            if (actor.arrived || actor.targets.empty()) {
+            if (holding(actor, slot)) {
                 actor.reservedPoints.resize(2);
                 std::ranges::copy(holds_[slot], actor.reservedPoints.begin());
             }
@@ -169,8 +190,8 @@ public:
                                     float trackingMargin)
         : memory_(std::move(budget)), table_(std::move(table)), indices_(resource()),
           bindings_(resource()), holds_(resource()), requests_(resource()),
-          holdMargins_(resource()), timeStep_(timeStep), trackingMargin_(trackingMargin),
-          holdSeconds_(holdSeconds) {}
+          holdMargins_(resource()), stopping_(resource()), timeStep_(timeStep),
+          trackingMargin_(trackingMargin), holdSeconds_(holdSeconds) {}
     Status capture(std::span<const ActorState> actors,
                    std::span<const ActorDefinition> definitions,
                    const QueryControl& control) {
@@ -196,6 +217,11 @@ public:
                 indices_.push_back(i);
                 bindings_.push_back(*actors[i].reservation);
             }
+        captureStopping(indices_.size(), [&](std::size_t slot) {
+            const auto& actor = actors[indices_[slot]];
+            return actor.runnable && !actor.arrived && !actor.targets.empty()
+                   && actor.controller.isBraking();
+        });
         const ReadContext context{*this, actors};
         execution_ = motion_detail::MovementContinuationAccess::capture(
             {&context, indices_.size(), member}, timeStep_, control);
@@ -245,6 +271,10 @@ public:
             indices_.push_back(entry.actorIndex);
             bindings_.push_back(entry.movement.execution);
         }
+        captureStopping(members.size(), [&](std::size_t slot) {
+            const auto* controller = members[slot].movement.controller;
+            return controller && controller->isBraking();
+        });
         execution_ = motion_detail::MovementContinuationAccess::capture(
             {&members, members.size(), preparedMember}, timeStep_, control);
         last_ = execution_.info();

@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <limits>
 #include <stdexcept>
 #include <utility>
 
@@ -13,6 +14,7 @@
 #include <rgn_editor/actors/runtime/motion_publication.h>
 #include <rgn_editor/body_audit.h>
 #include <rgn_editor/coordination/arrival/rested_retarget.h>
+#include <rgn_editor/coordination/cohorts/braking_cohort.h>
 #include <rgn_editor/coordination/cohorts/cohort_publication.h>
 #include <rgn_editor/coordination/reservations/actor_continuation.h>
 #include <rgn_editor/framework/io/json_file.h>
@@ -93,6 +95,40 @@ nlohmann::json cohortPreparationJson(const StationaryActorCohortInfo& cohort) {
               {"time_step", grant.forecast.timeStep},
               {"maximum_steps", grant.forecast.maximumSteps},
               {"goal_hold_seconds", grant.forecast.goalHoldSeconds}}}};
+}
+void explicitExecutionJson(nlohmann::json& active,
+                           const Runner& runner,
+                           const Document& document,
+                           const char* origin,
+                           bool deadline) {
+    active["origin"] = origin;
+    active["startup_policy_enabled"] = document.reservedExecution.enabled;
+    active["enabled"] = true;
+    active["status"] = static_cast<unsigned>(runner.reservedExecutionAudit().execution.status);
+    active["maximum_workspace_bytes"] = runner.reservedExecutionAudit().maximumBytes;
+    // Explicit owners retain an absolute deadline, never a new relative grant.
+    active["maximum_seconds"] = nullptr;
+    active["deadline_enabled"] = deadline;
+}
+nlohmann::json initialBrakingJson(const BrakingActorCohortInfo& info) {
+    return {{"status", static_cast<unsigned>(info.status)},
+            {"published", info.published},
+            {"capture_status", static_cast<unsigned>(info.execution)},
+            {"reservation_status", static_cast<unsigned>(info.reservation.status)},
+            {"members", info.members},
+            {"attempts", info.attempts},
+            {"physical_steps", info.physicalSteps},
+            {"maximum_steps_per_actor", info.maximumStepsPerActor},
+            {"failed_actor",
+             info.failedActor == std::numeric_limits<std::size_t>::max()
+                 ? nlohmann::json(nullptr)
+                 : nlohmann::json(info.failedActor)},
+            {"begin_seconds", info.beginSeconds},
+            {"end_seconds", info.endSeconds},
+            {"time_step", info.timeStep},
+            {"tracking_margin", info.trackingMargin},
+            {"host_mirror_bytes", info.hostMirrorBytes},
+            {"deadline_enabled", info.deadlineEnabled}};
 }
 } // namespace
 void saveRunReport(const Document& document,
@@ -203,19 +239,21 @@ void saveRunReport(const Document& document,
     const auto& cohort = runner.stationaryCohort;
     if (cohort.requestedGrant) {
         data["cohort_preparation"] = cohortPreparationJson(cohort);
-        if (cohort.published) {
-            auto& active = data["reserved_execution"];
-            active["origin"] = "stationary_cohort";
-            active["startup_policy_enabled"] = document.reservedExecution.enabled;
-            active["enabled"] = true;
-            active["status"] =
-                static_cast<unsigned>(runner.reservedExecutionAudit().execution.status);
-            active["maximum_workspace_bytes"] = runner.reservedExecutionAudit().maximumBytes;
-            // This owner retains an absolute deadline, not the startup policy's
-            // relative duration. Report its presence without inventing a reset.
-            active["maximum_seconds"] = nullptr;
-            active["deadline_enabled"] = cohort.deadlineEnabled;
-        }
+        if (cohort.published)
+            explicitExecutionJson(data["reserved_execution"],
+                                  runner,
+                                  document,
+                                  "stationary_cohort",
+                                  cohort.deadlineEnabled);
+    }
+    if (runner.initialBraking.requested) {
+        data["initial_braking"] = initialBrakingJson(runner.initialBraking);
+        if (runner.initialBraking.published)
+            explicitExecutionJson(data["reserved_execution"],
+                                  runner,
+                                  document,
+                                  "initial_braking",
+                                  runner.initialBraking.deadlineEnabled);
     }
     const auto& formed = runner.formationResult;
     data["formation"] = {{"program", document.formation},

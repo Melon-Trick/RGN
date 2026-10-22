@@ -11,7 +11,7 @@ namespace rgn_editor {
 bool Runner::rebuild(const Document& document,
                      const RunnerContinuation* continuation,
                      const RunnerRoutingCache* routing) {
-    if (stationaryCohortPreparing_)
+    if (cohortPreparing_)
         return false;
     cancelIntentStep();
     Runner candidate(models_);

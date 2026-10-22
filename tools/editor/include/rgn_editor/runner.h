@@ -22,6 +22,7 @@
 #include <rgn_editor/avoidance/runtime.h>
 #include <rgn_editor/body_audit.h>
 #include <rgn_editor/coordination/arrival/rested_retarget.h>
+#include <rgn_editor/coordination/cohorts/braking_cohort.h>
 #include <rgn_editor/coordination/cohorts/cohort_publication.h>
 #include <rgn_editor/coordination/reservations/actor_continuation.h>
 #include <rgn_editor/motion_preview.h>
@@ -70,6 +71,13 @@ public:
                             const rgn::StationaryCohortGrant&,
                             std::span<const rgn::MovementPredictionMode>,
                             const rgn::QueryControl&);
+    /// One explicit initial braking transaction for a complete unreserved group.
+    /// Scene recovery capacities/margin and the caller's mandatory ledger/control
+    /// govern the operation. Never invoked by build/load/reset or an automatic retry.
+    /// Refusal preserves ordinary execution; success installs one reserved owner,
+    /// retaining real momentum until native braking reaches rest, without arrival.
+    [[nodiscard]] BrakingActorCohortInfo prepareInitialBrakingCohort(const Document&,
+                                                                     const rgn::QueryControl&);
     /// Revokes authorization only; neither brakes nor moves a physical actor.
     void revokeReservedExecution() noexcept;
     /// GUI forecasts run on an isolated worker; headless defaults to synchronous execution.
@@ -131,6 +139,7 @@ public:
     RestedRetargetAudit restedRetarget;
     RestedRetargetAudit stationaryGuidance;
     StationaryActorCohortInfo stationaryCohort;
+    BrakingActorCohortInfo initialBraking;
     double buildMs{}, stepMs{}, seconds{};
     double formationMs{};
     rgn::NavigationMovingFormationResult movingFormationResult;
@@ -177,7 +186,7 @@ private:
     bool stepReservedExecution(const Document&, std::chrono::steady_clock::time_point);
     std::shared_ptr<IReservedActorContinuation> reservedActorContinuation_;
     ActorContinuationAudit reservedExecutionFailure_;
-    bool stationaryCohortPreparing_{};
+    bool cohortPreparing_{};
     std::vector<rgn::AvoidanceMotionIntent> avoidanceIntents_;
     std::unique_ptr<rgn::NavigationFormation> formationMatching_;
     std::size_t formationEvaluationOffset_{};

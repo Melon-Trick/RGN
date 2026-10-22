@@ -2612,6 +2612,22 @@
       ],
       "java": true,
       "python": false
+    },
+    "initial-braking": {
+      "targets": [
+        "rgn.editor-initial-braking-tests",
+        "rgn.editor-cohort-publication-tests",
+        "rgn.editor-actor-continuation-tests"
+      ],
+      "tests": [
+        "editor-initial-braking",
+        "editor-cohort-publication",
+        "editor-actor-continuation",
+        "editor-boundaries",
+        "editor-boundaries-guard"
+      ],
+      "java": false,
+      "python": false
     }
   }
 }

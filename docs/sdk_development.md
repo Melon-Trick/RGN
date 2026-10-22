@@ -52,6 +52,13 @@ Dans Studio, `CohortPublicationWorkspace` porte ce transport commun ;
 `PreparedCohortTrajectories` fournit les résultats natifs immuables. Un nouveau
 préparateur réutilise le workspace et conserve son propre contrat d'admission.
 Il ne recopie pas les contrôles, bindings ou swaps du composite stationnaire.
+Le [freinage initial explicite](initial_braking_cohort.md) constitue un second
+consommateur de ce même port : capture de tous les contrôleurs, prévisions
+natives, publication, puis maintien des occupations. Son scope `initial-braking`
+compose les nouveaux contrats avec les consommateurs stationnaires et historiques.
+Pour une évolution du moteur, conserver la parité C++/C/Java ; pour une composition
+propre à Studio, étendre son adaptateur C++ et ses rapports sans recopier le moteur
+dans les bindings Java. Déclarer précisément la portée publique du nouvel appel.
 Publication et exécution lisent le grant figé du résultat, sans relire ses valeurs
 chez l'appelant après un callback. [Propriétaires, preuve et limites](../test/benchmarks/reports/cohort-publication-workspace-20261022/README.md).
 `PreparedStationaryCohort` ne publie ni réservation ni pose. L'hôte revalide les

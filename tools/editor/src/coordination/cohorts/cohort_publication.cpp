@@ -20,8 +20,6 @@
 #include <chrono>
 #include <cmath>
 #include <cstddef>
-#include <cstdint>
-#include <limits>
 #include <memory>
 #include <new>
 #include <optional>
@@ -30,8 +28,6 @@
 #include <utility>
 #include <vector>
 
-#include <rgn_editor/actors/behavior/behavior.h>
-#include <rgn_editor/actors/body.h>
 #include <rgn_editor/actors/runtime/actor_state.h>
 #include <rgn_editor/coordination/cohorts/cohort_publication.h>
 #include <rgn_editor/coordination/cohorts/cohort_publication_types.h>
@@ -73,48 +69,14 @@ struct PreparedStationaryActorCohort::Implementation : cohort_detail::CohortPubl
                         const ActorState& actor,
                         std::size_t i,
                         std::span<const MovementPredictionMode> modes) {
-        const auto& definition = document.actors[i];
-        auto& source = sources.emplace_back();
-        source.enabled = definition.enabled;
+        const auto status = captureSource(document, actor, i, true);
+        if (status != Status::success)
+            return status;
+        auto& source = sources.back();
         if (!source.enabled)
             return Status::success;
-        if (actor.actions || actor.model || definition.traffic.enabled
-            || !compatible(definition.query.execution) || !definition.behavior.points.empty()
-            || (definition.behavior.kind != BehaviorKind::once
-                && definition.behavior.kind != BehaviorKind::idle)
-            || actor.targets.size() > 1 || (!actor.targets.empty() && actor.targetIndex != 0)
-            || actor.routeRevision > std::numeric_limits<std::uint64_t>::max() - 2)
-            return Status::unsupportedPlan;
-        source.initial = actor.physicalMovementObservation();
-        if (!source.initial.valid() || source.initial.velocity != Vec3{}
-            || source.initial.acceleration != Vec3{})
-            return Status::unsupportedPlan;
-        source.revision = actor.routeRevision;
-        source.offset = actor.avoidanceOffset;
-        source.targets = actor.targets.size();
-        source.targetIndex = actor.targetIndex;
-        if (source.targets)
-            source.goal = actor.targets.front();
-        source.subset = actor.arrivalSubset;
-        source.binding = actor.reservation;
-        source.provider = actor.groundProvider;
-        source.runnable = actor.runnable;
-        source.arrived = actor.arrived;
-        source.parked = actor.parked;
-        source.body = definition.body;
-        source.radius = definition.profile.radius;
-        source.height = definition.profile.height;
-        if (!std::isfinite(source.radius) || source.radius <= 0 || !std::isfinite(source.height)
-            || source.height <= 0
-            || (source.body != BodyKind::capsule && source.body != BodyKind::box))
-            return Status::invalidRequest;
-        source.bodyRadius =
-            bodyEnclosingRadius(source.body, source.radius, source.height, source.radius);
+        const auto& definition = document.actors[i];
         const auto* plan = actor.controller.motionPlan();
-        if (plan) {
-            source.path = plan->sharedPath();
-            source.terrain = motion_detail::MotionPlanSupportAccess::retain(*plan);
-        }
         if (!source.targets || source.arrived) {
             fixed.push_back({source.initial.position, {}, {}, source.offset, source.bodyRadius});
             return Status::success;

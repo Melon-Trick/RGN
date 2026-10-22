@@ -7,13 +7,16 @@
 #include <rgn/motion/control/movement_preparation.h>
 #include <rgn/motion/control/navigation_reservation_execution.h>
 #include <rgn/motion/control/reserved_movement_continuation.h>
+#include <rgn/motion/trajectory/motion_plan_support.h>
 #include <rgn/planning/coordination/navigation_arrival_layout.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/query_interruption.h>
 #include <rgn/planning/core/query_options.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <new>
 #include <optional>
@@ -23,6 +26,8 @@
 #include <utility>
 #include <vector>
 
+#include <rgn_editor/actors/behavior/behavior.h>
+#include <rgn_editor/actors/body.h>
 #include <rgn_editor/actors/runtime/actor_state.h>
 #include <rgn_editor/coordination/cohorts/cohort_publication_types.h>
 #include <rgn_editor/coordination/reservations/actor_continuation.h>
@@ -102,6 +107,54 @@ void CohortPublicationWorkspace::captureControls(const Document& document,
 }
 bool CohortPublicationWorkspace::compatible(const QueryControl& other) const noexcept {
     return !other.observer && (!other.memoryBudget || other.memoryBudget == memory.budget());
+}
+Status CohortPublicationWorkspace::captureSource(const Document& document,
+                                                 const ActorState& actor,
+                                                 std::size_t i,
+                                                 bool requireRest) {
+    const auto& definition = document.actors[i];
+    auto& source = sources.emplace_back();
+    source.enabled = definition.enabled;
+    if (!source.enabled)
+        return Status::success;
+    if (actor.actions || actor.model || definition.traffic.enabled
+        || !compatible(definition.query.execution) || !definition.behavior.points.empty()
+        || (definition.behavior.kind != BehaviorKind::once
+            && definition.behavior.kind != BehaviorKind::idle)
+        || actor.targets.size() > 1 || (!actor.targets.empty() && actor.targetIndex != 0)
+        || actor.routeRevision > std::numeric_limits<std::uint64_t>::max() - 2)
+        return Status::unsupportedPlan;
+    source.initial = actor.physicalMovementObservation();
+    if (!source.initial.valid()
+        || (requireRest
+            && (source.initial.velocity != Vec3{} || source.initial.acceleration != Vec3{})))
+        return Status::unsupportedPlan;
+    source.revision = actor.routeRevision;
+    source.offset = actor.avoidanceOffset;
+    source.targets = actor.targets.size();
+    source.targetIndex = actor.targetIndex;
+    if (source.targets)
+        source.goal = actor.targets.front();
+    source.subset = actor.arrivalSubset;
+    source.binding = actor.reservation;
+    source.provider = actor.groundProvider;
+    source.runnable = actor.runnable;
+    source.arrived = actor.arrived;
+    source.parked = actor.parked;
+    source.body = definition.body;
+    source.radius = definition.profile.radius;
+    source.height = definition.profile.height;
+    if (!std::isfinite(source.radius) || source.radius <= 0 || !std::isfinite(source.height)
+        || source.height <= 0 || (source.body != BodyKind::capsule && source.body != BodyKind::box))
+        return Status::invalidRequest;
+    source.bodyRadius =
+        bodyEnclosingRadius(source.body, source.radius, source.height, source.radius);
+    const auto* plan = actor.controller.motionPlan();
+    if (plan) {
+        source.path = plan->sharedPath();
+        source.terrain = motion_detail::MotionPlanSupportAccess::retain(*plan);
+    }
+    return Status::success;
 }
 Status CohortPublicationWorkspace::stageController(const PreparedMovementController& candidate,
                                                    Staged& work) const {

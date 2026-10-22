@@ -91,6 +91,11 @@ struct CohortPublicationWorkspace {
     bool busy{}, published{};
     explicit CohortPublicationWorkspace(std::shared_ptr<RetainedMemoryBudget> budget)
         : memory(std::move(budget)), sources(memory.get()), staged(memory.get()) {}
+    /// Snapshot of one enabled independent once/idle actor, without an oracle.
+    /// Rest is a capability requirement of the caller's preparation, not a
+    /// different algorithm. Source order/disabled slots remain stable.
+    [[nodiscard]] Status
+    captureSource(const Document&, const ActorState&, std::size_t, bool requireRest);
     void captureControls(const Document&, const QueryControl&);
     [[nodiscard]] bool compatible(const QueryControl&) const noexcept;
     [[nodiscard]] Status stageController(const PreparedMovementController&, Staged&) const;

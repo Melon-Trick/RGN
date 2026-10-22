@@ -19,7 +19,7 @@ bool Runner::current(const Document& document) const {
     return revision_ == document.revision;
 }
 bool Runner::step(const Document& document) {
-    if (stationaryCohortPreparing_)
+    if (cohortPreparing_)
         return false;
     if (!current(document)) {
         cancelIntentStep();

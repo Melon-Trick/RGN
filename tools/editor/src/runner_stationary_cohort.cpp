@@ -23,7 +23,7 @@ StationaryActorCohortInfo Runner::prepareConfiguredStationaryCohort(const Docume
         StationaryActorCohortInfo result;
         result.requestedGrant = grant;
         // Inspection/reentrant refusal must not replace a live or in-flight receipt.
-        if (!reservedActorContinuation_ && !stationaryCohortPreparing_)
+        if (!reservedActorContinuation_ && !cohortPreparing_)
             stationaryCohort = result;
         return result;
     };
@@ -46,7 +46,7 @@ Runner::prepareStationaryCohort(const Document& document,
                                 const rgn::StationaryCohortGrant& grant,
                                 std::span<const rgn::MovementPredictionMode> modes,
                                 const rgn::QueryControl& execution) {
-    if (stationaryCohortPreparing_)
+    if (cohortPreparing_)
         return {};
     if (reservedActorContinuation_) {
         StationaryActorCohortInfo refused;
@@ -64,7 +64,7 @@ Runner::prepareStationaryCohort(const Document& document,
         || reservationResumePending_ || grant.forecast.timeStep != timeStep
         || grant.forecast.startSeconds != seconds)
         return refuse(rgn::MovementPreparationStatus::unsupportedPlan);
-    stationaryCohortPreparing_ = true;
+    cohortPreparing_ = true;
     struct EndPreparation {
         bool& busy;
         explicit EndPreparation(bool& value) : busy(value) {}
@@ -75,7 +75,7 @@ Runner::prepareStationaryCohort(const Document& document,
         ~EndPreparation() {
             busy = false;
         }
-    } end{stationaryCohortPreparing_};
+    } end{cohortPreparing_};
     auto transaction =
         prepareStationaryActorCohort(document, actors_, seconds, grant, modes, execution);
     if (transaction.info().status != rgn::MovementPreparationStatus::success)
