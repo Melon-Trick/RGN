@@ -975,8 +975,16 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   La [pipeline multi-agent](docs/sdk_development.md#pipeline-globale-de-navigation-multi-agent)
   indique les responsabilités, points d'entrée C++/Java et règles d'extension :
   orchestration haute, stratégies de coordination substituables, services natifs
-  partagés, transport et présentation consommateurs. Qualifier les frontières de
-  récupération encore partielles avant de fermer cette action.
+  partagés, transport et présentation consommateurs. Les cinq contrats sont
+  obligatoires selon [le mandat de composition](CODE_REVIEW.md#composition-par-cinq-contrats) :
+  expliciter les propriétaires actuels avant de coder et migrer une tranche
+  verticale bornée, sans architecture parallèle ni wrappers sans responsabilité.
+  Prochain parcours : deux agents Ground aux routes croisées, puis fermeture d'un
+  passage ; [propriétaires et lacunes](docs/extensibility_audit.md#qualification-des-compositions).
+  Vérifier crédits cumulés, causes de refus, revalidation, autorité et acquittement
+  hôte ; différer les nouveaux algorithmes pendant cette qualification. Les parcours
+  individuel/dense/perturbé et la matrice exécutable restent à qualifier, sans
+  ajouter un épisode ou un plan universel par anticipation. [Cadrage et limites](test/benchmarks/reports/transactional-composition-20261022/README.md).
   L'inventaire partagé des gardes CMake conserve les 114 sous-racines/1 291
   fichiers observés par OS, avec 237→15 expressions récursives surveillées ;
   ajouts, suppressions, liens et refus restent couverts. [Mesures et limites](test/benchmarks/reports/source-inventory-20261022/README.md).

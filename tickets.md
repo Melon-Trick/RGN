@@ -6,10 +6,18 @@ conflits Studio [qualifiés dans leurs périmètres](test/benchmarks/reports/stu
 Priorité : PLAN-001, un chantier à la fois ; ARCH-001 s'applique à chaque lot.
 Facilité de développement C++/Java intégrée aux lots : [parcours et propriétaires](docs/sdk_development.md),
 catalogue consultable et scopes composables [qualifiés](test/benchmarks/reports/sdk-development-20261021/README.md).
-La [pipeline globale multi-agent](docs/sdk_development.md#pipeline-globale-de-navigation-multi-agent)
-fixe les responsabilités de capture, préparation, coordination, certification,
-publication et exécution. CBS est une stratégie de la composition haute ; la
-qualification de la récupération Ground reste partielle sous PLAN-001/ARCH-001.
+Priorité de cadrage du22octobre : les cinq contrats Intent/Candidate/Certificate/
+Admission/ExecutionAuthority sont obligatoires pour les nouveaux lots selon
+[CODE_REVIEW.md](CODE_REVIEW.md#composition-par-cinq-contrats), avec correspondance
+aux propriétaires existants et migration verticale bornée. La
+[pipeline globale multi-agent](docs/sdk_development.md#pipeline-globale-de-navigation-multi-agent)
+les situe ; CBS est une stratégie de la composition haute. Ce mandat ne qualifie
+pas rétroactivement la récupération Ground, toujours partielle sous PLAN-001/ARCH-001.
+Le [premier parcours et les lacunes](docs/extensibility_audit.md#qualification-des-compositions)
+sont cartographiés dans l'audit existant. Priorité aux deux routes Ground croisées,
+puis à leur perturbation, avec contexte de tentative cumulé et acquittement hôte.
+Les nouveaux algorithmes sont différés pendant cette qualification ; aucun
+`CoordinationEpisode` ajouté sans manque démontré. [Périmètre du cadrage](test/benchmarks/reports/transactional-composition-20261022/README.md).
 Garde CMake allégé sans nouveau cache de résolution : 9 894 classifications inchangées,
 26 697→12 993 canonicalisations ; [cinq catégories et limites](test/benchmarks/reports/sdk-include-resolution-20261021/README.md).
 L'inventaire partagé des gardes conserve les 114 sous-racines/1 291 fichiers

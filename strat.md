@@ -17,7 +17,20 @@ donne l'ordre capture/admission, préparation individuelle, catalogue, coordinat
 certification, publication atomique et exécution/observation. La composition de
 groupe est la couche haute ; CBS implémente son contrat de stratégie. Étendre le
 propriétaire de la décision puis ses transports, sans dispatch spécifique recopié
-dans chaque consommateur. Le raccordement de récupération Ground reste partiel.
+dans chaque consommateur. Priorité du22octobre : appliquer les cinq rôles du
+[mandat de composition](CODE_REVIEW.md#composition-par-cinq-contrats) avant tout
+nouveau lot fonctionnel. Correspondance aux propriétaires existants, régression
+de l'invariant partagé, migration verticale bornée et suppression des anciens
+chemins validés remplacent l'empilement de corrections dans les consommateurs.
+Le raccordement de récupération Ground reste partiel.
+Commencer par les deux routes Ground croisées et leur perturbation dans les
+propriétaires existants ; la [matrice de qualification](docs/extensibility_audit.md#qualification-des-compositions)
+nomme les acquis et lacunes. Différer les nouveaux algorithmes pendant cette
+qualification. Le contexte de tentative conserve crédits et provenances ; la
+publication interne et l'acquittement physique hôte ont leurs frontières propres.
+Introduire un épisode synchrone uniquement pour un manque d'ownership reproduit.
+Les trois parcours individuel/dense/perturbé précèdent toute généralisation.
+[Cadrage livré et limites](test/benchmarks/reports/transactional-composition-20261022/README.md).
 Premier lot : [carte de contribution](docs/sdk_development.md), catalogue
 consultable et scopes composables dans un seul graphe CTest/Gradle ;
 [qualification et limites](test/benchmarks/reports/sdk-development-20261021/README.md).

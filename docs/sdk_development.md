@@ -7,59 +7,53 @@ existant. Ce guide ne déclare pas le projet entièrement simplifié.
 
 ## Pipeline globale de navigation multi-agent
 
-La coordination d'un groupe est la couche haute de navigation. Elle compose les
-services individuels et leur cycle de vie ; CBS est une stratégie de résolution
-dans cette composition. Les applications restent au-dessus de l'orchestration.
-Le diagramme décrit les responsabilités à conserver, pas un nouvel appel public
-unique ni une qualification de tous les chaînages existants.
+Le [mandat de composition](../CODE_REVIEW.md#composition-par-cinq-contrats) définit
+les cinq rôles obligatoires et leurs invariants. Ils sont réalisés par les
+propriétaires existants ; aucun nouveau type public ou Engine parallèle n'est
+imposé. L'orchestration multi-agent compose les services individuels et sélectionne
+une stratégie de coordination, dont CBS. L'application reste au-dessus.
 
 ```mermaid
 flowchart TD
-    H[Application C++ / Java / Studio] --> G[Agents, destinations, configuration et permissions]
-    G --> S[Capture cohérente et admission des ressources]
-    S --> R[Routes individuelles et prévisions physiques]
-    R --> C[Catalogue du groupe : bases puis alternatives]
-    C --> P[Stratégie de coordination : CBS ou priorité selon le contrat]
-    P --> V[Certification commune et revalidation des sources]
-    V --> T[Publication atomique des réservations et contrôleurs]
-    T --> E[Exécution native des mouvements réservés]
-    E --> O[Observations réelles et diagnostic]
-    O --> A{Nouvelle préparation autorisée ?}
-    A -->|Oui, avec crédits cumulés| S
-    A -->|Non| F[Résultat ou refus explicite]
+    H[Application C++ / Java / Studio] --> I[Intent : objectif, contraintes et permissions]
+    I --> S[Capture cohérente et contexte de tentative]
+    S --> D[Provider : Ground / Volume / Surface selon capacités]
+    D --> C[Candidate Preparation : routes et mouvements privés]
+    C --> P[Coordination et certificats : CBS, priorité, formation]
+    P --> A[Admission : revalidation et publication interne atomique]
+    A --> E[Execution Authority : un propriétaire actif par corps]
+    E --> O[Observe : état réel et acquittement hôte]
+    O -->|Continue si valide| E
+    O -->|Replan nécessaire et autorisé, crédits cumulés| S
+    O -->|Stop sous contrat physique| F[Arrêt ou refus explicite]
 ```
 
-| Étage | Propriétaire et règle d'extension |
+Les flèches décrivent l'ordre des opérations ; les dépendances de code vont des
+orchestrateurs vers les contrats. Les providers gardent leurs capacités propres ;
+les services individuels restent utilisables seuls. C et Java transportent les
+mêmes opérations natives ; Studio les compose et présente leurs résultats.
+
+| Rôle | Où commencer dans l'existant |
 | --- | --- |
-| Entrée hôte | `NavigationEngine` / `navigation.engine`, ou composition Studio. L'hôte fournit corps, observations, objectifs et permissions ; les défauts viennent du schéma partagé. |
-| Capture et admission | Contrats de préparation possédée, read-set, contrôle d'exécution et budgets. Aucun callback ne justifie une publication partielle ni une réinitialisation des crédits. |
-| Navigation individuelle | Providers de domaine, requêtes, `MotionPlan`, contrôleurs et prévision native. Le service de groupe consomme leurs contrats ; Ground, Surface et Volume gardent leurs capacités propres. |
-| Catalogue | Préparer des trajectoires complètes sous le plafond commun, conserver leurs propriétaires jusqu'à la certification/publication. Une limite d'alternatives ne prouve ni faisabilité ni optimum hors du catalogue fourni. |
-| Coordination | Réservations physiques dans `motion/control`, MAPF topologique dans `planning/coordination`. Les deux peuvent partager des mécanismes CBS ; leurs conflits, objectifs et garanties restent distincts. |
-| Certification et transaction | Vérifier géométrie, temps, corps, occupations et générations sous le contrat de l'opération ; installer tout le résultat ou conserver l'autorité précédente. |
-| Exécution et observation | Continuation native et publication de la physique hôte. L'observation réelle doit correspondre au certificat ; une récupération exige ses permissions et son grant explicites. |
-| Transport et présentation | C dans `ffi/coordination`, Java public dans `navigation.coordination`, transport privé dans `internal.coordination`, Studio comme consommateur. Aucun de ces ports ne recopie CBS, le routage ou la prévision. |
+| `Intent` | Requêtes et observations de `NavigationEngine`, configurations/grants de cohorte. |
+| `Candidate` | `MotionPlan`, prévisions et préparations possédées ; catalogue privé Engine. |
+| `Certificate` | Contraintes géométriques et certifications de réservations, avec des portées distinctes. |
+| `Admission` | Transactions natives de publication, revalidation des sources et adaptateurs hôtes. |
+| `ExecutionAuthority` | Contrôleur actif Engine ou continuation réservée, avec transfert explicite et publication physique hôte. |
 
-Les flèches sont l'ordre des opérations ; les dépendances de code vont des
-orchestrateurs vers les contrats des services. CBS ne dépend donc ni de Runner,
-ni de Java, ni d'une scène, ni du provider concret. Les services individuels
-restent utilisables seuls ; ils ne dépendent pas de la composition de cohorte.
+Pour un appel concret, cartographier ces rôles avant de modifier son comportement.
 La [carte des frameworks](frameworks.md), les [frontières natives](native_architecture.md)
-et les [familles d'algorithmes](algorithm_strategies.md) donnent les chemins précis.
+et les [familles d'algorithmes](algorithm_strategies.md) donnent leurs propriétaires.
+Un appel public composite peut couvrir plusieurs étapes ; le SDK n'exige pas cinq
+appels pour une navigation. La publication interne et l'acquittement du moteur
+physique externe gardent leurs contrats distincts.
 
-Pour ajouter un comportement, choisir l'étage qui possède sa décision : une
-nouvelle représentation du monde adapte le provider ; une nouvelle recherche
-implémente le contrat de recherche ; une nouvelle stratégie collective implémente
-son contrat de coordination. Inscrire une stratégie une seule fois, partager
-contrôle/budgets/certification, puis faire suivre les identités et options dans
-C/Java/Studio. Étendre les tests communs, les régressions du mode et les vrais
-consommateurs. Ne pas ajouter des branches spécifiques à ce mode à chaque étage.
-
-Le raccordement complet de récupération Ground reste partiel : préparation,
-publication et continuation ont leurs contrats et preuves propres, mais leur
-composition ne clôt pas les neuf grands refus Ground. Le CBS borné conserve le
-[périmètre de livraison accepté](cbs_delivery_scope.md). La suite consiste à
-qualifier chaque frontière commune sur ces cas, sans créer un pipeline par scène.
+La [matrice de composition](extensibility_audit.md#qualification-des-compositions)
+sépare les points d'entrée disponibles des parcours réellement qualifiés. Commencer
+par deux agents Ground aux routes croisées, puis fermer un passage pendant leur
+exécution. Les parcours individuel, dense et perturbé doivent être qualifiés avant
+la généralisation. Les raccordements Ground restent partiels, avec neuf grands
+refus ouverts ; le CBS borné conserve son [périmètre accepté](cbs_delivery_scope.md).
 
 ## Retrouver le bon étage
 

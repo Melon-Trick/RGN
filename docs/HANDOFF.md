@@ -268,11 +268,19 @@ backend ou plafond d'expansion. Le refus de filtre est identifié sans comparer
 son message ni répéter son callback. 96 variantes, 12 cas de portions de
 corridor, refus/contrôles/mémoire, 25 contrats Windows et 36 Linux avec
 Java/FFM/publication passent ; les neuf historiques conservent leurs faits.
-Les trois catalogues réels atteignent désormais 79/86/84 routes préparées,
+Sur la référence livrée du lot de raffinement, les trois catalogues réels atteignent 79/86/84 routes préparées,
 puis refusent leur plafond commun de 65 536 points sans publication. Ces routes
 incluent des alternatives, pas autant de membres complètement préparés.
-Prochaine action : préparer les bases du groupe complet puis admettre les
-alternatives sous les plafonds communs, en conservant les refus, les crédits
+Prochaine action prioritaire : qualifier les deux routes Ground croisées puis la
+fermeture d'un passage selon le [mandat des cinq contrats](../CODE_REVIEW.md#composition-par-cinq-contrats).
+Les [propriétaires et lacunes](extensibility_audit.md#qualification-des-compositions)
+sont cartographiés ; conserver contexte de tentative, refus et acquittement hôte.
+Différer les nouveaux algorithmes pendant cette qualification, sans épisode
+transversal spéculatif. [Cadrage et limites](../test/benchmarks/reports/transactional-composition-20261022/README.md).
+Le lot
+local de préparation des bases complètes puis des alternatives reste non intégré ;
+sa reprise et ses validations en cours sont dans
+`build/catalog-cohort-acquisition-20261022/NEXT.json`. Conserver les refus, les crédits
 cumulés et le contrat de qualité du catalogue réellement fourni. Aucun
 remboursement, relance implicite ou hausse de plafond pour obtenir un passage.
 [Cinq catégories, comparatifs et limites](../test/benchmarks/reports/retained-waypoint-refinement-20261022/README.md).
@@ -390,8 +398,11 @@ ou de qualification multiplateforme/globale. [Import et limites](../test/benchma
    contrats, propriétaires, implémentations et dépendances.
 4. [Parcours de contribution C++/Java](sdk_development.md),
    avec [pipeline globale multi-agent](sdk_development.md#pipeline-globale-de-navigation-multi-agent),
-   responsabilités et points d'entrée actuels ; orchestration haute et CBS comme
-   stratégie, sans qualification globale de la récupération Ground.
+   responsabilités et points d'entrée actuels. Les cinq contrats sont un
+   [mandat obligatoire de composition](../CODE_REVIEW.md#composition-par-cinq-contrats)
+   prioritaire avant tout nouveau lot fonctionnel : propriétaires existants,
+   migration verticale bornée, aucune architecture parallèle. Orchestration haute
+   et CBS comme stratégie, sans qualification globale de la récupération Ground.
    [boucle de validation](../tools/test/DEVELOPMENT.md),
    [régressions contrôlées](../tools/test/NATIVE_REGRESSION.md) et
    [Studio](../tools/editor/README.md).

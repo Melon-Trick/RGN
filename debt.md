@@ -605,9 +605,18 @@ séparément ; aucun « zéro warning » transversal n'est établi (LINT-002).
 Ergonomie C++/Java : le [guide de contribution](docs/sdk_development.md) relie
 contrats, transports et consommateurs. Sa pipeline globale situe la composition
 multi-agent au-dessus du routage individuel ; CBS, certification, publication et
-exécution ont leurs responsabilités distinctes. Les points d'entrée actuels et
-la règle d'extension sont documentés, sans déclarer le chaînage Ground entièrement
-qualifié. Le catalogue de validation devient
+exécution ont leurs responsabilités distinctes. Les cinq rôles Intent/Candidate/
+Certificate/Admission/ExecutionAuthority sont désormais un critère obligatoire de
+revue, avec correspondance aux propriétaires existants, migration verticale bornée
+et retrait des chemins remplacés ; [mandat](CODE_REVIEW.md#composition-par-cinq-contrats).
+Les points d'entrée actuels et la règle d'extension sont documentés, sans déclarer
+le chaînage Ground entièrement qualifié. Le contexte de tentative, les refus
+typés et l'acquittement hôte font partie du mandat. La première tranche Ground
+croisée puis perturbée est [cartographiée](docs/extensibility_audit.md#qualification-des-compositions),
+mais les trois parcours de généralisation et la matrice exécutable restent à
+qualifier. Pas d'épisode transversal sans manque reproduit ; les nouveaux
+algorithmes sont différés pendant cette qualification. [Cadrage et limites](test/benchmarks/reports/transactional-composition-20261022/README.md).
+Le catalogue de validation devient
 consultable et ses scopes composables en un graphe, sans perdre les contrats
 natifs/Java. La construction de cohorte est nommée : agrégats C++20 dans Studio,
 transport et tests ; builder Java avec six présences numériques requises,

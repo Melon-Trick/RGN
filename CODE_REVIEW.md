@@ -43,6 +43,128 @@ Préférer les petits contrats cohérents aux interfaces énormes avec opératio
 vides. Une implémentation refuse explicitement une capacité non prise en charge.
 Ne pas imposer la sémantique Ground à Volume ou Surface sous prétexte d'unifier.
 
+### Composition par cinq contrats
+
+Décision utilisateur du **22 octobre 2026**, prioritaire pour poursuivre la
+simplification sous ARCH-001/PLAN-001. La
+[pipeline globale](docs/sdk_development.md#pipeline-globale-de-navigation-multi-agent)
+fixe les règles de composition des propriétaires existants :
+
+```text
+Intent → provider de domaine → Candidate Preparation
+       → Coordination & Admission → Execution Authority
+       → Observe → Continue / Replan / Stop
+```
+
+La composition multi-agent est la couche haute de navigation. Elle consomme les
+services individuels ; CBS est une stratégie de coordination derrière son contrat,
+distincte du routage, de la préparation physique et de l'autorité d'exécution.
+Le choix Ground/Volume/Surface dépend des capacités demandées et disponibles.
+Leurs garanties restent propres au domaine ; une capacité manquante est refusée
+explicitement. Ce cadre s'applique aux ports C++/C/Java et aux consommateurs Studio.
+
+| Contrat obligatoire | Responsabilité et frontière |
+| --- | --- |
+| `Intent` | Décrire l'objectif, les capacités, les contraintes, les corps/dynamiques, les permissions et la configuration nécessaires. Identifier leurs propriétaires et durées de vie. Une intention locale de vitesse n'est pas automatiquement cet objectif de navigation. |
+| `Candidate` | Préparer une proposition privée complète en retenant ses ressources et sources sous leurs budgets. Ne modifier ni monde publié, ni réservation active, ni contrôleur actif. La construction réussie n'autorise pas son exécution. |
+| `Certificate` | Préciser les propriétés réellement vérifiées, leurs hypothèses, le domaine, les sources/générations et observations concernées ; préciser la portée temporelle, les marges, limites de qualité et conditions d'invalidation lorsqu'elles s'appliquent. Un résultat géométrique seul ne certifie pas la séparation collective. Le consommateur ne peut pas fabriquer une preuve par un booléen. |
+| `Admission` | Revalider les sources, observations, permissions et ressources pertinentes, puis publier atomiquement tout le résultat ou conserver l'autorité précédente. Distinguer l'admission mémoire de l'autorisation de mouvement. Une préparation privée ou un certificat devenu périmé ne suffit pas à publier. |
+| `ExecutionAuthority` | Posséder et faire avancer le mouvement autorisé, avec une seule autorité active par corps. Définir la frontière entre commande native et publication physique hôte ; empêcher la double intégration. Un transfert conserve l'ancienne autorité jusqu'à publication réussie du remplacement. |
+
+Ces contrats sont **sémantiques** : chaque comportement doit expliquer comment
+ils sont satisfaits par ses interfaces, valeurs et propriétaires existants.
+Ils n'imposent ni cinq nouvelles classes, ni un type universel de certificat,
+ni une seconde architecture parallèle à Engine. Choisir une interface statique
+ou dynamique selon les règles de la section précédente. Ne pas ajouter un wrapper
+qui renomme un propriétaire sans clarifier une frontière. Les certificats
+géométriques, physiques et topologiques gardent leurs garanties distinctes.
+Un appel public composite peut préparer, certifier puis admettre dans la même
+opération synchrone, si ces frontières sont explicites et testées ; cinq rôles
+ne signifient pas cinq appels obligatoires pour l'utilisateur du SDK.
+
+Observer l'état réel avant de décider : continuer si l'autorisation reste valide,
+replanifier lorsque nécessaire et explicitement autorisé, ou appliquer l'arrêt
+sous son contrat physique. Conserver les crédits cumulés et les permissions
+pendant ces transitions. Une observation n'autorise ni recherche systématique,
+ni retry implicite, ni renouvellement de budget ; refuser une commande ne supprime
+pas l'élan physique. Toute nouvelle préparation passe par les mêmes frontières.
+L'observation/prévision disponible borne les garanties face aux acteurs externes.
+
+**Contexte de tentative.** Capture, propositions, prévisions et admission partagent
+le contexte pertinent : annulation, échéance absolue, horloge de coordination,
+provenances et observations, crédits consommés et mémoire retenue. Les quotas
+gardent leurs unités et portées explicites ; plusieurs plafonds locaux ne prouvent
+pas une limite globale. Les crédits de travail d'un candidat refusé restent débités.
+Libérer une allocation réellement détruite selon son contrat n'est pas rembourser
+ce travail. Aucun étage ne réinitialise implicitement le contexte pour réessayer.
+
+**Refus et reprise.** Conserver la cause typée disponible : géométrie, irréalisabilité
+physique, conflit collectif, capacité absente, ressource épuisée, source/observation
+périmée ou interruption. Une cause inconnue reste inconnue ; ne pas la déduire d'un
+message, d'un compteur ou d'un statut générique pour autoriser un fallback.
+Une autre proposition ou une recapture n'est possible que sous les permissions et
+crédits applicables. Épuisement et interruption terminent la tentative concernée
+avec leur refus explicite. Une reprise autorisée ne renouvelle pas ces crédits.
+
+**Frontière hôte.** La publication interne RGN est atomique dans son périmètre.
+L'application physique et son acquittement suivent le contrat de l'hôte ; aucune
+transaction distribuée atomique avec un moteur externe n'est promise. Une erreur
+après effet externe exige l'état de suspension, révocation ou resynchronisation
+prévu par ce contrat ; ne pas annoncer un rollback externe qui n'existe pas.
+
+**Orchestration minimale.** Un éventuel `CoordinationEpisode` doit répondre à un
+manque reproduit dans le premier parcours vertical, après examen des propriétaires
+existants. Commencer synchrone, sans file de jobs supplémentaire. Son seul rôle
+serait la capture, le contexte de tentative, l'ordre des étapes et le transfert
+d'autorité ; routage, physique et stratégies CBS restent dans leurs services.
+Ne pas introduire de `UniversalNavigationPlan` fusionnant chemins, prévisions,
+horaires et contrôleurs : partager identités, capacités et provenances suffit
+lorsque leurs représentations et garanties diffèrent.
+
+**Capacités composées.** Étendre la [matrice existante](docs/extensibility_audit.md#qualification-des-compositions)
+à partir des capacités natives et de tests paramétrés sur les parcours complets.
+Distinguer capacité déclarée, garantie qualifiée et combinaison non qualifiée ou
+explicitement refusée. Les consommateurs C/Java/Studio utilisent les mêmes
+décisions natives, sans recopier une liste de combinaisons ni ajouter de branche
+par algorithme. Une matrice documentaire n'est pas un contrôle exécutable ; une
+capacité de chaque brique séparée ne qualifie pas leur composition.
+
+Avant de coder ou d'intégrer un lot de comportement :
+
+1. Nommer le propriétaire existant de chacun des cinq rôles concernés, les
+   entrées/sorties, les dépendances et la frontière modifiée. Indiquer les rôles
+   inchangés ou non applicables avec leur justification ; ne pas imposer une
+   admission collective à un helper numérique pur.
+2. Reproduire le défaut et identifier l'invariant commun violé. Corriger dans
+   son propriétaire ; ne pas ajouter de chemin par scène, nombre d'agents ou ordre
+   d'entrée, ni de contournement dans chaque consommateur.
+3. Migrer une tranche verticale bornée : contrat, implémentation, composition,
+   transports exposés et consommateurs. Éviter la réécriture simultanée de tout
+   le moteur ; conserver un état compilable et les contrats de compatibilité.
+4. Qualifier trois à cinq catégories pertinentes de scénarios : succès et
+   variations, refus/capacités/budgets, invalidation des sources/observations,
+   atomicité/transfert d'autorité, consommateurs historiques et parité exposée.
+   Répartir ces obligations selon le changement ; retenir les résultats négatifs
+   et ne pas appeler un passage ciblé une qualification générale.
+5. Découvrir puis retirer les chemins concurrents réellement remplacés, leurs
+   références et dossiers devenus vides. Conserver les régressions utiles et les
+   outils optionnels encore possédés. Mettre à jour la carte des frameworks et
+   les limites sous ARCH-001 et le ticket fonctionnel, puis committer le lot validé.
+
+Ce mandat est un critère de revue immédiat des nouveaux changements. Il ne
+certifie pas rétroactivement tous les chaînages existants : leurs écarts restent
+visibles dans le suivi et sont traités dans l'ordre des chantiers autorisés.
+La priorité temporaire est la composition ; différer l'ajout de nouveaux
+algorithmes pour qualifier d'abord une tranche Ground existante : deux routes
+croisées, préparation physique, réservation CBS et exécution contrôlée, puis
+fermeture d'un passage et reprise autorisée. Avant de déclarer le protocole
+généralisé, qualifier trois parcours reproductibles : individuel simple,
+coordination dense et replanification après perturbation. Chacun conserve ses
+refus, budgets, sources, publication et autorité active. Reprendre ensuite les
+captures des grands refus Ground ; ne pas attendre leur blocage pour examiner
+une occupation collective initialement incompatible. Le périmètre CBS borné
+accepté et les priorités PLAN-001 restent conservés.
+
 ## 2. Responsabilités, patterns et complexité
 
 ### Règle permanente : une unité d'implémentation par mode

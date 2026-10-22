@@ -73,6 +73,13 @@ provider rather than importing hierarchy internals.
 
 ## Boundary rules
 
+- Apply the five semantic composition contracts in
+  [CODE_REVIEW.md](../CODE_REVIEW.md#composition-par-cinq-contrats): Intent,
+  Candidate, Certificate, Admission and ExecutionAuthority. Map them to existing
+  owners instead of adding a parallel Engine. Group orchestration composes
+  individual services; CBS remains a coordination strategy. The
+  [global pipeline](sdk_development.md#pipeline-globale-de-navigation-multi-agent)
+  distinguishes operation order from module dependencies and records current gaps.
 - Every physical package below `include/rgn`, `internal/rgn` and `src`
   resolves to an explicit module owner. Ownership uses complete relative package paths and their
   nearest declared ancestor, not a hardcoded `navigation/*` prefix. Adding an unowned package fails

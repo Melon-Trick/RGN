@@ -30,6 +30,30 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
   Before integrating an agent's work, review and repair its architecture, then extend
   the review across the project. Passing tests alone does not establish architectural
   compliance. Record remaining findings under ARCH-001 and the owning feature ticket.
+- Composition mandate (22 October): apply the five semantic contracts **Intent,
+  Candidate, Certificate, Admission, ExecutionAuthority** from
+  [CODE_REVIEW.md](CODE_REVIEW.md#composition-par-cinq-contrats) and the
+  [global pipeline](docs/sdk_development.md#pipeline-globale-de-navigation-multi-agent).
+  Map them to existing owners before changing behavior; do not create a parallel
+  Engine or require five new public types. Multi-agent orchestration composes
+  individual services; CBS is a coordination strategy behind its contract.
+  Candidates never mutate published state. Certificates state checked properties,
+  assumptions, source/observation validity and relevant temporal/quality limits.
+  Admission revalidates and publishes atomically. Exactly one execution authority
+  advances each body; transfer authority only after successful publication.
+  Observe first, then continue, replan when necessary and authorized, or stop under
+  the physical contract. Never turn a refusal into an implicit retry, grant renewal
+  or instantaneous stop. Migrate one vertical feature slice at a time, reuse its
+  shared contracts and remove the replaced competing path after validation.
+  Keep one attempt context with cumulative work credits, source/observation
+  provenance and explicit quota scopes; releasing memory does not refund work.
+  Preserve typed refusal causes and the host application/acknowledgement boundary;
+  internal atomic publication is not an external physics transaction. Defer new
+  algorithms while qualifying the first Ground composition and its perturbation.
+  Require complete individual/dense/perturbed journeys before claiming generalized
+  composition. Add CoordinationEpisode only for a demonstrated ownership gap;
+  keep it synchronous and free of navigation algorithms. Derive executable composed
+  capability checks from native contracts, never copied consumer allowlists.
 - Work on `main` unless the user asks otherwise. Inspect the working tree first and preserve
   unrelated edits. Commit completed, validated changes; push when requested.
   Integrate completed work into `main` before pushing; detached validation references are not

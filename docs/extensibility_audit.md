@@ -31,8 +31,10 @@ La [coordination](navigation_coordination.md) ajoute les services autonomes de c
 et réservations C++/C/Java. La collecte Engine/Studio et le contrôle des commandes
 ordinaires Engine sont raccordés. La prévision à pas fixe, les attentes et le
 freinage jusqu’au repos partagent désormais l’exécuteur Engine/Studio, avec
-contrôles, persistance, rapports et chronologie. Les observations physiques complètes alimentent aussi les agents Engine, les reprises, l’arbitrage et les affectations de formation (ABI 1.94). Actions et prévention des oscillations à grande échelle restent ouvertes dans PLAN-001. CBS est
-disponible comme service autonome ; ses chemins physiques restent à raccorder.
+contrôles, persistance, rapports et chronologie. Les observations physiques complètes alimentent aussi les agents Engine, les reprises, l’arbitrage et les affectations de formation (ABI 1.94). Actions et prévention des oscillations à grande échelle restent ouvertes dans PLAN-001. CBS et ses compositions physiques ont des qualifications bornées ; la
+[passation actuelle](HANDOFF.md) distingue leurs périmètres des raccordements
+Ground encore ouverts. La disponibilité des briques ne qualifie pas chaque
+combinaison de capacités.
 
 La [continuation réservée](movement_continuation.md), ABI1.136, possède les
 contrôleurs indépendants déjà publiés et leur transaction par frame ; captures,
@@ -75,6 +77,48 @@ Les modes publics et paramètres doivent traverser C++, C ABI et Java, avec les
 mêmes valeurs et unités dans les builders, la sérialisation, les rapports et
 l'éditeur. Sélectionner un mode intégré et fournir un algorithme personnalisé
 par callback sont deux capacités distinctes à vérifier.
+
+## Qualification des compositions
+
+Le [mandat des cinq contrats](../CODE_REVIEW.md#composition-par-cinq-contrats)
+s'applique à ce même inventaire. Trois niveaux restent distincts : capacités
+natives déclarées, contrat d'une opération et qualification du parcours complet.
+Les [capacités de requête](query_capabilities.md) existantes ne sont donc pas une
+preuve de compatibilité entre modèle physique, coordination et exécution hôte.
+Cette section est un état d'audit ; la matrice exécutable de compositions reste à
+construire à partir des contrats natifs et des tests paramétrés, puis à consommer
+dans C/Java/Studio. Elle ne constitue pas une nouvelle allowlist de production.
+
+Première tranche : deux agents Ground aux routes croisées, CBS sur prévisions
+physiques puis exécution contrôlée. Garder les réglages et modes publics existants.
+
+| Rôle | Propriétaire existant à réutiliser | Frontière à vérifier |
+| --- | --- | --- |
+| `Intent` | `NavigationEngine::navigateReservationCatalog`, observations et configurations de réservation | Capturer objectifs, corps, permissions et contrôles ; ne pas confondre le succès d'un routage individuel avec l'autorisation de mouvement. |
+| `Candidate` | [préparateur Engine](../native/src/engine/session/navigation_service_reservation_candidate.cpp), `ReservationReplacement`, prévision native | Contrôleurs/plans privés et sources retenues, aucune installation active sur refus. |
+| `Certificate` | [publication CBS](../native/src/motion/control/navigation_cbs_publication.cpp), contraintes de plans et scheduler physique | Séparer géométrie, faisabilité du contrôleur et séparation sur l'horizon sous le corps/modèle demandés ; garder les limites du catalogue fourni. |
+| `Admission` | [catalogue Engine](../native/src/engine/session/navigation_service_reservation_catalog.cpp), `publishCbsCatalogChecked`, `NavigationReservations::reserveAll` | Revalidation des générations après callbacks, publication collective puis installation des contrôleurs sans nouveau point de refus non traité. |
+| `ExecutionAuthority` | Contrôleur actif Engine ou [continuation réservée](../native/include/rgn/motion/control/reserved_movement_continuation.h), selon le parcours | Un propriétaire par corps, horloge/observations exactes, application et acquittement hôte sans double intégration ; transfert explicite. |
+
+Les [tests d'arrivée Ground](../native/tests/reservation_arrival_engine_tests.cpp)
+offrent des consommateurs individuels et collectifs avec audit des mouvements.
+Ils utilisent une destination commune ; ce ne sont pas déjà les deux routes
+croisées demandées. Les [tests du catalogue](../native/tests/cbs_catalog_engine_tests.cpp)
+ont des croisements Volume, qui ne prouvent pas ce parcours Ground. Les
+[tests de continuation](../native/tests/reserved_movement_continuation_tests.cpp)
+couvrent des refus et révocations de leur propriétaire autonome. Réutiliser ces
+contrats et leurs oracles ; la présence de ces tests séparés ne suffit pas à
+qualifier leur chaînage avec fermeture d'un passage.
+
+| Parcours exigé avant généralisation | Acquis utilisable | Travail restant |
+| --- | --- | --- |
+| Individuel simple | Routage et exécution Engine existants | Vérifier explicitement les cinq rôles et le contexte de tentative de bout en bout. |
+| Coordination dense | Préparation, CBS borné, transactions et continuations existants | Qualifier d'abord les deux routes Ground croisées puis leurs variations ; rejouer les captures de cohortes avec provenance, budget et autorité suivis. |
+| Perturbation pendant l'exécution | Invalidations de sources et révocations déjà contractuelles | Fermer un passage, recapturer et reprendre seulement si autorisé ; conserver état physique, crédits et autorité sur chaque refus et transfert. |
+
+Les trois parcours restent à qualifier dans ce cadre. Aucun nouveau niveau de
+support public, aucun nouveau certificat universel et aucune clôture Ground
+ne sont annoncés par cette cartographie. Les actions restent sous ARCH-001/PLAN-001.
 
 ## Contrats observés et écarts
 

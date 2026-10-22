@@ -5,9 +5,10 @@ Cette carte décrit les emplacements réels, pas une certification de conformit�
 Les règles permanentes sont dans [CODE_REVIEW.md](../CODE_REVIEW.md).
 Le [parcours C++/Java](sdk_development.md) relie ces propriétaires au catalogue
 consultable et composable de validation. Sa [pipeline multi-agent](sdk_development.md#pipeline-globale-de-navigation-multi-agent)
-situe l'orchestration de groupe au-dessus des services individuels et distingue
-CBS, certification, transaction et exécution ; elle conserve les limites de
-composition encore ouvertes. `tools/test/development_scopes.py`
+situe l'orchestration de groupe au-dessus des services individuels. Les cinq
+rôles du [mandat de composition](../CODE_REVIEW.md#composition-par-cinq-contrats)
+sont réalisés par les propriétaires de cette carte, sans framework parallèle ;
+les limites de composition encore ouvertes restent suivies. `tools/test/development_scopes.py`
 porte uniquement sélection/composition ; `development.py` garde l'exécution.
 La [transaction collective Studio](studio_stationary_cohort.md) réutilise le port
 de cycle de vie `retireRestedArrivalRetarget` : détachement après publication,
