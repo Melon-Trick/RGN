@@ -1,3 +1,4 @@
+#include <rgn/engine/agents/navigation_navigator.h>
 #include <rgn/engine/session/navigation_service.h>
 #include <rgn/engine/session/navigation_service_state.h>
 #include <rgn/engine/session/reservation_replacement.h>
@@ -30,33 +31,72 @@ bool ServicePlanning::usesReservations(const NavigationService& service,
         service.implementation_ ? service.implementation_->resolve(handle) : nullptr;
     return agent && agent->reservationExecution.has_value();
 }
-NavigationReservationRecovery
-ServicePlanning::replanReservations(NavigationService& service,
-                                    NavigationReservations& table,
-                                    std::span<const ReservationReplan> requests,
-                                    const NavigationReservationRecoverySettings& settings,
-                                    const std::function<PathStatus()>& generationCheck,
-                                    const ReservationAdmissionStrategy& admission) {
-    NavigationReservationRecovery result;
-    auto* implementation = service.implementation_.get();
-    if (!implementation || !settings.valid() || requests.empty())
-        return result;
-    if (requests.size() > settings.maximumAgents) {
-        result.status = PathStatus::budgetExceeded;
-        result.conflict.status = ReservationStatus::budgetExceeded;
-        return result;
+// One synchronous owner for the existing prepare/admit/install contract. Inputs,
+// strategies and result are borrowed under the service owner's serialization.
+// Prepared/current forecasts and validation callbacks may borrow this context
+// only until admission returns; they never install or escape with live authority.
+struct ServicePlanning::ReservationReplanPreparation {
+    ReservationReplanPreparation(NavigationService& selectedService,
+                                 NavigationService::Implementation& selectedImplementation,
+                                 NavigationReservations& selectedTable,
+                                 std::span<const ReservationReplan> selectedRequests,
+                                 const NavigationReservationRecoverySettings& selectedSettings,
+                                 const std::function<PathStatus()>& selectedGenerationCheck,
+                                 const ReservationAdmissionStrategy& selectedAdmission,
+                                 NavigationReservationRecovery& selectedResult)
+        : service(selectedService), implementation(selectedImplementation), table(selectedTable),
+          requests(selectedRequests), settings(selectedSettings),
+          generationCheck(selectedGenerationCheck), admission(selectedAdmission),
+          result(selectedResult) {}
+    ReservationReplanPreparation(const ReservationReplanPreparation&) = delete;
+    ReservationReplanPreparation& operator=(const ReservationReplanPreparation&) = delete;
+    ReservationReplanPreparation(ReservationReplanPreparation&&) = delete;
+    ReservationReplanPreparation& operator=(ReservationReplanPreparation&&) = delete;
+    ~ReservationReplanPreparation() = default;
+
+    void run() {
+        reserveStorage();
+        nextRequest = implementation.nextRequest;
+        if (!prepareMembers() || !admit())
+            return;
+        if (invalidAgent != std::numeric_limits<std::size_t>::max())
+            result.failedAgent = invalidAgent;
+        if (result.status != PathStatus::success)
+            return;
+        install();
     }
-    using Replacement = ReservationReplacement;
-    std::vector<Replacement> replacements;
-    replacements.reserve(requests.size());
+
+private:
+    NavigationService& service;
+    NavigationService::Implementation& implementation;
+    NavigationReservations& table;
+    std::span<const ReservationReplan> requests;
+    const NavigationReservationRecoverySettings& settings;
+    const std::function<PathStatus()>& generationCheck;
+    const ReservationAdmissionStrategy& admission;
+    NavigationReservationRecovery& result;
+
+    // Views/closures die before their playback and replacement owners, in the
+    // same reverse declaration order as the original synchronous transaction.
+    std::vector<ReservationReplacement> replacements;
     std::vector<NavigationReservationRecoveryAgent> group;
-    group.reserve(requests.size());
-    std::vector<motion_detail::RecoveryForecast> forecasts(requests.size());
-    std::vector<motion_detail::TrafficForecast> currentTraffic(admission ? requests.size() : 0),
-        candidateTraffic(admission ? requests.size() : 0);
-    const auto forecastTraffic = [](NavigationService& playback,
-                                    const ReservationReplan& request,
-                                    const NavigationService::Implementation::Agent& agent) {
+    std::vector<motion_detail::RecoveryForecast> forecasts;
+    std::vector<motion_detail::TrafficForecast> currentTraffic, candidateTraffic;
+    NavigationMoveRequestId nextRequest{};
+    std::size_t invalidAgent = std::numeric_limits<std::size_t>::max();
+
+    void reserveStorage() {
+        // Preserve allocation order/capacities before any request preparation.
+        replacements.reserve(requests.size());
+        group.reserve(requests.size());
+        forecasts.resize(requests.size());
+        currentTraffic.resize(admission ? requests.size() : 0);
+        candidateTraffic.resize(admission ? requests.size() : 0);
+    }
+    static motion_detail::TrafficForecast
+    forecastTraffic(NavigationService& playback,
+                    const ReservationReplan& request,
+                    const NavigationService::Implementation::Agent& agent) {
         auto stamps = std::make_shared<std::vector<TrajectoryConstraintStamp>>();
         const auto plan = playback.motionPlan(request.observation.agent);
         motion_detail::TrafficForecast forecast;
@@ -85,53 +125,66 @@ ServicePlanning::replanReservations(NavigationService& service,
                 {points, {}, speed, offset, *stamps}, traffic, control, seconds);
         };
         return forecast;
-    };
-    auto nextRequest = implementation->nextRequest;
-    for (std::size_t i = 0; i < requests.size(); ++i) {
+    }
+    bool prepareTraffic(std::size_t i,
+                        const ReservationReplan& request,
+                        ReservationReplacement& replacement) {
+        if (!admission)
+            return true;
+        const auto& agent = *replacement.agent;
+        if (replacement.playback)
+            candidateTraffic[i] = forecastTraffic(*replacement.playback, request, agent);
+        if (agent.plan && (agent.plan->segmentCount() != 1 || agent.plan->departure(0))) {
+            replacement.currentPlayback =
+                implementation.snapshotPlayback(request.observation.agent);
+            if (!replacement.currentPlayback)
+                return false;
+            currentTraffic[i] = forecastTraffic(*replacement.currentPlayback, request, agent);
+        }
+        return true;
+    }
+    bool prepareMember(std::size_t i) {
         result.failedAgent = i;
         const auto& request = requests[i];
-        Replacement replacement;
+        ReservationReplacement replacement;
         if (request.newRequest
             && (!nextRequest || nextRequest == std::numeric_limits<NavigationMoveRequestId>::max()))
-            return result;
-        const auto status =
-            prepareReservationReplacement(service, request, settings, nextRequest, replacement);
+            return false;
+        const auto status = ServicePlanning::prepareReservationReplacement(
+            service, request, settings, nextRequest, replacement);
         if (status != PathStatus::success) {
             result.status = status;
             result.conflict.status =
                 status == PathStatus::budgetExceeded ? ReservationStatus::budgetExceeded
                 : status == PathStatus::staleVolume  ? ReservationStatus::stale
                                                      : ReservationStatus::invalidRequest;
-            return result;
+            return false;
         }
         if (request.newRequest)
             ++nextRequest;
         auto* agent = replacement.agent;
-        if (admission) {
-            if (replacement.playback)
-                candidateTraffic[i] = forecastTraffic(*replacement.playback, request, *agent);
-            if (agent->plan && (agent->plan->segmentCount() != 1 || agent->plan->departure(0))) {
-                replacement.currentPlayback =
-                    implementation->snapshotPlayback(request.observation.agent);
-                if (!replacement.currentPlayback)
-                    return result;
-                currentTraffic[i] = forecastTraffic(*replacement.currentPlayback, request, *agent);
-            }
-        }
+        if (!prepareTraffic(i, request, replacement))
+            return false;
         replacements.push_back(std::move(replacement));
         auto& prepared = replacements.back();
-        forecasts[i] = forecastReservationReplacement(prepared, request);
+        forecasts[i] = ServicePlanning::forecastReservationReplacement(prepared, request);
         group.push_back({prepared.controller ? &*prepared.controller : nullptr,
                          *agent->reservationExecution,
                          request.observation.state(),
                          request.observation.dynamics});
+        return true;
     }
-    // Preview can invoke host collision constraints too. Check every captured generation and
-    // cancellation after those callbacks, immediately before the shared table publication.
-    std::size_t invalidAgent = std::numeric_limits<std::size_t>::max();
-    const auto admissionControl = [&]() {
+    bool prepareMembers() {
+        for (std::size_t i = 0; i < requests.size(); ++i)
+            if (!prepareMember(i))
+                return false;
+        return true;
+    }
+    PathStatus interrupt() {
         for (std::size_t i = 0; i < replacements.size(); ++i) {
             const auto& prepared = replacements[i];
+            // Held entries deliberately have no prepared controller. This is
+            // the existing replan contract, distinct from catalog interruption.
             if (!prepared.controller)
                 continue;
             invalidAgent = i;
@@ -143,28 +196,40 @@ ServicePlanning::replanReservations(NavigationService& service,
         }
         invalidAgent = std::numeric_limits<std::size_t>::max();
         return PathStatus::success;
-    };
-    const auto validate = [&]() {
+    }
+    PathStatus validate() {
+        // Keep external generation validation first, then interruption, then
+        // candidate/current provenance after host collision/forecast callbacks.
         if (generationCheck) {
             const auto status = generationCheck();
             if (status != PathStatus::success)
                 return status;
         }
-        const auto status = admissionControl();
+        const auto status = interrupt();
         if (status != PathStatus::success)
             return status;
         for (std::size_t i = 0; i < replacements.size(); ++i) {
             const auto& prepared = replacements[i];
             if (prepared.controller
-                && (!implementation->routeCurrent(prepared.work.route)
-                    || (admission && !implementation->routeCurrent(prepared.agent->route)))) {
+                && (!implementation.routeCurrent(prepared.work.route)
+                    || (admission && !implementation.routeCurrent(prepared.agent->route)))) {
                 invalidAgent = i;
                 return PathStatus::staleVolume;
             }
         }
         return PathStatus::success;
-    };
-    if (admission) {
+    }
+    bool admit() {
+        if (!admission) {
+            result = motion_detail::recoverMotionReservationsChecked(
+                table,
+                group,
+                settings,
+                [this] { return validate(); },
+                [this] { return interrupt(); },
+                forecasts);
+            return true;
+        }
         std::vector<NavigationReservationRecoveryAgent> current;
         current.reserve(group.size());
         for (std::size_t i = 0; i < group.size(); ++i) {
@@ -173,22 +238,44 @@ ServicePlanning::replanReservations(NavigationService& service,
                 replacements[i].controller ? &replacements[i].agent->controller : nullptr;
             current.push_back(std::move(observed));
         }
-        auto admitted =
-            admission(current, group, validate, admissionControl, currentTraffic, candidateTraffic);
+        auto admitted = admission(
+            current,
+            group,
+            [this] { return validate(); },
+            [this] { return interrupt(); },
+            currentTraffic,
+            candidateTraffic);
         result = std::move(admitted.recovery);
-        if (!admitted.accepted)
-            return result;
-    } else {
-        result = motion_detail::recoverMotionReservationsChecked(
-            table, group, settings, validate, admissionControl, forecasts);
+        // A refusal is terminal before attribution/install. In particular, keep
+        // the strategy's failedAgent even if its last callback set invalidAgent.
+        return admitted.accepted;
     }
-    if (invalidAgent != std::numeric_limits<std::size_t>::max())
-        result.failedAgent = invalidAgent;
-    if (result.status != PathStatus::success)
+    void install() {
+        for (auto& prepared : replacements)
+            ServicePlanning::installReservationReplacement(prepared, settings, result.conflict);
+        implementation.nextRequest = nextRequest;
+    }
+};
+
+NavigationReservationRecovery
+ServicePlanning::replanReservations(NavigationService& service,
+                                    NavigationReservations& table,
+                                    std::span<const ReservationReplan> requests,
+                                    const NavigationReservationRecoverySettings& settings,
+                                    const std::function<PathStatus()>& generationCheck,
+                                    const ReservationAdmissionStrategy& admission) {
+    NavigationReservationRecovery result;
+    auto* implementation = service.implementation_.get();
+    if (!implementation || !settings.valid() || requests.empty())
         return result;
-    for (auto& prepared : replacements)
-        installReservationReplacement(prepared, settings, result.conflict);
-    implementation->nextRequest = nextRequest;
+    if (requests.size() > settings.maximumAgents) {
+        result.status = PathStatus::budgetExceeded;
+        result.conflict.status = ReservationStatus::budgetExceeded;
+        return result;
+    }
+    ReservationReplanPreparation preparation(
+        service, *implementation, table, requests, settings, generationCheck, admission, result);
+    preparation.run();
     return result;
 }
 } // namespace rgn::engine_detail

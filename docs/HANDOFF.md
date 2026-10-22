@@ -271,22 +271,22 @@ Java/FFM/publication passent ; les neuf historiques conservent leurs faits.
 Sur la référence livrée du lot de raffinement, les trois catalogues réels atteignent 79/86/84 routes préparées,
 puis refusent leur plafond commun de 65 536 points sans publication. Ces routes
 incluent des alternatives, pas autant de membres complètement préparés.
-Prochaine action prioritaire : isoler les provenances, contrôles de validation
-et durées de vie des callbacks de `ServicePlanning::replanReservations`, sous ses
-admissions existantes. L'héritage des interruptions est partagé ci-dessous. Suivre le
+Prochaine action prioritaire : séparer la capture d'intention/observation et la
+publication des destinations dans `navigation_engine_reservations.cpp`, en gardant
+ses admissions et alternatives de formation autorisées. Suivre le
 [mandat des cinq contrats](../CODE_REVIEW.md#composition-par-cinq-contrats).
-Les catalogues Engine/Studio gardent leurs contextes privés de préparation et
-leur contrat producteur commun. L'héritage des interruptions est maintenant
-centralisé : sept copies remplacées dans six consommateurs de remplacement,
-formation, trafic réservé, catalogue et placement. Échéance/signaux transmis,
-ledgers/observateurs et quotas de travail laissés à leurs propriétaires ; aucune
-nouvelle portée globale. Quatre contrats ciblés, 77 contrats/FFM/publication par
-OS, revue appariée18 étapes, Memcheck et cinquante rapports Studio identiques hors
-CPU par OS passent ; ABI1.138 et comportements conservés. Prochaine tranche :
-isoler les provenances, contrôles de validation et durées de vie des callbacks
-de `ServicePlanning::replanReservations`, sans changer ses admissions. Le contexte
-entre opérations, les parcours complets et l'acquittement hôte restent partiels.
-[Cinq catégories et limites](../test/benchmarks/reports/query-interruption-composition-20261022/README.md).
+Les catalogues Engine/Studio et le replan collectif possèdent leurs contextes
+privés synchrones. Le replan sépare maintenant candidats/prévisions, provenance,
+callbacks, admission et installation : entrée cognitive78→3, unités extraites≤12.
+Dix cas de callbacks passent avant/après ; refus sans mutation des requêtes/table,
+attribution conservée et transfert seulement après publication. 77 contrats et
+FFM/publication par OS, revue12 étapes, Memcheck et cinquante rapports Studio
+identiques hors CPU par OS passent ; ABI1.138 et comportements conservés.
+Interruptions partagées, portées de quotas inchangées. Prochaine tranche : capture
+d'intention/observation et publication des destinations dans l'adaptateur Engine
+de réservations ; garder les alternatives de formation sous leurs permissions.
+Le contexte entre opérations et l'acquittement hôte restent partiels.
+[Cinq catégories et limites](../test/benchmarks/reports/collective-replan-owner-20261022/README.md).
 Le témoin C++ ajoute dix configurations, treize contrats Windows/FFM/publication
 et un rejeu identique contre le SDK figé1.138. La variation privée à1s passe avec
 deux mobiles ; aucun grant global de travail ni hôte physique externe qualifié.

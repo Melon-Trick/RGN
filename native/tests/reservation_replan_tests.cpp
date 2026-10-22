@@ -1,6 +1,10 @@
 #include <rgn/engine/navigation_engine.h>
 #include <rgn/engine/navigation_engine_runtime.h>
 #include <rgn/engine/navigation_engine_types.h>
+#include <rgn/engine/session/navigation_service.h>
+#include <rgn/engine/session/service_planning.h>
+#include <rgn/motion/agent/agent_profile.h>
+#include <rgn/motion/control/reservation/recovery_validation.h>
 #include <rgn/planning/core/i_navigation_provider.h>
 #include <rgn/world/volume/volume.h>
 
@@ -15,6 +19,7 @@
 #include <iostream>
 #include <memory>
 #include <ratio>
+#include <span>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -68,6 +73,161 @@ public:
     bool projectGoal{};
     std::function<void()> onQuery;
 };
+struct ReplanCallbackFixture {
+    using Planning = engine_detail::ServicePlanning;
+    NavigationService service;
+    std::shared_ptr<MutableProvider> provider = std::make_shared<MutableProvider>();
+    std::shared_ptr<NavigationReservations> table = std::make_shared<NavigationReservations>();
+    NavigationReservationRecoverySettings settings =
+        NavigationReservationRecoverySettings{}.step(dt).steps(2048).points(8192);
+    std::array<Planning::ReservationReplan, 2> requests;
+    std::array<NavigationServiceOutput, 2> before;
+    NavigationReservationRecovery initial;
+
+    explicit ReplanCallbackFixture(bool reverse) {
+        require(service.registerProvider(provider).has_value(), "callback provider");
+        require(table->advance(1, 0) == ReservationStatus::success, "callback table clock");
+        std::array<NavigationReservationObservation<NavigationAgentHandle>, 2> observations;
+        for (std::size_t i = 0; i < requests.size(); ++i) {
+            NavigationAgentProfile profile;
+            profile.domains = NavigationDomainSet{navigation_domains::volume};
+            profile.radius = .25F;
+            profile.height = .5F;
+            profile.maximumSpeed = 2;
+            const auto handle = service.registerAgent(profile);
+            require(handle.has_value(), "callback agent");
+            require(service.setReservationExecution(
+                        *handle,
+                        NavigationReservationExecution{}.source(table).owner(1, i + 1).body(.5F)),
+                    "callback execution binding");
+            const Vec3 start{reverse ? 8.F : -8.F, i == 0 ? -4.F : 4.F, 0};
+            const Vec3 goal{-start.x, start.y, 0};
+            require(service.navigate(*handle, start, goal).has_value(), "callback initial request");
+            observations[i] = {*handle, {}};
+            observations[i].observed.position = start;
+            requests[i].observation = observations[i];
+            requests[i].destination = Vec3{reverse ? -6.F : 6.F, start.y, 0};
+            requests[i].newRequest = true;
+            before[i] = service.status(*handle);
+        }
+        initial = service.recoverReservations(*table, observations, settings);
+        require(initial.status == PathStatus::success, "callback initial publication");
+    }
+    void unchanged() const {
+        for (std::size_t i = 0; i < requests.size(); ++i) {
+            const auto actual = service.status(requests[i].observation.agent);
+            require(actual.request == before[i].request
+                        && actual.destination == before[i].destination,
+                    "callback refusal preserves live request and destination");
+            for (const auto& point : initial.schedules[i].points) {
+                const auto sample = table->sample(1, i + 1, point.seconds);
+                require(sample.status == ReservationStatus::success
+                            && sample.position == point.position,
+                        "callback refusal preserves every published schedule knot");
+            }
+        }
+    }
+    NavigationReservationRecovery run(const Planning::ReservationAdmissionStrategy& admission = {},
+                                      const std::function<PathStatus()>& generations = {}) {
+        return Planning::replanReservations(
+            service, *table, requests, settings, generations, admission);
+    }
+};
+void heldCallbackControl(bool reverse) {
+    ReplanCallbackFixture f(reverse);
+    f.requests[0].destination.reset();
+    f.requests[0].newRequest = false;
+    f.requests[0].settings.pathfinding.execution.cancellationFlag =
+        std::make_shared<std::atomic_bool>(true);
+    unsigned calls{};
+    const auto result = f.run(
+        [&](const auto&, const auto&, const auto& validate, const auto& interrupt, auto, auto) {
+            ++calls;
+            require(interrupt() == PathStatus::success && validate() == PathStatus::success,
+                    "held replacement has no prepared controller to interrupt or revalidate");
+            f.unchanged();
+            engine_detail::ServicePlanning::ReservationAdmission refused;
+            refused.recovery.status = PathStatus::noPath;
+            return refused;
+        });
+    require(calls == 1 && result.status == PathStatus::noPath, "held callback refusal");
+    f.unchanged();
+}
+void callbackRefusalAttribution(bool reverse, bool generationFirst) {
+    ReplanCallbackFixture f(reverse);
+    const auto cancellation = std::make_shared<std::atomic_bool>(false);
+    f.requests[0].settings.pathfinding.execution.cancellationFlag = cancellation;
+    unsigned generations{};
+    const auto result = f.run(
+        [&](const auto&, const auto&, const auto& validate, const auto& interrupt, auto, auto) {
+            cancellation->store(true);
+            if (generationFirst)
+                require(validate() == PathStatus::staleVolume && generations == 1,
+                        "owner generation check precedes query interruption");
+            require(interrupt() == PathStatus::cancelled,
+                    "callback sees the retained query control");
+            engine_detail::ServicePlanning::ReservationAdmission refused;
+            refused.recovery.status = PathStatus::cancelled;
+            refused.recovery.failedAgent = 1;
+            return refused;
+        },
+        generationFirst ? std::function<PathStatus()>{[&] {
+            ++generations;
+            return PathStatus::staleVolume;
+        }}
+                        : std::function<PathStatus()>{});
+    require(result.status == PathStatus::cancelled && result.failedAgent == 1,
+            "nonaccepted admission keeps its supplied attribution despite a prior interrupt");
+    f.unchanged();
+}
+void callbackSourceRefusal(bool reverse) {
+    ReplanCallbackFixture f(reverse);
+    unsigned calls{};
+    const auto result = f.run({}, [&] {
+        ++calls;
+        ++f.provider->generation;
+        return PathStatus::success;
+    });
+    require(calls > 0 && result.status == PathStatus::staleVolume && result.failedAgent == 0,
+            "native publication attributes the stale prepared route after owner callbacks");
+    f.unchanged();
+}
+void callbackPublishedHandoff(bool reverse) {
+    ReplanCallbackFixture f(reverse);
+    unsigned calls{};
+    const auto result = f.run([&](const auto&,
+                                  const auto& candidates,
+                                  const auto& validate,
+                                  const auto& interrupt,
+                                  auto,
+                                  auto) {
+        ++calls;
+        f.unchanged();
+        auto published = motion_detail::recoverMotionReservationsChecked(
+            *f.table, candidates, f.settings, validate, interrupt);
+        require(published.status == PathStatus::success, "delegated native admission publishes");
+        for (std::size_t i = 0; i < f.requests.size(); ++i)
+            require(f.service.status(f.requests[i].observation.agent).request
+                        == f.before[i].request,
+                    "publication callback cannot install the replacement controller");
+        return engine_detail::ServicePlanning::ReservationAdmission{std::move(published), true};
+    });
+    require(calls == 1 && result.status == PathStatus::success, "delegated admission handoff");
+    for (std::size_t i = 0; i < f.requests.size(); ++i) {
+        const auto actual = f.service.status(f.requests[i].observation.agent);
+        require(actual.request != f.before[i].request
+                    && actual.destination == *f.requests[i].destination,
+                "successful publication transfers both live requests afterwards");
+    }
+}
+void callbackOwnership(bool reverse) {
+    heldCallbackControl(reverse);
+    callbackRefusalAttribution(reverse, false);
+    callbackRefusalAttribution(reverse, true);
+    callbackSourceRefusal(reverse);
+    callbackPublishedHandoff(reverse);
+    std::cout << "collective callback ownership reverse=" << reverse << " cases=5\n";
+}
 void atomicRefusals() {
     NavigationEngine engine;
     auto provider = std::make_shared<MutableProvider>();
@@ -308,6 +468,8 @@ int main(int argc, char** argv) {
             output << "reverse,kind,agent,seconds,x,y,z\n";
         }
         atomicRefusals();
+        callbackOwnership(false);
+        callbackOwnership(true);
         editedVolume(false, output ? &output : nullptr);
         editedVolume(true, output ? &output : nullptr);
         return 0;

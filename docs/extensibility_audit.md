@@ -127,6 +127,14 @@ dans leurs propriétaires. La concaténation préadmise des signaux de cohorte e
 le contrôle propre du scheduler gardent leurs contrats distincts.
 [Qualification bornée et portées](../test/benchmarks/reports/query-interruption-composition-20261022/README.md).
 
+Le replan collectif utilise `ServicePlanning::ReservationReplanPreparation` dans
+son [fichier propriétaire](../native/src/engine/session/navigation_service_reservation_replan.cpp).
+Ce contexte synchrone stable possède remplacements/playbacks et prévisions ; il
+emprunte contrôles et stratégie d'admission jusqu'au retour. Génération externe,
+interruption puis routes proposées/courantes gardent leur ordre ; un refus de
+stratégie termine avant attribution finale/installation. La table précède le
+transfert des identifiants de requête. [Qualification et limites](../test/benchmarks/reports/collective-replan-owner-20261022/README.md).
+
 Les contextes privés `ServicePlanning::ReservationCatalogPreparation`
 ([Engine](../native/src/engine/session/navigation_service_reservation_catalog.cpp))
 et `Runner::ReservationCatalogPreparation`

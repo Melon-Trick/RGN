@@ -55,6 +55,8 @@ struct ServicePlanning {
     /// Internal admission policy: prepare/compare without touching live controllers. accepted
     /// means the exact returned schedules have already been atomically published. Run validate
     /// after every host callback, before publication; interrupt only reads flags/clock.
+    /// Strategy callbacks and spans are synchronous borrowed inputs, valid until it returns.
+    /// A nonaccepted result terminates without installation or replacing its failure attribution.
     using ReservationAdmissionStrategy = std::function<ReservationAdmission(
         std::span<const NavigationReservationRecoveryAgent> current,
         std::span<const NavigationReservationRecoveryAgent> candidate,
@@ -69,6 +71,7 @@ struct ServicePlanning {
                            const NavigationTrafficSettings& trafficSettings,
                            const NavigationReservationRecoverySettings& recovery,
                            const std::shared_ptr<const NavigationQueryPolicy>& traffic);
+    struct ReservationReplanPreparation;
     /// Prepare complete replacement routes and controllers before publishing any schedule.
     /// No begin()/publish(): those accept one request and cannot roll back a group. The owner
     /// serializes provider changes, cancellation and observations for this synchronous call.

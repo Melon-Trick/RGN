@@ -272,6 +272,7 @@ target_sources(rgn.reservation-execution PRIVATE reservation_wait_geometry_tests
 rgn_native_test(rgn.movement-continuation reserved_movement_continuation_tests.cpp)
 rgn_native_test(rgn.reservation-recovery reservation_recovery_tests.cpp)
 rgn_native_test(rgn.reservation-replan reservation_replan_tests.cpp "${PROJECT_BINARY_DIR}/reservation-replan.csv")
+target_include_directories(rgn.reservation-replan PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 rgn_native_test(rgn.group-navigation group_navigation_tests.cpp "${PROJECT_BINARY_DIR}/group-navigation.csv")
 rgn_native_test(rgn.formation-navigation formation_navigation_tests.cpp "${PROJECT_BINARY_DIR}/formation-navigation.csv")
 add_test(NAME rgn.formation-alternatives-navigation

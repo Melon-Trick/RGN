@@ -598,18 +598,18 @@ Priorité utilisateur du22octobre : restructuration du code de production
 avant nouvelles fonctionnalités, modes/API et optimisations algorithmiques.
 Toutes les familles doivent offrir contrats substituables, composition par
 fonctionnalité et commandes/événements typés possédés.
-Les catalogues Engine/Studio gardent leurs contextes privés de préparation et
-leur contrat producteur commun. L'héritage des interruptions est maintenant
-centralisé : sept copies remplacées dans six consommateurs de remplacement,
-formation, trafic réservé, catalogue et placement. Échéance/signaux transmis,
-ledgers/observateurs et quotas de travail laissés à leurs propriétaires ; aucune
-nouvelle portée globale. Quatre contrats ciblés, 77 contrats/FFM/publication par
-OS, revue appariée18 étapes, Memcheck et cinquante rapports Studio identiques hors
-CPU par OS passent ; ABI1.138 et comportements conservés. Prochaine tranche :
-isoler les provenances, contrôles de validation et durées de vie des callbacks
-de `ServicePlanning::replanReservations`, sans changer ses admissions. Le contexte
-entre opérations, les parcours complets et l'acquittement hôte restent partiels.
-[Cinq catégories et limites](test/benchmarks/reports/query-interruption-composition-20261022/README.md).
+Les catalogues Engine/Studio et le replan collectif possèdent leurs contextes
+privés synchrones. Le replan sépare maintenant candidats/prévisions, provenance,
+callbacks, admission et installation : entrée cognitive78→3, unités extraites≤12.
+Dix cas de callbacks passent avant/après ; refus sans mutation des requêtes/table,
+attribution conservée et transfert seulement après publication. 77 contrats et
+FFM/publication par OS, revue12 étapes, Memcheck et cinquante rapports Studio
+identiques hors CPU par OS passent ; ABI1.138 et comportements conservés.
+Interruptions partagées, portées de quotas inchangées. Prochaine tranche : capture
+d'intention/observation et publication des destinations dans l'adaptateur Engine
+de réservations ; garder les alternatives de formation sous leurs permissions.
+Le contexte entre opérations et l'acquittement hôte restent partiels.
+[Cinq catégories et limites](test/benchmarks/reports/collective-replan-owner-20261022/README.md).
 Conserver séparément le lot
 fonctionnelABI1.139 préparé ; ne pas mélanger couverture des bases, reçus et
 changements ABI avec une extraction architecturale.

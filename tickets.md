@@ -21,18 +21,18 @@ Le [premier parcours et les lacunes](docs/extensibility_audit.md#qualification-d
 sont cartographiés dans l'audit existant. Le témoin C++ de deux routes Ground
 croisées puis perturbées ajoute dix configurations permanentes : treize contrats
 Windows/FFM/publication et rejeu contre le SDK figé1.138 passent ; le rejeu Linux est qualifié dans le lot de catalogue commun ci-dessous.
-Les catalogues Engine/Studio gardent leurs contextes privés de préparation et
-leur contrat producteur commun. L'héritage des interruptions est maintenant
-centralisé : sept copies remplacées dans six consommateurs de remplacement,
-formation, trafic réservé, catalogue et placement. Échéance/signaux transmis,
-ledgers/observateurs et quotas de travail laissés à leurs propriétaires ; aucune
-nouvelle portée globale. Quatre contrats ciblés, 77 contrats/FFM/publication par
-OS, revue appariée18 étapes, Memcheck et cinquante rapports Studio identiques hors
-CPU par OS passent ; ABI1.138 et comportements conservés. Prochaine tranche :
-isoler les provenances, contrôles de validation et durées de vie des callbacks
-de `ServicePlanning::replanReservations`, sans changer ses admissions. Le contexte
-entre opérations, les parcours complets et l'acquittement hôte restent partiels.
-[Cinq catégories et limites](test/benchmarks/reports/query-interruption-composition-20261022/README.md).
+Les catalogues Engine/Studio et le replan collectif possèdent leurs contextes
+privés synchrones. Le replan sépare maintenant candidats/prévisions, provenance,
+callbacks, admission et installation : entrée cognitive78→3, unités extraites≤12.
+Dix cas de callbacks passent avant/après ; refus sans mutation des requêtes/table,
+attribution conservée et transfert seulement après publication. 77 contrats et
+FFM/publication par OS, revue12 étapes, Memcheck et cinquante rapports Studio
+identiques hors CPU par OS passent ; ABI1.138 et comportements conservés.
+Interruptions partagées, portées de quotas inchangées. Prochaine tranche : capture
+d'intention/observation et publication des destinations dans l'adaptateur Engine
+de réservations ; garder les alternatives de formation sous leurs permissions.
+Le contexte entre opérations et l'acquittement hôte restent partiels.
+[Cinq catégories et limites](test/benchmarks/reports/collective-replan-owner-20261022/README.md).
 Crédits globaux entre opérations et acquittement hôte restent à qualifier.
 [Cinq catégories et limites](test/benchmarks/reports/ground-composition-journey-20261022/README.md).
 Fonctionnalités, modes, nouveaux comportements publics et optimisations sont
