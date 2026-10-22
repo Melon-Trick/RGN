@@ -6,7 +6,7 @@
   "frozen_full_sdk_passed": true,
   "reference_candidate_output_equal": true,
   "private_both_moving_passed": true,
-  "linux_status": "running, not a pass",
+  "linux_status": "passed in the independent catalog-member-contract-20261022 qualification; original archive retains its initial Windows evidence",
   "permanent_configurations": 10,
   "general_cumulative_work_grant_proven": false,
   "production_changes_in_unit": false,
@@ -242,5 +242,7 @@
       "bytes": 9268,
       "sha256": "fac9d0087f7dae775004bc8b2107fa3919dda5e2c98a87e3caf60557acaad301"
     }
-  ]
+  ],
+  "linux_evidence_report": "../catalog-member-contract-20261022/qualification.json",
+  "linux_evidence_archive_sha256": "f47afecda16103f253028def280d876f242c37f4d871858a45b3fc90a42fdddb"
 }

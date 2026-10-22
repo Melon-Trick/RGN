@@ -41,8 +41,12 @@ observables. Aucun remplacement d'objet ni mélange de layouts C++ n'est utilis�
 Cela démontre que ces cas composent déjà les briques livrées ; ils ne nécessitent
 pas le lot local de catalogue complet ABI1.139 encore non intégré.
 
-Le rejeu Linux du scope est lancé dans l'arbre réutilisé ; son résultat reste
-à intégrer ici. Une validation en cours ou interrompue n'est pas un passage.
+Le rejeu Linux est désormais qualifié dans le
+[lot du catalogue commun](../catalog-member-contract-20261022/README.md) :
+38 contrats par OS, FFM/publication et sorties intégrales concordantes contre
+le SDK figé. Son archive conserve ces preuves Linux ; l’archive de ce premier
+témoin conserve sa qualification Windows initiale. Aucune qualification globale
+du grant de travail ou de l’autorité hôte n’en découle.
 
 Les sources, sorties, commandes, références et images sont retenues dans
 `evidence.zip`, avec inventaire et empreintes dans `qualification.json`.

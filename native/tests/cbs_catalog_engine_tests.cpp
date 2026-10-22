@@ -1,4 +1,5 @@
 #include <rgn/engine/navigation_engine.h>
+#include <rgn/motion/control/reservation/catalog/member_preparation.h>
 #include <rgn/navigation/providers/volume_navigation_provider.h>
 #include <rgn/planning/core/navigation_query_policy.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
@@ -12,8 +13,11 @@
 #include <exception>
 #include <iostream>
 #include <memory>
+#include <new>
+#include <span>
 #include <stdexcept>
 #include <utility>
+#include <vector>
 
 #include "rgn/engine/navigation_engine_types.h"
 #include "rgn/engine/routing/navigation_reservation_route_catalog.h"
@@ -30,6 +34,119 @@ namespace {
 void require(bool ok, const char* message) {
     if (!ok)
         throw std::runtime_error(message);
+}
+struct ScriptedCatalogProducer {
+    std::span<const motion_detail::CatalogRoutePreparation> script;
+    std::vector<std::size_t> ordinals, grants;
+    motion_detail::CatalogRoutePreparation prepare(std::size_t option, std::size_t remaining) {
+        ordinals.push_back(option);
+        grants.push_back(remaining);
+        return script[option];
+    }
+};
+static_assert(motion_detail::CatalogRouteProducer<ScriptedCatalogProducer>);
+
+template <class Adapt>
+void catalogPreparationSubstitution(Adapt adapt) {
+    using Step = motion_detail::CatalogRoutePreparation;
+    // The same protocol supports an owning fake and a borrowed callable adapter.
+    // Observable order/grants are checked independently of route geometry.
+    const std::array success{
+        Step::retained(3), Step::skipped(), Step::retained(2), Step::complete()};
+    ScriptedCatalogProducer producerScript{success, {}, {}};
+    auto&& producer = adapt(producerScript);
+    std::size_t remaining = 12;
+    auto result = motion_detail::prepareCatalogMember(producer, success.size(), remaining);
+    require(result.status == PathStatus::success && result.retainedRoutes == 2 && remaining == 7,
+            "catalog member consumes retained logical points only");
+    require(producerScript.ordinals == std::vector<std::size_t>{0, 1, 2, 3}
+                && producerScript.grants == std::vector<std::size_t>{12, 9, 9, 7},
+            "catalog alternatives preserve geometric ordinals and grant");
+    const std::array second{Step::retained(2), Step::complete()};
+    std::vector<std::size_t> grants;
+    auto borrowed =
+        motion_detail::CatalogRouteCallbacks{[&](std::size_t option, std::size_t grant) {
+            grants.push_back(grant);
+            return second[option];
+        }};
+    result = motion_detail::prepareCatalogMember(borrowed, second.size(), remaining);
+    require(result.status == PathStatus::success && remaining == 5
+                && grants == std::vector<std::size_t>{7, 5},
+            "substitute producer shares the cohort grant across members");
+}
+template <class Adapt>
+void catalogPreparationRefusals(Adapt adapt) {
+    using Step = motion_detail::CatalogRoutePreparation;
+    // Every refusal is terminal, including optional quota exhaustion; no fallback.
+    for (const auto status : {PathStatus::noPath,
+                              PathStatus::budgetExceeded,
+                              PathStatus::cancelled,
+                              PathStatus::timedOut,
+                              PathStatus::staleVolume,
+                              PathStatus::invalidRequest}) {
+        const std::array failed{Step::retained(3), Step::refused(status), Step::retained(2)};
+        ScriptedCatalogProducer refusingScript{failed, {}, {}};
+        auto&& refusing = adapt(refusingScript);
+        std::size_t grant = 12;
+        const auto refused = motion_detail::prepareCatalogMember(refusing, failed.size(), grant);
+        require(refused.status == status && refused.retainedRoutes == 1 && grant == 9
+                    && refusingScript.ordinals == std::vector<std::size_t>{0, 1},
+                "typed catalog refusal never advances or refunds work");
+    }
+}
+template <class Adapt>
+void catalogPreparationMissingBase(Adapt adapt) {
+    using Step = motion_detail::CatalogRoutePreparation;
+    for (const auto first :
+         {Step::skipped(), Step::complete(), Step::refused(PathStatus::noPath)}) {
+        const std::array missing{first, Step::retained(2)};
+        ScriptedCatalogProducer noBaseScript{missing, {}, {}};
+        auto&& noBase = adapt(noBaseScript);
+        std::size_t grant = 12;
+        const auto refused = motion_detail::prepareCatalogMember(noBase, missing.size(), grant);
+        require(refused.status == PathStatus::noPath && refused.retainedRoutes == 0 && grant == 12
+                    && noBaseScript.ordinals == std::vector<std::size_t>{0},
+                "no alternative runs without a retained base");
+    }
+}
+template <class Adapt>
+void catalogPreparationQuota(Adapt adapt) {
+    using Step = motion_detail::CatalogRoutePreparation;
+    const std::array tooLarge{Step::retained(3), Step::retained(2)};
+    ScriptedCatalogProducer limitedScript{tooLarge, {}, {}};
+    auto&& limited = adapt(limitedScript);
+    std::size_t grant = 4;
+    const auto result = motion_detail::prepareCatalogMember(limited, tooLarge.size(), grant);
+    require(result.status == PathStatus::budgetExceeded && result.retainedRoutes == 1 && grant == 1,
+            "oversized producer result cannot underflow the shared grant");
+}
+template <class Adapt>
+void catalogPreparationException(Adapt adapt) {
+    using Step = motion_detail::CatalogRoutePreparation;
+    std::size_t grant = 1;
+    std::size_t calls{};
+    auto throwingScript =
+        motion_detail::CatalogRouteCallbacks{[&](std::size_t, std::size_t) -> Step {
+            ++calls;
+            throw std::bad_alloc{};
+        }};
+    auto&& throwing = adapt(throwingScript);
+    bool propagated{};
+    try {
+        (void)motion_detail::prepareCatalogMember(throwing, 4, grant);
+    } catch (const std::bad_alloc&) {
+        propagated = true;
+    }
+    require(propagated && calls == 1 && grant == 1,
+            "exceptions retain their owner boundary without replay or grant reset");
+}
+template <class Adapt>
+void catalogPreparationContracts(Adapt adapt) {
+    catalogPreparationSubstitution(adapt);
+    catalogPreparationRefusals(adapt);
+    catalogPreparationMissingBase(adapt);
+    catalogPreparationQuota(adapt);
+    catalogPreparationException(adapt);
 }
 class BodyWrappedConstraint final : public TrajectoryConstraint {
 public:
@@ -255,6 +372,15 @@ void execute(bool reverse) {
 } // namespace
 int main() {
     try {
+        const auto direct = [](auto& script) -> auto& { return script; };
+        const auto borrowed = [](auto& script) {
+            return motion_detail::CatalogRouteCallbacks{
+                [&script](std::size_t option, std::size_t grant) {
+                    return script.prepare(option, grant);
+                }};
+        };
+        catalogPreparationContracts(direct);
+        catalogPreparationContracts(borrowed);
         providerProvenance();
         execute(false);
         execute(true);

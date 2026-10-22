@@ -597,9 +597,16 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 Priorité utilisateur du22octobre : restructuration du code de production
 avant nouvelles fonctionnalités, modes/API et optimisations algorithmiques.
 Toutes les familles doivent offrir contrats substituables, composition par
-fonctionnalité et commandes/événements typés possédés. Prochaine extraction :
-traversée et quota logique du catalogue, communs à Engine/Studio, sans modifier
-la stratégie historique membre par membre. Conserver séparément le lot
+fonctionnalité et commandes/événements typés possédés.
+Le catalogue Engine/Studio partage désormais le port producteur et la traversée
+membre par membre : cinq catégories sous deux formes de producteurs, 38 contrats
+par OS avec FFM/publication, cinquante rapports historiques identiques hors CPU
+par OS et23 contrats Studio Windows. Revue stricte réparée et trois contrôles
+finaux par OS ; ABI1.138 et comportements conservés. Les orchestrateurs hérités
+restent au-dessus de25 : poursuivre la séparation de leurs contextes possédés,
+captures et admission, puis du contexte de tentative entre opérations ; aucune
+conformité globale ni nouveau grant de travail annoncé. [Contrat commun, cinq catégories et limites](test/benchmarks/reports/catalog-member-contract-20261022/README.md).
+Conserver séparément le lot
 fonctionnelABI1.139 préparé ; ne pas mélanger couverture des bases, reçus et
 changements ABI avec une extraction architecturale.
 
@@ -623,7 +630,7 @@ le chaînage Ground entièrement qualifié. Le contexte de tentative, les refus
 typés et l'acquittement hôte font partie du mandat. La première tranche Ground
 croisée puis perturbée est [cartographiée](docs/extensibility_audit.md#qualification-des-compositions).
 Le témoin C++ ajoute dix configurations, treize contrats Windows/FFM/publication
-et un rejeu identique contre le SDK figé1.138 ; Linux en cours. Les crédits globaux
+et un rejeu identique contre le SDK figé1.138 ; Linux est qualifié dans le lot de catalogue commun ci-dessus. Les crédits globaux
 entre ces opérations et l'autorité de toutes les familles ne sont pas démontrés.
 [Cinq catégories et limites](test/benchmarks/reports/ground-composition-journey-20261022/README.md).
 Les trois parcours de généralisation et la matrice exécutable restent à

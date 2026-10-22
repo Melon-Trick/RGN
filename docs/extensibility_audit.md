@@ -80,6 +80,15 @@ par callback sont deux capacités distinctes à vérifier.
 
 ## Qualification des compositions
 
+La priorité actuelle est la restructuration de production avant nouvelles
+fonctionnalités : chaque famille expose des contrats substituables et des
+commandes/événements typés, avec propriétaire et ordre explicites. La traversée
+des routes d'un membre utilise le [port commun](../native/internal/rgn/motion/control/reservation/catalog/member_preparation.h)
+dans Engine et Studio ; ses transitions restent privées, sans transfert implicite
+d'autorité. Les adaptateurs, le contexte global de tentative et l'inventaire
+des événements des autres familles restent à décomposer/qualifier ; cette première
+extraction ne clôt pas la conformité transversale.
+
 Le [mandat des cinq contrats](../CODE_REVIEW.md#composition-par-cinq-contrats)
 s'applique à ce même inventaire. Trois niveaux restent distincts : capacités
 natives déclarées, contrat d'une opération et qualification du parcours complet.
@@ -105,7 +114,9 @@ conservent les destinations communes et ajoutent un parcours à deux destination
 croisées : dix configurations, coupure avec détour, déconnexion, annulation et
 quota de points, dans les deux directions. Treize contrats Windows et la suite
 Java/publication passent ; le même nouveau test passe contre le SDK figé1.138,
-avec résultats observables identiques. Linux reste en validation.
+avec résultats observables identiques. Le rejeu Linux est maintenant qualifié
+dans le [lot du catalogue commun](../test/benchmarks/reports/catalog-member-contract-20261022/README.md), avec 38 contrats par OS,
+Java/publication et cinquante rapports historiques concordants par OS.
 [Cinq catégories et limites](../test/benchmarks/reports/ground-composition-journey-20261022/README.md).
 Les appels ont des plafonds par opération ; un grant global de travail cumulé
 entre la navigation initiale et son remplacement n'est pas démontré. Les

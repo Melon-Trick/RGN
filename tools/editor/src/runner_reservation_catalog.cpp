@@ -5,12 +5,16 @@
 #include <rgn/framework/memory/budget_memory_resource.h>
 #include <rgn/motion/control/arrival/controller.h>
 #include <rgn/motion/control/navigation_reservation_catalog.h>
+#include <rgn/motion/control/navigation_reservation_execution.h>
 #include <rgn/motion/control/reservation/candidate_view.h>
+#include <rgn/motion/control/reservation/catalog/member_preparation.h>
 #include <rgn/motion/control/reservation/catalog_publication.h>
 #include <rgn/motion/control/reservation/forecast.h>
 #include <rgn/motion/control/reservation/forecast_view.h>
 #include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/planning/coordination/navigation_congestion.h>
 #include <rgn/planning/core/navigation_path.h>
+#include <rgn/planning/core/query_options.h>
 
 #include <algorithm>
 #include <chrono>
@@ -39,6 +43,63 @@
 namespace rgn_editor {
 using namespace rgn;
 namespace {
+using RoutePreparation = motion_detail::CatalogRoutePreparation;
+// Adapt native status into one synchronous private preparation transition. This
+// preserves explicit optional noPath skips; other causes remain terminal.
+std::optional<RoutePreparation> catalogRouteStatus(PathStatus status,
+                                                   bool alternative,
+                                                   const char* reason,
+                                                   const char*& failureReason) {
+    if (status == PathStatus::success)
+        return std::nullopt;
+    if (alternative && status == PathStatus::noPath)
+        return RoutePreparation::skipped();
+    failureReason = reason;
+    return RoutePreparation::refused(status);
+}
+// Borrow the existing query-control/traffic ports; no polling, quota reset or
+// observer is added. Traffic captures retain their original ownership contract.
+void prepareCatalogQuery(QueryOptions& query,
+                         const QueryControl& control,
+                         const std::shared_ptr<NavigationCongestion>& traffic) {
+    auto& execution = query.execution;
+    execution.deadline = std::min(execution.deadline, control.deadline);
+    execution.addRuntimeCancellationFlag(control.cancellationFlag);
+    for (const auto& flag : control.runtimeCancellationFlags)
+        execution.addRuntimeCancellationFlag(flag);
+    if (traffic && !traffic->empty())
+        query.policies.generic = traffic->capture(query.policies.generic);
+}
+// Retain the adapter's existing dynamic payload on its owning lease. Packed
+// points remain admitted by the forecast's PMR; only raw public point capacity
+// is accounted here. The same overlap and overflow checks precede the resize.
+bool retainCatalogForecast(RetainedMemoryBudget::Reservation& retained,
+                           std::size_t maximumBytes,
+                           std::size_t pathBytes,
+                           std::size_t rawPointCapacity) {
+    const auto previous = retained.bytes();
+    return pathBytes <= maximumBytes - previous
+           && rawPointCapacity
+                  <= (maximumBytes - previous - pathBytes) / sizeof(NavigationTimedPoint)
+           && retained.resize(previous + pathBytes
+                              + rawPointCapacity * sizeof(NavigationTimedPoint));
+}
+NavigationMotionScheduleSettings
+catalogForecastSettings(const NavigationReservationRecoverySettings& settings,
+                        double seconds,
+                        float timeStep,
+                        std::size_t remaining,
+                        const NavigationReservationExecution& execution) {
+    // Preserve the existing structural allowance: two boundary knots and at
+    // least one forecast step. This is not an increase of the user's point cap;
+    // the caller still rejects an oversized physical result before retention.
+    return NavigationMotionScheduleSettings{}
+        .start(seconds)
+        .step(timeStep)
+        .steps(std::min(settings.maximumSteps, remaining > 2 ? remaining - 2 : 1))
+        .hold(settings.goalHoldSeconds)
+        .offset(execution.centerOffset);
+}
 // Value adaptation only: a placed region remains authoritative for every route.
 // Native subset containment and physical forecast admission remain mandatory;
 // these helpers retain no actor, plan or callback and do not validate geometry.
@@ -56,6 +117,31 @@ std::optional<NavigationReservationDestination>
 catalogRouteDestination(std::optional<NavigationReservationDestination> captured,
                         std::optional<NavigationReservationDestination> proposed) noexcept {
     return proposed ? proposed : captured;
+}
+std::optional<RoutePreparation>
+alternativeRefusal(PathStatus status, const char* reason, const char*& failureReason) {
+    failureReason = reason;
+    return RoutePreparation::refused(status);
+}
+std::optional<RoutePreparation>
+prepareCatalogAlternative(const engine_detail::ReservationRouteCandidateContext& context,
+                          QueryOptions& query,
+                          std::optional<NavigationReservationDestination>& arrival,
+                          const char*& failureReason) {
+    try {
+        const auto alternative = engine_detail::prepareReservationRouteCandidate(context);
+        if (alternative.status == PathStatus::noPath)
+            return RoutePreparation::skipped();
+        if (alternative.status != PathStatus::success || !alternative.query)
+            return alternativeRefusal(
+                alternative.status, "Catalogue : capacite refusee", failureReason);
+        query = *alternative.query;
+        arrival = catalogRouteDestination(arrival, alternative.arrival);
+    } catch (const std::bad_alloc&) {
+        return alternativeRefusal(
+            PathStatus::budgetExceeded, "Catalogue : plafond de corps", failureReason);
+    }
+    return std::nullopt;
 }
 NavigationReservationDestination catalogDestination(const ActorState& live,
                                                     const MotionPlan* base,
@@ -184,7 +270,7 @@ bool Runner::prepareReservationCatalog(const Document& document) {
             indices.front(), PathStatus::budgetExceeded, "Catalogue : plafond de previsions");
     }
     offsets.reserve(indices.size());
-    std::size_t points{};
+    auto remainingPoints = settings.maximumPoints;
     for (const auto index : indices) {
         const auto& live = actors_[index];
         const auto& definition = document.actors[index];
@@ -195,16 +281,16 @@ bool Runner::prepareReservationCatalog(const Document& document) {
         offsets.push_back(begin);
         const auto movable = live.runnable && !live.arrived && !live.parked;
         std::optional<QueryOptions> occupancy;
-        for (std::size_t route = 0; route < (movable ? limits.maximumRoutes : 1); ++route) {
+        const char* failureReason = "Catalogue : preparation refusee";
+        const auto failRoute = [&](PathStatus status, const char* reason) {
+            failureReason = reason;
+            return RoutePreparation::refused(status);
+        };
+        auto producer = motion_detail::CatalogRouteCallbacks{[&](std::size_t route,
+                                                                 std::size_t remaining)
+                                                                 -> RoutePreparation {
             auto queryDefinition = definition;
-            auto& execution = queryDefinition.query.execution;
-            execution.deadline = std::min(execution.deadline, control.deadline);
-            execution.addRuntimeCancellationFlag(control.cancellationFlag);
-            for (const auto& flag : control.runtimeCancellationFlags)
-                execution.addRuntimeCancellationFlag(flag);
-            if (traffic_ && !traffic_->empty())
-                queryDefinition.query.policies.generic =
-                    traffic_->capture(queryDefinition.query.policies.generic);
+            prepareCatalogQuery(queryDefinition.query, control, traffic_);
             // A private requery must retain the active execution region. Original
             // requested goals remain in live.targets and in the immutable document.
             // A held member needs no new controller. Its immutable observation is
@@ -215,29 +301,22 @@ bool Runner::prepareReservationCatalog(const Document& document) {
                 const auto* plan =
                     base.actions ? base.actions->motionPlan() : base.controller.motionPlan();
                 if (!plan)
-                    break;
-                try {
-                    const auto alternative = engine_detail::prepareReservationRouteCandidate(
-                        {*plan,
-                         queryDefinition.query,
-                         occupants,
-                         catalogs.size(),
-                         route,
-                         limits,
-                         settings.trackingMargin,
-                         budget,
-                         settings.cbsSettings.sharedMemory().get(),
-                         occupancy});
-                    if (alternative.status == PathStatus::noPath)
-                        continue;
-                    if (alternative.status != PathStatus::success || !alternative.query)
-                        return reject(index, alternative.status, "Catalogue : capacite refusee");
-                    queryDefinition.query = *alternative.query;
-                    arrival = catalogRouteDestination(arrival, alternative.arrival);
-                } catch (const std::bad_alloc&) {
-                    return reject(
-                        index, PathStatus::budgetExceeded, "Catalogue : plafond de corps");
-                }
+                    return RoutePreparation::complete();
+                if (auto outcome =
+                        prepareCatalogAlternative({*plan,
+                                                   queryDefinition.query,
+                                                   occupants,
+                                                   catalogs.size(),
+                                                   route,
+                                                   limits,
+                                                   settings.trackingMargin,
+                                                   budget,
+                                                   settings.cbsSettings.sharedMemory().get(),
+                                                   occupancy},
+                                                  queryDefinition.query,
+                                                  arrival,
+                                                  failureReason))
+                    return *outcome;
             }
             ActorState candidate;
             candidate.position = live.position;
@@ -259,9 +338,8 @@ bool Runner::prepareReservationCatalog(const Document& document) {
                     const auto status = candidate.route.status == PathStatus::success
                                             ? PathStatus::noPath
                                             : candidate.route.status;
-                    if (route && status == PathStatus::noPath)
-                        continue;
-                    return reject(index, status, "Catalogue : route physique refusee");
+                    return *catalogRouteStatus(
+                        status, route != 0, "Catalogue : route physique refusee", failureReason);
                 }
             } else {
                 candidate.runnable = false;
@@ -274,13 +352,11 @@ bool Runner::prepareReservationCatalog(const Document& document) {
                                                              definition,
                                                              arrival,
                                                              document.formation.enabled);
-            if (arrivalStatus != PathStatus::success) {
-                // Alternatives can be skipped, but every later route needs an admitted
-                // base. Refuse an invalid base before indexing candidates[begin].
-                if (route && arrivalStatus == PathStatus::noPath)
-                    continue;
-                return reject(index, arrivalStatus, "Catalogue : region d'arrivee refusee");
-            }
+            if (auto outcome = catalogRouteStatus(arrivalStatus,
+                                                  route != 0,
+                                                  "Catalogue : region d'arrivee refusee",
+                                                  failureReason))
+                return *outcome;
             // A variant's exclusion policy is private to this candidate. Its immutable
             // path/field and physical plan suffice for CBS; keeping every solver capture
             // multiplies the terrain budget by agents * alternatives. Preserve the service
@@ -294,34 +370,22 @@ bool Runner::prepareReservationCatalog(const Document& document) {
                                       {},
                                       &PathPoint::position,
                                       &PathPoint::position))
-                continue;
-            const auto forecast = NavigationMotionScheduleSettings{}
-                                      .start(seconds)
-                                      .step(timeStep)
-                                      .steps(std::min(settings.maximumSteps,
-                                                      settings.maximumPoints - points > 2
-                                                          ? settings.maximumPoints - points - 2
-                                                          : 1))
-                                      .hold(settings.goalHoldSeconds)
-                                      .offset(live.reservation->centerOffset);
+                return RoutePreparation::skipped();
+            const auto forecast =
+                catalogForecastSettings(settings, seconds, timeStep, remaining, *live.reservation);
             auto schedule = candidate.reservationForecast(definition, forecast, &memory, control);
-            if (route && schedule.metadata.status == PathStatus::noPath)
-                continue;
-            if (schedule.metadata.status != PathStatus::success)
-                return reject(index, schedule.metadata.status, "Catalogue : prevision refusee");
-            if (schedule.points().size() > settings.maximumPoints - points)
-                return reject(index, PathStatus::budgetExceeded, "Catalogue : plafond de points");
+            if (auto outcome = catalogRouteStatus(schedule.metadata.status,
+                                                  route != 0,
+                                                  "Catalogue : prevision refusee",
+                                                  failureReason))
+                return *outcome;
+            if (schedule.points().size() > remaining)
+                return failRoute(PathStatus::budgetExceeded, "Catalogue : plafond de points");
             const auto pathBytes = pathDynamicStorageBytes(candidate.route.path);
-            const auto previous = retained->bytes();
-            if (pathBytes > limits.maximumBytes - previous
-                || schedule.metadata.points.capacity()
-                       > (limits.maximumBytes - previous - pathBytes) / sizeof(NavigationTimedPoint)
-                || !retained->resize(previous + pathBytes
-                                     + schedule.metadata.points.capacity()
-                                           * sizeof(NavigationTimedPoint)))
-                return reject(
-                    index, PathStatus::budgetExceeded, "Catalogue : plafond de previsions");
-            points += schedule.points().size();
+            if (!retainCatalogForecast(
+                    *retained, limits.maximumBytes, pathBytes, schedule.metadata.points.capacity()))
+                return failRoute(PathStatus::budgetExceeded, "Catalogue : plafond de previsions");
+            const auto suppliedPoints = schedule.points().size();
             prepared.push_back({*live.reservation,
                                 live.observedMovement(),
                                 std::move(schedule),
@@ -330,7 +394,12 @@ bool Runner::prepareReservationCatalog(const Document& document) {
             candidate.status = "Trajet CBS " + std::to_string(route);
             candidates.push_back(std::move(candidate));
             ++reservationCatalog.preparedRoutes;
-        }
+            return RoutePreparation::retained(suppliedPoints);
+        }};
+        const auto member = motion_detail::prepareCatalogMember(
+            producer, movable ? limits.maximumRoutes : 1, remainingPoints);
+        if (member.status != PathStatus::success)
+            return reject(index, member.status, failureReason);
         const auto& base = candidates[begin];
         const auto* plan = base.actions ? base.actions->motionPlan() : base.controller.motionPlan();
         catalogs.push_back(

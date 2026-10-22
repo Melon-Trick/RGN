@@ -3,6 +3,14 @@
 Point d'entrée pour trouver un contrat, un service partagé ou son adaptateur.
 Cette carte décrit les emplacements réels, pas une certification de conformité.
 Les règles permanentes sont dans [CODE_REVIEW.md](../CODE_REVIEW.md).
+La traversée des routes d'un membre appartient au contrat privé
+[`CatalogRouteProducer`](../native/internal/rgn/motion/control/reservation/catalog/member_preparation.h).
+Engine et Studio injectent leurs producteurs : géométrie, captures, prévisions et
+propriété des candidats restent aux adaptateurs. Le noyau consomme les transitions
+synchrones typées retenu/ignoré/terminé/refusé, conserve le quota logique de points
+entre membres et termine chaque membre avant le suivant. Publication CBS et
+autorité d'exécution restent séparées ; ce contrat ne change pas la politique de
+couverture et ne fournit pas un grant global de travail.
 Le [parcours C++/Java](sdk_development.md) relie ces propriétaires au catalogue
 consultable et composable de validation. Sa [pipeline multi-agent](sdk_development.md#pipeline-globale-de-navigation-multi-agent)
 situe l'orchestration de groupe au-dessus des services individuels. Les cinq

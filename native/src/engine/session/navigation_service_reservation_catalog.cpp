@@ -4,6 +4,7 @@
 #include <rgn/framework/memory/admission_peak_memory_resource.h>
 #include <rgn/framework/memory/budget_memory_resource.h>
 #include <rgn/motion/control/reservation/candidate_view.h>
+#include <rgn/motion/control/reservation/catalog/member_preparation.h>
 #include <rgn/motion/control/reservation/catalog_publication.h>
 #include <rgn/motion/control/reservation/forecast.h>
 #include <rgn/motion/control/reservation/forecast_view.h>
@@ -34,6 +35,35 @@
 #include "rgn/planning/core/navigation_pathing_types.h"
 
 namespace rgn::engine_detail {
+namespace {
+// Pure comparison of unpublished routes. Existing endpoint/arrival-region and
+// duplicate guarantees stay with the Engine adapter, outside catalog traversal.
+PathStatus
+catalogReplacementStatus(const ServicePlanning::ReservationReplan& candidate,
+                         const ServicePlanning::ReservationReplacement& replacement,
+                         std::span<const ServicePlanning::ReservationReplacement> previous,
+                         std::size_t begin,
+                         const ReservationRouteOccupant& occupant,
+                         bool alternative) {
+    if (alternative && !candidate.arrival
+        && replacement.work.plan->path().points.back().position
+               != previous[begin].work.plan->path().points.back().position)
+        return PathStatus::invalidRequest;
+    if (candidate.arrival
+        && !reservationArrivalSubsetFits(
+            {previous[begin].work.plan->path().points.back().position, occupant.arrivalTolerance},
+            {replacement.work.plan->path().points.back().position, candidate.arrival->tolerance}))
+        return PathStatus::noPath;
+    if (alternative && !candidate.arrival
+        && std::ranges::equal(replacement.work.route.query.path.points,
+                              previous[begin].work.route.query.path.points,
+                              {},
+                              &PathPoint::position,
+                              &PathPoint::position))
+        return PathStatus::noPath;
+    return PathStatus::success;
+}
+} // namespace
 NavigationReservationRouteCatalogResult ServicePlanning::replanReservationCatalog(
     NavigationService& service,
     NavigationReservations& table,
@@ -126,7 +156,7 @@ NavigationReservationRouteCatalogResult ServicePlanning::replanReservationCatalo
                                  body->controllerSettings.effectiveArrivalTolerance(),
                                  body->controllerSettings.waypointTolerance});
         }
-        std::size_t points{};
+        auto remainingPoints = settings.maximumPoints;
         for (std::size_t agent = 0; agent < requests.size(); ++agent) {
             recovery.failedAgent = agent;
             const auto& request = requests[agent];
@@ -137,102 +167,90 @@ NavigationReservationRouteCatalogResult ServicePlanning::replanReservationCatalo
             const auto begin = prepared.size();
             offsets.push_back(begin);
             std::optional<QueryOptions> occupancy;
-            for (std::size_t option = 0; option < catalogSettings.maximumRoutes; ++option) {
-                auto candidate = request;
-                if (option) {
-                    if (!request.destination || !replacements[begin].work.plan)
-                        break;
-                    const auto alternative =
-                        prepareReservationRouteCandidate({*replacements[begin].work.plan,
-                                                          request.settings.pathfinding,
-                                                          occupants,
-                                                          agent,
-                                                          option,
-                                                          catalogSettings,
-                                                          settings.trackingMargin,
-                                                          preparationBudget,
-                                                          settings.cbsSettings.sharedMemory().get(),
-                                                          occupancy});
-                    if (alternative.status == PathStatus::noPath)
-                        continue;
-                    if (alternative.status != PathStatus::success || !alternative.query) {
-                        fail(alternative.status, agent);
-                        return result;
+            using RoutePreparation = motion_detail::CatalogRoutePreparation;
+            auto producer = motion_detail::CatalogRouteCallbacks{
+                [&](std::size_t option, std::size_t remaining) -> RoutePreparation {
+                    auto candidate = request;
+                    if (option) {
+                        if (!request.destination || !replacements[begin].work.plan)
+                            return RoutePreparation::complete();
+                        const auto alternative = prepareReservationRouteCandidate(
+                            {*replacements[begin].work.plan,
+                             request.settings.pathfinding,
+                             occupants,
+                             agent,
+                             option,
+                             catalogSettings,
+                             settings.trackingMargin,
+                             preparationBudget,
+                             settings.cbsSettings.sharedMemory().get(),
+                             occupancy});
+                        if (alternative.status == PathStatus::noPath)
+                            return RoutePreparation::skipped();
+                        if (alternative.status != PathStatus::success || !alternative.query) {
+                            return RoutePreparation::refused(alternative.status);
+                        }
+                        candidate.settings.pathfinding = *alternative.query;
+                        candidate.arrival = alternative.arrival;
                     }
-                    candidate.settings.pathfinding = *alternative.query;
-                    candidate.arrival = alternative.arrival;
-                }
-                ReservationReplacement replacement;
-                result.fineQueries += static_cast<std::size_t>(request.destination.has_value());
-                const auto status = prepareReservationReplacement(
-                    service, candidate, settings, nextRequest, replacement);
-                if (option && status == PathStatus::noPath)
-                    continue;
-                if (status != PathStatus::success) {
-                    fail(status, agent);
-                    return result;
-                }
-                if (option && !candidate.arrival
-                    && replacement.work.plan->path().points.back().position
-                           != replacements[begin].work.plan->path().points.back().position) {
-                    fail(PathStatus::invalidRequest, agent);
-                    return result;
-                }
-                if (candidate.arrival
-                    && !reservationArrivalSubsetFits(
-                        {replacements[begin].work.plan->path().points.back().position,
-                         occupants[agent].arrivalTolerance},
-                        {replacement.work.plan->path().points.back().position,
-                         candidate.arrival->tolerance}))
-                    continue;
-                if (option && !candidate.arrival
-                    && std::ranges::equal(replacement.work.route.query.path.points,
-                                          replacements[begin].work.route.query.path.points,
-                                          {},
-                                          &PathPoint::position,
-                                          &PathPoint::position))
-                    continue;
-                retain(pathDynamicStorageBytes(replacement.work.route.query.path));
-                replacements.push_back(std::move(replacement));
-                auto& owned = replacements.back();
-                const auto forecast = forecastReservationReplacement(owned, candidate);
-                NavigationReservationRecoveryAgent body{owned.controller ? &*owned.controller
-                                                                         : nullptr,
-                                                        *owned.agent->reservationExecution,
-                                                        request.observation.state(),
-                                                        request.observation.dynamics};
-                auto schedule =
-                    motion_detail::forecastRecoveryStorage(body,
-                                                           stamp,
-                                                           settings,
-                                                           settings.maximumPoints - points,
-                                                           forecast.predict ? &forecast : nullptr,
-                                                           &memory);
-                if (option && schedule.metadata.status == PathStatus::noPath) {
-                    replacements.pop_back();
-                    retained.pop_back();
-                    if (settings.cbsSettings.sharedMemory())
+                    ReservationReplacement replacement;
+                    result.fineQueries += static_cast<std::size_t>(request.destination.has_value());
+                    const auto status = prepareReservationReplacement(
+                        service, candidate, settings, nextRequest, replacement);
+                    if (option && status == PathStatus::noPath)
+                        return RoutePreparation::skipped();
+                    if (status != PathStatus::success) {
+                        return RoutePreparation::refused(status);
+                    }
+                    const auto comparison = catalogReplacementStatus(
+                        candidate, replacement, replacements, begin, occupants[agent], option != 0);
+                    if (comparison == PathStatus::noPath)
+                        return RoutePreparation::skipped();
+                    if (comparison != PathStatus::success)
+                        return RoutePreparation::refused(comparison);
+                    retain(pathDynamicStorageBytes(replacement.work.route.query.path));
+                    replacements.push_back(std::move(replacement));
+                    auto& owned = replacements.back();
+                    const auto forecast = forecastReservationReplacement(owned, candidate);
+                    NavigationReservationRecoveryAgent body{owned.controller ? &*owned.controller
+                                                                             : nullptr,
+                                                            *owned.agent->reservationExecution,
+                                                            request.observation.state(),
+                                                            request.observation.dynamics};
+                    auto schedule = motion_detail::forecastRecoveryStorage(
+                        body,
+                        stamp,
+                        settings,
+                        remaining,
+                        forecast.predict ? &forecast : nullptr,
+                        &memory);
+                    if (option && schedule.metadata.status == PathStatus::noPath) {
+                        replacements.pop_back();
                         retained.pop_back();
-                    continue;
-                }
-                if (schedule.metadata.status != PathStatus::success) {
-                    fail(schedule.metadata.status, agent);
-                    return result;
-                }
-                if (schedule.metadata.points.capacity()
-                    > std::numeric_limits<std::size_t>::max() / sizeof(NavigationTimedPoint))
-                    throw foundation_detail::MemoryBudgetExceeded{};
-                retain(schedule.metadata.points.capacity() * sizeof(NavigationTimedPoint));
-                points += schedule.points().size();
-                prepared.push_back({body.execution,
-                                    body.observation(),
-                                    std::move(schedule),
-                                    body.canHold() && (!forecast.predict || forecast.canWait)});
-                views.push_back(prepared.back().view());
-                ++result.preparedRoutes;
-            }
-            if (prepared.size() == begin) {
-                fail(PathStatus::noPath, agent);
+                        if (settings.cbsSettings.sharedMemory())
+                            retained.pop_back();
+                        return RoutePreparation::skipped();
+                    }
+                    if (schedule.metadata.status != PathStatus::success) {
+                        return RoutePreparation::refused(schedule.metadata.status);
+                    }
+                    if (schedule.metadata.points.capacity()
+                        > std::numeric_limits<std::size_t>::max() / sizeof(NavigationTimedPoint))
+                        throw foundation_detail::MemoryBudgetExceeded{};
+                    retain(schedule.metadata.points.capacity() * sizeof(NavigationTimedPoint));
+                    const auto suppliedPoints = schedule.points().size();
+                    prepared.push_back({body.execution,
+                                        body.observation(),
+                                        std::move(schedule),
+                                        body.canHold() && (!forecast.predict || forecast.canWait)});
+                    views.push_back(prepared.back().view());
+                    ++result.preparedRoutes;
+                    return RoutePreparation::retained(suppliedPoints);
+                }};
+            const auto member = motion_detail::prepareCatalogMember(
+                producer, catalogSettings.maximumRoutes, remainingPoints);
+            if (member.status != PathStatus::success) {
+                fail(member.status, agent);
                 return result;
             }
             const auto& first = replacements[begin];

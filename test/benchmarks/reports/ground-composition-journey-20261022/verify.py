@@ -13,6 +13,12 @@ def main():
     args = parser.parse_args()
     folder = Path(__file__).resolve().parent
     proof = json.loads((folder / "qualification.json").read_text(encoding="utf-8"))
+    if "linux_evidence_report" in proof:
+        child_path = (folder / proof["linux_evidence_report"]).resolve()
+        child = json.loads(child_path.read_text(encoding="utf-8"))
+        assert child["passed"] and child["linux_contracts"] == 38
+        assert child["archive_sha256"] == proof["linux_evidence_archive_sha256"]
+        assert hashlib.sha256((child_path.parent / "evidence.zip").read_bytes()).hexdigest() == child["archive_sha256"]
     archive = folder / "evidence.zip"
     assert hashlib.sha256(archive.read_bytes()).hexdigest() == proof["archive_sha256"]
     with zipfile.ZipFile(archive) as bundle:

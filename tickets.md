@@ -20,7 +20,15 @@ pas rétroactivement la récupération Ground, toujours partielle sous PLAN-001/
 Le [premier parcours et les lacunes](docs/extensibility_audit.md#qualification-des-compositions)
 sont cartographiés dans l'audit existant. Le témoin C++ de deux routes Ground
 croisées puis perturbées ajoute dix configurations permanentes : treize contrats
-Windows/FFM/publication et rejeu contre le SDK figé1.138 passent ; Linux en cours.
+Windows/FFM/publication et rejeu contre le SDK figé1.138 passent ; le rejeu Linux est qualifié dans le lot de catalogue commun ci-dessous.
+Le catalogue Engine/Studio partage désormais le port producteur et la traversée
+membre par membre : cinq catégories sous deux formes de producteurs, 38 contrats
+par OS avec FFM/publication, cinquante rapports historiques identiques hors CPU
+par OS et23 contrats Studio Windows. Revue stricte réparée et trois contrôles
+finaux par OS ; ABI1.138 et comportements conservés. Les orchestrateurs hérités
+restent au-dessus de25 : poursuivre la séparation de leurs contextes possédés,
+captures et admission, puis du contexte de tentative entre opérations ; aucune
+conformité globale ni nouveau grant de travail annoncé. [Contrat commun, cinq catégories et limites](test/benchmarks/reports/catalog-member-contract-20261022/README.md).
 Crédits globaux entre opérations et acquittement hôte restent à qualifier.
 [Cinq catégories et limites](test/benchmarks/reports/ground-composition-journey-20261022/README.md).
 Fonctionnalités, modes, nouveaux comportements publics et optimisations sont

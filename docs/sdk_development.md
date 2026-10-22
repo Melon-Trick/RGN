@@ -80,6 +80,15 @@ gardes et consommateurs déclarés dans le catalogue, pas tout le projet.
 
 ## Une modification, un pipeline partagé
 
+La restructuration architecturale précède actuellement les nouvelles fonctionnalités.
+Chaque famille, quel que soit son domaine, explicite son contrat substituable,
+ses commandes et ses événements/transitions typés selon [le mandat](../CODE_REVIEW.md).
+La composition câble leurs propriétaires ; les résultats synchrones existants
+peuvent porter ces événements. La traversée privée des catalogues Engine/Studio
+est un exemple : [port producteur commun](../native/internal/rgn/motion/control/reservation/catalog/member_preparation.h),
+étapes de domaine dans les adaptateurs et publication séparée. Les extensions
+C/Java publiques restent inchangées par cette extraction.
+
 1. Décrire entrées, résultats/refus, unités, ownership, capacité, contrôle et
    budget dans le contrat de la fonctionnalité. Conserver les refus explicites
    des domaines incompatibles. Les réglages utilisateur et défauts appartiennent

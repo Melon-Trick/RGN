@@ -31,8 +31,16 @@ les travaux fonctionnels préparés séparément, puis extraire les propriétair
 communs en conservant exactement comportements, ordre et budgets existants.
 Le premier témoin des deux routes Ground croisées et perturbées utilise les
 propriétaires existants : dix configurations C++, treize contrats Windows et
-FFM/publication, rejeu identique contre le SDK figé1.138 ; Linux en cours.
+FFM/publication, rejeu identique contre le SDK figé1.138 ; le rejeu Linux est qualifié dans le lot de catalogue commun ci-dessous.
 [Cinq catégories et limites](test/benchmarks/reports/ground-composition-journey-20261022/README.md).
+Le catalogue Engine/Studio partage désormais le port producteur et la traversée
+membre par membre : cinq catégories sous deux formes de producteurs, 38 contrats
+par OS avec FFM/publication, cinquante rapports historiques identiques hors CPU
+par OS et23 contrats Studio Windows. Revue stricte réparée et trois contrôles
+finaux par OS ; ABI1.138 et comportements conservés. Les orchestrateurs hérités
+restent au-dessus de25 : poursuivre la séparation de leurs contextes possédés,
+captures et admission, puis du contexte de tentative entre opérations ; aucune
+conformité globale ni nouveau grant de travail annoncé. [Contrat commun, cinq catégories et limites](test/benchmarks/reports/catalog-member-contract-20261022/README.md).
 La [matrice de qualification](docs/extensibility_audit.md#qualification-des-compositions)
 nomme les acquis et lacunes ; les plafonds entre appels n'établissent pas un grant
 global de travail. Différer les nouveaux algorithmes pendant cette
