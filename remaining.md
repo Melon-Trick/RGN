@@ -986,6 +986,17 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   sources actuelles et terminer leurs extractions réelles ; fonctionnalités
   nouvelles différées, ARCH-001/PLAN-001 ouverts.
 
+  Les modèles véhicule et six degrés de liberté ont maintenant leurs fichiers
+  `motion/models/built_in/` derrière `INavigationMotionModel`, avec kernel partagé
+  et validation de données commune. Les209 lignes remplacées sont retirées ;
+  19 contrats/FFM/publication et exports par OS passent,486 configurations et7776
+  pas sont bit à bit identiques avant/après par OS. Six étapes Clang et Memcheck
+  97 allocations libérées passent ; somme d'instructions des deux pas conservée
+  sur le probe Linux, aucun gain CPU global revendiqué. L'inspection réconcilie
+  les descriptions périmées de Volume/géométrie/comportements Studio ; l'adaptateur
+  de partition Ground reste à qualifier avant migration entière.
+  [Propriétaires des modèles et limites](test/benchmarks/reports/motion-model-owners-20261022/README.md).
+
   Priorité du22octobre : restructurer les propriétaires de production avant
   toute nouvelle fonctionnalité, mode/API ou optimisation. Imposer pour toutes
   les familles contrats substituables, composition par fonctionnalité et

@@ -633,6 +633,18 @@ signalées précède toute déclaration de migration entière ; fonctionnalités
 nouvelles toujours différées. ARCH-001/PLAN-001 restent ouverts.
 [Composition, preuves et limites](test/benchmarks/reports/composition-closure-20261022/README.md).
 
+Les modèles véhicule et six degrés de liberté ont maintenant leurs fichiers
+`motion/models/built_in/` derrière `INavigationMotionModel`, avec kernel partagé
+et validation de données commune. Les209 lignes remplacées sont retirées ;
+19 contrats/FFM/publication et exports par OS passent,486 configurations et7776
+pas sont bit à bit identiques avant/après par OS. Six étapes Clang et Memcheck
+97 allocations libérées passent ; somme d'instructions des deux pas conservée
+sur le probe Linux, aucun gain CPU global revendiqué. L'inspection réconcilie
+les descriptions périmées de Volume/géométrie/comportements Studio ; l'adaptateur
+de partition Ground reste à qualifier avant migration entière.
+[Propriétaires des modèles et limites](test/benchmarks/reports/motion-model-owners-20261022/README.md).
+
+
 
 Le diagnostic précédent des huit alertes GCC13 est clos dans son périmètre,
 avec crédits/résultats conservés et sans suppression : [preuve](test/benchmarks/reports/cbs-route-range-20261022/README.md).

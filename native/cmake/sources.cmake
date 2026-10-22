@@ -248,6 +248,8 @@ set(RGN_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/navigation_reserved_movement.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/reservation/continuation.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/models/navigation_motion_model.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/models/built_in/ground_vehicle.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/models/built_in/six_dof.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/models/navigation_motion_driver.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/constraints/velocity_projection.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/constraints/velocity_projection_dykstra.cpp"
