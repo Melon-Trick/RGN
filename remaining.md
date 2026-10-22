@@ -972,6 +972,11 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   Facilité de développement C++/Java intégrée au chantier : [parcours des
   propriétaires et commandes](docs/sdk_development.md), catalogue consultable et
   scopes composables sans perte de contrôles.
+  La [pipeline multi-agent](docs/sdk_development.md#pipeline-globale-de-navigation-multi-agent)
+  indique les responsabilités, points d'entrée C++/Java et règles d'extension :
+  orchestration haute, stratégies de coordination substituables, services natifs
+  partagés, transport et présentation consommateurs. Qualifier les frontières de
+  récupération encore partielles avant de fermer cette action.
   L'inventaire partagé des gardes CMake conserve les 114 sous-racines/1 291
   fichiers observés par OS, avec 237→15 expressions récursives surveillées ;
   ajouts, suppressions, liens et refus restent couverts. [Mesures et limites](test/benchmarks/reports/source-inventory-20261022/README.md).

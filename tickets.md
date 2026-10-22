@@ -6,6 +6,10 @@ conflits Studio [qualifiés dans leurs périmètres](test/benchmarks/reports/stu
 Priorité : PLAN-001, un chantier à la fois ; ARCH-001 s'applique à chaque lot.
 Facilité de développement C++/Java intégrée aux lots : [parcours et propriétaires](docs/sdk_development.md),
 catalogue consultable et scopes composables [qualifiés](test/benchmarks/reports/sdk-development-20261021/README.md).
+La [pipeline globale multi-agent](docs/sdk_development.md#pipeline-globale-de-navigation-multi-agent)
+fixe les responsabilités de capture, préparation, coordination, certification,
+publication et exécution. CBS est une stratégie de la composition haute ; la
+qualification de la récupération Ground reste partielle sous PLAN-001/ARCH-001.
 Garde CMake allégé sans nouveau cache de résolution : 9 894 classifications inchangées,
 26 697→12 993 canonicalisations ; [cinq catégories et limites](test/benchmarks/reports/sdk-include-resolution-20261021/README.md).
 L'inventaire partagé des gardes conserve les 114 sous-racines/1 291 fichiers

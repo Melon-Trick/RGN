@@ -5,11 +5,69 @@ les validations correspondantes. La [passation](HANDOFF.md) décrit les limites
 actuelles ; la [carte des frameworks](frameworks.md) sert à trouver un service
 existant. Ce guide ne déclare pas le projet entièrement simplifié.
 
+## Pipeline globale de navigation multi-agent
+
+La coordination d'un groupe est la couche haute de navigation. Elle compose les
+services individuels et leur cycle de vie ; CBS est une stratégie de résolution
+dans cette composition. Les applications restent au-dessus de l'orchestration.
+Le diagramme décrit les responsabilités à conserver, pas un nouvel appel public
+unique ni une qualification de tous les chaînages existants.
+
+```mermaid
+flowchart TD
+    H[Application C++ / Java / Studio] --> G[Agents, destinations, configuration et permissions]
+    G --> S[Capture cohérente et admission des ressources]
+    S --> R[Routes individuelles et prévisions physiques]
+    R --> C[Catalogue du groupe : bases puis alternatives]
+    C --> P[Stratégie de coordination : CBS ou priorité selon le contrat]
+    P --> V[Certification commune et revalidation des sources]
+    V --> T[Publication atomique des réservations et contrôleurs]
+    T --> E[Exécution native des mouvements réservés]
+    E --> O[Observations réelles et diagnostic]
+    O --> A{Nouvelle préparation autorisée ?}
+    A -->|Oui, avec crédits cumulés| S
+    A -->|Non| F[Résultat ou refus explicite]
+```
+
+| Étage | Propriétaire et règle d'extension |
+| --- | --- |
+| Entrée hôte | `NavigationEngine` / `navigation.engine`, ou composition Studio. L'hôte fournit corps, observations, objectifs et permissions ; les défauts viennent du schéma partagé. |
+| Capture et admission | Contrats de préparation possédée, read-set, contrôle d'exécution et budgets. Aucun callback ne justifie une publication partielle ni une réinitialisation des crédits. |
+| Navigation individuelle | Providers de domaine, requêtes, `MotionPlan`, contrôleurs et prévision native. Le service de groupe consomme leurs contrats ; Ground, Surface et Volume gardent leurs capacités propres. |
+| Catalogue | Préparer des trajectoires complètes sous le plafond commun, conserver leurs propriétaires jusqu'à la certification/publication. Une limite d'alternatives ne prouve ni faisabilité ni optimum hors du catalogue fourni. |
+| Coordination | Réservations physiques dans `motion/control`, MAPF topologique dans `planning/coordination`. Les deux peuvent partager des mécanismes CBS ; leurs conflits, objectifs et garanties restent distincts. |
+| Certification et transaction | Vérifier géométrie, temps, corps, occupations et générations sous le contrat de l'opération ; installer tout le résultat ou conserver l'autorité précédente. |
+| Exécution et observation | Continuation native et publication de la physique hôte. L'observation réelle doit correspondre au certificat ; une récupération exige ses permissions et son grant explicites. |
+| Transport et présentation | C dans `ffi/coordination`, Java public dans `navigation.coordination`, transport privé dans `internal.coordination`, Studio comme consommateur. Aucun de ces ports ne recopie CBS, le routage ou la prévision. |
+
+Les flèches sont l'ordre des opérations ; les dépendances de code vont des
+orchestrateurs vers les contrats des services. CBS ne dépend donc ni de Runner,
+ni de Java, ni d'une scène, ni du provider concret. Les services individuels
+restent utilisables seuls ; ils ne dépendent pas de la composition de cohorte.
+La [carte des frameworks](frameworks.md), les [frontières natives](native_architecture.md)
+et les [familles d'algorithmes](algorithm_strategies.md) donnent les chemins précis.
+
+Pour ajouter un comportement, choisir l'étage qui possède sa décision : une
+nouvelle représentation du monde adapte le provider ; une nouvelle recherche
+implémente le contrat de recherche ; une nouvelle stratégie collective implémente
+son contrat de coordination. Inscrire une stratégie une seule fois, partager
+contrôle/budgets/certification, puis faire suivre les identités et options dans
+C/Java/Studio. Étendre les tests communs, les régressions du mode et les vrais
+consommateurs. Ne pas ajouter des branches spécifiques à ce mode à chaque étage.
+
+Le raccordement complet de récupération Ground reste partiel : préparation,
+publication et continuation ont leurs contrats et preuves propres, mais leur
+composition ne clôt pas les neuf grands refus Ground. Le CBS borné conserve le
+[périmètre de livraison accepté](cbs_delivery_scope.md). La suite consiste à
+qualifier chaque frontière commune sur ces cas, sans créer un pipeline par scène.
+
 ## Retrouver le bon étage
 
 | Besoin | C++ | Java | Retour ciblé |
 | --- | --- | --- | --- |
 | Navigation hôte, agents, monde | `engine/navigation_engine.h` ; [contrat Engine](navigation_engine.md) | `NavigationEngine`, types `navigation.*` ; [SDK](../bindings/java/README.md) | `session-actions`, puis contrats du domaine concerné |
+| Préparer et publier un catalogue CBS depuis les agents | `NavigationEngine::navigateReservationCatalog` / `replanReservationCatalog` ; `engine/routing/navigation_reservation_route_catalog.h` | Mêmes opérations de `navigation.engine.NavigationEngine` | `reservation-recovery` ; ce parcours ne qualifie pas toutes les foules |
+| Coordonner des prévisions déjà préparées | `previewCbsReservationCatalog` / `publishCbsReservationCatalog` dans `motion/control/navigation_reservation_catalog.h` | `navigation.coordination.Reservations.previewCatalog` / `publishCatalog` | `reservation-recovery` ; le producteur reste responsable des sources et de la physique |
 | Routage incrémental et champs | `planning/incremental/navigation_incremental_routes.h` | `navigation.world.IncrementalConfig` et `IncrementalSetup` | `incremental`, ou `incremental-kernel` pour le noyau isolé |
 | Préparer un mouvement | `motion/control/movement_preparation.h` | `navigation.movement.PreparedMovement` | `movement-preparation-core`, puis `movement-preparation` |
 | Préparer/publier un pas d'avoidance | `motion/avoidance/prepared_avoidance_intents.h` | `navigation.avoidance.PreparedAvoidanceIntents` | `motion-plan-admission` et `bindings` |

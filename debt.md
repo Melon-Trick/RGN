@@ -603,7 +603,11 @@ Runner (43 octets signalés) et initialisation redondante de
 séparément ; aucun « zéro warning » transversal n'est établi (LINT-002).
 
 Ergonomie C++/Java : le [guide de contribution](docs/sdk_development.md) relie
-contrats, transports et consommateurs ; le catalogue de validation devient
+contrats, transports et consommateurs. Sa pipeline globale situe la composition
+multi-agent au-dessus du routage individuel ; CBS, certification, publication et
+exécution ont leurs responsabilités distinctes. Les points d'entrée actuels et
+la règle d'extension sont documentés, sans déclarer le chaînage Ground entièrement
+qualifié. Le catalogue de validation devient
 consultable et ses scopes composables en un graphe, sans perdre les contrats
 natifs/Java. La construction de cohorte est nommée : agrégats C++20 dans Studio,
 transport et tests ; builder Java avec six présences numériques requises,

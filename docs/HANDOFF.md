@@ -389,6 +389,9 @@ ou de qualification multiplateforme/globale. [Import et limites](../test/benchma
 3. [Carte des frameworks](frameworks.md) et [architecture native](native_architecture.md) :
    contrats, propriétaires, implémentations et dépendances.
 4. [Parcours de contribution C++/Java](sdk_development.md),
+   avec [pipeline globale multi-agent](sdk_development.md#pipeline-globale-de-navigation-multi-agent),
+   responsabilités et points d'entrée actuels ; orchestration haute et CBS comme
+   stratégie, sans qualification globale de la récupération Ground.
    [boucle de validation](../tools/test/DEVELOPMENT.md),
    [régressions contrôlées](../tools/test/NATIVE_REGRESSION.md) et
    [Studio](../tools/editor/README.md).

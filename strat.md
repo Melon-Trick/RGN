@@ -12,6 +12,12 @@ Règle permanente : hard coding métier interdit, choix utilisateur transmis sou
 Facilité de développement C++/Java demandée le21octobre : chaque tranche active
 doit rapprocher le parcours public de ses contrats et services partagés, avec
 points d'entrée nommés, propriété lisible et retour de validation reproductible.
+La [pipeline globale multi-agent](docs/sdk_development.md#pipeline-globale-de-navigation-multi-agent)
+donne l'ordre capture/admission, préparation individuelle, catalogue, coordination,
+certification, publication atomique et exécution/observation. La composition de
+groupe est la couche haute ; CBS implémente son contrat de stratégie. Étendre le
+propriétaire de la décision puis ses transports, sans dispatch spécifique recopié
+dans chaque consommateur. Le raccordement de récupération Ground reste partiel.
 Premier lot : [carte de contribution](docs/sdk_development.md), catalogue
 consultable et scopes composables dans un seul graphe CTest/Gradle ;
 [qualification et limites](test/benchmarks/reports/sdk-development-20261021/README.md).
