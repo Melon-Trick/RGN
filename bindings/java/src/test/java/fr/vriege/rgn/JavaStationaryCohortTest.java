@@ -30,6 +30,11 @@ import fr.vriege.rgn.navigation.world.IncrementalAlgorithm;
 import fr.vriege.rgn.navigation.world.IncrementalConfig;
 import fr.vriege.rgn.runtime.ExecutionControl;
 import fr.vriege.rgn.runtime.RetainedMemoryBudget;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -498,8 +503,67 @@ final class JavaStationaryCohortTest {
         System.out.println("stationary_java_initial_conflicts=36");
     }
 
+    private static void composedCapability(RGN sdk, String[] row, float scale, boolean reverse) {
+        var domains = List.of(NavigationDomains.GROUND, NavigationDomains.VOLUME, NavigationDomains.SURFACE);
+        try (var fixture = new Fixture(sdk, scale, 0, reverse)) {
+            fixture.grant = new StationaryCohortGrant(
+                    16,
+                    Long.parseLong(row[3]),
+                    Long.parseLong(row[4]),
+                    fixture.grant.trackingMargin(),
+                    fixture.grant.forecast());
+            for (int i = 0; i < fixture.members.size(); ++i) {
+                var member = fixture.members.get(i);
+                var initial = member.initial();
+                var velocity = new Vec3(Float.parseFloat(row[2]) * scale, 0, 0);
+                fixture.members.set(
+                        i,
+                        named(member, -1)
+                                .expectedSource(
+                                        new TrajectoryConstraintStamp(domains.get(Integer.parseInt(row[1])), 1, 1))
+                                .initial(new MovementState(
+                                        initial.position(),
+                                        velocity,
+                                        initial.acceleration(),
+                                        initial.forward(),
+                                        initial.up(),
+                                        initial.support()))
+                                .build());
+            }
+            try (var owner = fixture.prepare()) {
+                check(
+                        owner.info().status().nativeValue() == Integer.parseInt(row[5]),
+                        "native composed capability receipt: " + row[0]);
+                System.out.println("composition_java " + row[0] + " scale=" + scale + " reverse=" + reverse + " status="
+                        + owner.info().status().nativeValue());
+            }
+        }
+    }
+
+    private static void composedCapabilities(RGN sdk) {
+        var resource = JavaStationaryCohortTest.class.getResourceAsStream("/composition-capabilities.csv");
+        check(resource != null, "shared composed capability corpus packaged");
+        try (var reader = new BufferedReader(new InputStreamReader(resource, StandardCharsets.UTF_8))) {
+            int count = 0;
+            for (var line = reader.readLine(); line != null; line = reader.readLine()) {
+                if (line.startsWith("#")) continue;
+                var row = line.split(",");
+                check(row.length == 7, "complete shared capability input");
+                for (float scale : new float[] {.5F, 1, 2})
+                    for (boolean reverse : new boolean[] {false, true}) {
+                        composedCapability(sdk, row, scale, reverse);
+                        ++count;
+                    }
+            }
+            check(count == 48, "all composed capability variants consumed");
+        } catch (IOException error) {
+            throw new UncheckedIOException(error);
+        }
+    }
+
     static void run() {
         var sdk = RGN.loadDefault();
+        composedCapabilities(sdk);
         namedConstruction(sdk);
         prunedOrdering(sdk);
         initialConflicts(sdk);

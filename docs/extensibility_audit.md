@@ -85,18 +85,21 @@ fonctionnalités : chaque famille expose des contrats substituables et des
 commandes/événements typés, avec propriétaire et ordre explicites. La traversée
 des routes d'un membre utilise le [port commun](../native/internal/rgn/motion/control/reservation/catalog/member_preparation.h)
 dans Engine et Studio ; ses transitions restent privées, sans transfert implicite
-d'autorité. Les adaptateurs, le contexte global de tentative et l'inventaire
-des événements des autres familles restent à décomposer/qualifier ; cette première
-extraction ne clôt pas la conformité transversale.
+d'autorité. Les adaptateurs Engine et contextes de tentative sont maintenant
+décomposés dans leurs propriétaires et qualifiés dans les lots ci-dessous.
+L'inventaire des autres familles reste à confronter au code actuel ; ces preuves
+ne déclarent pas toute la dette transversale close.
 
 Le [mandat des cinq contrats](../CODE_REVIEW.md#composition-par-cinq-contrats)
 s'applique à ce même inventaire. Trois niveaux restent distincts : capacités
 natives déclarées, contrat d'une opération et qualification du parcours complet.
 Les [capacités de requête](query_capabilities.md) existantes ne sont donc pas une
 preuve de compatibilité entre modèle physique, coordination et exécution hôte.
-Cette section est un état d'audit ; la matrice exécutable de compositions reste à
-construire à partir des contrats natifs et des tests paramétrés, puis à consommer
-dans C/Java/Studio. Elle ne constitue pas une nouvelle allowlist de production.
+La matrice exécutable de qualification est maintenant partagée par les tests
+C++/C/Java/Studio via `composition-capabilities.csv`. Elle interroge les opérations
+natives réelles et distingue les refus propres à la capture hôte. Ce périmètre de
+préparation stationnaire ne déclare pas qualifiées toutes les combinaisons du SDK
+et ne constitue pas une nouvelle allowlist de production.
 
 Première tranche : deux agents Ground aux routes croisées, CBS sur prévisions
 physiques puis exécution contrôlée. Garder les réglages et modes publics existants.
@@ -150,8 +153,20 @@ crédit ; une exception inconnue épuise le grant restant. Read-set et certifica
 restent natifs, C/Java transportent leurs reçus ; commandes publiques indépendantes
 distinctes, aucun plafond global caché. Entrée cognitive27→17, héritage5 et compte3.
 Huit variantes adversariales passent avant/après,23 contrats/FFM/publication par OS
-et revue stricte passent. Capacités composées et parcours complets restent à finir.
+et revue stricte passent. Capacités composées et parcours complets sont maintenant qualifiés dans le lot
+de composition ; la revue transversale reste ouverte.
 [Contexte, preuves et limites](../test/benchmarks/reports/cohort-attempt-context-20261022/README.md).
+
+Les portes du protocole de composition sont qualifiées sur les contrats
+existants :48 variations de capacités par port/OS depuis les opérations natives,
+24 parcours Ground individuels/denses,84 arrivées et24 refus sans publication
+par OS, huit perturbations typées et autorité conservée.51 contrats historiques
+Windows/31Linux, puis13 finaux/FFM/publication et deux contrats de capsules par OS ;
+12 étapes Clang courantes propres. La revue transversale des familles encore
+signalées précède toute déclaration de migration entière ; fonctionnalités
+nouvelles toujours différées. ARCH-001/PLAN-001 restent ouverts.
+[Composition, preuves et limites](../test/benchmarks/reports/composition-closure-20261022/README.md).
+
 
 
 L'adaptateur [Engine des réservations](../native/src/engine/navigation_engine_reservations.cpp)
@@ -190,7 +205,8 @@ garantir toute composition avec une autorité hôte externe.
 | Coordination dense | Préparation, CBS borné, transactions et continuations existants ; premier croisement Ground C++ borné testé | Rejouer les captures de cohortes avec provenance, budget et autorité suivis ; deux agents ne qualifient pas une foule dense. |
 | Perturbation pendant l'exécution | Fermeture Ground avec détour et trois refus testés en C++ ; invalidations et révocations contractuelles | Raccorder le contrôle de travail entre opérations et qualifier les ports exposés et l'acquittement hôte ; conserver état physique et autorité à chaque transition. |
 
-La généralisation des trois parcours reste à qualifier dans ce cadre. Aucun nouveau niveau de
+Les trois parcours sont maintenant qualifiés dans leurs contrats existants ;
+cette campagne finie ne garantit pas toutes les compositions futures. Aucun nouveau niveau de
 support public, aucun nouveau certificat universel et aucune clôture Ground
 ne sont annoncés par cette cartographie. Les actions restent sous ARCH-001/PLAN-001.
 

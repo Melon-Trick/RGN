@@ -7,6 +7,7 @@
 #include <rgn/motion/control/reserved_movement_continuation.h>
 #include <rgn/motion/control/stationary_cohort_preparation.h>
 #include <rgn/motion/models/navigation_support_state.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/query_options.h>
@@ -14,6 +15,7 @@
 #include <array>
 #include <atomic>
 #include <cstddef>
+#include <cstdio>
 #include <exception>
 #include <filesystem>
 #include <fstream>
@@ -32,6 +34,7 @@
 #include <rgn_editor/scene/document.h>
 #include <rgn_editor/scene/scene_io.h>
 #include <rgn_editor/scene/scene_json.h>
+#include <rgn_test/composition_cases.h>
 
 #include "assertions.h"
 #include "cohort_publication_grant_contract.h"
@@ -43,6 +46,49 @@ using namespace rgn_editor;
 using editor_tests::require;
 using stationary_guidance_test::Fixture;
 constexpr float dt = .03125F;
+void composedCapabilities(const char* path) {
+    std::unique_ptr<FILE, CompositionFileCloser> source(std::fopen(path, "r"));
+    require(bool(source), "shared composed capability corpus opens");
+    CompositionCase row{};
+    std::size_t count{};
+    constexpr std::array domains{
+        navigation_domains::ground, navigation_domains::volume, navigation_domains::surface};
+    for (; read_composition_case(source.get(), &row) == 7;) {
+        require(row.domain < domains.size(), "composition input domain index");
+        for (float scale : {.5F, 1.F, 2.F})
+            for (bool reverse : {false, true}) {
+                Fixture fixture(scale, false, reverse);
+                fixture.document.arrivalPlacement.guidanceRouting =
+                    NavigationIncrementalSettings{}.fineGraph(false);
+                fixture.document.reservationRecovery.goalHoldSeconds = 1;
+                fixture.document.actors[fixture.mover].navigationDomain = domains[row.domain];
+                fixture.actors[fixture.mover].velocity.x = row.velocity * scale;
+                StationaryCohortGrant grant{16, row.orders, row.checks};
+                grant.forecast.step(.03125F).steps(8192).hold(1);
+                grant.trackingMargin = .025F * scale;
+                QueryControl control;
+                control.memoryBudget = std::make_shared<RetainedMemoryBudget>(1U << 22);
+                constexpr std::array modes{MovementPredictionMode::tracking,
+                                           MovementPredictionMode::brakingPrefix};
+                auto candidate = prepareStationaryActorCohort(
+                    fixture.document, fixture.actors, 0, grant, modes, control);
+                require(static_cast<unsigned>(candidate.info().status) == row.studio_status,
+                        "host capture/native composition reports the declared receipt");
+                if (candidate.info().status == MovementPreparationStatus::success) {
+                    const auto published = candidate.publish(fixture.document, fixture.actors, 0);
+                    require(bool(published),
+                            "supported native capability admits complete host cohort");
+                } else
+                    require(!fixture.actors[fixture.mover].reservation,
+                            "refused composed capability publishes no host binding");
+                std::cout << "composition_studio " << row.name << " scale=" << scale
+                          << " reverse=" << reverse
+                          << " status=" << static_cast<unsigned>(candidate.info().status) << '\n';
+                ++count;
+            }
+    }
+    require(count == 48 && std::feof(source.get()), "complete shared host capability corpus");
+}
 constexpr std::array modes{MovementPredictionMode::tracking, MovementPredictionMode::brakingPrefix};
 StationaryCohortGrant grant(float step = dt, double seconds = 0) {
     StationaryCohortGrant result{16, 4, 100000};
@@ -558,7 +604,9 @@ void runnerConsumer(const char* path,
 }
 } // namespace
 int main(int argc, char** argv) try {
-    require(argc == 2, "fixture path");
+    require(argc == 2 || argc == 3, "fixture and optional composition corpus paths");
+    if (argc == 3)
+        composedCapabilities(argv[2]);
     cohort_publication_test::frozenGrant();
     publicationAndExecution();
     recoveryRetirement();

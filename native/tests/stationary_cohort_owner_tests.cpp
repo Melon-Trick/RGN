@@ -11,12 +11,14 @@
 #include <array>
 #include <atomic>
 #include <cstddef>
+#include <cstdio>
 #include <exception>
 #include <iostream>
 #include <memory>
 #include <new>
 #include <vector>
 
+#include <rgn_test/composition_cases.h>
 #include <rgn_test/stationary_cohort_fixture.h>
 
 namespace {
@@ -63,6 +65,41 @@ struct PublicFixture {
         return prepareStationaryGroundCohort(requests, *base.fixed, grant, base.control);
     }
 };
+void certifyPublicOccupations(const PreparedStationaryGroundCohort&);
+void composedCapabilities(const char* path) {
+    std::unique_ptr<FILE, CompositionFileCloser> source(std::fopen(path, "r"));
+    require(bool(source), "shared composition corpus opens");
+    CompositionCase row{};
+    std::size_t count{};
+    constexpr std::array domains{
+        navigation_domains::ground, navigation_domains::volume, navigation_domains::surface};
+    while (read_composition_case(source.get(), &row) == 7) {
+        require(row.domain < domains.size(), "composition input domain index");
+        for (float scale : {.5F, 1.F, 2.F})
+            for (bool reverse : {false, true}) {
+                PublicFixture fixture(scale, 0, {}, reverse);
+                fixture.grant.maximumOrders = row.orders;
+                fixture.grant.maximumCertificateChecks = row.checks;
+                for (auto& request : fixture.requests) {
+                    request.expectedSource.domain = domains[row.domain];
+                    request.initial.velocity.x = row.velocity * scale;
+                }
+                const auto owner = fixture.prepare();
+                require(static_cast<unsigned>(owner.info().status) == row.native_status,
+                        "native composed capability receipt matches common input contract");
+                if (owner)
+                    certifyPublicOccupations(owner);
+                else
+                    require(!owner.candidate(0) && fixture.base.budget->used() == 0,
+                            "unsupported composition exposes no candidate or retained prefix");
+                std::cout << "composition_cpp " << row.name << " scale=" << scale
+                          << " reverse=" << reverse
+                          << " status=" << static_cast<unsigned>(owner.info().status) << '\n';
+                ++count;
+            }
+    }
+    require(count == 48 && std::feof(source.get()), "complete composed capability corpus");
+}
 void omittedGrantsRefuseBeforeCallbacks() {
     for (unsigned granted = 0; granted < 7; ++granted) {
         PublicFixture fixture;
@@ -400,7 +437,10 @@ void initialConflictReceipts() {
     std::cout << "stationary_initial_conflict_variants=36\n";
 }
 } // namespace
-int main() try {
+int main(int argc, char** argv) try {
+    require(argc == 1 || argc == 2, "optional composition corpus argument");
+    if (argc == 2)
+        composedCapabilities(argv[1]);
     omittedGrantsRefuseBeforeCallbacks();
     transformedOwnership(false);
     transformedOwnership(true);

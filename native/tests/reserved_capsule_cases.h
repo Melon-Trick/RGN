@@ -8,6 +8,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <rgn_test/csv_fields.h>
+
 /* Test data only. All three public consumers read the same retained CSV. */
 typedef struct ReservedCapsuleCase {
     long id;
@@ -15,41 +17,30 @@ typedef struct ReservedCapsuleCase {
     long quarter_turn, reverse, delay_steps;
 } ReservedCapsuleCase;
 
-static inline int capsule_float(char** cursor, char delimiter, float* output) {
-    char* end = *cursor;
-    errno = 0;
-    const float value = strtof(*cursor, &end);
-    if (end == *cursor || errno || !isfinite(value) || *end != delimiter)
-        return 0;
-    *output = value;
-    *cursor = end + 1;
-    return 1;
-}
-static inline int capsule_integer(char** cursor, char delimiter, long* output) {
-    char* end = *cursor;
-    errno = 0;
-    const long value = strtol(*cursor, &end, 10);
-    if (end == *cursor || errno || value < 0 || value > INT_MAX || *end != delimiter)
-        return 0;
-    *output = value;
-    *cursor = end + 1;
-    return 1;
-}
 static inline int read_capsule_case(FILE* source, ReservedCapsuleCase* value) {
     char line[256];
     if (!fgets(line, sizeof(line), source))
         return -1;
     char* cursor = line;
-    const int valid = capsule_integer(&cursor, ',', &value->id)
-                      && capsule_float(&cursor, ',', &value->height)
-                      && capsule_float(&cursor, ',', &value->speed)
-                      && capsule_float(&cursor, ',', &value->acceleration)
-                      && capsule_float(&cursor, ',', &value->deceleration)
-                      && capsule_float(&cursor, ',', &value->jerk)
-                      && capsule_integer(&cursor, ',', &value->quarter_turn)
-                      && capsule_integer(&cursor, ',', &value->reverse)
-                      && capsule_integer(&cursor, '\n', &value->delay_steps) && *cursor == '\0';
+    const int valid = rgn_test_csv_integer(&cursor, ',', &value->id)
+                      && rgn_test_csv_float(&cursor, ',', &value->height)
+                      && rgn_test_csv_float(&cursor, ',', &value->speed)
+                      && rgn_test_csv_float(&cursor, ',', &value->acceleration)
+                      && rgn_test_csv_float(&cursor, ',', &value->deceleration)
+                      && rgn_test_csv_float(&cursor, ',', &value->jerk)
+                      && rgn_test_csv_integer(&cursor, ',', &value->quarter_turn)
+                      && rgn_test_csv_integer(&cursor, ',', &value->reverse)
+                      && rgn_test_csv_integer(&cursor, '\n', &value->delay_steps)
+                      && *cursor == '\0';
     return valid ? 9 : 0;
+}
+
+static inline double capsule_double(float value) {
+#ifdef __cplusplus
+    return static_cast<double>(value);
+#else
+    return (double)value;
+#endif
 }
 
 /* Independent minimum distance of two linearly swept equal enclosing spheres.
@@ -61,8 +52,9 @@ static inline double capsule_swept_gap(const float first[3],
                                        float height) {
     double relative[3], delta[3], dot = 0, squared = 0;
     for (int axis = 0; axis < 3; ++axis) {
-        const double a = first[axis], b = second[axis];
-        const double next_a = next_first[axis], next_b = next_second[axis];
+        const double a = capsule_double(first[axis]), b = capsule_double(second[axis]);
+        const double next_a = capsule_double(next_first[axis]),
+                     next_b = capsule_double(next_second[axis]);
         relative[axis] = a - b;
         delta[axis] = (next_a - next_b) - relative[axis];
         dot += relative[axis] * delta[axis];
@@ -74,7 +66,7 @@ static inline double capsule_swept_gap(const float first[3],
         const double component = relative[axis] + fraction * delta[axis];
         distance_squared += component * component;
     }
-    const double diameter = height;
+    const double diameter = capsule_double(height);
     return sqrt(distance_squared) - diameter;
 }
 
@@ -102,7 +94,7 @@ static inline int capsule_oracle_contract(float diameter) {
     const float zero[3] = {0, 0, 0}, left[3] = {-2 * diameter, 0, 0};
     const float right[3] = {2 * diameter, 0, 0};
     const float tangent[3] = {0, diameter, 0}, vertical[3] = {0, 0, 2 * diameter};
-    const double size = diameter;
+    const double size = capsule_double(diameter);
     return capsule_swept_gap(left, left, right, right, diameter) == 3 * size
            && capsule_swept_gap(left, right, right, left, diameter) == -size
            && capsule_swept_gap(zero, zero, tangent, tangent, diameter) == 0

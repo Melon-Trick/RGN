@@ -1,0 +1,9 @@
+# name,domain(ground=0 volume=1 surface=2),velocity-x,orders,certificate-checks,native-status,studio-status
+ground-rested,0,0,2,100000,0,0
+volume-rested,1,0,2,100000,7,7
+surface-rested,2,0,2,100000,7,7
+moving-ground,0,0.125,2,100000,2,7
+missing-grant,0,0,0,100000,2,2
+certificate-quota,0,0,2,1,3,3
+moving-volume,1,0.125,2,100000,2,7
+ungranted-volume,1,0,0,100000,2,2

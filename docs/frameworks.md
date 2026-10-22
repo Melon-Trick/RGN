@@ -48,8 +48,20 @@ crédit ; une exception inconnue épuise le grant restant. Read-set et certifica
 restent natifs, C/Java transportent leurs reçus ; commandes publiques indépendantes
 distinctes, aucun plafond global caché. Entrée cognitive27→17, héritage5 et compte3.
 Huit variantes adversariales passent avant/après,23 contrats/FFM/publication par OS
-et revue stricte passent. Capacités composées et parcours complets restent à finir.
+et revue stricte passent. Capacités composées et parcours complets sont maintenant qualifiés dans le lot
+de composition ; la revue transversale reste ouverte.
 [Contexte, preuves et limites](../test/benchmarks/reports/cohort-attempt-context-20261022/README.md).
+
+Les portes du protocole de composition sont qualifiées sur les contrats
+existants :48 variations de capacités par port/OS depuis les opérations natives,
+24 parcours Ground individuels/denses,84 arrivées et24 refus sans publication
+par OS, huit perturbations typées et autorité conservée.51 contrats historiques
+Windows/31Linux, puis13 finaux/FFM/publication et deux contrats de capsules par OS ;
+12 étapes Clang courantes propres. La revue transversale des familles encore
+signalées précède toute déclaration de migration entière ; fonctionnalités
+nouvelles toujours différées. ARCH-001/PLAN-001 restent ouverts.
+[Composition, preuves et limites](../test/benchmarks/reports/composition-closure-20261022/README.md).
+
 
 
 L'adaptateur [Engine des réservations](../native/src/engine/navigation_engine_reservations.cpp)

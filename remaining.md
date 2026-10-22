@@ -969,23 +969,23 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   ou de duplication. [Reproduction](debt.md#tool-001).
 
 - [ ] Appliquer le [mandat permanent de revue](CODE_REVIEW.md) (ARCH-001) : corriger l'architecture des lots actifs, cartographier les contrats/dépendances du projet entier, migrer par tranches validées et automatiser les gardes. Document rédigé le 29 septembre ; conformité globale non démontrée.
-  Clôture de la migration demandée :
-  - [x] Isoler les huit alertes mémoire CBS et conserver le rouge/vert sans suppression : [preuve bornée](test/benchmarks/reports/cbs-route-range-20261022/README.md).
-  - [x] Terminer le propriétaire de capture/tentative/publication du trafic réservé, en conservant délais, refus et autorité : [qualification bornée](test/benchmarks/reports/reserved-traffic-owner-20261022/README.md).
+  Les cinq portes de qualification du protocole demandé :
 
-  Le remplacement Studio possède `CohortAttemptContext` dans le propriétaire de
-  publication existant : grant figé avant callback, autorité retenue, identité du
-  contrôle et trois portées de travail explicites. Les refus ne remboursent aucun
-  crédit ; une exception inconnue épuise le grant restant. Read-set et certificats
-  restent natifs, C/Java transportent leurs reçus ; commandes publiques indépendantes
-  distinctes, aucun plafond global caché. Entrée cognitive27→17, héritage5 et compte3.
-  Huit variantes adversariales passent avant/après,23 contrats/FFM/publication par OS
-  et revue stricte passent. Capacités composées et parcours complets restent à finir.
-  [Contexte, preuves et limites](test/benchmarks/reports/cohort-attempt-context-20261022/README.md).
+  - [x] Isoler les huit alertes mémoire CBS sans suppression : [preuve](test/benchmarks/reports/cbs-route-range-20261022/README.md).
+  - [x] Posséder capture/tentative/publication du trafic réservé : [preuve](test/benchmarks/reports/reserved-traffic-owner-20261022/README.md).
+  - [x] Qualifier contexte, crédits, provenance et portées C++/Java/Studio : [preuve](test/benchmarks/reports/cohort-attempt-context-20261022/README.md).
+  - [x] Exécuter les capacités composées depuis les contrats natifs, avec refus explicites : [matrice](test/benchmarks/reports/composition-closure-20261022/README.md).
+  - [x] Qualifier individuel/dense/perturbé et autorisation/application/acquittement, retirer les chemins remplacés : [parcours](test/benchmarks/reports/composition-closure-20261022/README.md).
 
-  - [x] Qualifier le contexte de tentative, crédits cumulatifs, provenances et portées de quotas dans les propriétaires partagés C++/Java/Studio : [contexte et limites](test/benchmarks/reports/cohort-attempt-context-20261022/README.md).
-  - [ ] Rendre les vérifications de capacités composées exécutables depuis les contrats natifs, avec refus explicites des combinaisons non prises en charge.
-  - [ ] Qualifier les parcours complets individuel/dense/perturbé et les frontières d'autorisation/application/acquittement hôte, puis retirer les chemins remplacés.
+  48 variations de capacités par port/OS ;24 nouveaux parcours,84 arrivées et24
+  refus sans publication par OS, avec contrôle indépendant des séparations.
+  Les historiques passent51 Windows/31Linux, puis13 finaux/FFM/publication et deux
+  contrats de capsules par OS ;12 étapes Clang courantes propres. Ces portes
+  qualifient le protocole sur ses contrats existants. Avant déclaration de
+  migration entière, confronter les familles encore signalées dans l'audit aux
+  sources actuelles et terminer leurs extractions réelles ; fonctionnalités
+  nouvelles différées, ARCH-001/PLAN-001 ouverts.
+
   Priorité du22octobre : restructurer les propriétaires de production avant
   toute nouvelle fonctionnalité, mode/API ou optimisation. Imposer pour toutes
   les familles contrats substituables, composition par fonctionnalité et
@@ -1022,8 +1022,8 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   avec crédits/résultats conservés et sans suppression : [preuve](test/benchmarks/reports/cbs-route-range-20261022/README.md).
   Vérifier crédits cumulés, causes de refus, revalidation, autorité et acquittement
   hôte ; différer les nouveaux algorithmes pendant cette qualification. Les parcours
-  individuel/dense/perturbé et la matrice exécutable restent à qualifier, sans
-  ajouter un épisode ou un plan universel par anticipation. [Cadrage et limites](test/benchmarks/reports/transactional-composition-20261022/README.md).
+  individuel/dense/perturbé et la matrice exécutable sont qualifiés dans le lot
+  ci-dessus ; aucun épisode ou plan universel ajouté par anticipation. [Cadrage et limites](test/benchmarks/reports/transactional-composition-20261022/README.md).
   L'inventaire partagé des gardes CMake conserve les 114 sous-racines/1 291
   fichiers observés par OS, avec 237→15 expressions récursives surveillées ;
   ajouts, suppressions, liens et refus restent couverts. [Mesures et limites](test/benchmarks/reports/source-inventory-20261022/README.md).

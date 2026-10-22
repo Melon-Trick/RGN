@@ -43,8 +43,8 @@ quatre parcours2/64 agents,132 arrivées et mêmes sorties `steps=196`.
 concordants hors CPU. Memcheck intégral :11930305 allocations libérées, zéro
 erreur/fuite ; l'essai300s reste inconclusif, la même suite isolée termine sous
 limite d'analyse900s, sans changer navigation ou tests. ABI1.138 conservée.
-La migration entière reste prioritaire : contexte cumulé, capacités composées
-exécutables et parcours individuel/dense/perturbé avec acquittement hôte.
+La migration entière reste prioritaire ; les cinq portes du protocole sont
+qualifiées ci-dessous, les autres familles restent à revoir.
 [Cinq catégories et limites](test/benchmarks/reports/reserved-traffic-owner-20261022/README.md).
 
 Le remplacement Studio possède `CohortAttemptContext` dans le propriétaire de
@@ -54,8 +54,20 @@ crédit ; une exception inconnue épuise le grant restant. Read-set et certifica
 restent natifs, C/Java transportent leurs reçus ; commandes publiques indépendantes
 distinctes, aucun plafond global caché. Entrée cognitive27→17, héritage5 et compte3.
 Huit variantes adversariales passent avant/après,23 contrats/FFM/publication par OS
-et revue stricte passent. Capacités composées et parcours complets restent à finir.
+et revue stricte passent. Capacités composées et parcours complets sont maintenant qualifiés dans le lot
+de composition ; la revue transversale reste ouverte.
 [Contexte, preuves et limites](test/benchmarks/reports/cohort-attempt-context-20261022/README.md).
+
+Les portes du protocole de composition sont qualifiées sur les contrats
+existants :48 variations de capacités par port/OS depuis les opérations natives,
+24 parcours Ground individuels/denses,84 arrivées et24 refus sans publication
+par OS, huit perturbations typées et autorité conservée.51 contrats historiques
+Windows/31Linux, puis13 finaux/FFM/publication et deux contrats de capsules par OS ;
+12 étapes Clang courantes propres. La revue transversale des familles encore
+signalées précède toute déclaration de migration entière ; fonctionnalités
+nouvelles toujours différées. ARCH-001/PLAN-001 restent ouverts.
+[Composition, preuves et limites](test/benchmarks/reports/composition-closure-20261022/README.md).
+
 
 Le diagnostic précédent des huit alertes GCC13 est clos dans son périmètre,
 avec crédits/résultats conservés et sans suppression : [preuve](test/benchmarks/reports/cbs-route-range-20261022/README.md).

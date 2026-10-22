@@ -365,11 +365,13 @@ add_test(NAME rgn.editor-initial-braking COMMAND rgn.editor-initial-braking-test
 set_tests_properties(rgn.editor-initial-braking PROPERTIES LABELS "editor;coordination;reservations;motion" TIMEOUT 120)
 
 add_executable(rgn.editor-cohort-publication-tests tests/cohort_publication_tests.cpp)
-target_include_directories(rgn.editor-cohort-publication-tests PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+target_include_directories(rgn.editor-cohort-publication-tests PRIVATE "${PROJECT_SOURCE_DIR}/native/internal"
+    "${PROJECT_SOURCE_DIR}/native/tests/include")
 target_link_libraries(rgn.editor-cohort-publication-tests PRIVATE rgn_editor_model)
 rgn_enable_clang_tidy(rgn.editor-cohort-publication-tests)
 add_test(NAME rgn.editor-cohort-publication COMMAND rgn.editor-cohort-publication-tests
-    "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/imported-plane.json")
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/imported-plane.json"
+    "${PROJECT_SOURCE_DIR}/bindings/java/src/test/resources/composition-capabilities.csv")
 set_tests_properties(rgn.editor-cohort-publication PROPERTIES LABELS "editor;coordination;reservations;motion" TIMEOUT 120)
 target_link_libraries(rgn.editor-stationary-preparation-tests PRIVATE rgn_editor_model)
 rgn_enable_clang_tidy(rgn.editor-stationary-preparation-tests)

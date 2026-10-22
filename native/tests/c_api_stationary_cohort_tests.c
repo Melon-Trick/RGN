@@ -7,6 +7,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include <rgn_test/composition_cases.h>
+
 #define TEST_STRINGIFY_IMPL(value) #value
 #define TEST_STRINGIFY(value) TEST_STRINGIFY_IMPL(value)
 #define CHECK(value)                                                                               \
@@ -455,7 +457,66 @@ done:
     destroy(&fixture);
     return ok;
 }
-int main(void) {
+static int composed_capability(const CompositionCase* row, float scale, unsigned reverse) {
+    Fixture fixture = {0};
+    RgnPreparedStationaryCohort* owner = NULL;
+    RgnStationaryCohortInfo info = RGN_STATIONARY_COHORT_INFO_INIT;
+    const uint64_t domains[] = {
+        RGN_NAVIGATION_DOMAIN_GROUND, RGN_NAVIGATION_DOMAIN_VOLUME, RGN_NAVIGATION_DOMAIN_SURFACE};
+    int ok = initialize(&fixture, scale, 0, reverse);
+    if (!ok)
+        goto done;
+    CHECK(row->domain < sizeof(domains) / sizeof(domains[0]));
+    fixture.grant.maximum_orders = row->orders;
+    fixture.grant.maximum_certificate_checks = row->checks;
+    for (unsigned i = 0; i < 2; ++i) {
+        fixture.members[i].value.expected_source.domain = domains[row->domain];
+        fixture.members[i].value.initial.velocity.x = row->velocity * scale;
+    }
+    CHECK(rgn_stationary_cohort_prepare(&fixture.members[0].value,
+                                        2,
+                                        sizeof(fixture.members[0]),
+                                        &fixture.fixed,
+                                        1,
+                                        sizeof(fixture.fixed),
+                                        &fixture.grant,
+                                        &fixture.execution,
+                                        &owner)
+          == RGN_NAVIGATION_SUCCESS);
+    CHECK(rgn_stationary_cohort_info(owner, &info) == RGN_NAVIGATION_SUCCESS
+          && (unsigned)info.status == row->native_status);
+    printf("composition_c %s scale=%g reverse=%u status=%u\n",
+           row->name,
+           (double)scale,
+           reverse,
+           (unsigned)info.status);
+done:
+    rgn_stationary_cohort_destroy(owner);
+    destroy(&fixture);
+    return ok;
+}
+static int composed_capabilities(const char* path) {
+    FILE* source = fopen(path, "r");
+    CompositionCase row = {0};
+    unsigned count = 0;
+    const float scales[] = {.5F, 1.F, 2.F};
+    int ok = source != NULL;
+    if (!source)
+        return 0;
+    while (read_composition_case(source, &row) == 7 && ok) {
+        for (unsigned s = 0; s < 3 && ok; ++s)
+            for (unsigned reverse = 0; reverse < 2 && ok; ++reverse) {
+                ok = composed_capability(&row, scales[s], reverse);
+                ++count;
+            }
+    }
+    ok = ok && count == 48 && feof(source);
+    fclose(source);
+    return ok;
+}
+int main(int argc, char** argv) {
+    if ((argc != 1 && argc != 2) || (argc == 2 && !composed_capabilities(argv[1])))
+        return EXIT_FAILURE;
     unsigned s = 0, turn = 0, reverse = 0, mode = 0, clearance = 0;
     const float scales[] = {.5F, 1.F, 2.F};
     const float clearances[] = {0.F, .5F, 1.F, 2.F};

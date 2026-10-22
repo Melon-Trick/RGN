@@ -28,6 +28,7 @@
 #include <utility>
 #include <vector>
 
+#include "composition_journey_contract.h"
 #include "reserved_capsule_cases.h"
 
 using namespace rgn;
@@ -209,8 +210,8 @@ void crossedGroundJourney(bool reverse, GroundChange change) {
         engine.navigateReservationCatalog(*table, observations, goals, catalog, recovery);
     std::cout << "initial reverse=" << reverse << " change=" << static_cast<int>(change)
               << " status=" << int(admitted.catalog.recovery.status)
-              << " routes=" << admitted.preparedRoutes << " points=" << table->info().points
-              << std::endl;
+              << " routes=" << admitted.preparedRoutes << " points=" << table->info().points << '\n'
+              << std::flush;
     require(admitted.catalog.recovery.status == PathStatus::success, "initial admission");
     std::array<bool, 2> arrived{};
     std::size_t frames{};
@@ -221,8 +222,7 @@ void crossedGroundJourney(bool reverse, GroundChange change) {
         require(table->advance(1, time) == ReservationStatus::success, "advance");
         if (change != GroundChange::none && frame == 8) {
             const auto old = table->info();
-            std::array<NavigationMoveRequestId, 2> ids{engine.status(handles[0]).request,
-                                                       engine.status(handles[1]).request};
+            std::array ids{engine.status(handles[0]).request, engine.status(handles[1]).request};
             require(bool(engine.replaceGround(region.region,
                                               crossedGroundFloor(change, sign),
                                               bounds,
@@ -253,7 +253,8 @@ void crossedGroundJourney(bool reverse, GroundChange change) {
                       << " status=" << int(replanned.catalog.recovery.status)
                       << " routes=" << replanned.preparedRoutes
                       << " moving=" << (states[0].velocity.length() > 0) << ","
-                      << (states[1].velocity.length() > 0) << std::endl;
+                      << (states[1].velocity.length() > 0) << '\n'
+                      << std::flush;
             for (std::size_t i = 0; i < 2; ++i)
                 require(states[i].position == before[i].position
                             && states[i].velocity == before[i].velocity
@@ -281,7 +282,8 @@ void crossedGroundJourney(bool reverse, GroundChange change) {
                 }
                 std::cout << "result reverse=" << reverse << " change=" << static_cast<int>(change)
                           << " refused=" << int(replanned.catalog.recovery.status)
-                          << " frames=" << frame << std::endl;
+                          << " frames=" << frame << '\n'
+                          << std::flush;
                 return;
             }
             changed = true;
@@ -293,7 +295,8 @@ void crossedGroundJourney(bool reverse, GroundChange change) {
             const auto command = engine.update(handles[i], states[i], recovery.timeStep);
             if (!command.movement.valid)
                 std::cout << "invalid frame=" << frame << " member=" << i
-                          << " state=" << int(command.state) << std::endl;
+                          << " state=" << int(command.state) << '\n'
+                          << std::flush;
             require(command.movement.valid && command.destination == goals[i],
                     "admitted command preserves the original goal");
             states[i].position += command.movement.desiredVelocity * recovery.timeStep;
@@ -326,8 +329,8 @@ void crossedGroundJourney(bool reverse, GroundChange change) {
     for (const auto& state : states)
         require(state.velocity == Vec3{} && state.acceleration == Vec3{}, "arrivals are at rest");
     std::cout << "result reverse=" << reverse << " change=" << static_cast<int>(change)
-              << " arrived=2 frames=" << frames << " gap=" << gap << " changed=" << changed
-              << std::endl;
+              << " arrived=2 frames=" << frames << " gap=" << gap << " changed=" << changed << '\n'
+              << std::flush;
 }
 
 void execute(bool reverse, std::size_t count = 4, const ReservedCapsuleCase* fixture = nullptr) {
@@ -424,6 +427,8 @@ int main(int argc, char** argv) {
         require(capsule_oracle_contract(.25F) && capsule_oracle_contract(1)
                     && capsule_oracle_contract(4),
                 "independent swept-sphere oracle negative and boundary cases at three scales");
+        if (argc == 1)
+            composition_journey_test::journeys();
         for (auto change : {GroundChange::none,
                             GroundChange::detour,
                             GroundChange::disconnected,
