@@ -43,6 +43,83 @@ namespace {
 using namespace rgn;
 using Status = MovementPreparationStatus;
 using cohort_detail::interruption;
+// One synchronous replacement attempt retains its current authority and borrows the exact
+// QueryControl; native capture still owns sources, observations and retained work.
+// No callback may renew this grant. Separate public commands retain their own
+// explicit grants; no process-wide work or external-physics transaction is implied.
+class CohortAttemptContext final {
+public:
+    CohortAttemptContext(const StationaryCohortGrant& requested,
+                         StationaryActorCohortInfo& info,
+                         const QueryControl& execution,
+                         std::shared_ptr<IReservedActorContinuation> inherited)
+        : grant_(requested), info_(info), execution_(execution), inherited_(std::move(inherited)) {
+        info_.requestedGrant = grant_;
+    }
+    ~CohortAttemptContext() = default;
+    CohortAttemptContext(const CohortAttemptContext&) = delete;
+    CohortAttemptContext& operator=(const CohortAttemptContext&) = delete;
+    CohortAttemptContext(CohortAttemptContext&&) = delete;
+    CohortAttemptContext& operator=(CohortAttemptContext&&) = delete;
+    [[nodiscard]] bool inherit(std::span<const ActorState> actors, double seconds) {
+        if (!inherited_)
+            return true;
+        const auto view = inherited_->restedHandoff(actors, seconds);
+        if (view.status != MovementContinuationStatus::ready || view.control != &execution_) {
+            info_.status = Status::unsupportedPlan;
+            return false;
+        }
+        info_.inheritedWork = view.spent;
+        info_.consumedWork = view.spent;
+        if (grant_.forecast.maximumSteps <= view.spent.physicalSteps
+            || grant_.maximumOrders <= view.spent.orders
+            || grant_.maximumCertificateChecks <= view.spent.certificateChecks) {
+            info_.status = Status::budgetExceeded;
+            return false;
+        }
+        grant_.forecast.maximumSteps -= view.spent.physicalSteps;
+        grant_.maximumOrders -= view.spent.orders;
+        grant_.maximumCertificateChecks -= view.spent.certificateChecks;
+        return true;
+    }
+    [[nodiscard]] const std::shared_ptr<IReservedActorContinuation>& authority() const noexcept {
+        return inherited_;
+    }
+    [[nodiscard]] const StationaryCohortGrant& remainingGrant() const noexcept {
+        return grant_;
+    }
+    // O(1) monotonic accounting in three fixed work units, O(1) retained storage,
+    // no local allocation or reclamation. The virtual parent's debit contract is
+    // synchronous/noexcept; its implementation and native preparation costs are
+    // separate. Refused/discarded candidates spend the same parent's credits.
+    // Unknown foreign work consumes the remaining grant, never refunds it.
+    [[nodiscard]] bool account() noexcept {
+        if (!info_.inheritedWork)
+            return true;
+        const auto work = info_.unaccountedWork
+                              ? CohortPreparationWork{grant_.forecast.maximumSteps,
+                                                      grant_.maximumOrders,
+                                                      grant_.maximumCertificateChecks}
+                              : CohortPreparationWork{info_.preparation.physicalSteps,
+                                                      info_.preparation.orders,
+                                                      info_.preparation.certificateChecks};
+        if (!inherited_->debitHandoff(work)) {
+            info_.status = Status::budgetExceeded;
+            return false;
+        }
+        auto& total = *info_.consumedWork;
+        total.physicalSteps += work.physicalSteps;
+        total.orders += work.orders;
+        total.certificateChecks += work.certificateChecks;
+        return true;
+    }
+
+private:
+    StationaryCohortGrant grant_;
+    StationaryActorCohortInfo& info_;
+    const QueryControl& execution_;
+    std::shared_ptr<IReservedActorContinuation> inherited_;
+};
 } // namespace
 struct PreparedStationaryActorCohort::Implementation : cohort_detail::CohortPublicationWorkspace {
     std::pmr::vector<StationaryGroundCohortMember> requests;
@@ -161,50 +238,13 @@ prepareStationaryActorCohort(const Document& document,
                              const QueryControl& execution,
                              std::shared_ptr<IReservedActorContinuation> inherited) {
     PreparedStationaryActorCohort result;
-    const auto frozen = requested;
-    auto grant = frozen;
-    result.info_.requestedGrant = frozen;
-    if (inherited) {
-        const auto view = inherited->restedHandoff(actors, seconds);
-        if (view.status != MovementContinuationStatus::ready || view.control != &execution) {
-            result.info_.status = Status::unsupportedPlan;
-            return result;
-        }
-        result.info_.inheritedWork = view.spent;
-        result.info_.consumedWork = view.spent;
-        if (grant.forecast.maximumSteps <= view.spent.physicalSteps
-            || grant.maximumOrders <= view.spent.orders
-            || grant.maximumCertificateChecks <= view.spent.certificateChecks) {
-            result.info_.status = Status::budgetExceeded;
-            return result;
-        }
-        grant.forecast.maximumSteps -= view.spent.physicalSteps;
-        grant.maximumOrders -= view.spent.orders;
-        grant.maximumCertificateChecks -= view.spent.certificateChecks;
-    }
-    // O(1) monotonic work accounting; no allocation, callback or release. Native
-    // preparation costs are separate. Refused/discarded candidates still debit
-    // the same parent; no reusable facade can refund forecast/order/certificate
-    // work. An unaccounted foreign exception consumes the full remaining grant.
+    CohortAttemptContext attempt(requested, result.info_, execution, std::move(inherited));
+    if (!attempt.inherit(actors, seconds))
+        return result;
+    const auto& grant = attempt.remainingGrant();
     const auto account = [&] {
-        if (!result.info_.inheritedWork)
-            return;
-        const auto work = result.info_.unaccountedWork
-                              ? CohortPreparationWork{grant.forecast.maximumSteps,
-                                                      grant.maximumOrders,
-                                                      grant.maximumCertificateChecks}
-                              : CohortPreparationWork{result.info_.preparation.physicalSteps,
-                                                      result.info_.preparation.orders,
-                                                      result.info_.preparation.certificateChecks};
-        if (!inherited->debitHandoff(work)) {
-            result.info_.status = Status::budgetExceeded;
+        if (!attempt.account())
             result.implementation_.reset();
-            return;
-        }
-        auto& total = *result.info_.consumedWork;
-        total.physicalSteps += work.physicalSteps;
-        total.orders += work.orders;
-        total.certificateChecks += work.certificateChecks;
     };
     const auto finish = [&]() -> PreparedStationaryActorCohort {
         account();
@@ -220,7 +260,7 @@ prepareStationaryActorCohort(const Document& document,
                 foundation_detail::SharedBudgetAllocator<
                     PreparedStationaryActorCohort::Implementation>(execution.memoryBudget.get()),
                 execution.memoryBudget);
-            owner->inheritedExecution = inherited;
+            owner->inheritedExecution = attempt.authority();
             result.info_.status =
                 owner->capture(document, actors, seconds, grant, modes, execution);
             result.info_.deadlineEnabled =

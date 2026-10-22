@@ -34,9 +34,21 @@ limite d'analyse900s, sans changer navigation ou tests. ABI1.138 conservée.
 La migration entière reste prioritaire : contexte cumulé, capacités composées
 exécutables et parcours individuel/dense/perturbé avec acquittement hôte.
 [Cinq catégories et limites](test/benchmarks/reports/reserved-traffic-owner-20261022/README.md).
+
+Le remplacement Studio possède `CohortAttemptContext` dans le propriétaire de
+publication existant : grant figé avant callback, autorité retenue, identité du
+contrôle et trois portées de travail explicites. Les refus ne remboursent aucun
+crédit ; une exception inconnue épuise le grant restant. Read-set et certificats
+restent natifs, C/Java transportent leurs reçus ; commandes publiques indépendantes
+distinctes, aucun plafond global caché. Entrée cognitive27→17, héritage5 et compte3.
+Huit variantes adversariales passent avant/après,23 contrats/FFM/publication par OS
+et revue stricte passent. Capacités composées et parcours complets restent à finir.
+[Contexte, preuves et limites](test/benchmarks/reports/cohort-attempt-context-20261022/README.md).
+
 Le diagnostic précédent des huit alertes GCC13 est clos dans son périmètre,
 avec crédits/résultats conservés et sans suppression : [preuve](test/benchmarks/reports/cbs-route-range-20261022/README.md).
-Crédits globaux entre opérations et acquittement hôte restent à qualifier.
+Acquittement hôte et parcours composés restent à qualifier ; les quotas de chaque
+commande restent distincts, sans grant global implicite.
 [Cinq catégories et limites](test/benchmarks/reports/ground-composition-journey-20261022/README.md).
 Fonctionnalités, modes, nouveaux comportements publics et optimisations sont
 différés pendant la restructuration ; aucun

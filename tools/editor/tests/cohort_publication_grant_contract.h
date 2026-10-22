@@ -63,7 +63,94 @@ inline void frozenGrantCase(float scale, unsigned mutation) {
                 && frame.nextSeconds == static_cast<double>(step),
             "execution preserves the native certified timestep");
 }
+// Adversarial replacement owner exercises the existing polymorphic handoff
+// boundary. It supplies no navigation algorithm and cannot move or publish bodies.
+class HandoffProbe final : public IReservedActorContinuation {
+public:
+    RestedActorContinuation view;
+    StationaryCohortGrant* mutate{};
+    bool accepts{true};
+    mutable std::size_t captures{};
+    std::size_t debits{};
+    CohortPreparationWork charged;
+    ActorContinuationAudit audit() const noexcept override {
+        return {};
+    }
+    MovementContinuationInfo advance(std::span<ActorState>, double) override {
+        return {};
+    }
+    std::span<const std::size_t> actorIndices() const noexcept override {
+        return {};
+    }
+    std::span<const ReservedMovementStep> frames() const noexcept override {
+        return {};
+    }
+    void applied(std::span<ActorState>) noexcept override {}
+    void revoke() noexcept override {}
+    RestedActorContinuation restedHandoff(std::span<const ActorState>,
+                                          double) const noexcept override {
+        ++captures;
+        if (mutate) {
+            mutate->trackingMargin = 0;
+            mutate->maximumOrders = 0;
+        }
+        return view;
+    }
+    bool debitHandoff(CohortPreparationWork work) noexcept override {
+        ++debits;
+        charged = work;
+        return accepts;
+    }
+};
+inline void inheritedGrant() {
+    for (unsigned kind = 0; kind < 8; ++kind) {
+        stationary_guidance_test::Fixture fixture;
+        QueryControl control;
+        control.memoryBudget = std::make_shared<RetainedMemoryBudget>(1U << 22);
+        const auto copy = control;
+        StationaryCohortGrant requested{16, 4, 100000};
+        requested.forecast.step(.03125F).steps(8192).hold(1);
+        requested.trackingMargin = .025F;
+        const auto frozen = requested;
+        auto parent = std::make_shared<HandoffProbe>();
+        parent->view = {MovementContinuationStatus::ready, &control, {1, 1, 1}};
+        if (kind == 0)
+            parent->view.status = MovementContinuationStatus::unsupportedCapability;
+        if (kind == 1)
+            parent->view.control = &copy;
+        if (kind == 2)
+            parent->view.spent.physicalSteps = requested.forecast.maximumSteps;
+        if (kind == 3)
+            parent->view.spent.orders = requested.maximumOrders;
+        if (kind == 4)
+            parent->view.spent.certificateChecks = requested.maximumCertificateChecks;
+        parent->accepts = kind != 5;
+        if (kind == 7)
+            parent->mutate = &requested;
+        // Empty permitted modes refuse before native work. Even that refusal must
+        // account once when a parent was accepted, and never debit a rejected parent.
+        const auto candidate = prepareStationaryActorCohort(
+            fixture.document, fixture.actors, 0, requested, {}, control, parent);
+        const auto& info = candidate.info();
+        require(parent->captures == 1 && info.requestedGrant
+                    && info.requestedGrant->maximumOrders == frozen.maximumOrders
+                    && info.requestedGrant->trackingMargin == frozen.trackingMargin,
+                "requested grant freezes before every parent callback");
+        const auto expected = kind >= 2 && kind <= 5 ? MovementPreparationStatus::budgetExceeded
+                                                     : MovementPreparationStatus::unsupportedPlan;
+        require(info.status == expected && parent->debits == (kind >= 5 ? 1U : 0U),
+                "rejected handoff and exhausted quota scopes never start a new attempt");
+        if (kind >= 5)
+            require(parent->charged == CohortPreparationWork{}
+                        && info.consumedWork == info.inheritedWork,
+                    "zero native work does not renew or refund inherited work");
+        require(!info.published && !fixture.actors[fixture.mover].reservation,
+                "a refused handoff publishes no host binding");
+    }
+    std::cout << "cohort_inherited_grant_variants=8\n";
+}
 inline void frozenGrant() {
+    inheritedGrant();
     for (const float scale : {.5F, 1.F, 2.F})
         for (unsigned mutation = 0; mutation < 3; ++mutation)
             frozenGrantCase(scale, mutation);

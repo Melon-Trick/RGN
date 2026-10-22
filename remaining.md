@@ -972,7 +972,18 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   Clôture de la migration demandée :
   - [x] Isoler les huit alertes mémoire CBS et conserver le rouge/vert sans suppression : [preuve bornée](test/benchmarks/reports/cbs-route-range-20261022/README.md).
   - [x] Terminer le propriétaire de capture/tentative/publication du trafic réservé, en conservant délais, refus et autorité : [qualification bornée](test/benchmarks/reports/reserved-traffic-owner-20261022/README.md).
-  - [ ] Qualifier le contexte de tentative, crédits cumulatifs, provenances et portées de quotas dans les propriétaires partagés C++/Java/Studio.
+
+  Le remplacement Studio possède `CohortAttemptContext` dans le propriétaire de
+  publication existant : grant figé avant callback, autorité retenue, identité du
+  contrôle et trois portées de travail explicites. Les refus ne remboursent aucun
+  crédit ; une exception inconnue épuise le grant restant. Read-set et certificats
+  restent natifs, C/Java transportent leurs reçus ; commandes publiques indépendantes
+  distinctes, aucun plafond global caché. Entrée cognitive27→17, héritage5 et compte3.
+  Huit variantes adversariales passent avant/après,23 contrats/FFM/publication par OS
+  et revue stricte passent. Capacités composées et parcours complets restent à finir.
+  [Contexte, preuves et limites](test/benchmarks/reports/cohort-attempt-context-20261022/README.md).
+
+  - [x] Qualifier le contexte de tentative, crédits cumulatifs, provenances et portées de quotas dans les propriétaires partagés C++/Java/Studio : [contexte et limites](test/benchmarks/reports/cohort-attempt-context-20261022/README.md).
   - [ ] Rendre les vérifications de capacités composées exécutables depuis les contrats natifs, avec refus explicites des combinaisons non prises en charge.
   - [ ] Qualifier les parcours complets individuel/dense/perturbé et les frontières d'autorisation/application/acquittement hôte, puis retirer les chemins remplacés.
   Priorité du22octobre : restructurer les propriétaires de production avant

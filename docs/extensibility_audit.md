@@ -143,6 +143,17 @@ après publication native. Un refus garde l'horloge ; les callbacks synchrones e
 les critères intervalle/cooldown/requête/source ne changent pas.
 [Qualification du propriétaire et limites](../test/benchmarks/reports/reserved-traffic-owner-20261022/README.md).
 
+Le remplacement Studio possède `CohortAttemptContext` dans le propriétaire de
+publication existant : grant figé avant callback, autorité retenue, identité du
+contrôle et trois portées de travail explicites. Les refus ne remboursent aucun
+crédit ; une exception inconnue épuise le grant restant. Read-set et certificats
+restent natifs, C/Java transportent leurs reçus ; commandes publiques indépendantes
+distinctes, aucun plafond global caché. Entrée cognitive27→17, héritage5 et compte3.
+Huit variantes adversariales passent avant/après,23 contrats/FFM/publication par OS
+et revue stricte passent. Capacités composées et parcours complets restent à finir.
+[Contexte, preuves et limites](../test/benchmarks/reports/cohort-attempt-context-20261022/README.md).
+
+
 L'adaptateur [Engine des réservations](../native/src/engine/navigation_engine_reservations.cpp)
 possède sa capture et ses files privées dans `ReservationReconciliation`, sous le
 même verrou d'opération. `ReservationAdmissionPolicy` contraint le port statique
