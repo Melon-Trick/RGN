@@ -11,9 +11,11 @@ Règle permanente : hard coding métier interdit, choix utilisateur transmis sou
 
 Dette de qualité suivante : le contrat CBS strict est corrigé sans changer son
 code natif produit ; conserver les sommes float avant élargissement explicite.
-[Qualification](test/benchmarks/reports/cbs-explicit-widening-20261024/README.md). Traiter maintenant les11diagnostics du fixture
-IndexedAdjacency, en préservant les états déplacés documentés, les refus de
-mémoire et les assertions ; le scan global reste à requalifier.
+[Qualification](test/benchmarks/reports/cbs-explicit-widening-20261024/README.md). Les11diagnostics du contrat/fixture IndexedAdjacency sont maintenant levés sous
+ses états déplacés documentés et ses refus mémoire ; quatre mutants conservent
+la force des assertions, code natif produit identique.
+[Qualification](test/benchmarks/reports/indexed-lifecycle-20261024/README.md). Requalifier maintenant le scan global configuré,
+avec ses constats historiques distincts de l’état actuel.
 
 
 Facilité de développement C++/Java demandée le21octobre : chaque tranche active

@@ -1,0 +1,90 @@
+{
+  "passed": true,
+  "date": "2026-10-24",
+  "reference": "b6b3501f",
+  "categories": [
+    "lifecycle_declarations",
+    "existing_contracts",
+    "admission_lifetime",
+    "negative_mutants",
+    "consumers_identity"
+  ],
+  "sources": [
+    {
+      "path": "native/internal/rgn/world/topology/indexed_adjacency.h",
+      "before_sha256": "6eee637ab951175e5abdc93e2339a05e922ea633ef6357eaad7c0b7a7598bc57",
+      "after_sha256": "45906cb622ecdf446d48eaaa71c97a3b1f436d1b6490c40f0f67c13a5ad9056b"
+    },
+    {
+      "path": "native/tests/indexed_adjacency_tests.cpp",
+      "before_sha256": "fa97eb87121c54b49158678316d7f1043c0a848b8b24bf332307a9eb8c326a23",
+      "after_sha256": "24c180c2bc3c4eeb748c1817560f00c031ad188f48a5fffb55b655db1f80f3fd"
+    }
+  ],
+  "development": {
+    "before-windows": {
+      "passed": true,
+      "tests": 4,
+      "path": "before-windows/20261023-223048-9439f74c/regression.json"
+    },
+    "rgn-indexed-lifecycle-before-68s7gda3": {
+      "passed": true,
+      "tests": 4,
+      "path": "rgn-indexed-lifecycle-before-68s7gda3/development/20261023-223101-5b6e2eaa/regression.json"
+    },
+    "after-windows": {
+      "passed": true,
+      "tests": 4,
+      "path": "after-windows/20261023-223658-7a0ae296/regression.json"
+    },
+    "rgn-indexed-lifecycle-after-l2d1hkfi": {
+      "passed": true,
+      "tests": 4,
+      "path": "rgn-indexed-lifecycle-after-l2d1hkfi/development/20261023-223710-6b2366ac/regression.json"
+    }
+  },
+  "review": {
+    "before_errors": 11,
+    "after_errors": 0,
+    "path": "rgn-indexed-tidy-72ldawev/qualification.json",
+    "targeted_test_annotations": 4,
+    "annotated_diagnostics": 6,
+    "global_rules_unchanged": true,
+    "test_body_and_assertions_unchanged": true
+  },
+  "mutants": {
+    "path": "rgn-indexed-mutants-ch06kkn9/qualification.json",
+    "controls_passed": 2,
+    "broken_headers_rejected": 4,
+    "unsafe_noexcept_exit": -6
+  },
+  "memory": {
+    "path": "rgn-indexed-memory-yvs5oq6f/qualification.json",
+    "passed": true
+  },
+  "identity": {
+    "path": "identity.json",
+    "objects": 16,
+    "archives": 2,
+    "identical": true
+  },
+  "boundaries": {
+    "public_abi": "1.139",
+    "public_cpp_c_java_studio_unchanged": true,
+    "defaults_unchanged": true
+  },
+  "limits": {
+    "global_lint_qualified": false,
+    "configured_unique_native_files": 804,
+    "remaining_checked": 120,
+    "remaining_open": 102,
+    "active_tickets": 11,
+    "ground_refusals_open": 9
+  },
+  "exclusions": [
+    "Initial standalone mutant probe omitted the budget constructor archive; setup failure retained",
+    "Only documented custom post-move state checks carry local annotations; no global rule disabled",
+    "No new FFM/Recast/benchmark run or CPU/memory gain claimed from identical native code"
+  ],
+  "evidence_sha256": "20e5c33ac7df8e5f86bf5ea7732c1302bfaf0bf27c5f9b43f33d2974df63330f"
+}

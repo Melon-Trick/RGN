@@ -23,15 +23,26 @@ concept IndexedEndpoint = requires(const Endpoint& endpoint, const Edge& edge) {
 /// duplicates and self edges. Views borrow storage until its owner is moved or
 /// destroyed. One flat buffer replaces per-node allocation; its full capacity
 /// use the existing retained ledger, with no cached generation or hidden limit.
+/// Move construction and successful non-self assignment leave source.size() == 0.
+/// Cross-ledger assignment may allocate/throw; failed admission keeps both owners.
+/// Self assignment preserves the views and ledger; source capacity can stay retained.
 class IndexedAdjacency final {
 public:
     explicit IndexedAdjacency(const RetainedMemoryBudget* budget = nullptr)
         : storage_(foundation_detail::SharedBudgetAllocator<std::size_t>(budget)) {}
+    ~IndexedAdjacency() = default;
     IndexedAdjacency(const IndexedAdjacency&) = delete;
     IndexedAdjacency& operator=(const IndexedAdjacency&) = delete;
     IndexedAdjacency(IndexedAdjacency&& other) noexcept
         : nodeCount_(std::exchange(other.nodeCount_, 0)), storage_(std::move(other.storage_)) {}
-    IndexedAdjacency& operator=(IndexedAdjacency&& other) {
+    // Successful non-self moves leave zero source nodes; a source vector may
+    // still retain capacity/charges. Equal-ledger transfer is O(1); for K stored
+    // offsets/indices, unequal-ledger assignment can copy O(K) data and admit
+    // O(K) destination storage while its old buffer is live. Allocation and
+    // reclamation keep their costs. Admission failure preserves both graphs.
+    // Keep this potentially throwing: distinct allocators cannot transfer a
+    // rejected destination charge by promising noexcept and terminating instead.
+    IndexedAdjacency& operator=(IndexedAdjacency&& other) noexcept(false) {
         if (this != &other) {
             storage_ = std::move(other.storage_);
             nodeCount_ = std::exchange(other.nodeCount_, 0);
@@ -43,9 +54,9 @@ public:
     /// release all partial storage. Admission failure uses MemoryBudgetExceeded.
     template <typename Edge, IndexedEndpoint<Edge> Endpoint>
     [[nodiscard]] static IndexedAdjacency build(std::size_t nodeCount,
-                                               std::span<const Edge> edges,
-                                               const Endpoint& endpoint,
-                                               const RetainedMemoryBudget* budget = nullptr) {
+                                                std::span<const Edge> edges,
+                                                const Endpoint& endpoint,
+                                                const RetainedMemoryBudget* budget = nullptr) {
         if (nodeCount == std::numeric_limits<std::size_t>::max()
             || edges.size() > std::numeric_limits<std::size_t>::max() - nodeCount - 1)
             throw std::length_error("adjacency node offsets overflow");
@@ -79,8 +90,8 @@ public:
     }
     /// Precondition: node < size(). Traversal neither allocates nor mutates.
     [[nodiscard]] std::span<const std::size_t> operator[](std::size_t node) const noexcept {
-        return std::span<const std::size_t>(storage_).subspan(
-            nodeCount_ + 1 + storage_[node], storage_[node + 1] - storage_[node]);
+        return std::span<const std::size_t>(storage_).subspan(nodeCount_ + 1 + storage_[node],
+                                                              storage_[node + 1] - storage_[node]);
     }
 
 private:

@@ -1,9 +1,11 @@
+#include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/world/topology/indexed_adjacency.h>
 
 #include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <exception>
 #include <iostream>
 #include <limits>
 #include <memory>
@@ -69,9 +71,13 @@ void variants() {
                     require(held.has_value(), "exhaust remaining retained ledger");
                     verify(adjacency, edges, endpoint);
                     auto moved = std::move(adjacency);
+                    // Check the owning type's specified zero-node moved-from state.
+                    // NOLINTNEXTLINE(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
                     require(adjacency.size() == 0 && moved.size() == nodes,
                             "move construction preserves ownership and valid empty source");
                     adjacency = std::move(moved);
+                    // Successful assignment has the same explicit source postcondition.
+                    // NOLINTNEXTLINE(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
                     require(moved.size() == 0, "same-ledger move assignment empties source");
                     verify(adjacency, edges, endpoint);
                     // Deliberate self move must preserve the existing views and ledger.
@@ -109,12 +115,16 @@ void failuresAndLifetime() {
     } catch (const rgn::foundation_detail::MemoryBudgetExceeded&) {
         refused = true;
     }
+    // A rejected admission is not a completed move; assert both original owners.
+    // NOLINTNEXTLINE(bugprone-use-after-move)
     require(refused && source.size() == 2 && target.size() == 0 && targetBudget.used() == 0,
             "cross-ledger refused move preserves both owners");
     verify(source, edges, endpoint);
     rgn::RetainedMemoryBudget admittedTarget(1024);
     IndexedAdjacency transferred(&admittedTarget);
     transferred = std::move(source);
+    // Keep the successful cross-ledger source postcondition under regression.
+    // NOLINTNEXTLINE(bugprone-use-after-move)
     require(source.size() == 0 && transferred.size() == 2 && admittedTarget.used() == requiredBytes,
             "cross-ledger admitted move charges destination and preserves data");
     verify(transferred, edges, endpoint);

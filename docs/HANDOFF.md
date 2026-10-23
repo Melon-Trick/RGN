@@ -40,9 +40,11 @@ les comparatifs originaux, 19 gardent leur identité. Cache ULP : −55,91 % d�
 sur un refus identique, sans verdict CPU global. Le refus Clang strict du contrat
 CBS est désormais corrigé :14diagnostics courants/huit sites, puis zéro ; huit
 objets et deux archives natives identiques, CTest Windows/Linux conservés.
-[Qualification et limites](../test/benchmarks/reports/cbs-explicit-widening-20261024/README.md). Prochaine dette LINT :11diagnostics
-du fixture IndexedAdjacency, avec contrats de déplacement et assertions à préserver.
-Le scan global LINT-002 reste ouvert. Le garde à distance nulle et l’essai de
+[Qualification et limites](../test/benchmarks/reports/cbs-explicit-widening-20261024/README.md). Le contrat IndexedAdjacency est maintenant qualifié :11diagnostics levés,
+quatre contrats par OS avant/après, seize objets et deux archives natives identiques,
+Memcheck et quatre mutants négatifs passants ; assertions conservées.
+[Contrat, annotations locales et limites](../test/benchmarks/reports/indexed-lifecycle-20261024/README.md). Prochaine dette LINT :
+requalifier le scan global configuré ; LINT-002 reste ouvert. Le garde à distance nulle et l’essai de
 freinage rejeté gardent [leurs preuves datées](../test/benchmarks/reports/ground-zero-distance-repair-20261020/README.md).
 
 Trois traces privées conservent exactement les préfixes natifs : 64/122/135

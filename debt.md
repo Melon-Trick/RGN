@@ -762,8 +762,9 @@ Le sélecteur emprunté des deux candidats partage le certificat géométrique ;
 `RouteGraphView` sépare désormais les valeurs/adjacences du noyau de réparation
 partagé, sans copie LPA*/D*. La représentation différée et sa parité
 C++/C/Java/Studio sont qualifiées dans leur périmètre, avec politiques/sortie séparées et
-publication finale commune. Deux diagnostics hérités `IndexedAdjacency` restent
-identiques en revue stricte ; aucun nouveau diagnostic ni suppression. Le
+publication finale commune. Les deux diagnostics hérités du header
+`IndexedAdjacency` sont corrigés avec son fixture, sans changer le code produit :
+[contrats, annotations locales motivées et mutants](test/benchmarks/reports/indexed-lifecycle-20261024/README.md). Le scan global reste ouvert. Le
 grant persisté, la transaction collective et le transfert explicite au repos sont
 qualifiés dans leurs périmètres ; le déclenchement et la récupération collective
 avant recouvrement restent ouverts sous PLAN-001, sans garantie générale de
@@ -1077,11 +1078,16 @@ Les sommes rayon+marge restent calculées en float avant conversion ; huit objet
 GCC et deux archives natives sont identiques avant/après sous Windows/Linux,
 quatre exécutions avant et quatre après passantes. Revue ciblée des propriétaires
 propre, aucun ABI/défaut ou suppression ajouté. [Cinq catégories et limites](test/benchmarks/reports/cbs-explicit-widening-20261024/README.md).
-Le test IndexedAdjacency conserve11diagnostics Clang-tidy, dont les deux anciens
-du header et neuf dans le fixture ; compilation stricte du propriétaire de
-routage incrémental passante. Examiner les contrats de déplacement, les checks
-de l’état déplacé et les imports directs, sans masquer un vrai défaut ou retirer
-les assertions. Aucun scan global actuel n’est déduit de ce lot.
+IndexedAdjacency :11diagnostics ciblés désormais levés. Destructeur explicitement
+par défaut, affectation noexcept(false) conservant les refus d’allocation,
+imports directs ; quatre annotations test-only motivent six faux positifs de
+lecture d’états déplacés sous le contrat explicite du propriétaire. Assertions
+inchangées : quatre mutants échouent sur les postconditions, le refus atomique
+ou l’exception qui ne doit pas terminer le processus. Seize objets et deux archives
+natives identiques, quatre contrats par OS avant/après et Memcheck passent.
+[Sources, documentation Clang, cinq catégories et limites](test/benchmarks/reports/indexed-lifecycle-20261024/README.md).
+Prochaine action : requalifier l’inventaire global configuré et ses anciens
+constats ; ces propriétaires propres ne constituent pas un scan global actuel.
 
 Revue des codecs/consommateurs du19octobre : sept contrôles stricts sur huit passent, ainsi que six contrôles GUI. `formation_json.h::from_json` conserve une complexité cognitive31>25, reproduite sur la source de référence et le header inchangé ; aucun seuil relevé ni warning supprimé. Décomposer ce codec sous son contrat avant qualification globale, ARCH-001/LINT-002 ; [référence, corrections et limites](test/benchmarks/reports/studio-guidance-routing-20261019/README.md).
 

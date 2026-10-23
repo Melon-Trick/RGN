@@ -973,8 +973,9 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   (LINT-002) sur le commit repris ; les scans ciblés propres ne sont pas un scan
   global actuel. Le contrat CBS strict requalifié passe après correction de
   14diagnostics/huit sites, avec huit objets et deux archives natives identiques ;
-  le fixture IndexedAdjacency conserve11diagnostics à traiter. Aucun de ces
-  périmètres ne ferme ce point global. [Preuve ciblée](test/benchmarks/reports/cbs-explicit-widening-20261024/README.md).
+  le contrat/fixture IndexedAdjacency est également qualifié :11diagnostics levés,
+  assertions conservées, quatre mutants rejetés et code produit identique.
+  [Périmètre](test/benchmarks/reports/indexed-lifecycle-20261024/README.md). Aucun de ces périmètres ne ferme ce point global. [Preuve ciblée](test/benchmarks/reports/cbs-explicit-widening-20261024/README.md).
   [Diagnostic](debt.md#lint-002).
 - [x] Réparer le masquage du paramètre de preview CBS dans le transport C :
   compilation GCC13 Release refusée avant, acceptée après avec les flags CMake
