@@ -201,7 +201,7 @@ void layerControls(Application& app, std::initializer_list<Layer> layers) {
                               {layer.color[0], layer.color[1], layer.color[2], 1});
         const bool available = layerAvailable(app.runner, app.document, value);
         ImGui::BeginDisabled(!available);
-        ImGui::Checkbox(layer.name, &view.visible[i]);
+        ImGui::Checkbox(layer.label, &view.visible[i]);
         ImGui::EndDisabled();
         ImGui::PopStyleColor();
         ImGui::TableNextColumn();

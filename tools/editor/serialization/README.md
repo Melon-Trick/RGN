@@ -24,8 +24,8 @@ Les 19 macros Nlohmann dérivent 152 noms depuis leurs membres C++. Le catalogue
 en garde la déclaration et le garde refuse une dérive non revue. Les visiteurs
 de `dynamics_fields.h` et le catalogue `layer_catalog.h` restent les propriétaires
 partagés de leurs champs ; leurs chemins sont référencés dans le catalogue.
-Le nom d'affichage d'une couche sert encore de clé sauvegardée : le renommer
-nécessite une décision de compatibilité, suivie sous ARCH-001.
+La clé stable `LayerDefinition::key` est indépendante du libellé `label` : les
+anciens noms sauvegardés restent inchangés lorsque la présentation évolue.
 
 Les états et modes fermés utilisent leurs enums et catalogues de valeurs existants.
 Les chaînes comme `"cbs"`, `"priority"` ou `"fixed"` sont des **valeurs** du

@@ -274,7 +274,7 @@ Migration des propriétaires identifiés achevée : modèles, partitions Ground,
 fitting, phases Runner et codec de formations sont séparés et qualifiés ;
 les cinq portes de composition et les constats alors signalés sont réconciliés
 dans la revue finale. ARCH-001/PLAN-001 gardent leurs obligations globales et
-fonctionnelles ; l’objectif général reste suspendu. Aucune fonctionnalité ajoutée.
+fonctionnelles ; l’objectif général est repris le 23 octobre, avec les dettes de typage identifiées en premier.
 Suivre le [mandat des cinq contrats](../CODE_REVIEW.md#composition-par-cinq-contrats).
 Les propriétaires de préparation des catalogues/replan et l'adaptateur Engine
 restent partagés. Le trafic réservé possède maintenant son contexte synchrone
@@ -346,9 +346,9 @@ Les extractions de propriétaires identifiées et leur réconciliation finale
 sont achevées dans ces périmètres. ARCH-001/PLAN-001 restent ouverts pour
 leurs dettes globales et fonctionnelles ; aucune perfection universelle
 ou progression des neuf grands Ground annoncée. [Revue finale](../test/benchmarks/reports/architecture-migration-20261023/README.md).
-L’objectif général remaining reste suspendu ; aucune fonctionnalité ajoutée.
+L’objectif général remaining est repris le 23 octobre à la demande utilisateur : dettes de typage identifiées d’abord, puis PLAN-001 dans l’ordre convenu. Les lots architecturaux déjà qualifiés restent acquis.
 
-Catalogue de clés Studio qualifié : 14 formats, 511 noms et 908 usages C++ ; 19 macros / 152 membres surveillés, rapport Python issu de la même déclaration. 18 contrats Windows / 17 Linux, 524 cas avant/après et 131 rapports historiques par OS conservent les sorties hors CPU ; Clang et Memcheck ciblés passent. Audit lexical daté de 3 120 fichiers, sans qualification globale des chaînes. Deux dettes de typage restent sous ARCH-001 : cause `RunFailure::code` utilisée par `hasOnlyStallFailures`, et identité persistée des couches liée à leur libellé UI. Les politiques historiques omises restent à nommer/qualifier sans changer leurs défauts. [Catalogue, audit et limites](../test/benchmarks/reports/string-contract-audit-20261023/README.md).
+Catalogue de clés Studio qualifié : 14 formats, 511 noms et 908 usages C++ ; 19 macros / 152 membres surveillés, rapport Python issu de la même déclaration. 18 contrats Windows / 17 Linux, 524 cas avant/après et 131 rapports historiques par OS conservent les sorties hors CPU ; Clang et Memcheck ciblés passent. Audit lexical daté de 3 120 fichiers, sans qualification globale des chaînes. La clé persistée des couches est maintenant indépendante du libellé UI, avec lecture des dix anciens schémas conservée. [Contrat et preuves](../test/benchmarks/reports/studio-layer-identity-20261023/README.md). La cause `RunFailure::code` utilisée par `hasOnlyStallFailures` reste à typer sous ARCH-001. Les politiques historiques omises restent à nommer/qualifier sans changer leurs défauts. [Catalogue, audit et limites](../test/benchmarks/reports/string-contract-audit-20261023/README.md).
 [Fitting, cinq catégories et limites](../test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md). [Contrat Ground et limites](../test/benchmarks/reports/ground-partition-owner-20261022/README.md).
 [Propriétaires des modèles et limites](../test/benchmarks/reports/motion-model-owners-20261022/README.md).
 

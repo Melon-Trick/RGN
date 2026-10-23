@@ -103,7 +103,7 @@ Json documentJson(const Document& document) {
              {scene_fields::traversal_exit, sceneVector(object.traversalExit)}});
     data[scene_fields::actors] = actorDefinitionsJson(document.actors);
     for (std::size_t i = 0; i < layerDefinitions.size(); ++i)
-        data[scene_fields::layers][layerDefinitions[i].name] = document.view.visible[i];
+        data[scene_fields::layers][layerDefinitions[i].key] = document.view.visible[i];
     data[scene_fields::selected_actor_only] = document.view.selectedActorOnly;
     data[scene_fields::maximum_flow_arrows] = document.view.maximumFlowArrows;
     return data;

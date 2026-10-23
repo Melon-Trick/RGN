@@ -7,6 +7,7 @@
 #include <rgn_editor/scene/terrain/terrain_brush.h>
 
 #include "assertions.h"
+#include "layer_persistence_contracts.h"
 
 namespace editor_tests {
 inline void sceneEditContracts() {
@@ -63,5 +64,6 @@ inline void sceneEditContracts() {
                 && loaded.procedural.terrain.octaves == 6
                 && loaded.procedural.terrain.persistence == .7F && loaded.procedural.seed == 123456,
             "relief parameters lost on save");
+    layerPersistenceContracts(document);
 }
 } // namespace editor_tests

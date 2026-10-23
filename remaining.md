@@ -3,16 +3,16 @@
 État du **23 octobre 2026**. Ce document suit des actions et des périmètres
 qualifiés ; les mesures citées restent celles de leurs rapports datés.
 [Prise en main et rejeux](docs/HANDOFF.md).
-[Vérification de cohérence du suivi](test/benchmarks/reports/remaining-conformity-20261023/README.md).
+[Revue du suivi avant reprise de l’objectif](test/benchmarks/reports/remaining-conformity-20261023/README.md).
 
 | Périmètre | État et suite |
 | --- | --- |
 | Identités publiques RGN | Migration qualifiée dans son [périmètre conservé](test/benchmarks/reports/rgn-identity-20261002/README.md), selon le [contrat d'identité](docs/product_identity.md). Ne pas relancer ce renommage. |
 | Propriétaires et composition | Migration identifiée qualifiée dans la [revue finale du 23 octobre](test/benchmarks/reports/architecture-migration-20261023/README.md). ARCH-001 reste partiel pour les dettes globales et les constats de typage. |
-| Clés de formats Studio | Catalogue livré ; les causes de `RunFailure` et l'identité persistée des couches restent à traiter sous ARCH-001. [Audit et limites](test/benchmarks/reports/string-contract-audit-20261023/README.md). |
+| Clés de formats Studio | Catalogue livré ; clés des couches séparées des libellés et qualifiées. Les causes de `RunFailure` restent à typer sous ARCH-001. [Audit et limites](test/benchmarks/reports/string-contract-audit-20261023/README.md). |
 | CBS | Mode borné livré dans le [périmètre accepté](docs/cbs_delivery_scope.md). Les huit grands optimums exacts restent refusés et hors critères de clôture. |
 | PLAN-001 | Neuf grands refus Ground encore ouverts ; à la reprise fonctionnelle autorisée, congestion/réservations, puis incrémental/flow fields, formations et GPU. |
-| Objectif général remaining | **Suspendu à la demande utilisateur**. Cette vérification documentaire ne reprend pas le chantier fonctionnel ni les optimisations. |
+| Objectif général remaining | **Repris le 23 octobre à la demande utilisateur** : corriger d’abord les dettes de typage identifiées, puis reprendre PLAN-001 dans l’ordre convenu, avec validations et commits/push réguliers. |
 
 Les cases cochées désignent uniquement le périmètre prouvé et daté ; une
 validation manquante ne signifie pas une fonctionnalité absente. Aucun ancien
@@ -23,7 +23,7 @@ les budgets utilisateur et l'interdiction du hard coding restent obligatoires.
 
 <a id="blocages-actuels-de-plan-001"></a>
 
-## PLAN-001 — périmètres qualifiés et reprise suspendue
+## PLAN-001 — périmètres qualifiés et ordre de reprise
 
 Périmètre CBS accepté le 14 octobre : les huit grands catalogues à 24 agents
 sont qualifiés en mode `bounded_arrival`, facteur maximal 1,25 sur le catalogue
@@ -267,7 +267,7 @@ blocages locaux Ground ci-dessous.
   catalogues bornés ; les refus exacts, le mode public exact et ses garanties
   conditionnelles restent conservés, sans fallback silencieux ni hausse de défauts.
   PLAN-001/ARCH-001 restent ouverts pour Ground, capacités mixtes hors corpus,
-  architecture et mémoire transversale. La reprise fonctionnelle reste suspendue.
+  architecture et mémoire transversale. La reprise fonctionnelle suit la résolution des dettes de typage identifiées.
   [Cinq catégories et limites](test/benchmarks/reports/cbs-lazy-support-selection-20261009/README.md). Limites :970613 contrôles sur un cas borné,coût/PMR
   parfois augmentés ;catalogue fini,pas toutes routes ni durée continue.
   Ground/capacités mixtes hors corpus,mémoire transversale,GPU et architecture
@@ -848,7 +848,7 @@ chronologique. Les succès historiques restent dans leurs rapports versionnés.
 
 <a id="1-priorité-immédiate--résoudre-les-défauts-reproduits"></a>
 
-## 1. Défauts reproduits — reprise fonctionnelle suspendue
+## 1. Défauts reproduits — après les dettes de typage
 
 ### Algorithmes de lissage et approche des actions — KIN-001
 
@@ -1040,10 +1040,10 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   sont achevées dans ces périmètres. ARCH-001/PLAN-001 restent ouverts pour
   leurs dettes globales et fonctionnelles ; aucune perfection universelle
   ou progression des neuf grands Ground annoncée. [Revue finale](test/benchmarks/reports/architecture-migration-20261023/README.md).
-  L’objectif général remaining reste suspendu ; aucune fonctionnalité ajoutée.
+  L’objectif général remaining est repris le 23 octobre à la demande utilisateur : dettes de typage identifiées d’abord, puis PLAN-001 dans l’ordre convenu. Les lots architecturaux déjà qualifiés restent acquis.
 
   - [x] Centraliser les clés persistées Studio et auditer les chaînes du dépôt dans le périmètre daté. Catalogue de clés Studio qualifié : 14 formats, 511 noms et 908 usages C++ ; 19 macros / 152 membres surveillés, rapport Python issu de la même déclaration. 18 contrats Windows / 17 Linux, 524 cas avant/après et 131 rapports historiques par OS conservent les sorties hors CPU ; Clang et Memcheck ciblés passent. Audit lexical daté de 3 120 fichiers, sans qualification globale des chaînes. [Preuves et limites](test/benchmarks/reports/string-contract-audit-20261023/README.md).
-  - [ ] Typer les causes de `RunFailure` et séparer identité persistée/libellé des couches, en conservant les diagnostics et anciens noms de scènes (ARCH-001). Les politiques omises historiques restent distinctes des défauts produit ; ne pas modifier leur compatibilité par une simple centralisation.
+  - [ ] Typer les causes de `RunFailure`, en conservant les diagnostics (ARCH-001). La séparation identité persistée/libellé des couches est qualifiée : [contrat et preuves](test/benchmarks/reports/studio-layer-identity-20261023/README.md). Les politiques omises historiques restent distinctes des défauts produit ; ne pas modifier leur compatibilité par une simple centralisation.
 
   [Fitting, cinq catégories et limites](test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md). [Contrat Ground et limites](test/benchmarks/reports/ground-partition-owner-20261022/README.md).
   [Propriétaires des modèles et limites](test/benchmarks/reports/motion-model-owners-20261022/README.md).

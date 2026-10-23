@@ -229,7 +229,7 @@ void readView(const Json& data, Document& result) {
     if (data.contains(scene_fields::layers)) {
         for (std::size_t i = 0; i < layerDefinitions.size(); ++i)
             result.view.visible[i] = data.at(scene_fields::layers)
-                                         .value(layerDefinitions[i].name, result.view.visible[i]);
+                                         .value(layerDefinitions[i].key, result.view.visible[i]);
     }
     result.view.selectedActorOnly = data.value(scene_fields::selected_actor_only, true);
     result.view.maximumFlowArrows =

@@ -10,6 +10,7 @@
 #include <rgn_editor/view/view_options.h>
 
 #include "assertions.h"
+#include "layer_keys_fixture.h"
 
 int main() {
     using namespace rgn_editor;
@@ -19,8 +20,11 @@ int main() {
         std::set<std::string_view> names;
         for (std::size_t i = 0; i < layerDefinitions.size(); ++i) {
             const auto& layer = layerDefinitions[i];
-            require(layer.name[0] && layer.explanation[0], "every layer has a legend");
-            require(names.insert(layer.name).second, "persistence keys must be unique");
+            require(std::string_view(layer.key) == editor_tests::legacyLayerKeys[i],
+                    "layer wire identity is independent of its display label");
+            require(layer.key[0] && layer.label[0] && layer.explanation[0],
+                    "every layer has a legend");
+            require(names.insert(layer.key).second, "persistence keys must be unique");
             require(view.show(static_cast<Layer>(i)) == layer.initial, "default layer visibility");
             require(std::ranges::all_of(layer.color, [](float c) { return c >= 0 && c <= 1; }),
                     "layer colors are normalized");
