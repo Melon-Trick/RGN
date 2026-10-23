@@ -1,6 +1,6 @@
 # Diagnostics ouverts
 
-État du **23 octobre 2026**, avec les
+État du **24 octobre 2026**, avec les
 [résultats Studio limités](test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
 Ce document distingue défaut reproduit, limite contractuelle et validation
 manquante. Aucun ticket n'est clos par cette migration. Les anciennes
@@ -772,10 +772,10 @@ progression. [Extraction et preuves](test/benchmarks/reports/incremental-graph-p
 Le suivi anticipé partage le checkpoint de transaction, le contrat statique du
 visiteur ULP et l’identité binaire des états avec les prévisions de réservation.
 Le workspace reste dans `control/schedule`, limité à un rollout isolé ; les
-anciennes captures/prédicats redondants sont supprimés. Les 17 diagnostics stricts
-Clang du contrat CBS sont identiques sur référence/candidat et restent ouverts
-sous ARCH-001/LINT-002/PLAN-001 ; le nouveau contrat d’identité et son consommateur
-passent leur revue ciblée. Aucun scan global propre n’est établi.
+anciennes captures/prédicats redondants sont supprimés. Le refus strict du
+contrat CBS est corrigé après requalification des14diagnostics courants :
+[huit sites et code produit conservé](test/benchmarks/reports/cbs-explicit-widening-20261024/README.md). Le nouveau contrat d’identité
+et son consommateur gardent leur qualification ; le scan global reste ouvert.
 [Contrats, complexités et preuves](test/benchmarks/reports/ground-prediction-gate-20261020/README.md).
 
 La revue du garde contrôleur conserve trois diagnostics stricts identiques à
@@ -1071,12 +1071,17 @@ antérieurs et les essais intermédiaires restent dans leurs preuves ; aucune
 règle supprimée, aucun seuil relevé ni scan statique global annoncé.
 [Sources, revue et limites](test/benchmarks/reports/cohort-spatial-dependencies-20261022/README.md).
 
-Revue ciblée du suivi anticipé : 17 diagnostics stricts Clang du contrat CBS sont
-reproduits identiquement sur référence/candidat, notamment promotions float→double
-du contrat physique et des fixtures ; la compilation Clang CBS complète reste
-refusée. Le nouveau contrat d’identité et son consommateur passent leur revue
-ciblée, sans ajout ni suppression de diagnostic. Ce constat est local, pas un
-nouveau scan global. [Preuves et limites](test/benchmarks/reports/ground-prediction-gate-20261020/README.md).
+Le contrat CBS strict est maintenant requalifié sur83d3d4bc :14diagnostics,
+huit sites d'élargissement float→double, puis zéro avec les mêmes flags Clang.
+Les sommes rayon+marge restent calculées en float avant conversion ; huit objets
+GCC et deux archives natives sont identiques avant/après sous Windows/Linux,
+quatre exécutions avant et quatre après passantes. Revue ciblée des propriétaires
+propre, aucun ABI/défaut ou suppression ajouté. [Cinq catégories et limites](test/benchmarks/reports/cbs-explicit-widening-20261024/README.md).
+Le test IndexedAdjacency conserve11diagnostics Clang-tidy, dont les deux anciens
+du header et neuf dans le fixture ; compilation stricte du propriétaire de
+routage incrémental passante. Examiner les contrats de déplacement, les checks
+de l’état déplacé et les imports directs, sans masquer un vrai défaut ou retirer
+les assertions. Aucun scan global actuel n’est déduit de ce lot.
 
 Revue des codecs/consommateurs du19octobre : sept contrôles stricts sur huit passent, ainsi que six contrôles GUI. `formation_json.h::from_json` conserve une complexité cognitive31>25, reproduite sur la source de référence et le header inchangé ; aucun seuil relevé ni warning supprimé. Décomposer ce codec sous son contrat avant qualification globale, ARCH-001/LINT-002 ; [référence, corrections et limites](test/benchmarks/reports/studio-guidance-routing-20261019/README.md).
 

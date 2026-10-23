@@ -33,7 +33,8 @@ public:
                 conflict_(selected,
                           ReservationTrajectoryIndex::View{&obstacle.trajectory},
                           framework_detail::LinearRadiusSum{
-                              candidate.execution.radius + trackingMargin_, obstacle.radius},
+                              static_cast<double>(candidate.execution.radius + trackingMargin_),
+                              static_cast<double>(obstacle.radius)},
                           expand_);
             if (hit)
                 return {false,
@@ -44,12 +45,12 @@ public:
             if (fixed.agent == agent)
                 continue;
             const auto route = agents_.routes(fixed.agent)[fixed.option.route];
-            if (conflict_(
-                    selected,
-                    indexed_(fixed.agent, fixed.option),
-                    framework_detail::LinearRadiusSum{candidate.execution.radius + trackingMargin_,
-                                                      route.execution.radius + trackingMargin_},
-                    expand_))
+            if (conflict_(selected,
+                          indexed_(fixed.agent, fixed.option),
+                          framework_detail::LinearRadiusSum{
+                              static_cast<double>(candidate.execution.radius + trackingMargin_),
+                              static_cast<double>(route.execution.radius + trackingMargin_)},
+                          expand_))
                 return {false, std::nullopt};
         }
         return {true, std::nullopt};

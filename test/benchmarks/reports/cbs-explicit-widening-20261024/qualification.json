@@ -1,0 +1,93 @@
+{
+  "passed": true,
+  "reference": "83d3d4bc",
+  "date": "2026-10-24",
+  "categories": [
+    "strict_compilation",
+    "executed_contracts",
+    "code_identity",
+    "owner_review",
+    "unchanged_boundaries"
+  ],
+  "sources": [
+    {
+      "path": "native/internal/rgn/motion/control/cbs/pairs/pair_geometry.h",
+      "before_sha256": "5912e9117c30281369736b37da8566b090d779a4e7c866e3b39de167ecd80f5b",
+      "after_sha256": "925ce49757aa959c9b7cd68e5c0e45180f24b79b5d1da047527372319a343e9d"
+    },
+    {
+      "path": "native/internal/rgn/motion/control/cbs/physical_occupancy.h",
+      "before_sha256": "3fa0dc56cad942769e1643ca583088af6643baaee1dcc658d8dd6329c052a92e",
+      "after_sha256": "b19319d7ffcbe0925271c773de253de5ce3666d073adcd10aa9ef68f029b660f"
+    },
+    {
+      "path": "native/tests/cbs_pair_contact_fixture.h",
+      "before_sha256": "6745ba2cd503a72ac86ab8b5316d16dfea45e3a475c007bbcf2271eaa09c8f7f",
+      "after_sha256": "497c3784bee6c4f99efe03e4bf243c18eba5af2cdd560e9262648ebf7a5bfece"
+    }
+  ],
+  "compiler": {
+    "before_errors": 14,
+    "sites": 8,
+    "after_errors": 0,
+    "global_scan": false
+  },
+  "development": {
+    "before-windows": {
+      "passed": true,
+      "tests": 2,
+      "path": "before-windows/20261023-220056-49370224/regression.json"
+    },
+    "rgn-lint-current-before-04mfs4pj": {
+      "passed": true,
+      "tests": 2,
+      "path": "rgn-lint-current-before-04mfs4pj/development/20261023-220109-c365d2de/regression.json"
+    },
+    "after-casts-windows": {
+      "passed": true,
+      "tests": 2,
+      "path": "after-casts-windows/20261023-220829-657f64bb/regression.json"
+    },
+    "rgn-lint-current-after-casts-zspfhss1": {
+      "passed": true,
+      "tests": 2,
+      "path": "rgn-lint-current-after-casts-zspfhss1/development/20261023-220841-62307574/regression.json"
+    }
+  },
+  "identity": {
+    "path": "identity.json",
+    "objects": 8,
+    "archives": 2,
+    "objects_identical": true,
+    "archives_identical": true,
+    "windows_executable_identical": false,
+    "linux_executable_identical": true
+  },
+  "tidy": {
+    "path": "rgn-lint-tidy-gol_25m3/qualification.json",
+    "cbs_exit": 0,
+    "indexed_exit": 1,
+    "indexed_diagnostics": 11
+  },
+  "boundaries": {
+    "public_cpp_c_java_studio_unchanged": true,
+    "abi": "1.139",
+    "schema_unchanged": true,
+    "no_warning_suppression_added": true
+  },
+  "limits": {
+    "global_lint_qualified": false,
+    "configured_native_unique_files": 804,
+    "remaining_checked": 120,
+    "remaining_open": 102,
+    "active_tickets": 11,
+    "ground_refusals_open": 9
+  },
+  "exclusions": [
+    "after-windows receipt predates actual edits and is not counted",
+    "Windows relinked PE is not claimed byte-identical",
+    "IndexedAdjacency findings remain a separate open debt",
+    "No new benchmark, Recast, FFM or performance-gain claim from warning-only change"
+  ],
+  "evidence_sha256": "14b1342ef7ef2b7776478eaf052c6ad045f99236363c2dcc2c8803b4fc1abf55"
+}

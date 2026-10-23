@@ -1,6 +1,6 @@
 # Reprendre RGN
 
-Passation du **23 octobre 2026**. Le lot de migration a validé Clang 22 Release,
+Passation du **24 octobre 2026**. Le lot de migration a validé Clang 22 Release,
 le SDK installé C++/C/plugin et ses contrats de frontière ; qualification datée.
 Transport CBS Java : propriétaire et six packages consommateurs déclarés,
 13 gardes et bindings7/7, FFM/publication locale passent.
@@ -37,8 +37,12 @@ contrats ; 24 différences d’identité conservées, sans perte d’arrivée. 3
 référence/candidat par plateforme après extraction, 192 arrivées bornées conservées.
 Les 21 entrées de benchmark sont reliées au SDK complet ; deux modifiées passent
 les comparatifs originaux, 19 gardent leur identité. Cache ULP : −55,91 % d’instructions
-sur un refus identique, sans verdict CPU global. Les 17 diagnostics Clang CBS stricts
-hérités restent sous ARCH-001/LINT-002. Le garde à distance nulle et l’essai de
+sur un refus identique, sans verdict CPU global. Le refus Clang strict du contrat
+CBS est désormais corrigé :14diagnostics courants/huit sites, puis zéro ; huit
+objets et deux archives natives identiques, CTest Windows/Linux conservés.
+[Qualification et limites](../test/benchmarks/reports/cbs-explicit-widening-20261024/README.md). Prochaine dette LINT :11diagnostics
+du fixture IndexedAdjacency, avec contrats de déplacement et assertions à préserver.
+Le scan global LINT-002 reste ouvert. Le garde à distance nulle et l’essai de
 freinage rejeté gardent [leurs preuves datées](../test/benchmarks/reports/ground-zero-distance-repair-20261020/README.md).
 
 Trois traces privées conservent exactement les préfixes natifs : 64/122/135

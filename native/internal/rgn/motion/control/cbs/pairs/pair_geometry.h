@@ -26,8 +26,9 @@ struct CbsPairGeometry {
            motion_detail::ReservationDepartureOption first,
            std::size_t b,
            motion_detail::ReservationDepartureOption second) const {
-        return {agents.routes(a)[first.route].execution.radius + trackingMargin,
-                agents.routes(b)[second.route].execution.radius + trackingMargin};
+        return {
+            static_cast<double>(agents.routes(a)[first.route].execution.radius + trackingMargin),
+            static_cast<double>(agents.routes(b)[second.route].execution.radius + trackingMargin)};
     }
 };
 } // namespace rgn::coordination_detail

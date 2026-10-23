@@ -1,6 +1,6 @@
 # Stratégie et décisions de développement
 
-Consolidation du **23 octobre 2026**. Ce document porte les décisions et objectifs,
+Consolidation du **24 octobre 2026**. Ce document porte les décisions et objectifs,
 pas un journal de livraison. [tickets.md](tickets.md) est l'état courant,
 [remaining.md](remaining.md) les actions, [debt.md](debt.md) les diagnostics.
 [Passation et commandes](docs/HANDOFF.md).
@@ -8,6 +8,13 @@ pas un journal de livraison. [tickets.md](tickets.md) est l'état courant,
 Règle permanente : hard coding métier interdit, choix utilisateur transmis sous contrat, défauts omis issus du schéma partagé. Cinq défauts C++ du follower migrés et fabrique Java d’arrivée centralisée ; schéma/audit16, follower3, mouvement12/12 et Gradle FFM passent. [Défauts du follower sous contrat](test/benchmarks/reports/follower-config-source-20261012/README.md). Préréglages/fallbacks Studio et classification des coefficients techniques de suivi restent à migrer/vérifier dans leurs propriétaires ; aucune qualification globale.
 
 ## Ordre d'exécution actuel
+
+Dette de qualité suivante : le contrat CBS strict est corrigé sans changer son
+code natif produit ; conserver les sommes float avant élargissement explicite.
+[Qualification](test/benchmarks/reports/cbs-explicit-widening-20261024/README.md). Traiter maintenant les11diagnostics du fixture
+IndexedAdjacency, en préservant les états déplacés documentés, les refus de
+mémoire et les assertions ; le scan global reste à requalifier.
+
 
 Facilité de développement C++/Java demandée le21octobre : chaque tranche active
 doit rapprocher le parcours public de ses contrats et services partagés, avec

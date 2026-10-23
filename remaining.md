@@ -1,6 +1,6 @@
 # Travail restant — RGN
 
-État du **23 octobre 2026**. Ce document suit des actions et des périmètres
+État du **24 octobre 2026**. Ce document suit des actions et des périmètres
 qualifiés ; les mesures citées restent celles de leurs rapports datés.
 [Prise en main et rejeux](docs/HANDOFF.md).
 [Revue du suivi avant reprise de l’objectif](test/benchmarks/reports/remaining-conformity-20261023/README.md).
@@ -971,7 +971,11 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   [Preuve ciblée](test/benchmarks/reports/terminal-preview-defaults-20261018/README.md). Aucun scan global déduit.
 - [ ] Requalifier les 21 diagnostics sur 16 unités du scan global du 11 septembre
   (LINT-002) sur le commit repris ; les scans ciblés propres ne sont pas un scan
-  global actuel. [Diagnostic](debt.md#lint-002).
+  global actuel. Le contrat CBS strict requalifié passe après correction de
+  14diagnostics/huit sites, avec huit objets et deux archives natives identiques ;
+  le fixture IndexedAdjacency conserve11diagnostics à traiter. Aucun de ces
+  périmètres ne ferme ce point global. [Preuve ciblée](test/benchmarks/reports/cbs-explicit-widening-20261024/README.md).
+  [Diagnostic](debt.md#lint-002).
 - [x] Réparer le masquage du paramètre de preview CBS dans le transport C :
   compilation GCC13 Release refusée avant, acceptée après avec les flags CMake
   stricts, sans scan global. [Preuve](test/benchmarks/reports/ffi-gcc-portability-20261009/native_api_cbs.md).

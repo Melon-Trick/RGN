@@ -83,8 +83,8 @@ inline void pairGeometryAndDiagnostics() {
             if (failAllocation)
                 throw std::bad_alloc{};
             const rgn::framework_detail::LinearRadiusSum expected{
-                agents.routes(0)[1].execution.radius + .05F,
-                agents.routes(1)[0].execution.radius + .05F};
+                static_cast<double>(agents.routes(0)[1].execution.radius + .05F),
+                static_cast<double>(agents.routes(1)[0].execution.radius + .05F)};
             if (a.index != &capture.routes[0][1] || b.index != &capture.routes[1][0]
                 || a.index->points().borrowedStorage()
                        != agents.routes(0)[1].schedule.points.borrowedStorage()
