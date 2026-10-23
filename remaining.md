@@ -1006,9 +1006,13 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   par OS,12 étapes Clang et Memcheck62633+5326 allocations libérées passent.
   Entrée cognitive120→2, raffinage12, bordure34→16 ; aucun seuil relevé.
   Le profil conserve un surcoût mesuré de+0,0443% dans le build inclusif,
-  pas un gain CPU. ABI1.138 et header public conservés. Prochaine tranche :
-  phases de frame Runner, codec de formations et revue des écarts restants.
-  Migration entière encore ouverte, sans nouvelle fonctionnalité.
+  pas un gain CPU. ABI1.138 et header public conservés.
+  Le codec de formations compose maintenant ses étapes privées avant une seule
+  publication :524 reçus identiques et9 contrats avant/après par OS,137 artefacts
+  de parcours concordants par OS ; garde25 et Memcheck243602 libérations passent.
+  [Codec, cinq catégories et limites](test/benchmarks/reports/formation-codec-stages-20261023/README.md).
+  Prochaine tranche : phases de frame Runner puis revue finale des écarts ;
+  migration entière encore ouverte, sans nouvelle fonctionnalité.
   [Fitting, cinq catégories et limites](test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md). [Contrat Ground et limites](test/benchmarks/reports/ground-partition-owner-20261022/README.md).
   [Propriétaires des modèles et limites](test/benchmarks/reports/motion-model-owners-20261022/README.md).
 
@@ -1073,7 +1077,8 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
 - [ ] Terminer les frontières Studio restantes (autres responsabilités de session et consommateurs de commandes), puis vérifier chaque famille de fonctionnalités. Composition de reconstruction, admission des agents, commandes de sélection/édition découplées d’Application, contrôleurs de viewport, backend graphique propriétaire, caméra et recettes de rendu, jobs de préparation, construction de navigation, chargement/édition de scène, publication corporelle, contrôle coopératif technique et étapes d’exécution Engine sont désormais séparés et validés ; ne pas les réimplémenter. Les autres responsabilités de session et l’audit global restent ouverts. [Carte des frameworks et helpers](docs/frameworks.md).
 - [x] Séparer les unités des modèles physiques et les trois partitions Ground sous leurs contrats partagés ; IDs, budgets et comportement conservés. [Modèles](test/benchmarks/reports/motion-model-owners-20261022/README.md), [Ground et limite temporelle Windows](test/benchmarks/reports/ground-partition-owner-20261022/README.md).
 - [x] Séparer le propriétaire du fitting, ses phases de certification et la réparation de bordure ; comportement, durées de vie et ressources conservés. [Qualification ciblée](test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md).
-- [ ] Achever les phases de frames et le codec de formations Studio, puis réconcilier les responsabilités de session et les écarts restants avec leurs propriétaires actuels. Les constats de l'[audit transversal](docs/algorithm_strategies.md) restent distincts des transactions et des dettes globales ARCH-001 ; aucune famille n’est close par simple déplacement de fichiers.
+- [x] Séparer les étapes du codec de formations sans changer schéma, valeurs, refus ou publication finale. [Qualification ciblée](test/benchmarks/reports/formation-codec-stages-20261023/README.md).
+- [ ] Achever les phases de frames Studio, puis réconcilier les responsabilités de session et les écarts restants avec leurs propriétaires actuels. Les constats de l'[audit transversal](docs/algorithm_strategies.md) restent distincts des transactions et des dettes globales ARCH-001 ; aucune famille n’est close par simple déplacement de fichiers.
 - [x] Rejouer les anciens lots sur Linux x86_64 Clang 22 Release : build complet,
   379/379 fonctionnels (dont saut Studio), 21/21 benchmarks, 142 tests d'outillage
   exécutés / trois ignorés et Java/publication locale réussis. Les 396 anciens

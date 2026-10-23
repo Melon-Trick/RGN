@@ -88,9 +88,13 @@ de durée de vie passent sur les deux versions.50 contrats/FFM/publication
 par OS,12 étapes Clang et Memcheck62633+5326 allocations libérées passent.
 Entrée cognitive120→2, raffinage12, bordure34→16 ; aucun seuil relevé.
 Le profil conserve un surcoût mesuré de+0,0443% dans le build inclusif,
-pas un gain CPU. ABI1.138 et header public conservés. Prochaine tranche :
-phases de frame Runner, codec de formations et revue des écarts restants.
-Migration entière encore ouverte, sans nouvelle fonctionnalité.
+pas un gain CPU. ABI1.138 et header public conservés.
+Le codec de formations compose maintenant ses étapes privées avant une seule
+publication :524 reçus identiques et9 contrats avant/après par OS,137 artefacts
+de parcours concordants par OS ; garde25 et Memcheck243602 libérations passent.
+[Codec, cinq catégories et limites](test/benchmarks/reports/formation-codec-stages-20261023/README.md).
+Prochaine tranche : phases de frame Runner puis revue finale des écarts ;
+migration entière encore ouverte, sans nouvelle fonctionnalité.
 [Fitting, cinq catégories et limites](test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md). [Contrat Ground et limites](test/benchmarks/reports/ground-partition-owner-20261022/README.md).
 [Propriétaires des modèles et limites](test/benchmarks/reports/motion-model-owners-20261022/README.md).
 

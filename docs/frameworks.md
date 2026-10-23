@@ -82,9 +82,13 @@ de durée de vie passent sur les deux versions.50 contrats/FFM/publication
 par OS,12 étapes Clang et Memcheck62633+5326 allocations libérées passent.
 Entrée cognitive120→2, raffinage12, bordure34→16 ; aucun seuil relevé.
 Le profil conserve un surcoût mesuré de+0,0443% dans le build inclusif,
-pas un gain CPU. ABI1.138 et header public conservés. Prochaine tranche :
-phases de frame Runner, codec de formations et revue des écarts restants.
-Migration entière encore ouverte, sans nouvelle fonctionnalité.
+pas un gain CPU. ABI1.138 et header public conservés.
+Le codec de formations compose maintenant ses étapes privées avant une seule
+publication :524 reçus identiques et9 contrats avant/après par OS,137 artefacts
+de parcours concordants par OS ; garde25 et Memcheck243602 libérations passent.
+[Codec, cinq catégories et limites](../test/benchmarks/reports/formation-codec-stages-20261023/README.md).
+Prochaine tranche : phases de frame Runner puis revue finale des écarts ;
+migration entière encore ouverte, sans nouvelle fonctionnalité.
 [Fitting, cinq catégories et limites](../test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md). [Contrat Ground et limites](../test/benchmarks/reports/ground-partition-owner-20261022/README.md).
 [Propriétaires des modèles et limites](../test/benchmarks/reports/motion-model-owners-20261022/README.md).
 
@@ -899,7 +903,7 @@ leurs espaces d'entrée. Aucun consommateur ne refait le prédicat géométrique
 | Studio : écriture atomique JSON | [framework/io](../tools/editor/include/rgn_editor/framework/io), cible `rgn_editor_io` sans modèle ni SDK natif |
 | Studio : verdicts et export des rapports | [reporting](../tools/editor/include/rgn_editor/reporting) : valeurs liées sans scène/runner, export séparé comme adaptateur ; classification pure des seules stagnations, poursuite bornée explicite dans [RunExecution](../tools/editor/include/rgn_editor/run_execution.h), échecs immuables et état terminal observé distinct du verdict |
 | Studio : comparaison des observations de cohorte | [campaign/progress.py](../tools/editor/campaign/progress.py), contrat pur partagé ; [CLI](../tools/editor/compare_crowd_progress.py) exige des scènes identiques. La comparaison entre politiques ne certifie pas leurs entrées : relation à prouver séparément, horloges/cohortes et résultats individuels protégés, sûreté et verdicts natifs distincts. [Qualification ciblée](../test/benchmarks/reports/ground-cohort-comparison-20261020/README.md) |
-| Studio : édition et persistance des scènes | [scene](../tools/editor/include/rgn_editor/scene/README.md), `rgn_editor_scene`, sans Runner/Jolt ; document, édition, historique et codecs sous leur propriétaire |
+| Studio : édition et persistance des scènes | [scene](../tools/editor/include/rgn_editor/scene/README.md), `rgn_editor_scene`, sans Runner/Jolt ; document, édition, historique et codecs sous leur propriétaire ; [codec de formations](../tools/editor/src/serialization/formation_json.h) à candidat privé et publication finale unique |
 | Studio : contrôles de routage de graphe | [incremental_controls.h](../tools/editor/include/rgn_editor/panels/incremental_controls.h), adaptateur GUI partagé par acteur et guidance ; configuration empruntée, aucune recherche ni substitution de backend. La politique [ArrivalPlacementPolicy](../tools/editor/include/rgn_editor/coordination/arrival/placement.h) possède le choix optionnel indépendant ; omission = héritage, requête préparée copiée avant callback, codec partagé pour les plafonds entiers. |
 | Studio : admission des agents | [préparation](../tools/editor/src/runner/preparation/README.md) : orchestration Runner ; observations et admission de modèles sous `actors/runtime`, registre natif partagé |
 | Studio : propriétés et états des agents | [actors](../tools/editor/include/rgn_editor/actors) : configuration indépendante de Document ; état sous `runtime` indépendant du Runner |

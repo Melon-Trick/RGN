@@ -54,12 +54,10 @@ inline void to_json(nlohmann::json& json, const FormationProgram& value) {
                                  {"position", jsonValue(slot.position)},
                                  {"clearance", slot.clearance}});
 }
-inline void from_json(const nlohmann::json& json, FormationProgram& value) {
-    FormationProgram parsed;
-    parsed.enabled = json.value("enabled", false);
-    parsed.moving = json.value("moving", false);
-    if (json.contains("motion"))
-        json.at("motion").get_to(parsed.motion);
+namespace formation_json_detail {
+// All stages borrow JSON and one PRIVATE candidate, synchronously. Refusal
+// propagates its original exception; only from_json publishes by final move.
+inline void readGuide(const nlohmann::json& json, FormationProgram& parsed) {
     if (json.contains("guide")) {
         const auto& rows = json.at("guide");
         if (!rows.is_array() || rows.size() > parsed.motion.maximumFrames)
@@ -76,13 +74,8 @@ inline void from_json(const nlohmann::json& json, FormationProgram& value) {
             parsed.guide.push_back(frame);
         }
     }
-    if (json.contains("settings"))
-        json.at("settings").get_to(parsed.settings);
-    for (const auto& [name, target] : {std::pair{"origin", &parsed.frame.translation},
-                                       std::pair{"forward", &parsed.frame.forward},
-                                       std::pair{"up", &parsed.frame.up}})
-        if (json.contains(name))
-            readJsonValue(json.at(name), *target);
+}
+inline void readSlots(const nlohmann::json& json, FormationProgram& parsed) {
     if (json.contains("slots")) {
         if (!json.at("slots").is_array() || json.at("slots").size() > parsed.settings.maximumSlots)
             throw std::invalid_argument("Formation : plafond de places");
@@ -96,6 +89,26 @@ inline void from_json(const nlohmann::json& json, FormationProgram& value) {
             parsed.slots.push_back(slot);
         }
     }
+}
+inline void readFrame(const nlohmann::json& json, FormationProgram& parsed) {
+    for (const auto& [name, target] : {std::pair{"origin", &parsed.frame.translation},
+                                       std::pair{"forward", &parsed.frame.forward},
+                                       std::pair{"up", &parsed.frame.up}})
+        if (json.contains(name))
+            readJsonValue(json.at(name), *target);
+}
+} // namespace formation_json_detail
+inline void from_json(const nlohmann::json& json, FormationProgram& value) {
+    FormationProgram parsed;
+    parsed.enabled = json.value("enabled", false);
+    parsed.moving = json.value("moving", false);
+    if (json.contains("motion"))
+        json.at("motion").get_to(parsed.motion);
+    formation_json_detail::readGuide(json, parsed);
+    if (json.contains("settings"))
+        json.at("settings").get_to(parsed.settings);
+    formation_json_detail::readFrame(json, parsed);
+    formation_json_detail::readSlots(json, parsed);
     if (!parsed.settings.valid() || !parsed.frame.valid() || !parsed.motion.valid())
         throw std::invalid_argument("Formation : configuration invalide");
     value = std::move(parsed);

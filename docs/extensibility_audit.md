@@ -16,7 +16,8 @@ implémentations, le dispatch et les conversions d'ABI. Steering, courbes,
 optimiseurs, dispositions de formation et recherche Volume utilisent des stratégies séparées ;
 les partitions Ground et les modèles physiques sont maintenant séparés et
 qualifiés dans les rapports actuels ci-dessous. Le propriétaire du fitting est maintenant qualifié ;
-les phases de frame et le codec de formations Studio restent sous ARCH-001.
+le codec de formations est séparé et qualifié ; les phases de frame et la revue
+finale Studio restent sous ARCH-001.
 
 PLAN-001 ajoute les [lots natifs de chemins](path_batches.md) sur provider retenu,
 avec quotas, workers, annulation et résultats ordonnés C++/C/Java. Le port standalone
@@ -189,9 +190,13 @@ de durée de vie passent sur les deux versions.50 contrats/FFM/publication
 par OS,12 étapes Clang et Memcheck62633+5326 allocations libérées passent.
 Entrée cognitive120→2, raffinage12, bordure34→16 ; aucun seuil relevé.
 Le profil conserve un surcoût mesuré de+0,0443% dans le build inclusif,
-pas un gain CPU. ABI1.138 et header public conservés. Prochaine tranche :
-phases de frame Runner, codec de formations et revue des écarts restants.
-Migration entière encore ouverte, sans nouvelle fonctionnalité.
+pas un gain CPU. ABI1.138 et header public conservés.
+Le codec de formations compose maintenant ses étapes privées avant une seule
+publication :524 reçus identiques et9 contrats avant/après par OS,137 artefacts
+de parcours concordants par OS ; garde25 et Memcheck243602 libérations passent.
+[Codec, cinq catégories et limites](../test/benchmarks/reports/formation-codec-stages-20261023/README.md).
+Prochaine tranche : phases de frame Runner puis revue finale des écarts ;
+migration entière encore ouverte, sans nouvelle fonctionnalité.
 [Fitting, cinq catégories et limites](../test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md). [Contrat Ground et limites](../test/benchmarks/reports/ground-partition-owner-20261022/README.md).
 [Propriétaires des modèles et limites](../test/benchmarks/reports/motion-model-owners-20261022/README.md).
 
