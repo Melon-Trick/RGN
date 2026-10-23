@@ -1058,10 +1058,9 @@ allocation ni recherche de chaînes par expansion ; mesurer avant/après et test
 zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce ticket.
 
 <a id="lint-002"></a>
-## LINT-002 — Analyse statique globale à requalifier
+## LINT-002 — Constats de l’analyse statique courante
 
-
-
+Inventaire natif courant : **804 fichiers / 833 recettes**, 678 propres,126 en échec, 458 diagnostics uniques ; aucun timeout ni source modifiée. Le sous-périmètre historique compte753 fichiers/113 refus ;51 sources Ground adaptées sont analysées en supplément,13 refus. Les11 fichiers non configurés et la politique de headers système sont explicites ; Studio/Windows/Java restent hors de ce scan. Priorité : corriger le débordement de pile Ground confirmé lorsque l’échantillonnage de détail est désactivé, puis traiter les autres constats par propriétaire. LINT-002 reste ouvert. [Inventaire, preuves et limites](test/benchmarks/reports/native-static-inventory-20261024/README.md).
 
 Revue de cohorte du 22 octobre, périmètre PLAN-001/ARCH-001 : les six unités
 C++ examinées et le contrat C11 passent leur revue stricte ciblée. Le macro
@@ -1086,8 +1085,7 @@ inchangées : quatre mutants échouent sur les postconditions, le refus atomique
 ou l’exception qui ne doit pas terminer le processus. Seize objets et deux archives
 natives identiques, quatre contrats par OS avant/après et Memcheck passent.
 [Sources, documentation Clang, cinq catégories et limites](test/benchmarks/reports/indexed-lifecycle-20261024/README.md).
-Prochaine action : requalifier l’inventaire global configuré et ses anciens
-constats ; ces propriétaires propres ne constituent pas un scan global actuel.
+Les qualifications ciblées ci-dessus restent acquises ; leurs résultats ne remplacent pas les constats du relevé courant.
 
 Revue des codecs/consommateurs du19octobre : sept contrôles stricts sur huit passent, ainsi que six contrôles GUI. `formation_json.h::from_json` conserve une complexité cognitive31>25, reproduite sur la source de référence et le header inchangé ; aucun seuil relevé ni warning supprimé. Décomposer ce codec sous son contrat avant qualification globale, ARCH-001/LINT-002 ; [référence, corrections et limites](test/benchmarks/reports/studio-guidance-routing-20261019/README.md).
 
@@ -1127,8 +1125,7 @@ prétraitement C++20/macros identiques sous Clang22/GCC Linux/GCC13 Windows, sco
 docs du feedback passant. Commentaires uniquement, aucun mode/ABI/default changé.
 Le rouge initial reste dans le lot CBS public ;pas de qualification globale
 Clang-tidy ou d'architecture. [Trois catégories et preuves](test/benchmarks/reports/public-header-contracts-20261007/README.md).
-Prochaine action :requalifier les21 diagnostics/16 unités du scan statique ancien,
-puis réparer ses findings actuels ;ne pas remplacer ce scan par le vert documentaire.
+Le relevé ancien21/16 est désormais réconcilié dans l’inventaire courant :10 occurrences fichier/règle retrouvées, sept non émises ici, quatre hors couverture de plateforme/header. Une absence de diagnostic ne prouve pas à elle seule une correction.
 
 Le build desktop GCC13 du launcher est restauré sans désactiver les warnings ;
 neuf unités natives passent Clang-tidy strict. Les méthodes héritées complexes

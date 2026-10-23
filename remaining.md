@@ -969,14 +969,16 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
 - [x] Expliciter l’initialisation de la prévision terminale : quatre diagnostics GCC
   reproduits puis corrigés sur le propriétaire original ; objet optimisé identique.
   [Preuve ciblée](test/benchmarks/reports/terminal-preview-defaults-20261018/README.md). Aucun scan global déduit.
-- [ ] Requalifier les 21 diagnostics sur 16 unités du scan global du 11 septembre
-  (LINT-002) sur le commit repris ; les scans ciblés propres ne sont pas un scan
-  global actuel. Le contrat CBS strict requalifié passe après correction de
-  14diagnostics/huit sites, avec huit objets et deux archives natives identiques ;
-  le contrat/fixture IndexedAdjacency est également qualifié :11diagnostics levés,
-  assertions conservées, quatre mutants rejetés et code produit identique.
-  [Périmètre](test/benchmarks/reports/indexed-lifecycle-20261024/README.md). Aucun de ces périmètres ne ferme ce point global. [Preuve ciblée](test/benchmarks/reports/cbs-explicit-widening-20261024/README.md).
-  [Diagnostic](debt.md#lint-002).
+- [ ] Résoudre les constats de l’analyse statique courante (LINT-002). Le relevé
+  configuré du24octobre est achevé :804 fichiers/833 recettes,678 propres,
+  126 en échec et458 diagnostics uniques, zéro timeout/source modifiée.
+  Les21 alertes anciennes sont réconciliées, sans déclarer corrigées celles hors
+  couverture ;51 sources adaptées ajoutées et11 fichiers non configurés explicites.
+  Priorité au contour Ground vide sous échantillonnage désactivé, puis aux
+  dépendances/copies et constats restants. Les qualifications ciblées CBS et
+  IndexedAdjacency restent acquises ; aucune clôture globale par ces passages.
+  [Inventaire et limites](test/benchmarks/reports/native-static-inventory-20261024/README.md). [Diagnostic](debt.md#lint-002).
+
 - [x] Réparer le masquage du paramètre de preview CBS dans le transport C :
   compilation GCC13 Release refusée avant, acceptée après avec les flags CMake
   stricts, sans scan global. [Preuve](test/benchmarks/reports/ffi-gcc-portability-20261009/native_api_cbs.md).

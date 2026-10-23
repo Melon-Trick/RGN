@@ -43,8 +43,7 @@ objets et deux archives natives identiques, CTest Windows/Linux conservés.
 [Qualification et limites](../test/benchmarks/reports/cbs-explicit-widening-20261024/README.md). Le contrat IndexedAdjacency est maintenant qualifié :11diagnostics levés,
 quatre contrats par OS avant/après, seize objets et deux archives natives identiques,
 Memcheck et quatre mutants négatifs passants ; assertions conservées.
-[Contrat, annotations locales et limites](../test/benchmarks/reports/indexed-lifecycle-20261024/README.md). Prochaine dette LINT :
-requalifier le scan global configuré ; LINT-002 reste ouvert. Le garde à distance nulle et l’essai de
+[Contrat, annotations locales et limites](../test/benchmarks/reports/indexed-lifecycle-20261024/README.md). Inventaire natif courant : **804 fichiers / 833 recettes**, 678 propres,126 en échec, 458 diagnostics uniques ; aucun timeout ni source modifiée. Le sous-périmètre historique compte753 fichiers/113 refus ;51 sources Ground adaptées sont analysées en supplément,13 refus. Les11 fichiers non configurés et la politique de headers système sont explicites ; Studio/Windows/Java restent hors de ce scan. Priorité : corriger le débordement de pile Ground confirmé lorsque l’échantillonnage de détail est désactivé, puis traiter les autres constats par propriétaire. LINT-002 reste ouvert. [Inventaire, preuves et limites](../test/benchmarks/reports/native-static-inventory-20261024/README.md). Le garde à distance nulle et l’essai de
 freinage rejeté gardent [leurs preuves datées](../test/benchmarks/reports/ground-zero-distance-repair-20261020/README.md).
 
 Trois traces privées conservent exactement les préfixes natifs : 64/122/135

@@ -9,14 +9,7 @@ Règle permanente : hard coding métier interdit, choix utilisateur transmis sou
 
 ## Ordre d'exécution actuel
 
-Dette de qualité suivante : le contrat CBS strict est corrigé sans changer son
-code natif produit ; conserver les sommes float avant élargissement explicite.
-[Qualification](test/benchmarks/reports/cbs-explicit-widening-20261024/README.md). Les11diagnostics du contrat/fixture IndexedAdjacency sont maintenant levés sous
-ses états déplacés documentés et ses refus mémoire ; quatre mutants conservent
-la force des assertions, code natif produit identique.
-[Qualification](test/benchmarks/reports/indexed-lifecycle-20261024/README.md). Requalifier maintenant le scan global configuré,
-avec ses constats historiques distincts de l’état actuel.
-
+Inventaire natif courant : **804 fichiers / 833 recettes**, 678 propres,126 en échec, 458 diagnostics uniques ; aucun timeout ni source modifiée. Le sous-périmètre historique compte753 fichiers/113 refus ;51 sources Ground adaptées sont analysées en supplément,13 refus. Les11 fichiers non configurés et la politique de headers système sont explicites ; Studio/Windows/Java restent hors de ce scan. Priorité : corriger le débordement de pile Ground confirmé lorsque l’échantillonnage de détail est désactivé, puis traiter les autres constats par propriétaire. LINT-002 reste ouvert. [Inventaire, preuves et limites](test/benchmarks/reports/native-static-inventory-20261024/README.md).
 
 Facilité de développement C++/Java demandée le21octobre : chaque tranche active
 doit rapprocher le parcours public de ses contrats et services partagés, avec

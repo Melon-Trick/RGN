@@ -1,0 +1,88 @@
+{
+  "date": "2026-10-24",
+  "head": "8fea4def80c0a8aeceb7f11ee998aefde4922c1a",
+  "inventory_complete": true,
+  "lint_passed": false,
+  "categories": [
+    "configured source and recipe coverage",
+    "immutable source/config snapshot",
+    "complete raw diagnostic census",
+    "historical reconciliation and explicit coverage limits"
+  ],
+  "evidence_sha256": "36c07da494190ccfd13dccbe7021cf1438a323459120bde4c9fc535118ac88d9",
+  "total": 804,
+  "commands": 833,
+  "passed_files": 678,
+  "failed_files": 126,
+  "unique_diagnostics": 458,
+  "legacy_scope": {
+    "files": 753,
+    "failed": 113
+  },
+  "supplemental_adapted_ground": {
+    "files": 51,
+    "failed": 13
+  },
+  "diagnostics_by_rule": {
+    "performance-unnecessary-value-param,-warnings-as-errors": 1,
+    "performance-move-const-arg,-warnings-as-errors": 1,
+    "misc-include-cleaner,-warnings-as-errors": 231,
+    "bugprone-optional-value-conversion,-warnings-as-errors": 4,
+    "misc-use-anonymous-namespace,-warnings-as-errors": 15,
+    "cppcoreguidelines-no-malloc,-warnings-as-errors": 12,
+    "modernize-use-nullptr,-warnings-as-errors": 8,
+    "bugprone-branch-clone,-warnings-as-errors": 1,
+    "misc-use-internal-linkage,-warnings-as-errors": 8,
+    "readability-simplify-boolean-expr,-warnings-as-errors": 1,
+    "modernize-loop-convert,-warnings-as-errors": 3,
+    "bugprone-narrowing-conversions,cppcoreguidelines-narrowing-conversions,-warnings-as-errors": 7,
+    "readability-misleading-indentation,-warnings-as-errors": 2,
+    "misc-unused-using-decls,-warnings-as-errors": 1,
+    "cppcoreguidelines-init-variables,-warnings-as-errors": 20,
+    "bugprone-implicit-widening-of-multiplication-result,-warnings-as-errors": 7,
+    "clang-analyzer-security.ArrayBound,-warnings-as-errors": 1,
+    "cppcoreguidelines-special-member-functions,-warnings-as-errors": 7,
+    "clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling,-warnings-as-errors": 94,
+    "bugprone-suspicious-memory-comparison,-warnings-as-errors": 6,
+    "bugprone-suspicious-string-compare,-warnings-as-errors": 6,
+    "performance-inefficient-vector-operation,-warnings-as-errors": 3,
+    "clang-analyzer-optin.core.EnumCastOutOfRange,-warnings-as-errors": 4,
+    "bugprone-random-generator-seed,-warnings-as-errors": 2,
+    "bugprone-empty-catch,-warnings-as-errors": 2,
+    "bugprone-integer-division,-warnings-as-errors": 1,
+    "bugprone-derived-method-shadowing-base-method,-warnings-as-errors": 1,
+    "clang-analyzer-core.uninitialized.Assign,-warnings-as-errors": 3,
+    "bugprone-use-after-move,-warnings-as-errors": 3,
+    "bugprone-misplaced-widening-cast,-warnings-as-errors": 3
+  },
+  "not_configured": [
+    "native/tests/cmake/sdk_consumer/main.cpp",
+    "native/tests/cmake/sdk_consumer/world.cpp",
+    "native/tests/consumer/c_api.c",
+    "native/tests/consumer/main.cpp",
+    "native/tests/consumer/plugin.c",
+    "test/benchmarks/src/avoidance_benchmarks.cpp",
+    "test/lab/src/lab_runner.cpp",
+    "test/lab/src/main.cpp",
+    "test/lab/src/obstacle_motion.cpp",
+    "test/lab/src/physics_world.cpp",
+    "test/lab/src/telemetry.cpp"
+  ],
+  "timeouts": 0,
+  "source_changes": [],
+  "historical_statuses": {
+    "different_platform_and_toolchain_not_requalified": 2,
+    "system_header_policy_not_requalified": 2,
+    "not_emitted_in_this_configured_scan": 7,
+    "reported_in_current_file": 10
+  },
+  "priority": "Reproduce and fix Ground zero detail sampling stack underflow before dependency cleanup; no production patch integrated by this inventory.",
+  "limits": [
+    "Linux configured native scope; not Windows/Studio/Java static qualification",
+    "system-header behavior and all original flags retained",
+    "51 legacy-excluded adapted Ground source files additionally scanned, not claimed to have the same policy as owned ordinary headers",
+    "11 source files absent from database are listed",
+    "Inventory does not qualify architecture, navigation or performance;120 checked/102open/11active remain"
+  ],
+  "documentation_feedback": "documentation-feedback.json"
+}
