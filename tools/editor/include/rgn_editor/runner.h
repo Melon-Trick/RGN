@@ -266,6 +266,15 @@ private:
                            const ActorDefinition& definition,
                            const Document& document);
     bool stepFrame(const Document& document);
+    enum class FrameReadiness {
+        pending,
+        ready,
+        refused
+    };
+    FrameReadiness prepareOrdinaryFrame(const Document&);
+    void updateArrivalRecovery(const Document&);
+    bool finishPendingFrame(const Document&, std::chrono::steady_clock::time_point);
+
     bool prepareActorCommands(const Document& document);
     bool prepareActionCommand(std::size_t index,
                               const ActorDefinition& definition,

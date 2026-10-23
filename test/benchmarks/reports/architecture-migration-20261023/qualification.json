@@ -1,0 +1,286 @@
+{
+  "passed": true,
+  "scope": "Closure of identified owner migrations only; global ARCH/PLAN quality and functional debts remain open",
+  "families": [
+    {
+      "family": "runtime",
+      "contract": "Shared ledgers, cooperative control, immutable dispatch, retirement outside locks",
+      "sources": [
+        "native/include/rgn/framework/execution/cooperative_control.h",
+        "native/internal/rgn/framework/scheduling/priority_work_queue.h"
+      ]
+    },
+    {
+      "family": "ground",
+      "contract": "Borrowed private field and three registered partition implementations",
+      "sources": [
+        "native/internal/rgn/navigation/ground/partition/strategy.h",
+        "native/src/navigation/ground/partition/strategies.cpp"
+      ]
+    },
+    {
+      "family": "routing",
+      "contract": "Prepared query and keyed built-in strategies; algorithms stay native",
+      "sources": [
+        "native/internal/rgn/planning/search/search_strategy.h",
+        "native/src/planning/search/search_strategy.cpp"
+      ]
+    },
+    {
+      "family": "incremental",
+      "contract": "Search policy and graph-view kernels; batch backend separate",
+      "sources": [
+        "native/internal/rgn/planning/incremental/search_policy.h",
+        "native/internal/rgn/planning/incremental/route_state_kernel.h",
+        "native/internal/rgn/planning/incremental/compute/batch_backend.h"
+      ]
+    },
+    {
+      "family": "trajectory",
+      "contract": "Nested synchronous attempt, shared pure stages and native constraint/smoothing ports",
+      "sources": [
+        "native/internal/rgn/motion/trajectory/fitting/attempt.h",
+        "native/internal/rgn/motion/trajectory/fitting/pipeline.h",
+        "native/include/rgn/motion/trajectory/smoothing_strategy.h"
+      ]
+    },
+    {
+      "family": "models",
+      "contract": "Retained INavigationMotionModel registry and separate built-in implementations",
+      "sources": [
+        "native/include/rgn/motion/models/navigation_motion_model.h",
+        "native/src/motion/models/built_in/ground_vehicle.cpp",
+        "native/src/motion/models/built_in/six_dof.cpp"
+      ]
+    },
+    {
+      "family": "avoidance",
+      "contract": "Borrowed IntentRuntime, preparation private, commit sole authority",
+      "sources": [
+        "native/internal/rgn/motion/avoidance/intents/motion_intent_runtime.h",
+        "native/include/rgn/motion/avoidance/physical_avoidance.h"
+      ]
+    },
+    {
+      "family": "engine",
+      "contract": "Existing session owns ordered action/movement phases, no second Engine",
+      "sources": [
+        "native/internal/rgn/engine/session/execution/step_context.h",
+        "native/src/engine/session/navigation_service_execution.cpp"
+      ]
+    },
+    {
+      "family": "publication",
+      "contract": "Native continuation and Studio shared publication retain prior authority on refusal",
+      "sources": [
+        "native/include/rgn/motion/control/reserved_movement_continuation.h",
+        "tools/editor/src/coordination/cohorts/publication_workspace.h"
+      ]
+    },
+    {
+      "family": "runner",
+      "contract": "Typed pending/ready/refused facts, original owner, callbacks/order/layout preserved",
+      "sources": [
+        "tools/editor/include/rgn_editor/runner.h",
+        "tools/editor/src/runner.cpp",
+        "tools/editor/include/rgn_editor/runner/intent_step.h",
+        "tools/editor/include/rgn_editor/runner/frame_publication.h"
+      ]
+    },
+    {
+      "family": "codec",
+      "contract": "One private value, ordered validation and single final move",
+      "sources": [
+        "tools/editor/src/serialization/formation_json.h"
+      ]
+    },
+    {
+      "family": "c-transport",
+      "contract": "Feature-owned adapters and shared transport mechanisms, no algorithm copy",
+      "sources": [
+        "native/src/ffi/readme.md",
+        "native/src/ffi/framework/transport/error_boundary.cpp"
+      ]
+    },
+    {
+      "family": "java",
+      "contract": "Feature-owned codecs/FFM, retained callbacks, no qualified types outside imports",
+      "sources": [
+        "bindings/java/src/main/java/fr/vriege/rgn/internal/coordination/cbs/NativeCbsQuery.java",
+        "bindings/java/src/main/java/fr/vriege/rgn/internal/framework/ownership/NativeCallbackOwner.java"
+      ]
+    },
+    {
+      "family": "studio-consumers",
+      "contract": "Scene jobs/render/selection/navigation use existing ports; pure helpers keep value contracts",
+      "sources": [
+        "tools/editor/include/rgn_editor/viewport/selection.h",
+        "tools/editor/include/rgn_editor/navigation/build.h"
+      ]
+    },
+    {
+      "family": "coordination-cbs",
+      "contract": "High layer composes native individual services; two search families behind CbsSearchStrategy and a common kernel; retired ID2 remains refused",
+      "sources": [
+        "native/internal/rgn/motion/control/cbs/search/contract.h",
+        "native/internal/rgn/motion/control/cbs/search/algorithms.h",
+        "native/internal/rgn/motion/control/cbs/search/kernel.h",
+        "native/include/rgn/motion/control/navigation_reservation_cbs_search.h"
+      ]
+    },
+    {
+      "family": "provider-domains",
+      "contract": "INavProvider/planner retain distinct domain capabilities and native sources; consumers query capability contracts",
+      "sources": [
+        "native/include/rgn/planning/core/i_navigation_provider.h",
+        "native/include/rgn/planning/core/navigation_planner.h"
+      ]
+    }
+  ],
+  "sources": {
+    "native/include/rgn/framework/execution/cooperative_control.h": "7854f68eb6428f7c23b061c7373ad32c49bb22590e2dd48aee1388fe13b26843",
+    "native/internal/rgn/framework/scheduling/priority_work_queue.h": "c2c2d44c868da726e63d52112f95ee26e75193d66072781bd3fb339f43dcfed1",
+    "native/internal/rgn/navigation/ground/partition/strategy.h": "7db08a3a4adfab37c832d4cac1268b31813b92543fe5aebfa67b82e181a67f35",
+    "native/src/navigation/ground/partition/strategies.cpp": "e946247464880c93aee41c6d6e6500d1768d77214f30d91fe91b93ae8cb4ba2a",
+    "native/internal/rgn/planning/search/search_strategy.h": "5d123d9334de195f98a584b69971ebed280423cde4e1399aeceb65d6bc714769",
+    "native/src/planning/search/search_strategy.cpp": "e91e489f6a8fd9dec4dd6f682a7d4d0e899f0f5d718c6c5092dbec776de7fd7a",
+    "native/internal/rgn/planning/incremental/search_policy.h": "f46a42e1ff4aa112359ba5c45c79f463524874cd03d0088adff7b8a816ef1030",
+    "native/internal/rgn/planning/incremental/route_state_kernel.h": "772fe50fb31d277cd8f9afa252e4c934bd1ebe86ecad3ef3526c7080d2ca8284",
+    "native/internal/rgn/planning/incremental/compute/batch_backend.h": "b4a667e8013f71736ca48749b59df8e68a69a7986ee23c2b2350398860aa0c1f",
+    "native/internal/rgn/motion/trajectory/fitting/attempt.h": "042ade4b913b66d81157a6a0fa26771d08628875f3912adf2e27f2f9fcfe2450",
+    "native/internal/rgn/motion/trajectory/fitting/pipeline.h": "7569c60372ff1862f98d05829cb2c77cc29d591f51222e8fbdcdbe899c103bf4",
+    "native/include/rgn/motion/trajectory/smoothing_strategy.h": "372b58893ca81d0f518af765cf357f93e1c2cca9939f6198190497bd092f1619",
+    "native/include/rgn/motion/models/navigation_motion_model.h": "4a959e0cf26cb1e7e8041495dd032245ce7322f8ceab4ad72cb2cdf7374cea07",
+    "native/src/motion/models/built_in/ground_vehicle.cpp": "0248fadbe7e5318891f963d3449bec7cc8d7df4e062c16a919c2bb2469804f52",
+    "native/src/motion/models/built_in/six_dof.cpp": "c8db328fc30a96b5e929b88bbd54bed397898463b02a7debfa0351fda64f538c",
+    "native/internal/rgn/motion/avoidance/intents/motion_intent_runtime.h": "d261b708bb82d1ac13c56d3ace743bca68aa7c35fd803ca7febf12f9d9eaac0f",
+    "native/include/rgn/motion/avoidance/physical_avoidance.h": "0de2344ce0dbba76c3682c48c42697d28589aa189531119d54f0829b67bcd74c",
+    "native/internal/rgn/engine/session/execution/step_context.h": "1a97b606b3148d5cc7c12d3e5bb55fa510455cf61c89ae598441aaf63b7f69a8",
+    "native/src/engine/session/navigation_service_execution.cpp": "b451a0c4d1a391494b8586458040a7e44a05a68a2795a03067abf8c818f75fc0",
+    "native/include/rgn/motion/control/reserved_movement_continuation.h": "b492ee88e758690d686458e18c00f01cd7976d96fdd5b09e0b13cee018adb66c",
+    "tools/editor/src/coordination/cohorts/publication_workspace.h": "6cc1849fa94051738c146265b706abfeffe9cb4bc505b768642e9cf070d10cb4",
+    "tools/editor/include/rgn_editor/runner.h": "a0bcd410e6e3ff3cfdabbf47d913eb1804eedebed689d689568a055d1e830ead",
+    "tools/editor/src/runner.cpp": "bc79546919dd37cc48fb5f5fcc9f67b96798eb0e252eeaa9525253c1efae0063",
+    "tools/editor/include/rgn_editor/runner/intent_step.h": "5af779aacb0b209bec0b9dbf67987598bb829c11a67f35758370cedb121e96e0",
+    "tools/editor/include/rgn_editor/runner/frame_publication.h": "f2428449c41981877536a4f13acc7fb9466781035115c156b9cacf14d8fb1510",
+    "tools/editor/src/serialization/formation_json.h": "7feb8a0e1d4a9147cd222cec6378f439c5751b23149f68972700d4901ea265bd",
+    "native/src/ffi/readme.md": "7afe9a3453cb4503e2ee6932cb8e6791a898f55210497e706f991218b63f6624",
+    "native/src/ffi/framework/transport/error_boundary.cpp": "6de5bb02457934e4900e0417357951197c91e60068a369240dbdc2dea1884f78",
+    "bindings/java/src/main/java/fr/vriege/rgn/internal/coordination/cbs/NativeCbsQuery.java": "917b3ccf56dda864131fcb191292b26324eacc67e55846bcd40d30a4b4199b90",
+    "bindings/java/src/main/java/fr/vriege/rgn/internal/framework/ownership/NativeCallbackOwner.java": "2c27b2215e7b426fdb7967902b39929f3ffbbe778903f0123ed7cecaf7e0b23d",
+    "tools/editor/include/rgn_editor/viewport/selection.h": "0a5215ffbc5c8b0175bdde86f132c2558b0a3d1a3ceb6c152820d240c9a5ccea",
+    "tools/editor/include/rgn_editor/navigation/build.h": "c0cb69d9c9553c0e927dbefb4f7b881fcea5afe45629a472a2825107d7a36bb6",
+    "native/internal/rgn/motion/control/cbs/search/contract.h": "c361630246d19b990d1743241d1e81d2ab8be00dd870c0ffe55301cf4349515b",
+    "native/internal/rgn/motion/control/cbs/search/algorithms.h": "b6532ab9158a34e0e318459ed5774a37e6bf79d575d6daf86ca43a1950c168e0",
+    "native/internal/rgn/motion/control/cbs/search/kernel.h": "d8067e681f5c10cb4e4488d91e8878c1c1e5d7a60eeaf24afb8bb62876edef08",
+    "native/include/rgn/motion/control/navigation_reservation_cbs_search.h": "680598da581dfe583f50bd0147aaefa8e5253e8b99690cdd770fdca9bd9293f6",
+    "native/include/rgn/planning/core/i_navigation_provider.h": "d0c451d379b2bfd5e1f906c19834c7e41af56a8bcbd439998c428d53e6e370f3",
+    "native/include/rgn/planning/core/navigation_planner.h": "4c649572ff4b619211e641637d9539609d7f2173976c4d8b719b3da0bcc418b1"
+  },
+  "unchanged": [
+    {
+      "scope": "native",
+      "unchanged_since": "6bf2cd0b",
+      "passed": true
+    },
+    {
+      "scope": "bindings/java",
+      "unchanged_since": "6bf2cd0b",
+      "passed": true
+    },
+    {
+      "scope": "config",
+      "unchanged_since": "6bf2cd0b",
+      "passed": true
+    },
+    {
+      "scope": "test/integrations/foxglove",
+      "unchanged_since": "6bf2cd0b",
+      "passed": true
+    }
+  ],
+  "studio_changes": [
+    "tools/editor/include/rgn_editor/runner.h",
+    "tools/editor/src/runner.cpp",
+    "tools/editor/src/serialization/formation_json.h"
+  ],
+  "cbs_families": [
+    "exact0",
+    "boundedArrival1"
+  ],
+  "retired_cbs_identity": 2,
+  "remaining_quality": [
+    "makeIntent cognitive33 and legacy kernel/test complexities",
+    "Runner padding and ActorObservation initialization",
+    "legacy policy coefficients/settings classification",
+    "Windows undulating-links600 timing (also original builder)",
+    "functional PLAN workstreams, nine large Ground refusals, eight exact CBS optima"
+  ],
+  "abi": "1.138",
+  "dependencies": [
+    {
+      "report": "reserved-traffic-owner-20261022",
+      "archive_sha256": "26f13c8675d659828f63e43343c86e903f34d7129dad302ffbc55e64de32a572",
+      "metadata_sha256": "01f58a4c728ea0c19e2173b386de59da7a4031012bf3bc046b866b232b6bae75",
+      "log": "reserved-traffic-owner-20261022.log",
+      "log_sha256": "2d2daf00cbfc0300a9a800b549ad2f61562ace13290583feaa82354735a2bb4a",
+      "exit_code": 0
+    },
+    {
+      "report": "cohort-attempt-context-20261022",
+      "archive_sha256": "aa23f9bd84ac0d1fac38f06791e1c359185a5c074ad59873a301c44ef50b5fc1",
+      "metadata_sha256": "a9852f5f8d0ccdc5db1ccfa5d3599e8d6cb7ac5b6441d238825d7f98903847f2",
+      "log": "cohort-attempt-context-20261022.log",
+      "log_sha256": "e1f4e0a349378c4686d387e0e9446dcd45bbdb381649e6ba6bce80a221a80735",
+      "exit_code": 0
+    },
+    {
+      "report": "composition-closure-20261022",
+      "archive_sha256": "b09500e1414d1ad8936a6c90044705cdf5d077f8df69c635242b59ec8dd00410",
+      "metadata_sha256": "4a5c74c7af13f56cf880c1b7faf253964e7540ba4535348fe2085db089920324",
+      "log": "composition-closure-20261022.log",
+      "log_sha256": "b3b2a047e5fedf84a9492f543920a83237becbd6aa9734e47b38c939c486302b",
+      "exit_code": 0
+    },
+    {
+      "report": "motion-model-owners-20261022",
+      "archive_sha256": "d5533937f710a7e70c5fee6351e67e4515d0b910d5450cf6728032a6a9403d52",
+      "metadata_sha256": "735db794f9d2a7852babcfd8a484e8e3fdb3900672c816d3914ad574a72c5752",
+      "log": "motion-model-owners-20261022.log",
+      "log_sha256": "e00c7966a3666584d3a4d815c14fe9712fee2fb9d8bc05cea6926d39672d05f2",
+      "exit_code": 0
+    },
+    {
+      "report": "ground-partition-owner-20261022",
+      "archive_sha256": "3d280d049eb09250dda96c6c41017096ee45820eff05176092db3b29b9a83d34",
+      "metadata_sha256": "1b274e04dcf65ac0a3fdae274ba3cfb5b10826a198810850d20d5476a8b1fd19",
+      "log": "ground-partition-owner-20261022.log",
+      "log_sha256": "27e9bed2f3bf027763728d23dd4b2a2f68bd5f392ae3e0b432eb37deac7d3b94",
+      "exit_code": 0
+    },
+    {
+      "report": "trajectory-fitting-owners-20261022",
+      "archive_sha256": "6561f0e66e6ee846f3e38b41a0001aac9cabf7ed69ec4ca6e5b27f0f3c580918",
+      "metadata_sha256": "3b3c74244e368e8675b9601982c0634f0c53926d36553878bbc46491300734fd",
+      "log": "trajectory-fitting-owners-20261022.log",
+      "log_sha256": "1c805f2d6ad30aad2f5f328b620fd5aff48ce06c5c82bcef9a57d2f76a2540ce",
+      "exit_code": 0
+    },
+    {
+      "report": "formation-codec-stages-20261023",
+      "archive_sha256": "c09ced71851bb418b137bc775a483cf49544b19b36c85eead8c7dd10cb648bfe",
+      "metadata_sha256": "bb2f7fa54a4934faa2fb83199eca20f4c11befc78f5e471a7c2d3a82ee7d1ffe",
+      "log": "formation-codec-stages-20261023.log",
+      "log_sha256": "efc534ea9822aaf02a5f9973d61cc6411e81889285bc9b76ae9c13127e2fd0ef",
+      "exit_code": 0
+    },
+    {
+      "report": "studio-frame-pipeline-20261023",
+      "archive_sha256": "5313fbf22c5d1652b8b5d034fb046276b04d3ead2c3f9b9c49286ee703c59fa5",
+      "metadata_sha256": "109ebf863ccbd7998d35006dbd215bcb93f66e297b90f0f893f6e51e3767518b",
+      "log": "studio-frame-pipeline-20261023.log",
+      "log_sha256": "7d5c89a04f343574469f76582d879c3fe6d58af6b7ac6c49186b22bfe17fe0a0",
+      "exit_code": 0
+    }
+  ]
+}

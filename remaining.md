@@ -10,9 +10,9 @@ ajoute 12 scènes coordonnées / 36 arrivées et huit contrats de refus de capac
 après correction de l'admission des alternatives catalogue.
 [Cartes, tests et limites](test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
 
-Priorité : **migration des propriétaires ARCH-001 avant toute fonctionnalité**.
-L’objectif général remaining reste suspendu ; après cette restructuration,
-PLAN-001 reprend un chantier à la fois. Les quatre chantiers restent partiels.
+La **migration des propriétaires identifiés est qualifiée** dans la [revue finale](test/benchmarks/reports/architecture-migration-20261023/README.md).
+L’objectif général remaining reste suspendu. PLAN-001 reprendra un chantier à la
+fois dans l’ordre convenu ; aucune reprise fonctionnelle par ce lot. Les quatre chantiers restent partiels.
 Demande du 2 octobre : migrer d'abord les identités publiques vers RGN, puis
 reprendre les défauts ci-dessous ; [contrat de migration](docs/product_identity.md).
 Les cases décrivent des corrections, fonctionnalités ou validations encore
@@ -1011,8 +1011,16 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   publication :524 reçus identiques et9 contrats avant/après par OS,137 artefacts
   de parcours concordants par OS ; garde25 et Memcheck243602 libérations passent.
   [Codec, cinq catégories et limites](test/benchmarks/reports/formation-codec-stages-20261023/README.md).
-  Prochaine tranche : phases de frame Runner puis revue finale des écarts ;
-  migration entière encore ouverte, sans nouvelle fonctionnalité.
+  Le Runner compose maintenant les phases de frame dans son propriétaire :
+  faits privés pending/ready/refused, ports existants et publication conservés.
+  43 contrats Windows dont commandes GUI de cohorte,42 Linux et desktop
+  Windows passent ;2863 tokens de corps/contrat conservés et garde25 passant.
+  [Phases Runner, preuves et limites](test/benchmarks/reports/studio-frame-pipeline-20261023/README.md).
+  Les extractions de propriétaires identifiées et leur réconciliation finale
+  sont achevées dans ces périmètres. ARCH-001/PLAN-001 restent ouverts pour
+  leurs dettes globales et fonctionnelles ; aucune perfection universelle
+  ou progression des neuf grands Ground annoncée. [Revue finale](test/benchmarks/reports/architecture-migration-20261023/README.md).
+  L’objectif général remaining reste suspendu ; aucune fonctionnalité ajoutée.
   [Fitting, cinq catégories et limites](test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md). [Contrat Ground et limites](test/benchmarks/reports/ground-partition-owner-20261022/README.md).
   [Propriétaires des modèles et limites](test/benchmarks/reports/motion-model-owners-20261022/README.md).
 
@@ -1045,8 +1053,9 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   concordants hors CPU. Memcheck intégral :11930305 allocations libérées, zéro
   erreur/fuite ; l'essai300s reste inconclusif, la même suite isolée termine sous
   limite d'analyse900s, sans changer navigation ou tests. ABI1.138 conservée.
-  La migration entière reste prioritaire : contexte cumulé, capacités composées
-  exécutables et parcours individuel/dense/perturbé avec acquittement hôte.
+  Contexte cumulé, capacités composées exécutables et parcours individuel/dense/
+  perturbé avec acquittement hôte sont maintenant qualifiés dans leurs périmètres.
+  Les propriétaires identifiés sont réconciliés dans la revue finale ci-dessus.
   [Cinq catégories et limites](test/benchmarks/reports/reserved-traffic-owner-20261022/README.md).
   Le diagnostic précédent des huit alertes GCC13 est clos dans son périmètre,
   avec crédits/résultats conservés et sans suppression : [preuve](test/benchmarks/reports/cbs-route-range-20261022/README.md).
@@ -1074,11 +1083,11 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   [Cycle de vie et garde CMake](test/benchmarks/reports/controller-lifecycle-build-20261018/README.md). Aucun point de progression Ground clos par cette extraction.
   - [x] Centraliser les cinq défauts du follower et la fabrique Java d’arrivée ; préserver les choix utilisateur. [Défauts du follower sous contrat](test/benchmarks/reports/follower-config-source-20261012/README.md).
   - [ ] Migrer les préréglages/fallbacks Studio et classer les coefficients techniques de suivi sous leurs contrats ; appliquer l’interdiction du hard coding métier sans élargir le baseline pour accepter de nouveaux réglages manuels.
-- [ ] Terminer les frontières Studio restantes (autres responsabilités de session et consommateurs de commandes), puis vérifier chaque famille de fonctionnalités. Composition de reconstruction, admission des agents, commandes de sélection/édition découplées d’Application, contrôleurs de viewport, backend graphique propriétaire, caméra et recettes de rendu, jobs de préparation, construction de navigation, chargement/édition de scène, publication corporelle, contrôle coopératif technique et étapes d’exécution Engine sont désormais séparés et validés ; ne pas les réimplémenter. Les autres responsabilités de session et l’audit global restent ouverts. [Carte des frameworks et helpers](docs/frameworks.md).
+- [x] Terminer les frontières de propriétaires Studio identifiées et réconcilier leurs familles avec les contrats existants : reconstruction, admission, commandes, viewport/rendu, jobs/navigation, scène/codecs, publication corporelle et phases Runner. Les étapes Engine et services partagés restent uniques ; ne pas les réimplémenter. [Carte](docs/frameworks.md), [revue finale et limites](test/benchmarks/reports/architecture-migration-20261023/README.md). Les dettes de qualité/validation globales ci-dessous restent ouvertes sous ARCH-001.
 - [x] Séparer les unités des modèles physiques et les trois partitions Ground sous leurs contrats partagés ; IDs, budgets et comportement conservés. [Modèles](test/benchmarks/reports/motion-model-owners-20261022/README.md), [Ground et limite temporelle Windows](test/benchmarks/reports/ground-partition-owner-20261022/README.md).
 - [x] Séparer le propriétaire du fitting, ses phases de certification et la réparation de bordure ; comportement, durées de vie et ressources conservés. [Qualification ciblée](test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md).
 - [x] Séparer les étapes du codec de formations sans changer schéma, valeurs, refus ou publication finale. [Qualification ciblée](test/benchmarks/reports/formation-codec-stages-20261023/README.md).
-- [ ] Achever les phases de frames Studio, puis réconcilier les responsabilités de session et les écarts restants avec leurs propriétaires actuels. Les constats de l'[audit transversal](docs/algorithm_strategies.md) restent distincts des transactions et des dettes globales ARCH-001 ; aucune famille n’est close par simple déplacement de fichiers.
+- [x] Achever les phases de frames Studio, puis réconcilier les responsabilités de session et les écarts identifiés avec leurs propriétaires actuels. [Qualification bornée](test/benchmarks/reports/architecture-migration-20261023/README.md). Les constats de l'[audit transversal](docs/algorithm_strategies.md) restent distincts des transactions et des dettes globales ARCH-001 ; aucune famille n’est close par simple déplacement de fichiers.
 - [x] Rejouer les anciens lots sur Linux x86_64 Clang 22 Release : build complet,
   379/379 fonctionnels (dont saut Studio), 21/21 benchmarks, 142 tests d'outillage
   exécutés / trois ignorés et Java/publication locale réussis. Les 396 anciens

@@ -4,9 +4,12 @@
 frontières séparées et testées. Contrôle de reconstruction : **21/21**, 144 rapports natifs
 équivalents hors durées ; [preuves](../test/benchmarks/reports/studio-reconstruction-20260930/README.md).
 Commandes depuis découplées d’Application via `ISelectionHost` : sept contrôles
-ciblés supplémentaires passent. Suite : responsabilités de session et audit transversal. [Carte et portée des tranches](architecture_refactor.md).
+ciblés supplémentaires passent. Les responsabilités de session identifiées sont désormais réconciliées dans la
+[revue finale du23octobre](../test/benchmarks/reports/architecture-migration-20261023/README.md).
+[Carte et portée des tranches](architecture_refactor.md). Les dettes globales
+ARCH-001 et les limites fonctionnelles PLAN-001 restent ouvertes.
 
-État de travail du 3 octobre 2026, selon [CODE_REVIEW.md](../CODE_REVIEW.md).
+Matrice historique du3octobre, réconciliée pour les propriétaires le23octobre2026, selon [CODE_REVIEW.md](../CODE_REVIEW.md).
 Cette matrice décrit la couverture de revue, pas une conformité globale. Les sources
 vendored, les sorties générées et les fixtures Foxglove sont exclues des corrections.
 Le coordinateur conserve l'intégration Git et les validations partagées.
@@ -24,7 +27,7 @@ Publication corporelle Studio isolée : certification Runner 30 → 14, publicat
 Le couplage ORCA du Runner est depuis remplacé par `IAvoidanceRuntime` :
 adaptateur borné/non borné, capacités natives conservées, 960 pas directs
 équivalents et 144 rapports Studio conformes. [Preuves](../test/benchmarks/reports/studio-avoidance-runtime-20260930/README.md).
-Les autres responsabilités Runner restent en revue ; les frontières de rendu sont traitées ci-dessus.
+Les phases Runner identifiées et les frontières de rendu sont qualifiées dans leurs rapports ; les dettes de qualité globales restent séparées.
 
 ## Constats confirmés et corrections
 
@@ -42,8 +45,8 @@ contrats séparés et des cibles isolées. Le codec d’acteurs possède sa comp
 ordonnée. Après extraction des codecs d’acteurs puis de scène, `loadDocument`
 passe de 127 à 70 puis 9 ; les étapes de scène plafonnent à 20. Édition et
 persistance sont liées sans Runner/Jolt. Le seuil clang-tidy standard de 25 est
-activé dans ces deux souspackages. Les autres responsabilités Studio restent
-en revue. [Preuves](../test/benchmarks/reports/studio-scene-codec-20260930/README.md).
+activé dans ces deux souspackages. Les phases Runner et le codec de formations sont maintenant séparés et qualifiés ;
+la qualité globale reste suivie sous ARCH-001. [Preuves](../test/benchmarks/reports/studio-scene-codec-20260930/README.md).
 
 La compilation autonome d’un corps d’acteur révélait une dépendance de lien
 cachée à `makeObject`/`objectGeometry`. La cible `rgn_editor_geometry` commune
@@ -300,7 +303,7 @@ et logs : `build/plan-team/architecture-review/complexity/`.
 
 | Fonction | Score cognitif | Conséquence de revue |
 | --- | ---: | --- |
-| `Runner::stepFrame` | 196→27 | Phases privées extraites ; certification 30, publication 41 ; [preuve](../test/benchmarks/reports/runner-phases-20260929/README.md) |
+| `Runner::stepFrame` | 196→27 historiquement ; référence courante29, nouvelles phases≤25 | Ordre complet conservé, pending/ready/refused privés et ports existants ; [qualification courante](../test/benchmarks/reports/studio-frame-pipeline-20261023/README.md). Référence historique : [preuve](../test/benchmarks/reports/runner-phases-20260929/README.md) |
 | `Runner::prepareActorCommands` | 100→27 | Sélection native 6, action 14, acceptation 32 ; 107 rapports exacts hors chronométrage et checkpoint commun 9/9 ; [preuve](../test/benchmarks/reports/runner-command-responsibilities-20260929/README.md) |
 | `NavigationService::updateImpl` | 113 → 13 | Étapes action/suivi/départ, contexte de frame commun ; [preuves](../test/benchmarks/reports/session-movement-phases-20260930/README.md) |
 | CBS `preview` avant extraction des domaines | 105 | Extraction des domaines relue ; mesure finale à actualiser |

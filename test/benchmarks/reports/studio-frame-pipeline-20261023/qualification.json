@@ -1,0 +1,205 @@
+{
+  "passed": true,
+  "reference": "78c31048",
+  "abi": "1.138",
+  "sources": [
+    "tools/editor/src/runner.cpp",
+    "tools/editor/include/rgn_editor/runner.h"
+  ],
+  "scope": "Existing Runner owner and native ports; synchronous local stage facts, no new mode/algorithm/authority",
+  "archive_sha256": "5313fbf22c5d1652b8b5d034fb046276b04d3ead2c3f9b9c49286ee703c59fa5",
+  "files": [
+    {
+      "path": "figure-inputs/0-report.json",
+      "sha256": "8079fc0a556b2db4c978099122f968483959ff9c9e2d83e406f00015568e6bb3"
+    },
+    {
+      "path": "figure-inputs/24-report.json",
+      "sha256": "be7ee166c438a1d8cc7d4acb2c427e9c6f9da672f1a7fecb94c9c07a1c3275f5"
+    },
+    {
+      "path": "figure/runner.png",
+      "sha256": "cde3cee810daeb9ad439b92d81b4b78d60b0be49a1325569586647c31b9c91b4"
+    },
+    {
+      "path": "journeys.tar.xz",
+      "sha256": "cf5081a2cdd4b5f74cb332615f90ddd87cf144e97d81c99bb4be787852ec7bdb"
+    },
+    {
+      "path": "linux/build.log",
+      "sha256": "766db0dd96aff1ac3755ab0979b6ea4e2cc2820d9cd8a8610c1004fab67df301"
+    },
+    {
+      "path": "linux/catalog.log",
+      "sha256": "3f711cf419696699cb83c570d271b84b1c3df222ce8e48d4b1c44f7795633a19"
+    },
+    {
+      "path": "linux/diff.log",
+      "sha256": "33864b774b3aea3bb9c04fafe59047f1c3eaf8916ba8e2895dc6da84e3ad28f1"
+    },
+    {
+      "path": "linux/regression.json",
+      "sha256": "f0c6fe52334c6ca6295fdc3abd69057dc9f84493852d94b9986a547555221d4c"
+    },
+    {
+      "path": "linux/revision.log",
+      "sha256": "62bd3c7f58979815f292e8a538a768d07a67a5542d253eb11ee480f9fc5aca16"
+    },
+    {
+      "path": "linux/tests.log",
+      "sha256": "fdbbd72fad9406d43d9f32c699437fa392b521218c18ba842948f6322cba8efe"
+    },
+    {
+      "path": "linux/tests.xml",
+      "sha256": "ee47149587c2b3934c3de54a875e4a6f0b654e7195a0668b48ba84904590510b"
+    },
+    {
+      "path": "reference/tools/editor/include/rgn_editor/runner.h",
+      "sha256": "dc89d2de02fc76967ca4cb8ed59a8ae9c9e28ab6a473899719b79f2699e41996"
+    },
+    {
+      "path": "reference/tools/editor/src/runner.cpp",
+      "sha256": "12741e4d7a73e809e408d51ca8428d6f9424b18c99e53f0966cbf8226ee14059"
+    },
+    {
+      "path": "review-input/tools/editor/include/rgn_editor/runner.h",
+      "sha256": "cc66f8d378b3b2708541743cf4236027a89523747600cb7bd98dddbe669f06cd"
+    },
+    {
+      "path": "review-input/tools/editor/src/runner.cpp",
+      "sha256": "3ba3509eb314016b404abdeacc5d3a24b6b3da017d871ee20a117fe92aecb84c"
+    },
+    {
+      "path": "review/0/compile_commands.json",
+      "sha256": "dda3f191049c58836f5fcb7ca4a4ae0d7999c376a67e385ab7516e32116046b0"
+    },
+    {
+      "path": "review/1/compile_commands.json",
+      "sha256": "5e41f3b2a11e389450286431c5ad45f98aba80699967e2255559f0606dc8a825"
+    },
+    {
+      "path": "review/clang-0.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "review/clang-1.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "review/cognitive-0.log",
+      "sha256": "93eacc779fe8607642d2d315747b638d26cfa7ca0b7224d7faf004e890c27cb0"
+    },
+    {
+      "path": "review/cognitive-1.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "review/qualification.json",
+      "sha256": "e8f4bcb084e055a3c1a856dbab7694fb933a710d93b76b8f5e43fd1610b6d915"
+    },
+    {
+      "path": "review/tidy-0.log",
+      "sha256": "3c6f0977be8daed5230fda23ba66ff9b2446135a9203dd3c4573e417be54f05f"
+    },
+    {
+      "path": "review/tidy-1.log",
+      "sha256": "3c6f0977be8daed5230fda23ba66ff9b2446135a9203dd3c4573e417be54f05f"
+    },
+    {
+      "path": "scripts/collect.py",
+      "sha256": "d46e74a252316b5f46d0076b314bd8822d7aebce09d7d47978c126f41ea47df8"
+    },
+    {
+      "path": "scripts/compare_journeys.py",
+      "sha256": "6b7d4cd9f15afbb2d81c515a2a78d68d0f384129591311a5177be0c88b416b43"
+    },
+    {
+      "path": "scripts/feedback_final.py",
+      "sha256": "3bc019aeabf638dba42ad5ff4fe56421ea69f45689664d84cd1b0ffa663a7fd8"
+    },
+    {
+      "path": "scripts/journeys-linux.json",
+      "sha256": "c303e368ecfee4846f1fefc063f9304fb056cd6466d4d6f5a4c1a2c208f4abc0"
+    },
+    {
+      "path": "scripts/journeys-windows.json",
+      "sha256": "1a2e92e05273e560f46ab6dd2714cc7593b53c8b8cb0ee8d0a80bc50dee5c964"
+    },
+    {
+      "path": "scripts/lexical-linux.json",
+      "sha256": "95cf941d8fd5e37f35cc8d2fef26dc9d67ab552c54d63f29e6b9211e331e5369"
+    },
+    {
+      "path": "scripts/lexical-windows.json",
+      "sha256": "4718972f07d9c887225284ba56c1bbe56fb5b4d943809dca225d80c0f5f99a56"
+    },
+    {
+      "path": "scripts/lexical_receipts.py",
+      "sha256": "2d3466150534a9d952d5ac1f787dcbbf135434860aa81a91f0d40739a697e12d"
+    },
+    {
+      "path": "scripts/policy.json",
+      "sha256": "ac975542a1ce2a7bf9ed16d4fb155e3ce0b882e5ef7e52c625984d0d163666c2"
+    },
+    {
+      "path": "scripts/render.py",
+      "sha256": "6b672132c3bbde3c975b74fe9b1bdaa677efcf98751e74506d1e45d1d10029ed"
+    },
+    {
+      "path": "scripts/render_studio_formations.py",
+      "sha256": "a3fa52f5fd8aaed2e7a7f71663948aa2c836e101c25d14c04bc78276eeb58b0e"
+    },
+    {
+      "path": "scripts/review.py",
+      "sha256": "1928d3a1f59d8857852a3c8f58616597760d6df5a2be1e9b8fda7d691e1b0cea"
+    },
+    {
+      "path": "scripts/source-equivalence.json",
+      "sha256": "9512aad7975e4974ae5a3dc24f55e31d93a192c5a75a24a3a30a1b056f8bef68"
+    },
+    {
+      "path": "scripts/source_equivalence_final.py",
+      "sha256": "46bf19897073765bb9f10380d24a7204437c83463bc084a5ebe6567087554228"
+    },
+    {
+      "path": "scripts/windows-policy.json",
+      "sha256": "0c92546f354867cb07037e765956a38cb5ef6a3b4819390af222554142834be1"
+    },
+    {
+      "path": "sources/tools/editor/include/rgn_editor/runner.h",
+      "sha256": "cc66f8d378b3b2708541743cf4236027a89523747600cb7bd98dddbe669f06cd"
+    },
+    {
+      "path": "sources/tools/editor/src/runner.cpp",
+      "sha256": "3ba3509eb314016b404abdeacc5d3a24b6b3da017d871ee20a117fe92aecb84c"
+    },
+    {
+      "path": "windows/build.log",
+      "sha256": "aaacf6d1150dd3ca6457d1c070d0519f0a0caff3e492e6ac23d1b64478d32d14"
+    },
+    {
+      "path": "windows/catalog.log",
+      "sha256": "cd459ed1042f219478dbf7b7745be38ceb7e504723db8c45827feead77bfcc83"
+    },
+    {
+      "path": "windows/diff.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "windows/regression.json",
+      "sha256": "344ce61ac720970d54f10c1d5972edadb0c52bbb2b8ec577770a71133334ef79"
+    },
+    {
+      "path": "windows/revision.log",
+      "sha256": "62bd3c7f58979815f292e8a538a768d07a67a5542d253eb11ee480f9fc5aca16"
+    },
+    {
+      "path": "windows/tests.log",
+      "sha256": "40ccc3129a1da273f1d541b6e249e17696a220a0a95c3e01a3c9fc03dfcdfe23"
+    },
+    {
+      "path": "windows/tests.xml",
+      "sha256": "4c44a0eed1931f79a661513519aed5425b849ac9829e05892501c64d285b320f"
+    }
+  ]
+}

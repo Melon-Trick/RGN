@@ -131,9 +131,9 @@ existants :48 variations de capacités par port/OS depuis les opérations native
 24 parcours Ground individuels/denses,84 arrivées et24 refus sans publication
 par OS, huit perturbations typées et autorité conservée.51 contrats historiques
 Windows/31Linux, puis13 finaux/FFM/publication et deux contrats de capsules par OS ;
-12 étapes Clang courantes propres. La revue transversale des familles encore
-signalées précède toute déclaration de migration entière ; fonctionnalités
-nouvelles toujours différées. ARCH-001/PLAN-001 restent ouverts.
+12 étapes Clang courantes propres. La réconciliation des propriétaires alors signalés est désormais achevée
+dans le lot de revue finale ci-dessous ; les obligations plus larges
+ARCH-001/PLAN-001 restent ouvertes.
 [Composition, preuves et limites](../test/benchmarks/reports/composition-closure-20261022/README.md).
 
 Les modèles véhicule et six degrés de liberté ont maintenant leurs fichiers
@@ -161,8 +161,16 @@ Le codec de formations compose maintenant ses étapes privées avant une seule
 publication :524 reçus identiques et9 contrats avant/après par OS,137 artefacts
 de parcours concordants par OS ; garde25 et Memcheck243602 libérations passent.
 [Codec, cinq catégories et limites](../test/benchmarks/reports/formation-codec-stages-20261023/README.md).
-Prochaine tranche : phases de frame Runner puis revue finale des écarts ;
-migration entière encore ouverte, sans nouvelle fonctionnalité.
+Le Runner compose maintenant les phases de frame dans son propriétaire :
+faits privés pending/ready/refused, ports existants et publication conservés.
+43 contrats Windows dont commandes GUI de cohorte,42 Linux et desktop
+Windows passent ;2863 tokens de corps/contrat conservés et garde25 passant.
+[Phases Runner, preuves et limites](../test/benchmarks/reports/studio-frame-pipeline-20261023/README.md).
+Les extractions de propriétaires identifiées et leur réconciliation finale
+sont achevées dans ces périmètres. ARCH-001/PLAN-001 restent ouverts pour
+leurs dettes globales et fonctionnelles ; aucune perfection universelle
+ou progression des neuf grands Ground annoncée. [Revue finale](../test/benchmarks/reports/architecture-migration-20261023/README.md).
+L’objectif général remaining reste suspendu ; aucune fonctionnalité ajoutée.
 [Fitting, cinq catégories et limites](../test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md). [Contrat Ground et limites](../test/benchmarks/reports/ground-partition-owner-20261022/README.md).
 [Propriétaires des modèles et limites](../test/benchmarks/reports/motion-model-owners-20261022/README.md).
 

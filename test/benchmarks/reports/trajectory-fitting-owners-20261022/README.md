@@ -31,7 +31,7 @@ Cinq catégories :
   callback abandonne stratégie et ledger du demandeur ; succès, refus initial et
   exception conservent leur ordre de libération. La copie propriétaire de stratégie
   vit après la libération du pin du budget, comme le paramètre original.
-  Les deux CSV C++/C avant/après sont identiques par OS,258 lignes chacun.
+  Les deux CSV C++/C avant/après sont identiques par OS,258 mesures plus leur en-tête chacun.
 - **Consommateurs.**50/50 contrats par OS, Java/FFM/publication locale et desktop
   Windows passent. Le périmètre conserve les oracles legacy/classifiés, actions,
   MotionPlan, contrôleurs, mémoire, binding C, Studio synchrone/asynchrone,

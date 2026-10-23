@@ -270,11 +270,11 @@ Java/FFM/publication passent ; les neuf historiques conservent leurs faits.
 Sur la référence livrée du lot de raffinement, les trois catalogues réels atteignent 79/86/84 routes préparées,
 puis refusent leur plafond commun de 65 536 points sans publication. Ces routes
 incluent des alternatives, pas autant de membres complètement préparés.
-Prochaine action prioritaire : intégrer les phases de frame Runner, puis terminer
-la revue des écarts. Le codec de formations est séparé et qualifié. Modèles, partitions Ground et
-fitting sont séparés et qualifiés dans les rapports actuels ; les cinq portes
-du protocole sont qualifiées. La migration entière reste ouverte.
-Aucune fonctionnalité nouvelle pendant cette migration.
+Migration des propriétaires identifiés achevée : modèles, partitions Ground,
+fitting, phases Runner et codec de formations sont séparés et qualifiés ;
+les cinq portes de composition et les constats alors signalés sont réconciliés
+dans la revue finale. ARCH-001/PLAN-001 gardent leurs obligations globales et
+fonctionnelles ; l’objectif général reste suspendu. Aucune fonctionnalité ajoutée.
 Suivre le [mandat des cinq contrats](../CODE_REVIEW.md#composition-par-cinq-contrats).
 Les propriétaires de préparation des catalogues/replan et l'adaptateur Engine
 restent partagés. Le trafic réservé possède maintenant son contexte synchrone
@@ -286,8 +286,9 @@ quatre parcours2/64 agents,132 arrivées et mêmes sorties `steps=196`.
 concordants hors CPU. Memcheck intégral :11930305 allocations libérées, zéro
 erreur/fuite ; l'essai300s reste inconclusif, la même suite isolée termine sous
 limite d'analyse900s, sans changer navigation ou tests. ABI1.138 conservée.
-La migration entière reste prioritaire ; les cinq portes du protocole sont
-qualifiées ci-dessous, les autres familles restent à revoir.
+Les cinq portes du protocole et les extractions de propriétaires identifiées
+sont maintenant qualifiées dans leurs périmètres ; les autres dettes globales
+restent suivies séparément sous ARCH-001/PLAN-001.
 [Cinq catégories et limites](../test/benchmarks/reports/reserved-traffic-owner-20261022/README.md).
 
 Le remplacement Studio possède `CohortAttemptContext` dans le propriétaire de
@@ -306,9 +307,9 @@ existants :48 variations de capacités par port/OS depuis les opérations native
 24 parcours Ground individuels/denses,84 arrivées et24 refus sans publication
 par OS, huit perturbations typées et autorité conservée.51 contrats historiques
 Windows/31Linux, puis13 finaux/FFM/publication et deux contrats de capsules par OS ;
-12 étapes Clang courantes propres. La revue transversale des familles encore
-signalées précède toute déclaration de migration entière ; fonctionnalités
-nouvelles toujours différées. ARCH-001/PLAN-001 restent ouverts.
+12 étapes Clang courantes propres. La réconciliation des propriétaires alors signalés est désormais achevée
+dans le lot de revue finale ci-dessous ; les obligations plus larges
+ARCH-001/PLAN-001 restent ouvertes.
 [Composition, preuves et limites](../test/benchmarks/reports/composition-closure-20261022/README.md).
 
 Les modèles véhicule et six degrés de liberté ont maintenant leurs fichiers
@@ -336,8 +337,16 @@ Le codec de formations compose maintenant ses étapes privées avant une seule
 publication :524 reçus identiques et9 contrats avant/après par OS,137 artefacts
 de parcours concordants par OS ; garde25 et Memcheck243602 libérations passent.
 [Codec, cinq catégories et limites](../test/benchmarks/reports/formation-codec-stages-20261023/README.md).
-Prochaine tranche : phases de frame Runner puis revue finale des écarts ;
-migration entière encore ouverte, sans nouvelle fonctionnalité.
+Le Runner compose maintenant les phases de frame dans son propriétaire :
+faits privés pending/ready/refused, ports existants et publication conservés.
+43 contrats Windows dont commandes GUI de cohorte,42 Linux et desktop
+Windows passent ;2863 tokens de corps/contrat conservés et garde25 passant.
+[Phases Runner, preuves et limites](../test/benchmarks/reports/studio-frame-pipeline-20261023/README.md).
+Les extractions de propriétaires identifiées et leur réconciliation finale
+sont achevées dans ces périmètres. ARCH-001/PLAN-001 restent ouverts pour
+leurs dettes globales et fonctionnelles ; aucune perfection universelle
+ou progression des neuf grands Ground annoncée. [Revue finale](../test/benchmarks/reports/architecture-migration-20261023/README.md).
+L’objectif général remaining reste suspendu ; aucune fonctionnalité ajoutée.
 [Fitting, cinq catégories et limites](../test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md). [Contrat Ground et limites](../test/benchmarks/reports/ground-partition-owner-20261022/README.md).
 [Propriétaires des modèles et limites](../test/benchmarks/reports/motion-model-owners-20261022/README.md).
 

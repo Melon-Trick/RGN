@@ -24,15 +24,18 @@ pixel par pixel. Les derniers refactors de préparation reposent sur les contrat
 et replays ; ils ne revendiquent pas de nouvelles captures ni de gain de vitesse.
 
 Les commandes ont ensuite été découplées d’Application : sept contrôles ciblés
-passent, dont une substitution liée sans Runner/GUI. Restent notamment les autres
-responsabilités de session et l’inventaire transversal. L’annulation d’un job peut
+passent, dont une substitution liée sans Runner/GUI. Les autres responsabilités de session identifiées ont depuis leurs propriétaires
+et phases réconciliés dans la revue finale courante ; les constats historiques
+ci-dessous conservent leur périmètre et les dettes globales restent ouvertes. L’annulation d’un job peut
 empêcher sa publication, mais n’interrompt pas le calcul natif de construction.
 Les comptes locaux de tests ne valent pas certification globale C++/C/Java.
 
-Priorité actuelle : PLAN-001 un chantier à la fois ; ARCH-001 s'applique à
-chaque tranche et reste ouvert. L'ancienne priorité architecture avant toute
-fonctionnalité est remplacée. Travail seul sur `main`. Ce plan complète les obligations
-de [CODE_REVIEW.md](../CODE_REVIEW.md) ; il ne déclare pas leur réalisation.
+Décision du22octobre : migration des propriétaires avant toute fonctionnalité.
+Les extractions alors identifiées et leur réconciliation sont achevées dans la
+[revue du23octobre](../test/benchmarks/reports/architecture-migration-20261023/README.md).
+Cette qualification ne ferme pas les dettes globales ARCH-001 ni les fonctions
+PLAN-001. L’objectif général reste suspendu ; travail seul sur `main`.
+Ce plan conserve les obligations de [CODE_REVIEW.md](../CODE_REVIEW.md).
 
 Checkpoints du 30 septembre : transport Java séparé en propriétaires et 46 familles
 d'appels ; mécanisme FFM et contexte ABI partagés, gardes/parité/publication validés.
@@ -42,9 +45,9 @@ Options de vue Studio isolées du document et liées sans Engine/physique/graphi
 Contrats d’acteurs et timeline séparés des orchestrateurs, avec gardes transitifs.
 Verdicts de rapports et écriture atomique isolés des adaptateurs scène/runner.
 Les codecs d’acteurs et de scène composent des étapes nommées ; la scène et son
-édition sont liées sans Runner/Jolt. Les autres responsabilités Studio restent
-à traiter ; [preuves](../test/benchmarks/reports/studio-scene-codec-20260930/README.md).
-Les autres étapes Studio, contrôle d'exécution et revue globale restent ouvertes.
+édition sont liées sans Runner/Jolt. Les phases Runner et le codec de formations sont désormais qualifiés ;
+les obligations globales ARCH-001 restent ouvertes ; [preuves](../test/benchmarks/reports/studio-scene-codec-20260930/README.md).
+Les contrôles d’exécution et étapes Studio identifiés sont réconciliés dans la revue finale ; les audits de qualité globaux restent ouverts.
 Le mécanisme coopératif d’annulation/échéance est désormais dans le kernel ;
 `QueryControl` garde ses champs et observateurs métier. Contrats autonomes, 28
 contrôles, Java et cinq consommateurs passent ; [preuves](../test/benchmarks/reports/kernel-execution-20260930/README.md).

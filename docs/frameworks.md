@@ -57,9 +57,9 @@ existants :48 variations de capacités par port/OS depuis les opérations native
 24 parcours Ground individuels/denses,84 arrivées et24 refus sans publication
 par OS, huit perturbations typées et autorité conservée.51 contrats historiques
 Windows/31Linux, puis13 finaux/FFM/publication et deux contrats de capsules par OS ;
-12 étapes Clang courantes propres. La revue transversale des familles encore
-signalées précède toute déclaration de migration entière ; fonctionnalités
-nouvelles toujours différées. ARCH-001/PLAN-001 restent ouverts.
+12 étapes Clang courantes propres. La réconciliation des propriétaires alors signalés est désormais achevée
+dans le lot de revue finale ci-dessous ; les obligations plus larges
+ARCH-001/PLAN-001 restent ouvertes.
 [Composition, preuves et limites](../test/benchmarks/reports/composition-closure-20261022/README.md).
 
 Les modèles véhicule et six degrés de liberté ont maintenant leurs fichiers
@@ -87,8 +87,16 @@ Le codec de formations compose maintenant ses étapes privées avant une seule
 publication :524 reçus identiques et9 contrats avant/après par OS,137 artefacts
 de parcours concordants par OS ; garde25 et Memcheck243602 libérations passent.
 [Codec, cinq catégories et limites](../test/benchmarks/reports/formation-codec-stages-20261023/README.md).
-Prochaine tranche : phases de frame Runner puis revue finale des écarts ;
-migration entière encore ouverte, sans nouvelle fonctionnalité.
+Le Runner compose maintenant les phases de frame dans son propriétaire :
+faits privés pending/ready/refused, ports existants et publication conservés.
+43 contrats Windows dont commandes GUI de cohorte,42 Linux et desktop
+Windows passent ;2863 tokens de corps/contrat conservés et garde25 passant.
+[Phases Runner, preuves et limites](../test/benchmarks/reports/studio-frame-pipeline-20261023/README.md).
+Les extractions de propriétaires identifiées et leur réconciliation finale
+sont achevées dans ces périmètres. ARCH-001/PLAN-001 restent ouverts pour
+leurs dettes globales et fonctionnelles ; aucune perfection universelle
+ou progression des neuf grands Ground annoncée. [Revue finale](../test/benchmarks/reports/architecture-migration-20261023/README.md).
+L’objectif général remaining reste suspendu ; aucune fonctionnalité ajoutée.
 [Fitting, cinq catégories et limites](../test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md). [Contrat Ground et limites](../test/benchmarks/reports/ground-partition-owner-20261022/README.md).
 [Propriétaires des modèles et limites](../test/benchmarks/reports/motion-model-owners-20261022/README.md).
 
@@ -877,7 +885,7 @@ privés sous `native/internal/rgn`, les implémentations sous
 | Lecture de position des courbes | [position_sampling.h](../native/internal/rgn/motion/trajectory/position_sampling.h), implémenté dans [navigation_trajectory_sampling.cpp](../native/src/motion/trajectory/navigation_trajectory_sampling.cpp) et consommé par la projection | Contrat privé de valeur empruntant une courbe immuable : même présence et mêmes bits de position que la lecture complète, garde de frame partagé ; seule la courbure non retournée est omise. Localisation commune O(log A) pour A échantillons d’arc, frame O(1), sans cache/allocation/oracle ni changement d’ABI ou de réglage. Lecture complète conservée pour les cibles et l’anticipation de courbure. Contrat testé par la cible interne dédiée `rgn.trajectory-position`, sans exposer les headers privés aux tests publics de lissage ; qualification ciblée sous PLAN-001/ARCH-001 : 107 contrats par plateforme, oracle bit à bit, replays/benchmarks et quatre profils ; [périmètre et limites](../test/benchmarks/reports/trajectory-position-read-20261019/README.md) |
 | Admission physique synchrone ou différée | [avoidance/intents](../native/internal/rgn/motion/avoidance/intents), [contrat public](../native/include/rgn/motion/avoidance/prepared_avoidance_intents.h) | `IntentStep`, `IntentRuntime`, `IPhysicalAvoidanceStep` et `IPhysicalAvoidanceIntents` ; capture, prévision et certificat final communs. La capture conserve ses étapes privées dans le même propriétaire : préflight worker, admission/copie du graphe et premières commandes sous read-set ; aucun nouveau wrapper public ou état retenu. [Composition et retour ciblé](../test/benchmarks/reports/intent-capture-pipeline-20261022/README.md). Reprise : support du MotionPlan et preview utilisateur emprunté via [ControllerIntentAccess](../native/internal/rgn/motion/control/controller_intent_access.h). [Qualification ciblée](../test/benchmarks/reports/ground-intent-continuation-20261015/README.md) |
 | Enveloppe corporelle axiale | [contrat de valeur](../native/internal/rgn/motion/constraints/axial_body_projection.h), [certificat](../native/internal/rgn/motion/avoidance/intents/intent_forecast_collision.h) | Observation par valeur de la forme réelle ; projection exacte par suppression de coordonnée. Le certificat de paire réutilise l’oracle continu commun, conserve sa réserve numérique et charge chaque appel au quota existant. Remplacement terminal et réutilisation doivent préserver toutes les enveloppes. Capacités absentes : preuve sphérique conservée ; aucune rotation hôte prédite. |
-| Publication de frame Studio | [runner](../tools/editor/include/rgn_editor/runner) | `FramePublication` conserve les métadonnées visibles ; `RunnerIntentStep` possède, annule et joint le travail natif avant libération. Son attente de complétion prend une échéance choisie par le propriétaire, garde le ticket et ne publie rien ; `Runner::step` conserve les contrôles finaux. Poll GUI et attente explicite partagent le même future, sans prévision recopiée ni pool supplémentaire. [Contrats et coût](../test/benchmarks/reports/studio-intent-completion-20261019/README.md) |
+| Publication de frame Studio | [runner](../tools/editor/include/rgn_editor/runner) | `FramePublication` conserve les métadonnées visibles ; `RunnerIntentStep` possède, annule et joint le travail natif avant libération. Son attente de complétion prend une échéance choisie par le propriétaire, garde le ticket et ne publie rien ; `Runner::step` conserve les contrôles finaux. `stepFrame` compose ses phases privées `finishPendingFrame`, `prepareOrdinaryFrame` et `updateArrivalRecovery` ; `FrameReadiness` rapporte seulement le fait local, sans nouveau budget, état retenu ou autorité. Poll GUI et attente explicite partagent le même future, sans prévision recopiée ni pool supplémentaire. [Contrats et coût](../test/benchmarks/reports/studio-intent-completion-20261019/README.md) |
 | Monde, terrain et algorithmes de navigation | [world](../native/include/rgn/world), [navigation](../native/include/rgn/navigation), [planning](../native/include/rgn/planning) | Contrats et implémentations restent dans leur domaine propriétaire |
 
 Le certificat initial de cohorte partage son premier témoin sous forme de
