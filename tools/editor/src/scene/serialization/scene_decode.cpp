@@ -25,18 +25,24 @@
 #include "../../serialization/avoidance_motion_json.h"
 #include "../../serialization/cohort_policy_json.h"
 #include "../../serialization/formation_json.h" // IWYU pragma: keep -- ADL formation program codec.
+#include "../../serialization/keys/scene_keys.h"
 #include "../../serialization/reservation_cbs_json.h"
 #include "../../serialization/reservation_route_catalog_json.h"
 #include "../../serialization/scene_vector.h"
 #include "../../serialization/settings_json.h" // IWYU pragma: keep -- ADL serializers for native policy values.
 #include "../../serialization/size_json.h"
 #include "scene_codec.h"
+
+namespace rgn_editor {
+namespace scene_fields = rgn_editor::serialization_keys::scene;
+} // namespace rgn_editor
+
 namespace rgn_editor {
 using Json = nlohmann::json;
 namespace {
 void readGeometry(const Json& data, Document& result) {
     std::vector<Triangle> triangles;
-    const auto& geometry = data.at("triangles");
+    const auto& geometry = data.at(scene_fields::triangles);
     if (geometry.empty() || geometry.size() > 2'000'000)
         throw std::runtime_error("Budget de triangles depasse");
     triangles.reserve(geometry.size());
@@ -46,126 +52,136 @@ void readGeometry(const Json& data, Document& result) {
         triangles.push_back({sceneVector(t.at(0)), sceneVector(t.at(1)), sceneVector(t.at(2))});
     }
     std::vector<SceneObject> objects;
-    if (data.contains("objects")) {
-        if (!data.at("objects").is_array() || data.at("objects").size() > 4096)
+    if (data.contains(scene_fields::objects)) {
+        if (!data.at(scene_fields::objects).is_array()
+            || data.at(scene_fields::objects).size() > 4096)
             throw std::runtime_error("Budget objets depasse");
-        for (const auto& item : data.at("objects")) {
+        for (const auto& item : data.at(scene_fields::objects)) {
             SceneObject object;
-            object.kind = static_cast<ObjectKind>(item.at("kind").get<int>());
-            object.name = item.at("name").get<std::string>();
-            object.transform = item.at("transform").get<Matrix>();
-            object.segments = item.at("segments").get<int>();
-            object.enabled = item.at("enabled").get<bool>();
+            object.kind = static_cast<ObjectKind>(item.at(scene_fields::kind).get<int>());
+            object.name = item.at(scene_fields::name).get<std::string>();
+            object.transform = item.at(scene_fields::transform).get<Matrix>();
+            object.segments = item.at(scene_fields::segments).get<int>();
+            object.enabled = item.at(scene_fields::enabled).get<bool>();
             object.traversal = static_cast<ObjectTraversal>(
-                item.value("traversal", object.kind == ObjectKind::ladder ? 2 : 0));
-            if (item.contains("traversal_entry"))
-                object.traversalEntry = sceneVector(item.at("traversal_entry"));
-            if (item.contains("traversal_exit"))
-                object.traversalExit = sceneVector(item.at("traversal_exit"));
+                item.value(scene_fields::traversal, object.kind == ObjectKind::ladder ? 2 : 0));
+            if (item.contains(scene_fields::traversal_entry))
+                object.traversalEntry = sceneVector(item.at(scene_fields::traversal_entry));
+            if (item.contains(scene_fields::traversal_exit))
+                object.traversalExit = sceneVector(item.at(scene_fields::traversal_exit));
             objects.push_back(std::move(object));
         }
     }
     result.setScene(std::move(triangles), std::move(objects));
-    result.name = data.value("name", result.name);
+    result.name = data.value(scene_fields::name, result.name);
 }
 void readRelief(const Json& data, Document& result) {
-    if (data.contains("procedural")) {
-        const auto& terrain = data.at("procedural");
-        result.procedural.terrain.resolution = terrain.at("resolution").get<std::size_t>();
-        result.procedural.terrain.amplitude = terrain.at("amplitude").get<float>();
-        result.procedural.terrain.cellSize = terrain.at("cell_size").get<float>();
-        result.procedural.terrain.baseHeight = terrain.value("base_height", 0.F);
-        result.procedural.terrain.frequency = terrain.value("frequency", .055F);
-        result.procedural.terrain.octaves = terrain.value("octaves", std::size_t{4});
-        result.procedural.terrain.persistence = terrain.value("persistence", .5F);
-        result.procedural.seed = terrain.value("seed", std::uint64_t{42});
+    if (data.contains(scene_fields::procedural)) {
+        const auto& terrain = data.at(scene_fields::procedural);
+        result.procedural.terrain.resolution =
+            terrain.at(scene_fields::resolution).get<std::size_t>();
+        result.procedural.terrain.amplitude = terrain.at(scene_fields::amplitude).get<float>();
+        result.procedural.terrain.cellSize = terrain.at(scene_fields::cell_size).get<float>();
+        result.procedural.terrain.baseHeight = terrain.value(scene_fields::base_height, 0.F);
+        result.procedural.terrain.frequency = terrain.value(scene_fields::frequency, .055F);
+        result.procedural.terrain.octaves = terrain.value(scene_fields::octaves, std::size_t{4});
+        result.procedural.terrain.persistence = terrain.value(scene_fields::persistence, .5F);
+        result.procedural.seed = terrain.value(scene_fields::seed, std::uint64_t{42});
         if (!result.procedural.terrain.valid())
             throw std::runtime_error("Parametres de relief invalides");
     }
 }
 void readRuntimeSettings(const Json& data, Document& result) {
-    result.voxelSize = data.value("voxel_size", 1.F);
-    const auto routingBudget = data.value("retained_routing_budget_bytes", Json(std::size_t{}));
+    result.voxelSize = data.value(scene_fields::voxel_size, 1.F);
+    const auto routingBudget =
+        data.value(scene_fields::retained_routing_budget_bytes, Json(std::size_t{}));
     if (!routingBudget.is_number_unsigned()
         || routingBudget.get<std::uint64_t>() > std::numeric_limits<std::size_t>::max())
         throw std::runtime_error("Budget des champs invalide");
     result.retainedRoutingBudgetBytes = routingBudget.get<std::size_t>();
     result.maximumTrailPoints =
-        readJsonSize(data, "maximum_trail_points", result.maximumTrailPoints);
-    result.publicationWorkspaceBytes =
-        readJsonSize(data, "publication_workspace_bytes", result.publicationWorkspaceBytes);
-    if (data.contains("stationary_cohort"))
-        readStationaryCohort(data.at("stationary_cohort"), result.stationaryCohort);
-    if (data.contains("reserved_execution")) {
-        const auto& execution = data.at("reserved_execution");
+        readJsonSize(data, scene_fields::maximum_trail_points, result.maximumTrailPoints);
+    result.publicationWorkspaceBytes = readJsonSize(
+        data, scene_fields::publication_workspace_bytes, result.publicationWorkspaceBytes);
+    if (data.contains(scene_fields::stationary_cohort))
+        readStationaryCohort(data.at(scene_fields::stationary_cohort), result.stationaryCohort);
+    if (data.contains(scene_fields::reserved_execution)) {
+        const auto& execution = data.at(scene_fields::reserved_execution);
         result.reservedExecution.enabled =
-            execution.value("enabled", result.reservedExecution.enabled);
-        result.reservedExecution.maximumWorkspaceBytes = readJsonSize(
-            execution, "maximum_workspace_bytes", result.reservedExecution.maximumWorkspaceBytes);
+            execution.value(scene_fields::enabled, result.reservedExecution.enabled);
+        result.reservedExecution.maximumWorkspaceBytes =
+            readJsonSize(execution,
+                         scene_fields::maximum_workspace_bytes,
+                         result.reservedExecution.maximumWorkspaceBytes);
         result.reservedExecution.maximumSeconds =
-            execution.value("maximum_seconds", result.reservedExecution.maximumSeconds);
+            execution.value(scene_fields::maximum_seconds, result.reservedExecution.maximumSeconds);
         if (!result.reservedExecution.valid())
             throw std::runtime_error("Duree d'execution reservee invalide");
     }
-    if (data.contains("arrival_placement"))
-        readArrivalPlacement(data.at("arrival_placement"), result.arrivalPlacement);
-    if (data.contains("avoidance_motion"))
-        readAvoidanceMotion(data.at("avoidance_motion"), result.avoidanceMotion);
-    if (data.contains("avoidance_intents"))
-        readAvoidanceIntents(data.at("avoidance_intents"), result.avoidanceIntents);
-    if (data.contains("formation"))
-        data.at("formation").get_to(result.formation);
+    if (data.contains(scene_fields::arrival_placement))
+        readArrivalPlacement(data.at(scene_fields::arrival_placement), result.arrivalPlacement);
+    if (data.contains(scene_fields::avoidance_motion))
+        readAvoidanceMotion(data.at(scene_fields::avoidance_motion), result.avoidanceMotion);
+    if (data.contains(scene_fields::avoidance_intents))
+        readAvoidanceIntents(data.at(scene_fields::avoidance_intents), result.avoidanceIntents);
+    if (data.contains(scene_fields::formation))
+        data.at(scene_fields::formation).get_to(result.formation);
 }
 void readReservations(const Json& data, Document& result) {
-    if (data.at("editor_schema").get<unsigned>() < reservationCadenceSceneSchemaVersion)
+    if (data.at(scene_fields::editor_schema).get<unsigned>() < reservationCadenceSceneSchemaVersion)
         result.reservationDelayStepSeconds = static_cast<double>(simulationStepSeconds);
-    if (data.contains("reservations")) {
-        const auto& reservations = data.at("reservations");
+    if (data.contains(scene_fields::reservations)) {
+        const auto& reservations = data.at(scene_fields::reservations);
         readReservationCbsJson(reservations, result.reservationRecovery);
-        if (reservations.contains("route_catalog"))
-            readReservationRouteCatalogJson(reservations.at("route_catalog"),
+        if (reservations.contains(scene_fields::route_catalog))
+            readReservationRouteCatalogJson(reservations.at(scene_fields::route_catalog),
                                             result.reservationRouteCatalogEnabled,
                                             result.reservationRouteCatalog);
-        result.reservationsEnabled = reservations.value("enabled", false);
-        result.reservationAutomaticRecovery = reservations.value("automatic_recovery", true);
-        result.reservationBrakeOnConflict = reservations.value("brake_on_conflict", true);
-        result.reservationRecovery.braking = reservations.value("recovery_braking", false);
-        result.reservationRecovery.delayDeparture =
-            reservations.value("delay_departure", result.reservationRecovery.delayDeparture);
-        result.reservationRecovery.maximumPriorityOrders = reservations.value(
-            "maximum_priority_orders", result.reservationRecovery.maximumPriorityOrders);
-        result.reservationRecovery.maximumAgents =
-            reservations.value("maximum_agents", result.reservationRecovery.maximumAgents);
-        result.reservationRecovery.maximumPoints =
-            reservations.value("maximum_points", result.reservationRecovery.maximumPoints);
-        result.reservationRecovery.trackingMargin =
-            reservations.value("tracking_margin", result.reservationRecovery.trackingMargin);
-        result.reservationDelayStepSeconds =
-            reservations.value("delay_step_seconds", result.reservationDelayStepSeconds);
+        result.reservationsEnabled = reservations.value(scene_fields::enabled, false);
+        result.reservationAutomaticRecovery =
+            reservations.value(scene_fields::automatic_recovery, true);
+        result.reservationBrakeOnConflict =
+            reservations.value(scene_fields::brake_on_conflict, true);
+        result.reservationRecovery.braking =
+            reservations.value(scene_fields::recovery_braking, false);
+        result.reservationRecovery.delayDeparture = reservations.value(
+            scene_fields::delay_departure, result.reservationRecovery.delayDeparture);
+        result.reservationRecovery.maximumPriorityOrders =
+            reservations.value(scene_fields::maximum_priority_orders,
+                               result.reservationRecovery.maximumPriorityOrders);
+        result.reservationRecovery.maximumAgents = reservations.value(
+            scene_fields::maximum_agents, result.reservationRecovery.maximumAgents);
+        result.reservationRecovery.maximumPoints = reservations.value(
+            scene_fields::maximum_points, result.reservationRecovery.maximumPoints);
+        result.reservationRecovery.trackingMargin = reservations.value(
+            scene_fields::tracking_margin, result.reservationRecovery.trackingMargin);
+        result.reservationDelayStepSeconds = reservations.value(scene_fields::delay_step_seconds,
+                                                                result.reservationDelayStepSeconds);
         result.reservationDelaySteps =
-            reservations.value("maximum_delay_steps", result.reservationDelaySteps);
-        result.reservationRecovery.maximumSteps =
-            reservations.value("maximum_steps", result.reservationRecovery.maximumSteps);
-        result.reservationRecovery.goalHoldSeconds =
-            reservations.value("goal_hold_seconds", result.reservationRecovery.goalHoldSeconds);
+            reservations.value(scene_fields::maximum_delay_steps, result.reservationDelaySteps);
+        result.reservationRecovery.maximumSteps = reservations.value(
+            scene_fields::maximum_steps, result.reservationRecovery.maximumSteps);
+        result.reservationRecovery.goalHoldSeconds = reservations.value(
+            scene_fields::goal_hold_seconds, result.reservationRecovery.goalHoldSeconds);
         if (!result.reservationRecovery.valid() || !reservationSettings(result))
             throw std::runtime_error("Configuration de reservations invalide");
     }
 }
 void readTraffic(const Json& data, Document& result) {
-    if (data.contains("traffic")) {
-        const auto& traffic = data.at("traffic");
-        result.trafficEnabled = traffic.value("enabled", false);
-        if (traffic.contains("group_routing"))
-            result.groupTraffic = traffic.at("group_routing").get<rgn::NavigationTrafficSettings>();
+    if (data.contains(scene_fields::traffic)) {
+        const auto& traffic = data.at(scene_fields::traffic);
+        result.trafficEnabled = traffic.value(scene_fields::enabled, false);
+        if (traffic.contains(scene_fields::group_routing))
+            result.groupTraffic =
+                traffic.at(scene_fields::group_routing).get<rgn::NavigationTrafficSettings>();
         if (!result.groupTraffic.valid())
             throw std::runtime_error("Configuration de trafic collectif invalide");
-        result.trafficPadding = traffic.value("padding", 1.F);
-        result.trafficPressure = traffic.value("pressure", 2.F);
-        result.trafficInterval = traffic.value("interval_seconds", .25);
-        if (traffic.contains("settings"))
+        result.trafficPadding = traffic.value(scene_fields::padding, 1.F);
+        result.trafficPressure = traffic.value(scene_fields::pressure, 2.F);
+        result.trafficInterval = traffic.value(scene_fields::interval_seconds, .25);
+        if (traffic.contains(scene_fields::settings))
             result.trafficSettings =
-                traffic.at("settings").get<rgn::NavigationCongestionSettings>();
+                traffic.at(scene_fields::settings).get<rgn::NavigationCongestionSettings>();
         if (!result.trafficSettings.valid()
             || result.trafficSettings.scope != rgn::CongestionScope::world
             || !std::isfinite(result.trafficPadding) || result.trafficPadding < 0
@@ -175,23 +191,26 @@ void readTraffic(const Json& data, Document& result) {
     }
 }
 void readNavigation(const Json& data, Document& result) {
-    result.ground.cellSize = data.value("cell_size", .3F);
-    result.ground.cellHeight = data.value("cell_height", .2F);
-    result.ground.maximumGeneratedLinks = data.value("maximum_links", std::size_t{});
-    if (data.contains("ground"))
-        result.ground = data.at("ground").get<rgn::GroundBuildSettings>();
-    if (!data.contains("ground") || !data.at("ground").contains("maximumInspectionCells"))
+    result.ground.cellSize = data.value(scene_fields::cell_size, .3F);
+    result.ground.cellHeight = data.value(scene_fields::cell_height, .2F);
+    result.ground.maximumGeneratedLinks = data.value(scene_fields::maximum_links, std::size_t{});
+    if (data.contains(scene_fields::ground))
+        result.ground = data.at(scene_fields::ground).get<rgn::GroundBuildSettings>();
+    if (!data.contains(scene_fields::ground)
+        || !data.at(scene_fields::ground).contains(scene_fields::maximumInspectionCells))
         result.ground.maximumInspectionCells = 100'000;
-    if (data.contains("inspection")) {
-        const auto& capture = data.at("inspection");
-        result.inspection.maximumPrimitives = capture.at("maximum_primitives").get<std::size_t>();
-        result.inspection.maximumWorkItems = capture.at("maximum_work_items").get<std::size_t>();
+    if (data.contains(scene_fields::inspection)) {
+        const auto& capture = data.at(scene_fields::inspection);
+        result.inspection.maximumPrimitives =
+            capture.at(scene_fields::maximum_primitives).get<std::size_t>();
+        result.inspection.maximumWorkItems =
+            capture.at(scene_fields::maximum_work_items).get<std::size_t>();
         result.inspection.maximumScratchBytes =
-            capture.at("maximum_scratch_bytes").get<std::size_t>();
+            capture.at(scene_fields::maximum_scratch_bytes).get<std::size_t>();
     }
-    if (data.contains("bounds")) {
-        result.importedBounds =
-            Aabb{sceneVector(data.at("bounds").at(0)), sceneVector(data.at("bounds").at(1))};
+    if (data.contains(scene_fields::bounds)) {
+        result.importedBounds = Aabb{sceneVector(data.at(scene_fields::bounds).at(0)),
+                                     sceneVector(data.at(scene_fields::bounds).at(1))};
         if (!result.importedBounds->valid())
             throw std::runtime_error("Bornes invalides");
     }
@@ -200,32 +219,33 @@ void readNavigation(const Json& data, Document& result) {
 }
 void readActors(const Json& data, Document& result, bool legacyFlight) {
     result.actors.clear();
-    if (data.at("actors").size() > 128)
+    if (data.at(scene_fields::actors).size() > 128)
         throw std::runtime_error("Maximum 128 acteurs");
-    for (const auto& a : data.at("actors")) {
+    for (const auto& a : data.at(scene_fields::actors)) {
         result.actors.push_back(actorFromJson(a, legacyFlight));
     }
 }
 void readView(const Json& data, Document& result) {
-    if (data.contains("layers")) {
+    if (data.contains(scene_fields::layers)) {
         for (std::size_t i = 0; i < layerDefinitions.size(); ++i)
-            result.view.visible[i] =
-                data.at("layers").value(layerDefinitions[i].name, result.view.visible[i]);
+            result.view.visible[i] = data.at(scene_fields::layers)
+                                         .value(layerDefinitions[i].name, result.view.visible[i]);
     }
-    result.view.selectedActorOnly = data.value("selected_actor_only", true);
-    result.view.maximumFlowArrows = std::clamp(data.value("maximum_flow_arrows", 256), 16, 4096);
+    result.view.selectedActorOnly = data.value(scene_fields::selected_actor_only, true);
+    result.view.maximumFlowArrows =
+        std::clamp(data.value(scene_fields::maximum_flow_arrows, 256), 16, 4096);
 }
 } // namespace
 void decodeEditorScene(const Json& data, Document& result) {
-    if (data.at("editor_schema") != 1 && data.at("editor_schema") != 2
-        && data.at("editor_schema") != actorLocomotionSceneSchemaVersion
-        && data.at("editor_schema") != reservationCadenceSceneSchemaVersion
-        && data.at("editor_schema") != stationaryRoutingSceneSchemaVersion
-        && data.at("editor_schema") != movementPreparationSceneSchemaVersion
-        && data.at("editor_schema") != stationaryVisibilitySceneSchemaVersion
-        && data.at("editor_schema") != actorPublicationSceneSchemaVersion
-        && data.at("editor_schema") != reservedExecutionSceneSchemaVersion
-        && data.at("editor_schema") != editorSceneSchemaVersion)
+    if (data.at(scene_fields::editor_schema) != 1 && data.at(scene_fields::editor_schema) != 2
+        && data.at(scene_fields::editor_schema) != actorLocomotionSceneSchemaVersion
+        && data.at(scene_fields::editor_schema) != reservationCadenceSceneSchemaVersion
+        && data.at(scene_fields::editor_schema) != stationaryRoutingSceneSchemaVersion
+        && data.at(scene_fields::editor_schema) != movementPreparationSceneSchemaVersion
+        && data.at(scene_fields::editor_schema) != stationaryVisibilitySceneSchemaVersion
+        && data.at(scene_fields::editor_schema) != actorPublicationSceneSchemaVersion
+        && data.at(scene_fields::editor_schema) != reservedExecutionSceneSchemaVersion
+        && data.at(scene_fields::editor_schema) != editorSceneSchemaVersion)
         throw std::runtime_error("Version de scene inconnue");
     readGeometry(data, result);
     readRelief(data, result);
@@ -233,8 +253,8 @@ void decodeEditorScene(const Json& data, Document& result) {
     readReservations(data, result);
     readTraffic(data, result);
     const bool legacyFlight =
-        data.at("editor_schema").get<unsigned>() < actorLocomotionSceneSchemaVersion
-        && !data.value("ground_mode", true);
+        data.at(scene_fields::editor_schema).get<unsigned>() < actorLocomotionSceneSchemaVersion
+        && !data.value(scene_fields::ground_mode, true);
     readNavigation(data, result);
     readActors(data, result, legacyFlight);
     readView(data, result);

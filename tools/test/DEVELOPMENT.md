@@ -12,6 +12,7 @@ python tools/test/development.py --scope formations
 python tools/test/development.py --scope coordination
 python tools/test/development.py --scope editor-intents
 python tools/test/development.py --scope editor-architecture
+python tools/test/development.py --scope editor-serialization
 python tools/test/development.py --scope editor-actors
 python tools/test/development.py --scope full
 ```
@@ -38,6 +39,12 @@ Cette composition n'est pas une analyse d'impact : choisir les propriétaires du
 changement et élargir la qualification selon leur contrat. Pour retrouver les
 points d'entrée C++/C/Java et le parcours d'extension, voir le
 [guide de contribution SDK](../../docs/sdk_development.md).
+
+`editor-serialization` construit les consommateurs scènes/acteurs/formations/rapports
+et vérifie le [catalogue de clés Studio](../editor/serialization/README.md), ses
+consommateurs C++/Python, les macros de champs et les frontières/configurations.
+Une modification d'un format de politique exige aussi les tests de sa fonctionnalité.
+Le garde est également inclus dans `editor-architecture`.
 
 `stationary-cohort-core` construit cinq propriétaires natifs et lance huit
 contrats : noyau d'ordre, producteur spatial/physique, certificat, propriétaire

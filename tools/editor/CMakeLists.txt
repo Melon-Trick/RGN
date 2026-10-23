@@ -482,6 +482,10 @@ if(Python3_Interpreter_FOUND)
         "${PROJECT_SOURCE_DIR}/tools/test/test_studio_boundaries.py")
     set_tests_properties(rgn.editor-boundaries rgn.editor-boundaries-guard
         PROPERTIES LABELS "editor;architecture" TIMEOUT 30)
+    add_test(NAME rgn.editor-serialization-keys COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/serialization/contracts.py")
+    set_tests_properties(rgn.editor-serialization-keys
+        PROPERTIES LABELS "editor;architecture;serialization" TIMEOUT 30)
     add_test(NAME rgn.editor-vendor COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/verify_vendor.py")
     set_tests_properties(rgn.editor-vendor PROPERTIES LABELS "editor;quality")

@@ -347,6 +347,8 @@ sont achevées dans ces périmètres. ARCH-001/PLAN-001 restent ouverts pour
 leurs dettes globales et fonctionnelles ; aucune perfection universelle
 ou progression des neuf grands Ground annoncée. [Revue finale](../test/benchmarks/reports/architecture-migration-20261023/README.md).
 L’objectif général remaining reste suspendu ; aucune fonctionnalité ajoutée.
+
+Catalogue de clés Studio qualifié : 14 formats, 511 noms et 908 usages C++ ; 19 macros / 152 membres surveillés, rapport Python issu de la même déclaration. 18 contrats Windows / 17 Linux, 524 cas avant/après et 131 rapports historiques par OS conservent les sorties hors CPU ; Clang et Memcheck ciblés passent. Audit lexical daté de 3 120 fichiers, sans qualification globale des chaînes. Deux dettes de typage restent sous ARCH-001 : cause `RunFailure::code` utilisée par `hasOnlyStallFailures`, et identité persistée des couches liée à leur libellé UI. Les politiques historiques omises restent à nommer/qualifier sans changer leurs défauts. [Catalogue, audit et limites](../test/benchmarks/reports/string-contract-audit-20261023/README.md).
 [Fitting, cinq catégories et limites](../test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md). [Contrat Ground et limites](../test/benchmarks/reports/ground-partition-owner-20261022/README.md).
 [Propriétaires des modèles et limites](../test/benchmarks/reports/motion-model-owners-20261022/README.md).
 

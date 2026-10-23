@@ -15,8 +15,13 @@
 #include <nlohmann/json.hpp>
 #include <rgn_editor/actors/capabilities.h>
 
+#include "keys/settings_keys.h"
 #include "size_json.h"
 #include "value_json.h"
+
+namespace rgn {
+namespace settings_fields = rgn_editor::serialization_keys::settings;
+} // namespace rgn
 
 namespace rgn_editor {
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(AgentCapabilities,
@@ -41,24 +46,26 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(AgentCapabilities,
 // belong to the host session and are never serialized as document data.
 namespace rgn {
 inline void to_json(nlohmann::json& json, const NavigationIncrementalSettings& settings) {
-    json = {{"maximumNodes", settings.maximumNodes},
-            {"maximumPortals", settings.maximumPortals},
-            {"maximumExpansions", settings.maximumExpansions},
-            {"algorithm", settings.algorithm},
-            {"useFineGraph", settings.useFineGraph},
-            {"computeBackend", settings.computeBackend}};
+    json = {{settings_fields::maximumNodes, settings.maximumNodes},
+            {settings_fields::maximumPortals, settings.maximumPortals},
+            {settings_fields::maximumExpansions, settings.maximumExpansions},
+            {settings_fields::algorithm, settings.algorithm},
+            {settings_fields::useFineGraph, settings.useFineGraph},
+            {settings_fields::computeBackend, settings.computeBackend}};
 }
 inline void from_json(const nlohmann::json& json, NavigationIncrementalSettings& settings) {
     NavigationIncrementalSettings parsed;
     // JSON owns numeric policy only; updating it cannot replace the host's ledger.
     parsed.memoryBudget = settings.memoryBudget;
-    parsed.maximumNodes = rgn_editor::readJsonSize(json, "maximumNodes", parsed.maximumNodes);
-    parsed.maximumPortals = rgn_editor::readJsonSize(json, "maximumPortals", parsed.maximumPortals);
-    parsed.maximumExpansions =
-        rgn_editor::readJsonSize(json, "maximumExpansions", parsed.maximumExpansions);
-    parsed.algorithm = json.value("algorithm", parsed.algorithm);
-    parsed.useFineGraph = json.value("useFineGraph", parsed.useFineGraph);
-    parsed.computeBackend = json.value("computeBackend", parsed.computeBackend);
+    parsed.maximumNodes =
+        rgn_editor::readJsonSize(json, settings_fields::maximumNodes, parsed.maximumNodes);
+    parsed.maximumPortals =
+        rgn_editor::readJsonSize(json, settings_fields::maximumPortals, parsed.maximumPortals);
+    parsed.maximumExpansions = rgn_editor::readJsonSize(
+        json, settings_fields::maximumExpansions, parsed.maximumExpansions);
+    parsed.algorithm = json.value(settings_fields::algorithm, parsed.algorithm);
+    parsed.useFineGraph = json.value(settings_fields::useFineGraph, parsed.useFineGraph);
+    parsed.computeBackend = json.value(settings_fields::computeBackend, parsed.computeBackend);
     settings = std::move(parsed);
 }
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(NavigationTrafficSettings,
@@ -156,24 +163,28 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(NavigationAgentProfile,
 inline void to_json(nlohmann::json& output, const SmoothingSettings& settings) {
     if (settings.strategy)
         throw std::runtime_error("Algorithme de lissage hote non serialisable");
-    output = {{"mode", settings.mode},
-              {"maximumKnotOffset", settings.maximumKnotOffset},
-              {"preferredClearance", settings.preferredClearance},
-              {"curvatureWeight", settings.curvatureWeight},
-              {"clearanceWeight", settings.clearanceWeight},
-              {"iterations", settings.iterations}};
+    output = {{settings_fields::mode, settings.mode},
+              {settings_fields::maximumKnotOffset, settings.maximumKnotOffset},
+              {settings_fields::preferredClearance, settings.preferredClearance},
+              {settings_fields::curvatureWeight, settings.curvatureWeight},
+              {settings_fields::clearanceWeight, settings.clearanceWeight},
+              {settings_fields::iterations, settings.iterations}};
 }
 inline void from_json(const nlohmann::json& input, SmoothingSettings& settings) {
-    if (input.contains("strategy") && !input.at("strategy").is_null())
+    if (input.contains(settings_fields::strategy) && !input.at(settings_fields::strategy).is_null())
         throw std::runtime_error("Algorithme de lissage hote non chargeable depuis une scene");
     const SmoothingSettings defaults;
     settings = defaults;
-    settings.mode = input.value("mode", defaults.mode);
-    settings.maximumKnotOffset = input.value("maximumKnotOffset", defaults.maximumKnotOffset);
-    settings.preferredClearance = input.value("preferredClearance", defaults.preferredClearance);
-    settings.curvatureWeight = input.value("curvatureWeight", defaults.curvatureWeight);
-    settings.clearanceWeight = input.value("clearanceWeight", defaults.clearanceWeight);
-    settings.iterations = input.value("iterations", defaults.iterations);
+    settings.mode = input.value(settings_fields::mode, defaults.mode);
+    settings.maximumKnotOffset =
+        input.value(settings_fields::maximumKnotOffset, defaults.maximumKnotOffset);
+    settings.preferredClearance =
+        input.value(settings_fields::preferredClearance, defaults.preferredClearance);
+    settings.curvatureWeight =
+        input.value(settings_fields::curvatureWeight, defaults.curvatureWeight);
+    settings.clearanceWeight =
+        input.value(settings_fields::clearanceWeight, defaults.clearanceWeight);
+    settings.iterations = input.value(settings_fields::iterations, defaults.iterations);
 }
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(NavigationTrajectorySettings,
                                                 agentRadius,
@@ -256,7 +267,7 @@ inline void to_json(nlohmann::json& output, const QueryOptions& options) {
     output = options.pathPolicy();
 }
 inline void from_json(const nlohmann::json& input, QueryOptions& options) {
-    for (const auto* key : {"execution", "policies"})
+    for (const auto* key : {settings_fields::execution, settings_fields::policies})
         if (input.contains(key) && !input.at(key).is_null())
             throw std::runtime_error(
                 "Services de requete de session non chargeables depuis une scene");

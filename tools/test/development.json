@@ -546,6 +546,7 @@
         "editor-headless-launcher",
         "editor-boundaries",
         "editor-boundaries-guard",
+        "editor-serialization-keys",
         "editor-scene-edit",
         "editor-actor-body",
         "editor-terrain-brush",
@@ -559,6 +560,30 @@
         "editor-actor-admission",
         "editor-selection",
         "editor-stall-observation"
+      ],
+      "java": false,
+      "python": false
+    },
+    "editor-serialization": {
+      "targets": [
+        "rgn.editor-tests",
+        "rgn.editor-scene-edit-tests",
+        "rgn.editor-actor-codec-tests",
+        "rgn.editor-formation-tests",
+        "rgn.editor-report-tests",
+        "rgn.editor-report"
+      ],
+      "tests": [
+        "editor-contracts",
+        "editor-scene-edit",
+        "editor-actor-codec",
+        "editor-formations",
+        "editor-reports",
+        "editor-serialization-keys",
+        "editor-boundaries",
+        "editor-boundaries-guard",
+        "configuration-contract",
+        "numeric-default-baseline"
       ],
       "java": false,
       "python": false

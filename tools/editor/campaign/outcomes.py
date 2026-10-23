@@ -1,6 +1,8 @@
 """Independent event and end-state counts from emitted Studio actor rows."""
 from collections.abc import Mapping, Sequence
 
+from .serialization_keys import ReportFields
+
 
 def summarize_outcomes(actors: Sequence[Mapping]) -> dict:
     """Keep arrival events distinct from terminal observations, without changing verdicts.
@@ -15,12 +17,12 @@ def summarize_outcomes(actors: Sequence[Mapping]) -> dict:
     arrived = observed = without_arrival = 0
     complete = True
     for actor in actors:
-        recorded = actor["arrival_s"] is not None
+        recorded = actor[ReportFields.arrival_s] is not None
         arrived += recorded
-        if "terminal_observed" not in actor:
+        if ReportFields.terminal_observed not in actor:
             complete = False
             continue
-        terminal = actor["terminal_observed"]
+        terminal = actor[ReportFields.terminal_observed]
         if type(terminal) is not bool:
             raise ValueError("terminal_observed must be a native boolean")
         observed += terminal

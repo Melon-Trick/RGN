@@ -6,6 +6,13 @@ du projet. Il ne certifie pas que le code existant les respecte déjà.
 Lire aussi [AGENTS.md](AGENTS.md), [convention.md](convention.md),
 [tickets.md](tickets.md) et [remaining.md](remaining.md).
 
+Les clés de formats persistés ont un catalogue propriétaire partagé par lecture
+et écriture ; suivre le [contrat des clés Studio](tools/editor/serialization/README.md).
+Les enums modélisent les ensembles fermés d'états/modes ; les noms de champs sont
+des constantes du format. Préserver les noms sauvegardés ou prévoir leur migration,
+y compris pour les champs dérivés de macros et les libellés utilisés comme clés.
+Ne pas fermer un registre extensible ni mettre les messages/UI dans un enum global.
+
 ## 1. Contrats obligatoires pour toutes les fonctionnalités
 
 Toute implémentation de comportement dépend d'une **abstraction explicite**.

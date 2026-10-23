@@ -1021,6 +1021,10 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   leurs dettes globales et fonctionnelles ; aucune perfection universelle
   ou progression des neuf grands Ground annoncée. [Revue finale](test/benchmarks/reports/architecture-migration-20261023/README.md).
   L’objectif général remaining reste suspendu ; aucune fonctionnalité ajoutée.
+
+  - [x] Centraliser les clés persistées Studio et auditer les chaînes du dépôt dans le périmètre daté. Catalogue de clés Studio qualifié : 14 formats, 511 noms et 908 usages C++ ; 19 macros / 152 membres surveillés, rapport Python issu de la même déclaration. 18 contrats Windows / 17 Linux, 524 cas avant/après et 131 rapports historiques par OS conservent les sorties hors CPU ; Clang et Memcheck ciblés passent. Audit lexical daté de 3 120 fichiers, sans qualification globale des chaînes. [Preuves et limites](test/benchmarks/reports/string-contract-audit-20261023/README.md).
+  - [ ] Typer les causes de `RunFailure` et séparer identité persistée/libellé des couches, en conservant les diagnostics et anciens noms de scènes (ARCH-001). Les politiques omises historiques restent distinctes des défauts produit ; ne pas modifier leur compatibilité par une simple centralisation.
+
   [Fitting, cinq catégories et limites](test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md). [Contrat Ground et limites](test/benchmarks/reports/ground-partition-owner-20261022/README.md).
   [Propriétaires des modèles et limites](test/benchmarks/reports/motion-model-owners-20261022/README.md).
 

@@ -7,32 +7,43 @@
 #include <nlohmann/json.hpp>
 #include <rgn_editor/avoidance_intents.h>
 
+#include "keys/avoidance_intents_keys.h"
+
+namespace rgn_editor {
+namespace avoidance_intents_fields = rgn_editor::serialization_keys::avoidance_intents;
+} // namespace rgn_editor
+
 namespace rgn_editor {
 inline nlohmann::json avoidanceIntentsJson(const AvoidanceIntentPolicy& policy) {
     const auto& settings = policy.settings;
-    return {{"mode",
+    return {{avoidance_intents_fields::mode,
              policy.mode == AvoidanceIntentMode::certifiedRecovery ? "certified_recovery"
                                                                    : "reactive_only"},
-            {"maximumAgents", settings.maximumAgents},
-            {"maximumForecastSteps", settings.maximumForecastSteps},
-            {"maximumPairChecks", settings.maximumPairChecks},
-            {"maximumBytes", settings.maximumBytes},
-            {"retrySteps", settings.retrySteps},
-            {"forecastAlgorithm", static_cast<unsigned>(settings.forecastAlgorithm)}};
+            {avoidance_intents_fields::maximumAgents, settings.maximumAgents},
+            {avoidance_intents_fields::maximumForecastSteps, settings.maximumForecastSteps},
+            {avoidance_intents_fields::maximumPairChecks, settings.maximumPairChecks},
+            {avoidance_intents_fields::maximumBytes, settings.maximumBytes},
+            {avoidance_intents_fields::retrySteps, settings.retrySteps},
+            {avoidance_intents_fields::forecastAlgorithm,
+             static_cast<unsigned>(settings.forecastAlgorithm)}};
 }
 inline void readAvoidanceIntents(const nlohmann::json& value, AvoidanceIntentPolicy& target) {
-    const auto mode = value.value("mode", std::string("certified_recovery"));
+    const auto mode =
+        value.value(avoidance_intents_fields::mode, std::string("certified_recovery"));
     if (mode != "certified_recovery" && mode != "reactive_only")
         throw std::invalid_argument("invalid avoidance intent mode");
     auto& settings = target.settings;
-    settings.maximumAgents = value.value("maximumAgents", settings.maximumAgents);
+    settings.maximumAgents =
+        value.value(avoidance_intents_fields::maximumAgents, settings.maximumAgents);
     settings.maximumForecastSteps =
-        value.value("maximumForecastSteps", settings.maximumForecastSteps);
-    settings.maximumPairChecks = value.value("maximumPairChecks", settings.maximumPairChecks);
-    settings.maximumBytes = value.value("maximumBytes", settings.maximumBytes);
-    settings.retrySteps = value.value("retrySteps", settings.retrySteps);
-    const auto algorithm =
-        value.value("forecastAlgorithm", static_cast<unsigned>(settings.forecastAlgorithm));
+        value.value(avoidance_intents_fields::maximumForecastSteps, settings.maximumForecastSteps);
+    settings.maximumPairChecks =
+        value.value(avoidance_intents_fields::maximumPairChecks, settings.maximumPairChecks);
+    settings.maximumBytes =
+        value.value(avoidance_intents_fields::maximumBytes, settings.maximumBytes);
+    settings.retrySteps = value.value(avoidance_intents_fields::retrySteps, settings.retrySteps);
+    const auto algorithm = value.value(avoidance_intents_fields::forecastAlgorithm,
+                                       static_cast<unsigned>(settings.forecastAlgorithm));
     if (algorithm > static_cast<unsigned>(rgn::AvoidanceForecastAlgorithm::stopping))
         throw std::invalid_argument("invalid avoidance forecast algorithm");
     settings.forecast(static_cast<rgn::AvoidanceForecastAlgorithm>(algorithm));
@@ -66,23 +77,26 @@ inline nlohmann::json avoidanceIntentAuditJson(const AvoidanceIntentAudit& audit
     for (std::size_t i = 0; i < admissions.size(); ++i)
         counts[admissions[i]] = audit.admissions[i];
     return {
-        {"admissions", counts},
-        {"outcomes", results},
-        {"forecast_steps", audit.forecastSteps},
-        {"pair_checks", audit.pairChecks},
-        {"peak_retained_bytes", audit.peakRetainedBytes},
-        {"paced_refusals", audit.pacedRefusals},
-        {"last",
-         {{"admission", admissions[static_cast<std::size_t>(audit.last.admission)]},
-          {"status", names[static_cast<std::size_t>(audit.last.status)]},
-          {"forecast_status", static_cast<unsigned>(audit.last.forecastStatus)},
-          {"reactive",
-           {{"status", physicalStatuses.at(static_cast<std::size_t>(audit.last.reactive.status))},
-            {"agent", audit.last.reactive.agent},
-            {"iterations", audit.last.reactive.iterations}}},
-          {"agent", audit.last.agent},
-          {"other_agent", audit.last.otherAgent},
-          {"reused_refusal", audit.last.reusedRefusal},
-          {"conflict_seconds", audit.last.conflictSeconds}}}};
+        {avoidance_intents_fields::admissions, counts},
+        {avoidance_intents_fields::outcomes, results},
+        {avoidance_intents_fields::forecast_steps, audit.forecastSteps},
+        {avoidance_intents_fields::pair_checks, audit.pairChecks},
+        {avoidance_intents_fields::peak_retained_bytes, audit.peakRetainedBytes},
+        {avoidance_intents_fields::paced_refusals, audit.pacedRefusals},
+        {avoidance_intents_fields::last,
+         {{avoidance_intents_fields::admission,
+           admissions[static_cast<std::size_t>(audit.last.admission)]},
+          {avoidance_intents_fields::status, names[static_cast<std::size_t>(audit.last.status)]},
+          {avoidance_intents_fields::forecast_status,
+           static_cast<unsigned>(audit.last.forecastStatus)},
+          {avoidance_intents_fields::reactive,
+           {{avoidance_intents_fields::status,
+             physicalStatuses.at(static_cast<std::size_t>(audit.last.reactive.status))},
+            {avoidance_intents_fields::agent, audit.last.reactive.agent},
+            {avoidance_intents_fields::iterations, audit.last.reactive.iterations}}},
+          {avoidance_intents_fields::agent, audit.last.agent},
+          {avoidance_intents_fields::other_agent, audit.last.otherAgent},
+          {avoidance_intents_fields::reused_refusal, audit.last.reusedRefusal},
+          {avoidance_intents_fields::conflict_seconds, audit.last.conflictSeconds}}}};
 }
 } // namespace rgn_editor
