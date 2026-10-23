@@ -88,7 +88,7 @@ enum {
     RGN_PRODUCT_VERSION_MINOR = 2,
     RGN_PRODUCT_VERSION_PATCH = 0,
     RGN_NATIVE_ABI_VERSION_MAJOR = 1,
-    RGN_NATIVE_ABI_VERSION_MINOR = 138,
+    RGN_NATIVE_ABI_VERSION_MINOR = 139,
     RGN_NATIVE_ABI_VERSION_PATCH = 0,
     RGN_NATIVE_API_VERSION_MAJOR = RGN_NATIVE_ABI_VERSION_MAJOR,
     RGN_NATIVE_API_VERSION_MINOR = RGN_NATIVE_ABI_VERSION_MINOR,
@@ -6226,6 +6226,10 @@ typedef struct RgnReservationCatalogBuffer {
     uint64_t high_level_admissions, expansions, conflict_witnesses, peak_admitted_bytes;
     double total_arrival_seconds;
     uint64_t fine_queries, prepared_routes, peak_retained_preparation_bytes;
+    /** ABI 1.139 optional output group; written only when all three fields fit.
+     * Original 104-byte prefix remains accepted. point_limited is 0 or 1; a value
+     * of 1 reports stopped optional acquisition, not search/publication success. */
+    uint64_t prepared_agents, supplied_points, point_limited;
 } RgnReservationCatalogBuffer;
 #define RGN_RESERVATION_CATALOG_BUFFER_INIT                                                        \
     {sizeof(RgnReservationCatalogBuffer),                                                          \
@@ -6239,6 +6243,9 @@ typedef struct RgnReservationCatalogBuffer {
      0,                                                                                            \
      0,                                                                                            \
      0.0,                                                                                          \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
      0,                                                                                            \
      0,                                                                                            \
      0}

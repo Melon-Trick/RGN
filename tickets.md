@@ -6,8 +6,10 @@ conflits Studio [qualifiés dans leurs périmètres](test/benchmarks/reports/stu
 Priorité du22octobre : restructuration ARCH-001 du code de production avant
 toute nouvelle fonctionnalité ; PLAN-001 reprend ensuite dans son ordre convenu.
 Contrats substituables, composition par fonctionnalité et événements typés
-obligatoires pour toutes les familles. Le lot fonctionnel de catalogueABI1.139
-est conservé séparément et exclu de ce chantier ; aucune fonctionnalité livrée.
+obligatoires pour toutes les familles. Après qualification des propriétaires
+identifiés et reprise autorisée du23octobre, le correctif de couverture des
+catalogues ABI1.139 réutilise ces propriétaires ; il ne constitue pas une
+extraction sans changement de comportement. [Contrat et preuves](test/benchmarks/reports/catalog-base-cohort-20261023/README.md).
 Facilité de développement C++/Java intégrée aux lots : [parcours et propriétaires](docs/sdk_development.md),
 catalogue consultable et scopes composables [qualifiés](test/benchmarks/reports/sdk-development-20261021/README.md).
 Priorité de cadrage du22octobre : les cinq contrats Intent/Candidate/Certificate/
@@ -118,9 +120,10 @@ préfixe C antérieur conservé, indices membres/fixes explicites ;
 frontières réelles ; aucun grand Ground clos ni marge/budget relâché.
 Essai de marge d'avoidance exclu après régression des trois ordres. Raffinement
 des propositions partagé dans le corridor Ground retenu, contrôles et quotas
-conservés : [qualification et limites](test/benchmarks/reports/retained-waypoint-refinement-20261022/README.md). Les alternatives atteignent
-la prévision, puis le plafond commun de points ; préparer le groupe complet
-avant d'admettre ses alternatives, sans nouvelle case cochée.
+conservés : [qualification et limites](test/benchmarks/reports/retained-waypoint-refinement-20261022/README.md). La préparation des bases du groupe complet précède maintenant les alternatives,
+avec reçu C++/C/Java/Studio et refus optionnel limité aux points prouvés ; anciens
+refus et ressources sont revus séparément. [Correction et limites](test/benchmarks/reports/catalog-base-cohort-20261023/README.md).
+Aucun des neuf grands refus Ground n'est déclaré résolu.
 Parcours des ordres : sous-arbres de préfixes impossibles exclus dans le noyau partagé,
 ancien tableau de refus retiré, scope court natif/C11 composable avec Java ;
 [régressions et limites](test/benchmarks/reports/rested-routability-20261022/README.md). Les neuf grands Ground restent ouverts.

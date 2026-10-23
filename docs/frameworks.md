@@ -3,14 +3,14 @@
 Point d'entrée pour trouver un contrat, un service partagé ou son adaptateur.
 Cette carte décrit les emplacements réels, pas une certification de conformité.
 Les règles permanentes sont dans [CODE_REVIEW.md](../CODE_REVIEW.md).
-La traversée des routes d'un membre appartient au contrat privé
-[`CatalogRouteProducer`](../native/internal/rgn/motion/control/reservation/catalog/member_preparation.h).
+L’acquisition de la cohorte de routes appartient au contrat privé
+[`CatalogAcquisitionDriver`](../native/internal/rgn/motion/control/reservation/catalog/acquisition.h).
 Engine et Studio injectent leurs producteurs : géométrie, captures, prévisions et
 propriété des candidats restent aux adaptateurs. Le noyau consomme les transitions
 synchrones typées retenu/ignoré/terminé/refusé, conserve le quota logique de points
-entre membres et termine chaque membre avant le suivant. Publication CBS et
-autorité d'exécution restent séparées ; ce contrat ne change pas la politique de
-couverture et ne fournit pas un grant global de travail.
+entre membres, prépare toutes les bases puis visite les alternatives par ordinal. Publication CBS et
+autorité d'exécution restent séparées ; le reçu précise le catalogue fini fourni,
+sans grant global de travail ni garantie sur les alternatives omises.
 L'héritage des interruptions appartient à
 [`inheritQueryInterruption`](../native/internal/rgn/planning/core/query_interruption.h) :
 minimum des échéances absolues, rétention des signaux dans l'ordre, sans transfert
@@ -116,7 +116,7 @@ Les contextes privés `ServicePlanning::ReservationCatalogPreparation`
 et `Runner::ReservationCatalogPreparation`
 ([Studio](../tools/editor/src/runner_reservation_catalog.cpp)) possèdent les
 ressources, candidats et vues pendant leur appel synchrone. Ils composent le
-même `CatalogRouteProducer` ; chaque domaine garde ses captures, certificats et
+même `CatalogAcquisitionDriver` ; chaque domaine garde ses captures, certificats et
 contrôles existants. Non copiables/non déplaçables, ils détruisent les données
 avant les leases et installent seulement après publication réussie. Les refus
 conservent l'autorité antérieure ; aucun type public ni nouveau grant.

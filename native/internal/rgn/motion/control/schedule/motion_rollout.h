@@ -105,5 +105,6 @@ NavigationMotionSchedule forecastMotionInto(const MovementController& source,
                                                  const MovementState& initial,
                                                  const NavigationMotionScheduleSettings& settings,
                                                  std::pmr::memory_resource* memory,
-                                                 const QueryControl& execution);
+                                                 const QueryControl& execution,
+                                                 MotionForecastLimit* limit = nullptr);
 } // namespace rgn::motion_detail

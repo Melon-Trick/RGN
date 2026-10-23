@@ -24,7 +24,8 @@
 
 namespace rgn::motion_detail {
 struct MotionForecast;
-}
+enum class MotionForecastLimit;
+} // namespace rgn::motion_detail
 namespace rgn_editor {
 struct ActorState {
     std::shared_ptr<RetainedActorRouting> retainedRouting;
@@ -108,7 +109,8 @@ struct ActorState {
     reservationForecast(const ActorDefinition& definition,
                         const rgn::NavigationMotionScheduleSettings& settings,
                         std::pmr::memory_resource* memory,
-                        const rgn::QueryControl& execution) const;
+                        const rgn::QueryControl& execution,
+                        rgn::motion_detail::MotionForecastLimit* limit = nullptr) const;
     /// Progress diagnostics follow the selected execution region, while targets retain intent.
     [[nodiscard]] Vec3 executionGoal() const {
         return arrivalSubset ? arrivalSubset->position

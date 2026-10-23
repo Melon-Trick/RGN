@@ -2674,6 +2674,36 @@
       ],
       "java": false,
       "python": false
+    },
+    "reservation-catalog-acquisition": {
+      "targets": [
+        "rgn.reservation-catalog-acquisition",
+        "rgn.reservation-catalog-forecast",
+        "rgn.cbs-catalog-engine",
+        "rgn.reservation-arrival-engine",
+        "rgn.c-api-capsule-reservations",
+        "rgn.c-api-prepared-reservations",
+        "rgn.java-abi-layout",
+        "rgn_c"
+      ],
+      "tests": [
+        "reservation-catalog-acquisition",
+        "reservation-catalog-forecast",
+        "cbs-catalog-engine",
+        "reservation-arrival-engine",
+        "c-api-capsule-reservations",
+        "c-api-prepared-reservations",
+        "java-abi-layout",
+        "java-api-parity",
+        "java-parity-guard",
+        "java-import-style",
+        "configuration-contract",
+        "numeric-default-baseline",
+        "package-ownership",
+        "c-api-exports"
+      ],
+      "java": true,
+      "python": false
     }
   }
 }

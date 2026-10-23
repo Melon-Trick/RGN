@@ -4,6 +4,7 @@
 #include <rgn/motion/control/reservation/recovery_forecast.h>
 #include <rgn/motion/control/schedule/motion_rollout.h>
 #include <rgn/planning/core/query_interruption.h>
+#include <rgn/planning/core/query_options.h>
 
 #include <algorithm>
 #include <cmath>
@@ -17,13 +18,32 @@
 
 namespace rgn::motion_detail {
 namespace {
+// Dispatch the existing prediction contracts without claiming a point-limit
+// certificate for a callback or driven model. Each source runs exactly once.
+NavigationMotionSchedule rawRecoveryPrediction(const NavigationReservationRecoveryAgent& agent,
+                                               const NavigationMotionScheduleSettings& preview,
+                                               const RecoveryForecast* forecast,
+                                               const QueryControl& control) {
+    if (forecast)
+        return forecast->predict(preview);
+    if (agent.dynamics)
+        return buildDrivenSchedule(*agent.controller,
+                                   *agent.dynamics->model,
+                                   agent.dynamics->settings,
+                                   agent.dynamics->observed,
+                                   preview,
+                                   control)
+            .schedule;
+    return buildMotionSchedule(*agent.controller, agent.observed, preview, control);
+}
 template <bool Packed>
 MotionForecast forecastRecovery(const NavigationReservationRecoveryAgent& agent,
                                 NavigationReservationInfo stamp,
                                 const NavigationReservationRecoverySettings& settings,
                                 std::size_t remainingPoints,
                                 const RecoveryForecast* forecast,
-                                std::pmr::memory_resource* memory) {
+                                std::pmr::memory_resource* memory,
+                                MotionForecastLimit& limit) {
     MotionForecast result(memory);
     auto& schedule = result.metadata;
     const auto interrupted = query_detail::interruptionStatus(settings.cbsSettings.execution);
@@ -33,6 +53,7 @@ MotionForecast forecastRecovery(const NavigationReservationRecoveryAgent& agent,
     }
     if (remainingPoints < ((agent.controller || forecast) ? 3U : 2U)) {
         schedule.status = PathStatus::budgetExceeded;
+        limit = MotionForecastLimit::points;
         return result;
     }
     if (agent.controller || forecast) {
@@ -43,31 +64,20 @@ MotionForecast forecastRecovery(const NavigationReservationRecoveryAgent& agent,
                                  .hold(settings.goalHoldSeconds)
                                  .brake(settings.braking)
                                  .offset(agent.execution.centerOffset);
-        const auto rawPrediction = [&] {
-            return forecast         ? forecast->predict(preview)
-                   : agent.dynamics ? buildDrivenSchedule(*agent.controller,
-                                                          *agent.dynamics->model,
-                                                          agent.dynamics->settings,
-                                                          agent.dynamics->observed,
-                                                          preview,
-                                                          settings.cbsSettings.execution)
-                                          .schedule
-                                    : buildMotionSchedule(*agent.controller,
-                                                          agent.observed,
-                                                          preview,
-                                                          settings.cbsSettings.execution);
-        };
         if constexpr (Packed) {
             if (!forecast && !agent.dynamics)
                 result = buildMotionForecast(*agent.controller,
                                              agent.observed,
                                              preview,
                                              memory,
-                                             settings.cbsSettings.execution);
+                                             settings.cbsSettings.execution,
+                                             &limit);
             else
-                schedule = rawPrediction();
+                schedule =
+                    rawRecoveryPrediction(agent, preview, forecast, settings.cbsSettings.execution);
         } else
-            schedule = rawPrediction();
+            schedule =
+                rawRecoveryPrediction(agent, preview, forecast, settings.cbsSettings.execution);
     } else {
         const auto position = agent.observation().position + agent.execution.centerOffset;
         const double end = stamp.seconds + settings.goalHoldSeconds;
@@ -80,6 +90,7 @@ MotionForecast forecastRecovery(const NavigationReservationRecoveryAgent& agent,
     const auto completed = query_detail::interruptionStatus(settings.cbsSettings.execution);
     if (completed != PathStatus::success) {
         schedule.status = completed;
+        limit = MotionForecastLimit::none;
         result.clear();
         return result;
     }
@@ -88,6 +99,9 @@ MotionForecast forecastRecovery(const NavigationReservationRecoveryAgent& agent,
         schedule.status = PathStatus::budgetExceeded;
         result.clear();
     }
+    if (limit == MotionForecastLimit::steps && remainingPoints > 2
+        && remainingPoints - 2 < settings.maximumSteps)
+        limit = MotionForecastLimit::points;
     return result;
 }
 } // namespace
@@ -97,8 +111,14 @@ forecastRecoveryMotion(const NavigationReservationRecoveryAgent& agent,
                        const NavigationReservationRecoverySettings& settings,
                        std::size_t remainingPoints,
                        const RecoveryForecast* forecast) {
-    return forecastRecovery<false>(
-               agent, stamp, settings, remainingPoints, forecast, std::pmr::get_default_resource())
+    MotionForecastLimit limit{MotionForecastLimit::none};
+    return forecastRecovery<false>(agent,
+                                   stamp,
+                                   settings,
+                                   remainingPoints,
+                                   forecast,
+                                   std::pmr::get_default_resource(),
+                                   limit)
         .metadata;
 }
 MotionForecast forecastRecoveryStorage(const NavigationReservationRecoveryAgent& agent,
@@ -106,7 +126,15 @@ MotionForecast forecastRecoveryStorage(const NavigationReservationRecoveryAgent&
                                        const NavigationReservationRecoverySettings& settings,
                                        std::size_t remainingPoints,
                                        const RecoveryForecast* forecast,
-                                       std::pmr::memory_resource* memory) {
-    return forecastRecovery<true>(agent, stamp, settings, remainingPoints, forecast, memory);
+                                       std::pmr::memory_resource* memory,
+                                       MotionForecastLimit* limit) {
+    if (limit)
+        *limit = MotionForecastLimit::none;
+    MotionForecastLimit observedLimit{MotionForecastLimit::none};
+    auto result = forecastRecovery<true>(
+        agent, stamp, settings, remainingPoints, forecast, memory, observedLimit);
+    if (limit)
+        *limit = observedLimit;
+    return result;
 }
 } // namespace rgn::motion_detail

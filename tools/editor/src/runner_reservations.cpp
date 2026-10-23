@@ -38,15 +38,20 @@ motion_detail::MotionForecast
 ActorState::reservationForecast(const ActorDefinition& definition,
                                 const NavigationMotionScheduleSettings& settings,
                                 std::pmr::memory_resource* memory,
-                                const QueryControl& execution) const {
+                                const QueryControl& execution,
+                                motion_detail::MotionForecastLimit* limit) const {
+    if (limit)
+        *limit = motion_detail::MotionForecastLimit::none;
     try {
         if (runnable && !arrived && !actions && !model)
             return motion_detail::buildMotionForecast(
-                controller, observedMovement(), settings, memory, execution);
+                controller, observedMovement(), settings, memory, execution, limit);
         motion_detail::MotionForecast result(memory);
         result.metadata = reservationSchedule(definition, settings, nullptr, nullptr, execution);
         return result;
     } catch (const std::bad_alloc&) {
+        if (limit)
+            *limit = motion_detail::MotionForecastLimit::none;
         motion_detail::MotionForecast result(memory);
         result.metadata.status = PathStatus::budgetExceeded;
         return result;

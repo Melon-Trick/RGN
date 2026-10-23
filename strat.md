@@ -151,9 +151,11 @@ d'enveloppe d'avoidance est exclu après perte de terminaux et d'événements su
 les trois ordres. Le raffinement des propositions partage désormais son
 noyau avec la matérialisation Ground retenue : portions dirigées déjà capturées,
 contrôles et quotas conservés, aucun autre solveur. Les catalogues atteignent
-la prévision des alternatives puis le plafond commun de points ; préparer les
-bases du groupe complet avant son admission optionnelle, sans relance ou
-remboursement implicite. [Qualification et limites](test/benchmarks/reports/retained-waypoint-refinement-20261022/README.md). Les graphes nominaux acycliques
+la prévision des alternatives puis le plafond commun de points. L'acquisition
+prépare désormais les bases complètes avant les alternatives ; seul l'épuisement
+prouvé des points peut arrêter ces dernières normalement. Reçu C++/C/Java/Studio,
+qualité sur le catalogue fourni, aucun remboursement/relance implicite.
+[Correction et limites](test/benchmarks/reports/catalog-base-cohort-20261023/README.md). Les neuf grands refus Ground restent ouverts. [Qualification et limites](test/benchmarks/reports/retained-waypoint-refinement-20261022/README.md). Les graphes nominaux acycliques
 et un budget de recherche plus grand ne corrigent pas cette précondition. [Preuves et limites](test/benchmarks/reports/cohort-spatial-dependencies-20261022/README.md).
 La composition de récupération Ground reste ouverte ; cette ergonomie ne clôt
 aucune exigence de progression.
@@ -208,7 +210,7 @@ rétablit la restructuration architecturale avant toute nouvelle fonctionnalité
 Après qualification de ce chantier, reprendre PLAN-001 dans l'ordre congestion/
 réservations, incrémental/champs, formations/CBS, GPU. Ne pas rouvrir une équipe.
 
-Objectif demandé le17octobre, actuellement en pause à la demande utilisateur :
+Objectif demandé le17octobre, repris le23octobre à la demande utilisateur :
 conclure `remaining.md` par unités
 cohérentes validées, avec commits sur `main` et pushes réguliers. Une case ne
 se ferme que sur son contrat et ses preuves ; une hypothèse rejetée reste

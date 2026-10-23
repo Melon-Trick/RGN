@@ -346,7 +346,7 @@ Les extractions de propriétaires identifiées et leur réconciliation finale
 sont achevées dans ces périmètres. ARCH-001/PLAN-001 restent ouverts pour
 leurs dettes globales et fonctionnelles ; aucune perfection universelle
 ou progression des neuf grands Ground annoncée. [Revue finale](../test/benchmarks/reports/architecture-migration-20261023/README.md).
-L’objectif général remaining est repris le 23 octobre à la demande utilisateur : les deux dettes de typage identifiées sont qualifiées ; PLAN-001 reprend dans l’ordre convenu. Les lots architecturaux déjà qualifiés restent acquis. L’état automatique renvoyé par `get_goal` reste `paused` ; cet outil ne propose pas de reprise. La demande utilisateur autorise la reprise du travail, sans clôturer cet objectif.
+L’objectif général remaining est repris le 23 octobre à la demande utilisateur : les deux dettes de typage identifiées sont qualifiées ; PLAN-001 reprend dans l’ordre convenu. Les lots architecturaux déjà qualifiés restent acquis. L’état automatique renvoyé par `get_goal` est de nouveau `active` après la continuation utilisateur ; cet objectif reste ouvert.
 
 Catalogue de clés Studio qualifié : 14 formats, 511 noms et 908 usages C++ ; 19 macros / 152 membres surveillés, rapport Python issu de la même déclaration. 18 contrats Windows / 17 Linux, 524 cas avant/après et 131 rapports historiques par OS conservent les sorties hors CPU ; Clang et Memcheck ciblés passent. Audit lexical daté de 3 120 fichiers, sans qualification globale des chaînes. La clé persistée des couches est maintenant indépendante du libellé UI, avec lecture des dix anciens schémas conservée. [Contrat et preuves](../test/benchmarks/reports/studio-layer-identity-20261023/README.md). Les causes de `RunFailure` sont typées : 42 identités connues et codes externes inconnus conservés ; continuation par prédicat typé, tailles inchangées. 52 contrats Windows/51 Linux, 392 reçus avant/après par OS, 131 rapports par OS et Memcheck ciblé passent. [Contrat et preuves](../test/benchmarks/reports/studio-failure-codes-20261023/README.md). Les politiques historiques omises restent à nommer/qualifier sans changer leurs défauts. [Catalogue, audit et limites](../test/benchmarks/reports/string-contract-audit-20261023/README.md).
 [Fitting, cinq catégories et limites](../test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md). [Contrat Ground et limites](../test/benchmarks/reports/ground-partition-owner-20261022/README.md).
@@ -364,11 +364,16 @@ Les [propriétaires et lacunes](extensibility_audit.md#qualification-des-composi
 sont cartographiés ; conserver contexte de tentative, refus et acquittement hôte.
 Différer les nouveaux algorithmes pendant cette qualification, sans épisode
 transversal spéculatif. [Cadrage et limites](../test/benchmarks/reports/transactional-composition-20261022/README.md).
-Le lot
-local de préparation des bases complètes puis des alternatives reste non intégré ;
-sa reprise et ses validations en cours sont dans
-`build/catalog-cohort-acquisition-20261022/NEXT.json`. Conserver les refus, les crédits
-cumulés et le contrat de qualité du catalogue réellement fourni. Aucun
+La préparation des bases complètes puis des alternatives utilise le noyau partagé
+et les propriétaires actuels, ABI1.139. Douze parcours Ground/Volume deviennent
+36arrivées par OS avec le même grant ; refus de quota/annulation/source restent
+terminaux et publication/autorité demeurent séparées. Les35replays historiques
+par OS conservent192arrivées bornées ; trois catalogues à64atteignent maintenant
+CBS mais restent refusés. Les pics admis changent et sont explicitement revus ;
+aucun gain CPU/RSS ni grand refus Ground résolu n'est annoncé.
+[Cinq catégories, commandes et limites](../test/benchmarks/reports/catalog-base-cohort-20261023/README.md).
+Prochaine action : distinguer couverture spatiale du catalogue fini, coordination
+refusée et routabilité des états réellement arrêtés avec ces reçus natifs. Aucun
 remboursement, relance implicite ou hausse de plafond pour obtenir un passage.
 [Cinq catégories, comparatifs et limites](../test/benchmarks/reports/retained-waypoint-refinement-20261022/README.md).
 Les neuf grands Ground restent ouverts, sans nouvelle case cochée ; préserver
@@ -532,10 +537,11 @@ simulées**, avec des arrêts. Ces ensembles mesurent des propriétés différen
 Priorité actuelle du22octobre : restructuration architecturale de production,
 seul, sans nouvelles fonctionnalités/modes/API ni optimisations algorithmiques
 pendant ce chantier. Contrats substituables et événements typés par fonctionnalité
-obligatoires. Le lot fonctionnel de catalogueABI1.139 est préservé hors des
-sources actives sous `build/catalog-cohort-acquisition-20261022/parked-functional-unit/`
-(sources exactes, manifeste, patch réapplicable vérifiés) ; ne pas le réintégrer
-comme une extraction sans changement comportemental. Le grand objectif
+obligatoires. Après qualification des propriétaires identifiés et reprise du
+23octobre, la couverture des bases du catalogue ABI1.139 est corrigée dans les
+propriétaires actuels ; aucun ancien orchestrateur n'est restauré. Cette
+correction et son reçu public restent distincts des extractions sans changement
+comportemental. [Contrat et preuves](../test/benchmarks/reports/catalog-base-cohort-20261023/README.md). Le grand objectif
 `remaining` est repris le 23 octobre à la demande utilisateur ; les dettes de typage identifiées sont qualifiées, les autres limites restent ouvertes. État au 10 octobre : État courant CBS et prochaines limites : voir le point de reprise en tête et les [cinq catégories retenues](../test/benchmarks/reports/cbs-contact-following-20261010/README.md).
 [Cinq catégories et limites](../test/benchmarks/reports/cbs-fractional-triangle-values-20261005/README.md).
 La référence b89937cf et ses 333/183 états en introduction sont historiques,

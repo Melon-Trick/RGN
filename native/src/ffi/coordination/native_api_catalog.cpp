@@ -26,7 +26,7 @@ using namespace rgn::ffi_detail;
 namespace {
 RgnNavigationStatus
 outputStatus(const RgnReservationCatalogBuffer* output, std::uint64_t count, std::uint64_t points) {
-    if (!validStructure(output, sizeof(*output)))
+    if (!validStructure(output, offsetof(RgnReservationCatalogBuffer, prepared_agents)))
         return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid catalog output");
     const auto status = recoveryBufferStatus(output->recovery, count, points);
     if (status != RGN_NAVIGATION_SUCCESS)
@@ -34,6 +34,16 @@ outputStatus(const RgnReservationCatalogBuffer* output, std::uint64_t count, std
     if (!output->selected_routes || output->selected_capacity < count)
         return fail(RGN_NAVIGATION_BUDGET_EXCEEDED, "catalog selection output capacity");
     return RGN_NAVIGATION_SUCCESS;
+}
+void copyPreparation(const NavigationReservationCatalogPreparation& preparation,
+                     RgnReservationCatalogBuffer& output) noexcept {
+    if (hasField(&output,
+                 offsetof(RgnReservationCatalogBuffer, point_limited),
+                 sizeof(output.point_limited))) {
+        output.prepared_agents = preparation.preparedAgents;
+        output.supplied_points = preparation.suppliedPoints;
+        output.point_limited = preparation.pointLimited;
+    }
 }
 void copyCatalog(const NavigationReservationCatalogRecovery& result,
                  RgnReservationCatalogBuffer& output) noexcept {
@@ -47,6 +57,7 @@ void copyCatalog(const NavigationReservationCatalogRecovery& result,
     output.peak_admitted_bytes = result.metrics.peakAdmittedBytes;
     output.total_arrival_seconds = result.metrics.totalArrivalSeconds;
     output.fine_queries = output.prepared_routes = output.peak_retained_preparation_bytes = 0;
+    copyPreparation({}, output);
 }
 template <class Operation>
 RgnNavigationStatus preparedCatalog(const RgnReservations* table,
@@ -149,6 +160,7 @@ RgnNavigationStatus engineCatalog(RgnNavigationEngine* engine,
         output->fine_queries = result.fineQueries;
         output->prepared_routes = result.preparedRoutes;
         output->peak_retained_preparation_bytes = result.peakRetainedPreparationBytes;
+        copyPreparation(result.preparation, *output);
         return RGN_NAVIGATION_SUCCESS;
     });
 }

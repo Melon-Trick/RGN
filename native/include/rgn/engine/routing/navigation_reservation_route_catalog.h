@@ -25,6 +25,10 @@ enum class NavigationReservationRouteAlgorithm : std::uint32_t {
 struct NavigationReservationRouteCatalogSettings {
     NavigationReservationRouteAlgorithm algorithm{static_cast<NavigationReservationRouteAlgorithm>(
         configuration::defaults::runtime::reservationRouteCatalog::algorithm)};
+    /// Upper bound per member, including its mandatory original route. Preparation
+    /// admits every base before optional routes, then visits members by option ordinal.
+    /// A certified optional point-grant exhaustion stops acquisition and is reported
+    /// by the result; other resource/source/control failures still refuse the group.
     std::size_t maximumRoutes{
         configuration::defaults::runtime::reservationRouteCatalog::maximumRoutes};
     float exclusionRadius{
@@ -57,6 +61,12 @@ struct NavigationReservationRouteCatalogSettings {
                && maximumBytes > 0;
     }
 };
+struct NavigationReservationCatalogPreparation {
+    std::size_t preparedAgents{}, suppliedPoints{};
+    /// Complete base cohort retained; optional acquisition stopped at the common point
+    /// grant. CBS still certifies only the supplied finite catalog, never omitted routes.
+    bool pointLimited{};
+};
 struct NavigationReservationRouteCatalogResult {
     NavigationReservationCatalogRecovery catalog;
     std::size_t fineQueries{};
@@ -64,6 +74,7 @@ struct NavigationReservationRouteCatalogResult {
     /// Largest admitted retained preparation size observed between native queries/forecasts.
     /// Native query scratch continues to use the owning Engine's shared admission ledger.
     std::size_t peakRetainedPreparationBytes{};
+    NavigationReservationCatalogPreparation preparation;
 };
 /// Native shared candidate policy used by Engine and physical domain adapters such as Studio.
 /// Group catalogs retain option zero as the original query; this adapter attempts positive indices.

@@ -145,7 +145,9 @@ publish_catalog(CapsuleWorld world, const CapsuleGroup* group, const ReservedCap
           == RGN_NAVIGATION_SUCCESS);
     CHECK(info.path_status == RGN_PATH_SUCCESS && catalog.selected_count == 4
           && catalog.fine_queries == 16 && catalog.prepared_routes > 4
-          && catalog.peak_admitted_bytes <= cbs.maximum_bytes);
+          && catalog.peak_admitted_bytes <= cbs.maximum_bytes && catalog.prepared_agents == 4
+          && catalog.supplied_points >= info.point_count
+          && catalog.supplied_points <= recovery.maximum_points && catalog.point_limited == 0);
     free(points);
 }
 static CapsulePlayback

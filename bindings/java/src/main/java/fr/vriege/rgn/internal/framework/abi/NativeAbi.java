@@ -2,7 +2,7 @@ package fr.vriege.rgn.internal.framework.abi;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.138. */
+/** Canonical 64-bit memory contract for native ABI 1.139. */
 public final class NativeAbi {
     public static final class StationaryCohortMember {
         public static final int SIZE = 216;
@@ -2564,7 +2564,7 @@ public final class NativeAbi {
     }
 
     public static final class ReservationCatalogBuffer {
-        public static final int SIZE = 104;
+        public static final int SIZE = 128;
         public static final long STRUCT_SIZE = 0, STRUCT_VERSION = 4;
         public static final long RECOVERY = 8,
                 SELECTED_ROUTES = 16,
@@ -2577,7 +2577,10 @@ public final class NativeAbi {
                 TOTAL_ARRIVAL_SECONDS = 72,
                 FINE_QUERIES = 80,
                 PREPARED_ROUTES = 88,
-                PEAK_RETAINED_PREPARATION_BYTES = 96;
+                PEAK_RETAINED_PREPARATION_BYTES = 96,
+                PREPARED_AGENTS = 104,
+                SUPPLIED_POINTS = 112,
+                POINT_LIMITED = 120;
 
         private ReservationCatalogBuffer() {}
     }
@@ -6261,6 +6264,9 @@ public final class NativeAbi {
                         ReservationCatalogBuffer.TOTAL_ARRIVAL_SECONDS),
                 entry("RgnReservationCatalogBuffer.fine_queries", ReservationCatalogBuffer.FINE_QUERIES),
                 entry("RgnReservationCatalogBuffer.prepared_routes", ReservationCatalogBuffer.PREPARED_ROUTES),
+                entry("RgnReservationCatalogBuffer.prepared_agents", ReservationCatalogBuffer.PREPARED_AGENTS),
+                entry("RgnReservationCatalogBuffer.supplied_points", ReservationCatalogBuffer.SUPPLIED_POINTS),
+                entry("RgnReservationCatalogBuffer.point_limited", ReservationCatalogBuffer.POINT_LIMITED),
                 entry(
                         "RgnReservationCatalogBuffer.peak_retained_preparation_bytes",
                         ReservationCatalogBuffer.PEAK_RETAINED_PREPARATION_BYTES),

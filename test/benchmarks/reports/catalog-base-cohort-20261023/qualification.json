@@ -1,0 +1,408 @@
+{
+  "passed": true,
+  "scope": "Functional acquisition fix and its bounded architecture/interop qualification; not a global performance or Ground-completion claim",
+  "reference": "8e1c01e7",
+  "categories": [
+    "acquisition",
+    "forecast_transaction",
+    "ports",
+    "journeys",
+    "architecture_resources"
+  ],
+  "sources": {
+    "reference": "8e1c01e7",
+    "normalization": "CRLF to LF only; protected unrelated user file excluded by source roots",
+    "rows": [
+      {
+        "path": "bindings/java/src/main/java/fr/vriege/rgn/internal/calls/runtime/NativeCallContext.java",
+        "status": "modified",
+        "before_sha256": "d23667de959aeab48eacf485eefcae54c997675c5c98bce1927ca2c4257000bb",
+        "after_sha256": "7f0edd216a7bd22b51cc508164a814eb410b820a3ce94bb146276ed6b50c1b65"
+      },
+      {
+        "path": "bindings/java/src/main/java/fr/vriege/rgn/internal/coordination/catalog/NativeReservationCatalog.java",
+        "status": "modified",
+        "before_sha256": "bd3eb1895880d9a3c33f6c00f8a90ea1309b691d92858ebc8358491c8a8e0d55",
+        "after_sha256": "ac6c57f72dfe17d60f327460b9ef67bdcc6fd5847891e70fb7ee22b1626b291d"
+      },
+      {
+        "path": "bindings/java/src/main/java/fr/vriege/rgn/internal/framework/abi/NativeAbi.java",
+        "status": "modified",
+        "before_sha256": "b3cdaa9059e2f09ac8b73c41844da634d1135b4722e763b4cca2bd54c40b8831",
+        "after_sha256": "9b85ea92f8cc5b6da84d0384087fe1f9a7d06f28d1db304851735515f8ce5a73"
+      },
+      {
+        "path": "bindings/java/src/main/java/fr/vriege/rgn/navigation/coordination/ReservationCatalogPreparation.java",
+        "status": "added",
+        "after_sha256": "c06054a8426d874a0af4b5b84d9b1f89d27903316d9dd25794950fc8df29d55f"
+      },
+      {
+        "path": "bindings/java/src/main/java/fr/vriege/rgn/navigation/coordination/ReservationCatalogResult.java",
+        "status": "modified",
+        "before_sha256": "d39e2113525dac1f81338cbce1160f0240b0e0593079fed375c3ec06972e8ed2",
+        "after_sha256": "95d899f0476e5caca73349b126cc3367ba7f2561509cbe4fa8bca4b3acf430ba"
+      },
+      {
+        "path": "bindings/java/src/main/java/fr/vriege/rgn/navigation/coordination/ReservationRouteCatalogConfig.java",
+        "status": "modified",
+        "before_sha256": "c409716abf779098cd677be57c3b8b9ee1e87b3da8cc610ff99d5662674e6ba5",
+        "after_sha256": "38f59fcb1fc08d240116f6ad6437a02ff5a7412a1e10a88a3f027e259bbd8c45"
+      },
+      {
+        "path": "bindings/java/src/test/java/fr/vriege/rgn/JavaCapsuleReservationsTest.java",
+        "status": "modified",
+        "before_sha256": "44c62ec4e3cb20baacf932324a21526d2238ee46aaf0e3d6342ccca75c658a69",
+        "after_sha256": "38cabc538870137b933b1f37adda82c9ae315c0ac6195d0c336359827b944194"
+      },
+      {
+        "path": "config/numeric-defaults-baseline.json",
+        "status": "modified",
+        "before_sha256": "f826d53f6bcd6d9cc53168ec5566d27ed88889faf2c35c68308f5fd93f1dbf51",
+        "after_sha256": "d054d6692518316e6285874f8b76fd07d11f2b7ad5b92140422f1043c8ab0d3c"
+      },
+      {
+        "path": "native/include/rgn/engine/routing/navigation_reservation_route_catalog.h",
+        "status": "modified",
+        "before_sha256": "77ceb58f72153e656b6fd8dcf5a5767cb852df7acd5804b1f205ada776271ec8",
+        "after_sha256": "9483c16c7e391eac79ca5e703bf8f86911e0dcd266d9bfd3323595566da237e2"
+      },
+      {
+        "path": "native/include/rgn/native_api.h",
+        "status": "modified",
+        "before_sha256": "0fa36cf9dd2630b167e8a926d632d5330faa9b73b88ba85c5a783198217b97d8",
+        "after_sha256": "fca5f9657b2ebb88aa6069d4429a8aaeb39b5affa4128431b7b7aac411750f2c"
+      },
+      {
+        "path": "native/internal/rgn/motion/control/readme.md",
+        "status": "modified",
+        "before_sha256": "678bbe33e7b7438a3041ac7f0822b157ee3dab30dddfe21f42c8cc7f55894003",
+        "after_sha256": "e00bc7d376d36f0e5117d3b194cad504d305728da2e709923bdca6080bed30e1"
+      },
+      {
+        "path": "native/internal/rgn/motion/control/reservation/catalog/acquisition.h",
+        "status": "added",
+        "after_sha256": "25397bc4a346c24bbcc9c7f8213ba972fbd9f134a5d2ad8fff4dcd7ae19e9df6"
+      },
+      {
+        "path": "native/internal/rgn/motion/control/reservation/catalog/member_preparation.h",
+        "status": "deleted",
+        "before_sha256": "a9af344f201ba80eaffe7feac4f16175c30195db9978a72ae148d9fa1afc2870"
+      },
+      {
+        "path": "native/internal/rgn/motion/control/reservation/forecast.h",
+        "status": "modified",
+        "before_sha256": "7adf771130705c51896771c72895a2db4c2507e432d8fa4e6e5d63a185c8d589",
+        "after_sha256": "c61a502279b8b059bf3c8d6f67a26c0f920743bc9fa9c3b0fa49421a73aa3a09"
+      },
+      {
+        "path": "native/internal/rgn/motion/control/reservation/recovery_forecast.h",
+        "status": "modified",
+        "before_sha256": "7e7441490eab4891092945ef71e81fbbefd4c26bbc668485c6c0b879d84b65e6",
+        "after_sha256": "e2f9c184139401d1bb50289fca9639b3e025f1013afc99b0f0362bd28c57276a"
+      },
+      {
+        "path": "native/internal/rgn/motion/control/schedule/motion_rollout.h",
+        "status": "modified",
+        "before_sha256": "f7cb6e99de2f180d90f9d585ecac7d027d07f2c3fdc7938e6f6a091f3b0d398c",
+        "after_sha256": "39bad435b6297b53b36ae578d9378bbd7e016294f33ea00c873959f51787d3be"
+      },
+      {
+        "path": "native/src/engine/session/navigation_service_reservation_catalog.cpp",
+        "status": "modified",
+        "before_sha256": "0471b0479408dae7828c31f0875e2388dab66da33693aaf708637efc1f3bcb3b",
+        "after_sha256": "32f8fd18fda4e9dcc8122845656f4c72cd117936b85f678f84a7e4b27b8850a9"
+      },
+      {
+        "path": "native/src/ffi/coordination/native_api_catalog.cpp",
+        "status": "modified",
+        "before_sha256": "d5704bb69b19706fe612ad3341ff13931936283634b874a15149cf3d806745ab",
+        "after_sha256": "214140be7976cf5124abef8bd532e10c24aa3d7023cb1173392c3d5639bc9b34"
+      },
+      {
+        "path": "native/src/motion/control/navigation_motion_schedule.cpp",
+        "status": "modified",
+        "before_sha256": "7fd207b8e0d6a1c5b1af9e44432998a9ff041026fad9617a7a5e3e1ee9c83430",
+        "after_sha256": "effa7658b3651539ba461ca2ff3f0368e5270dabef12823aa16c8a430c4a1c20"
+      },
+      {
+        "path": "native/src/motion/control/navigation_reservation_forecast.cpp",
+        "status": "modified",
+        "before_sha256": "7e5d3ffef685f1629916f2f553a47796620918ed659792c578cc67502b2b2727",
+        "after_sha256": "59a28801ffc07c5619d992593606c74f8fab5563fe9b39e199439c92260b1823"
+      },
+      {
+        "path": "native/tests/CMakeLists.txt",
+        "status": "modified",
+        "before_sha256": "b4ac3693e2980b374b7c1a7a1b47409c8a0fed12de3b26345e4c7be0ea05360c",
+        "after_sha256": "d88f5a2fb8ec4d5623d3b6c667c5f0d63b6955b10933086e0a451dee80179b26"
+      },
+      {
+        "path": "native/tests/c_api_capsule_reservations_tests.c",
+        "status": "modified",
+        "before_sha256": "7a3a3e3a65b67a1737caff48556c962f73f3aa68568b90c7be8eb405d77747b6",
+        "after_sha256": "fc235f17cb97a71f78e6ebfda85cc3dd731514ede207c4efc334fae57fe905a7"
+      },
+      {
+        "path": "native/tests/c_api_prepared_reservations_tests.c",
+        "status": "modified",
+        "before_sha256": "c3fc18007f8e63b9adc9408bd2d603b21259927d4d673201272edf87fe6d36f2",
+        "after_sha256": "90cdae454c19f0933c5bce0791eb2d51277e49ddc266137e2e00d2ff7c9fb9b0"
+      },
+      {
+        "path": "native/tests/cbs_catalog_engine_tests.cpp",
+        "status": "modified",
+        "before_sha256": "70557a04b8afa15404a4c7d8d8f1ce8e9d8a19cb35a43ce650971679dd1dcccd",
+        "after_sha256": "7de151750d8476b5f233e2e09cf929c097cf1bb7c77cbd7280ad4b5444483620"
+      },
+      {
+        "path": "native/tests/java_abi_layout.cpp",
+        "status": "modified",
+        "before_sha256": "838a8c1e9152b3f0f3c1ea857f5ad4c8fdf65b8c7e7c044ac6d257157781a8b7",
+        "after_sha256": "005f5edb51e69ae085ab35fe3dbd6fab941ab0cf7b3fa7cc75dae4e3cde54bbf"
+      },
+      {
+        "path": "native/tests/reservation_catalog_acquisition_tests.cpp",
+        "status": "added",
+        "after_sha256": "78c6b7e83adb2e7b5fe8fa489b8dd35bff405e0f2c70594664e27deb2b97b935"
+      },
+      {
+        "path": "native/tests/reservation_catalog_forecast_tests.cpp",
+        "status": "added",
+        "after_sha256": "ef101699d035d9d6cdd93db9eefa1bb45fdf7cd15db7f17481d7bd2f6e2ffe9a"
+      },
+      {
+        "path": "tools/editor/campaign/serialization_keys.py",
+        "status": "modified",
+        "before_sha256": "0101424f0a1efe80d3a494ff48ed76386a53c929bfe2329a48de90d0211f32b5",
+        "after_sha256": "7ea650c62be85f573733253b4bddb6b80670057b25ec9d0b34fd3df61140a9d7"
+      },
+      {
+        "path": "tools/editor/include/rgn_editor/actors/runtime/actor_state.h",
+        "status": "modified",
+        "before_sha256": "58c3b80f183be9635ab1a688bc9ab9eabaf5ed4b49d1f2ccedcd81a0b90d3b14",
+        "after_sha256": "270775b9eb2fd31565e44be13aad847ea3cdb8d9eeebd83024ec76ec94abc294"
+      },
+      {
+        "path": "tools/editor/serialization/keys.json",
+        "status": "modified",
+        "before_sha256": "cc05df2730adc1e9a5faea554cbe2a9550bf575aacec1a35a4d271f4e14638b9",
+        "after_sha256": "ff9b901a803429e4356a02c4149d8b5be770fb31ce715ded621f624b0e0e0eb8"
+      },
+      {
+        "path": "tools/editor/src/reporting/report_io.cpp",
+        "status": "modified",
+        "before_sha256": "27754847fd5e758f419c9355a2584faa839f314a4a6a5e3facee2c5e13963bda",
+        "after_sha256": "a795da00110bfdef910f0e3c9ca28c5db0639317ff7d7765357936778a647bcd"
+      },
+      {
+        "path": "tools/editor/src/runner_panel.cpp",
+        "status": "modified",
+        "before_sha256": "566715fb85a6e489be32e704ef51e24095fca39e23ec8eb4ad41dc322e3bddbf",
+        "after_sha256": "95324e715c356019b7311f2e96fdcd59d76eb8c6f208ae18ba82fbf46fe4e44a"
+      },
+      {
+        "path": "tools/editor/src/runner_reservation_catalog.cpp",
+        "status": "modified",
+        "before_sha256": "cca57f642ccad9292ffe233d7861aa754b4792aa9c3cf65b293152931a3a18fd",
+        "after_sha256": "4d0e942e289097b662541bc9d8416b7a184701caa408ad6bf80a54c2fc2a6e14"
+      },
+      {
+        "path": "tools/editor/src/runner_reservations.cpp",
+        "status": "modified",
+        "before_sha256": "bec4e28afdde77a1e32cb0f7c17fcedd6e9fce09d33ddbeda1fb1b584efbd8f2",
+        "after_sha256": "2497786bdf3658ec73714702bc26d677ad03782cc9a2537db346cfe619820e48"
+      },
+      {
+        "path": "tools/editor/src/serialization/keys/report_keys.h",
+        "status": "modified",
+        "before_sha256": "959899a905e09918d9d7eac58f2880770c59826448d325d6c6ed682738ffe73a",
+        "after_sha256": "e17d1bca7a4b3d24cf80b31c14038aa9f5a2764dc51ae8c83a2d0fdf6152fc7b"
+      },
+      {
+        "path": "tools/editor/tests/cbs_reservation_tests.cpp",
+        "status": "modified",
+        "before_sha256": "9397e021f29d075e02dbea070b92ace091b6160e8df18c2b20bc441987e05c99",
+        "after_sha256": "b71bd272693b96cb69953413716153845cafba2f8b0f4aa6039553dbff33dfd9"
+      },
+      {
+        "path": "tools/test/DEVELOPMENT.md",
+        "status": "modified",
+        "before_sha256": "9b2fb329891a2429e03d3f6cfb6046742261f0d4f6243c039aa73b03085d59fb",
+        "after_sha256": "b0a0035f3f35164eac6b6fbc2cf900a2eaae0b544fb18cc1595ffcd882c154c8"
+      },
+      {
+        "path": "tools/test/development.json",
+        "status": "modified",
+        "before_sha256": "35df6dcef56acc341d88becc2eedd06e144c8bf4be3696abfe2a86b7e110e33f",
+        "after_sha256": "da15e2c6110a3af19296181cc3e0d23a6020b9e94a490bb327957d3fb411bbec"
+      }
+    ]
+  },
+  "development": {
+    "first-windows": {
+      "passed": false,
+      "tests": 20,
+      "path": "first-windows/20261023-145009-ff02cdc8/regression.json"
+    },
+    "java-resumed-windows": {
+      "passed": true,
+      "tests": null,
+      "path": "java-resumed-windows/20261023-200228-6145cc4f/regression.json"
+    },
+    "broad-windows": {
+      "passed": true,
+      "tests": 61,
+      "path": "broad-windows/20261023-200813-76f391ce/regression.json"
+    },
+    "final-windows": {
+      "passed": true,
+      "tests": 20,
+      "path": "final-windows/20261023-205918-5cbfda45/regression.json"
+    },
+    "final-formations-windows": {
+      "passed": true,
+      "tests": 1,
+      "path": "final-formations-windows/20261023-210652-d067ccf0/regression.json"
+    },
+    "last-review-windows": {
+      "passed": true,
+      "tests": 5,
+      "path": "last-review-windows/20261023-211912-3a083884/regression.json"
+    },
+    "rgn-catalog-base-cohort-resumed-jdwir78n": {
+      "passed": true,
+      "tests": 20,
+      "path": "rgn-catalog-base-cohort-resumed-jdwir78n/development/20261023-200237-382e9f43/regression.json"
+    },
+    "rgn-catalog-base-cohort-broad-wpb760ps": {
+      "passed": false,
+      "tests": null,
+      "path": "rgn-catalog-base-cohort-broad-wpb760ps/development/20261023-203722-a8ab744a/regression.json"
+    },
+    "rgn-catalog-base-cohort-final-_rrh7mxg": {
+      "passed": false,
+      "tests": null,
+      "path": "rgn-catalog-base-cohort-final-_rrh7mxg/development/20261023-210128-61f4d152/regression.json"
+    },
+    "rgn-catalog-base-cohort-final-repaired-yhx8uc4m": {
+      "passed": true,
+      "tests": 21,
+      "path": "rgn-catalog-base-cohort-final-repaired-yhx8uc4m/development/20261023-210247-bfc541ad/regression.json"
+    },
+    "rgn-catalog-base-cohort-final-formations-n5t_bvsn": {
+      "passed": true,
+      "tests": 1,
+      "path": "rgn-catalog-base-cohort-final-formations-n5t_bvsn/development/20261023-211015-e5e30f5c/regression.json"
+    },
+    "rgn-catalog-base-cohort-last-review-46vr0abk": {
+      "passed": true,
+      "tests": 4,
+      "path": "rgn-catalog-base-cohort-last-review-46vr0abk/development/20261023-211924-e91fa555/regression.json"
+    }
+  },
+  "cohorts": {
+    "windows": {
+      "cases": 12,
+      "repaired": 12,
+      "arrivals": 36,
+      "audits": 24,
+      "path": "last-studio-replays-windows/qualification.json"
+    },
+    "linux": {
+      "cases": 12,
+      "repaired": 12,
+      "arrivals": 36,
+      "audits": 24,
+      "path": "final-studio-replays-linux/qualification.json"
+    }
+  },
+  "history": {
+    "windows": {
+      "replays": 35,
+      "bounded_arrivals": 192,
+      "advanced_refusals": 3,
+      "raw_strict_passed": false,
+      "reviewed_passed": true,
+      "path": "historical-replays-windows/reviewed.json"
+    },
+    "linux": {
+      "replays": 35,
+      "bounded_arrivals": 192,
+      "advanced_refusals": 3,
+      "raw_strict_passed": false,
+      "reviewed_passed": true,
+      "path": "historical-replays-linux/reviewed.json"
+    }
+  },
+  "formations": {
+    "windows": {
+      "reports": 131,
+      "passed": true,
+      "path": "formations-windows.json"
+    },
+    "linux": {
+      "reports": 131,
+      "passed": true,
+      "path": "formations-linux.json"
+    }
+  },
+  "review": {
+    "passed": true,
+    "stages": 18,
+    "cognition": {
+      "engine": 20,
+      "studio": 23,
+      "forecast": 24
+    },
+    "path": "rgn-base-cohort-review-4xvdhwzs/qualification.json"
+  },
+  "memory": {
+    "passed": true,
+    "programs": 3,
+    "path": "rgn-base-cohort-memory-rddasc4y/qualification.json"
+  },
+  "benchmarks": {
+    "clients": 21,
+    "identical": 19,
+    "changed_comparisons_passed": 2,
+    "initial_absolute_passed": 20,
+    "initial_gate_passed": false,
+    "initial_failure_preserved": true,
+    "isolated_streaming_passed": true,
+    "global_performance_qualification": false,
+    "path": "rgn-base-cohort-benchmarks-7hkws0is/regression.json",
+    "isolated_path": "rgn-base-cohort-streaming-t1suuxrz/regression.json"
+  },
+  "profile": {
+    "diagnostic_only": true,
+    "delivered_samples": 703,
+    "lost_samples": 0,
+    "unknown_samples": 3,
+    "folded_cpu_clock_ns": 7101010030,
+    "path": "rgn-base-cohort-profile-oypem4eb/qualification.json"
+  },
+  "configuration": {
+    "schema_unchanged": true,
+    "schema_sha256": "246598a01275a222d439892d31ea34cb010c88104534224a50e58de70f85aa93",
+    "default_baseline_entries": 164,
+    "abi": "1.139",
+    "c_legacy_prefix": 104
+  },
+  "limits": {
+    "ground_refusals_open": 9,
+    "exact_optima_not_solved": 8,
+    "remaining_checked": 120,
+    "remaining_open": 102,
+    "active_tickets": 11,
+    "gui_interactive": false,
+    "external_host_physics": false
+  },
+  "exclusions": [
+    "Mixed-generation before-reports snapshot is not a reference",
+    "Initial sphere-only oracle rejected capsule fixture; nine conservative-envelope controls retained",
+    "Initial profile had five lost samples/unresolved stacks; final raw capture retained",
+    "C++ binary compatibility with unrecompiled old clients is not asserted"
+  ],
+  "evidence_zip_sha256": "081ee6d00f142da42c9f261a527a3ddf5d20daea3a6682ddf51604a474020c49",
+  "evidence_members": 604
+}

@@ -2,9 +2,11 @@
 #include <rgn/native_api.h>
 
 #include <math.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "c_api_cbs_search_contracts.h"
 #include "c_api_test_check.h"
@@ -206,6 +208,35 @@ int main(void) {
                             && selected[0] == 1 && selected[1] == 0
                             && catalog.total_arrival_seconds == 10 && catalog.expansions > 0
                             && catalog.conflict_witnesses > 0);
+    /* ABI 1.139 appends one indivisible output group. Legacy and partially present
+       tails must remain untouched; a future descriptor may retain unknown bytes. */
+    const size_t prefix = offsetof(RgnReservationCatalogBuffer, prepared_agents);
+    const size_t sizes[] = {prefix,
+                            prefix + 8,
+                            prefix + 16,
+                            prefix + 20,
+                            sizeof(RgnReservationCatalogBuffer),
+                            sizeof(RgnReservationCatalogBuffer) + 8};
+    for (size_t index = 0; index < sizeof(sizes) / sizeof(sizes[0]); ++index) {
+        struct {
+            RgnReservationCatalogBuffer value;
+            unsigned char future[16];
+        } guarded;
+        memset(&guarded, 0xA5, sizeof(guarded));
+        memcpy(&guarded.value, &catalog, prefix);
+        guarded.value.struct_size = (uint32_t)sizes[index];
+        rgn_test_accumulate(
+            &ok,
+            rgn_reservations_preview_catalog(table, catalogs, 2, &config, &guarded.value)
+                    == RGN_NAVIGATION_SUCCESS
+                && info.path_status == RGN_PATH_SUCCESS && guarded.value.selected_count == 2);
+        const unsigned char* bytes = (const unsigned char*)&guarded;
+        const size_t changed = sizes[index] >= sizeof(RgnReservationCatalogBuffer)
+                                   ? sizeof(RgnReservationCatalogBuffer)
+                                   : prefix;
+        for (size_t byte = prefix; byte < sizeof(guarded); ++byte)
+            rgn_test_accumulate(&ok, bytes[byte] == (byte < changed ? 0 : 0xA5));
+    }
     rgn_test_accumulate(&ok, verifyBoundedCbsCatalog(table, catalogs, &config, &catalog, &cbs));
     rgn_test_accumulate(&ok,
                         rgn_navigation_reservations_info(table, &empty) == RGN_NAVIGATION_SUCCESS

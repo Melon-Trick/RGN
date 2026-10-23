@@ -87,7 +87,7 @@ par callback sont deux capacités distinctes à vérifier.
 La priorité actuelle est la restructuration de production avant nouvelles
 fonctionnalités : chaque famille expose des contrats substituables et des
 commandes/événements typés, avec propriétaire et ordre explicites. La traversée
-des routes d'un membre utilise le [port commun](../native/internal/rgn/motion/control/reservation/catalog/member_preparation.h)
+des routes d'un membre utilise le [port commun](../native/internal/rgn/motion/control/reservation/catalog/acquisition.h)
 dans Engine et Studio ; ses transitions restent privées, sans transfert implicite
 d'autorité. Les adaptateurs Engine et contextes de tentative sont maintenant
 décomposés dans leurs propriétaires et qualifiés dans les lots ci-dessous.
@@ -225,7 +225,7 @@ Les contextes privés `ServicePlanning::ReservationCatalogPreparation`
 et `Runner::ReservationCatalogPreparation`
 ([Studio](../tools/editor/src/runner_reservation_catalog.cpp)) possèdent les
 ressources, candidats et vues pendant leur appel synchrone. Ils composent le
-même `CatalogRouteProducer` ; chaque domaine garde ses captures, certificats et
+même `CatalogAcquisitionDriver` ; chaque domaine garde ses captures, certificats et
 contrôles existants. Non copiables/non déplaçables, ils détruisent les données
 avant les leases et installent seulement après publication réussie. Les refus
 conservent l'autorité antérieure ; aucun type public ni nouveau grant.

@@ -2,7 +2,7 @@
 #include <rgn/engine/navigation_engine.h>
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
-#include <rgn/motion/control/reservation/catalog/member_preparation.h>
+#include <rgn/motion/control/reservation/catalog/acquisition.h>
 #include <rgn/navigation/providers/volume_navigation_provider.h>
 #include <rgn/planning/core/navigation_query_policy.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
@@ -47,7 +47,30 @@ struct ScriptedCatalogProducer {
         return script[option];
     }
 };
-static_assert(motion_detail::CatalogRouteProducer<ScriptedCatalogProducer>);
+template <class Prepare>
+struct ScriptedRouteCallbacks {
+    Prepare prepare;
+};
+struct SingleMemberPreparation {
+    PathStatus status;
+    std::size_t retainedRoutes;
+};
+template <class Producer>
+SingleMemberPreparation
+prepareSingleMember(Producer& producer, std::size_t routes, std::size_t& remaining) {
+    std::vector<std::size_t> slots(routes);
+    std::array<motion_detail::CatalogMemberAcquisition, 1> members{};
+    auto callbacks = motion_detail::CatalogAcquisitionCallbacks{
+        [&](motion_detail::CatalogRouteRequest request) {
+            return producer.prepare(request.option, request.remainingPoints);
+        },
+        [&](std::size_t, std::size_t) { return routes; }};
+    motion_detail::CatalogAcquisitionResult result;
+    motion_detail::acquireReservationCatalog(
+        callbacks, 1, routes, remaining, slots, members, result);
+    remaining -= result.points;
+    return {result.status, result.routes};
+}
 
 template <class Adapt>
 void catalogPreparationSubstitution(Adapt adapt) {
@@ -59,7 +82,7 @@ void catalogPreparationSubstitution(Adapt adapt) {
     ScriptedCatalogProducer producerScript{success, {}, {}};
     auto&& producer = adapt(producerScript);
     std::size_t remaining = 12;
-    auto result = motion_detail::prepareCatalogMember(producer, success.size(), remaining);
+    auto result = prepareSingleMember(producer, success.size(), remaining);
     require(result.status == PathStatus::success && result.retainedRoutes == 2 && remaining == 7,
             "catalog member consumes retained logical points only");
     require(producerScript.ordinals == std::vector<std::size_t>{0, 1, 2, 3}
@@ -67,12 +90,11 @@ void catalogPreparationSubstitution(Adapt adapt) {
             "catalog alternatives preserve geometric ordinals and grant");
     const std::array second{Step::retained(2), Step::complete()};
     std::vector<std::size_t> grants;
-    auto borrowed =
-        motion_detail::CatalogRouteCallbacks{[&](std::size_t option, std::size_t grant) {
-            grants.push_back(grant);
-            return second[option];
-        }};
-    result = motion_detail::prepareCatalogMember(borrowed, second.size(), remaining);
+    auto borrowed = ScriptedRouteCallbacks{[&](std::size_t option, std::size_t grant) {
+        grants.push_back(grant);
+        return second[option];
+    }};
+    result = prepareSingleMember(borrowed, second.size(), remaining);
     require(result.status == PathStatus::success && remaining == 5
                 && grants == std::vector<std::size_t>{7, 5},
             "substitute producer shares the cohort grant across members");
@@ -91,7 +113,7 @@ void catalogPreparationRefusals(Adapt adapt) {
         ScriptedCatalogProducer refusingScript{failed, {}, {}};
         auto&& refusing = adapt(refusingScript);
         std::size_t grant = 12;
-        const auto refused = motion_detail::prepareCatalogMember(refusing, failed.size(), grant);
+        const auto refused = prepareSingleMember(refusing, failed.size(), grant);
         require(refused.status == status && refused.retainedRoutes == 1 && grant == 9
                     && refusingScript.ordinals == std::vector<std::size_t>{0, 1},
                 "typed catalog refusal never advances or refunds work");
@@ -106,7 +128,7 @@ void catalogPreparationMissingBase(Adapt adapt) {
         ScriptedCatalogProducer noBaseScript{missing, {}, {}};
         auto&& noBase = adapt(noBaseScript);
         std::size_t grant = 12;
-        const auto refused = motion_detail::prepareCatalogMember(noBase, missing.size(), grant);
+        const auto refused = prepareSingleMember(noBase, missing.size(), grant);
         require(refused.status == PathStatus::noPath && refused.retainedRoutes == 0 && grant == 12
                     && noBaseScript.ordinals == std::vector<std::size_t>{0},
                 "no alternative runs without a retained base");
@@ -115,12 +137,12 @@ void catalogPreparationMissingBase(Adapt adapt) {
 template <class Adapt>
 void catalogPreparationQuota(Adapt adapt) {
     using Step = motion_detail::CatalogRoutePreparation;
-    const std::array tooLarge{Step::retained(3), Step::retained(2)};
+    const std::array tooLarge{Step::retained(3), Step::retained(4)};
     ScriptedCatalogProducer limitedScript{tooLarge, {}, {}};
     auto&& limited = adapt(limitedScript);
-    std::size_t grant = 4;
-    const auto result = motion_detail::prepareCatalogMember(limited, tooLarge.size(), grant);
-    require(result.status == PathStatus::budgetExceeded && result.retainedRoutes == 1 && grant == 1,
+    std::size_t grant = 6;
+    const auto result = prepareSingleMember(limited, tooLarge.size(), grant);
+    require(result.status == PathStatus::budgetExceeded && result.retainedRoutes == 1 && grant == 3,
             "oversized producer result cannot underflow the shared grant");
 }
 template <class Adapt>
@@ -128,15 +150,14 @@ void catalogPreparationException(Adapt adapt) {
     using Step = motion_detail::CatalogRoutePreparation;
     std::size_t grant = 1;
     std::size_t calls{};
-    auto throwingScript =
-        motion_detail::CatalogRouteCallbacks{[&](std::size_t, std::size_t) -> Step {
-            ++calls;
-            throw std::bad_alloc{};
-        }};
+    auto throwingScript = ScriptedRouteCallbacks{[&](std::size_t, std::size_t) -> Step {
+        ++calls;
+        throw std::bad_alloc{};
+    }};
     auto&& throwing = adapt(throwingScript);
     bool propagated{};
     try {
-        (void)motion_detail::prepareCatalogMember(throwing, 4, grant);
+        (void)prepareSingleMember(throwing, 4, grant);
     } catch (const std::bad_alloc&) {
         propagated = true;
     }
@@ -328,6 +349,83 @@ void catalogWorkspaceRefusals(
     }
     require(partial > 0, "resource campaign reaches prepared private routes before refusing");
 }
+NavigationReservationRouteCatalogResult
+separatedCatalog(float scale, bool reverse, std::size_t routes, std::size_t points) {
+    NavigationEngine engine;
+    require(bool(engine.buildVolume(TriangleSoup{}, {{-16, -16, -4}, {16, 16, 4}})),
+            "complete-cohort volume");
+    auto table = std::make_shared<NavigationReservations>(
+        NavigationReservationSettings{}.agents(3).points(65536));
+    require(table->advance(1, 0) == ReservationStatus::success, "complete-cohort clock");
+    std::array<NavigationReservationObservation<NavigationEngineAgentHandle>, 3> observations;
+    std::array<Vec3, 3> goals;
+    for (std::size_t member = 0; member < observations.size(); ++member) {
+        const auto identity = reverse ? observations.size() - member - 1 : member;
+        const auto binding =
+            NavigationReservationExecution{}.source(table).owner(1, identity + 1).body(.2F);
+        const auto handle = engine.agent([&](auto& agent) {
+            agent.flight().radius(.1F).height(.2F).speed(2 * scale).reservations(binding);
+        });
+        require(bool(handle), "complete-cohort actor");
+        const auto y = (static_cast<float>(identity) - 1) * 6;
+        const auto sign = reverse ? -1.F : 1.F;
+        observations[member].agent = *handle;
+        observations[member].observed.position = {-3 * scale * sign, y, 0};
+        goals[member] = {3 * scale * sign, y, 0};
+    }
+    const auto result = engine.navigateReservationCatalog(
+        *table,
+        observations,
+        goals,
+        NavigationReservationRouteCatalogSettings{}.routes(routes).radius(.5F),
+        NavigationReservationRecoverySettings{}.cbs().step(.03125F).steps(8192).points(points));
+    require(result.catalog.recovery.status == PathStatus::success,
+            "complete cohort fits its measured mandatory point grant");
+    require(result.catalog.selectedRoutes.size() == observations.size()
+                && table->info().agents == observations.size(),
+            "complete cohort publishes every member together");
+    for (std::size_t member = 0; member < observations.size(); ++member) {
+        const auto request = engine.status(observations[member].agent).request;
+        require(request != 0 && result.catalog.selectedRoutes[member] == 0,
+                "complete cohort selects the correctly mapped base owner");
+        for (std::size_t previous = 0; previous < member; ++previous)
+            require(request != engine.status(observations[previous].agent).request,
+                    "base-first acquisition preserves distinct request identities");
+        require(result.catalog.recovery.schedules[member].terminal.position.x
+                        * (reverse ? -1.F : 1.F)
+                    > 0,
+                "selected forecast belongs to the requested direction");
+    }
+    return result;
+}
+void completeCohortGrant() {
+    for (const float scale : {.5F, 1.F, 2.F})
+        for (const bool reverse : {false, true}) {
+            const auto baseline = separatedCatalog(scale, reverse, 1, 65536);
+            std::size_t mandatoryPoints{};
+            for (const auto& schedule : baseline.catalog.recovery.schedules)
+                mandatoryPoints += schedule.points.size();
+            const auto limited = separatedCatalog(scale, reverse, 4, mandatoryPoints);
+            require(limited.preparedRoutes == 3 && limited.preparation.preparedAgents == 3
+                        && limited.preparation.suppliedPoints == mandatoryPoints
+                        && limited.preparation.pointLimited,
+                    "optional point exhaustion preserves the complete base cohort and receipt");
+            require(baseline.preparation.preparedAgents == 3
+                        && baseline.preparation.suppliedPoints == mandatoryPoints
+                        && !baseline.preparation.pointLimited,
+                    "mandatory-only receipt distinguishes a full requested catalog");
+            for (std::size_t member = 0; member < 3; ++member) {
+                const auto& first = baseline.catalog.recovery.schedules[member];
+                const auto& second = limited.catalog.recovery.schedules[member];
+                require(first.steps == second.steps && first.points.size() == second.points.size(),
+                        "optional refusal preserves mandatory physical samples");
+                for (std::size_t point = 0; point < first.points.size(); ++point)
+                    require(first.points[point].position == second.points[point].position
+                                && first.points[point].seconds == second.points[point].seconds,
+                            "complete base catalog is unchanged by optional point refusal");
+            }
+        }
+}
 void execute(bool reverse) {
     NavigationEngine engine;
     require(bool(engine.buildVolume(TriangleSoup{}, {{-12, -12, -4}, {12, 12, 4}})),
@@ -463,14 +561,14 @@ int main() {
     try {
         const auto direct = [](auto& script) -> auto& { return script; };
         const auto borrowed = [](auto& script) {
-            return motion_detail::CatalogRouteCallbacks{
-                [&script](std::size_t option, std::size_t grant) {
-                    return script.prepare(option, grant);
-                }};
+            return ScriptedRouteCallbacks{[&script](std::size_t option, std::size_t grant) {
+                return script.prepare(option, grant);
+            }};
         };
         catalogPreparationContracts(direct);
         catalogPreparationContracts(borrowed);
         providerProvenance();
+        completeCohortGrant();
         execute(false);
         execute(true);
         return 0;

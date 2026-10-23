@@ -296,10 +296,15 @@ Java/FFM/publication passent ; les neuf historiques conservent leurs faits.
 Les trois catalogues réels atteignent désormais 79/86/84 routes préparées,
 puis refusent leur plafond commun de 65 536 points sans publication. Ces routes
 incluent des alternatives, pas autant de membres complètement préparés.
-Prochaine action : préparer les bases du groupe complet puis admettre les
-alternatives sous les plafonds communs, en conservant les refus, les crédits
-cumulés et le contrat de qualité du catalogue réellement fourni. Aucun
-remboursement, relance implicite ou hausse de plafond pour obtenir un passage.
+La dette de couverture des bases est corrigée dans le noyau commun Engine/Studio :
+bases complètes avant les alternatives, reçu natif des membres/points et limite
+optionnelle prouvée, ABI1.139. Douze refus deviennent36arrivées par OS sous les
+mêmes grants ; les trois anciens catalogues à64 qui atteignent désormais CBS
+restent refusés pour conflit. [Cinq catégories et limites](test/benchmarks/reports/catalog-base-cohort-20261023/README.md).
+Prochaine action : utiliser ces reçus pour distinguer couverture spatiale du
+catalogue fini, coordination refusée et routabilité sur les états réellement
+arrêtés. Conserver crédits cumulés, marges, permissions et plafonds utilisateur ;
+aucune relance ou hausse implicite.
 [Cinq catégories, comparatifs et limites](test/benchmarks/reports/retained-waypoint-refinement-20261022/README.md).
 Les neuf grands Ground restent ouverts, sans nouvelle case cochée ; préserver
 corps garés, marges, permissions, quotas et événements historiques.
@@ -677,9 +682,9 @@ Catalogue de clés Studio qualifié : 14 formats, 511 noms et 908 usages C++ ; 1
 
 Le diagnostic précédent des huit alertes GCC13 est clos dans son périmètre,
 avec crédits/résultats conservés et sans suppression : [preuve](test/benchmarks/reports/cbs-route-range-20261022/README.md).
-Conserver séparément le lot
-fonctionnelABI1.139 préparé ; ne pas mélanger couverture des bases, reçus et
-changements ABI avec une extraction architecturale.
+Le lot ABI1.139 est repris après qualification des propriétaires et autorisation
+de reprise : correction de couverture et reçu public, distincts des extractions
+sans changement comportemental. [Qualification](test/benchmarks/reports/catalog-base-cohort-20261023/README.md).
 
 La composition de freinage initial réutilise le workspace et le contrat de
 résultats natifs ; les sources communes et le maintien d'occupation ont un seul
@@ -1156,6 +1161,16 @@ prototypes stricts, exports et portabilité ; pas de suppressions générales.
 
 <a id="reg-002"></a>
 ## REG-002 — Mesures et qualification multiplateforme
+
+Qualification catalogue du23octobre :21clients protégés reconstruits contre les
+SDK complets,19binaires identiques et deux comparatifs modifiés passants avec
+contrôles stables. Le premier garde absolu ground-streaming refuse434,570/463,636ms
+sur les deux binaires identiques au seuil320ms ; le protocole isolé conserve huit
+triplets et leurs contrôles passants, puis les gardes d'origine299,134/304,924ms.
+L'échec initial et la variabilité restent conservés, aucun seuil/baseline relevé.
+Le profil final703échantillons n'a aucune perte et garde trois piles non résolues ;
+diagnostic uniquement, aucun gain CPU global ni qualification de tous les hôtes.
+[Sources, mesures et limites](test/benchmarks/reports/catalog-base-cohort-20261023/README.md).
 
 Contrat Recast Windows `ground-corpus.undulating-links` :600s dépassées en
 campagne puis seul après extraction Ground ; le builder original vérifié contre

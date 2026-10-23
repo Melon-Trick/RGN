@@ -63,11 +63,11 @@ Contrôles cumulatifs, marge et début absolu sont explicites. La capture publiq
 son grant et toute publication/exécution restent aux propriétaires.
 [Contrat et limites](../../../../../test/benchmarks/reports/stationary-continuous-certificate-20261021/README.md).
 
-La traversée des routes d'un membre est partagée par Engine/Studio sous
-[`reservation/catalog/member_preparation.h`](reservation/catalog/member_preparation.h) :
+L’acquisition de la cohorte de routes est partagée par Engine/Studio sous
+[`reservation/catalog/acquisition.h`](reservation/catalog/acquisition.h) :
 port producteur substituable, transitions synchrones typées et quota de points
 restant explicite. Le noyau ne dépend ni d'Engine, ni de Studio, ni du moteur CBS.
-Il garde l'ordre historique membre par membre et refuse toute erreur terminale ;
+Il prépare les bases avant les alternatives et conserve les refus terminaux ;
 géométrie, prévisions, allocations, contrôles et publication gardent leurs propriétaires.
 
 Les données de prévision appartiennent à `reservation/forecast.h` et leurs vues

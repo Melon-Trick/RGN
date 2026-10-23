@@ -15,6 +15,7 @@ import fr.vriege.rgn.internal.framework.abi.NativeAbi;
 import fr.vriege.rgn.internal.framework.memory.NativeStructures;
 import fr.vriege.rgn.internal.geometry.NativeGeometry;
 import fr.vriege.rgn.navigation.coordination.PreparedReservationCatalog;
+import fr.vriege.rgn.navigation.coordination.ReservationCatalogPreparation;
 import fr.vriege.rgn.navigation.coordination.ReservationCatalogResult;
 import fr.vriege.rgn.navigation.coordination.ReservationCbsMetrics;
 import fr.vriege.rgn.navigation.coordination.ReservationRecoveryConfig;
@@ -175,6 +176,10 @@ public final class NativeReservationCatalog {
                 metrics,
                 output.get(JAVA_LONG, NativeAbi.ReservationCatalogBuffer.FINE_QUERIES),
                 output.get(JAVA_LONG, NativeAbi.ReservationCatalogBuffer.PREPARED_ROUTES),
-                output.get(JAVA_LONG, NativeAbi.ReservationCatalogBuffer.PEAK_RETAINED_PREPARATION_BYTES));
+                output.get(JAVA_LONG, NativeAbi.ReservationCatalogBuffer.PEAK_RETAINED_PREPARATION_BYTES),
+                new ReservationCatalogPreparation(
+                        output.get(JAVA_LONG, NativeAbi.ReservationCatalogBuffer.PREPARED_AGENTS),
+                        output.get(JAVA_LONG, NativeAbi.ReservationCatalogBuffer.SUPPLIED_POINTS),
+                        output.get(JAVA_LONG, NativeAbi.ReservationCatalogBuffer.POINT_LIMITED) != 0));
     }
 }

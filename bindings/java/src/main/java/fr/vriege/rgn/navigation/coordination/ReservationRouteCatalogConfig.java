@@ -6,7 +6,10 @@ import java.util.function.Consumer;
 
 /** Native finite fine-route catalog limits.
  * @param algorithm candidate-generation family
- * @param maximumRoutes attempted native routes per agent, including the original query
+ * Bases are prepared before optional routes. Certified optional point exhaustion is
+ * reported by {@link ReservationCatalogResult#preparation()}; CBS qualifies only
+ * the supplied finite routes, and other resource/source/control refusals stay failures.
+ * @param maximumRoutes upper bound on attempted routes per agent, including the original
  * @param exclusionRadius radius of each captured route patch to avoid
  * @param maximumBytes admitted preparation and remaining CBS search storage; Engine query
  * scratch and retained plans continue to use the Engine ownership budget */

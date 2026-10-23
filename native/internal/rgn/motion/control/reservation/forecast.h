@@ -45,6 +45,13 @@ private:
     std::pmr::vector<coordination_detail::PackedReservationPoint> points_;
 };
 
+/// Borrowed one-call cause receipt. Only the native rollout can certify steps;
+/// foreign/action/model/allocator refusals remain none. No per-forecast cache.
+enum class MotionForecastLimit {
+    none,
+    steps,
+    points
+};
 /// Private forecast owner. Ordinary controller prediction fills packed storage
 /// directly; existing action/driven predictors retain their raw public result
 /// without a second copy. Exactly one point representation may be nonempty.

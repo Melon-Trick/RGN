@@ -68,11 +68,19 @@ motion_detail::buildMotionForecast(const MovementController& source,
                                    const MovementState& initial,
                                    const NavigationMotionScheduleSettings& settings,
                                    std::pmr::memory_resource* memory,
-                                   const QueryControl& execution) {
+                                   const QueryControl& execution,
+                                   MotionForecastLimit* limit) {
+    if (limit)
+        *limit = MotionForecastLimit::none;
     MotionForecast result(memory);
     result.metadata = forecastMotionInto(source, initial, settings, result.packed, execution);
     if (result.metadata.status != PathStatus::success)
         result.clear();
+    // This integrator has exactly one budgetExceeded exit: exhausting its own
+    // step loop. No foreign predictor or allocator failure is classified here.
+    if (limit && result.metadata.status == PathStatus::budgetExceeded
+        && result.metadata.steps == settings.maximumSteps)
+        *limit = MotionForecastLimit::steps;
     return result;
 }
 } // namespace rgn

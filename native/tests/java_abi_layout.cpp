@@ -1741,6 +1741,9 @@ int main(int argumentCount, char** arguments) {
         RGN_EMIT_OFFSET(RgnReservationCatalogBuffer, total_arrival_seconds);
         RGN_EMIT_OFFSET(RgnReservationCatalogBuffer, fine_queries);
         RGN_EMIT_OFFSET(RgnReservationCatalogBuffer, prepared_routes);
+        RGN_EMIT_OFFSET(RgnReservationCatalogBuffer, prepared_agents);
+        RGN_EMIT_OFFSET(RgnReservationCatalogBuffer, supplied_points);
+        RGN_EMIT_OFFSET(RgnReservationCatalogBuffer, point_limited);
         RGN_EMIT_OFFSET(RgnReservationCatalogBuffer, peak_retained_preparation_bytes);
         RGN_EMIT_SIZE(RgnPreparedReservation);
         RGN_EMIT_OFFSET(RgnPreparedReservation, body);

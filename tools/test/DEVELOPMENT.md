@@ -46,6 +46,15 @@ consommateurs C++/Python, les macros de champs et les frontières/configurations
 Une modification d'un format de politique exige aussi les tests de sa fonctionnalité.
 Le garde est également inclus dans `editor-architecture`.
 
+`reservation-catalog-acquisition` construit le noyau d'acquisition des routes,
+les prévisions, l'adaptateur Engine, les ports C11 et le layout Java. Il vérifie
+les bases complètes avant alternatives, les refus de quota/annulation/source,
+le reçu de préparation et les préfixes C antérieurs ; Java/FFM et publication
+s'ajoutent dans le même graphe. Ce retour court ne construit pas Studio :
+composer ses scopes de coordination/rapports ou utiliser la campagne datée du lot
+pour les parcours complets et les anciens catalogues. Un catalogue limité par
+les points n'étend aucune garantie CBS aux alternatives non fournies.
+
 `stationary-cohort-core` construit cinq propriétaires natifs et lance huit
 contrats : noyau d'ordre, producteur spatial/physique, certificat, propriétaire
 public C++ et port C11, avec gardes de configuration et de packages. Composer

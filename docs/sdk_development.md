@@ -86,9 +86,10 @@ Chaque famille, quel que soit son domaine, explicite son contrat substituable,
 ses commandes et ses événements/transitions typés selon [le mandat](../CODE_REVIEW.md).
 La composition câble leurs propriétaires ; les résultats synchrones existants
 peuvent porter ces événements. La traversée privée des catalogues Engine/Studio
-est un exemple : [port producteur commun](../native/internal/rgn/motion/control/reservation/catalog/member_preparation.h),
-étapes de domaine dans les adaptateurs et publication séparée. Les extensions
-C/Java publiques restent inchangées par cette extraction.
+est un exemple : [port producteur commun](../native/internal/rgn/motion/control/reservation/catalog/acquisition.h),
+étapes de domaine dans les adaptateurs et publication séparée. Le reçu de préparation expose la couverture et les points fournis en C++/C/Java ;
+le préfixe C historique reste accepté. La qualification suit le lot fonctionnel,
+distinct des extractions de propriétaires précédemment validées.
 
 L'héritage des interruptions appartient à
 [`inheritQueryInterruption`](../native/internal/rgn/planning/core/query_interruption.h) :
@@ -190,7 +191,7 @@ Les contextes privés `ServicePlanning::ReservationCatalogPreparation`
 et `Runner::ReservationCatalogPreparation`
 ([Studio](../tools/editor/src/runner_reservation_catalog.cpp)) possèdent les
 ressources, candidats et vues pendant leur appel synchrone. Ils composent le
-même `CatalogRouteProducer` ; chaque domaine garde ses captures, certificats et
+même `CatalogAcquisitionDriver` ; chaque domaine garde ses captures, certificats et
 contrôles existants. Non copiables/non déplaçables, ils détruisent les données
 avant les leases et installent seulement après publication réussie. Les refus
 conservent l'autorité antérieure ; aucun type public ni nouveau grant.

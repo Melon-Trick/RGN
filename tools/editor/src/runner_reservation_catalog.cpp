@@ -7,7 +7,7 @@
 #include <rgn/motion/control/navigation_reservation_catalog.h>
 #include <rgn/motion/control/navigation_reservation_execution.h>
 #include <rgn/motion/control/reservation/candidate_view.h>
-#include <rgn/motion/control/reservation/catalog/member_preparation.h>
+#include <rgn/motion/control/reservation/catalog/acquisition.h>
 #include <rgn/motion/control/reservation/catalog_publication.h>
 #include <rgn/motion/control/reservation/forecast.h>
 #include <rgn/motion/control/reservation/forecast_view.h>
@@ -32,6 +32,7 @@
 
 #include <rgn_editor/actors/definition.h>
 #include <rgn_editor/actors/runtime/actor_state.h>
+#include <rgn_editor/reporting/run_failure_code.h>
 #include <rgn_editor/runner.h>
 #include <rgn_editor/timing.h>
 
@@ -57,6 +58,23 @@ std::optional<RoutePreparation> catalogRouteStatus(PathStatus status,
         return RoutePreparation::skipped();
     failureReason = reason;
     return RoutePreparation::refused(status);
+}
+// Interpret only the native typed limit; foreign failures remain terminal.
+// A successful forecast still has to fit the shared logical point grant.
+std::optional<RoutePreparation> catalogForecastStatus(const motion_detail::MotionForecast& schedule,
+                                                      motion_detail::MotionForecastLimit limit,
+                                                      bool clampedSteps,
+                                                      bool alternative,
+                                                      std::size_t remaining,
+                                                      const char*& failureReason) {
+    if (limit == motion_detail::MotionForecastLimit::steps && clampedSteps)
+        return RoutePreparation::pointLimited();
+    if (auto outcome = catalogRouteStatus(
+            schedule.metadata.status, alternative, "Catalogue : prevision refusee", failureReason))
+        return outcome;
+    if (schedule.points().size() > remaining)
+        return RoutePreparation::pointLimited();
+    return std::nullopt;
 }
 // Borrow the existing query-control/traffic ports; no polling, quota reset or
 // observer is added. Traffic captures retain their original ownership contract.
@@ -193,7 +211,6 @@ struct Runner::ReservationCatalogPreparation {
 
     // Data dies before its lease, resources and ledgers. No borrowed catalog
     // view or producer callback escapes the synchronous publication call.
-    std::vector<std::size_t> offsets;
     RetainedMemoryBudget budget;
     std::optional<foundation_detail::BudgetMemoryResource> sharedMemory;
     foundation_detail::BudgetMemoryResource admission;
@@ -203,6 +220,16 @@ struct Runner::ReservationCatalogPreparation {
     std::pmr::vector<motion_detail::PreparedMotionForecast> prepared;
     std::pmr::vector<motion_detail::ReservationPreparedReadView> views;
     std::pmr::vector<motion_detail::ReservationCatalogReadView> catalogs;
+    std::pmr::vector<std::size_t> ownerSlots;
+    std::pmr::vector<motion_detail::CatalogMemberAcquisition> members;
+    // Keep one admitted occupancy capture per member across optional rounds.
+    // N members retain O(N) query values plus O(N*N + sum(S_i)) region/stamp
+    // payload, where S_i is that member's captured topology-stamp capacity.
+    // Host policy captures, allocation and last-owner reclamation have separate
+    // costs. All native payload stays charged; this is not a memory reduction.
+    std::pmr::vector<std::optional<QueryOptions>> occupancy;
+    motion_detail::CatalogAcquisitionResult acquisition;
+    const char* failureReason{"Catalogue : preparation refusee"};
     std::vector<engine_detail::ReservationRouteOccupant> occupants;
 
     ReservationCatalogPreparation(Runner& selectedRunner,
@@ -225,7 +252,8 @@ struct Runner::ReservationCatalogPreparation {
                     foundation_detail::BudgetMemoryResource::Reclamation::forbidden,
                     sharedMemory ? &*sharedMemory : std::pmr::get_default_resource()),
           memory(budget, &admission, runner.reservationCatalog.peakRetainedPreparationBytes),
-          prepared(&memory), views(&memory), catalogs(&memory) {}
+          prepared(&memory), views(&memory), catalogs(&memory), ownerSlots(&memory),
+          members(&memory), occupancy(&memory) {}
     ReservationCatalogPreparation(const ReservationCatalogPreparation&) = delete;
     ReservationCatalogPreparation& operator=(const ReservationCatalogPreparation&) = delete;
     ReservationCatalogPreparation(ReservationCatalogPreparation&&) = delete;
@@ -250,10 +278,8 @@ struct Runner::ReservationCatalogPreparation {
     bool run() {
         if (!reserveStorage())
             return false;
-        auto remainingPoints = settings.maximumPoints;
-        for (const auto index : indices)
-            if (!prepareMember(index, remainingPoints))
-                return false;
+        if (!prepareMembers())
+            return false;
         return publish();
     }
 
@@ -276,11 +302,13 @@ private:
             prepared.reserve(capacity);
             views.reserve(capacity);
             catalogs.reserve(indices.size());
+            ownerSlots.resize(capacity);
+            members.resize(indices.size());
+            occupancy.resize(indices.size());
         } catch (const std::bad_alloc&) {
             return reject(
                 indices.front(), PathStatus::budgetExceeded, "Catalogue : plafond de previsions");
         }
-        offsets.reserve(indices.size());
         return true;
     }
     bool captureOccupants() {
@@ -311,9 +339,9 @@ private:
         ReservationCatalogPreparation& owner;
         const ActorState& live;
         const ActorDefinition& definition;
-        std::size_t begin;
+        std::size_t member, begin;
         bool movable;
-        std::optional<QueryOptions> occupancy;
+        std::optional<QueryOptions>& occupancy;
         const char* failureReason{"Catalogue : preparation refusee"};
         ActorState
         makeCandidate(const std::optional<NavigationReservationDestination>& arrival) const {
@@ -351,7 +379,7 @@ private:
                         prepareCatalogAlternative({*plan,
                                                    queryDefinition.query,
                                                    owner.occupants,
-                                                   owner.catalogs.size(),
+                                                   member,
                                                    route,
                                                    owner.limits,
                                                    owner.settings.trackingMargin,
@@ -407,16 +435,17 @@ private:
                 return RoutePreparation::skipped();
             const auto forecast = catalogForecastSettings(
                 owner.settings, owner.runner.seconds, timeStep, remaining, *live.reservation);
-            auto schedule =
-                candidate.reservationForecast(definition, forecast, &owner.memory, owner.control);
-            if (auto outcome = catalogRouteStatus(schedule.metadata.status,
-                                                  route != 0,
-                                                  "Catalogue : prevision refusee",
-                                                  failureReason))
+            motion_detail::MotionForecastLimit forecastLimit{};
+            auto schedule = candidate.reservationForecast(
+                definition, forecast, &owner.memory, owner.control, &forecastLimit);
+            if (auto outcome =
+                    catalogForecastStatus(schedule,
+                                          forecastLimit,
+                                          forecast.maximumSteps < owner.settings.maximumSteps,
+                                          route != 0,
+                                          remaining,
+                                          failureReason))
                 return *outcome;
-            if (schedule.points().size() > remaining)
-                return catalogRouteRefusal(
-                    PathStatus::budgetExceeded, "Catalogue : plafond de points", failureReason);
             const auto pathBytes = pathDynamicStorageBytes(candidate.route.path);
             if (!retainCatalogForecast(*owner.retained,
                                        owner.limits.maximumBytes,
@@ -429,35 +458,84 @@ private:
                                       live.observedMovement(),
                                       std::move(schedule),
                                       candidate.reservationCanWait(definition)});
-            owner.views.push_back(owner.prepared.back().view());
             candidate.status = "Trajet CBS " + std::to_string(route);
             owner.candidates.push_back(std::move(candidate));
             ++owner.runner.reservationCatalog.preparedRoutes;
             return RoutePreparation::retained(suppliedPoints);
         }
     };
-    static_assert(motion_detail::CatalogRouteProducer<MemberProducer>);
-
-    bool prepareMember(std::size_t index, std::size_t& remainingPoints) {
-        const auto& live = runner.actors_[index];
-        const auto& definition = document.actors[index];
-        if (live.actions && !live.actions->canWait())
+    void captureReceipt() noexcept {
+        runner.reservationCatalog.preparation = {
+            acquisition.preparedMembers, acquisition.points, acquisition.pointLimited};
+    }
+    struct CohortProducer {
+        ReservationCatalogPreparation& owner;
+        motion_detail::CatalogRoutePreparation prepare(motion_detail::CatalogRouteRequest slot) {
+            const auto index = owner.indices[slot.member];
+            const auto& live = owner.runner.actors_[index];
+            if (!slot.option && live.actions && !live.actions->canWait()) {
+                owner.failureReason = "Catalogue : terminer l'action engagee";
+                return {};
+            }
+            const auto begin = slot.option ? slot.base : owner.prepared.size();
+            MemberProducer producer{owner,
+                                    live,
+                                    owner.document.actors[index],
+                                    slot.member,
+                                    begin,
+                                    live.runnable && !live.arrived && !live.parked,
+                                    owner.occupancy[slot.member]};
+            const auto route = producer.prepare(slot.option, slot.remainingPoints);
+            owner.failureReason = producer.failureReason;
+            return route;
+        }
+        std::size_t routeLimit(std::size_t member, std::size_t baseIndex) const noexcept {
+            const auto& live = owner.runner.actors_[owner.indices[member]];
+            const auto& base = owner.candidates[baseIndex];
+            const auto* plan =
+                base.actions ? base.actions->motionPlan() : base.controller.motionPlan();
+            return live.runnable && !live.arrived && !live.parked && plan
+                       ? owner.limits.maximumRoutes
+                       : 1;
+        }
+    };
+    static_assert(motion_detail::CatalogAcquisitionDriver<CohortProducer>);
+    bool prepareMembers() {
+        CohortProducer producer{*this};
+        try {
+            motion_detail::acquireReservationCatalog(producer,
+                                                     indices.size(),
+                                                     limits.maximumRoutes,
+                                                     settings.maximumPoints,
+                                                     ownerSlots,
+                                                     members,
+                                                     acquisition,
+                                                     control);
+        } catch (...) {
+            captureReceipt();
+            throw;
+        }
+        captureReceipt();
+        if (acquisition.status != PathStatus::success)
             return reject(
-                index, PathStatus::invalidRequest, "Catalogue : terminer l'action engagee");
-        const auto begin = prepared.size();
-        offsets.push_back(begin);
-        MemberProducer producer{
-            *this, live, definition, begin, live.runnable && !live.arrived && !live.parked, {}};
-        const auto member = motion_detail::prepareCatalogMember(
-            producer, producer.movable ? limits.maximumRoutes : 1, remainingPoints);
-        if (member.status != PathStatus::success)
-            return reject(index, member.status, producer.failureReason);
-        const auto& base = candidates[begin];
+                indices[acquisition.failedMember < indices.size() ? acquisition.failedMember : 0],
+                acquisition.status,
+                failureReason);
+        for (std::size_t member = 0; member < indices.size(); ++member)
+            appendCatalog(member);
+        return true;
+    }
+    void appendCatalog(std::size_t member) {
+        const auto begin = views.size();
+        for (std::size_t option = 0; option < members[member].routes; ++option)
+            views.push_back(prepared[ownerSlots[member * limits.maximumRoutes + option]].view());
+        const auto& base = candidates[ownerSlots[member * limits.maximumRoutes]];
         const auto* plan = base.actions ? base.actions->motionPlan() : base.controller.motionPlan();
         catalogs.push_back(
-            {std::span<const motion_detail::ReservationPreparedReadView>{views}.subspan(begin),
-             catalogDestination(live, plan, definition)});
-        return true;
+            {std::span<const motion_detail::ReservationPreparedReadView>{views}.subspan(
+                 begin, members[member].routes),
+             catalogDestination(
+                 runner.actors_[indices[member]], plan, document.actors[indices[member]])});
     }
     bool publish() {
         auto& catalog = runner.reservationCatalog;
@@ -491,7 +569,7 @@ private:
         auto& result = runner.reservationCatalog.catalog;
         for (std::size_t a = 0; a < indices.size(); ++a) {
             auto& live = runner.actors_[indices[a]];
-            const auto selected = offsets[a] + result.selectedRoutes[a];
+            const auto selected = ownerSlots[a * limits.maximumRoutes + result.selectedRoutes[a]];
             auto& candidate = candidates[selected];
             const auto forecast = prepared[selected].schedule.points();
             const auto& scheduled = result.recovery.schedules[a].points;

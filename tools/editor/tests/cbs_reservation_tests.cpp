@@ -82,6 +82,87 @@ void catalogWorkspaceRefusals(const Document& source, const Runner& accepted) {
     }
     require(partial > 0, "workspace refusals include privately prepared alternatives");
 }
+void completeBaseCohort(const std::filesystem::path& input,
+                        const std::filesystem::path& output,
+                        bool flight,
+                        bool reverse,
+                        float scale) {
+    auto document = loadDocument(input);
+    document.ground.maximumInspectionCells = 0;
+    document.inspection.capacity(2048);
+    document.actors.assign(3, ActorDefinition{});
+    document.reservationsEnabled = document.reservationRouteCatalogEnabled = true;
+    document.reservationBrakeOnConflict = false;
+    document.reservationRouteCatalog.routes(1).radius(1).bytes(64ULL * 1024 * 1024);
+    document.reservationRecovery.steps(3000).points(65536).hold(2).delay().orders(1).cbs();
+    for (std::size_t index = 0; index < document.actors.size(); ++index) {
+        auto& actor = document.actors[index];
+        const auto identity = reverse ? document.actors.size() - index - 1 : index;
+        const float y = (static_cast<float>(identity) - 1) * 6;
+        const float sign = reverse ? -1.F : 1.F;
+        actor.start = {-3 * scale * sign, y, flight ? 3.F : 0.F};
+        actor.goal = {3 * scale * sign, y, flight ? 3.F : 0.F};
+        actor.profile.maximumSpeed = 2 * scale;
+        if (flight) {
+            actor.navigationDomain = navigation_domains::volume;
+            actor.profile.domains = NavigationDomainSet{navigation_domains::volume};
+        }
+    }
+    Runner baseline;
+    require(baseline.rebuild(document) && !baseline.report().failed(),
+            "complete base-only Studio cohort");
+    const auto mandatoryPoints = baseline.reservationCatalog.preparation.suppliedPoints;
+    require(mandatoryPoints > 3 && baseline.reservationCatalog.preparation.preparedAgents == 3
+                && !baseline.reservationCatalog.preparation.pointLimited,
+            "mandatory-only receipt describes the complete supplied cohort");
+    document.reservationRouteCatalog.routes(4);
+    document.reservationRecovery.points(mandatoryPoints);
+    ++document.revision;
+    const auto name = std::string(flight ? "cohort-volume-" : "cohort-ground-")
+                      + (reverse ? "reverse-" : "forward-") + std::to_string(scale);
+    saveDocument(document, output / (name + "-scene.json"));
+    Runner limited;
+    require(limited.rebuild(document) && !limited.report().failed(),
+            "optional routes cannot starve Studio bases");
+    const auto& receipt = limited.reservationCatalog;
+    require(receipt.preparedRoutes == 3 && receipt.preparation.preparedAgents == 3
+                && receipt.preparation.suppliedPoints == mandatoryPoints
+                && receipt.preparation.pointLimited,
+            "Studio reports a point-limited complete base cohort");
+    for (std::size_t index = 0; index < document.actors.size(); ++index) {
+        const auto& expected = baseline.actors()[index].reservedPoints;
+        const auto& actual = limited.actors()[index].reservedPoints;
+        require(expected.size() == actual.size(),
+                "grouped selected owner retains the forecast length");
+        for (std::size_t point = 0; point < expected.size(); ++point)
+            require(expected[point].position == actual[point].position
+                        && expected[point].seconds == actual[point].seconds,
+                    "base-first acquisition preserves mandatory physical samples");
+    }
+    auto shortDocument = document;
+    shortDocument.reservationRecovery.points(mandatoryPoints - 1);
+    ++shortDocument.revision;
+    Runner refused;
+    require((!refused.rebuild(shortDocument) || refused.report().failed())
+                && refused.reservationCatalog.catalog.recovery.status == PathStatus::budgetExceeded
+                && refused.reservationRecoverySuccesses == 0,
+            "missing mandatory point refuses the whole Studio cohort");
+    for (std::size_t index = 0; index < document.actors.size(); ++index)
+        verifyInitialHold(refused.actors()[index], baseline.actors()[index].position);
+    std::size_t steps{};
+    for (; steps < 3000 && limited.report().navigation() != RunVerdict::succeeded; ++steps)
+        require(limited.step(document),
+                "limited base cohort executes its admitted native schedules");
+    require(steps < 3000 && !limited.report().failed(), "limited complete Studio cohort arrives");
+    const auto report = output / (name + "-report.json");
+    saveRunReport(document, limited, report, true);
+    nlohmann::json data;
+    std::ifstream(report) >> data;
+    const auto& exported = data.at("reservations").at("catalog_result");
+    require(exported.at("prepared_agents") == 3 && exported.at("supplied_points") == mandatoryPoints
+                && exported.at("point_limited") == true,
+            "report transports the native finite-catalog receipt");
+}
 void scenario(const std::filesystem::path& input,
               const std::filesystem::path& output,
               bool flight,
@@ -189,6 +270,10 @@ int main(int argc, char** argv) {
         require(subsetSnapshot.reservationRouteCatalog.algorithm
                     == NavigationReservationRouteAlgorithm::arrivalSubregions,
                 "arrival subset identity persists through save/load and worker snapshot");
+        for (const float scale : {.5F, 1.F, 2.F})
+            for (const bool flight : {false, true})
+                for (const bool reverse : {false, true})
+                    completeBaseCohort(argv[1], output, flight, reverse, scale);
         for (bool flight : {false, true})
             for (bool reverse : {false, true})
                 for (bool catalog : {false, true})

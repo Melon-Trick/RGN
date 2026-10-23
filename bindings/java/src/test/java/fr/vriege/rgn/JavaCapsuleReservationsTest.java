@@ -3,6 +3,7 @@ package fr.vriege.rgn;
 import fr.vriege.rgn.geometry.Bounds3;
 import fr.vriege.rgn.geometry.TriangleMesh;
 import fr.vriege.rgn.geometry.Vec3;
+import fr.vriege.rgn.navigation.coordination.ReservationCatalogResult;
 import fr.vriege.rgn.navigation.coordination.ReservationCbsBudgetMode;
 import fr.vriege.rgn.navigation.coordination.ReservationCbsSearchAlgorithm;
 import fr.vriege.rgn.navigation.coordination.ReservationExecution;
@@ -157,6 +158,25 @@ final class JavaCapsuleReservationsTest {
                                 && accepted.preparedRoutes() > 4
                                 && accepted.metrics().peakAdmittedBytes() <= 64L * 1024 * 1024,
                         "FFM capsule subset catalog admitted under the public budget");
+                check(
+                        accepted.preparation().preparedAgents() == 4
+                                && accepted.preparation().suppliedPoints() > 0
+                                && accepted.preparation().suppliedPoints() <= 65536
+                                && !accepted.preparation().pointLimited(),
+                        "FFM acquisition receipt agrees with the complete native cohort");
+                var compatible = new ReservationCatalogResult(
+                        accepted.recovery(),
+                        accepted.selectedRoutes(),
+                        accepted.metrics(),
+                        accepted.fineQueries(),
+                        accepted.preparedRoutes(),
+                        accepted.peakRetainedPreparationBytes());
+                check(
+                        compatible.selectedRoutes().equals(accepted.selectedRoutes())
+                                && compatible.preparation().preparedAgents() == 0
+                                && compatible.preparation().suppliedPoints() == 0
+                                && !compatible.preparation().pointLimited(),
+                        "legacy constructor retains selection and uses unreported metadata");
                 var playback = play(agents, table, states, goal, fixture);
                 System.out.println("capsule-case " + fixture.id() + " Java arrived=4 trace="
                         + Long.toUnsignedString(playback.trace()) + " frames=" + playback.frames()

@@ -804,10 +804,13 @@ blocages locaux Ground ci-dessous.
   Les trois catalogues réels atteignent désormais 79/86/84 routes préparées,
   puis refusent leur plafond commun de 65 536 points sans publication. Ces routes
   incluent des alternatives, pas autant de membres complètement préparés.
-  À la reprise fonctionnelle autorisée, préparer les bases du groupe complet puis admettre les
-  alternatives sous les plafonds communs, en conservant les refus, les crédits
-  cumulés et le contrat de qualité du catalogue réellement fourni. Aucun
-  remboursement, relance implicite ou hausse de plafond pour obtenir un passage.
+  La préparation des bases complètes puis des alternatives est maintenant corrigée
+  dans le noyau partagé, avec reçu C++/C/Java/Studio ABI1.139 ;12refus deviennent
+  36arrivées par OS au même grant. Trois anciens refus atteignent CBS et restent
+  refusés ; ressources et changements de diagnostic sont conservés/revus.
+  [Cinq catégories et limites](test/benchmarks/reports/catalog-base-cohort-20261023/README.md). Utiliser les reçus pour distinguer
+  couverture spatiale finie, coordination refusée et routabilité au repos ;
+  aucun remboursement, relance ou relèvement de plafond implicite.
   [Cinq catégories, comparatifs et limites](test/benchmarks/reports/retained-waypoint-refinement-20261022/README.md).
   Les neuf grands Ground restent ouverts, sans nouvelle case cochée ; préserver
   corps garés, marges, permissions, quotas et événements historiques.
@@ -1052,7 +1055,9 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   toute nouvelle fonctionnalité, mode/API ou optimisation. Imposer pour toutes
   les familles contrats substituables, composition par fonctionnalité et
   commandes/événements typés avec propriétaire explicite. Le lot fonctionnel
-  catalogueABI1.139 reste conservé séparément, hors de ce chantier.
+  catalogueABI1.139 est repris après qualification des propriétaires identifiés,
+  comme correction de couverture et reçu public distincts de ces extractions.
+  [Périmètre qualifié](test/benchmarks/reports/catalog-base-cohort-20261023/README.md).
   Facilité de développement C++/Java intégrée au chantier : [parcours des
   propriétaires et commandes](docs/sdk_development.md), catalogue consultable et
   scopes composables sans perte de contrôles.

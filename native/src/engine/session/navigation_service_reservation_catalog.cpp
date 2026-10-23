@@ -4,7 +4,7 @@
 #include <rgn/framework/memory/admission_peak_memory_resource.h>
 #include <rgn/framework/memory/budget_memory_resource.h>
 #include <rgn/motion/control/reservation/candidate_view.h>
-#include <rgn/motion/control/reservation/catalog/member_preparation.h>
+#include <rgn/motion/control/reservation/catalog/acquisition.h>
 #include <rgn/motion/control/reservation/catalog_publication.h>
 #include <rgn/motion/control/reservation/forecast.h>
 #include <rgn/motion/control/reservation/forecast_view.h>
@@ -101,7 +101,7 @@ struct ServicePlanning::ReservationCatalogPreparation {
                     sharedMemory ? &*sharedMemory : std::pmr::get_default_resource()),
           memory(budget, &admission, result.peakRetainedPreparationBytes), retained(&memory),
           replacements(&memory), prepared(&memory), views(&memory), catalogs(&memory),
-          offsets(&memory), occupants(&memory) {}
+          ownerSlots(&memory), members(&memory), occupancy(&memory), occupants(&memory) {}
     ReservationCatalogPreparation(const ReservationCatalogPreparation&) = delete;
     ReservationCatalogPreparation& operator=(const ReservationCatalogPreparation&) = delete;
     ReservationCatalogPreparation(ReservationCatalogPreparation&&) = delete;
@@ -139,7 +139,15 @@ private:
     std::pmr::vector<motion_detail::PreparedMotionForecast> prepared;
     std::pmr::vector<motion_detail::ReservationPreparedReadView> views;
     std::pmr::vector<motion_detail::ReservationCatalogReadView> catalogs;
-    std::pmr::vector<std::size_t> offsets;
+    std::pmr::vector<std::size_t> ownerSlots;
+    std::pmr::vector<motion_detail::CatalogMemberAcquisition> members;
+    // Keep one admitted occupancy capture per member across optional rounds.
+    // N members retain O(N) query values plus O(N*N + sum(S_i)) region/stamp
+    // payload, where S_i is that member's captured topology-stamp capacity.
+    // Host policy captures, allocation and last-owner reclamation have separate
+    // costs. All native payload stays charged; this is not a memory reduction.
+    std::pmr::vector<std::optional<QueryOptions>> occupancy;
+    motion_detail::CatalogAcquisitionResult acquisition;
     std::pmr::vector<ReservationRouteOccupant> occupants;
 
     void reserveStorage() {
@@ -155,7 +163,9 @@ private:
         views.reserve(capacity);
         retained.reserve(capacity * leasesPerRoute);
         catalogs.reserve(requests.size());
-        offsets.reserve(requests.size());
+        ownerSlots.resize(capacity);
+        members.resize(requests.size());
+        occupancy.resize(requests.size());
     }
     void observe() {
         result.peakRetainedPreparationBytes =
@@ -197,8 +207,27 @@ private:
         const NavigationReservationInfo& stamp;
         std::size_t agent, begin;
         NavigationMoveRequestId requestId;
-        std::optional<QueryOptions> occupancy;
+        std::optional<QueryOptions>& occupancy;
         using RoutePreparation = motion_detail::CatalogRoutePreparation;
+        // Refusal owns only the private route and its path leases. Releasing them
+        // restores storage, never the already charged work or a published authority.
+        std::optional<RoutePreparation> forecastRefusal(PathStatus status,
+                                                        motion_detail::MotionForecastLimit limit,
+                                                        bool alternative) {
+            const bool pointLimited =
+                alternative && limit == motion_detail::MotionForecastLimit::points;
+            if (alternative && (status == PathStatus::noPath || pointLimited)) {
+                owner.replacements.pop_back();
+                owner.retained.pop_back();
+                if (owner.settings.cbsSettings.sharedMemory())
+                    owner.retained.pop_back();
+                return pointLimited ? RoutePreparation::pointLimited()
+                                    : RoutePreparation::skipped();
+            }
+            if (status != PathStatus::success)
+                return RoutePreparation::refused(status);
+            return std::nullopt;
+        }
         RoutePreparation prepare(std::size_t option, std::size_t remaining) {
             auto candidate = request;
             if (option) {
@@ -250,23 +279,18 @@ private:
                                                     *owned.agent->reservationExecution,
                                                     request.observation.state(),
                                                     request.observation.dynamics};
+            motion_detail::MotionForecastLimit forecastLimit{};
             auto schedule =
                 motion_detail::forecastRecoveryStorage(body,
                                                        stamp,
                                                        owner.settings,
                                                        remaining,
                                                        forecast.predict ? &forecast : nullptr,
-                                                       &owner.memory);
-            if (option && schedule.metadata.status == PathStatus::noPath) {
-                owner.replacements.pop_back();
-                owner.retained.pop_back();
-                if (owner.settings.cbsSettings.sharedMemory())
-                    owner.retained.pop_back();
-                return RoutePreparation::skipped();
-            }
-            if (schedule.metadata.status != PathStatus::success) {
-                return RoutePreparation::refused(schedule.metadata.status);
-            }
+                                                       &owner.memory,
+                                                       &forecastLimit);
+            if (auto refusal =
+                    forecastRefusal(schedule.metadata.status, forecastLimit, option != 0))
+                return *refusal;
             if (schedule.metadata.points.capacity()
                 > std::numeric_limits<std::size_t>::max() / sizeof(NavigationTimedPoint))
                 throw foundation_detail::MemoryBudgetExceeded{};
@@ -276,49 +300,75 @@ private:
                                       body.observation(),
                                       std::move(schedule),
                                       body.canHold() && (!forecast.predict || forecast.canWait)});
-            owner.views.push_back(owner.prepared.back().view());
             ++owner.result.preparedRoutes;
             return RoutePreparation::retained(suppliedPoints);
         }
     };
-    static_assert(motion_detail::CatalogRouteProducer<MemberProducer>);
-
-    bool prepareMember(std::size_t agent,
-                       NavigationMoveRequestId& nextRequest,
-                       const NavigationReservationInfo& stamp,
-                       std::size_t& remainingPoints) {
-        const auto& request = requests[agent];
-        if (request.newRequest
-            && (!nextRequest || nextRequest == std::numeric_limits<NavigationMoveRequestId>::max()))
-            return false;
-        const auto begin = prepared.size();
-        offsets.push_back(begin);
-        MemberProducer producer{*this, request, stamp, agent, begin, nextRequest, {}};
-        const auto member =
-            motion_detail::prepareCatalogMember(producer, limits.maximumRoutes, remainingPoints);
-        if (member.status != PathStatus::success) {
-            rejectCatalog(result, member.status, agent);
-            return false;
-        }
-        appendCatalog(agent, begin);
-        if (request.newRequest)
-            ++nextRequest;
-        return true;
+    void captureReceipt() noexcept {
+        result.preparation = {
+            acquisition.preparedMembers, acquisition.points, acquisition.pointLimited};
     }
+    struct CohortProducer {
+        ReservationCatalogPreparation& owner;
+        NavigationMoveRequestId& nextRequest;
+        const NavigationReservationInfo& stamp;
+        motion_detail::CatalogRoutePreparation prepare(motion_detail::CatalogRouteRequest slot) {
+            const auto& request = owner.requests[slot.member];
+            if (!slot.option && request.newRequest
+                && (!nextRequest
+                    || nextRequest == std::numeric_limits<NavigationMoveRequestId>::max()))
+                return {};
+            const auto begin = slot.option ? slot.base : owner.prepared.size();
+            const auto requestId =
+                slot.option ? owner.replacements[begin].work.request : nextRequest;
+            MemberProducer producer{
+                owner, request, stamp, slot.member, begin, requestId, owner.occupancy[slot.member]};
+            const auto route = producer.prepare(slot.option, slot.remainingPoints);
+            if (!slot.option && route.transition == motion_detail::CatalogRouteTransition::retained
+                && request.newRequest)
+                ++nextRequest;
+            return route;
+        }
+        std::size_t routeLimit(std::size_t member, std::size_t base) const noexcept {
+            return owner.requests[member].destination && owner.replacements[base].work.plan
+                       ? owner.limits.maximumRoutes
+                       : 1;
+        }
+    };
+    static_assert(motion_detail::CatalogAcquisitionDriver<CohortProducer>);
     bool prepareMembers(NavigationMoveRequestId& nextRequest,
                         const NavigationReservationInfo& stamp) {
-        auto remainingPoints = settings.maximumPoints;
-        for (std::size_t agent = 0; agent < requests.size(); ++agent) {
-            result.catalog.recovery.failedAgent = agent;
-            if (!prepareMember(agent, nextRequest, stamp, remainingPoints))
-                return false;
+        CohortProducer producer{*this, nextRequest, stamp};
+        try {
+            motion_detail::acquireReservationCatalog(producer,
+                                                     requests.size(),
+                                                     limits.maximumRoutes,
+                                                     settings.maximumPoints,
+                                                     ownerSlots,
+                                                     members,
+                                                     acquisition,
+                                                     settings.cbsSettings.execution);
+        } catch (...) {
+            captureReceipt();
+            throw;
         }
+        captureReceipt();
+        if (acquisition.status != PathStatus::success) {
+            rejectCatalog(result, acquisition.status, acquisition.failedMember);
+            return false;
+        }
+        for (std::size_t agent = 0; agent < requests.size(); ++agent)
+            appendCatalog(agent);
         return true;
     }
-    void appendCatalog(std::size_t agent, std::size_t begin) {
-        const auto& first = replacements[begin];
+    void appendCatalog(std::size_t agent) {
+        const auto begin = views.size();
+        for (std::size_t route = 0; route < members[agent].routes; ++route)
+            views.push_back(prepared[ownerSlots[agent * limits.maximumRoutes + route]].view());
+        const auto& first = replacements[ownerSlots[agent * limits.maximumRoutes]];
         catalogs.push_back(
-            {std::span<const motion_detail::ReservationPreparedReadView>{views}.subspan(begin),
+            {std::span<const motion_detail::ReservationPreparedReadView>{views}.subspan(
+                 begin, members[agent].routes),
              NavigationReservationDestination{
                  first.work.plan ? first.work.plan->path().points.back().position
                                  : requests[agent].observation.state().position,
@@ -363,7 +413,8 @@ private:
     void install(NavigationMoveRequestId nextRequest) {
         for (std::size_t agent = 0; agent < requests.size(); ++agent)
             ServicePlanning::installReservationReplacement(
-                replacements[offsets[agent] + result.catalog.selectedRoutes[agent]],
+                replacements[ownerSlots[agent * limits.maximumRoutes
+                                        + result.catalog.selectedRoutes[agent]]],
                 settings,
                 result.catalog.recovery.conflict);
         implementation.nextRequest = nextRequest;

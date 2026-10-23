@@ -178,6 +178,11 @@ void drawRunnerControls(Application& app) {
                         catalog.preparedRoutes,
                         catalog.fineQueries,
                         catalog.catalog.metrics.totalArrivalSeconds);
+            ImGui::Text("Membres prepares : %zu | points : %zu",
+                        catalog.preparation.preparedAgents,
+                        catalog.preparation.suppliedPoints);
+            if (catalog.preparation.pointLimited)
+                ImGui::TextWrapped("Alternatives limitees par le plafond de points.");
         }
         changed |= drawReservationCbsSearchControls(document.reservationRecovery.cbsSettings);
         changed |= drawReservationCbsBudgetControls(document.reservationRecovery.cbsSettings);
