@@ -1,26 +1,29 @@
 # Travail restant — RGN
 
-État du **23 octobre 2026**. La migration RGN dispose d’une
-[qualification limitée et de refus conservés](test/benchmarks/reports/rgn-identity-20261002/README.md) ;
-le lot daté du 2 octobre conserve 375 contrats fonctionnels Linux et
-21 contrats de benchmark séparés après correction du suivi. Mesures comparées et autres plateformes restent
-ouvertes. [Preuves](test/benchmarks/reports/motion-continuous-projection-20261002/README.md),
-[prise en main et rejeux](docs/HANDOFF.md). La vérification Studio du 3 octobre
-ajoute 12 scènes coordonnées / 36 arrivées et huit contrats de refus de capacité,
-après correction de l'admission des alternatives catalogue.
-[Cartes, tests et limites](test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
+État du **23 octobre 2026**. Ce document suit des actions et des périmètres
+qualifiés ; les mesures citées restent celles de leurs rapports datés.
+[Prise en main et rejeux](docs/HANDOFF.md).
+[Vérification de cohérence du suivi](test/benchmarks/reports/remaining-conformity-20261023/README.md).
 
-La **migration des propriétaires identifiés est qualifiée** dans la [revue finale](test/benchmarks/reports/architecture-migration-20261023/README.md).
-L’objectif général remaining reste suspendu. PLAN-001 reprendra un chantier à la
-fois dans l’ordre convenu ; aucune reprise fonctionnelle par ce lot. Les quatre chantiers restent partiels.
-Demande du 2 octobre : migrer d'abord les identités publiques vers RGN, puis
-reprendre les défauts ci-dessous ; [contrat de migration](docs/product_identity.md).
-Les cases décrivent des corrections, fonctionnalités ou validations encore
-nécessaires ; une validation manquante ne signifie pas une fonctionnalité absente.
-[Tickets](tickets.md) donne le statut courant ; [dette](debt.md) conserve les
-diagnostics et leurs preuves ; [stratégie](strat.md) fixe les décisions.
+| Périmètre | État et suite |
+| --- | --- |
+| Identités publiques RGN | Migration qualifiée dans son [périmètre conservé](test/benchmarks/reports/rgn-identity-20261002/README.md), selon le [contrat d'identité](docs/product_identity.md). Ne pas relancer ce renommage. |
+| Propriétaires et composition | Migration identifiée qualifiée dans la [revue finale du 23 octobre](test/benchmarks/reports/architecture-migration-20261023/README.md). ARCH-001 reste partiel pour les dettes globales et les constats de typage. |
+| Clés de formats Studio | Catalogue livré ; les causes de `RunFailure` et l'identité persistée des couches restent à traiter sous ARCH-001. [Audit et limites](test/benchmarks/reports/string-contract-audit-20261023/README.md). |
+| CBS | Mode borné livré dans le [périmètre accepté](docs/cbs_delivery_scope.md). Les huit grands optimums exacts restent refusés et hors critères de clôture. |
+| PLAN-001 | Neuf grands refus Ground encore ouverts ; à la reprise fonctionnelle autorisée, congestion/réservations, puis incrémental/flow fields, formations et GPU. |
+| Objectif général remaining | **Suspendu à la demande utilisateur**. Cette vérification documentaire ne reprend pas le chantier fonctionnel ni les optimisations. |
 
-## Blocages actuels de PLAN-001
+Les cases cochées désignent uniquement le périmètre prouvé et daté ; une
+validation manquante ne signifie pas une fonctionnalité absente. Aucun ancien
+nombre de tests n'est le comptage global du HEAD. Les [tickets](tickets.md)
+donnent le statut courant, la [dette](debt.md) les diagnostics et preuves,
+et la [stratégie](strat.md) les décisions. La revue permanente, les cinq contrats,
+les budgets utilisateur et l'interdiction du hard coding restent obligatoires.
+
+<a id="blocages-actuels-de-plan-001"></a>
+
+## PLAN-001 — périmètres qualifiés et reprise suspendue
 
 Périmètre CBS accepté le 14 octobre : les huit grands catalogues à 24 agents
 sont qualifiés en mode `bounded_arrival`, facteur maximal 1,25 sur le catalogue
@@ -42,7 +45,8 @@ clôture par décision utilisateur. Conserver leurs refus et régressions comme
 limites connues ; aucune case ne les déclare résolus. L'optimisation exhaustive
 du solveur et la progression universelle ne sont plus des objectifs de livraison.
 Le mode exact reste disponible. PLAN-001 et ARCH-001 restent partiels pour
-leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
+leurs autres obligations. À la reprise fonctionnelle autorisée, traiter les
+blocages locaux Ground ci-dessous.
 
 - [x] Séparer le choix du conflit du moteur CBS physique et partager l'admission
   des bornes : concept statique, implémentation propre et composition commune
@@ -208,13 +212,13 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   Un seul objet natif substitué sur 384, source/archive/runner principal conservés.
   Retrait global du relatif rejeté ; cela ne prouve pas chaque helper utile.
   [Ablation retenue](test/benchmarks/reports/cbs-minimal-large-ablation-20261009/README.md).
-- [x] Corriger les balayages superflus de propagation sur matrice fermée : contrat emprunté, trous unaires conservés, quotas inchangés ; cinq catégories passent et borné1,25 arrive10/10. EES reste7/10.
+- [x] Corriger les balayages superflus de propagation sur matrice fermée : contrat emprunté, trous unaires conservés, quotas inchangés ; cinq catégories passent et borné1,25 arrive10/10. L’évaluation historique EES donnait7/10 avant son retrait ; ce mode n’est plus livré.
   [Régression et limites](test/benchmarks/reports/cbs-closed-departure-20261009/README.md).
-- [x] Isoler cinq probes relatif/EES aux quotas conservés :18 replays ; aucun retrait ou modèle régulé intégré. Quatre contrôles exacts et une garde de conservation échouée restent distincts.
+- [x] Isoler cinq probes historiques relatif/EES avant le retrait d’EES, aux quotas conservés :18 replays ; aucun retrait ou modèle régulé intégré. Quatre contrôles exacts et une garde de conservation échouée restent distincts.
   [Diagnostic retenu](test/benchmarks/reports/cbs-relative-ablations-20261009/README.md).
-- [x] Attribuer les charges de préparation aux états EES retirés/en file et aux admissions interrompues :cinq contrôles exacts, six oracles de ledger et sanitaires ;0,97/2,16/1,66% en file sur les trois refus. Aucune économie différée garantie.
+- [x] Attribuer historiquement, avant le retrait d’EES, les charges de préparation aux états retirés/en file et aux admissions interrompues :cinq contrôles exacts, six oracles de ledger et sanitaires ;0,97/2,16/1,66% en file sur les trois refus. Aucune économie différée garantie.
   [Trois catégories et mesures](test/benchmarks/reports/cbs-ees-bound-profile-20261009/README.md).
-- [x] Attribuer les phases et expansions sans enfant du parcours actuel :cinq contrôles exacts/50 métriques, six oracles et sanitizers ;tous les retraits EES observés en FOCAL.
+- [x] Attribuer les phases et expansions sans enfant du parcours EES historique, retiré depuis :cinq contrôles exacts/50 métriques, six oracles et sanitizers ;tous les retraits EES observés en FOCAL.
   [Trois catégories et limites](test/benchmarks/reports/cbs-ees-phase-profile-20261009/README.md).
 - [x] Étendre le classement aux4608 variations et rejouer les anciens graphes ;rejeter le pruning aux28 hausses de travail, restaurer la production et vérifier103680 valeurs finales.
   [Trois catégories et limites](test/benchmarks/reports/cbs-dominated-selection-rejected-20261009/README.md).
@@ -229,7 +233,7 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
 - [x] Isoler les contrôles des minima scalaires, sondes, réduction des routes et
   raffinement relatif sous exact/borné : six configurations, rapports conservés,
   cinq catégories ; essai de borne partielle gardé privé sans gain de travail.
-  [Attribution actuelle](test/benchmarks/reports/cbs-pair-minima-20261010/README.md).
+  [Attribution du 10 octobre](test/benchmarks/reports/cbs-pair-minima-20261010/README.md).
 - [x] Séparer l'observation collecte/affectation et froid/partiel ; injecter le
   départage libre dans le raffinement, kernel unique et traces des formations
   conservées. [Cinq catégories et limites](test/benchmarks/reports/cbs-free-column-20261010/README.md).
@@ -249,7 +253,21 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   Les huit optimums exacts sont hors périmètre par décision utilisateur,
   leurs refus restent conservés ; modèles mixtes hors corpus et physique hôte
   restent des obligations distinctes. [Critères](docs/cbs_delivery_scope.md).
-  CBS livré, ABI1.125 : budget fixe et croissance temps/mémoire sous configuration utilisateur ; palier borné facteur1,25 à1s/64Mio rejoué sur huit catalogues24,192 arrivées sûres. Décision utilisateur du14octobre : résolution des huit grands optimums exacts retirée des critères de clôture. Leurs refus au quota historique1M/4096/64Mio et lors des essais datés à1s/5s restent des limites documentées, avec les régressions conservées. Préparation séparée de la durée CBS, contrôle coopératif et physique hôte externe non qualifiée. Routage retenu : entrées et sorties compactées derrière le même contrat de données/projection pure, buffers au ledger, vues constantes, ordre/ownership/snapshots conservés, anciens stockages imbriqués retirés ; aucun réglage ou ABI ajouté. Dernier lot sortant : 3,049,893→766,987 allocations (−74.85%),562768–1688304 octets de routage retirés sur trois cartes, autres champs hors temps identiques. Chrono18.506→19.306s, contrôle19.853s : non-régression, aucun gain CPU global robuste revendiqué. Cinq catégories :45 variantes de publication/ordre/ownership/admission,GCC-Clang UBSan et522 observations identiques,191 contrats dont102 Studio/24 scènes,C++/C/Java-FFM/publication,Recast édité aller/retour,21 anciens contrats/comparatifs et192 arrivées passent dans ce périmètre. [Preuves actuelles et profils](test/benchmarks/reports/connectivity-packed-adjacency-20261014/README.md). [Contrat partagé et entrées](test/benchmarks/reports/incremental-packed-adjacency-20261014/README.md), [budget dynamique et limites](test/benchmarks/reports/cbs-adaptive-budget-20261012/README.md), [palier réaliste](test/benchmarks/reports/cbs-realistic-milestone-20261013/README.md). Périmètre de livraison CBS borné accepté et clos sur ces huit catalogues ; facteur et budgets restent choisis explicitement par l’utilisateur. Prochaine action PLAN-001 : reprendre les blocages locaux Ground de congestion/réservations, puis les autres chantiers dans l’ordre convenu. Les optimisations futures de préparation/recherche répondent à un coût produit mesuré, sans exiger l’épuisement de toutes les pistes ni un optimum exact sur ces huit cas ; préserver corpus édités aller/retour, anciens benchmarks et consommateurs Studio. Le diagnostic CBS daté attribue68,75% du travail aux deux bornes ; [attribution](test/benchmarks/reports/cbs-work-refresh-20261012/README.md). Critère de livraison : plans bornés certifiés sur le catalogue fini, sécurité, paramètres utilisateur, mémoire et non-régression dans le périmètre qualifié. Le mode exact reste public avec ses garanties conditionnelles et refus explicites ; aucun fallback silencieux, défaut, seuil ou ABI modifié. [Périmètre accepté](docs/cbs_delivery_scope.md). Les huit exacts ne deviennent pas des arrivées certifiées et leur retrait du périmètre ne démontre aucune impossibilité de calcul. PLAN-001/ARCH-001 restent ouverts, sans qualification globale des boucles, GPU ou autres familles.
+  Le routage retenu utilise des stockages compactés sous les contrats de données,
+  projection, ownership et snapshots existants. Les qualifications datées restent
+  dans les [preuves de sortie et profils](test/benchmarks/reports/connectivity-packed-adjacency-20261014/README.md)
+  et le [contrat des entrées](test/benchmarks/reports/incremental-packed-adjacency-20261014/README.md).
+  Le [budget dynamique](test/benchmarks/reports/cbs-adaptive-budget-20261012/README.md)
+  et le [palier réaliste](test/benchmarks/reports/cbs-realistic-milestone-20261013/README.md)
+  conservent leurs paramètres utilisateur et leurs limites : préparation séparée,
+  contrôle coopératif, pic PMR de recherche distinct de la mémoire globale.
+  L'[attribution du travail](test/benchmarks/reports/cbs-work-refresh-20261012/README.md)
+  est un diagnostic daté, pas une obligation d'épuiser les optimisations.
+  Le [périmètre accepté](docs/cbs_delivery_scope.md) clôt uniquement les huit
+  catalogues bornés ; les refus exacts, le mode public exact et ses garanties
+  conditionnelles restent conservés, sans fallback silencieux ni hausse de défauts.
+  PLAN-001/ARCH-001 restent ouverts pour Ground, capacités mixtes hors corpus,
+  architecture et mémoire transversale. La reprise fonctionnelle reste suspendue.
   [Cinq catégories et limites](test/benchmarks/reports/cbs-lazy-support-selection-20261009/README.md). Limites :970613 contrôles sur un cas borné,coût/PMR
   parfois augmentés ;catalogue fini,pas toutes routes ni durée continue.
   Ground/capacités mixtes hors corpus,mémoire transversale,GPU et architecture
@@ -786,7 +804,7 @@ leurs autres obligations ; prochaine action : blocages locaux Ground ci-dessous.
   Les trois catalogues réels atteignent désormais 79/86/84 routes préparées,
   puis refusent leur plafond commun de 65 536 points sans publication. Ces routes
   incluent des alternatives, pas autant de membres complètement préparés.
-  Prochaine action : préparer les bases du groupe complet puis admettre les
+  À la reprise fonctionnelle autorisée, préparer les bases du groupe complet puis admettre les
   alternatives sous les plafonds communs, en conservant les refus, les crédits
   cumulés et le contrat de qualité du catalogue réellement fourni. Aucun
   remboursement, relance implicite ou hausse de plafond pour obtenir un passage.
@@ -828,7 +846,9 @@ Les combinaisons physiques, charges incrémentales, formations mixtes et limites
 GPU sont détaillées dans [PLAN-001](#planification-avancee), sans second journal
 chronologique. Les succès historiques restent dans leurs rapports versionnés.
 
-## 1. Priorité immédiate — résoudre les défauts reproduits
+<a id="1-priorité-immédiate--résoudre-les-défauts-reproduits"></a>
+
+## 1. Défauts reproduits — reprise fonctionnelle suspendue
 
 ### Algorithmes de lissage et approche des actions — KIN-001
 
@@ -853,12 +873,12 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   La formation Java sur route composite passe après utilisation
   de son endpoint natif ([preuve](test/benchmarks/reports/java-formation-endpoint-20261002/README.md)).
 
-- [ ] Assurer la continuité dynamique entre déplacement, lancement et réception d'une action : le runner réinitialise encore la vitesse à la réception ; les contacts et la conservation de l'élan restent à traiter. Étendre les mesures de fluidité aux transitions Recast et aux contraintes d'avoidance.
+- [ ] Assurer la continuité dynamique entre déplacement, lancement et réception d'une action : le [chemin d’action cinématique sans modèle](tools/editor/src/actors/runtime/motion_publication.cpp) remet vitesse et accélération à zéro à la réception. Les contacts et la conservation de l'élan restent à traiter ; ne pas généraliser cette politique aux modèles physiques. Étendre les mesures de fluidité aux transitions Recast et aux contraintes d'avoidance.
 
 ### Divergence streaming / monolithique
 
-- [ ] Déterminer si l'échec vient du stade coarse, des coutures/portails, de la sélection du corridor ou d'une différence d'intégration.
-- [ ] Corriger le défaut établi et transformer le cas en régression ; ne pas remplacer silencieusement le streaming par un build monolithique en production.
+- [ ] Isoler les causes encore ouvertes de divergence streaming/monolithique : support des jonctions, arrondis, coutures/portails, corridor et actions. Les endpoints distincts sont déjà corrigés ; la capture utilisateur historique absente ne bloque pas les corpus Recast versionnés. [Diagnostic STREAM-001](debt.md#stream-001).
+- [ ] Corriger les contre-exemples restants établis et les conserver en régressions ; ne pas remplacer silencieusement le streaming par un build monolithique en production.
 - [ ] Comparer existence, validité, actions et longueur du trajet streamé/monolithique après raffinement, puis après édition locale.
 - [ ] Établir le support des points de jonction hors des plages de corridor adjacentes et distinguer arrondis et projections. L’audit strict passe de 1 330/280 973 à 2 110/281 877 points refusés après conservation des endpoints distincts ; les deux captures sont conservées, sans tolérance élargie.
 - [ ] Fermer les autres configurations de coutures avec actions et les routes supplémentaires/différences d'actions du corpus. Les contrôles d'identité et de support ne prouvent pas la validité corporelle de toute la route ni l'exécution physique ; voir STREAM-001 dans `debt.md`.
@@ -900,7 +920,7 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   bindings et Java FFM/publication locale passent.
   [Trois catégories](test/benchmarks/reports/java-cbs-transport-20261009/README.md).
   Préparation Java : les deux dépendances partagées de `motion.schedule` sont déclarées, sans cycle ni retour autorisé ; 14 contrats et audits passent. [Preuve ciblée](test/benchmarks/reports/java-preparation-ownership-20261020/README.md).
-- [ ] Compléter l'inventaire sémantique des fonctions publiques C++ → C → Java à partir de la [matrice existante](docs/extensibility_audit.md) : configuration, régions, agents, requêtes, MotionPlan, actions, corridors, diagnostics et budgets. Les 551 entrées et 51 configurations du garde déclaratif ne prouvent pas toute la couverture comportementale.
+- [ ] Compléter l'inventaire sémantique des fonctions publiques C++ → C → Java à partir de la [matrice existante](docs/extensibility_audit.md) : configuration, régions, agents, requêtes, MotionPlan, actions, corridors, diagnostics et budgets. Les anciens comptages du garde déclaratif ne prouvent pas toute la couverture comportementale actuelle.
 - [ ] Fermer les écarts réels de cette matrice et leurs tests de layout, ownership, fermeture, exceptions, annulation et durée de vie des snapshots.
 - [ ] Décider explicitement de l'exposition du générateur balistique avec son oracle complet ; ne pas exposer un helper partiellement sûr comme une garantie d'exécution.
 - [ ] Vérifier que les bindings transportent les contrats sans refaire recherche, fitting, progression, déviation ou replanification générique.
@@ -981,10 +1001,10 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   refus sans publication par OS, avec contrôle indépendant des séparations.
   Les historiques passent51 Windows/31Linux, puis13 finaux/FFM/publication et deux
   contrats de capsules par OS ;12 étapes Clang courantes propres. Ces portes
-  qualifient le protocole sur ses contrats existants. Avant déclaration de
-  migration entière, confronter les familles encore signalées dans l'audit aux
-  sources actuelles et terminer leurs extractions réelles ; fonctionnalités
-  nouvelles différées, ARCH-001/PLAN-001 ouverts.
+  qualifient le protocole sur ses contrats existants. La confrontation des familles
+  et les extractions identifiées sont achevées dans la revue finale du 23 octobre
+  ci-dessous. Les dettes globales restent ouvertes sous ARCH-001/PLAN-001 ;
+  aucune reprise fonctionnelle n’est décidée par cette qualification.
 
   Les modèles véhicule et six degrés de liberté ont maintenant leurs fichiers
   `motion/models/built_in/` derrière `INavigationMotionModel`, avec kernel partagé
@@ -1095,7 +1115,8 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
 - [x] Rejouer les anciens lots sur Linux x86_64 Clang 22 Release : build complet,
   379/379 fonctionnels (dont saut Studio), 21/21 benchmarks, 142 tests d'outillage
   exécutés / trois ignorés et Java/publication locale réussis. Les 396 anciens
-  tests et leurs timeouts sont conservés ; quatre tests ajoutés, 400/400 actuels.
+  tests et leurs timeouts sont conservés ; quatre tests ajoutés, 400/400 sur le
+  snapshot Linux du 3 octobre. Ce nombre n’est pas un comptage actuel du HEAD.
   Les deux catalogues à 12 arrivent ; les deux refus à 24 restent au million.
   Ce périmètre ferme la reprise globale Linux, pas les anomalies d'horloge,
   l'ancien ARM64 137/140 ou les autres configurations sous REG-002.
@@ -1214,7 +1235,7 @@ Git conserve les anciens états. Ne pas convertir les cases en taux de maturité
 - [x] Restaurer la compilation desktop GCC13 x86_64 Release utilisée par
   `tools/editor/run.ps1` et vérifier le vrai lancement/capture ; aucun warning
   désactivé. Coordination35/Java/publication, incrémental22 et CBS/Recast18
-  passent ; neuf unités natives strictes. [Preuves](test/benchmarks/reports/studio-gcc-launch-20261005/README.md). Deux refus GCC historiques des fixtures CBS corrigés (copie de boucle et masquage du membre mémoire), rouge/vert conservé, trois layouts et capacité3, CTest de domaine et launcher3/captures inspectées ; seuils inchangés. [Preuve GCC actuelle](test/benchmarks/reports/cbs-fixture-portability-20261006/README.md). Quatre contextes historiques de fixtures CBS corrigés par alias de types de callbacks :12 refus GCC13 Linux reproduits puis corrigés,Clang avant/après et revue stricte inchangée ;CBS/Studio16/16 Windows et16/16 Linux Release. Source de production inchangée,aucun scan global actuel. [Types de callbacks, quatre catégories](test/benchmarks/reports/cbs-callback-type-portability-20261008/README.md).
+  passent ; neuf unités natives strictes. [Preuves](test/benchmarks/reports/studio-gcc-launch-20261005/README.md). Deux refus GCC historiques des fixtures CBS corrigés (copie de boucle et masquage du membre mémoire), rouge/vert conservé, trois layouts et capacité3, CTest de domaine et launcher3/captures inspectées ; seuils inchangés. [Preuve GCC du 6 octobre](test/benchmarks/reports/cbs-fixture-portability-20261006/README.md). Quatre contextes historiques de fixtures CBS corrigés par alias de types de callbacks :12 refus GCC13 Linux reproduits puis corrigés,Clang avant/après et revue stricte inchangée ;CBS/Studio16/16 Windows et16/16 Linux Release. Source de production inchangée,aucun scan global actuel. [Types de callbacks, quatre catégories](test/benchmarks/reports/cbs-callback-type-portability-20261008/README.md).
 
 - [x] Conserver le témoin natif de conflit catalogue dans l'admission Studio
   pour essayer les affectations autorisées ; régression rouge avant, quatre cas

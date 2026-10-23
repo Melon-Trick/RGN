@@ -1,0 +1,56 @@
+{
+  "passed": true,
+  "stages": [
+    {
+      "name": "diff",
+      "command": [
+        "git",
+        "-C",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+        "diff",
+        "--check",
+        "HEAD",
+        "--",
+        ":(exclude)docs/edgn/steering.txt"
+      ],
+      "passed": true,
+      "elapsed_ms": 115.74289999998655,
+      "exit_code": 0
+    },
+    {
+      "name": "revision",
+      "command": [
+        "git",
+        "-C",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+        "rev-parse",
+        "HEAD"
+      ],
+      "passed": true,
+      "elapsed_ms": 36.48529999964012,
+      "exit_code": 0
+    }
+  ],
+  "kind": "development-feedback",
+  "scope": "docs",
+  "scopes": [
+    "docs"
+  ],
+  "requested_scope": "docs",
+  "changed_files": [
+    "remaining.md",
+    "test/benchmarks/reports/remaining-conformity-20261023/README.md",
+    "test/benchmarks/reports/remaining-conformity-20261023/migration.log"
+  ],
+  "policy_sha256": "35df6dcef56acc341d88becc2eedd06e144c8bf4be3696abfe2a86b7e110e33f",
+  "selection": {
+    "targets": [],
+    "tests": [],
+    "java": false,
+    "python": false
+  },
+  "performance_gate": false,
+  "publication": false,
+  "head": "0a2de3c6091a331a3322128d6be80b7db07a900d",
+  "elapsed_seconds": 0.6812196999999287
+}
