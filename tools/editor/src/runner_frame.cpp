@@ -42,7 +42,7 @@ bool Runner::certifyActorFrame(const Document& document,
             message = "Pas refuse hors support : reset necessaire";
             const auto index = static_cast<std::size_t>(&actor - actors_.data());
             report_.agents[index].navigation = RunVerdict::failed;
-            fail(index, "support_exit", actor.status, support.next);
+            fail(index, RunFailureKind::supportExit, actor.status, support.next);
             report_.stopped = true;
             stepMs = elapsedMilliseconds(started);
             return false;
@@ -104,7 +104,7 @@ bool Runner::commitActorFrame(const Document& document,
         if (result.index < actors_.size()) {
             report_.agents[result.index].navigation = RunVerdict::failed;
             fail(result.index,
-                 "actor_frame_publication_refused",
+                 RunFailureKind::actorFramePublicationRefused,
                  message,
                  actors_[result.index].position);
         }

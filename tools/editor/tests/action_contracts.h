@@ -42,7 +42,7 @@ inline std::size_t completeActions(rgn_editor::Runner& runner, const rgn_editor:
         if (!runner.step(scene) || runner.report().failed()) {
             const auto& failure = runner.report().agents.front().failure;
             if (failure) {
-                std::cerr << failure->code << ": " << failure->explanation << " at "
+                std::cerr << failure->code.name() << ": " << failure->explanation << " at "
                           << failure->position.x << ',' << failure->position.y << ','
                           << failure->position.z << " from " << runner.actors()[0].position.x << ','
                           << runner.actors()[0].position.y << ',' << runner.actors()[0].position.z
@@ -116,7 +116,7 @@ inline void actionContracts(const std::filesystem::path& output) {
         if (!runner.step(scene))
             break;
     require(runner.report().agents.front().failure
-                && runner.report().agents.front().failure->code == "actor_collision",
+                && runner.report().agents.front().failure->code.name() == "actor_collision",
             "live rail occupant must fail action");
     require(!BodyAudit::actors(scene.actors[0],
                                runner.actors()[0].position,

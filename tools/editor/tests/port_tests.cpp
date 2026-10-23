@@ -87,7 +87,8 @@ int main(int argc, char** argv) {
                 require(limited.rebuild(document), "limited port build");
                 require(limited.actors().front().route.status == PathStatus::budgetExceeded,
                         "retain the real 512-point refusal");
-                require(limited.report().agents.front().failure->code == "route_budget_exceeded",
+                require(limited.report().agents.front().failure->code.name()
+                            == "route_budget_exceeded",
                         "point budget is not a disconnected route");
                 saveRunReport(document, limited, output / "budget-refusal.json");
                 document.ground.maximumStraightPathPoints = 2048;

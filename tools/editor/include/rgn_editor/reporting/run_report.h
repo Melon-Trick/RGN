@@ -7,6 +7,7 @@
 #include <vector>
 
 #include <rgn_editor/avoidance_intents.h>
+#include <rgn_editor/reporting/run_failure_code.h>
 
 namespace rgn_editor {
 using rgn::Vec3;
@@ -20,7 +21,8 @@ enum class RunVerdict {
 [[nodiscard]] const char* verdictName(RunVerdict verdict);
 [[nodiscard]] const char* verdictLabel(RunVerdict verdict);
 struct RunFailure {
-    std::string code, explanation;
+    RunFailureCode code;
+    std::string explanation;
     std::size_t step{};
     double seconds{};
     Vec3 position{};

@@ -8,11 +8,13 @@
 #include <rgn_editor/reporting/run_report.h>
 
 #include "assertions.h"
+#include "failure_code_contracts.h"
 
 int main(int argc, char** argv) {
     using namespace rgn_editor;
     using editor_tests::require;
     try {
+        editor_tests::failureCodeContracts();
         require(argc == 2, "reporting test output directory");
         RunReport report;
         require(report.navigation() == RunVerdict::empty && !report.failed(), "no active agents");
@@ -28,7 +30,7 @@ int main(int argc, char** argv) {
         require(report.navigation() == RunVerdict::failed && report.failed(),
                 "body failure overrides navigation success");
         require(!report.hasOnlyStallFailures(), "an unnamed failure cannot be observed as a stall");
-        report.agents.back().failure->code = "stalled";
+        report.agents.back().failure->code = RunFailureKind::stalled;
         require(report.hasOnlyStallFailures() && report.failed(),
                 "diagnostic observation preserves the failed verdict");
         report.agents.front().bodyFailed = true;
@@ -41,7 +43,7 @@ int main(int argc, char** argv) {
         report.error = "interrupted";
         require(!report.hasOnlyStallFailures(), "session errors stop observation");
         report.error.clear();
-        report.agents.back().failure->code = "physical_intent_refused";
+        report.agents.back().failure->code = RunFailureKind::physicalIntentRefused;
         require(!report.hasOnlyStallFailures(), "other native refusals stop observation");
         report.agents.back().failure.reset();
         require(!report.hasOnlyStallFailures(), "a successful report is not a stall failure");

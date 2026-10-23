@@ -27,7 +27,7 @@ bool Runner::acceptActorCommand(std::size_t index,
         halted_ = true;
         message = "Commande invalide : reset necessaire";
         report_.agents[index].navigation = RunVerdict::failed;
-        fail(index, "invalid_command", actor.status, actor.position);
+        fail(index, RunFailureKind::invalidCommand, actor.status, actor.position);
         report_.stopped = true;
         return false;
     } else {

@@ -36,7 +36,8 @@ bool Runner::prepareActionCommand(std::size_t index,
         actor.proposedMotion = frame.dynamics ? std::optional{frame.dynamics->movementState()}
                                               : frame.apply(observation, timeStep);
         if (!actor.proposedMotion)
-            return failReservation(index, "action_step_invalid", "Pas d'action invalide");
+            return failReservation(
+                index, RunFailureKind::actionStepInvalid, "Pas d'action invalide");
         actor.reservationResult = reservations_->checkStep(
             actor.reservation->revision,
             actor.reservation->identity,
@@ -46,7 +47,7 @@ bool Runner::prepareActionCommand(std::size_t index,
              seconds + static_cast<double>(timeStep)});
         if (actor.reservationResult.status != ReservationStatus::success)
             return failReservation(
-                index, "action_reservation_deviation", "Action hors reservation");
+                index, RunFailureKind::actionReservationDeviation, "Action hors reservation");
     }
     if (frame.dynamics) {
         actor.proposedDynamics =
@@ -61,7 +62,7 @@ bool Runner::prepareActionCommand(std::size_t index,
         actor.runnable = false;
         actor.status = frame.message;
         report_.agents[index].navigation = RunVerdict::failed;
-        fail(index, frame.failure, frame.message, actor.position);
+        fail(index, RunFailureCode::fromExternal(frame.failure), frame.message, actor.position);
         halted_ = true;
         return false;
     }

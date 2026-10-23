@@ -469,7 +469,7 @@ void reservationRefusals(const Document& document, const std::filesystem::path& 
         saveRunReport(combined, refused, output / (stem + ".json"));
         require(
             failed != refused.report().agents.end()
-                && failed->failure->code == expectedCodes.at(condition),
+                && failed->failure->code.name() == expectedCodes.at(condition),
             "native diagnostics distinguish physical overlap, tube overlap and scheduling refusal");
     }
 }

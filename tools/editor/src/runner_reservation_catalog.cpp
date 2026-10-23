@@ -245,7 +245,7 @@ struct Runner::ReservationCatalogPreparation {
             runner.actors_[index].reservationResult =
                 runner.reservationCatalog.catalog.recovery.conflict;
         runner.reservationRecoveryMs = elapsedMilliseconds(started);
-        return runner.failReservation(index, "reservation_catalog_failed", reason);
+        return runner.failReservation(index, RunFailureKind::reservationCatalogFailed, reason);
     }
     bool run() {
         if (!reserveStorage())

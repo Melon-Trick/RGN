@@ -31,12 +31,13 @@ bool Runner::proposeDynamics(const Document& document) {
                                                       *target,
                                                       timeStep);
         } catch (const std::exception& error) {
-            fail(i, "dynamics_step_failed", error.what(), actor.position);
+            fail(i, RunFailureKind::dynamicsStepFailed, error.what(), actor.position);
             report_.agents[i].navigation = RunVerdict::failed;
             halted_ = true;
             return false;
         } catch (...) {
-            fail(i, "dynamics_step_failed", "Echec du modele dynamique", actor.position);
+            fail(
+                i, RunFailureKind::dynamicsStepFailed, "Echec du modele dynamique", actor.position);
             report_.agents[i].navigation = RunVerdict::failed;
             halted_ = true;
             return false;
@@ -59,7 +60,7 @@ bool Runner::validateDrivenBodies(const Document& document,
             return false;
         const auto next = proposal->position;
         auto hit = bodyAudit_->terrain(document.actors[i], actor.position, next);
-        std::string code = "terrain_collision";
+        auto code = RunFailureKind::terrainCollision;
         for (std::size_t j = 0; !hit && j < actors_.size(); ++j) {
             if (i == j || !document.actors[j].enabled)
                 continue;
@@ -78,7 +79,7 @@ bool Runner::validateDrivenBodies(const Document& document,
                                     other.position,
                                     otherNext);
             if (hit)
-                code = "actor_collision";
+                code = RunFailureKind::actorCollision;
         }
         if (hit) {
             fail(i, code, "Franchissement bloque", hit->position, hit->penetration);

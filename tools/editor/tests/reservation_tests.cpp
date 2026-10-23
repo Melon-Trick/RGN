@@ -228,7 +228,8 @@ int main(int argc, char** argv) {
         require(refused.rebuild(document) && refused.report().failed(),
                 "unavailable reservation stays an inspectable navigation failure");
         require(!refused.step(document) && refused.seconds == 0
-                    && refused.report().agents[1].failure->code == "reservation_schedule_failed",
+                    && refused.report().agents[1].failure->code.name()
+                           == "reservation_schedule_failed",
                 "quota refusal publishes no physical movement");
         require(refused.actors()[1].reservation->table->info().agents == 2,
                 "failed allocation preserves the stationary peer occupancy");

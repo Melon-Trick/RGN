@@ -24,7 +24,7 @@ inline void capabilityContracts(const std::filesystem::path& output) {
     Runner runner;
     actor.capabilities.walk = false;
     require(runner.rebuild(document) && !runner.actors().front().runnable
-                && runner.report().agents.front().failure->code == "capability_denied",
+                && runner.report().agents.front().failure->code.name() == "capability_denied",
             "disabled walk must reject an otherwise reachable route");
     actor.capabilities.walk = true;
     document.replaceGeometry({{{-6, -3, 0}, {-1, -3, 0}, {-1, 3, 0}},

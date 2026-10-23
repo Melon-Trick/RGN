@@ -235,7 +235,8 @@ int main(int argc, char** argv) {
         RunReport report;
         report.agents.resize(1);
         report.agents.front().navigation = RunVerdict::running;
-        report.agents.front().failure = RunFailure{"terrain_collision", "collision", 1, 0, {}, 0};
+        report.agents.front().failure =
+            RunFailure{RunFailureKind::terrainCollision, "collision", 1, 0, {}, 0};
         require(report.navigation() == RunVerdict::failed,
                 "body failures must not be reported as incomplete navigation");
         Runner runner;

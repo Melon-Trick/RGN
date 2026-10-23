@@ -199,7 +199,7 @@ bool Runner::stepMovingFormation(const Document& document) {
         }
         if (hit) {
             fail(index,
-                 "formation_collision",
+                 RunFailureKind::formationCollision,
                  "Pas collectif bloque",
                  hit->position,
                  hit->penetration);

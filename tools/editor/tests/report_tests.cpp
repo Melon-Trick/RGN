@@ -212,7 +212,8 @@ void runnerContracts(const std::filesystem::path& output) {
     embedded.actors = {probe};
     Runner embeddedRunner;
     require(embeddedRunner.rebuild(embedded) && embeddedRunner.report().agents.front().failure
-                && embeddedRunner.report().agents.front().failure->code == "terrain_collision",
+                && embeddedRunner.report().agents.front().failure->code.name()
+                       == "terrain_collision",
             "embedded hill body must produce a terrain collision report");
     const auto firstFailure = embeddedRunner.report().agents.front().failure->step;
     require(!embeddedRunner.step(embedded)
@@ -228,7 +229,7 @@ void runnerContracts(const std::filesystem::path& output) {
     actor.goal = {1000, 1000, 0};
     ++document.revision;
     require(runner.rebuild(document) && runner.report().failed(), "unreachable goal must fail");
-    require(runner.report().agents.front().failure->code == "route_unavailable",
+    require(runner.report().agents.front().failure->code.name() == "route_unavailable",
             "route failure reason");
     saveRunReport(document, runner, output / "unreachable-report.json");
     ++document.revision;

@@ -110,7 +110,7 @@ ActorState::reservationSchedule(const ActorDefinition& definition,
     }
     return result;
 }
-bool Runner::failReservation(std::size_t index, const char* code, const char* explanation) {
+bool Runner::failReservation(std::size_t index, RunFailureKind code, const char* explanation) {
     auto& actor = actors_[index];
     actor.status = explanation;
     fail(index, code, explanation, actor.position);
@@ -194,8 +194,8 @@ bool Runner::recoverReservations(const Document& document,
             recovered.failedAgent < indices.size() ? indices[recovered.failedAgent] : trigger;
         actors_[failed].reservationResult = recovered.conflict;
         return failReservation(failed,
-                               preparedTrajectories ? "reservation_recovery_failed"
-                                                    : "reservation_preview_failed",
+                               preparedTrajectories ? RunFailureKind::reservationRecoveryFailed
+                                                    : RunFailureKind::reservationPreviewFailed,
                                preparedTrajectories ? "Recalage du groupe refuse"
                                                     : "Prevision du trajet physique refusee");
     }
@@ -257,7 +257,8 @@ bool Runner::maintainReservations(const Document& document) {
             || (sample.position - actor.position - actor.reservation->centerOffset).length()
                    > margin) {
             if (!document.reservationAutomaticRecovery)
-                return failReservation(i, "reservation_recovery_disabled", "Recalage desactive");
+                return failReservation(
+                    i, RunFailureKind::reservationRecoveryDisabled, "Recalage desactive");
             if (!recoverReservations(document,
                                      i,
                                      actor.controller.isBraking()
@@ -285,7 +286,8 @@ bool Runner::maintainReservations(const Document& document) {
             actor.reservation->radius + document.reservationRecovery.trackingMargin,
             hold);
         if (actor.reservationResult.status != ReservationStatus::success)
-            return failReservation(i, "reservation_occupied_goal", "Destination encore occupee");
+            return failReservation(
+                i, RunFailureKind::reservationOccupiedGoal, "Destination encore occupee");
         actor.reservedPoints.assign(hold.begin(), hold.end());
     }
     return true;
@@ -296,8 +298,9 @@ bool Runner::reserveLeg(std::size_t index, const Document& document) {
         return true;
     if (actor.velocity != Vec3{} || actor.acceleration != Vec3{}
         || (actor.model && !actor.drivenForecast(document.actors[index]).canHold()))
-        return failReservation(
-            index, "reservation_executor_unsupported", "Reservation : executant dynamique requis");
+        return failReservation(index,
+                               RunFailureKind::reservationExecutorUnsupported,
+                               "Reservation : executant dynamique requis");
     auto config = NavigationMotionScheduleSettings{}
                       .steps(document.reservationRecovery.maximumSteps)
                       .hold(document.reservationRecovery.goalHoldSeconds)
@@ -308,7 +311,7 @@ bool Runner::reserveLeg(std::size_t index, const Document& document) {
     const auto preview = actor.reservationSchedule(document.actors[index], config, &previewFailure);
     if (preview.status != PathStatus::success)
         return failReservation(index,
-                               "reservation_preview_failed",
+                               RunFailureKind::reservationPreviewFailed,
                                previewFailure.empty() ? "Horaire physique non disponible"
                                                       : previewFailure.c_str());
     const auto schedule = reservations_->schedule(1,
@@ -318,7 +321,8 @@ bool Runner::reserveLeg(std::size_t index, const Document& document) {
                                                   preview.points);
     actor.reservationResult = schedule.conflict;
     if (schedule.conflict.status != ReservationStatus::success)
-        return failReservation(index, "reservation_schedule_failed", "Aucun creneau reserve");
+        return failReservation(
+            index, RunFailureKind::reservationScheduleFailed, "Aucun creneau reserve");
     actor.reservedPoints = schedule.points;
     actor.actionReservationStart = seconds + schedule.delaySeconds;
     ++actor.routeRevision;
@@ -371,7 +375,7 @@ bool Runner::prepareReservations(const Document& document, bool continuation) {
         actor.reservationResult = result;
         if (result.status != ReservationStatus::success)
             return failReservation(
-                i, "reservation_initial_overlap", "Corps initiaux non reservables");
+                i, RunFailureKind::reservationInitialOverlap, "Corps initiaux non reservables");
         actor.reservedPoints.assign(wait.begin(), wait.end());
     }
     if (document.formation.enabled && document.formation.moving)

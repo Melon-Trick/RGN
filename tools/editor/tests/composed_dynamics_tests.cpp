@@ -68,7 +68,7 @@ int main(int argc, char** argv) {
                         std::cerr << label << " build=" << built << " " << runner.message << '\n';
                         for (const auto& agent : runner.report().agents)
                             if (agent.failure)
-                                std::cerr << agent.failure->code << " "
+                                std::cerr << agent.failure->code.name() << " "
                                           << agent.failure->explanation << '\n';
                     }
                     require(built && !runner.report().failed(), "composed physical scene admitted");
@@ -103,7 +103,7 @@ int main(int argc, char** argv) {
                             std::cerr << label << " tick=" << tick << " " << runner.message << '\n';
                             for (const auto& agent : runner.report().agents)
                                 if (agent.failure)
-                                    std::cerr << agent.failure->code << " "
+                                    std::cerr << agent.failure->code.name() << " "
                                               << agent.failure->explanation << '\n';
                             require(false, "composed physical live step");
                         }

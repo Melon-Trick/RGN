@@ -101,7 +101,7 @@ bool Runner::stepAvoidance(const Document& document) {
             found->runnable = false;
             found->status = message;
             report_.agents[index].navigation = RunVerdict::failed;
-            fail(index, "physical_avoidance_refused", message, found->position);
+            fail(index, RunFailureKind::physicalAvoidanceRefused, message, found->position);
         }
         return false;
     };
@@ -172,7 +172,7 @@ bool Runner::acceptIntentStep(const AvoidanceIntentResult& admission) {
             if (!affected || actors_[i].avoidanceId == affected) {
                 actors_[i].runnable = false;
                 actors_[i].status = message;
-                fail(i, "physical_intent_refused", message, actors_[i].position);
+                fail(i, RunFailureKind::physicalIntentRefused, message, actors_[i].position);
             }
         return false;
     }

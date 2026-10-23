@@ -15,7 +15,7 @@
 
 namespace rgn_editor {
 void Runner::fail(std::size_t index,
-                  std::string code,
+                  RunFailureCode code,
                   std::string explanation,
                   Vec3 position,
                   float penetration) {
@@ -39,7 +39,9 @@ void Runner::resetReport(const Document& document) {
         report.navigation = actor.runnable ? RunVerdict::running : RunVerdict::failed;
         if (!actor.runnable)
             fail(i,
-                 actor.planningFailure.empty() ? "route_unavailable" : actor.planningFailure,
+                 actor.planningFailure.empty()
+                     ? RunFailureCode(RunFailureKind::routeUnavailable)
+                     : RunFailureCode::fromExternal(actor.planningFailure),
                  actor.status,
                  actor.position);
     }
@@ -77,7 +79,10 @@ void Runner::auditFrame(const Document& document, bool initial) {
             if (!definition.enabled)
                 continue;
             if (!state.position.finite() || !state.velocity.finite()) {
-                fail(i, "non_finite_state", "Position ou vitesse non finie", state.position);
+                fail(i,
+                     RunFailureKind::nonFiniteState,
+                     "Position ou vitesse non finie",
+                     state.position);
                 continue;
             }
             if (state.parked && state.arrived && actor.navigation != RunVerdict::failed) {
@@ -88,13 +93,18 @@ void Runner::auditFrame(const Document& document, bool initial) {
             if (!state.targets.empty() && !state.runnable) {
                 actor.navigation = RunVerdict::failed;
                 fail(i,
-                     state.planningFailure.empty() ? "route_unavailable" : state.planningFailure,
+                     state.planningFailure.empty()
+                         ? RunFailureCode(RunFailureKind::routeUnavailable)
+                         : RunFailureCode::fromExternal(state.planningFailure),
                      state.status,
                      state.position);
             }
             if (state.movementProgress().status == rgn::NavigationProgressStatus::stalled) {
                 actor.navigation = RunVerdict::failed;
-                fail(i, "stalled", "Progression bloquee selon le controleur natif", state.position);
+                fail(i,
+                     RunFailureKind::stalled,
+                     "Progression bloquee selon le controleur natif",
+                     state.position);
             }
             if (!initial) {
                 actor.distance += (state.position - actor.lastPosition).length();
@@ -127,7 +137,7 @@ void Runner::auditFrame(const Document& document, bool initial) {
                         bodyAudit_->terrain(definition, actor.lastPosition, state.position)) {
                     actor.bodyFailed = true;
                     fail(i,
-                         "terrain_collision",
+                         RunFailureKind::terrainCollision,
                          initial ? "Depart invalide : le corps chevauche le terrain source"
                                  : "Le corps traverse le terrain source",
                          hit->position,
@@ -145,14 +155,14 @@ void Runner::auditFrame(const Document& document, bool initial) {
                         actor.bodyFailed = true;
                         report_.agents[j].bodyFailed = true;
                         fail(i,
-                             "actor_collision",
+                             RunFailureKind::actorCollision,
                              (initial ? "Depart invalide : chevauchement avec l'agent "
                                       : "Collision avec l'agent ")
                                  + std::to_string(j + 1),
                              hit->position,
                              hit->penetration);
                         fail(j,
-                             "actor_collision",
+                             RunFailureKind::actorCollision,
                              (initial ? "Depart invalide : chevauchement avec l'agent "
                                       : "Collision avec l'agent ")
                                  + std::to_string(i + 1),

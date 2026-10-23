@@ -258,7 +258,7 @@ private:
     recoverReservations(const Document& document,
                         std::size_t trigger,
                         ReservationRecoveryRequest request = ReservationRecoveryRequest::reconcile);
-    bool failReservation(std::size_t index, const char* code, const char* explanation);
+    bool failReservation(std::size_t index, RunFailureKind code, const char* explanation);
     std::shared_ptr<rgn::NavigationCongestion> traffic_;
     double nextTrafficCollection_{};
     bool collectTraffic(const Document& document);
@@ -295,7 +295,7 @@ private:
     void resetReport(const Document& document);
     void auditFrame(const Document& document, bool initial);
     void fail(std::size_t index,
-              std::string code,
+              RunFailureCode code,
               std::string explanation,
               Vec3 position,
               float penetration = 0);

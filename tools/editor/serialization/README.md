@@ -31,7 +31,12 @@ Les états et modes fermés utilisent leurs enums et catalogues de valeurs exist
 Les chaînes comme `"cbs"`, `"priority"` ou `"fixed"` sont des **valeurs** du
 format, distinctes des noms de champs. Les identifiants extensibles de plugins,
 les messages, chemins, labels UI et noms ABI conservent leurs contrats propres.
-Ne pas les remplacer par un enum global.
+Ne pas les remplacer par un enum global. Les causes connues des rapports appartiennent à
+`RunFailureKind` et son catalogue propriétaire `reporting/run_report.cpp` ;
+`RunFailureCode` possède aussi les codes externes inconnus sans les normaliser.
+Le rapport écrit leur nom stable ; la continuation utilise le prédicat typé,
+indépendamment du texte explicatif. Les producteurs d’action extensibles gardent
+leur diagnostic texte et passent par cet adaptateur au moment de publier le rapport.
 
 Le garde contrôle génération, consommation des clés, accès JSON directs et
 champs issus des macros. C'est un garde lexical borné ; la compilation et les

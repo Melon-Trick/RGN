@@ -56,7 +56,8 @@ void refusal(const std::filesystem::path& input,
     document.reservationDelaySteps = 1;
     document.reservationRecovery.delayDeparture = true;
     document.reservationRecovery.cbs(
-        NavigationReservationCbsSettings{}.nodes(2048).expansions(4000000).bytes(8ULL * 1024 * 1024));
+        NavigationReservationCbsSettings{}.nodes(2048).expansions(4000000).bytes(8ULL * 1024
+                                                                                 * 1024));
     const auto name = std::string(flight ? "volume" : "ground")
                       + (reverse ? "-reverse-" : "-forward-") + std::to_string(scale);
     saveDocument(document, output / (name + "-scene.json"));
@@ -75,7 +76,8 @@ void refusal(const std::filesystem::path& input,
     require(runner.reservationRecoveryAttempts == 2 && runner.reservationRecoverySuccesses == 1,
             "failed resume is not counted as another successful braking recovery");
     require(runner.report().agents.front().failure
-                && runner.report().agents.front().failure->code == "reservation_recovery_failed",
+                && runner.report().agents.front().failure->code.name()
+                       == "reservation_recovery_failed",
             "the original native recovery refusal is visible to the caller");
     require(runner.actors()[0].position == first && runner.actors()[1].position == second
                 && runner.report().steps == 0,

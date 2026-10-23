@@ -637,7 +637,7 @@ void saveRunReport(const Document& document,
         if (actor.failure) {
             const auto& failure = *actor.failure;
             item[report_fields::first_failure] = {
-                {report_fields::code, failure.code},
+                {report_fields::code, failure.code.name()},
                 {report_fields::explanation, failure.explanation},
                 {report_fields::step, failure.step},
                 {report_fields::seconds, failure.seconds},

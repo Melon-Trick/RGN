@@ -169,7 +169,7 @@ void permissions(const std::filesystem::path& scenes, const std::filesystem::pat
     Runner denied;
     require(denied.rebuild(restored), "denied actor should produce a report, not a broken build");
     require(denied.report().agents.front().failure
-                && denied.report().agents.front().failure->code == "domain_denied"
+                && denied.report().agents.front().failure->code.name() == "domain_denied"
                 && !denied.actors().front().runnable,
             "flight without permission must be refused even when a volume exists");
     saveRunReport(restored, denied, output / "flight-denied.json", true);

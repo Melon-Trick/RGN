@@ -306,7 +306,7 @@ void runnerContracts(const std::filesystem::path& source, const std::filesystem:
     auto registry = std::make_shared<NavigationMotionModelRegistry>();
     Runner runner(registry);
     require(runner.rebuild(document) && runner.report().failed()
-                && runner.report().agents[0].failure->code == "dynamics_unavailable",
+                && runner.report().agents[0].failure->code.name() == "dynamics_unavailable",
             "unregistered model must fail explicitly instead of falling back to kinematics");
     auto model = std::make_shared<LiftModel>();
     const auto id = NavigationMotionModelId::fromName("custom");
@@ -317,7 +317,7 @@ void runnerContracts(const std::filesystem::path& source, const std::filesystem:
     const auto old = runner.actors()[0].position;
     model->escape = true;
     require(!runner.step(document) && runner.actors()[0].position == old
-                && runner.report().agents[0].failure->code == "support_exit",
+                && runner.report().agents[0].failure->code.name() == "support_exit",
             "out-of-support dynamics must reject the frame before publishing any pose");
     saveRunReport(document, runner, output / "rejected-motion.json", true);
     model->escape = false;
@@ -325,7 +325,7 @@ void runnerContracts(const std::filesystem::path& source, const std::filesystem:
     require(registry->registerModel(id, model) && runner.reset(document),
             "invalid output fixture setup");
     require(!runner.step(document)
-                && runner.report().agents[0].failure->code == "dynamics_step_failed",
+                && runner.report().agents[0].failure->code.name() == "dynamics_step_failed",
             "invalid model output must reach the report");
     model->invalid = false;
     SceneJob job;
@@ -359,7 +359,7 @@ void collision(const std::filesystem::path& source) {
         "mixed collision fixture builds");
     const auto first = runner.actors()[0].position, second = runner.actors()[1].position;
     require(!runner.step(document) && runner.report().agents[1].failure
-                && runner.report().agents[1].failure->code == "actor_collision"
+                && runner.report().agents[1].failure->code.name() == "actor_collision"
                 && runner.actors()[0].position == first && runner.actors()[1].position == second,
             "mixed actor sweep must reject the entire frame before any position is committed");
 }
@@ -370,7 +370,7 @@ void rejectActions(const std::filesystem::path& source) {
         actor.dynamics.kind = DynamicsKind::vehicle;
     Runner runner;
     require(runner.rebuild(document) && runner.report().agents[0].failure
-                && runner.report().agents[0].failure->code == "dynamics_action_unsupported",
+                && runner.report().agents[0].failure->code.name() == "dynamics_action_unsupported",
             "native vehicle must refuse an action rail instead of teleporting over a jump");
 }
 void persistence(const std::filesystem::path& source, const std::filesystem::path& output) {
