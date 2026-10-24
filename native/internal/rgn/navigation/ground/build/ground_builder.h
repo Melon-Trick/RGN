@@ -1092,7 +1092,7 @@ bool rgnGroundBuildBuildCompactHeightfield(rgnGroundBuildContext* context, int w
 /// @ingroup rgn_ground_build
 ///
 /// @param[in,out]	context				The build context to use during the operation.
-/// @param[in]		erosionRadius		The radius of erosion. [Limits: 0 < value < 255] [Units: vx]
+/// @param[in]		erosionRadius		The radius of erosion. [Limits: value >= 0] [Units: vx]
 /// @param[in,out]	compactHeightfield	The populated compact heightfield to erode.
 /// @returns True if the operation completed successfully.
 bool rgnGroundBuildErodeWalkableArea(rgnGroundBuildContext* context, int erosionRadius, rgnGroundBuildCompactHeightfield& compactHeightfield);

@@ -19,6 +19,10 @@
 #include "ground_builder.h"
 #include "ground_builder_allocation.h"
 #include "ground_builder_assertions.h"
+#include "ground_builder_erosion.h"
+
+#include <cstdint>
+#include <limits>
 
 #include <string.h> // for memcpy and memset
 
@@ -90,222 +94,22 @@ static bool pointInPoly(int numVerts, const float* verts, const float* point)
 	return inPoly;
 }
 
-bool rgnGroundBuildErodeWalkableArea(rgnGroundBuildContext* context, const int erosionRadius, rgnGroundBuildCompactHeightfield& compactHeightfield)
-{
-	rgnGroundBuildAssert(context != NULL);
-
-	const int xSize = compactHeightfield.width;
-	const int zSize = compactHeightfield.height;
-	const int& zStride = xSize; // For readability
-
-	rgnGroundBuildScopedTimer timer(context, RGN_GROUND_BUILD_TIMER_ERODE_AREA);
-
-	unsigned char* distanceToBoundary = static_cast<unsigned char*>(rgnGroundBuildAlloc(sizeof(unsigned char) * compactHeightfield.spanCount,
-	                                                            RGN_GROUND_BUILD_ALLOC_TEMP));
-	if (!distanceToBoundary)
-	{
-		context->log(RGN_GROUND_BUILD_LOG_ERROR, "erodeWalkableArea: Out of memory 'dist' (%d).", compactHeightfield.spanCount);
-		return false;
-	}
-	memset(distanceToBoundary, 0xff, sizeof(unsigned char) * compactHeightfield.spanCount);
-	
-	// Mark boundary cells.
-	for (int z = 0; z < zSize; ++z)
-	{
-		for (int x = 0; x < xSize; ++x)
-		{
-			const rgnGroundBuildCompactCell& cell = compactHeightfield.cells[x + z * zStride];
-			for (int spanIndex = static_cast<int>(cell.index), maxSpanIndex = (cell.index + cell.count); spanIndex < maxSpanIndex; ++spanIndex)
-			{
-				if (compactHeightfield.areas[spanIndex] == RGN_GROUND_BUILD_NULL_AREA)
-				{
-					distanceToBoundary[spanIndex] = 0;
-					continue;
-				}
-				const rgnGroundBuildCompactSpan& span = compactHeightfield.spans[spanIndex];
-
-				// Check that there is a non-null adjacent span in each of the 4 cardinal directions.
-				int neighborCount = 0;
-				for (int direction = 0; direction < 4; ++direction)
-				{
-					const int neighborConnection = rgnGroundBuildGetCon(span, direction);
-					if (neighborConnection == RGN_GROUND_BUILD_NOT_CONNECTED)
-					{
-						break;
-					}
-					
-					const int neighborX = x + rgnGroundBuildGetDirOffsetX(direction);
-					const int neighborZ = z + rgnGroundBuildGetDirOffsetZ(direction);
-					const int neighborSpanIndex = static_cast<int>(compactHeightfield.cells[neighborX + neighborZ * zStride].index) + neighborConnection;
-					
-					if (compactHeightfield.areas[neighborSpanIndex] == RGN_GROUND_BUILD_NULL_AREA)
-					{
-						break;
-					}
-					neighborCount++;
-				}
-				
-				// At least one missing neighbour, so this is a boundary cell.
-				if (neighborCount != 4)
-				{
-					distanceToBoundary[spanIndex] = 0;
-				}
-			}
-		}
-	}
-	
-	unsigned char newDistance;
-	
-	// Pass 1
-	for (int z = 0; z < zSize; ++z)
-	{
-		for (int x = 0; x < xSize; ++x)
-		{
-			const rgnGroundBuildCompactCell& cell = compactHeightfield.cells[x + z * zStride];
-			const int maxSpanIndex = (cell.index + cell.count);
-			for (int spanIndex = static_cast<int>(cell.index); spanIndex < maxSpanIndex; ++spanIndex)
-			{
-				const rgnGroundBuildCompactSpan& span = compactHeightfield.spans[spanIndex];
-
-				if (rgnGroundBuildGetCon(span, 0) != RGN_GROUND_BUILD_NOT_CONNECTED)
-				{
-					// (-1,0)
-					const int aX = x + rgnGroundBuildGetDirOffsetX(0);
-					const int aY = z + rgnGroundBuildGetDirOffsetZ(0);
-					const int aIndex = static_cast<int>(compactHeightfield.cells[aX + aY * xSize].index) + rgnGroundBuildGetCon(span, 0);
-					const rgnGroundBuildCompactSpan& aSpan = compactHeightfield.spans[aIndex];
-					newDistance = static_cast<unsigned char>(rgnGroundBuildMin(static_cast<int>(distanceToBoundary[aIndex]) + 2, 255));
-					if (newDistance < distanceToBoundary[spanIndex])
-					{
-						distanceToBoundary[spanIndex] = newDistance;
-					}
-
-					// (-1,-1)
-					if (rgnGroundBuildGetCon(aSpan, 3) != RGN_GROUND_BUILD_NOT_CONNECTED)
-					{
-						const int bX = aX + rgnGroundBuildGetDirOffsetX(3);
-						const int bY = aY + rgnGroundBuildGetDirOffsetZ(3);
-						const int bIndex = static_cast<int>(compactHeightfield.cells[bX + bY * xSize].index) + rgnGroundBuildGetCon(aSpan, 3);
-						newDistance = static_cast<unsigned char>(rgnGroundBuildMin(static_cast<int>(distanceToBoundary[bIndex]) + 3, 255));
-						if (newDistance < distanceToBoundary[spanIndex])
-						{
-							distanceToBoundary[spanIndex] = newDistance;
-						}
-					}
-				}
-				if (rgnGroundBuildGetCon(span, 3) != RGN_GROUND_BUILD_NOT_CONNECTED)
-				{
-					// (0,-1)
-					const int aX = x + rgnGroundBuildGetDirOffsetX(3);
-					const int aY = z + rgnGroundBuildGetDirOffsetZ(3);
-					const int aIndex = static_cast<int>(compactHeightfield.cells[aX + aY * xSize].index) + rgnGroundBuildGetCon(span, 3);
-					const rgnGroundBuildCompactSpan& aSpan = compactHeightfield.spans[aIndex];
-					newDistance = static_cast<unsigned char>(rgnGroundBuildMin(static_cast<int>(distanceToBoundary[aIndex]) + 2, 255));
-					if (newDistance < distanceToBoundary[spanIndex])
-					{
-						distanceToBoundary[spanIndex] = newDistance;
-					}
-
-					// (1,-1)
-					if (rgnGroundBuildGetCon(aSpan, 2) != RGN_GROUND_BUILD_NOT_CONNECTED)
-					{
-						const int bX = aX + rgnGroundBuildGetDirOffsetX(2);
-						const int bY = aY + rgnGroundBuildGetDirOffsetZ(2);
-						const int bIndex = static_cast<int>(compactHeightfield.cells[bX + bY * xSize].index) + rgnGroundBuildGetCon(aSpan, 2);
-						newDistance = static_cast<unsigned char>(rgnGroundBuildMin(static_cast<int>(distanceToBoundary[bIndex]) + 3, 255));
-						if (newDistance < distanceToBoundary[spanIndex])
-						{
-							distanceToBoundary[spanIndex] = newDistance;
-						}
-					}
-				}
-			}
-		}
-	}
-
-	// Pass 2
-	for (int z = zSize - 1; z >= 0; --z)
-	{
-		for (int x = xSize - 1; x >= 0; --x)
-		{
-			const rgnGroundBuildCompactCell& cell = compactHeightfield.cells[x + z * zStride];
-			const int maxSpanIndex = (cell.index + cell.count);
-			for (int spanIndex = static_cast<int>(cell.index); spanIndex < maxSpanIndex; ++spanIndex)
-			{
-				const rgnGroundBuildCompactSpan& span = compactHeightfield.spans[spanIndex];
-
-				if (rgnGroundBuildGetCon(span, 2) != RGN_GROUND_BUILD_NOT_CONNECTED)
-				{
-					// (1,0)
-					const int aX = x + rgnGroundBuildGetDirOffsetX(2);
-					const int aY = z + rgnGroundBuildGetDirOffsetZ(2);
-					const int aIndex = static_cast<int>(compactHeightfield.cells[aX + aY * xSize].index) + rgnGroundBuildGetCon(span, 2);
-					const rgnGroundBuildCompactSpan& aSpan = compactHeightfield.spans[aIndex];
-                    newDistance = static_cast<unsigned char>(
-                        rgnGroundBuildMin(static_cast<int>(distanceToBoundary[aIndex]) + 2, 255));
-                    if (newDistance < distanceToBoundary[spanIndex])
-					{
-						distanceToBoundary[spanIndex] = newDistance;
-					}
-
-					// (1,1)
-					if (rgnGroundBuildGetCon(aSpan, 1) != RGN_GROUND_BUILD_NOT_CONNECTED)
-					{
-						const int bX = aX + rgnGroundBuildGetDirOffsetX(1);
-						const int bY = aY + rgnGroundBuildGetDirOffsetZ(1);
-						const int bIndex = static_cast<int>(compactHeightfield.cells[bX + bY * xSize].index) + rgnGroundBuildGetCon(aSpan, 1);
-                        newDistance = static_cast<unsigned char>(
-                            rgnGroundBuildMin(static_cast<int>(distanceToBoundary[bIndex]) + 3, 255));
-                        if (newDistance < distanceToBoundary[spanIndex])
-						{
-							distanceToBoundary[spanIndex] = newDistance;
-						}
-					}
-				}
-				if (rgnGroundBuildGetCon(span, 1) != RGN_GROUND_BUILD_NOT_CONNECTED)
-				{
-					// (0,1)
-					const int aX = x + rgnGroundBuildGetDirOffsetX(1);
-					const int aY = z + rgnGroundBuildGetDirOffsetZ(1);
-					const int aIndex = static_cast<int>(compactHeightfield.cells[aX + aY * xSize].index) + rgnGroundBuildGetCon(span, 1);
-					const rgnGroundBuildCompactSpan& aSpan = compactHeightfield.spans[aIndex];
-                    newDistance = static_cast<unsigned char>(
-                        rgnGroundBuildMin(static_cast<int>(distanceToBoundary[aIndex]) + 2, 255));
-                    if (newDistance < distanceToBoundary[spanIndex])
-					{
-						distanceToBoundary[spanIndex] = newDistance;
-					}
-
-					// (-1,1)
-					if (rgnGroundBuildGetCon(aSpan, 0) != RGN_GROUND_BUILD_NOT_CONNECTED)
-					{
-						const int bX = aX + rgnGroundBuildGetDirOffsetX(0);
-						const int bY = aY + rgnGroundBuildGetDirOffsetZ(0);
-						const int bIndex = static_cast<int>(compactHeightfield.cells[bX + bY * xSize].index) + rgnGroundBuildGetCon(aSpan, 0);
-                        newDistance = static_cast<unsigned char>(
-                            rgnGroundBuildMin(static_cast<int>(distanceToBoundary[bIndex]) + 3, 255));
-                        if (newDistance < distanceToBoundary[spanIndex])
-						{
-							distanceToBoundary[spanIndex] = newDistance;
-						}
-					}
-				}
-			}
-		}
-	}
-
-	const unsigned char minBoundaryDistance = static_cast<unsigned char>(erosionRadius * 2);
-	for (int spanIndex = 0; spanIndex < compactHeightfield.spanCount; ++spanIndex)
-	{
-		if (distanceToBoundary[spanIndex] < minBoundaryDistance)
-		{
-			compactHeightfield.areas[spanIndex] = RGN_GROUND_BUILD_NULL_AREA;
-		}
-	}
-
-	rgnGroundBuildFree(distanceToBoundary);
-	
-	return true;
+bool rgnGroundBuildErodeWalkableArea(rgnGroundBuildContext* context, const int erosionRadius,
+                                    rgnGroundBuildCompactHeightfield& compactHeightfield) {
+    rgnGroundBuildAssert(context != nullptr);
+    rgnGroundBuildScopedTimer timer(context, RGN_GROUND_BUILD_TIMER_ERODE_AREA);
+    if (erosionRadius < 0 || compactHeightfield.spanCount < 0)
+        return false;
+    // The private builder and C ABI use 32-bit int. Widen BEFORE doubling; even INT_MAX
+    // is representable. O(1) representation selection never changes the requested radius.
+    static_assert(std::numeric_limits<int>::digits <= 31);
+    const auto threshold = static_cast<std::uint64_t>(erosionRadius) * 2U;
+    using rgnGroundBuildErosion::erode;
+    if (threshold <= std::numeric_limits<std::uint8_t>::max())
+        return erode(context, static_cast<std::uint8_t>(threshold), compactHeightfield);
+    if (threshold <= std::numeric_limits<std::uint16_t>::max())
+        return erode(context, static_cast<std::uint16_t>(threshold), compactHeightfield);
+    return erode(context, static_cast<std::uint32_t>(threshold), compactHeightfield);
 }
 
 bool rgnGroundBuildMedianFilterWalkableArea(rgnGroundBuildContext* context, rgnGroundBuildCompactHeightfield& compactHeightfield)

@@ -9,7 +9,6 @@ function(rgn_check_native_source_sizes)
         "src/navigation/ground/build/ground_builder_mesh_detail.cpp=1319"
         "src/engine/plugins/navigation_plugin_host.cpp=1266"
         "src/navigation/ground/query/ground_query_mesh_builder.cpp=691"
-        "src/navigation/ground/build/ground_builder_areas.cpp=721"
         "src/navigation/ground/build/ground_builder_layers.cpp=656")
 
     foreach(source IN LISTS rgn_registered_native_sources)

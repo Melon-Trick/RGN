@@ -17,6 +17,14 @@ indépendamment le défaut ;free nul n’appelle aucun backend. Les assertions g
 leurs règles `NDEBUG`/désactivation et leurs faits texte/fichier/ligne ;aucune autorité
 de mouvement n’est transférée. Ces ports privés ne sont pas un service par monde.
 [Contrat,matrice et limites](../test/benchmarks/reports/ground-hook-contracts-20261024/README.md).
+L’érosion des candidats Ground utilise un seul [kernel de distance](../native/internal/rgn/navigation/ground/build/ground_builder_erosion.h),
+sous contrat statique `DistanceStorage` ;le point d’entrée adapté choisit la plus petite
+représentation sans perte depuis le rayon demandé. Le masque n’est modifié qu’après
+allocation et calcul ;un refus d’allocation conserve le masque candidat,et le provider garde son admission
+atomique existante. Aucun accès à l’autorité d’exécution ni algorithme dans les ports.
+Pour c cellules/n spans :O(c+n),scratch n×1/2/4 octets,aucune rétention ;métrique chamfer
+2/3 héritée,allocateurs/callbacks exclus de ces coûts. Les quotas/défauts restent ceux
+des propriétaires publics. [Régression et limites](../test/benchmarks/reports/ground-erosion-width-20261024/README.md).
 Les offsets déterministes `getJitterX/Y` du builder Ground appartiennent au
 [contrat géométrique de détail](../native/internal/rgn/navigation/ground/build/ground_builder_mesh_detail_geometry.h).
 Ils calculent leurs valeurs sans état ni allocation ;le builder les emploie dans
