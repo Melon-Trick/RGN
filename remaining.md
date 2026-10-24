@@ -974,8 +974,10 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   126 en échec et458 diagnostics uniques, zéro timeout/source modifiée.
   Les21 alertes anciennes sont réconciliées, sans déclarer corrigées celles hors
   couverture ;51 sources adaptées ajoutées et11 fichiers non configurés explicites.
-  Priorité au contour Ground vide sous échantillonnage désactivé, puis aux
-  dépendances/copies et constats restants. Les qualifications ciblées CBS et
+  Le contour Ground vide sous échantillonnage désactivé est corrigé et qualifié :
+  720 constructions/1440 routes/144 refus par OS,ports,anciens corpus,
+  mémoire et21 benchmarks ;[cinq catégories et limites](test/benchmarks/reports/ground-zero-sampling-20261024/README.md).
+  Reste à traiter les dépendances/copies et constats restants. Les qualifications ciblées CBS et
   IndexedAdjacency restent acquises ; aucune clôture globale par ces passages.
   [Inventaire et limites](test/benchmarks/reports/native-static-inventory-20261024/README.md). [Diagnostic](debt.md#lint-002).
 

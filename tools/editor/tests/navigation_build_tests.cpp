@@ -30,6 +30,16 @@ void buildContracts() {
     require(built.succeeded && built.state.ground && !built.state.volume
                 && built.state.agentGround.empty(),
             "empty editor builds a ground surface without simulation");
+    for (const float sampling : {0.0F, .5F}) {
+        input.ground.detailSampleDistance = sampling;
+        auto sampled = run();
+        require(
+            sampled.succeeded && sampled.state.ground
+                && sampled.state.ground->findPath({-8, -8, 0}, {8, 8, 0})
+                && sampled.state.ground->findPath({8, 8, 0}, {-8, -8, 0}),
+            "Studio builder must preserve the user disabled-sampling policy in both directions");
+    }
+    input.ground = {};
     actors.resize(3);
     for (std::size_t i = 0; i < 2; ++i) {
         actors[i].capabilities.customLimits = true;

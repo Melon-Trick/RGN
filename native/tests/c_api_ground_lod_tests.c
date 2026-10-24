@@ -43,6 +43,9 @@ int main(void) {
         requests[i].output_region = &regions[i];
         requests[i].output_update = &updates[i];
     }
+    /* Both public encodings disable detail samples while retaining the polygon hull. */
+    ground[0].detail_sample_distance = 0;
+    ground[1].detail_sample_distance = .5F;
     ground[1].maximum_vertices_per_polygon = 3;
     RgnNavigationStatus status =
         api.engine_build_ground_lod(engine, triangles, 2, &bounds, levels, 2, &info);

@@ -561,6 +561,10 @@ bool buildPolyDetail(rgnGroundBuildContext* ctx, const float* in, const int nin,
 	static const int MAX_VERTS = 127;
 	static const int MAX_TRIS = 255;	// Max tris for delaunay is 2n-2-k (n=num verts, k=num hull verts).
 	static const int MAX_VERTS_PER_EDGE = 32;
+	// A polygon needs a triangle and must fit the fixed detail-vertex workspace.
+	if (nin < 3 || nin > MAX_VERTS)
+		return false;
+
 	float edge[(MAX_VERTS_PER_EDGE+1)*3];
 	int hull[MAX_VERTS];
 	int nhull = 0;
@@ -690,6 +694,16 @@ bool buildPolyDetail(rgnGroundBuildContext* ctx, const float* in, const int nin,
 		}
 	}
 	
+	else
+	{
+		// Disabling height samples keeps the original outline as the hull.
+		// The triangulator still requires initialized cyclic vertex indices.
+		// For V original vertices: O(V) writes, O(1) auxiliary/retained memory
+		// beyond the existing fixed hull; no allocation or height callback.
+		for (int i = 0; i < nin; ++i)
+			hull[nhull++] = i;
+	}
+
 	// If the polygon minimum extent is small (sliver or small triangle), do not try to add internal points.
 	if (minExtent < sampleDist*2.0f)
 	{

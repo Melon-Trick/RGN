@@ -12,6 +12,7 @@
 #include <iostream>
 #include <memory>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "ground_query.h"
@@ -25,6 +26,84 @@ bool require(bool condition, const char* message) {
     if (!condition)
         std::cerr << message << '\n';
     return condition;
+}
+
+bool detailSamplingVariant(float scale,
+                           rgn::GroundRegionPartitioning partitioning,
+                           int polygonVertices,
+                           unsigned variant) {
+    using namespace rgn;
+    const bool rotated = (variant & 1U) != 0;
+    const bool ramp = (variant & 2U) != 0;
+    const auto transform = [=](Vec3 p) {
+        p = p * scale;
+        return rotated ? Vec3{40 * scale - p.y, p.x - 20 * scale, p.z + 3 * scale} : p;
+    };
+    const auto point = [&](float x, float y) { return transform({x, y, ramp ? x * .125F : 0}); };
+    std::vector<Triangle> faces{{point(0, 0), point(24, 24), point(0, 24)},
+                                {point(0, 0), point(24, 0), point(24, 24)}};
+    if ((variant & 4U) != 0)
+        std::reverse(faces.begin(), faces.end());
+    const TriangleSoup floor(std::move(faces));
+    const auto a = transform({0, 0, -2}), b = transform({24, 24, 6});
+    const Aabb bounds{{std::min(a.x, b.x), std::min(a.y, b.y), std::min(a.z, b.z)},
+                      {std::max(a.x, b.x), std::max(a.y, b.y), std::max(a.z, b.z)}};
+    GroundBuildSettings settings;
+    settings.cellSize = .4F * scale;
+    settings.cellHeight = .2F * scale;
+    settings.agentHeight = 1.6F * scale;
+    settings.agentRadius = .25F * scale;
+    settings.maximumClimb = .6F * scale;
+    settings.maximumJumpRise = 1.25F * scale;
+    settings.maximumEdgeLength = 12 * scale;
+    settings.maximumGeneratedLinks = 0;
+    settings.maximumVerticesPerPolygon = polygonVertices;
+    settings.regionPartitioning = partitioning;
+    GroundNavigationProvider provider;
+    const auto start = point(3, 3), goal = point(21, 21);
+    for (const float sampling : {0.0F, .5F, std::nextafter(.9F, 0.0F), .9F, 6.0F}) {
+        settings.detailSampleDistance = sampling;
+        const auto built = provider.build(floor, bounds, settings);
+        if (!require(settings.valid() && built && provider.valid()
+                         && provider.field().polygonCount > 0,
+                     "every accepted detail-sampling policy must retain a navigable outline")) {
+            std::cerr << "scale=" << scale << " partition=" << static_cast<unsigned>(partitioning)
+                      << " polygon_vertices=" << polygonVertices << " variant=" << variant
+                      << " sampling=" << sampling
+                      << " status=" << static_cast<unsigned>(built.status)
+                      << " message=" << built.message << '\n';
+            return false;
+        }
+        if (!require(provider.findPath(start, goal) && provider.findPath(goal, start),
+                     "disabled sampling must route both ways under every partition and transform"))
+            return false;
+        if (sampling == 0) {
+            auto denied = settings;
+            denied.maximumCellCount = 1;
+            const auto polygons = provider.field().polygonCount;
+            if (!require(provider.build(floor, bounds, denied).status
+                                 == GroundBuildStatus::budgetExceeded
+                             && provider.field().polygonCount == polygons
+                             && provider.findPath(start, goal),
+                         "rejected replacement must retain the published zero-sampling mesh"))
+                return false;
+        }
+    }
+    return true;
+}
+
+bool detailSamplingContract() {
+    using namespace rgn;
+    for (const float scale : {.5F, 1.0F, 2.0F})
+        for (const auto partitioning : {GroundRegionPartitioning::watershed,
+                                        GroundRegionPartitioning::monotone,
+                                        GroundRegionPartitioning::layers})
+            for (const int polygonVertices : {3, 6})
+                for (unsigned variant = 0; variant < 8; ++variant)
+                    if (!detailSamplingVariant(scale, partitioning, polygonVertices, variant))
+                        return false;
+    std::cout << "detail_sampling_builds=720 routes=1440 retained_replacements=144\n";
+    return true;
 }
 
 bool hasSelectedLinkOccurrences(const rgn::Path& path) {
@@ -421,8 +500,10 @@ int main(int argc, char** argv) {
             respectsProjectedJumpRange(),
             "projected jumps must stay within physical limits in both directions after rebuild"))
         return EXIT_FAILURE;
-    bool ok = require(randomPolygonContract(),
-                      "random polygon samples preserve bounds, centroid and RNG consumption");
+    bool ok =
+        require(detailSamplingContract(), "detail sampling must preserve its public zero policy");
+    ok &= require(randomPolygonContract(),
+                  "random polygon samples preserve bounds, centroid and RNG consumption");
     ok &= require(layeredTileLookupContract(),
                   "tile lookup must preserve layered order, capacity guards and hash filtering");
     ok &= require(rejectsBoundingVolumeAllocationFailure(),
