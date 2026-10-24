@@ -1,0 +1,29 @@
+{
+  "date": "2026-10-24",
+  "base_commit": "3ce19bd068a8f917dc79e7cff8f5ff16159f333d",
+  "passed": true,
+  "categories": [
+    "whole-file formatter rejects before and passes after;full strict C++ review passes before/after",
+    "non-whitespace tokens and callback object identical per OS;native archives unchanged",
+    "four driven/action contracts before/after Windows/Linux:16 executions"
+  ],
+  "source": "native/src/ffi/agents/native_api_driven_motion.cpp",
+  "feedback": {
+    "runs/after-windows/20261024-032924-01136d15/regression.json": 4,
+    "runs/before-windows/20261024-032704-6b6c9697/regression.json": 4,
+    "runs/rgn-driven-callback-format-after-_2mkqiqv/development/20261024-032947-b1476367/regression.json": 4,
+    "runs/rgn-driven-callback-format-before-buzyf_iq/development/20261024-032716-13aef66b/regression.json": 4
+  },
+  "evidence_sha256": "9e52774a751f19321339fd47759406c68b9842edc913c62dc11341a15fa54441",
+  "limits": {
+    "global_lint_qualified": false,
+    "SDK_behavior_change": false,
+    "ABI": "1.139",
+    "numeric_default_baseline": 164,
+    "windows_DLL_raw_identity_claimed": false,
+    "fresh_java_recast_memory_performance_gui_campaign": false,
+    "remaining_checked": 120,
+    "remaining_open": 102,
+    "active_tickets": 11
+  }
+}

@@ -83,23 +83,24 @@ std::optional<NavigationDrivenForecast> drivenForecast(const RgnDrivenInput* inp
         return {};
     result.observed = *decoded;
     if (settings.struct_size >= sizeof(RgnDrivenSettings) && settings.action_prediction) {
-        result.settings.actions([predict = settings.action_prediction,
-                                 context = settings.action_context](
-                                    const NavigationPendingAction& pending,
-                                    const NavigationDrivenState& observed,
-                                    float dt) -> std::optional<NavigationDrivenActionPrediction> {
-            const RgnNavigationAction request{pending};
-            const auto encoded = encodeDriven(observed);
-            auto output = encodeDriven(NavigationDrivenState{});
-            uint32_t complete{};
-            if (predict(context, &request, &encoded, dt, &output, &complete) != RGN_NAVIGATION_SUCCESS
-                || complete > 2)
-                return {};
-            const auto proposed = decodeDriven(output);
-            if (!proposed)
-                return {};
-            return NavigationDrivenActionPrediction{*proposed, complete == 1, complete == 2};
-        });
+        result.settings.actions(
+            [predict = settings.action_prediction, context = settings.action_context](
+                const NavigationPendingAction& pending,
+                const NavigationDrivenState& observed,
+                float dt) -> std::optional<NavigationDrivenActionPrediction> {
+                const RgnNavigationAction request{pending};
+                const auto encoded = encodeDriven(observed);
+                auto output = encodeDriven(NavigationDrivenState{});
+                uint32_t complete{};
+                if (predict(context, &request, &encoded, dt, &output, &complete)
+                        != RGN_NAVIGATION_SUCCESS
+                    || complete > 2)
+                    return {};
+                const auto proposed = decodeDriven(output);
+                if (!proposed)
+                    return {};
+                return NavigationDrivenActionPrediction{*proposed, complete == 1, complete == 2};
+            });
     }
     if (!result.model->valid() || !result.settings.valid() || !result.observed.valid())
         return {};

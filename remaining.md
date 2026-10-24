@@ -998,7 +998,10 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   Préfixe typé partagé,rollback bit à bit et canaris conservés ;52 exécutions
   historiques,huit sondes négatives et22 passages mémoire passent.
   [Contrats et limites](test/benchmarks/reports/c-fixture-memory-20261024/README.md).
-  Restent le format du callback piloté86–101,les autres constats C++ et portées hors scan.
+  Callback piloté :format du fichier entier et revue stricte passent ;tokens/objet
+  identiques et16 contrats conservés. [Preuve ciblée](test/benchmarks/reports/driven-callback-format-20261024/README.md).
+  Restent les autres constats C++ et portées hors scan ;prochaine revue :copies
+  de réglages entre propriétaires Engine.
   Aucun scan global propre ni clôture de LINT-002 déduit de ces passages.
 
 - [x] Réparer le masquage du paramètre de preview CBS dans le transport C :
