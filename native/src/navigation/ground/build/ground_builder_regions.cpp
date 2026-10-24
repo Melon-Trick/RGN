@@ -19,6 +19,8 @@
 #include <cstdint>
 #include <cstddef>
 #include <cstring>
+#include <limits>
+#include <type_traits>
 #include "ground_builder.h"
 #include "ground_builder_allocation.h"
 #include "ground_builder_assertions.h"
@@ -54,11 +56,39 @@ constexpr unsigned short RGN_GROUND_BUILD_NULL_NEI = 0xffff;
 
 struct rgnGroundBuildSweepSpan
 {
-	unsigned short rid;	// row id
-	unsigned short id;	// region id
-	unsigned short ns;	// number samples
-	unsigned short nei;	// neighbour id
+	unsigned short rid{};	// row id
+	unsigned short id{};	// region id
+	unsigned short ns{};	// number samples
+	unsigned short nei{};	// neighbour id
 };
+
+// Row-local workspace, shared by both sweep policies. Preserve the original
+// initial allocation; grow geometrically only when actual IDs require it. For
+// initial capacity k and maximum required entries r: O(k+r) allocated/copied
+// elements over this call, O(max(k,r)) retained scratch and at most old+new blocks
+// during growth; no world-level retention. Allocation/free callbacks and element
+// construction costs are excluded. All elements are initialized before copying.
+// This fixes a capacity bound, not a measured CPU optimization. reserve() reports
+// refusal; resize() is called only within admitted capacity, so it cannot allocate.
+template <class T>
+bool ensureRowWorkspace(rgnGroundBuildTempVector<T>& workspace,
+                        rgnGroundBuildSizeType required) {
+    static_assert(std::is_trivially_copyable_v<T>);
+    constexpr auto maximum = RGN_GROUND_BUILD_SIZE_MAX
+                             / static_cast<rgnGroundBuildSizeType>(sizeof(T));
+    if (required < 0 || required > maximum)
+        return false;
+    if (required <= workspace.size())
+        return true;
+    if (required > workspace.capacity()) {
+        const auto doubled = workspace.capacity() > maximum / 2
+                                 ? maximum : workspace.capacity() * 2;
+        if (!workspace.reserve(rgnGroundBuildMax(required, doubled)))
+            return false;
+    }
+    workspace.resize(required, T{});
+    return true;
+}
 
 enum class RegionPartition { monotone, layers };
 
@@ -91,11 +121,8 @@ bool buildSweptRegions(rgnGroundBuildContext* ctx, rgnGroundBuildCompactHeightfi
 	memset(srcReg, 0, sizeof(unsigned short) * spanCount);
 
 	const int nsweeps = rgnGroundBuildMax(chf.width,chf.height);
-	const auto sweepCount = static_cast<std::size_t>(nsweeps);
-    rgnGroundBuildScopedDelete<rgnGroundBuildSweepSpan> sweeps(
-        static_cast<rgnGroundBuildSweepSpan*>(rgnGroundBuildAlloc(
-            sizeof(rgnGroundBuildSweepSpan) * sweepCount, RGN_GROUND_BUILD_ALLOC_TEMP)));
-    if (!sweeps)
+    rgnGroundBuildTempVector<rgnGroundBuildSweepSpan> sweeps;
+    if (!sweeps.reserve(nsweeps))
 	{
 		ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "%s: Out of memory 'sweeps' (%d).", operation, nsweeps);
 		return false;
@@ -117,13 +144,21 @@ bool buildSweptRegions(rgnGroundBuildContext* ctx, rgnGroundBuildCompactHeightfi
 
 	chf.borderSize = borderSize;
 
-	rgnGroundBuildTempVector<int> prev(256);
+    rgnGroundBuildTempVector<int> prev;
+    // Preserve the historical initial scratch capacity; this is not a navigation
+    // setting. Checked reservation also keeps allocation refusal out of resize().
+    constexpr int initialPreviousRegionCapacity = 256;
+    if (!ensureRowWorkspace(prev, initialPreviousRegionCapacity)) {
+        return false;
+    }
 
 	// Sweep one line at a time.
 	for (int y = borderSize; y < h-borderSize; ++y)
 	{
 		// Collect spans from this row.
-		prev.resize(id+1);
+        if (!ensureRowWorkspace(prev, id + 1)) {
+            return false;
+        }
 		memset(&prev[0],0,sizeof(int)*id);
 		unsigned short rid = 1;
 
@@ -149,8 +184,14 @@ bool buildSweptRegions(rgnGroundBuildContext* ctx, rgnGroundBuildCompactHeightfi
 
 				if (!previd)
 				{
-					previd = rid++;
-					sweeps[previd].rid = previd;
+                    // Zero is null and the high bit tags border regions. Never
+                    // alias either identity or index beyond the actual workspace.
+                    if (rid >= RGN_GROUND_BUILD_BORDER_REG
+                        || !ensureRowWorkspace(sweeps, rid + 1)) {
+                        return false;
+                    }
+                    previd = rid++;
+                    sweeps[previd].rid = previd;
 					sweeps[previd].ns = 0;
 					sweeps[previd].nei = 0;
 				}
@@ -167,7 +208,10 @@ bool buildSweptRegions(rgnGroundBuildContext* ctx, rgnGroundBuildCompactHeightfi
 						if (!sweeps[previd].nei || sweeps[previd].nei == nr)
 						{
 							sweeps[previd].nei = nr;
-							sweeps[previd].ns++;
+	                        if (sweeps[previd].ns == std::numeric_limits<unsigned short>::max()) {
+                            return false;
+                        }
+                        sweeps[previd].ns++;
 							prev[nr]++;
 						}
 						else
@@ -188,6 +232,9 @@ bool buildSweptRegions(rgnGroundBuildContext* ctx, rgnGroundBuildCompactHeightfi
                 && prev[sweeps[i].nei] == static_cast<int>(sweeps[i].ns)) {
                 sweeps[i].id = sweeps[i].nei;
             } else {
+                if (id >= RGN_GROUND_BUILD_BORDER_REG) {
+                    return false;
+                }
                 sweeps[i].id = id++;
             }
         }

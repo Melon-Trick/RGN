@@ -547,6 +547,7 @@ set(RGN_NATIVE_GROUND_INTERNAL_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/query/ground_query_distance.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/query/ground_query_node.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_compact.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_allocation.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_axis_aligned_rasterization.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_erosion.cpp"

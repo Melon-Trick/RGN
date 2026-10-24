@@ -64,7 +64,8 @@ void checkCase(rgnGroundBuildContext& context,
                std::ofstream& capture,
                std::size_t& checkedSpans) {
     rgnGroundBuildCompactHeightfield field;
-    require(rgnGroundBuildBuildCompactHeightfield(&context, 10, 4, source, field),
+    require(rgnGroundBuildBuildCompactHeightfield(&context, 10, 4, source, field)
+                == rgnGroundBuildCompactStatus::success,
             "region corpus compact field allocation failed");
     require(rgnGroundBuildErodeWalkableArea(&context, 2, field), "region corpus erosion failed");
     require(field.spanCount > 0, "region corpus has no spans");

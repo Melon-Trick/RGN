@@ -50,7 +50,8 @@ struct Fixture {
         require(rgnGroundBuildRasterizeTriangles(
                     &context, vertices.data(), indices.data(), areas.data(), 2, *raw, 1),
                 "backend fixture rasterization");
-        require(rgnGroundBuildBuildCompactHeightfield(&context, 2, 1, *raw, *compact),
+        require(rgnGroundBuildBuildCompactHeightfield(&context, 2, 1, *raw, *compact)
+                    == rgnGroundBuildCompactStatus::success,
                 "backend fixture compact field");
         require(compact->spanCount > 0, "nonempty shared producer fixture");
         context.started.clear();

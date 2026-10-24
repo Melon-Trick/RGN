@@ -343,10 +343,16 @@ struct rgnGroundBuildHeightfield
 };
 
 /// Provides information on the content of a cell column in a compact heightfield. 
+namespace rgnGroundBuildCompactEncoding {
+// Storage/ABI identities, not configurable navigation budgets.
+inline constexpr unsigned int indexBits = 24;
+inline constexpr unsigned int countBits = 8;
+}
+
 struct rgnGroundBuildCompactCell
 {
-	unsigned int index : 24;	///< Index to the first span in the column.
-	unsigned int count : 8;		///< Number of spans in the column.
+	unsigned int index : rgnGroundBuildCompactEncoding::indexBits;	///< Index to the first span in the column.
+	unsigned int count : rgnGroundBuildCompactEncoding::countBits;		///< Number of spans in the column.
 };
 
 /// Represents a span of unobstructed space within a compact heightfield.
@@ -989,17 +995,12 @@ void rgnGroundBuildFilterLedgeSpans(rgnGroundBuildContext* context, int walkable
 /// @param[in,out]	heightfield		A fully built heightfield.  (All spans have been added.)
 void rgnGroundBuildFilterWalkableLowHeightSpans(rgnGroundBuildContext* context, int walkableHeight, rgnGroundBuildHeightfield& heightfield);
 
-/// Returns the number of spans contained in the specified heightfield.
-///  @ingroup rgn_ground_build
-///  @param[in,out]	context		The build context to use during the operation.
-///  @param[in]		heightfield	An initialized heightfield.
-///  @returns The number of spans in the heightfield.
-int rgnGroundBuildGetHeightFieldSpanCount(rgnGroundBuildContext* context, const rgnGroundBuildHeightfield& heightfield);
-
 /// @}
 /// @name Compact Heightfield Functions
 /// @see rgnGroundBuildCompactHeightfield
 /// @{
+
+enum class rgnGroundBuildCompactStatus { success, invalidInput, allocationFailure };
 
 /// Builds a compact heightfield representing open space, from a heightfield representing solid space.
 ///
@@ -1019,8 +1020,10 @@ int rgnGroundBuildGetHeightFieldSpanCount(rgnGroundBuildContext* context, const 
 /// 									[Limit: >=0] [Units: vx]
 /// @param[in]		heightfield			The heightfield to be compacted.
 /// @param[out]		compactHeightfield	The resulting compact heightfield. (Must be pre-allocated.)
-/// @returns True if the operation completed successfully.
-bool rgnGroundBuildBuildCompactHeightfield(rgnGroundBuildContext* context, int walkableHeight, int walkableClimb,
+/// @returns Typed input/capacity refusal, allocation failure, or success.
+/// The destination is an empty initialized candidate. Index/count refusal is before mutation;
+/// allocation or connection-capacity refusal may retain partial scratch, never a ready graph.
+rgnGroundBuildCompactStatus rgnGroundBuildBuildCompactHeightfield(rgnGroundBuildContext* context, int walkableHeight, int walkableClimb,
 							   const rgnGroundBuildHeightfield& heightfield, rgnGroundBuildCompactHeightfield& compactHeightfield);
 
 /// Erodes the walkable area within the heightfield by the specified radius.

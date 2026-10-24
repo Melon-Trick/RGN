@@ -272,11 +272,18 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
 
     std::unique_ptr<rgnGroundBuildCompactHeightfield, CompactHeightfieldDeleter> compact(
         rgnGroundBuildAllocCompactHeightfield());
-    if (!compact
-        || !rgnGroundBuildBuildCompactHeightfield(
-            &context, config.walkableHeight, config.walkableClimb, *heightfield, *compact))
+    if (!compact)
         return fail(GroundBuildStatus::allocationFailure,
-                    "ground compact heightfield build failed");
+                    "ground compact heightfield allocation failed");
+    const auto compactStatus = rgnGroundBuildBuildCompactHeightfield(
+        &context, config.walkableHeight, config.walkableClimb, *heightfield, *compact);
+    if (compactStatus != rgnGroundBuildCompactStatus::success)
+        return fail(compactStatus == rgnGroundBuildCompactStatus::invalidInput
+                        ? GroundBuildStatus::invalidInput
+                        : GroundBuildStatus::allocationFailure,
+                    compactStatus == rgnGroundBuildCompactStatus::invalidInput
+                        ? "ground heightfield exceeds compact representation capacity"
+                        : "ground compact heightfield build failed");
     heightfield.reset();
     if (config.walkableRadius > 0
         && !rgnGroundBuildErodeWalkableArea(&context, config.walkableRadius, *compact))

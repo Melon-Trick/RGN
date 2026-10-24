@@ -31,6 +31,7 @@ public final class JavaBindingTestSuite {
             JavaGroundDetailSamplingTest.run();
             JavaGroundErosionTest.run();
             JavaGroundBuildConfigurationTest.run();
+            JavaGroundCompactCapacityTest.run();
         } else {
             System.out.println(
                     "Ground disabled: Ground-only fixtures skipped; unsupported-module rejection remains checked by smoke tests");

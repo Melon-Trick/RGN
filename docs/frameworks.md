@@ -25,6 +25,14 @@ requête publiée consomment la même valeur. La primitive d’arrondi de grille
 reste partagée, avec refus de quota distinct du dépassement d’index/octet natif.
 Ports C/Java natifs, admission existante et autorité de mouvement conservées ; aucun
 second moteur, aucun tableau régional élargi. [Contrat et limites](../test/benchmarks/reports/ground-build-configuration-20261024/README.md).
+La [préparation des capacités compactes](../native/internal/rgn/navigation/ground/build/ground_builder_compact_capacity.h)
+valide les index/comptes réellement encodés, sans allocation ni quota implicite. Le
+[kernel de compaction](../native/src/navigation/ground/build/ground_builder_compact.cpp)
+retourne un refus typé sur les connexions non encodables ; les colonnes vides restent
+canoniques. Le provider conserve la publication existante. Les partitions monotone/layers
+partagent leur [workspace de sweeps](../native/src/navigation/ground/build/ground_builder_regions.cpp),
+avec croissance selon les IDs rencontrés et refus d’allocation/encodage avant publication.
+Aucun nouveau mode ni propriétaire d’exécution ; [contrats et limites](../test/benchmarks/reports/ground-compact-capacity-20261024/README.md).
 L’érosion des candidats Ground utilise un seul [kernel de distance](../native/internal/rgn/navigation/ground/build/ground_builder_erosion.h),
 sous contrat statique `DistanceStorage` ;le [point d’entrée adapté](../native/src/navigation/ground/build/ground_builder_erosion.cpp) choisit la plus petite
 représentation sans perte depuis le rayon demandé. Le masque n’est modifié qu’après

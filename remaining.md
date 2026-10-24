@@ -1024,7 +1024,14 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   1 285 lignes nettes retirées ; contrats/ports Windows/Linux, FFM/publication,
   timers/layouts et simulateur optionnel qualifiés, sept candidats obsolètes
   réconciliés sans scan global. [Périmètre et preuves](test/benchmarks/reports/ground-unused-kernels-20261024/README.md).
-  Restent autres conversions/capacités compactes, constats C++ et portées hors scan.
+  Capacités Ground : compteurs/index/connexions exacts, colonnes vides canoniques,
+  workspace commun monotone/layers redimensionné vérifié, configuration inchangée.
+  Quarante-deux contrats natifs/ports Windows/Linux, FFM/publication, mémoire,208
+  paires Recast et21 benchmarks qualifiés dans leurs périmètres.
+  [Contrats et limites](test/benchmarks/reports/ground-compact-capacity-20261024/README.md).
+  Restent refus d’allocation du conteneur adapté, coordonnées du maillage,
+  autres champs/identités, parité Java,
+  constats C++ et portées hors scan.
   Aucun scan global propre ni clôture de LINT-002 déduit de ces passages.
 
 - [x] Réparer le masquage du paramètre de preview CBS dans le transport C :
