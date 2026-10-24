@@ -10,6 +10,7 @@
 
 #include "../../tools/scene/obj_mesh.h"
 #include "ground_builder.h"
+#include "ground_builder_rasterization_contract.h"
 
 namespace {
 void require(bool condition, const char* message) {
@@ -49,7 +50,8 @@ void rasterize(const rgn_scene::Mesh& mesh,
                                         triangles,
                                         areas.data());
     require(rgnGroundBuildRasterizeTriangles(
-                &context, vertices.data(), indices.data(), areas.data(), triangles, field, 1),
+                &context, vertices.data(), indices.data(), areas.data(), triangles, field, 1)
+                    == rgnGroundBuildRasterizationStatus::success,
             "region corpus rasterization failed");
     rgnGroundBuildFilterLowHangingWalkableObstacles(&context, 4, field);
     rgnGroundBuildFilterLedgeSpans(&context, 10, 4, field);

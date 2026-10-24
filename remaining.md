@@ -1048,10 +1048,15 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   [Bornes et limites](test/benchmarks/reports/java-ground-zero-bounds-20261024/README.md).
   Sorties Ground bornées :capacité exacte admise et écriture hors tampon du corridor partiel corrigée ;912 replays par OS,48 passages natifs/ports Windows/Linux,FFM/publication,mémoire,208 paires Recast et21 benchmarks qualifiés. Passages de portails/échantillons obligatoires et vrais refus conservés. [Cinq catégories et limites](test/benchmarks/reports/ground-straight-capacity-20261024/README.md).
   Trois bornes Ground identifiées alignées :angle strictement inférieur à90°,au moins deux points et capacité native de six sommets décrite au catalogue. 51 cas Java par OS,14 contrats,208 tests Python par OS,24 constructions/48 directions et48 vrais refus de budget FFM par OS qualifiés ;défauts,ABI et quatre binaires natifs conservés. [Contrats et limites](test/benchmarks/reports/ground-domain-bounds-20261024/README.md).
+  Rasterisation verticale : encodage commun vérifié avant cast ; route fantôme
+  sur altitude non représentable corrigée, refus typés conservés jusqu'à Engine.
+  54 passages de contrats Windows/Linux, FFM/publication, mémoire ciblée, 208 paires
+  Recast et 21 benchmarks qualifiés ; clipping horizontal encore ouvert.
+  [Cinq catégories et limites](test/benchmarks/reports/ground-raster-encoding-20261024/README.md).
   Le lot figé est intégré ;la régression native/FFM de capacité exacte reste active.
-  Prochaine action :rasterisation verticale,conversions et identités restantes ;
+  Prochaine action :clipping horizontal partagé,conversions et identités restantes ;
   les autres bornes et parités restent à auditer.
-  Restent rasterisation verticale,conversions restantes,
+  Restent clipping/conversions horizontales,conversions restantes,
   autres champs/identités, parité Java restante,constats C++ et portées hors scan.
   Aucun scan global propre ni clôture de LINT-002 déduit de ces passages.
 

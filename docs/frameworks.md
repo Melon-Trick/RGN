@@ -61,6 +61,16 @@ le [record Java](../bindings/java/src/main/java/fr/vriege/rgn/navigation/ground/
 valide les invariants de valeur sans recopier les capacités du backend. La fixture
 CSV générée reste réservée aux tests et rejouée contre les vrais ports natifs.
 [Qualification des trois bornes](../test/benchmarks/reports/ground-domain-bounds-20261024/README.md).
+Le [contrat privé d'encodage des spans](../native/internal/rgn/navigation/ground/build/ground_builder_rasterization_contract.h)
+partage la préparation pure après clipping entre triangles, quads et boîtes.
+Arrondis/épaisseur historiques conservés ; représentation vérifiée avant cast,
+sans saturer une géométrie ni imposer de hauteur globale aux bornes inutilisées.
+Le résultat privé distingue entrée invalide et allocation refusée ; provider et
+Engine conservent la cause jusqu'aux transports. Le heightfield candidat reste
+privé sur refus, sans publication ni transfert d'autorité. O(1) par préparation,
+hors parcours, allocation/fusion et destruction ; aucun gain CPU revendiqué.
+Clipping et conversions horizontales restent ouverts.
+[Cinq catégories et limites](../test/benchmarks/reports/ground-raster-encoding-20261024/README.md).
 Le propriétaire valeur Java `GroundNavigationConfig` et ses constructeurs compatibles
 acceptent les bornes nulles de polygonisation déjà prises en charge nativement. Le codec
 existant conserve leurs bits ;le snapshot de callback Engine réutilise ce même propriétaire.

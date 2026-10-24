@@ -210,6 +210,8 @@ NavigationRegionResult NavigationEngine::buildGround(const GeometryProvider& geo
     if (!build)
         return failedRegion(build.status == GroundBuildStatus::budgetExceeded
                                 ? NavigationEngineStatus::budgetExceeded
+                            : build.status == GroundBuildStatus::invalidInput
+                                ? NavigationEngineStatus::invalidInput
                                 : NavigationEngineStatus::buildFailed,
                             build.message);
     return registerProvider(std::move(provider));

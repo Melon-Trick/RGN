@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <ground_builder.h>
+#include <ground_builder_rasterization_contract.h>
 #include <ground_query.h>
 #include <ground_query_allocation.h>
 #include <ground_query_mesh.h>
@@ -213,15 +214,20 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
                                         geometryData->indices.data(),
                                         triangleCount,
                                         areas.data());
-    if (!rgnGroundBuildRasterizeTriangles(&context,
+    const auto rasterStatus = rgnGroundBuildRasterizeTriangles(&context,
                                           geometryData->vertices.data(),
                                           geometryData->indices.data(),
                                           areas.data(),
                                           triangleCount,
                                           *heightfield,
-                                          settings.spanMergeThreshold))
-        return fail(GroundBuildStatus::rasterizationFailure,
-                    "ground triangle rasterization failed");
+                                          settings.spanMergeThreshold);
+    if (rasterStatus != rgnGroundBuildRasterizationStatus::success)
+        return fail(rasterStatus == rgnGroundBuildRasterizationStatus::invalidInput
+                        ? GroundBuildStatus::invalidInput
+                        : GroundBuildStatus::rasterizationFailure,
+                    rasterStatus == rgnGroundBuildRasterizationStatus::invalidInput
+                        ? "ground geometry exceeds voxel span representation capacity"
+                        : "ground triangle rasterization failed");
 
     std::size_t spans{};
     const std::size_t cellCount = static_cast<std::size_t>(width) * static_cast<std::size_t>(depth);

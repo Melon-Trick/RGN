@@ -20,6 +20,7 @@
 #define RGN_GROUND_BUILDER_H
 
 #include "../ground_vector_math.h"
+#include "ground_builder_rasterization_contract.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -286,11 +287,6 @@ struct rgnGroundBuildConfig
 	/// data. (For height detail only.) [Limit: >=0] [Units: wu] 
 	float detailSampleMaxError;
 };
-
-/// Defines the number of bits allocated to rgnGroundBuildSpan::smin and rgnGroundBuildSpan::smax.
-static const int RGN_GROUND_BUILD_SPAN_HEIGHT_BITS = 13;
-/// Defines the maximum value for rgnGroundBuildSpan::smin and rgnGroundBuildSpan::smax.
-static const int RGN_GROUND_BUILD_SPAN_MAX_HEIGHT = static_cast<int>((1U << static_cast<unsigned int>(RGN_GROUND_BUILD_SPAN_HEIGHT_BITS)) - 1U);
 
 /// The number of spans allocated per span spool.
 /// @see rgnGroundBuildSpanPool
@@ -872,8 +868,8 @@ bool rgnGroundBuildAddSpan(rgnGroundBuildContext* context, rgnGroundBuildHeightf
 /// @param[in,out]	heightfield			An initialized heightfield.
 /// @param[in]		flagMergeThreshold	The distance where the walkable flag is favored over the non-walkable flag.
 /// 									[Limit: >= 0] [Units: vx]
-/// @returns True if the operation completed successfully.
-bool rgnGroundBuildRasterizeTriangle(rgnGroundBuildContext* context,
+/// @returns Typed success, unrepresentable voxel input or span-allocation failure.
+rgnGroundBuildRasterizationStatus rgnGroundBuildRasterizeTriangle(rgnGroundBuildContext* context,
                          const float* v0, const float* v1, const float* v2,
                          unsigned char areaID, rgnGroundBuildHeightfield& heightfield, int flagMergeThreshold = 1);
 
@@ -891,8 +887,8 @@ bool rgnGroundBuildRasterizeTriangle(rgnGroundBuildContext* context,
 /// @param[in,out]	heightfield			An initialized heightfield.
 /// @param[in]		flagMergeThreshold	The distance where the walkable flag is favored over the non-walkable flag. 
 ///										[Limit: >= 0] [Units: vx]
-/// @returns True if the operation completed successfully.
-bool rgnGroundBuildRasterizeTriangles(rgnGroundBuildContext* context,
+/// @returns Typed success, unrepresentable voxel input or span-allocation failure.
+rgnGroundBuildRasterizationStatus rgnGroundBuildRasterizeTriangles(rgnGroundBuildContext* context,
                           const float* verts,
                           const int* tris, const unsigned char* triAreaIDs, int numTris,
                           rgnGroundBuildHeightfield& heightfield, int flagMergeThreshold = 1);
@@ -911,8 +907,8 @@ bool rgnGroundBuildRasterizeTriangles(rgnGroundBuildContext* context,
 /// @param[in,out]	heightfield			An initialized heightfield.
 /// @param[in]		flagMergeThreshold	The distance where the walkable flag is favored over the non-walkable flag. 
 /// 									[Limit: >= 0] [Units: vx]
-/// @returns True if the operation completed successfully.
-bool rgnGroundBuildRasterizeTriangles(rgnGroundBuildContext* context,
+/// @returns Typed success, unrepresentable voxel input or span-allocation failure.
+rgnGroundBuildRasterizationStatus rgnGroundBuildRasterizeTriangles(rgnGroundBuildContext* context,
                           const float* verts,
                           const unsigned short* tris, const unsigned char* triAreaIDs, int numTris,
                           rgnGroundBuildHeightfield& heightfield, int flagMergeThreshold = 1);
@@ -932,8 +928,8 @@ bool rgnGroundBuildRasterizeTriangles(rgnGroundBuildContext* context,
 /// @param[in,out]	heightfield			An initialized heightfield.
 /// @param[in]		flagMergeThreshold	The distance where the walkable flag is favored over the non-walkable flag. 
 /// 									[Limit: >= 0] [Units: vx]
-/// @returns True if the operation completed successfully.
-bool rgnGroundBuildRasterizeTriangles(rgnGroundBuildContext* context,
+/// @returns Typed success, unrepresentable voxel input or span-allocation failure.
+rgnGroundBuildRasterizationStatus rgnGroundBuildRasterizeTriangles(rgnGroundBuildContext* context,
                           const float* verts, const unsigned char* triAreaIDs, int numTris,
                           rgnGroundBuildHeightfield& heightfield, int flagMergeThreshold = 1);
 

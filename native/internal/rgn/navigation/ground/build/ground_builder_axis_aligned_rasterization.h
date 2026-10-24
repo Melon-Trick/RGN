@@ -18,6 +18,8 @@
 //
 #pragma once
 
+#include "ground_builder_rasterization_contract.h"
+
 namespace rgnGroundBuildRasterizationDetail {
 inline bool overlapBounds(const float* aMin, const float* aMax, const float* bMin, const float* bMax) noexcept {
     return aMin[0] <= bMax[0] && aMax[0] >= bMin[0]
@@ -33,12 +35,14 @@ enum class rgnGroundBuildAxisAlignedQuadResult {
     notMatched,
     success,
     failure,
+    invalidInput,
 };
 
 enum class rgnGroundBuildAxisAlignedBoxResult {
     notMatched,
     success,
     failure,
+    invalidInput,
 };
 
 [[nodiscard]] bool
@@ -69,7 +73,7 @@ rgnGroundBuildRasterizeAxisAlignedBox(const float* vertices,
                                       float inverseCellHeight,
                                       int mergeThreshold);
 
-[[nodiscard]] int
+[[nodiscard]] rgnGroundBuildRasterizationProgress
 rgnGroundBuildRasterizeAxisAlignedGeometry(rgnGroundBuildContext& context,
                                            const float* vertices,
                                            const int* triangleIndices,

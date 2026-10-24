@@ -1,7 +1,7 @@
 #include <rgn/navigation/ground/build/ground_builder.h>
+#include <rgn/navigation/ground/build/ground_builder_rasterization_contract.h>
 #include <rgn/navigation/ground/build/ground_builder_axis_aligned_rasterization.h>
 
-#include <cmath>
 
 namespace {
 
@@ -26,14 +26,10 @@ rasterizeBounds(const float* minimum,
         return rgnGroundBuildAxisAlignedQuadResult::success;
     spanMinimum = rgnGroundBuildMax(0.0F, spanMinimum);
     spanMaximum = rgnGroundBuildMin(heightRange, spanMaximum);
-    const auto spanMinimumCell = static_cast<unsigned short>(rgnGroundBuildClamp(
-        static_cast<int>(std::floor(spanMinimum * inverseCellHeight)),
-        0,
-        RGN_GROUND_BUILD_SPAN_MAX_HEIGHT));
-    const auto spanMaximumCell = static_cast<unsigned short>(rgnGroundBuildClamp(
-        static_cast<int>(std::ceil(spanMaximum * inverseCellHeight)),
-        static_cast<int>(spanMinimumCell) + 1,
-        RGN_GROUND_BUILD_SPAN_MAX_HEIGHT));
+    const auto encoded = rgnGroundBuildRasterizationDetail::prepareSpan(
+        spanMinimum, spanMaximum, inverseCellHeight);
+    if (!encoded)
+        return rgnGroundBuildAxisAlignedQuadResult::invalidInput;
 
     int minimumX = static_cast<int>((minimum[0] - heightfield.bmin[0]) * inverseCellSize);
     int maximumX = static_cast<int>((maximum[0] - heightfield.bmin[0]) * inverseCellSize);
@@ -48,8 +44,8 @@ rasterizeBounds(const float* minimum,
                                                    maximumX,
                                                    minimumZ,
                                                    maximumZ,
-                                                   spanMinimumCell,
-                                                   spanMaximumCell,
+                                                   encoded->minimum,
+                                                   encoded->maximum,
                                                    area,
                                                    mergeThreshold)
                ? rgnGroundBuildAxisAlignedQuadResult::success
@@ -235,12 +231,14 @@ rgnGroundBuildRasterizeAxisAlignedBox(const float* vertices,
                                                                        inverseCellSize,
                                                                        inverseCellHeight,
                                                                        mergeThreshold);
+    if (result == rgnGroundBuildAxisAlignedQuadResult::invalidInput)
+        return rgnGroundBuildAxisAlignedBoxResult::invalidInput;
     if (result == rgnGroundBuildAxisAlignedQuadResult::failure)
         return rgnGroundBuildAxisAlignedBoxResult::failure;
     return rgnGroundBuildAxisAlignedBoxResult::success;
 }
 
-int rgnGroundBuildRasterizeAxisAlignedGeometry(rgnGroundBuildContext& context,
+rgnGroundBuildRasterizationProgress rgnGroundBuildRasterizeAxisAlignedGeometry(rgnGroundBuildContext& context,
                                                const float* vertices,
                                                const int* triangleIndices,
                                                const unsigned char* triangleAreas,
@@ -258,16 +256,21 @@ int rgnGroundBuildRasterizeAxisAlignedGeometry(rgnGroundBuildContext& context,
             inverseCellSize,
             inverseCellHeight,
             mergeThreshold);
+        if (box == rgnGroundBuildAxisAlignedBoxResult::invalidInput) {
+            context.log(RGN_GROUND_BUILD_LOG_ERROR,
+                        "rgnGroundBuildRasterizeTriangles: Unrepresentable voxel span.");
+            return {rgnGroundBuildRasterizationStatus::invalidInput, 0};
+        }
         if (box == rgnGroundBuildAxisAlignedBoxResult::failure) {
             context.log(RGN_GROUND_BUILD_LOG_ERROR,
                         "rgnGroundBuildRasterizeTriangles: Out of memory.");
-            return -1;
+            return {rgnGroundBuildRasterizationStatus::allocationFailure, 0};
         }
         if (box == rgnGroundBuildAxisAlignedBoxResult::success)
-            return 12;
+            return {rgnGroundBuildRasterizationStatus::success, 12};
     }
     if (remainingTriangles < 2 || triangleAreas[0] != triangleAreas[1])
-        return 0;
+        return {};
     const float* quadVertices[6]{
         rgnGroundBuildTupleAt(vertices, triangleIndices[0], 3),
         rgnGroundBuildTupleAt(vertices, triangleIndices[1], 3),
@@ -283,10 +286,16 @@ int rgnGroundBuildRasterizeAxisAlignedGeometry(rgnGroundBuildContext& context,
         inverseCellSize,
         inverseCellHeight,
         mergeThreshold);
+    if (quad == rgnGroundBuildAxisAlignedQuadResult::invalidInput) {
+        context.log(RGN_GROUND_BUILD_LOG_ERROR,
+                    "rgnGroundBuildRasterizeTriangles: Unrepresentable voxel span.");
+        return {rgnGroundBuildRasterizationStatus::invalidInput, 0};
+    }
     if (quad == rgnGroundBuildAxisAlignedQuadResult::failure) {
         context.log(RGN_GROUND_BUILD_LOG_ERROR,
                     "rgnGroundBuildRasterizeTriangles: Out of memory.");
-        return -1;
+        return {rgnGroundBuildRasterizationStatus::allocationFailure, 0};
     }
-    return quad == rgnGroundBuildAxisAlignedQuadResult::success ? 2 : 0;
+    return {rgnGroundBuildRasterizationStatus::success,
+            quad == rgnGroundBuildAxisAlignedQuadResult::success ? 2 : 0};
 }

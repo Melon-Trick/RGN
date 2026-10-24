@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <ground_builder.h>
+#include <ground_builder_rasterization_contract.h>
 #include <ground_builder_allocation.h>
 #include <iostream>
 #include <memory>
@@ -48,7 +49,8 @@ struct Fixture {
                     &context, *raw, 8, 8, minimum.data(), maximum.data(), 1, .25F),
                 "backend fixture heightfield");
         require(rgnGroundBuildRasterizeTriangles(
-                    &context, vertices.data(), indices.data(), areas.data(), 2, *raw, 1),
+                    &context, vertices.data(), indices.data(), areas.data(), 2, *raw, 1)
+                    == rgnGroundBuildRasterizationStatus::success,
                 "backend fixture rasterization");
         require(rgnGroundBuildBuildCompactHeightfield(&context, 2, 1, *raw, *compact)
                     == rgnGroundBuildCompactStatus::success,

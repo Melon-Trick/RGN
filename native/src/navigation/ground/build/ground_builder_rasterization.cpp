@@ -17,11 +17,11 @@
 // 3. This notice may not be removed or altered from any source distribution.
 //
 #include "ground_builder.h"
+#include "ground_builder_rasterization_contract.h"
 #include "ground_builder_axis_aligned_rasterization.h"
 #include "ground_builder_assertions.h"
 #include "ground_builder_span.h"
 
-#include <cmath>
 
 namespace
 {
@@ -31,15 +31,6 @@ constexpr int MAX_CLIPPED_POLYGON_VERTICES = 7;
 constexpr int CLIPPING_BUFFER_COUNT = 4;
 
 
-/// Check whether two bounding boxes overlap
-///
-/// @param[in]	aMin	Min axis extents of bounding box A
-/// @param[in]	aMax	Max axis extents of bounding box A
-/// @param[in]	bMin	Min axis extents of bounding box B
-/// @param[in]	bMax	Max axis extents of bounding box B
-/// @returns true if the two bounding boxes overlap.  False otherwise.
-} // namespace
-
 enum rgnGroundBuildAxis
 {
 	RGN_GROUND_BUILD_AXIS_X = 0,
@@ -47,8 +38,6 @@ enum rgnGroundBuildAxis
 	RGN_GROUND_BUILD_AXIS_Z = 2
 };
 
-namespace
-{
 
 /// Divides a convex polygon of max 12 vertices into two convex polygons
 /// across a separating axis.
@@ -146,7 +135,7 @@ void dividePoly(const float* inVerts, int inVertsCount,
 /// @param[in] 	inverseCellHeight	1 / cellHeight
 /// @param[in] 	flagMergeThreshold	The threshold in which area flags will be merged 
 /// @returns true if the operation completes successfully.  false if there was an error adding spans to the heightfield.
-bool rasterizeTri(const float* v0, const float* v1, const float* v2,
+rgnGroundBuildRasterizationStatus rasterizeTri(const float* v0, const float* v1, const float* v2,
                          const unsigned char areaID, rgnGroundBuildHeightfield& heightfield,
                          const float* heightfieldBBMin, const float* heightfieldBBMax,
                          const float cellSize, const float inverseCellSize, const float inverseCellHeight,
@@ -166,7 +155,7 @@ bool rasterizeTri(const float* v0, const float* v1, const float* v2,
 	// If the triangle does not touch the bounding box of the heightfield, skip the triangle.
 	if (!rgnGroundBuildRasterizationDetail::overlapBounds(triBBMin, triBBMax, heightfieldBBMin, heightfieldBBMax))
 	{
-		return true;
+		return rgnGroundBuildRasterizationStatus::success;
 	}
 
 	const int w = heightfield.width;
@@ -287,22 +276,24 @@ bool rasterizeTri(const float* v0, const float* v1, const float* v2,
 			}
 
 			// Snap the span to the heightfield height grid.
-			const unsigned short spanMinCellIndex = static_cast<unsigned short>(rgnGroundBuildClamp(static_cast<int>(std::floor(spanMin * inverseCellHeight)), 0, RGN_GROUND_BUILD_SPAN_MAX_HEIGHT));
-			const unsigned short spanMaxCellIndex = static_cast<unsigned short>(rgnGroundBuildClamp(static_cast<int>(std::ceil(spanMax * inverseCellHeight)), static_cast<int>(spanMinCellIndex) + 1, RGN_GROUND_BUILD_SPAN_MAX_HEIGHT));
+			const auto encoded = rgnGroundBuildRasterizationDetail::prepareSpan(
+				spanMin, spanMax, inverseCellHeight);
+			if (!encoded)
+				return rgnGroundBuildRasterizationStatus::invalidInput;
 
 			if (!rgnGroundBuildAddSpanUnchecked(
-					heightfield, x, z, spanMinCellIndex, spanMaxCellIndex, areaID, flagMergeThreshold))
+					heightfield, x, z, encoded->minimum, encoded->maximum, areaID, flagMergeThreshold))
 			{
-				return false;
+				return rgnGroundBuildRasterizationStatus::allocationFailure;
 			}
 		}
 	}
 
-	return true;
+	return rgnGroundBuildRasterizationStatus::success;
 }
 } // namespace
 
-bool rgnGroundBuildRasterizeTriangle(rgnGroundBuildContext* context,
+rgnGroundBuildRasterizationStatus rgnGroundBuildRasterizeTriangle(rgnGroundBuildContext* context,
                          const float* v0, const float* v1, const float* v2,
                          const unsigned char areaID, rgnGroundBuildHeightfield& heightfield, const int flagMergeThreshold)
 {
@@ -313,16 +304,20 @@ bool rgnGroundBuildRasterizeTriangle(rgnGroundBuildContext* context,
 	// Rasterize the single triangle.
 	const float inverseCellSize = 1.0f / heightfield.cs;
 	const float inverseCellHeight = 1.0f / heightfield.ch;
-	if (!rasterizeTri(v0, v1, v2, areaID, heightfield, heightfield.bmin, heightfield.bmax, heightfield.cs, inverseCellSize, inverseCellHeight, flagMergeThreshold))
+	const auto result = rasterizeTri(v0, v1, v2, areaID, heightfield, heightfield.bmin, heightfield.bmax, heightfield.cs, inverseCellSize, inverseCellHeight, flagMergeThreshold);
+	if (result != rgnGroundBuildRasterizationStatus::success)
 	{
-		context->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildRasterizeTriangle: Out of memory.");
-		return false;
+		context->log(RGN_GROUND_BUILD_LOG_ERROR,
+			result == rgnGroundBuildRasterizationStatus::invalidInput
+				? "rgnGroundBuildRasterizeTriangle: Unrepresentable voxel span."
+				: "rgnGroundBuildRasterizeTriangle: Out of memory.");
+		return result;
 	}
 
-	return true;
+	return rgnGroundBuildRasterizationStatus::success;
 }
 
-bool rgnGroundBuildRasterizeTriangles(rgnGroundBuildContext* context,
+rgnGroundBuildRasterizationStatus rgnGroundBuildRasterizeTriangles(rgnGroundBuildContext* context,
                           const float* verts,
                           const int* tris, const unsigned char* triAreaIDs, const int numTris,
                           rgnGroundBuildHeightfield& heightfield, const int flagMergeThreshold)
@@ -340,27 +335,31 @@ bool rgnGroundBuildRasterizeTriangles(rgnGroundBuildContext* context,
 		const float* v0 = rgnGroundBuildTupleAt(verts, triangle[0], 3);
 		const float* v1 = rgnGroundBuildTupleAt(verts, triangle[1], 3);
 		const float* v2 = rgnGroundBuildTupleAt(verts, triangle[2], 3);
-		const int rasterized = rgnGroundBuildRasterizeAxisAlignedGeometry(*context,
+		const auto rasterized = rgnGroundBuildRasterizeAxisAlignedGeometry(*context,
 			verts, triangle, &triAreaIDs[triIndex], numTris - triIndex,
 			heightfield, inverseCellSize, inverseCellHeight, flagMergeThreshold);
-		if (rasterized < 0)
-			return false;
-		if (rasterized > 0)
+		if (rasterized.status != rgnGroundBuildRasterizationStatus::success)
+			return rasterized.status;
+		if (rasterized.triangles > 0)
 		{
-			triIndex += rasterized - 1;
+			triIndex += rasterized.triangles - 1;
 			continue;
 		}
-		if (!rasterizeTri(v0, v1, v2, triAreaIDs[triIndex], heightfield, heightfield.bmin, heightfield.bmax, heightfield.cs, inverseCellSize, inverseCellHeight, flagMergeThreshold))
+		const auto result = rasterizeTri(v0, v1, v2, triAreaIDs[triIndex], heightfield, heightfield.bmin, heightfield.bmax, heightfield.cs, inverseCellSize, inverseCellHeight, flagMergeThreshold);
+		if (result != rgnGroundBuildRasterizationStatus::success)
 		{
-			context->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildRasterizeTriangles: Out of memory.");
-			return false;
+			context->log(RGN_GROUND_BUILD_LOG_ERROR,
+				result == rgnGroundBuildRasterizationStatus::invalidInput
+					? "rgnGroundBuildRasterizeTriangles: Unrepresentable voxel span."
+					: "rgnGroundBuildRasterizeTriangles: Out of memory.");
+			return result;
 		}
 	}
 
-	return true;
+	return rgnGroundBuildRasterizationStatus::success;
 }
 
-bool rgnGroundBuildRasterizeTriangles(rgnGroundBuildContext* context,
+rgnGroundBuildRasterizationStatus rgnGroundBuildRasterizeTriangles(rgnGroundBuildContext* context,
                           const float* verts,
                           const unsigned short* tris, const unsigned char* triAreaIDs, const int numTris,
                           rgnGroundBuildHeightfield& heightfield, const int flagMergeThreshold)
@@ -378,17 +377,21 @@ bool rgnGroundBuildRasterizeTriangles(rgnGroundBuildContext* context,
 		const float* v0 = rgnGroundBuildTupleAt(verts, triangle[0], 3);
 		const float* v1 = rgnGroundBuildTupleAt(verts, triangle[1], 3);
 		const float* v2 = rgnGroundBuildTupleAt(verts, triangle[2], 3);
-		if (!rasterizeTri(v0, v1, v2, triAreaIDs[triIndex], heightfield, heightfield.bmin, heightfield.bmax, heightfield.cs, inverseCellSize, inverseCellHeight, flagMergeThreshold))
+		const auto result = rasterizeTri(v0, v1, v2, triAreaIDs[triIndex], heightfield, heightfield.bmin, heightfield.bmax, heightfield.cs, inverseCellSize, inverseCellHeight, flagMergeThreshold);
+		if (result != rgnGroundBuildRasterizationStatus::success)
 		{
-			context->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildRasterizeTriangles: Out of memory.");
-			return false;
+			context->log(RGN_GROUND_BUILD_LOG_ERROR,
+				result == rgnGroundBuildRasterizationStatus::invalidInput
+					? "rgnGroundBuildRasterizeTriangles: Unrepresentable voxel span."
+					: "rgnGroundBuildRasterizeTriangles: Out of memory.");
+			return result;
 		}
 	}
 
-	return true;
+	return rgnGroundBuildRasterizationStatus::success;
 }
 
-bool rgnGroundBuildRasterizeTriangles(rgnGroundBuildContext* context,
+rgnGroundBuildRasterizationStatus rgnGroundBuildRasterizeTriangles(rgnGroundBuildContext* context,
                           const float* verts, const unsigned char* triAreaIDs, const int numTris,
                           rgnGroundBuildHeightfield& heightfield, const int flagMergeThreshold)
 {
@@ -405,12 +408,16 @@ bool rgnGroundBuildRasterizeTriangles(rgnGroundBuildContext* context,
 		const float* v0 = rgnGroundBuildTupleAt(triangle, 0, 3);
 		const float* v1 = rgnGroundBuildTupleAt(triangle, 1, 3);
 		const float* v2 = rgnGroundBuildTupleAt(triangle, 2, 3);
-		if (!rasterizeTri(v0, v1, v2, triAreaIDs[triIndex], heightfield, heightfield.bmin, heightfield.bmax, heightfield.cs, inverseCellSize, inverseCellHeight, flagMergeThreshold))
+		const auto result = rasterizeTri(v0, v1, v2, triAreaIDs[triIndex], heightfield, heightfield.bmin, heightfield.bmax, heightfield.cs, inverseCellSize, inverseCellHeight, flagMergeThreshold);
+		if (result != rgnGroundBuildRasterizationStatus::success)
 		{
-			context->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildRasterizeTriangles: Out of memory.");
-			return false;
+			context->log(RGN_GROUND_BUILD_LOG_ERROR,
+				result == rgnGroundBuildRasterizationStatus::invalidInput
+					? "rgnGroundBuildRasterizeTriangles: Unrepresentable voxel span."
+					: "rgnGroundBuildRasterizeTriangles: Out of memory.");
+			return result;
 		}
 	}
 
-	return true;
+	return rgnGroundBuildRasterizationStatus::success;
 }

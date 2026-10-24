@@ -3,7 +3,6 @@ package fr.vriege.rgn;
 import fr.vriege.rgn.geometry.Bounds3;
 import fr.vriege.rgn.geometry.TriangleMesh;
 import fr.vriege.rgn.geometry.Vec3;
-import fr.vriege.rgn.navigation.ground.GroundNavigationConfig;
 import fr.vriege.rgn.navigation.ground.GroundRegionPartitioning;
 import fr.vriege.rgn.runtime.NativeException;
 import fr.vriege.rgn.runtime.NativeStatus;
@@ -16,7 +15,7 @@ final class JavaGroundCompactCapacityTest {
         var sdk = RGN.loadDefault();
         for (var partition : GroundRegionPartitioning.values()) {
             for (float scale : new float[] {.25F, 1, 4}) {
-                var config = policy(scale, partition);
+                var config = JavaGroundConfigFixture.rasterPolicy(scale, partition);
                 var bounds = new Bounds3(new Vec3(0, 0, -scale), new Vec3(12 * scale, 12 * scale, 4 * scale));
                 var stacked = new Bounds3(new Vec3(0, 0, -scale), new Vec3(12 * scale, 12 * scale, 774 * scale));
                 try (var admitted = sdk.createGroundNavigation(floors(1, scale), bounds, config)) {
@@ -49,37 +48,5 @@ final class JavaGroundCompactCapacityTest {
             System.arraycopy(floor, 0, vertices, i * 18, 18);
         }
         return new TriangleMesh(vertices);
-    }
-
-    private static GroundNavigationConfig policy(float scale, GroundRegionPartitioning partition) {
-        var base = GroundNavigationConfig.defaults();
-        return new GroundNavigationConfig(
-                scale,
-                scale,
-                base.maximumWalkableSlopeDegrees(),
-                scale,
-                0,
-                0,
-                0,
-                base.maximumJumpDistance(),
-                base.maximumFallDistance(),
-                base.maximumEdgeLength() * scale,
-                base.maximumEdgeError(),
-                0,
-                0,
-                base.maximumVerticesPerPolygon(),
-                0,
-                base.detailSampleMaximumError(),
-                base.spanMergeThreshold(),
-                base.maximumTriangles(),
-                base.maximumCellCount(),
-                base.maximumPathPolygons(),
-                base.maximumStraightPathPoints(),
-                0,
-                base.candidateLinkOversampling(),
-                base.maximumCandidateLinks(),
-                base.maximumRejectedLinkDiagnostics(),
-                partition,
-                0);
     }
 }

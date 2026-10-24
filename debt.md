@@ -625,7 +625,7 @@ Les coordonnées actives sont vérifiées avant encodage16 bits et les mesures
 géométriques partagent leur kernel exact64 bits. La projection vérifie la capacité
 BV puis emploie les bornes flottantes existantes,avec détail,sans changer la portée.
 [Qualification et limites](test/benchmarks/reports/ground-mesh-coordinates-20261024/README.md).
-Restent rasterisation verticale,conversions restantes,
+Restent clipping/conversions horizontales,conversions restantes,
 autres champs/identités watershed, ainsi que les unités d’échantillonnage : le facteur avant
 conversion par cellSize reste conservé. Les bornes nulles de longueur/erreur de
 polygonisation sont maintenant alignées en Java et dans le catalogue,sans changement
@@ -633,6 +633,11 @@ de défaut ni de noyau natif ;58 cas et les parcours/FFM passent sur les deux OS
 [Qualification ciblée](test/benchmarks/reports/java-ground-zero-bounds-20261024/README.md).
 Sorties Ground bornées :capacité exacte admise et écriture hors tampon du corridor partiel corrigée ;912 replays par OS,48 passages natifs/ports Windows/Linux,FFM/publication,mémoire,208 paires Recast et21 benchmarks qualifiés. Passages de portails/échantillons obligatoires et vrais refus conservés. [Cinq catégories et limites](test/benchmarks/reports/ground-straight-capacity-20261024/README.md).
 Trois bornes Ground identifiées alignées :angle strictement inférieur à90°,au moins deux points et capacité native de six sommets décrite au catalogue. 51 cas Java par OS,14 contrats,208 tests Python par OS,24 constructions/48 directions et48 vrais refus de budget FFM par OS qualifiés ;défauts,ABI et quatre binaires natifs conservés. [Contrats et limites](test/benchmarks/reports/ground-domain-bounds-20261024/README.md).
+Rasterisation verticale : encodage commun vérifié avant cast ; route fantôme
+sur altitude non représentable corrigée, refus typés conservés jusqu'à Engine.
+54 passages de contrats Windows/Linux, FFM/publication, mémoire ciblée, 208 paires
+Recast et 21 benchmarks qualifiés ; clipping horizontal encore ouvert.
+[Cinq catégories et limites](test/benchmarks/reports/ground-raster-encoding-20261024/README.md).
 Le lot figé est intégré après le correctif natif ;ne pas restaurer ses copies
 par-dessus les régressions récentes. Le générateur décrit une borne angulaire
 ouverte exacte et rejette les défauts non finis ;aucune allowlist de capacités
@@ -1122,7 +1127,7 @@ zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce tic
 <a id="lint-002"></a>
 ## LINT-002 — Constats de l’analyse statique courante
 
-Inventaire natif de référence du24octobre (`8fea4def`) : **804 fichiers / 833 recettes**,678 propres,126 en échec,458 diagnostics uniques,zéro timeout/source modifiée. Ces nombres décrivent le relevé initial, sans recomptage global après les correctifs. Le sous-périmètre historique compte753 fichiers/113 refus ;51 sources Ground adaptées ajoutent13 refus. Les11 fichiers non configurés,headers système et portées Studio/Windows/Java sont explicites. Prochaine action :auditer la rasterisation verticale, les conversions restantes, les identités régionales, la parité Java restante et les constats C++ ;qualifications locales conservées,global ouvert. LINT-002 reste ouvert. [Inventaire et limites](test/benchmarks/reports/native-static-inventory-20261024/README.md).
+Inventaire natif de référence du24octobre (`8fea4def`) : **804 fichiers / 833 recettes**,678 propres,126 en échec,458 diagnostics uniques,zéro timeout/source modifiée. Ces nombres décrivent le relevé initial, sans recomptage global après les correctifs. Le sous-périmètre historique compte753 fichiers/113 refus ;51 sources Ground adaptées ajoutent13 refus. Les11 fichiers non configurés,headers système et portées Studio/Windows/Java sont explicites. Prochaine action :auditer la clipping/conversions horizontales, les conversions restantes, les identités régionales, la parité Java restante et les constats C++ ;qualifications locales conservées,global ouvert. LINT-002 reste ouvert. [Inventaire et limites](test/benchmarks/reports/native-static-inventory-20261024/README.md).
 
 Qualifications locales conservées, dans leurs périmètres :
 
