@@ -24,7 +24,6 @@
 #include <array>
 #include <cstddef>
 #include <limits>
-#include <memory>
 #include <optional>
 #include <string_view>
 #include <vector>

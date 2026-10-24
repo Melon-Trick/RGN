@@ -2,7 +2,6 @@
 #include <rgn/ffi/engine/query_conversion.h>
 #include <rgn/native_api.h>
 
-#include <cstddef>
 #include <cstring>
 
 namespace rgn::ffi_detail {

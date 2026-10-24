@@ -6,7 +6,6 @@
 #include <rgn/native_api.h>
 #include <rgn/planning/core/navigation_query_policy.h>
 
-#include <cstddef>
 #include <limits>
 #include <memory>
 #include <optional>

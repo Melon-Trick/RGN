@@ -4,7 +4,6 @@
 #include <rgn/ffi/motion/avoidance/native_api_avoidance_intent_shared.h>
 #include <rgn/native_api.h>
 
-#include <cstddef>
 #include <cstdint>
 #include <string_view>
 using namespace rgn;

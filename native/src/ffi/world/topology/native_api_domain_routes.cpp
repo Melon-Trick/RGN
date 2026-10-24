@@ -8,7 +8,6 @@
 #include <rgn/native_api.h>
 #include <rgn/planning/incremental/navigation_domain_routes.h>
 
-#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>

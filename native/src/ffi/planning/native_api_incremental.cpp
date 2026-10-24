@@ -12,7 +12,6 @@
 #include <rgn/world/topology/navigation_connectivity_graph.h>
 
 #include <algorithm>
-#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>

@@ -983,7 +983,10 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   Les contrats-tests de budget sont qualifiés :déclaration partagée et durée
   de vie explicite,huit diagnostics levés,layout/ownership,six objets de test
   et archives identiques ;[cinq catégories et limites](test/benchmarks/reports/cbs-contract-declarations-20261024/README.md).
-  Restent les autres consommateurs,dépendances/copies et constats de transport C. Les qualifications ciblées CBS et
+  Le transport C retire 18 inclusions inutiles :revues strictes,36 objets/deux
+  archives natives et ports identiques dans les limites documentées ;22 contrôles
+  avant/après et FFM/publication par OS passent ;[quatre catégories et limites](test/benchmarks/reports/ffi-include-dependencies-20261024/README.md).
+  Restent les conversions optional,les autres consommateurs et constats mémoire du transport/fixtures. Les qualifications ciblées CBS et
   IndexedAdjacency restent acquises ; aucune clôture globale par ces passages.
   [Inventaire et limites](test/benchmarks/reports/native-static-inventory-20261024/README.md). [Diagnostic](debt.md#lint-002).
 

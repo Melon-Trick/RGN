@@ -11,7 +11,6 @@
 #include <rgn/native_api.h>
 
 #include <cmath>
-#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>

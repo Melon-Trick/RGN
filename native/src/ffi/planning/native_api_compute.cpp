@@ -4,7 +4,6 @@
 #include <rgn/planning/incremental/navigation_compute_backend.h>
 
 #include <algorithm>
-#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <string_view>

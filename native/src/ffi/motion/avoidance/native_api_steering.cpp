@@ -4,7 +4,6 @@
 #include <rgn/motion/intent/steering_intent.h>
 #include <rgn/native_api.h>
 
-#include <cstddef>
 #include <optional>
 #include <string_view>
 

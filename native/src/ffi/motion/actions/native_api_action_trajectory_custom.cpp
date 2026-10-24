@@ -8,7 +8,6 @@
 #include <rgn/native_api.h>
 
 #include <cmath>
-#include <cstddef>
 #include <memory>
 #include <optional>
 #include <string_view>

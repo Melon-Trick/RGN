@@ -6,7 +6,6 @@
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/core/navigation_query_observer.h>
 
-#include <cstddef>
 #include <memory>
 #include <string_view>
 

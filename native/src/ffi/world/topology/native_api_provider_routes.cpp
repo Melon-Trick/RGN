@@ -10,7 +10,6 @@
 #include <rgn/planning/core/query_capabilities.h>
 #include <rgn/planning/incremental/navigation_provider_routes.h>
 
-#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>

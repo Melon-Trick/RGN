@@ -6,7 +6,6 @@
 #include <rgn/ffi/framework/transport/structure_access.h>
 #include <rgn/native_api.h>
 
-#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>

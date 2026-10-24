@@ -8,7 +8,6 @@
 #include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/planning/core/query_capabilities.h>
 
-#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
