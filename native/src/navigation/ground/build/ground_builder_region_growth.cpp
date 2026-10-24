@@ -333,7 +333,7 @@ void appendStacks(const rgnGroundBuildTempVector<LevelStackEntry>& srcStack,
 /// @see rgnGroundBuildCompactHeightfield, rgnGroundBuildCompactSpan, rgnGroundBuildBuildDistanceField, rgnGroundBuildBuildRegionsMonotone, rgnGroundBuildConfig
 bool rgnGroundBuildBuildRegions(rgnGroundBuildContext* ctx, rgnGroundBuildCompactHeightfield& chf,
 					const int borderSize, const std::int64_t minRegionArea, const std::int64_t mergeRegionArea)
-{
+try {
 	rgnGroundBuildAssert(ctx);
 
 	rgnGroundBuildScopedTimer timer(ctx, RGN_GROUND_BUILD_TIMER_BUILD_REGIONS);
@@ -462,4 +462,7 @@ bool rgnGroundBuildBuildRegions(rgnGroundBuildContext* ctx, rgnGroundBuildCompac
 		chf.spans[i].reg = srcReg[i];
 
 	return true;
+} catch (const rgnGroundBuildStorageFailure&) {
+    // RAII releases candidate scratch; the owning provider keeps published state.
+    return false;
 }

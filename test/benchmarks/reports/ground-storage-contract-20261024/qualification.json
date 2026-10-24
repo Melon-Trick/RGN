@@ -1,0 +1,37 @@
+{
+  "passed": true,
+  "reference_commit": "e34ddf6467438595266558b8fc576a1b0f52ed70",
+  "selected": {
+    "final-windows": "final-windows/20261024-111451-d3f0dc31/regression.json",
+    "ports-windows": "ports-windows/20261024-110211-3ec5dc27/regression.json",
+    "final-linux": "rgn-ground-storage-contract-final-qcex1ijz/development/20261024-111504-29d4eaa2/regression.json",
+    "ports-linux": "rgn-ground-storage-contract-ports-agiqay3x/development/20261024-111724-c064d042/regression.json",
+    "memory": "memory/qualification.json",
+    "review": "review-final/qualification.json",
+    "corpus": "corpus-identity-review.json",
+    "benchmarks": "rgn-ground-config-benchmarks-zceeutm3/regression.json"
+  },
+  "source_manifest": {
+    "native/internal/rgn/navigation/ground/build/ground_builder_allocation.h": "4179fda71796f721fdbbf855830b094f0983c1bb6c0786491419eb90ad1fbcac",
+    "native/src/navigation/ground/build/ground_builder_regions.cpp": "7cdbdfb8a2e191a350ff10dca2ca869d2946081d1064a3ce9b427ae458328d8a",
+    "native/src/navigation/ground/build/ground_builder_region_growth.cpp": "e6e1d987b7c160622b0e05bb5ac9878df43fb8bc290ac8a9f2874939b4e317e2",
+    "native/src/navigation/ground/build/ground_builder_contours.cpp": "1afdece04dae11ec19cf9260db347713dec6a33c13622a60744a7ebff89a18ce",
+    "native/src/navigation/ground/build/ground_builder_mesh_detail.cpp": "ac6c0d5c60a62b92627bc80bd420ce3e5328a05559058f30d400238d9a9890de",
+    "native/tests/ground_storage_tests.cpp": "2adb7a42209092aee2af9567789764e9e0b59a6758496a4c17fdec41b53ce6d0",
+    "native/tests/CMakeLists.txt": "b76021695716a7184973c1ad187a495027366687ab4453a710f54cee2afb2b15"
+  },
+  "public_allocation_attempts_per_os": 775,
+  "native_tests_per_os": 17,
+  "ports_tests_per_os": 5,
+  "paired_corpus_captures": 208,
+  "benchmark_entries": 21,
+  "identical_benchmark_executables": 18,
+  "memcheck_allocations_frees": 56169,
+  "scope": "local Ground storage failure contract; global tickets remain open",
+  "retained_failed_attempts": [
+    "review/qualification.json: unconfigured fixture recipe",
+    "review/fixture-before-direct.log: explicit fixture findings repaired",
+    "memory/qualification.json: initial missing Memcheck executable before build completion",
+    "red-windows/qualification.json and red-linux/qualification.json: five failing old probes"
+  ]
+}

@@ -246,7 +246,7 @@ bool rgnGroundBuildBuildContours(rgnGroundBuildContext* ctx,
                                  float maxError,
                                  int maxEdgeLen,
                                  rgnGroundBuildContourSet& cset,
-                                 int buildFlags) {
+                                 int buildFlags) try {
     if (ctx == nullptr || cset.conts != nullptr || cset.nconts != 0)
         return false;
     // Commit only a complete result. The candidate destructor rolls back any failed stage.
@@ -267,4 +267,7 @@ bool rgnGroundBuildBuildContours(rgnGroundBuildContext* ctx,
     candidate.conts = nullptr;
     candidate.nconts = 0;
     return true;
+} catch (const rgnGroundBuildStorageFailure&) {
+    // RAII releases candidate scratch; the owning provider keeps published state.
+    return false;
 }

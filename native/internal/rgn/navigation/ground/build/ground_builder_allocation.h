@@ -87,252 +87,251 @@ typedef intptr_t rgnGroundBuildSizeType;
 #define rgnGroundBuildUnlikely(x) (x)
 #endif
 
-/// Variable-sized storage type. Mimics the interface of std::vector<T> with some notable differences:
-///  * Uses rgnGroundBuildAlloc()/rgnGroundBuildFree() to handle storage.
-///  * No support for a custom allocator.
-///  * Uses signed size instead of size_t to avoid warnings in for loops: "for (int i = 0; i < foo.size(); i++)"
-///  * Omits methods of limited utility: insert/erase, (bad performance), at (we don't use exceptions), operator=.
-///  * assign() and the pre-sizing constructor follow C++11 semantics -- they don't construct a temporary if no value is provided.
-///  * push_back() and resize() support adding values from the current vector. Range-based constructors and assign(begin, end) do not.
-///  * No specialization for bool.
+// Private storage failure, caught at the existing bool-returning Ground build
+// boundaries. It is distinct from a geometric refusal and from exceptions raised
+// by host callbacks or element types. No marker may cross the public provider.
+struct rgnGroundBuildStorageFailure final {};
+
+/// Allocator-backed, signed-size storage. reserve() returns false on owned storage
+/// failure; allocating constructors and void mutators throw the private marker.
+/// Every operation preserves live values/size/capacity on failure. Copies are deep;
+/// source references and valid ranges may alias this vector. Empty null ranges are
+/// valid; other ranges must belong to one array in increasing address order.
+/// Elements must have non-throwing destructors; borrowed allocation/free callbacks
+/// must remain compatible and free must not throw. Default elements are initialized.
+/// No move/assignment, bool specialization, implicit retry or retained global state.
 template <typename T, rgnGroundBuildAllocHint H>
 class rgnGroundBuildVectorBase
 {
-	rgnGroundBuildSizeType m_size;
-	rgnGroundBuildSizeType m_cap;
-	T* m_data;
-	// Constructs a T at the give address with either the copy constructor or the default.
-	static void construct(T* p, const T& v) { ::new(rgnGroundBuildNewTag(), static_cast<void*>(p)) T(v); }
-	static void construct(T* p) { ::new(rgnGroundBuildNewTag(), static_cast<void*>(p)) T; }
-	static void construct_range(T* begin, T* end);
-	static void construct_range(T* begin, T* end, const T& value);
-	static void copy_range(T* dst, const T* begin, const T* end);
-	void destroy_range(rgnGroundBuildSizeType begin, rgnGroundBuildSizeType end);
-	// Creates an array of the given size, copies all of this vector's data into it, and returns it.
-	T* allocate_and_copy(rgnGroundBuildSizeType size);
-	void resize_impl(rgnGroundBuildSizeType size, const T* value);
-	// Requires: min_capacity > m_cap.
-	rgnGroundBuildSizeType get_new_capacity(rgnGroundBuildSizeType min_capacity);
- public:
-	typedef rgnGroundBuildSizeType size_type;
-	typedef T value_type;
+    rgnGroundBuildSizeType m_size{};
+    rgnGroundBuildSizeType m_cap{};
+    T* m_data{};
 
-	rgnGroundBuildVectorBase() : m_size(0), m_cap(0), m_data(nullptr) {}
-	rgnGroundBuildVectorBase(const rgnGroundBuildVectorBase<T, H>& other) : m_size(0), m_cap(0), m_data(0) { assign(other.begin(), other.end()); }
-	explicit rgnGroundBuildVectorBase(rgnGroundBuildSizeType count) : m_size(0), m_cap(0), m_data(0) { resize(count); }
-	rgnGroundBuildVectorBase(rgnGroundBuildSizeType count, const T& value) : m_size(0), m_cap(0), m_data(0) { resize(count, value); }
-	rgnGroundBuildVectorBase(const T* begin, const T* end) : m_size(0), m_cap(0), m_data(0) { assign(begin, end); }
-	~rgnGroundBuildVectorBase() { destroy_range(0, m_size); rgnGroundBuildFree(m_data); }
-	rgnGroundBuildVectorBase(rgnGroundBuildVectorBase&&) = delete;
-	rgnGroundBuildVectorBase& operator=(rgnGroundBuildVectorBase&&) = delete;
+    static constexpr rgnGroundBuildSizeType maximum =
+        RGN_GROUND_BUILD_SIZE_MAX / static_cast<rgnGroundBuildSizeType>(sizeof(T));
+    static void validate(rgnGroundBuildSizeType count) {
+        if (count < 0 || count > maximum)
+            throw rgnGroundBuildStorageFailure{};
+    }
+    static void construct(T* p, const T& value) {
+        ::new(rgnGroundBuildNewTag(), static_cast<void*>(p)) T(value);
+    }
+    static void construct(T* p) {
+        ::new(rgnGroundBuildNewTag(), static_cast<void*>(p)) T();
+    }
+    static void destroy(T* data, rgnGroundBuildSizeType count) noexcept {
+        for (rgnGroundBuildSizeType i = 0; i < count; ++i)
+            data[i].~T();
+    }
 
-	// Unlike in std::vector, we return a bool to indicate whether the alloc was successful.
-	bool reserve(rgnGroundBuildSizeType count);
+    // One operation owns uncommitted storage and exactly the elements successfully
+    // constructed in it. A throwing nested vector copy also unwinds this owner.
+    // A borrowed tail rolls back only appended elements, never the old live prefix.
+    struct Pending final {
+        T* data;
+        rgnGroundBuildSizeType count{};
+        bool owns;
+        explicit Pending(rgnGroundBuildSizeType capacity) : data(nullptr), owns(true) {
+            validate(capacity);
+            if (capacity != 0) {
+                data = static_cast<T*>(rgnGroundBuildAlloc(
+                    sizeof(T) * static_cast<size_t>(capacity), H));
+                if (!data)
+                    throw rgnGroundBuildStorageFailure{};
+            }
+        }
+        explicit Pending(T* tail) noexcept : data(tail), owns(false) {}
+        ~Pending() {
+            destroy(data, count);
+            if (owns)
+                rgnGroundBuildFree(data);
+        }
+        Pending(const Pending&) = delete;
+        Pending& operator=(const Pending&) = delete;
+        Pending(Pending&&) = delete;
+        Pending& operator=(Pending&&) = delete;
+        void append(const T& value) {
+            construct(data + count, value);
+            ++count;
+        }
+        void append() {
+            construct(data + count);
+            ++count;
+        }
+        void copy(const T* source, rgnGroundBuildSizeType size) {
+            for (rgnGroundBuildSizeType i = 0; i < size; ++i)
+                append(source[i]);
+        }
+        T* release() noexcept {
+            T* result = data;
+            data = nullptr;
+            count = 0;
+            owns = false;
+            return result;
+        }
+    };
+    void commit(Pending& pending, rgnGroundBuildSizeType capacity) noexcept {
+        const auto size = pending.count;
+        destroy(m_data, m_size);
+        rgnGroundBuildFree(m_data);
+        m_data = pending.release();
+        m_cap = capacity;
+        m_size = size;
+    }
+    rgnGroundBuildSizeType get_new_capacity(rgnGroundBuildSizeType minimum) const {
+        validate(minimum);
+        const auto doubled = m_cap > maximum / 2 ? maximum : 2 * m_cap;
+        return doubled > minimum ? doubled : minimum;
+    }
+    void resize_impl(rgnGroundBuildSizeType size, const T* value);
 
-	void assign(rgnGroundBuildSizeType count, const T& value) { clear(); resize(count, value); }
-	void assign(const T* begin, const T* end);
+public:
+    typedef rgnGroundBuildSizeType size_type;
+    typedef T value_type;
+    rgnGroundBuildVectorBase() = default;
+    rgnGroundBuildVectorBase(const rgnGroundBuildVectorBase& other) {
+        assign(other.begin(), other.end());
+    }
+    explicit rgnGroundBuildVectorBase(size_type count) { resize(count); }
+    rgnGroundBuildVectorBase(size_type count, const T& value) { resize(count, value); }
+    rgnGroundBuildVectorBase(const T* begin, const T* end) { assign(begin, end); }
+    ~rgnGroundBuildVectorBase() { destroy(m_data, m_size); rgnGroundBuildFree(m_data); }
+    rgnGroundBuildVectorBase(rgnGroundBuildVectorBase&&) = delete;
+    rgnGroundBuildVectorBase& operator=(rgnGroundBuildVectorBase&&) = delete;
+    rgnGroundBuildVectorBase& operator=(const rgnGroundBuildVectorBase&) = delete;
 
-	void resize(rgnGroundBuildSizeType size) { resize_impl(size, NULL); }
-	void resize(rgnGroundBuildSizeType size, const T& value) { resize_impl(size, &value); }
-	// Not implemented as resize(0) because resize requires T to be default-constructible.
-	void clear() { destroy_range(0, m_size); m_size = 0; }
-
-	void push_back(const T& value);
-	void pop_back() { rgnGroundBuildAssert(m_size > 0); back().~T(); m_size--; }
-
-	rgnGroundBuildSizeType size() const { return m_size; }
-	rgnGroundBuildSizeType capacity() const { return m_cap; }
-	bool empty() const { return size() == 0; }
-
-	const T& operator[](rgnGroundBuildSizeType i) const { const bool valid = i >= 0 && i < m_size; rgnGroundBuildAssert(valid); return m_data[i]; }
-	T& operator[](rgnGroundBuildSizeType i) { const bool valid = i >= 0 && i < m_size; rgnGroundBuildAssert(valid); return m_data[i]; }
-
-	const T& front() const { rgnGroundBuildAssert(m_size); return m_data[0]; }
-	T& front() { rgnGroundBuildAssert(m_size); return m_data[0]; }
-	const T& back() const { rgnGroundBuildAssert(m_size); return m_data[m_size - 1]; }
-	T& back() { rgnGroundBuildAssert(m_size); return m_data[m_size - 1]; }
-	const T* data() const { return m_data; }
-	T* data() { return m_data; }
-
-	T* begin() { return m_data; }
-	T* end() { return m_data + m_size; }
-	const T* begin() const { return m_data; }
-	const T* end() const { return m_data + m_size; }
-
-	void swap(rgnGroundBuildVectorBase<T, H>& other) noexcept;
-
-	// Explicitly deleted.
-	rgnGroundBuildVectorBase& operator=(const rgnGroundBuildVectorBase<T, H>& other) = delete;
+    bool reserve(size_type count);
+    void assign(size_type count, const T& value);
+    void assign(const T* begin, const T* end);
+    void resize(size_type size) { resize_impl(size, nullptr); }
+    void resize(size_type size, const T& value) { resize_impl(size, &value); }
+    void clear() noexcept { destroy(m_data, m_size); m_size = 0; }
+    void push_back(const T& value);
+    void pop_back() { rgnGroundBuildAssert(m_size > 0); back().~T(); --m_size; }
+    size_type size() const { return m_size; }
+    size_type capacity() const { return m_cap; }
+    bool empty() const { return m_size == 0; }
+    const T& operator[](size_type i) const {
+        const bool valid = i >= 0 && i < m_size; rgnGroundBuildAssert(valid); return m_data[i];
+    }
+    T& operator[](size_type i) {
+        const bool valid = i >= 0 && i < m_size; rgnGroundBuildAssert(valid); return m_data[i];
+    }
+    const T& front() const { rgnGroundBuildAssert(m_size); return m_data[0]; }
+    T& front() { rgnGroundBuildAssert(m_size); return m_data[0]; }
+    const T& back() const { rgnGroundBuildAssert(m_size); return m_data[m_size - 1]; }
+    T& back() { rgnGroundBuildAssert(m_size); return m_data[m_size - 1]; }
+    const T* data() const { return m_data; }
+    T* data() { return m_data; }
+    T* begin() { return m_data; }
+    T* end() { return m_size == 0 ? m_data : m_data + m_size; }
+    const T* begin() const { return m_data; }
+    const T* end() const { return m_size == 0 ? m_data : m_data + m_size; }
+    void swap(rgnGroundBuildVectorBase& other) noexcept {
+        using std::swap;
+        swap(m_cap, other.m_cap); swap(m_size, other.m_size); swap(m_data, other.m_data);
+    }
 };
 
-template<typename T, rgnGroundBuildAllocHint H>
-bool rgnGroundBuildVectorBase<T, H>::reserve(rgnGroundBuildSizeType count)
-{
-	if (count <= m_cap)
-	{
-		return true;
-	}
-
-	T* new_data = allocate_and_copy(count);
-	if (!new_data)
-	{
-	  return false;
-	}
-
-	destroy_range(0, m_size);
-	rgnGroundBuildFree(m_data);
-	m_data = new_data;
-	m_cap = count;
-	return true;
-}
-
+// For n live elements and capacity c, reserve is O(n) copies/destructions and
+// O(c) candidate storage, with old+new blocks live until commit; no work at c<=cap.
+// Growth keeps the historical doubling policy, bounded by representable bytes.
+// push_back is amortized O(1) copies, O(n) on growth; resize adds O(k) constructions
+// for k appended elements plus O(n) copying only on growth. Initialization is now
+// explicit so future growth never copies indeterminate scalars. These are safety
+// contracts, not claimed speedups. Element/callback/allocation/free costs excluded.
 template <typename T, rgnGroundBuildAllocHint H>
-T* rgnGroundBuildVectorBase<T, H>::allocate_and_copy(rgnGroundBuildSizeType size)
+bool rgnGroundBuildVectorBase<T, H>::reserve(size_type count)
 {
-	if (size < 0 || size > RGN_GROUND_BUILD_SIZE_MAX / static_cast<rgnGroundBuildSizeType>(sizeof(T)))
-		return nullptr;
-	T* new_data = static_cast<T*>(rgnGroundBuildAlloc(sizeof(T) * static_cast<size_t>(size), H));
-	if (new_data)
-	{
-		copy_range(new_data, m_data, m_data + m_size);
-	}
-	return new_data;
-}
-
-template <typename T, rgnGroundBuildAllocHint H>
-void rgnGroundBuildVectorBase<T, H>::assign(const T* begin, const T* end)
-{
-	clear();
-	reserve(end - begin);
-	m_size = end - begin;
-	copy_range(m_data, begin, end);
+    try {
+        validate(count);
+        if (count <= m_cap)
+            return true;
+        Pending pending(count);
+        pending.copy(m_data, m_size);
+        commit(pending, count);
+        return true;
+    } catch (const rgnGroundBuildStorageFailure&) {
+        return false;
+    }
 }
 
 template <typename T, rgnGroundBuildAllocHint H>
 void rgnGroundBuildVectorBase<T, H>::push_back(const T& value)
 {
-	// rgnGroundBuildLikely increases performance by ~50% on BM_rcVector_PushPreallocated,
-	// and by ~2-5% on BM_rcVector_Push.
-	if (rgnGroundBuildLikely(m_size < m_cap))
-	{
-		construct(m_data + m_size++, value);
-		return;
-	}
-
-	const rgnGroundBuildSizeType new_cap = get_new_capacity(m_cap + 1);
-	T* data = allocate_and_copy(new_cap);
-	// construct between allocate and destroy+free in case value is
-	// in this vector.
-	construct(data + m_size, value);
-	destroy_range(0, m_size);
-	m_size++;
-	m_cap = new_cap;
-	rgnGroundBuildFree(m_data);
-	m_data = data;
+    if (m_size < m_cap) {
+        construct(m_data + m_size, value);
+        ++m_size;
+        return;
+    }
+    if (m_size == maximum)
+        throw rgnGroundBuildStorageFailure{};
+    const auto capacity = get_new_capacity(m_size + 1);
+    Pending pending(capacity);
+    pending.copy(m_data, m_size);
+    pending.append(value); // The old block is still live for self-aliasing values.
+    commit(pending, capacity);
 }
 
 template <typename T, rgnGroundBuildAllocHint H>
-rgnGroundBuildSizeType rgnGroundBuildVectorBase<T, H>::get_new_capacity(rgnGroundBuildSizeType min_capacity)
+void rgnGroundBuildVectorBase<T, H>::resize_impl(size_type size, const T* value)
 {
-	rgnGroundBuildAssert(min_capacity <= RGN_GROUND_BUILD_SIZE_MAX);
-	if (rgnGroundBuildUnlikely(m_cap >= RGN_GROUND_BUILD_SIZE_MAX / 2))
-	{
-		return RGN_GROUND_BUILD_SIZE_MAX;
-	}
-	return 2 * m_cap > min_capacity ? 2 * m_cap : min_capacity;
+    validate(size);
+    if (size <= m_size) {
+        destroy(size == 0 ? m_data : m_data + size, m_size - size);
+        m_size = size;
+        return;
+    }
+    const bool grow = size > m_cap;
+    const auto capacity = grow ? get_new_capacity(size) : m_cap;
+    // The pending tail borrows its address when capacity is already sufficient.
+    // No allocation occurs in that branch; only new elements unwind on failure.
+    Pending pending = grow ? Pending(capacity) : Pending(m_data + m_size);
+    if (grow)
+        pending.copy(m_data, m_size);
+    const auto needed = grow ? size : size - m_size;
+    while (pending.count < needed) {
+        if (value)
+            pending.append(*value);
+        else
+            pending.append();
+    }
+    if (grow)
+        commit(pending, capacity);
+    else {
+        pending.release();
+        m_size = size;
+    }
+}
+
+// Assignment prepares a separate block even when the old capacity is sufficient:
+// O(k+n) construction/destruction for k source/n old values, O(max(cap,k)) extra
+// storage during the transaction. This preserves aliasing and rollback without
+// requiring throwing element assignment. Empty assignment reuses the old block.
+// Existing production uses range assignment through deep-copy constructors only;
+// no CPU improvement or constant-allocation assignment is claimed.
+template <typename T, rgnGroundBuildAllocHint H>
+void rgnGroundBuildVectorBase<T, H>::assign(size_type count, const T& value)
+{
+    validate(count);
+    if (count == 0) { clear(); return; }
+    const auto capacity = count > m_cap ? count : m_cap;
+    Pending pending(capacity);
+    for (size_type i = 0; i < count; ++i)
+        pending.append(value);
+    commit(pending, capacity);
 }
 
 template <typename T, rgnGroundBuildAllocHint H>
-void rgnGroundBuildVectorBase<T, H>::resize_impl(rgnGroundBuildSizeType size, const T* value)
+void rgnGroundBuildVectorBase<T, H>::assign(const T* begin, const T* end)
 {
-	if (size < m_size)
-	{
-		destroy_range(size, m_size);
-		m_size = size;
-	}
-	else if (size > m_size)
-	{
-		if (size <= m_cap)
-		{
-			if (value)
-			{
-				construct_range(m_data + m_size, m_data + size, *value);
-			}
-			else
-			{
-				construct_range(m_data + m_size, m_data + size);
-			}
-			m_size = size;
-		}
-		else
-		{
-			const rgnGroundBuildSizeType new_cap = get_new_capacity(size);
-			T* new_data = allocate_and_copy(new_cap);
-			// We defer deconstructing/freeing old data until after constructing
-			// new elements in case "value" is there.
-			if (value)
-			{
-				construct_range(new_data + m_size, new_data + size, *value);
-			}
-			else
-			{
-				construct_range(new_data + m_size, new_data + size);
-			}
-			destroy_range(0, m_size);
-			rgnGroundBuildFree(m_data);
-			m_data = new_data;
-			m_cap = new_cap;
-			m_size = size;
-		}
-	}
-}
-
-template <typename T, rgnGroundBuildAllocHint H>
-void rgnGroundBuildVectorBase<T, H>::swap(rgnGroundBuildVectorBase<T, H>& other) noexcept
-{
-	using std::swap;
-	swap(m_cap, other.m_cap);
-	swap(m_size, other.m_size);
-	swap(m_data, other.m_data);
-}
-
-// static
-template <typename T, rgnGroundBuildAllocHint H>
-void rgnGroundBuildVectorBase<T, H>::construct_range(T* begin, T* end)
-{
-	for (T* p = begin; p < end; p++)
-	{
-		construct(p);
-	}
-}
-
-// static
-template <typename T, rgnGroundBuildAllocHint H>
-void rgnGroundBuildVectorBase<T, H>::construct_range(T* begin, T* end, const T& value)
-{
-	for (T* p = begin; p < end; p++)
-	{
-		construct(p, value);
-	}
-}
-
-// static
-template <typename T, rgnGroundBuildAllocHint H>
-void rgnGroundBuildVectorBase<T, H>::copy_range(T* dst, const T* begin, const T* end)
-{
-	for (rgnGroundBuildSizeType i = 0 ; i < end - begin; i++)
-	{
-		construct(dst + i, begin[i]);
-	}
-}
-
-template <typename T, rgnGroundBuildAllocHint H>
-void rgnGroundBuildVectorBase<T, H>::destroy_range(rgnGroundBuildSizeType begin, rgnGroundBuildSizeType end)
-{
-	for (rgnGroundBuildSizeType i = begin; i < end; i++)
-	{
-		m_data[i].~T();
-	}
+    if (begin == end) { clear(); return; }
+    const auto count = end - begin; // Nonempty ranges obey the documented array contract.
+    validate(count);
+    const auto capacity = count > m_cap ? count : m_cap;
+    Pending pending(capacity);
+    pending.copy(begin, count);
+    commit(pending, capacity);
 }
 
 template <typename T>

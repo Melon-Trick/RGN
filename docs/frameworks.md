@@ -17,6 +17,15 @@ indépendamment le défaut ;free nul n’appelle aucun backend. Les assertions g
 leurs règles `NDEBUG`/désactivation et leurs faits texte/fichier/ligne ;aucune autorité
 de mouvement n’est transférée. Ces ports privés ne sont pas un service par monde.
 [Contrat,matrice et limites](../test/benchmarks/reports/ground-hook-contracts-20261024/README.md).
+Le même port possède le conteneur privé partagé :stockage candidat RAII,copies profondes,
+initialisation et croissance vérifiées avant engagement. `reserve` retourne un bool ;
+mutateurs/constructeurs lèvent uniquement leur fait de stockage privé sur refus,
+intercepté aux cinq frontières bool régions/contours/détail. Les exceptions étrangères
+restent étrangères ;destructeurs/free non levants et alignement des callbacks requis.
+Le workspace de sweeps réutilise ce propriétaire,son ancien helper de croissance est retiré.
+Les sorties privées peuvent rester partielles sur false ;seule l’admission du provider
+publie le maillage complet. Aucune autorité de mouvement ni nouveau bus.
+[Contrat,cinq catégories et limites](../test/benchmarks/reports/ground-storage-contract-20261024/README.md).
 Les politiques de construction Ground passent par le [propriétaire de préparation](../native/internal/rgn/navigation/ground/build/ground_build_configuration.h) :
 validation scalaire partagée par `GroundBuildSettings::valid()` et le build, conversions
 vérifiées et aires exactes64 bits sans réduction de la plage publique. Le build capture

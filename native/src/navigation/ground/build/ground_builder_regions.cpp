@@ -20,7 +20,6 @@
 #include <cstddef>
 #include <cstring>
 #include <limits>
-#include <type_traits>
 #include "ground_builder.h"
 #include "ground_builder_allocation.h"
 #include "ground_builder_assertions.h"
@@ -61,34 +60,6 @@ struct rgnGroundBuildSweepSpan
 	unsigned short ns{};	// number samples
 	unsigned short nei{};	// neighbour id
 };
-
-// Row-local workspace, shared by both sweep policies. Preserve the original
-// initial allocation; grow geometrically only when actual IDs require it. For
-// initial capacity k and maximum required entries r: O(k+r) allocated/copied
-// elements over this call, O(max(k,r)) retained scratch and at most old+new blocks
-// during growth; no world-level retention. Allocation/free callbacks and element
-// construction costs are excluded. All elements are initialized before copying.
-// This fixes a capacity bound, not a measured CPU optimization. reserve() reports
-// refusal; resize() is called only within admitted capacity, so it cannot allocate.
-template <class T>
-bool ensureRowWorkspace(rgnGroundBuildTempVector<T>& workspace,
-                        rgnGroundBuildSizeType required) {
-    static_assert(std::is_trivially_copyable_v<T>);
-    constexpr auto maximum = RGN_GROUND_BUILD_SIZE_MAX
-                             / static_cast<rgnGroundBuildSizeType>(sizeof(T));
-    if (required < 0 || required > maximum)
-        return false;
-    if (required <= workspace.size())
-        return true;
-    if (required > workspace.capacity()) {
-        const auto doubled = workspace.capacity() > maximum / 2
-                                 ? maximum : workspace.capacity() * 2;
-        if (!workspace.reserve(rgnGroundBuildMax(required, doubled)))
-            return false;
-    }
-    workspace.resize(required, T{});
-    return true;
-}
 
 enum class RegionPartition { monotone, layers };
 
@@ -146,19 +117,16 @@ bool buildSweptRegions(rgnGroundBuildContext* ctx, rgnGroundBuildCompactHeightfi
 
     rgnGroundBuildTempVector<int> prev;
     // Preserve the historical initial scratch capacity; this is not a navigation
-    // setting. Checked reservation also keeps allocation refusal out of resize().
+    // setting. Shared storage owns checked growth and initialized elements.
     constexpr int initialPreviousRegionCapacity = 256;
-    if (!ensureRowWorkspace(prev, initialPreviousRegionCapacity)) {
-        return false;
-    }
+    prev.resize(initialPreviousRegionCapacity);
 
 	// Sweep one line at a time.
 	for (int y = borderSize; y < h-borderSize; ++y)
 	{
 		// Collect spans from this row.
-        if (!ensureRowWorkspace(prev, id + 1)) {
-            return false;
-        }
+        if (prev.size() < id + 1)
+            prev.resize(id + 1);
 		memset(&prev[0],0,sizeof(int)*id);
 		unsigned short rid = 1;
 
@@ -186,10 +154,10 @@ bool buildSweptRegions(rgnGroundBuildContext* ctx, rgnGroundBuildCompactHeightfi
 				{
                     // Zero is null and the high bit tags border regions. Never
                     // alias either identity or index beyond the actual workspace.
-                    if (rid >= RGN_GROUND_BUILD_BORDER_REG
-                        || !ensureRowWorkspace(sweeps, rid + 1)) {
+                    if (rid >= RGN_GROUND_BUILD_BORDER_REG)
                         return false;
-                    }
+                    if (sweeps.size() < rid + 1)
+                        sweeps.resize(rid + 1);
                     previd = rid++;
                     sweeps[previd].rid = previd;
 					sweeps[previd].ns = 0;
@@ -301,13 +269,19 @@ bool buildSweptRegions(rgnGroundBuildContext* ctx, rgnGroundBuildCompactHeightfi
 /// @see rgnGroundBuildCompactHeightfield, rgnGroundBuildCompactSpan, rgnGroundBuildBuildDistanceField, rgnGroundBuildBuildRegionsMonotone, rgnGroundBuildConfig
 bool rgnGroundBuildBuildRegionsMonotone(rgnGroundBuildContext* ctx, rgnGroundBuildCompactHeightfield& chf,
 							const int borderSize, const std::int64_t minRegionArea, const std::int64_t mergeRegionArea)
-{
+try {
     return buildSweptRegions(ctx, chf, borderSize, minRegionArea, mergeRegionArea,
                              RegionPartition::monotone);
+} catch (const rgnGroundBuildStorageFailure&) {
+    // RAII releases candidate scratch; the owning provider keeps published state.
+    return false;
 }
 
 bool rgnGroundBuildBuildLayerRegions(rgnGroundBuildContext* ctx, rgnGroundBuildCompactHeightfield& chf,
 						 const int borderSize, const std::int64_t minRegionArea)
-{
+try {
     return buildSweptRegions(ctx, chf, borderSize, minRegionArea, 0, RegionPartition::layers);
+} catch (const rgnGroundBuildStorageFailure&) {
+    // RAII releases candidate scratch; the owning provider keeps published state.
+    return false;
 }

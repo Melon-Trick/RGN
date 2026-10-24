@@ -21,15 +21,12 @@
 #include "ground_builder_assertions.h"
 #include "ground_builder_mesh_detail_geometry.h"
 #include "ground_builder_mesh_internal.h"
-
 #include <cfloat>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
-
 namespace
 {
-
 using rgnGroundBuildMeshInternal::bufferAt;
 using rgnGroundBuildMeshInternal::bufferBytes;
 using rgnGroundBuildDetailGeometry::circumcircle;
@@ -1082,7 +1079,7 @@ using rgnGroundBuildMeshInternal::bufferBytes;
 bool rgnGroundBuildBuildPolyMeshDetail(rgnGroundBuildContext* ctx, const rgnGroundBuildPolyMesh& mesh, const rgnGroundBuildCompactHeightfield& chf,
 						   const float sampleDist, const float sampleMaxError,
 						   rgnGroundBuildPolyMeshDetail& dmesh)
-{
+try {
 	rgnGroundBuildAssert(ctx);
 	
 	rgnGroundBuildScopedTimer timer(ctx, RGN_GROUND_BUILD_TIMER_BUILD_POLYMESHDETAIL);
@@ -1316,4 +1313,7 @@ bool rgnGroundBuildBuildPolyMeshDetail(rgnGroundBuildContext* ctx, const rgnGrou
 	}
 	
 	return true;
+} catch (const rgnGroundBuildStorageFailure&) {
+    // RAII releases candidate scratch; the owning provider keeps published state.
+    return false;
 }
