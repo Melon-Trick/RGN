@@ -976,6 +976,9 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   fichiers non configurés explicites. [Inventaire et limites](test/benchmarks/reports/native-static-inventory-20261024/README.md).
   Acquis :contour Ground,conversions/budgets/déclarations CBS,IndexedAdjacency,
   dépendances FFI et fixture de capture ;preuves regroupées dans [LINT-002](debt.md#lint-002).
+  Configuration fraîche Ground restaurée :plafond de source resserré1319,
+  calculs extraits au propriétaire existant et différences de localisation bornées.
+  [Cinq catégories et limites](test/benchmarks/reports/ground-sampling-owner-20261024/README.md).
   Quatre copies optionnelles corrigées ;82 unités C++ FFI et une fixture sont
   requalifiées par manifests et revues finales,avec refus intermédiaire conservé.
   Contrats Windows/Linux,FFM/publication et Memcheck430 libérations passent.

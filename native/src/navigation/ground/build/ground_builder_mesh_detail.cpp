@@ -35,6 +35,8 @@ using rgnGroundBuildMeshInternal::bufferBytes;
 using rgnGroundBuildDetailGeometry::circumcircle;
 using rgnGroundBuildDetailGeometry::cross2;
 using rgnGroundBuildDetailGeometry::distance2;
+using rgnGroundBuildDetailGeometry::getJitterX;
+using rgnGroundBuildDetailGeometry::getJitterY;
 using rgnGroundBuildDetailGeometry::pointSegmentDistanceSquared;
 using rgnGroundBuildDetailGeometry::pointSegmentDistanceSquared2d;
 using rgnGroundBuildDetailGeometry::pointTriangleMeshDistance;
@@ -499,24 +501,6 @@ void triangulateHull(const int /*nverts*/, const float* verts, const int nhull, 
 	}
 }
 
-
-float getJitterX(const int i)
-{
-	constexpr std::uint32_t HASH_MULTIPLIER = 0x8da6b343U;
-	constexpr std::uint32_t HASH_MASK = 0xffffU;
-	constexpr float HASH_SCALE = 65535.0f;
-	const auto hash = (static_cast<std::uint32_t>(i) * HASH_MULTIPLIER) & HASH_MASK;
-	return (static_cast<float>(hash) / HASH_SCALE * 2.0f) - 1.0f;
-}
-
-float getJitterY(const int i)
-{
-	constexpr std::uint32_t HASH_MULTIPLIER = 0xd8163841U;
-	constexpr std::uint32_t HASH_MASK = 0xffffU;
-	constexpr float HASH_SCALE = 65535.0f;
-	const auto hash = (static_cast<std::uint32_t>(i) * HASH_MULTIPLIER) & HASH_MASK;
-	return (static_cast<float>(hash) / HASH_SCALE * 2.0f) - 1.0f;
-}
 
 bool onHull(int a, int b, int nhull, int* hull)
 {

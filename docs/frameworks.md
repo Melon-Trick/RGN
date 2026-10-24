@@ -3,6 +3,11 @@
 Point d'entrée pour trouver un contrat, un service partagé ou son adaptateur.
 Cette carte décrit les emplacements réels, pas une certification de conformité.
 Les règles permanentes sont dans [CODE_REVIEW.md](../CODE_REVIEW.md).
+Les offsets déterministes `getJitterX/Y` du builder Ground appartiennent au
+[contrat géométrique de détail](../native/internal/rgn/navigation/ground/build/ground_builder_mesh_detail_geometry.h).
+Ils calculent leurs valeurs sans état ni allocation ;le builder les emploie dans
+ses seuls candidats de maillage,avant certification/publication.
+[Source,équivalence et limites](../test/benchmarks/reports/ground-sampling-owner-20261024/README.md).
 L’acquisition de la cohorte de routes appartient au contrat privé
 [`CatalogAcquisitionDriver`](../native/internal/rgn/motion/control/reservation/catalog/acquisition.h).
 Engine et Studio injectent leurs producteurs : géométrie, captures, prévisions et
