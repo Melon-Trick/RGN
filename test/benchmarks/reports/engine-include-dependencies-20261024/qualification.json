@@ -1,0 +1,39 @@
+{
+  "date": "2026-10-24",
+  "base_commit": "8d7fc31dc33e968767d71d84abead835c5983f51",
+  "passed": true,
+  "categories": [
+    "three unused standard-library includes removed; all code outside includes unchanged",
+    "three initial include diagnostics;complete strict review of84 configured Engine sources after with source/header manifest stable",
+    "84 compiled Engine objects and native archives identical per OS;Linux C shared library identical",
+    "six historical consumers before/after Windows/Linux:24 executions"
+  ],
+  "sources": [
+    "native/src/engine/navigation_engine_agents.cpp",
+    "native/src/engine/scheduling/query/navigation_query_queue.cpp",
+    "native/src/engine/streaming/ground/ground_navigation_stream_inspection.cpp"
+  ],
+  "feedback": {
+    "runs/after-windows/20261024-040730-8c8096ce/regression.json": 6,
+    "runs/before-windows/20261024-040441-f12a1bc0/regression.json": 6,
+    "runs/rgn-engine-include-dependencies-after-_11pj53p/development/20261024-040732-d6bd05c3/regression.json": 6,
+    "runs/rgn-engine-include-dependencies-before-9zj6tpjo/development/20261024-040534-e99e90c1/regression.json": 6
+  },
+  "evidence_sha256": "592f7e4f04aaca8615b7256dbd839e8c9023541704be9a821d169e2abaedf60d",
+  "limits": {
+    "global_lint_qualified": false,
+    "architecture_qualified_globally": false,
+    "SDK_behavior_change": false,
+    "new_suppression": false,
+    "configured_Engine_Cpp_files": 84,
+    "configured_Engine_Cpp_recipes": 84,
+    "Windows_Clang_scan": false,
+    "Windows_DLL_raw_identity_claimed": false,
+    "abi": "1.139",
+    "numeric_default_baseline": 164,
+    "fresh_Java_Recast_GUI_memory_performance_campaign": false,
+    "remaining_checked": 120,
+    "remaining_open": 102,
+    "active_tickets": 11
+  }
+}

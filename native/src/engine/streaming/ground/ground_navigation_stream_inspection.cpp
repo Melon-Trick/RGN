@@ -7,7 +7,6 @@
 #include <rgn/planning/core/query_capabilities.h>
 
 #include <algorithm>
-#include <cstddef>
 #include <memory>
 #include <mutex>
 #include <utility>

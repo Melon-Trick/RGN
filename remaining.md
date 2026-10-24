@@ -1004,8 +1004,11 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   stratégie retenue/transférée/libérée ;193 headers publics et symboles préservés.
   Revue stricte,36 contrats,144 cas et huit processus mémoire passent.
   [Contrat et limites](test/benchmarks/reports/navigator-settings-borrow-20261024/README.md).
-  Restent les autres constats C++ et portées hors scan ;prochaine revue :dépendances
-  directes des autres façades Engine.
+  Dépendances Engine :trois inclusions retirées ;84 unités C++ configurées passent
+  la revue stricte Linux,168 objets/deux archives identiques et24 contrats conservés.
+  [Preuves et limites](test/benchmarks/reports/engine-include-dependencies-20261024/README.md).
+  Restent les autres constats C++ et portées hors scan ;prochaine revue :contrats
+  d’allocation/assertion Ground adaptés.
   Aucun scan global propre ni clôture de LINT-002 déduit de ces passages.
 
 - [x] Réparer le masquage du paramètre de preview CBS dans le transport C :

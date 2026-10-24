@@ -3,7 +3,6 @@
 #include <rgn/engine/scheduling/query/scheduled_navigation_query.h>
 
 #include <cstddef>
-#include <memory>
 #include <utility>
 #include <vector>
 
