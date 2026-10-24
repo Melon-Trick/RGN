@@ -38,6 +38,7 @@
 #include "cbs_constraint_no_clone_fixture.h"
 #include "cbs_contact_phase_fixture.h"
 #include "cbs_departure_fixture.h"
+#include "cbs_domain_contract_tests.h"
 #include "cbs_departure_search_fixture.h"
 #include "cbs_disjoint_group_fixture.h"
 #include "cbs_fixed_endpoints_fixture.h"
@@ -60,7 +61,6 @@
 #include "cbs_paid_estimate_fixture.h"
 #include "cbs_pair_contact_fixture.h"
 #include "cbs_pair_cost_bound_fixture.h"
-#include "cbs_pair_cost_support_tests.h"
 #include "cbs_pair_cycle_retention_fixture.h"
 #include "cbs_pair_escape_fixture.h"
 #include "cbs_pair_history_extent_fixture.h"
@@ -369,9 +369,6 @@ void eligibility() {
             "moving final segment cannot be treated as held tail");
 }
 } // namespace
-namespace cbs_test {
-void budgetContracts();
-}
 int main() {
     try {
         boundsAndPartition();

@@ -213,8 +213,12 @@ struct PhysicalPassWork {
 };
 struct OwnedSnapshotPassWork : CbsSnapshotPhysicalPairWork {
     using CbsSnapshotPhysicalPairWork::CbsSnapshotPhysicalPairWork;
+    // Force the generic domain to construct each prepare workspace in place.
+    ~OwnedSnapshotPassWork() = default;
     OwnedSnapshotPassWork(const OwnedSnapshotPassWork&) = delete;
     OwnedSnapshotPassWork& operator=(const OwnedSnapshotPassWork&) = delete;
+    OwnedSnapshotPassWork(OwnedSnapshotPassWork&&) = delete;
+    OwnedSnapshotPassWork& operator=(OwnedSnapshotPassWork&&) = delete;
 };
 struct PassOutcome {
     std::size_t work{}, calls{}, bytes{};

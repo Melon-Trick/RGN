@@ -1,4 +1,4 @@
-#include "cbs_pair_cost_support_tests.h"
+#include "cbs_domain_contract_tests.h"
 
 #include <rgn/framework/math/exact_dyadic_sum.h>
 #include <rgn/framework/memory/budget_memory_resource.h>

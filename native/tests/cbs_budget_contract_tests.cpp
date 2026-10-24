@@ -1,9 +1,17 @@
+#include "cbs_domain_contract_tests.h"
+
 #include <rgn/framework/execution/relative_deadline.h>
 #include <rgn/motion/control/cbs/budget/contract.h>
 #include <rgn/motion/control/cbs/execution_admission.h>
+#include <rgn/motion/control/navigation_reservation_cbs_budget.h>
+#include <rgn/motion/control/navigation_reservation_cbs_settings.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_failure.h>
+#include <rgn/planning/core/query_options.h>
 
 #include <atomic>
 #include <chrono>
+#include <cstddef>
 #include <functional>
 #include <limits>
 #include <memory>

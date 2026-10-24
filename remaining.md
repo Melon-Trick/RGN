@@ -980,7 +980,10 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   Les trois politiques de budget ont leurs imports directs :12diagnostics levés,
   corps/six objets/deux archives natifs identiques,quatre contrats avant/après
   par OS ;[quatre catégories et limites](test/benchmarks/reports/cbs-budget-dependencies-20261024/README.md).
-  Reste la fixture de budget (sept constats),les autres dépendances/copies et constats. Les qualifications ciblées CBS et
+  Les contrats-tests de budget sont qualifiés :déclaration partagée et durée
+  de vie explicite,huit diagnostics levés,layout/ownership,six objets de test
+  et archives identiques ;[cinq catégories et limites](test/benchmarks/reports/cbs-contract-declarations-20261024/README.md).
+  Restent les autres consommateurs,dépendances/copies et constats de transport C. Les qualifications ciblées CBS et
   IndexedAdjacency restent acquises ; aucune clôture globale par ces passages.
   [Inventaire et limites](test/benchmarks/reports/native-static-inventory-20261024/README.md). [Diagnostic](debt.md#lint-002).
 
