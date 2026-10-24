@@ -1,13 +1,22 @@
 # Reprendre RGN
 
+Coût multidomaine qualifié : borne pure partagée, sans cache ni allocation ;
+2 352 variantes par OS, 17 contrats puis quatre finaux et FFM/publication,
+208 captures Recast, 29 variantes streaming et 21 benchmarks passent.
+Estimations Ground 147 072→110 688 ; boucle de 32 requêtes 219,293→172,3855 ms
+(−21,4 %), sous 320 ms inchangées avec contrôles stables. Les deux propriétaires
+sont les seuls objets modifiés sur 427 par OS. [Preuves et limites](../test/benchmarks/reports/domain-route-cost-20261024/README.md).
+Le prototype Ground sauvegardé reste à réintégrer puis requalifier contre ce
+nouveau noyau ; les neuf grands refus Ground et les tickets globaux restent ouverts.
+
 Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixture
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
 Reprise technique : `build/domain-route-cost-20261024/NEXT.json` ; référence
 native main figée une fois par OS, prototype Ground conservé dans
-`build/ground-raster-clipping-20261024/parked-ground/`. Qualifier le coût des
-estimations multidomaines avant de réintégrer ce prototype ; seuils inchangés.
+`build/ground-raster-clipping-20261024/parked-ground/`. Réintégrer ce prototype
+par fusion des registrations partagées, puis requalifier ses propres limites CPU.
 
 Stockage : appliquer le [cycle de vie obligatoire](storage_lifecycle.md).
 Le nettoyage du 24 octobre conserve le SDK courant, Studio, les deux worktrees
@@ -63,7 +72,7 @@ objets et deux archives natives identiques, CTest Windows/Linux conservés.
 [Qualification et limites](../test/benchmarks/reports/cbs-explicit-widening-20261024/README.md). Le contrat IndexedAdjacency est maintenant qualifié :11diagnostics levés,
 quatre contrats par OS avant/après, seize objets et deux archives natives identiques,
 Memcheck et quatre mutants négatifs passants ; assertions conservées.
-[Contrat, annotations locales et limites](../test/benchmarks/reports/indexed-lifecycle-20261024/README.md). Inventaire natif de référence du24octobre (`8fea4def`) : **804 fichiers / 833 recettes**,678 propres,126 en échec,458 diagnostics uniques,zéro timeout/source modifiée. Ces nombres décrivent le relevé initial, sans recomptage global après les correctifs. Le sous-périmètre historique compte753 fichiers/113 refus ;51 sources Ground adaptées ajoutent13 refus. Les11 fichiers non configurés,headers système et portées Studio/Windows/Java sont explicites. Noyau segment/plan privé qualifié seul :quatre contrats par OS,oracle12053cas,revue stricte et mémoire ([preuve](../test/benchmarks/reports/binary32-plane-construction-20261024/README.md)). Raccordement Ground non intégré :64contrats,FFM/publication,mémoire et208paires Recast passent sur le prototype,mais le plafond CPU streaming320ms est dépassé,référence comprise ([limites](../test/benchmarks/reports/ground-raster-clipping-20261024/README.md)). Prochaine action :qualifier le coût streaming sans relever de seuil puis auditer les autres conversions horizontales,les conversions restantes,les identités régionales,les autres bornes/parités et les constats C++ ;qualifications locales conservées,global ouvert. LINT-002 reste ouvert. [Inventaire et limites](../test/benchmarks/reports/native-static-inventory-20261024/README.md).
+[Contrat, annotations locales et limites](../test/benchmarks/reports/indexed-lifecycle-20261024/README.md). Inventaire natif de référence du24octobre (`8fea4def`) : **804 fichiers / 833 recettes**,678 propres,126 en échec,458 diagnostics uniques,zéro timeout/source modifiée. Ces nombres décrivent le relevé initial, sans recomptage global après les correctifs. Le sous-périmètre historique compte753 fichiers/113 refus ;51 sources Ground adaptées ajoutent13 refus. Les11 fichiers non configurés,headers système et portées Studio/Windows/Java sont explicites. Noyau segment/plan privé qualifié seul :quatre contrats par OS,oracle12053cas,revue stricte et mémoire ([preuve](../test/benchmarks/reports/binary32-plane-construction-20261024/README.md)). Prototype Ground sauvegardé :64contrats,FFM/publication,mémoire et208paires Recast qualifiés dans son essai daté ;son ancien garde CPU320ms reste refusé,référence comprise ([limites](../test/benchmarks/reports/ground-raster-clipping-20261024/README.md)). Prochaine action :réintégrer et requalifier le prototype Ground contre le noyau de recherche validé,puis auditer les autres conversions horizontales,les conversions restantes,les identités régionales,les autres bornes/parités et les constats C++ ;qualifications locales conservées,global ouvert. LINT-002 reste ouvert. [Inventaire et limites](../test/benchmarks/reports/native-static-inventory-20261024/README.md).
 
 Qualifications locales conservées, dans leurs périmètres :
 

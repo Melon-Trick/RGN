@@ -43,6 +43,46 @@ struct SearchRecord {
     bool closed{};
 };
 
+// Pure transition-cost contract shared by both search fronts. Keep the original
+// left-to-right binary32 addition order: folding the fixed terms first changes
+// rounding and can change a route at an incumbent boundary.
+inline float transitionPathCost(float prefix,
+                                float providerCost,
+                                const OrientedTransition& orientation,
+                                const TraversalPolicy& traversal) noexcept {
+    return prefix + providerCost + distance(orientation.entry, orientation.exit)
+           + orientation.transition->traversalCost
+           + (orientation.transition->action.valid() ? traversal.actionWeight : 0.F);
+}
+
+// Only complete-route searches may omit this estimate: partial queries still
+// need its local frontier. Accepted provider costs are finite and nonnegative,
+// so replacing that cost with mathematical zero gives a monotone lower bound
+// in the SAME addition order as the eventual relaxation. No Euclidean bound on
+// provider cost, cache, epsilon, callback result or provider symmetry is assumed.
+// Invalid/nonfinite bound inputs retain the old estimate path. Interruptions
+// remain checked by the caller before pruning; needed estimates still pass
+// through the publication read-set and the original refusal/budget handling.
+// For E inspected edges, D proven dominated edges and provider-estimate cost P,
+// estimate work falls from O(E*P) to O(E + (E-D)*P); worst-case D=0 is unchanged.
+// The check is O(1) time/auxiliary memory, with no allocation or retained state.
+// P includes provider callbacks, allocations and reclamation; those costs are
+// excluded from the check itself. Surviving relaxations compute distance again
+// to preserve the original cost expression after the provider returns.
+// Measurements: test/benchmarks/reports/domain-route-cost-20261024/.
+inline bool transitionCannotImprove(float prefix,
+                                    float incumbent,
+                                    const OrientedTransition& orientation,
+                                    const TraversalPolicy& traversal) noexcept {
+    if (!std::isfinite(prefix) || prefix < 0.F || !std::isfinite(incumbent)
+        || !std::isfinite(orientation.transition->traversalCost)
+        || orientation.transition->traversalCost < 0.F || !std::isfinite(traversal.actionWeight)
+        || traversal.actionWeight < 0.F)
+        return false;
+    const float minimum = transitionPathCost(prefix, 0.F, orientation, traversal);
+    return std::isfinite(minimum) && minimum >= incumbent;
+}
+
 struct QueueEntry {
     float priority{};
     float pathCost{};

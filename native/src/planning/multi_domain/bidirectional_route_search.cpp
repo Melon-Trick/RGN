@@ -160,6 +160,10 @@ DomainRouteSearchResult bidirectionalRouteSearch(const MultiDomainGraph& graph,
                 return status;
             const auto& orientation = graph.orientations()[orientationIndex];
             const auto& source = nodes[predecessor];
+            auto& record = records[target];
+            if (transitionCannotImprove(
+                    current.pathCost, record.cost, orientation, options.traversal))
+                return std::nullopt;
             // Reverse expansion enumerates predecessors; never reverse a provider query or action.
             auto segment = readSet.estimate(source.provider,
                                             graph.provider(source.provider),
@@ -173,10 +177,7 @@ DomainRouteSearchResult bidirectionalRouteSearch(const MultiDomainGraph& graph,
                 return std::nullopt;
             }
             const float candidate =
-                current.pathCost + segment.cost + distance(orientation.entry, orientation.exit)
-                + orientation.transition->traversalCost
-                + (orientation.transition->action.valid() ? options.traversal.actionWeight : 0.F);
-            auto& record = records[target];
+                transitionPathCost(current.pathCost, segment.cost, orientation, options.traversal);
             if (!std::isfinite(candidate) || candidate >= record.cost)
                 return std::nullopt;
             record.cost = candidate;

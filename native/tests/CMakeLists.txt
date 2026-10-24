@@ -49,6 +49,8 @@ rgn_native_test(rgn.voxel-row-masks voxel_row_masks_tests.cpp)
 target_include_directories(rgn.voxel-row-masks PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 rgn_native_test(rgn.playback-schedule playback_schedule_tests.cpp "${PROJECT_BINARY_DIR}")
 rgn_native_test(rgn.multi-domain-cost multi_domain_cost_tests.cpp)
+rgn_kernel_test(rgn.multi-domain-pruning multi_domain_pruning_tests.cpp
+    rgn_framework rgn_foundation rgn_world rgn_planning)
 rgn_native_test(rgn.formation formation_tests.cpp
     "${PROJECT_BINARY_DIR}/formation-layouts.csv")
 target_sources(rgn.formation PRIVATE src/allocation_failure.cpp)

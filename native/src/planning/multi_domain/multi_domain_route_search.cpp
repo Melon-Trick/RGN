@@ -16,7 +16,6 @@
 #include <cstddef>
 #include <functional>
 #include <limits>
-#include <memory>
 #include <optional>
 #include <queue>
 #include <string>
@@ -256,6 +255,11 @@ MultiDomainRouteSearch::find(const MultiDomainGraph& graph,
                 continue;
 
             const OrientedTransition& orientation = graph.orientations()[orientationIndex];
+            SearchRecord& nextRecord = records[nextNode];
+            if (!queryOptions.search.allowPartial
+                && transitionCannotImprove(
+                    current.pathCost, nextRecord.cost, orientation, queryOptions.traversal))
+                continue;
             PathEstimate segment = readSet.estimate(currentNode.provider,
                                                     currentProvider,
                                                     currentNode.position,
@@ -281,12 +285,8 @@ MultiDomainRouteSearch::find(const MultiDomainGraph& graph,
                 continue;
             }
 
-            const float candidate =
-                current.pathCost + segment.cost + distance(orientation.entry, orientation.exit)
-                + orientation.transition->traversalCost
-                + (orientation.transition->action.valid() ? queryOptions.traversal.actionWeight
-                                                          : 0.F);
-            SearchRecord& nextRecord = records[nextNode];
+            const float candidate = transitionPathCost(
+                current.pathCost, segment.cost, orientation, queryOptions.traversal);
             if (nextRecord.closed || candidate + 1.0e-5F >= nextRecord.cost)
                 continue;
             nextRecord.cost = candidate;

@@ -1127,7 +1127,7 @@ zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce tic
 <a id="lint-002"></a>
 ## LINT-002 — Constats de l’analyse statique courante
 
-Inventaire natif de référence du24octobre (`8fea4def`) : **804 fichiers / 833 recettes**,678 propres,126 en échec,458 diagnostics uniques,zéro timeout/source modifiée. Ces nombres décrivent le relevé initial, sans recomptage global après les correctifs. Le sous-périmètre historique compte753 fichiers/113 refus ;51 sources Ground adaptées ajoutent13 refus. Les11 fichiers non configurés,headers système et portées Studio/Windows/Java sont explicites. Noyau segment/plan privé qualifié seul :quatre contrats par OS,oracle12053cas,revue stricte et mémoire ([preuve](test/benchmarks/reports/binary32-plane-construction-20261024/README.md)). Raccordement Ground non intégré :64contrats,FFM/publication,mémoire et208paires Recast passent sur le prototype,mais le plafond CPU streaming320ms est dépassé,référence comprise ([limites](test/benchmarks/reports/ground-raster-clipping-20261024/README.md)). Prochaine action :qualifier le coût streaming sans relever de seuil puis auditer les autres conversions horizontales, les conversions restantes, les identités régionales, la parité Java restante et les constats C++ ;qualifications locales conservées,global ouvert. LINT-002 reste ouvert. [Inventaire et limites](test/benchmarks/reports/native-static-inventory-20261024/README.md).
+Inventaire natif de référence du24octobre (`8fea4def`) : **804 fichiers / 833 recettes**,678 propres,126 en échec,458 diagnostics uniques,zéro timeout/source modifiée. Ces nombres décrivent le relevé initial, sans recomptage global après les correctifs. Le sous-périmètre historique compte753 fichiers/113 refus ;51 sources Ground adaptées ajoutent13 refus. Les11 fichiers non configurés,headers système et portées Studio/Windows/Java sont explicites. Noyau segment/plan privé qualifié seul :quatre contrats par OS,oracle12053cas,revue stricte et mémoire ([preuve](test/benchmarks/reports/binary32-plane-construction-20261024/README.md)). Prototype Ground sauvegardé :64contrats,FFM/publication,mémoire et208paires Recast qualifiés dans son essai daté ;son ancien garde CPU320ms reste refusé,référence comprise ([limites](test/benchmarks/reports/ground-raster-clipping-20261024/README.md)). Prochaine action :réintégrer et requalifier le prototype Ground contre le noyau de recherche validé,puis auditer les autres conversions horizontales, les conversions restantes, les identités régionales, la parité Java restante et les constats C++ ;qualifications locales conservées,global ouvert. LINT-002 reste ouvert. [Inventaire et limites](test/benchmarks/reports/native-static-inventory-20261024/README.md).
 
 Qualifications locales conservées, dans leurs périmètres :
 
@@ -1249,14 +1249,23 @@ prototypes stricts, exports et portabilité ; pas de suppressions générales.
 <a id="reg-002"></a>
 ## REG-002 — Mesures et qualification multiplateforme
 
+Coût multidomaine qualifié : borne pure partagée, sans cache ni allocation ;
+2 352 variantes par OS, 17 contrats puis quatre finaux et FFM/publication,
+208 captures Recast, 29 variantes streaming et 21 benchmarks passent.
+Estimations Ground 147 072→110 688 ; boucle de 32 requêtes 219,293→172,3855 ms
+(−21,4 %), sous 320 ms inchangées avec contrôles stables. Les deux propriétaires
+sont les seuls objets modifiés sur 427 par OS. [Preuves et limites](test/benchmarks/reports/domain-route-cost-20261024/README.md).
+Le prototype Ground sauvegardé reste à réintégrer puis requalifier contre ce
+nouveau noyau ; les neuf grands refus Ground et les tickets globaux restent ouverts.
+
 Garde Java : les deux timeouts Windows à 60 s sont conservés. Les overlays de
 mutation utilisent le snapshot immuable de la fixture, sans modifier l'auditeur
 de production ; les tests de modification/découverte utilisent son lecteur disque.
 14 tests et 67 audits conservés, lectures de source 47 236→4 231 sous profil ;
 CTest Windows 28,32 s et FFM/publication passent, ainsi que les parcours Linux
 décrits dans la [qualification ciblée](test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Aucune limite augmentée ni qualification globale déduite. Le coût streaming et
-le raccordement Ground sauvegardé restent à qualifier séparément.
+Aucune limite augmentée ni qualification globale déduite. Le raccordement Ground
+sauvegardé reste à qualifier séparément du noyau de recherche maintenant validé.
 
 Qualification catalogue du23octobre :21clients protégés reconstruits contre les
 SDK complets,19binaires identiques et deux comparatifs modifiés passants avec

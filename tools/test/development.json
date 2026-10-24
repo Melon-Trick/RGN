@@ -1,6 +1,22 @@
 {
   "version": 1,
   "scopes": {
+    "multi-domain-cost": {
+      "targets": [
+        "rgn.multi-domain-cost",
+        "rgn.multi-domain-pruning",
+        "rgn.multi-domain",
+        "rgn.multi-domain-publication"
+      ],
+      "tests": [
+        "multi-domain-cost",
+        "multi-domain-pruning",
+        "multi-domain",
+        "multi-domain-publication"
+      ],
+      "java": false,
+      "python": false
+    },
     "binary32-plane": {
       "targets": [
         "rgn.framework",

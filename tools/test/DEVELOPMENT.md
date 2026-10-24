@@ -27,6 +27,13 @@ rationnel, puis rejoue les contrats framework, arrondi affine et position
 cinématique. Ces cibles kernel ne lient aucun provider Ground ni Engine ;
 ce scope ne qualifie pas le raccordement de la rasterisation.
 
+Le scope `multi-domain-cost` vérifie le coût des routes, les estimations
+structurellement dominées et les contrats multidomaines/publication historiques.
+Les providers de fixture déclinent Ground/Volume/Surface sans algorithme natif
+recopié ; les requêtes partielles, ordres et refus conservent leurs contrats.
+Composer `--scope query-execution --scope bindings --publication` pour qualifier
+les consommateurs et ports ; ce retour court seul ne valide pas les benchmarks.
+
 Le catalogue est consultable sans Git, compilation ni JDK. Le filtre recherche
 les noms de scopes, cibles et contrats CTest ; `--plan` expose la sélection exacte :
 

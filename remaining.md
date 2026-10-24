@@ -1,6 +1,6 @@
 # Travail restant — RGN
 
-État du **24 octobre 2026**. Ce document suit des actions et des périmètres
+État du **25 octobre 2026**. Ce document suit des actions et des périmètres
 qualifiés ; les mesures citées restent celles de leurs rapports datés.
 [Prise en main et rejeux](docs/HANDOFF.md).
 [Revue du suivi avant reprise de l’objectif](test/benchmarks/reports/remaining-conformity-20261023/README.md).
@@ -15,11 +15,20 @@ qualifiés ; les mesures citées restent celles de leurs rapports datés.
 | PLAN-001 | Neuf grands refus Ground encore ouverts ; à la reprise fonctionnelle autorisée, congestion/réservations, puis incrémental/flow fields, formations et GPU. |
 | Objectif général remaining | **Repris le 23 octobre à la demande utilisateur** : dettes traitées par lots qualifiés ; préparation Ground qualifiée et retraits confirmés prioritaires, puis PLAN-001 dans l’ordre convenu, avec validations et commits/push réguliers. |
 
+Coût multidomaine qualifié : borne pure partagée, sans cache ni allocation ;
+2 352 variantes par OS, 17 contrats puis quatre finaux et FFM/publication,
+208 captures Recast, 29 variantes streaming et 21 benchmarks passent.
+Estimations Ground 147 072→110 688 ; boucle de 32 requêtes 219,293→172,3855 ms
+(−21,4 %), sous 320 ms inchangées avec contrôles stables. Les deux propriétaires
+sont les seuls objets modifiés sur 427 par OS. [Preuves et limites](test/benchmarks/reports/domain-route-cost-20261024/README.md).
+Le prototype Ground sauvegardé reste à réintégrer puis requalifier contre ce
+nouveau noyau ; les neuf grands refus Ground et les tickets globaux restent ouverts.
+
 REG-002 : le garde Java conserve ses 14 tests et 67 audits, avec les tests de
 fraîcheur disque ; CTest Windows passe en 28,32 s sous 60 s et FFM/publication
 passent dans le [périmètre conservé](test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Aucune case globale close : qualifier le coût des estimations multidomaines,
-puis réintégrer et qualifier le prototype Ground sauvegardé.
+Aucune case globale close : réintégrer et qualifier le prototype Ground
+sauvegardé contre le noyau de recherche maintenant validé.
 
 Les cases cochées désignent uniquement le périmètre prouvé et daté ; une
 validation manquante ne signifie pas une fonctionnalité absente. Aucun ancien
@@ -1060,8 +1069,9 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   Recast et 21 benchmarks qualifiés ; clipping horizontal encore ouvert.
   [Cinq catégories et limites](test/benchmarks/reports/ground-raster-encoding-20261024/README.md).
   Le lot figé est intégré ;la régression native/FFM de capacité exacte reste active.
-  Noyau segment/plan privé qualifié seul :quatre contrats par OS,oracle12053cas,revue stricte et mémoire ([preuve](test/benchmarks/reports/binary32-plane-construction-20261024/README.md)). Raccordement Ground non intégré :64contrats,FFM/publication,mémoire et208paires Recast passent sur le prototype,mais le plafond CPU streaming320ms est dépassé,référence comprise ([limites](test/benchmarks/reports/ground-raster-clipping-20261024/README.md)).
-  Prochaine action :qualifier le coût streaming sans relever de seuil,conversions et identités restantes ;
+  Noyau segment/plan privé qualifié seul :quatre contrats par OS,oracle12053cas,revue stricte et mémoire ([preuve](test/benchmarks/reports/binary32-plane-construction-20261024/README.md)). Prototype Ground sauvegardé :64contrats,FFM/publication,mémoire et208paires Recast qualifiés dans son essai daté ;son ancien garde CPU320ms reste refusé,référence comprise ([limites](test/benchmarks/reports/ground-raster-clipping-20261024/README.md)).
+  Prochaine action :réintégrer/requalifier Ground avec le noyau de recherche validé,
+  puis poursuivre conversions et identités restantes ;
   les autres bornes et parités restent à auditer.
   Restent clipping/conversions horizontales,conversions restantes,
   autres champs/identités, parité Java restante,constats C++ et portées hors scan.
