@@ -26,6 +26,15 @@ rgnGroundQueryStatus rgnGroundQueryNavMeshQuery::appendVertex(const float* pos, 
 									  float* straightPath, unsigned char* straightPathFlags, rgnGroundQueryPolyRef* straightPathRefs,
 									  int* straightPathCount, const int maxStraightPath) const
 {
+	// A full buffer is not necessarily an incomplete path: an equal next vertex
+	// can still merge, and a terminal vertex may occupy the last available slot.
+	// Refuse only a distinct vertex that would exceed caller-owned storage, before
+	// touching any output. Keep the existing equality, flag and reference semantics.
+	// O(1) time/auxiliary space per emission; no allocation, callback or retention.
+	// A full buffer can require further existing funnel/portal traversal to decide
+	// whether the next output merges or needs another slot. That traversal cost is
+	// separate from this emission contract; capacity and caller work budgets do not grow.
+	// This is a correctness fix, not a claimed CPU/asymptotic optimization.
 	if ((*straightPathCount) > 0 && rgnGroundQueryVequal(rgnGroundQueryTupleAt(straightPath, (*straightPathCount) - 1, 3), pos))
 	{
 		// The vertices are equal, update flags and poly.
@@ -36,6 +45,8 @@ rgnGroundQueryStatus rgnGroundQueryNavMeshQuery::appendVertex(const float* pos, 
 	}
 	else
 	{
+		if ((*straightPathCount) >= maxStraightPath)
+			return RGN_GROUND_QUERY_SUCCESS | RGN_GROUND_QUERY_BUFFER_TOO_SMALL;
 		// Append new vertex.
 		rgnGroundQueryVcopy(rgnGroundQueryTupleAt(straightPath, *straightPathCount, 3), pos);
 		if (straightPathFlags)
@@ -44,18 +55,9 @@ rgnGroundQueryStatus rgnGroundQueryNavMeshQuery::appendVertex(const float* pos, 
 			straightPathRefs[(*straightPathCount)] = ref;
 		(*straightPathCount)++;
 
-		// If there is no space to append more vertices, return.
-		if ((*straightPathCount) >= maxStraightPath)
-		{
-			return RGN_GROUND_QUERY_SUCCESS | RGN_GROUND_QUERY_BUFFER_TOO_SMALL;
-		}
-
-		// If reached end of path, return.
-		if (flags == RGN_GROUND_QUERY_STRAIGHTPATH_END)
-		{
-			return RGN_GROUND_QUERY_SUCCESS;
-		}
 	}
+	if (flags == RGN_GROUND_QUERY_STRAIGHTPATH_END)
+		return RGN_GROUND_QUERY_SUCCESS;
 	return RGN_GROUND_QUERY_IN_PROGRESS;
 }
 
@@ -218,21 +220,20 @@ rgnGroundQueryStatus rgnGroundQueryNavMeshQuery::findStraightPath(const float* s
 						return RGN_GROUND_QUERY_FAILURE | RGN_GROUND_QUERY_INVALID_PARAM;
 					}
 
-					// Apeend portals along the current straight path segment.
+					// Append portals along the current straight path segment.
 					// Selected actions must be emitted even without ordinary polygon crossings.
-					{
-						// Ignore status return value as we're just about to return anyway.
-						appendPortals(apexIndex, i, closestEndPos, path,
+					const auto portalStatus = appendPortals(apexIndex, i, closestEndPos, path,
 											 straightPath, straightPathFlags, straightPathRefs,
 											 straightPathCount, maxStraightPath, options);
-					}
 
-					// Ignore status return value as we're just about to return anyway.
-					appendVertex(closestEndPos, 0, path[i],
+					const auto endpointStatus = appendVertex(closestEndPos, 0, path[i],
 										straightPath, straightPathFlags, straightPathRefs,
 										straightPathCount, maxStraightPath);
 
-					return RGN_GROUND_QUERY_SUCCESS | RGN_GROUND_QUERY_PARTIAL_RESULT | ((*straightPathCount >= maxStraightPath) ? RGN_GROUND_QUERY_BUFFER_TOO_SMALL : 0);
+					// Partial remains a refusal for the public extraction owner. Report
+					// actual omitted output, not equality between occupancy and capacity.
+					return RGN_GROUND_QUERY_SUCCESS | RGN_GROUND_QUERY_PARTIAL_RESULT
+						| ((portalStatus | endpointStatus) & RGN_GROUND_QUERY_BUFFER_TOO_SMALL);
 				}
 
 				// If starting really close the portal, advance.
@@ -366,10 +367,8 @@ rgnGroundQueryStatus rgnGroundQueryNavMeshQuery::findStraightPath(const float* s
 		}
 	}
 
-	// Ignore status return value as we're just about to return anyway.
-	appendVertex(closestEndPos, RGN_GROUND_QUERY_STRAIGHTPATH_END, 0,
+	// Preserve the terminal emission's exact completion or actual truncation.
+	return appendVertex(closestEndPos, RGN_GROUND_QUERY_STRAIGHTPATH_END, 0,
 						straightPath, straightPathFlags, straightPathRefs,
 						straightPathCount, maxStraightPath);
-
-	return RGN_GROUND_QUERY_SUCCESS | ((*straightPathCount >= maxStraightPath) ? RGN_GROUND_QUERY_BUFFER_TOO_SMALL : 0);
 }

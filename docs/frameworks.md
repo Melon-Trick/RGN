@@ -36,6 +36,13 @@ essaie la quantification BV avec bool explicite et sortie intacte sur refus ;le
 emploie alors les bornes flottantes existantes,avec sommets de détail comme le producteur BV.
 Portée physique,arrêt anticipé et exclusion off-mesh conservés ;aucune nouvelle autorité.
 [Cinq catégories et limites](../test/benchmarks/reports/ground-mesh-coordinates-20261024/README.md).
+Le [producteur privé des points du corridor](../native/src/navigation/ground/query/ground_query_straight_path.cpp)
+possède l’émission bornée :fusion d’une position égale avant contrôle de place,
+refus avant écriture d’une nouvelle position et succès terminal à capacité exacte.
+L’extracteur conserve les portails/échantillons obligatoires et refuse les sorties
+partielles ;aucun préfixe admis ni transfert d’autorité de mouvement. Le même
+contrat privé alimente le provider et ses transports,sans algorithme Java.
+[Qualification et limites](../test/benchmarks/reports/ground-straight-capacity-20261024/README.md).
 Les anciens assembleurs privés de plusieurs maillages et leur copie sans consommateur
 sont retirés ;la fusion active des polygones pendant la construction reste dans
 le propriétaire géométrique partagé. Les identités de timers survivants sont conservées.

@@ -775,6 +775,11 @@ if(RGN_NATIVE_ENABLE_GROUND)
     set_tests_properties(rgn.reservation-capsule-engine rgn.c-api-capsule-reservations
         PROPERTIES LABELS "coordination;ground;bindings;regression" TIMEOUT 120)
     rgn_native_test(rgn.ground ground_tests.cpp)
+    rgn_native_test(rgn.ground-straight-capacity ground_straight_capacity_tests.cpp)
+    target_include_directories(rgn.ground-straight-capacity PRIVATE
+        "${PROJECT_SOURCE_DIR}/native/internal/rgn/navigation/ground/query")
+    set_tests_properties(rgn.ground-straight-capacity PROPERTIES
+        LABELS "ground;contracts;regression" TIMEOUT 120)
     rgn_native_test(rgn.ground-storage ground_storage_tests.cpp)
     rgn_native_test(rgn.ground-mesh-coordinates ground_mesh_coordinates_tests.cpp)
     target_include_directories(rgn.ground-mesh-coordinates PRIVATE

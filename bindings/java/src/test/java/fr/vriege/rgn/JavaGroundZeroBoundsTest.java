@@ -18,21 +18,15 @@ import java.lang.foreign.Arena;
 final class JavaGroundZeroBoundsTest {
     private JavaGroundZeroBoundsTest() {}
 
-    private enum Constructor {
-        COMPLETE,
-        NO_INSPECTION,
-        LEGACY
-    }
-
     static void runContracts() {
         var base = GroundNavigationConfig.defaults();
         int checked = 0, failed = 0;
-        for (var constructor : Constructor.values()) {
+        for (var constructor : JavaGroundConfigFixture.Constructor.values()) {
             for (boolean edgeField : new boolean[] {true, false}) {
                 for (float value : new float[] {0.F, -0.F, Float.MIN_VALUE, 1.F}) {
                     ++checked;
                     try {
-                        var config = configuration(
+                        var config = JavaGroundConfigFixture.configuration(
                                 base,
                                 1,
                                 edgeField ? value : base.maximumEdgeLength(),
@@ -56,7 +50,7 @@ final class JavaGroundZeroBoundsTest {
                         }) {
                     ++checked;
                     try {
-                        configuration(
+                        JavaGroundConfigFixture.configuration(
                                 base,
                                 1,
                                 edgeField ? invalid : base.maximumEdgeLength(),
@@ -74,7 +68,8 @@ final class JavaGroundZeroBoundsTest {
         for (float value : new float[] {0.F, -0.F, Float.MIN_VALUE, 1.F}) {
             ++checked;
             try (var arena = Arena.ofConfined()) {
-                var config = configuration(base, 1, value, value, Constructor.COMPLETE);
+                var config = JavaGroundConfigFixture.configuration(
+                        base, 1, value, value, JavaGroundConfigFixture.Constructor.COMPLETE);
                 var bytes = arena.allocate(NativeAbi.Size.GROUND_SETTINGS, JAVA_LONG.byteAlignment());
                 NativeGroundCodec.writeGroundConfig(bytes, config);
                 for (long offset : new long[] {
@@ -115,7 +110,8 @@ final class JavaGroundZeroBoundsTest {
                     for (int mode = 0; mode < 4; ++mode) {
                         float edge = mode == 1 ? base.maximumEdgeLength() * scale : mode == 3 ? -0.F : 0.F;
                         float error = mode == 0 ? base.maximumEdgeError() : mode == 3 ? -0.F : 0.F;
-                        var config = configuration(base, scale, edge, error, Constructor.COMPLETE);
+                        var config = JavaGroundConfigFixture.configuration(
+                                base, scale, edge, error, JavaGroundConfigFixture.Constructor.COMPLETE);
                         try (var ground = sdk.createGroundNavigation(floor, bounds, config);
                                 var forward = ground.findPath(PathQuery.between(start, goal));
                                 var reverse = ground.findPath(PathQuery.between(goal, start))) {
@@ -147,93 +143,6 @@ final class JavaGroundZeroBoundsTest {
         }
         System.out.println("Ground zero polygonization FFM: " + standalone + " standalone builds, " + published
                 + " Engine publications, " + routes + " route directions");
-    }
-
-    private static GroundNavigationConfig configuration(
-            GroundNavigationConfig base, float scale, float edge, float error, Constructor constructor) {
-        return switch (constructor) {
-            case COMPLETE ->
-                new GroundNavigationConfig(
-                        base.cellSize() * scale,
-                        base.cellHeight() * scale,
-                        base.maximumWalkableSlopeDegrees(),
-                        base.agentHeight() * scale,
-                        base.agentRadius() * scale,
-                        base.maximumClimb() * scale,
-                        base.maximumJumpRise() * scale,
-                        base.maximumJumpDistance() * scale,
-                        base.maximumFallDistance() * scale,
-                        edge,
-                        error,
-                        base.minimumRegionSize(),
-                        base.mergedRegionSize(),
-                        base.maximumVerticesPerPolygon(),
-                        base.detailSampleDistance(),
-                        base.detailSampleMaximumError(),
-                        base.spanMergeThreshold(),
-                        base.maximumTriangles(),
-                        base.maximumCellCount(),
-                        base.maximumPathPolygons(),
-                        base.maximumStraightPathPoints(),
-                        0,
-                        base.candidateLinkOversampling(),
-                        base.maximumCandidateLinks(),
-                        base.maximumRejectedLinkDiagnostics(),
-                        base.regionPartitioning(),
-                        base.maximumInspectionCells());
-            case NO_INSPECTION ->
-                new GroundNavigationConfig(
-                        base.cellSize() * scale,
-                        base.cellHeight() * scale,
-                        base.maximumWalkableSlopeDegrees(),
-                        base.agentHeight() * scale,
-                        base.agentRadius() * scale,
-                        base.maximumClimb() * scale,
-                        base.maximumJumpRise() * scale,
-                        base.maximumJumpDistance() * scale,
-                        base.maximumFallDistance() * scale,
-                        edge,
-                        error,
-                        base.minimumRegionSize(),
-                        base.mergedRegionSize(),
-                        base.maximumVerticesPerPolygon(),
-                        base.detailSampleDistance(),
-                        base.detailSampleMaximumError(),
-                        base.spanMergeThreshold(),
-                        base.maximumTriangles(),
-                        base.maximumCellCount(),
-                        base.maximumPathPolygons(),
-                        base.maximumStraightPathPoints(),
-                        0,
-                        base.candidateLinkOversampling(),
-                        base.maximumCandidateLinks(),
-                        base.maximumRejectedLinkDiagnostics(),
-                        base.regionPartitioning());
-            case LEGACY ->
-                new GroundNavigationConfig(
-                        base.cellSize() * scale,
-                        base.cellHeight() * scale,
-                        base.maximumWalkableSlopeDegrees(),
-                        base.agentHeight() * scale,
-                        base.agentRadius() * scale,
-                        base.maximumClimb() * scale,
-                        base.maximumJumpRise() * scale,
-                        base.maximumJumpDistance() * scale,
-                        base.maximumFallDistance() * scale,
-                        edge,
-                        error,
-                        base.minimumRegionSize(),
-                        base.mergedRegionSize(),
-                        base.maximumVerticesPerPolygon(),
-                        base.detailSampleDistance(),
-                        base.detailSampleMaximumError(),
-                        base.spanMergeThreshold(),
-                        base.maximumTriangles(),
-                        base.maximumCellCount(),
-                        base.maximumPathPolygons(),
-                        base.maximumStraightPathPoints(),
-                        0);
-        };
     }
 
     private static void require(boolean condition, String message) {

@@ -1,0 +1,46 @@
+{
+  "passed": true,
+  "reference_commit": "cb16154d3c1c5c72e8d93add5afee96c0033d111",
+  "source_manifest": {
+    "native/src/navigation/ground/query/ground_query_straight_path.cpp": "be3a9046eb328c81088c86c97c6b1b666ef14935959c46dcfc8f458e507fd2de",
+    "native/tests/ground_straight_capacity_tests.cpp": "ef668cad540bdcb377176a8fc595b984d00846b2c929afe5c4ca11b2e5e58dbb",
+    "native/tests/ground_tests.cpp": "72bfab1c912014d27400c08930f7a1f2f22f2b8837fe1e2464570dc7184d70ad",
+    "native/tests/CMakeLists.txt": "e56c842bb6f497ff065ec073dcc9554b23c0c33780746e8b82ad3ef71a83f63f",
+    "bindings/java/src/test/java/fr/vriege/rgn/JavaGroundConfigFixture.java": "af676c3f0e34704e97167bf3718efc0c95f0a019a97aae84477f0277d4c9f86b",
+    "bindings/java/src/test/java/fr/vriege/rgn/JavaGroundZeroBoundsTest.java": "6f1ad8dab2b0611d60df768e95202e09eadf4325dc4f827345c0fa78d101c04a",
+    "bindings/java/src/test/java/fr/vriege/rgn/JavaGroundStraightCapacityTest.java": "dbcd87d73cac111ae38daae2fb074a1cb1a04a77305895ad3c1843edd4340841",
+    "bindings/java/src/test/java/fr/vriege/rgn/JavaBindingTestSuite.java": "ddfe3218b262b668e4e5cd8a7fc488111bb6978ddd1a809c4fa743589f90f802"
+  },
+  "selected": {
+    "native-windows": "final-windows/20261024-153755-366a51f4/regression.json",
+    "ports-windows": "ports-final-windows/20261024-154017-b7b83c4e/regression.json",
+    "java-red-windows": "java-red-windows/20261024-151610-79c46ded/regression.json",
+    "red-final-windows": "red-canonical-windows/qualification.json",
+    "verified-windows": "canonical-windows/qualification.json",
+    "native-linux": "rgn-ground-straight-capacity-final-vzq0byxm/development/20261024-153755-922a4530/regression.json",
+    "ports-linux": "rgn-ground-straight-capacity-ports-final-cgsmff5j/development/20261024-154049-0447ed7b/regression.json",
+    "java-red-linux": "rgn-ground-straight-capacity-java-red-45mb96r3/development/20261024-151610-39269f18/regression.json",
+    "red-final-linux": "red-canonical-linux/qualification.json",
+    "verified-linux": "canonical-linux/qualification.json",
+    "memory": "memory/qualification.json",
+    "review": "review-final/qualification.json",
+    "corpus": "corpus-identity-review.json",
+    "benchmarks": "rgn-ground-config-benchmarks-spj597s2/regression.json"
+  },
+  "native_tests_per_os": 19,
+  "ports_tests_per_os": 5,
+  "guarded_replays_per_os": 912,
+  "exact_routes_per_port_os": 12,
+  "genuine_refusals_per_port_os": 24,
+  "corpus_pairs": 208,
+  "benchmark_entries": 21,
+  "identical_benchmarks": 18,
+  "scope": "Ground straight-path bounded output only; global tickets and remaining stay open",
+  "retained_failures": [
+    "Red native and FFM references",
+    "Initial public fixture preconditions corrected",
+    "Initial Clang fixture conversion",
+    "Memory harness receipt path",
+    "Review repair source-line binary identity refusal; transports fully requalified"
+  ]
+}

@@ -340,92 +340,6 @@ bool rejectsTruncatedTileData() {
            && rgnGroundQueryStatusDetail(status, RGN_GROUND_QUERY_INVALID_PARAM);
 }
 
-bool retainsCollinearLinkInStraightPath() {
-    const unsigned short vertices[] = {0, 0, 0, 0, 0, 4, 4,  0, 4, 4,  0, 0,
-                                       6, 0, 0, 6, 0, 4, 10, 0, 4, 10, 0, 0};
-    const unsigned short polygons[] = {
-        0, 1, 2, 3, 0xffff, 0xffff, 0xffff, 0xffff, 4, 5, 6, 7, 0xffff, 0xffff, 0xffff, 0xffff};
-    const unsigned short flags[] = {1, 1};
-    const unsigned char areas[] = {0, 0};
-    const float endpoints[] = {3, 0, 2, 7, 0, 2};
-    const float radius[] = {0.5F};
-    const unsigned char direction[] = {RGN_GROUND_QUERY_OFFMESH_CON_BIDIR};
-    rgnGroundQueryNavMeshCreateParams parameters{};
-    parameters.verts = vertices;
-    parameters.vertCount = 8;
-    parameters.polys = polygons;
-    parameters.polyFlags = flags;
-    parameters.polyAreas = areas;
-    parameters.polyCount = 2;
-    parameters.nvp = 4;
-    parameters.bmax[0] = 10;
-    parameters.bmax[1] = 2;
-    parameters.bmax[2] = 4;
-    parameters.walkableHeight = 2;
-    parameters.walkableRadius = 0.5F;
-    parameters.walkableClimb = 0.5F;
-    parameters.cs = 1;
-    parameters.ch = 1;
-    parameters.offMeshConVerts = endpoints;
-    parameters.offMeshConRad = radius;
-    parameters.offMeshConFlags = flags;
-    parameters.offMeshConAreas = areas;
-    parameters.offMeshConDir = direction;
-    parameters.offMeshConCount = 1;
-    unsigned char* data = nullptr;
-    int size{};
-    if (rgnGroundQueryCreateNavMeshData(&parameters, &data, &size)
-        != RGN_GROUND_QUERY_NAVMESH_DATA_SUCCESS)
-        return false;
-    rgnGroundQueryNavMesh mesh;
-    if (rgnGroundQueryStatusFailed(mesh.init(data, size, RGN_GROUND_QUERY_TILE_FREE_DATA))) {
-        rgnGroundQueryFree(data);
-        return false;
-    }
-    rgnGroundQueryNavMeshQuery query;
-    if (rgnGroundQueryStatusFailed(query.init(&mesh, 128)))
-        return false;
-    const rgnGroundQueryNavMesh& immutableMesh = mesh;
-    const auto base = mesh.getPolyRefBase(immutableMesh.getTile(0));
-    for (const bool reverse : {false, true}) {
-        const rgnGroundQueryPolyRef corridor[] = {
-            base + (reverse ? 1 : 0), base + 2, base + (reverse ? 0 : 1)};
-        const float start[] = {reverse ? 9.0F : 1.0F, 0, 2};
-        const float end[] = {reverse ? 1.0F : 9.0F, 0, 2};
-        for (const int options : {0,
-                                  static_cast<int>(RGN_GROUND_QUERY_STRAIGHTPATH_AREA_CROSSINGS),
-                                  static_cast<int>(RGN_GROUND_QUERY_STRAIGHTPATH_ALL_CROSSINGS)}) {
-            for (const int capacity : {2, 8}) {
-                float points[24]{};
-                unsigned char pointFlags[8]{};
-                rgnGroundQueryPolyRef references[8]{};
-                int count{};
-                const auto status = query.findStraightPath(start,
-                                                           end,
-                                                           corridor,
-                                                           3,
-                                                           points,
-                                                           pointFlags,
-                                                           references,
-                                                           &count,
-                                                           capacity,
-                                                           options);
-                if (rgnGroundQueryStatusFailed(status) || count != (capacity == 2 ? 2 : 4)
-                    || rgnGroundQueryStatusDetail(status, RGN_GROUND_QUERY_BUFFER_TOO_SMALL)
-                           != (capacity == 2)
-                    || pointFlags[1] != RGN_GROUND_QUERY_STRAIGHTPATH_OFFMESH_CONNECTION
-                    || references[1] != base + 2 || points[3] != (reverse ? 7.0F : 3.0F)
-                    || points[4] != 0 || points[5] != 2)
-                    return false;
-                if (capacity == 8
-                    && (points[6] != (reverse ? 3.0F : 7.0F) || points[7] != 0 || points[8] != 2
-                        || references[2] != corridor[2] || pointFlags[2] != 0))
-                    return false;
-            }
-        }
-    }
-    return true;
-}
 
 void appendHorizontalQuad(std::vector<rgn::Triangle>& triangles,
                           float minimumX,
@@ -512,8 +426,6 @@ int main(int argc, char** argv) {
                   "Ground query initialization must report rejected internal allocations");
     ok &= require(rejectsTruncatedTileData(),
                   "Ground tile loading must reject truncated serialized data");
-    ok &= require(retainsCollinearLinkInStraightPath(),
-                  "collinear links must retain both endpoints in every crossing mode and capacity");
     TriangleSoup floor({
         {{-4.0F, -4.0F, 0.0F}, {4.0F, 4.0F, 0.0F}, {-4.0F, 4.0F, 0.0F}},
         {{-4.0F, -4.0F, 0.0F}, {4.0F, -4.0F, 0.0F}, {4.0F, 4.0F, 0.0F}},

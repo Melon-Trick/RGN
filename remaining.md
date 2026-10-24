@@ -1045,7 +1045,11 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   modifier les défauts ni le natif ;58 cas,48 constructions/48 publications Engine/96
   directions par OS,14 contrats et FFM/publication passent.
   [Bornes et limites](test/benchmarks/reports/java-ground-zero-bounds-20261024/README.md).
-  Restent notamment la borne de sommets du catalogue et les contrôles d’angle/points.
+  Sorties Ground bornées :capacité exacte admise et écriture hors tampon du corridor partiel corrigée ;912 replays par OS,48 passages natifs/ports Windows/Linux,FFM/publication,mémoire,208 paires Recast et21 benchmarks qualifiés. Passages de portails/échantillons obligatoires et vrais refus conservés. [Cinq catégories et limites](test/benchmarks/reports/ground-straight-capacity-20261024/README.md).
+  Prochaine action :reprendre séparément le lot Java/catalogue figé sous
+  `build/ground-domain-bounds-20261024/parked-work.json` ;conserver le test FFM
+  de capacité exacte et vérifier la faisabilité de ses routes minimales.
+  Restent la borne de sommets du catalogue et les contrôles d’angle/points.
   Restent rasterisation verticale,conversions restantes,
   autres champs/identités, parité Java restante,constats C++ et portées hors scan.
   Aucun scan global propre ni clôture de LINT-002 déduit de ces passages.

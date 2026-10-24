@@ -618,7 +618,11 @@ autres champs/identités watershed, ainsi que les unités d’échantillonnage :
 conversion par cellSize reste conservé. Les bornes nulles de longueur/erreur de
 polygonisation sont maintenant alignées en Java et dans le catalogue,sans changement
 de défaut ni de noyau natif ;58 cas et les parcours/FFM passent sur les deux OS.
-[Qualification ciblée](test/benchmarks/reports/java-ground-zero-bounds-20261024/README.md). Le reste de la parité reste ouvert :
+[Qualification ciblée](test/benchmarks/reports/java-ground-zero-bounds-20261024/README.md).
+Sorties Ground bornées :capacité exacte admise et écriture hors tampon du corridor partiel corrigée ;912 replays par OS,48 passages natifs/ports Windows/Linux,FFM/publication,mémoire,208 paires Recast et21 benchmarks qualifiés. Passages de portails/échantillons obligatoires et vrais refus conservés. [Cinq catégories et limites](test/benchmarks/reports/ground-straight-capacity-20261024/README.md).
+Le lot de bornes Java/catalogue est figé séparément sous
+`build/ground-domain-bounds-20261024/parked-work.json` :le reprendre après ce
+correctif natif,avec la régression FFM conservée. Le reste de la parité reste ouvert :
 maximum de sommets12 au catalogue contre6 dans le backend,contrôles Java/natifs
 différents à90° et pour un budget de point1. Constats de bornes issus des sources,
 à réconcilier et rejouer ;aucune capacité universelle ni clôture globale déduite.
