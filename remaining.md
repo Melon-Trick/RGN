@@ -990,6 +990,9 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   stricts propres,32 exécutions ABI et96 cas de gardes avant/après.
   [Revue des bornes et limites](test/benchmarks/reports/c-cohort-initializers-20261024/README.md).
   [Cinq catégories et limites](test/benchmarks/reports/c-check-diagnostics-20261024/README.md).
+  Fixture de segments :helper de préfixe ABI réutilisé,allocation/copie dupliquées
+  retirées ;16 contrats Windows/Linux et mémoire avant/après passent,Clang strict propre.
+  [Suppression qualifiée](test/benchmarks/reports/c-segment-prefix-20261024/README.md).
   Restent les autres copies C11,le format du
   callback piloté86–101,les autres consommateurs et portées hors scan.
   Aucun scan global propre ni clôture de LINT-002 déduit de ces passages.

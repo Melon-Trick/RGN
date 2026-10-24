@@ -1,0 +1,31 @@
+{
+  "date": "2026-10-24",
+  "base_commit": "102d8f33cbc57e990cd9bf5e45d827057a98f4a0",
+  "passed": true,
+  "categories": [
+    "one existing bounded ABI-prefix owner reused; duplicate allocation/copy removed",
+    "complete strict C consumer: one unsafe-API advisory before, zero diagnostics after",
+    "four historical contracts before/after per OS:16 executions",
+    "before/after Memcheck and fixture ASan/UBSan; production libraries identical per OS"
+  ],
+  "source": "native/tests/c_api_segment_query_tests.c",
+  "feedback": {
+    "runs/after-windows/20261024-030651-65c72dc4/regression.json": 4,
+    "runs/before-windows/20261024-030426-20235e67/regression.json": 4,
+    "runs/rgn-c-segment-prefix-after-l1f2vs6b/development/20261024-030655-8cc67bcc/regression.json": 4,
+    "runs/rgn-c-segment-prefix-before-y82m5e_c/development/20261024-030518-e53a08ed/regression.json": 4
+  },
+  "evidence_sha256": "17d83b6a6a6a02f0093609cb457362bb4a99db26871ee2548f4f61671857721d",
+  "limits": {
+    "global_lint_qualified": false,
+    "abi": "1.139",
+    "numeric_default_baseline": 164,
+    "new_suppression": false,
+    "behavior_change_in_sdk": false,
+    "fixture_objects_identical": false,
+    "sanitizer_scope": "fixture/inline helpers; SDK ordinary Release, complete process under Memcheck",
+    "remaining_checked": 120,
+    "remaining_open": 102,
+    "active_tickets": 11
+  }
+}

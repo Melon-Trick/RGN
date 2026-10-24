@@ -7,6 +7,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "c_api_test_buffer.h"
+
 typedef struct Fixture {
     RgnTrajectorySegmentStatus result;
     unsigned calls, references;
@@ -118,10 +120,10 @@ int main(void) {
     const size_t prefixes[] = {offsetof(RgnTrajectoryConstraint, preferred_room), prefix};
     for (size_t i = 0; i < sizeof(prefixes) / sizeof(prefixes[0]); ++i) {
         callbacks.struct_size = (uint32_t)prefixes[i];
-        RgnTrajectoryConstraint* old = (RgnTrajectoryConstraint*)malloc(prefixes[i]);
+        RgnTrajectoryConstraint* old = (RgnTrajectoryConstraint*)rgn_test_copy_prefix(
+            &callbacks, sizeof(callbacks), prefixes[i]);
         if (!old)
             return EXIT_FAILURE;
-        memcpy(old, &callbacks, prefixes[i]);
         settings.callbacks = old;
         ok &= check(rgn_navigation_constraint_create(&settings, &source) == RGN_NAVIGATION_SUCCESS,
                     "old allocation accepted\n");
