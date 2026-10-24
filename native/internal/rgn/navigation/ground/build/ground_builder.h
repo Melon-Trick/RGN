@@ -48,6 +48,7 @@ enum rgnGroundBuildLogCategory
 
 /// RGN Ground Builder performance timer categories.
 /// @see rgnGroundBuildContext
+// Numeric gaps retain the diagnostic IDs of live timers after retiring unused operations.
 enum rgnGroundBuildTimerLabel
 {
 	/// The user defined total time of the build.
@@ -68,24 +69,16 @@ enum rgnGroundBuildTimerLabel
 	RGN_GROUND_BUILD_TIMER_FILTER_BORDER,
 	/// The time to filter low height spans. (See: #rgnGroundBuildFilterWalkableLowHeightSpans)
 	RGN_GROUND_BUILD_TIMER_FILTER_WALKABLE,
-	/// The time to apply the median filter. (See: #rgnGroundBuildMedianFilterWalkableArea)
-	RGN_GROUND_BUILD_TIMER_MEDIAN_AREA,
 	/// The time to filter low obstacles. (See: #rgnGroundBuildFilterLowHangingWalkableObstacles)
-	RGN_GROUND_BUILD_TIMER_FILTER_LOW_OBSTACLES,
+	RGN_GROUND_BUILD_TIMER_FILTER_LOW_OBSTACLES = 10,
 	/// The time to build the polygon mesh. (See: #rgnGroundBuildBuildPolyMesh)
 	RGN_GROUND_BUILD_TIMER_BUILD_POLYMESH,
 	/// The time to merge polygon meshes. (See: #rgnGroundBuildMergePolyMeshes)
 	RGN_GROUND_BUILD_TIMER_MERGE_POLYMESH,
 	/// The time to erode the walkable area. (See: #rgnGroundBuildErodeWalkableArea)
 	RGN_GROUND_BUILD_TIMER_ERODE_AREA,
-	/// The time to mark a box area. (See: #rgnGroundBuildMarkBoxArea)
-	RGN_GROUND_BUILD_TIMER_MARK_BOX_AREA,
-	/// The time to mark a cylinder area. (See: #rgnGroundBuildMarkCylinderArea)
-	RGN_GROUND_BUILD_TIMER_MARK_CYLINDER_AREA,
-	/// The time to mark a convex polygon area. (See: #rgnGroundBuildMarkConvexPolyArea)
-	RGN_GROUND_BUILD_TIMER_MARK_CONVEXPOLY_AREA,
 	/// The total time to build the distance field. (See: #rgnGroundBuildBuildDistanceField)
-	RGN_GROUND_BUILD_TIMER_BUILD_DISTANCEFIELD,
+	RGN_GROUND_BUILD_TIMER_BUILD_DISTANCEFIELD = 17,
 	/// The time to build the distances of the distance field. (See: #rgnGroundBuildBuildDistanceField)
 	RGN_GROUND_BUILD_TIMER_BUILD_DISTANCEFIELD_DIST,
 	/// The time to blur the distance field. (See: #rgnGroundBuildBuildDistanceField)
@@ -100,10 +93,8 @@ enum rgnGroundBuildTimerLabel
 	RGN_GROUND_BUILD_TIMER_BUILD_REGIONS_FLOOD,
 	/// The time to filter out small regions. (See: #rgnGroundBuildBuildRegions, #rgnGroundBuildBuildRegionsMonotone)
 	RGN_GROUND_BUILD_TIMER_BUILD_REGIONS_FILTER,
-	/// The time to build heightfield layers. (See: #rgnGroundBuildBuildHeightfieldLayers)
-	RGN_GROUND_BUILD_TIMER_BUILD_LAYERS,
 	/// The time to build the polygon mesh detail. (See: #rgnGroundBuildBuildPolyMeshDetail)
-	RGN_GROUND_BUILD_TIMER_BUILD_POLYMESHDETAIL,
+	RGN_GROUND_BUILD_TIMER_BUILD_POLYMESHDETAIL = 26,
 	/// The time to merge polygon mesh details. (See: #rgnGroundBuildMergePolyMeshDetails)
 	RGN_GROUND_BUILD_TIMER_MERGE_POLYMESHDETAIL,
 	/// The maximum number of timers.  (Used for iterating timers.)
@@ -396,43 +387,6 @@ struct rgnGroundBuildCompactHeightfield
 	rgnGroundBuildCompactHeightfield& operator=(rgnGroundBuildCompactHeightfield&&) = delete;
 };
 
-/// Represents a heightfield layer within a layer set.
-/// @see rgnGroundBuildHeightfieldLayerSet
-struct rgnGroundBuildHeightfieldLayer
-{
-	float bmin[3];				///< The minimum bounds in world space. [(x, y, z)]
-	float bmax[3];				///< The maximum bounds in world space. [(x, y, z)]
-	float cs;					///< The size of each cell. (On the xz-plane.)
-	float ch;					///< The height of each cell. (The minimum increment along the y-axis.)
-	int width;					///< The width of the heightfield. (Along the x-axis in cell units.)
-	int height;					///< The height of the heightfield. (Along the z-axis in cell units.)
-	int minx;					///< The minimum x-bounds of usable data.
-	int maxx;					///< The maximum x-bounds of usable data.
-	int miny;					///< The minimum y-bounds of usable data. (Along the z-axis.)
-	int maxy;					///< The maximum y-bounds of usable data. (Along the z-axis.)
-	int hmin;					///< The minimum height bounds of usable data. (Along the y-axis.)
-	int hmax;					///< The maximum height bounds of usable data. (Along the y-axis.)
-	unsigned char* heights;		///< The heightfield. [Size: width * height]
-	unsigned char* areas;		///< Area ids. [Size: Same as #heights]
-	unsigned char* cons;		///< Packed neighbor connection information. [Size: Same as #heights]
-};
-
-/// Represents a set of heightfield layers.
-/// @ingroup rgn_ground_build
-/// @see rgnGroundBuildAllocHeightfieldLayerSet, rgnGroundBuildFreeHeightfieldLayerSet
-struct rgnGroundBuildHeightfieldLayerSet
-{
-	rgnGroundBuildHeightfieldLayerSet();
-	~rgnGroundBuildHeightfieldLayerSet();
-	
-	rgnGroundBuildHeightfieldLayer* layers;			///< The layers in the set. [Size: #nlayers]
-	int nlayers;						///< The number of layers in the set.
-	rgnGroundBuildHeightfieldLayerSet(const rgnGroundBuildHeightfieldLayerSet&) = delete;
-	rgnGroundBuildHeightfieldLayerSet& operator=(const rgnGroundBuildHeightfieldLayerSet&) = delete;
-	rgnGroundBuildHeightfieldLayerSet(rgnGroundBuildHeightfieldLayerSet&&) = delete;
-	rgnGroundBuildHeightfieldLayerSet& operator=(rgnGroundBuildHeightfieldLayerSet&&) = delete;
-};
-
 /// Represents a simple, non-overlapping contour in field space.
 struct rgnGroundBuildContour
 {
@@ -543,18 +497,6 @@ rgnGroundBuildCompactHeightfield* rgnGroundBuildAllocCompactHeightfield();
 /// @ingroup rgn_ground_build
 /// @see rgnGroundBuildAllocCompactHeightfield
 void rgnGroundBuildFreeCompactHeightfield(rgnGroundBuildCompactHeightfield* compactHeightfield);
-
-/// Allocates a heightfield layer set using the RGN Ground Builder allocator.
-/// @return A heightfield layer set that is ready for initialization, or null on failure.
-/// @ingroup rgn_ground_build
-/// @see rgnGroundBuildBuildHeightfieldLayers, rgnGroundBuildFreeHeightfieldLayerSet
-rgnGroundBuildHeightfieldLayerSet* rgnGroundBuildAllocHeightfieldLayerSet();
-
-/// Frees the specified heightfield layer set using the RGN Ground Builder allocator.
-/// @param[in]		layerSet	A heightfield layer set allocated using #rgnGroundBuildAllocHeightfieldLayerSet
-/// @ingroup rgn_ground_build
-/// @see rgnGroundBuildAllocHeightfieldLayerSet
-void rgnGroundBuildFreeHeightfieldLayerSet(rgnGroundBuildHeightfieldLayerSet* layerSet);
 
 /// Allocates a contour set object using the RGN Ground Builder allocator.
 /// @return A contour set that is ready for initialization, or null on failure.
@@ -1097,83 +1039,6 @@ bool rgnGroundBuildBuildCompactHeightfield(rgnGroundBuildContext* context, int w
 /// @returns True if the operation completed successfully.
 bool rgnGroundBuildErodeWalkableArea(rgnGroundBuildContext* context, int erosionRadius, rgnGroundBuildCompactHeightfield& compactHeightfield);
 
-/// Applies a median filter to walkable area types (based on area id), removing noise.
-/// 
-/// This filter is usually applied after applying area id's using functions
-/// such as #rgnGroundBuildMarkBoxArea, #rgnGroundBuildMarkConvexPolyArea, and #rgnGroundBuildMarkCylinderArea.
-/// 
-/// @see rgnGroundBuildCompactHeightfield
-/// @ingroup rgn_ground_build
-/// 
-/// @param[in,out]	context		The build context to use during the operation.
-/// @param[in,out]	compactHeightfield		A populated compact heightfield.
-/// @returns True if the operation completed successfully.
-bool rgnGroundBuildMedianFilterWalkableArea(rgnGroundBuildContext* context, rgnGroundBuildCompactHeightfield& compactHeightfield);
-
-/// Applies an area id to all spans within the specified bounding box. (AABB) 
-/// 
-/// @see rgnGroundBuildCompactHeightfield, rgnGroundBuildMedianFilterWalkableArea
-/// @ingroup rgn_ground_build
-/// 
-/// @param[in,out]	context				The build context to use during the operation.
-/// @param[in]		boxMinBounds		The minimum extents of the bounding box. [(x, y, z)] [Units: wu]
-/// @param[in]		boxMaxBounds		The maximum extents of the bounding box. [(x, y, z)] [Units: wu]
-/// @param[in]		areaId				The area id to apply. [Limit: <= #RGN_GROUND_BUILD_WALKABLE_AREA]
-/// @param[in,out]	compactHeightfield	A populated compact heightfield.
-void rgnGroundBuildMarkBoxArea(rgnGroundBuildContext* context, const float* boxMinBounds, const float* boxMaxBounds, unsigned char areaId,
-				   rgnGroundBuildCompactHeightfield& compactHeightfield);
-
-/// Applies the area id to the all spans within the specified convex polygon. 
-///
-/// The value of spacial parameters are in world units.
-/// 
-/// The y-values of the polygon vertices are ignored. So the polygon is effectively 
-/// projected onto the xz-plane, translated to @p minY, and extruded to @p maxY.
-/// 
-/// @see rgnGroundBuildCompactHeightfield, rgnGroundBuildMedianFilterWalkableArea
-/// @ingroup rgn_ground_build
-/// 
-/// @param[in,out]	context				The build context to use during the operation.
-/// @param[in]		verts				The vertices of the polygon [For: (x, y, z) * @p numVerts]
-/// @param[in]		numVerts			The number of vertices in the polygon.
-/// @param[in]		minY				The height of the base of the polygon. [Units: wu]
-/// @param[in]		maxY				The height of the top of the polygon. [Units: wu]
-/// @param[in]		areaId				The area id to apply. [Limit: <= #RGN_GROUND_BUILD_WALKABLE_AREA]
-/// @param[in,out]	compactHeightfield	A populated compact heightfield.
-void rgnGroundBuildMarkConvexPolyArea(rgnGroundBuildContext* context, const float* verts, int numVerts,
-						  float minY, float maxY, unsigned char areaId,
-						  rgnGroundBuildCompactHeightfield& compactHeightfield);
-
-/// Expands a convex polygon along its vertex normals by the given offset amount.
-/// Inserts extra vertices to bevel sharp corners.
-///
-/// Helper function to offset convex polygons for rgnGroundBuildMarkConvexPolyArea.
-///
-/// @ingroup rgn_ground_build
-/// 
-/// @param[in]		verts		The vertices of the polygon [Form: (x, y, z) * @p numVerts]
-/// @param[in]		numVerts	The number of vertices in the polygon.
-/// @param[in]		offset		How much to offset the polygon by. [Units: wu]
-/// @param[out]		outVerts	The offset vertices (should hold up to 2 * @p numVerts) [Form: (x, y, z) * return value]
-/// @param[in]		maxOutVerts	The max number of vertices that can be stored to @p outVerts.
-/// @returns Number of vertices in the offset polygon or 0 if too few vertices in @p outVerts.
-int rgnGroundBuildOffsetPoly(const float* verts, int numVerts, float offset, float* outVerts, int maxOutVerts);
-
-/// Applies the area id to all spans within the specified y-axis-aligned cylinder.
-/// 
-/// @see rgnGroundBuildCompactHeightfield, rgnGroundBuildMedianFilterWalkableArea
-/// 
-/// @ingroup rgn_ground_build
-/// 
-/// @param[in,out]	context				The build context to use during the operation.
-/// @param[in]		position			The center of the base of the cylinder. [Form: (x, y, z)] [Units: wu] 
-/// @param[in]		radius				The radius of the cylinder. [Units: wu] [Limit: > 0]
-/// @param[in]		height				The height of the cylinder. [Units: wu] [Limit: > 0]
-/// @param[in]		areaId				The area id to apply. [Limit: <= #RGN_GROUND_BUILD_WALKABLE_AREA]
-/// @param[in,out]	compactHeightfield	A populated compact heightfield.
-void rgnGroundBuildMarkCylinderArea(rgnGroundBuildContext* context, const float* position, float radius, float height,
-						unsigned char areaId, rgnGroundBuildCompactHeightfield& compactHeightfield);
-
 /// Builds the distance field for the specified compact heightfield. 
 /// @ingroup rgn_ground_build
 /// @param[in,out]	ctx		The build context to use during the operation.
@@ -1270,23 +1135,9 @@ inline int rgnGroundBuildGetDirForOffset(int offsetX, int offsetZ)
 }
 
 /// @}
-/// @name Layer, Contour, Polymesh, and Detail Mesh Functions
-/// @see rgnGroundBuildHeightfieldLayer, rgnGroundBuildContourSet, rgnGroundBuildPolyMesh, rgnGroundBuildPolyMeshDetail
+/// @name Contour, Polymesh, and Detail Mesh Functions
+/// @see rgnGroundBuildContourSet, rgnGroundBuildPolyMesh, rgnGroundBuildPolyMeshDetail
 /// @{
-
-/// Builds a layer set from the specified compact heightfield.
-/// @ingroup rgn_ground_build
-/// @param[in,out]	ctx				The build context to use during the operation.
-/// @param[in]		chf				A fully built compact heightfield.
-/// @param[in]		borderSize		The size of the non-navigable border around the heightfield. [Limit: >=0] 
-///  								[Units: vx]
-/// @param[in]		walkableHeight	Minimum floor to 'ceiling' height that will still allow the floor area 
-///  								to be considered walkable. [Limit: >= 3] [Units: vx]
-/// @param[out]		lset			The resulting layer set. (Must be pre-allocated.)
-/// @returns True if the operation completed successfully.
-bool rgnGroundBuildBuildHeightfieldLayers(rgnGroundBuildContext* ctx, const rgnGroundBuildCompactHeightfield& chf,
-							  int borderSize, int walkableHeight,
-							  rgnGroundBuildHeightfieldLayerSet& lset);
 
 /// Builds a contour set from the region outlines in the provided compact heightfield.
 /// @ingroup rgn_ground_build

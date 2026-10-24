@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-09-15",
-  "scope": "All Tree-sitter sizes, all 12 CPD passes at 100 tokens, libclang supplement for all flagged files; inactive branches covered by raw CPD.",
+  "scope": "All Tree-sitter sizes, all 12 CPD passes at 100 tokens, libclang supplement for all flagged files; inactive branches covered by raw CPD. Retired-source candidates removed for the Ground unused-kernel cleanup; this reconciliation is not a new global scan.",
   "decisions": {
     "empty": "Corps vide : constructeur dont le travail est dans la liste d’initialisation, destructeur par défaut ou hook volontairement inactif. Aucun algorithme exécutable à extraire du corps vide.",
     "verification": "Oracles, assertions et scénarios de vérification indépendants. Les ressemblances normalisées effacent précisément les entrées, états et résultats attendus qui distinguent ces cas ; conserver cette indépendance vis-à-vis du code de production.",
@@ -4720,17 +4720,6 @@
       ]
     },
     {
-      "id": "da594c5e194222d0722865d534518027207699d10df2a70e954bc280521a965c",
-      "decision": "stencils",
-      "detector": "cpd/normalized",
-      "scope": "production",
-      "size": "partial",
-      "occurrences": [
-        "native/src/navigation/ground/build/ground_builder_areas.cpp:175-210",
-        "native/src/navigation/ground/build/ground_builder_areas.cpp:242-280"
-      ]
-    },
-    {
       "id": "fbbdcb2171be1fa2016f2f1cc8505aac2554e6c47f63a0265fe0e72f5cb24a43",
       "decision": "morton-tables",
       "detector": "cpd/normalized",
@@ -5022,17 +5011,6 @@
       "occurrences": [
         "native/src/navigation/ground/build/ground_builder_distance_field.cpp:81-107",
         "native/src/navigation/ground/build/ground_builder_distance_field.cpp:135-161"
-      ]
-    },
-    {
-      "id": "4f581611b6f2b59b02ab469fb373a5116add2febe998999c08fa33bd252c7d45",
-      "decision": "stencils",
-      "detector": "cpd/normalized",
-      "scope": "production",
-      "size": "partial",
-      "occurrences": [
-        "native/src/navigation/ground/build/ground_builder_areas.cpp:196-221",
-        "native/src/navigation/ground/build/ground_builder_areas.cpp:237-264"
       ]
     },
     {
@@ -5367,17 +5345,6 @@
       "occurrences": [
         "native/internal/rgn/world/spatial/spatial_index_2d_tables.h:49-56",
         "native/internal/rgn/world/spatial/spatial_index_2d_tables.h:67-70"
-      ]
-    },
-    {
-      "id": "8c40d97a12f03c0bb1fb9cb5fe3df17a3447dc95ebdafc0bb263a545bc7df05b",
-      "decision": "stencils",
-      "detector": "cpd/normalized",
-      "scope": "production",
-      "size": "partial",
-      "occurrences": [
-        "native/src/navigation/ground/build/ground_builder_areas.cpp:175-195",
-        "native/src/navigation/ground/build/ground_builder_areas.cpp:201-221"
       ]
     },
     {
@@ -5987,28 +5954,6 @@
       ]
     },
     {
-      "id": "1f335c0c3beed5e075ed28d7e21523a9dd59114830528f99bd885ba94a87da0c",
-      "decision": "stencils",
-      "detector": "cpd/normalized",
-      "scope": "production",
-      "size": "partial",
-      "occurrences": [
-        "native/src/navigation/ground/build/ground_builder_areas.cpp:237-252",
-        "native/src/navigation/ground/build/ground_builder_areas.cpp:265-280"
-      ]
-    },
-    {
-      "id": "277f5ff01e854365d616a32ed2e70da5da2604d7409eed46f60b2fb20fff1de7",
-      "decision": "stencils",
-      "detector": "cpd/normalized",
-      "scope": "production",
-      "size": "partial",
-      "occurrences": [
-        "native/src/navigation/ground/build/ground_builder_areas.cpp:99-117",
-        "native/src/navigation/ground/build/ground_builder_areas.cpp:317-334"
-      ]
-    },
-    {
       "id": "a370776e9d8fca452435f387c09754fd7c43a4956d14b9928baeddc2b0cdf049",
       "decision": "corridor-buffers",
       "detector": "cpd/normalized",
@@ -6571,28 +6516,6 @@
       "occurrences": [
         "native/src/engine/registry/navigation_policy_registries.cpp:129-146",
         "native/src/engine/registry/navigation_provider_registry.cpp:37-54"
-      ]
-    },
-    {
-      "id": "cd5ee9acd13d13bbb737fdabdb92f56ce4b04b4d8e386157d113b601608421fc",
-      "decision": "stencils",
-      "detector": "cpd/normalized",
-      "scope": "production",
-      "size": "partial",
-      "occurrences": [
-        "native/src/navigation/ground/build/ground_builder_areas.cpp:166-176",
-        "native/src/navigation/ground/build/ground_builder_distance_field.cpp:72-82"
-      ]
-    },
-    {
-      "id": "c44894ed19e7ba5c1a4e4f458e296c3dba50c97c83a33d03e9a563facbc62382",
-      "decision": "stencils",
-      "detector": "cpd/normalized",
-      "scope": "production",
-      "size": "partial",
-      "occurrences": [
-        "native/src/navigation/ground/build/ground_builder_areas.cpp:233-243",
-        "native/src/navigation/ground/build/ground_builder_distance_field.cpp:126-136"
       ]
     },
     {

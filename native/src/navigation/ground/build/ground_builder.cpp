@@ -173,34 +173,6 @@ rgnGroundBuildCompactHeightfield::~rgnGroundBuildCompactHeightfield()
 	rgnGroundBuildFree(areas);
 }
 
-rgnGroundBuildHeightfieldLayerSet* rgnGroundBuildAllocHeightfieldLayerSet()
-{
-	return rgnGroundBuildNew<rgnGroundBuildHeightfieldLayerSet>(RGN_GROUND_BUILD_ALLOC_PERM);
-}
-
-void rgnGroundBuildFreeHeightfieldLayerSet(rgnGroundBuildHeightfieldLayerSet* layerSet)
-{
-	rgnGroundBuildDelete(layerSet);
-}
-
-rgnGroundBuildHeightfieldLayerSet::rgnGroundBuildHeightfieldLayerSet()
-: layers()
-, nlayers()
-{
-}
-
-rgnGroundBuildHeightfieldLayerSet::~rgnGroundBuildHeightfieldLayerSet()
-{
-	for (int i = 0; i < nlayers; ++i)
-	{
-		rgnGroundBuildFree(layers[i].heights);
-		rgnGroundBuildFree(layers[i].areas);
-		rgnGroundBuildFree(layers[i].cons);
-	}
-	rgnGroundBuildFree(layers);
-}
-
-
 rgnGroundBuildContourSet* rgnGroundBuildAllocContourSet()
 {
 	return rgnGroundBuildNew<rgnGroundBuildContourSet>(RGN_GROUND_BUILD_ALLOC_PERM);

@@ -1019,8 +1019,12 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   Quinze contrats natifs/cinq ports par OS, FFM/publication, dix revues Clang,
   mémoire,208 paires Recast et21 benchmarks Linux qualifiés dans leurs périmètres.
   [Contrat et limites](test/benchmarks/reports/ground-build-configuration-20261024/README.md).
-  Restent helpers sans consommateur, autres conversions/capacités compactes,
-  constats C++ et portées hors scan.
+  Code privé sans consommateur retiré : marquage/offset, filtre médian et ancien
+  pipeline de couches ; érosion et partition publique `layers` conservées.
+  1 285 lignes nettes retirées ; contrats/ports Windows/Linux, FFM/publication,
+  timers/layouts et simulateur optionnel qualifiés, sept candidats obsolètes
+  réconciliés sans scan global. [Périmètre et preuves](test/benchmarks/reports/ground-unused-kernels-20261024/README.md).
+  Restent autres conversions/capacités compactes, constats C++ et portées hors scan.
   Aucun scan global propre ni clôture de LINT-002 déduit de ces passages.
 
 - [x] Réparer le masquage du paramètre de preview CBS dans le transport C :

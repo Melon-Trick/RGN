@@ -8,8 +8,7 @@ function(rgn_check_native_source_sizes)
     set(legacy_budgets
         "src/navigation/ground/build/ground_builder_mesh_detail.cpp=1319"
         "src/engine/plugins/navigation_plugin_host.cpp=1266"
-        "src/navigation/ground/query/ground_query_mesh_builder.cpp=691"
-        "src/navigation/ground/build/ground_builder_layers.cpp=656")
+        "src/navigation/ground/query/ground_query_mesh_builder.cpp=691")
 
     foreach(source IN LISTS rgn_registered_native_sources)
         file(RELATIVE_PATH relative "${CMAKE_CURRENT_SOURCE_DIR}" "${source}")

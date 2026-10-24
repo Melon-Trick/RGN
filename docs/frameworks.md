@@ -26,13 +26,18 @@ reste partagée, avec refus de quota distinct du dépassement d’index/octet na
 Ports C/Java natifs, admission existante et autorité de mouvement conservées ; aucun
 second moteur, aucun tableau régional élargi. [Contrat et limites](../test/benchmarks/reports/ground-build-configuration-20261024/README.md).
 L’érosion des candidats Ground utilise un seul [kernel de distance](../native/internal/rgn/navigation/ground/build/ground_builder_erosion.h),
-sous contrat statique `DistanceStorage` ;le point d’entrée adapté choisit la plus petite
+sous contrat statique `DistanceStorage` ;le [point d’entrée adapté](../native/src/navigation/ground/build/ground_builder_erosion.cpp) choisit la plus petite
 représentation sans perte depuis le rayon demandé. Le masque n’est modifié qu’après
 allocation et calcul ;un refus d’allocation conserve le masque candidat,et le provider garde son admission
 atomique existante. Aucun accès à l’autorité d’exécution ni algorithme dans les ports.
 Pour c cellules/n spans :O(c+n),scratch n×1/2/4 octets,aucune rétention ;métrique chamfer
 2/3 héritée,allocateurs/callbacks exclus de ces coûts. Les quotas/défauts restent ceux
 des propriétaires publics. [Régression et limites](../test/benchmarks/reports/ground-erosion-width-20261024/README.md).
+Le marquage/offset, le filtre médian et l’ancien pipeline privé de couches sans
+consommateur sont supprimés. Ils ne correspondent pas à la [partition publique
+`layers`](../native/src/navigation/ground/partition/layers.cpp), conservée derrière
+`RegionPartitionInput`. L’outil optionnel `native/tools` et sa CI soak sont conservés ;
+[preuve de retrait et limites](../test/benchmarks/reports/ground-unused-kernels-20261024/README.md).
 Les offsets déterministes `getJitterX/Y` du builder Ground appartiennent au
 [contrat géométrique de détail](../native/internal/rgn/navigation/ground/build/ground_builder_mesh_detail_geometry.h).
 Ils calculent leurs valeurs sans état ni allocation ;le builder les emploie dans
