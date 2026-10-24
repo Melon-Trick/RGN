@@ -1,0 +1,64 @@
+{
+  "recorded_utc": "2026-10-24T18:28:15.352746+00:00",
+  "scope": "Local Windows checkout; logical file sizes, reparse points not followed. Not whole PC or WSL VHD.",
+  "before": {
+    "repository_bytes": 173912803251,
+    "build_bytes": 163116346963,
+    "files": 300134,
+    "errors": 0,
+    "reparse_points_skipped": 2
+  },
+  "after": {
+    "repository_bytes": 37430595932,
+    "build_bytes": 26633877852,
+    "files": 63465,
+    "errors": 0,
+    "reparse_points_skipped": 2
+  },
+  "logical_repository_reduction_bytes": 136482207319,
+  "obsolete_products": {
+    "files": 3129,
+    "bytes": 32895468451
+  },
+  "archival": {
+    "retired_directories": 765,
+    "unresolved": [],
+    "archived_files": 234357,
+    "source_bytes": 121437492444,
+    "archive_bytes": 17844304233,
+    "read_only_recoveries": 1,
+    "producer_files_unchanged": 15,
+    "public_headers_unchanged": 193,
+    "protected_final_sdk": {
+      "Windows/editor/native/librgn_native.a": {
+        "bytes": 19913644,
+        "sha256": "52356ffffc0123a345365d78aa5c6ffffbdac956958d3357a4a0c222b2fee949"
+      },
+      "Windows/editor/native/librgn_c.dll": {
+        "bytes": 16260854,
+        "sha256": "62d66e2cd058378443cc98ac28309f2ecf34cf6f66d3b4437cecf4875668431b"
+      },
+      "Linux/editor-headless/native/librgn_native.a": {
+        "bytes": 20059336,
+        "sha256": "c7dde8e3961f61e691ec7e1871ca9e0e6da080933a7c10ab11f572fa748744ea"
+      },
+      "Linux/editor-headless/native/librgn_c.so.1.139.0": {
+        "bytes": 12314072,
+        "sha256": "d7c81f5e854a0b3f4f09703814024860344b19f66c975671d6fb1a30bdfd6d6f"
+      }
+    },
+    "studio_retained": true
+  },
+  "archive_contracts": {
+    "command": "python -m unittest tools.test.test_campaign_evidence",
+    "tests": 7,
+    "passed": true,
+    "temporary_owner": "workspace scratch explicitly selected",
+    "initial_attempt": "Sandbox default temporary directory denied fixture creation; rerun uses explicit workspace temp, no test logic/threshold changed."
+  },
+  "retained_worktrees": [
+    "build/cbs-ees-reference-20261009",
+    "build/rgn-support-reference"
+  ],
+  "open_scope": "Other report wrappers still need explicit retention; no exhaustive host/plugin writer audit or global persistent-storage bound claimed."
+}

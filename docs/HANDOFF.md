@@ -1,10 +1,11 @@
 # Reprendre RGN
 
 Stockage : appliquer le [cycle de vie obligatoire](storage_lifecycle.md).
-Le nettoyage du24octobre conserve le SDK courant, Studio, les deux worktrees
+Le nettoyage du 24 octobre conserve le SDK courant, Studio, les deux worktrees
 enregistrés et `build/ground-raster-encoding-20261024/`. Les anciens scratchs
 terminés sont compactés sous `build/retained-validation-20261024/` ; leur
-inventaire local est dans `build/storage-cleanup-20261024/archived.json`.
+[inventaire final](../test/benchmarks/reports/storage-cleanup-20261024/archive-manifest.json)
+couvre 765 répertoires, sans retrait non résolu. Le dépôt passe de 173,913 à 37,431 Go.
 Chaque archive terminée a été relue avant retrait des originaux. Pour un rejeu
 historique, extraire uniquement son archive dans le chemin source indiqué par
 l'inventaire ; ne pas recréer toutes les copies de SDK. Ce nettoyage ne valide

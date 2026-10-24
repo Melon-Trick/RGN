@@ -4,6 +4,9 @@ Décision du 24 octobre 2026, sous ARCH-001. Le relevé initial du checkout loca
 compte **173,913 Go** de fichiers, dont **163,116 Go dans `build/`** ; Go décimaux,
 liens de répertoire non suivis. Cette accumulation de validations locales est
 un défaut de gestion des artefacts, pas une taille acceptable du SDK distribué.
+Après nettoyage vérifié : **37,431 Go**, dont **26,634 Go dans `build/`**,
+environ 136,5 Go récupérés ; références et preuves conservées.
+[Périmètre, inventaire et limites](../test/benchmarks/reports/storage-cleanup-20261024/README.md).
 
 ## Développement et reconstruction
 
