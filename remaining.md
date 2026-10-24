@@ -986,7 +986,11 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   Le transport C retire 18 inclusions inutiles :revues strictes,36 objets/deux
   archives natives et ports identiques dans les limites documentées ;22 contrôles
   avant/après et FFM/publication par OS passent ;[quatre catégories et limites](test/benchmarks/reports/ffi-include-dependencies-20261024/README.md).
-  Restent les conversions optional,les autres consommateurs et constats mémoire du transport/fixtures. Les qualifications ciblées CBS et
+  La fixture de capture lève 17 diagnostics :optional contrôlés,postconditions
+  de déplacement conservées et deux annotations locales motivées ;cinq sondes
+  négatives,quatre contrats avant/final par OS,archives/ports C identiques et
+  Memcheck191 libérations passent ;[cinq catégories et limites](test/benchmarks/reports/controller-capture-fixture-20261024/README.md).
+  Restent la conversion optional du transport piloté,les autres consommateurs et copies C sous leurs bornes ABI. Les qualifications ciblées CBS et
   IndexedAdjacency restent acquises ; aucune clôture globale par ces passages.
   [Inventaire et limites](test/benchmarks/reports/native-static-inventory-20261024/README.md). [Diagnostic](debt.md#lint-002).
 
