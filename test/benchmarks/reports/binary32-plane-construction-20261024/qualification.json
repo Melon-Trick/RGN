@@ -1,0 +1,32 @@
+{
+  "kernel_qualified": true,
+  "ground_integration_qualified": false,
+  "reference_commit": "0594355430297bbf1ecac84feac5fc4f529fe091",
+  "kernel_source_manifest": {
+    "native/internal/rgn/framework/math/binary32_plane_intersection.h": "62365e71634bd62031007218c2923de9440cff9e2a6a836f0449b98982a9a553",
+    "native/src/framework/math/binary32_plane_intersection.cpp": "52c00f833fcc2e0417e48405ea5b4c1a7d74a8c47b13647138419b3b09ab8f0d",
+    "native/tests/binary32_plane_tests.cpp": "18fb397196d8de7d2cf60c08f083e99f468288f89c7b494619e00792888e9d5d",
+    "native/tests/data/binary32_plane_intersection.csv": "884419744a3b68fe3a2692811b3948eb201a221033e497ea99f0dce0db641f07"
+  },
+  "kernel_contracts_per_os": 4,
+  "oracle_cases_per_os": 12053,
+  "oracle_fixture_sha256": "884419744a3b68fe3a2692811b3948eb201a221033e497ea99f0dce0db641f07",
+  "python_runner_contracts": 17,
+  "strict_units": 3,
+  "public_headers_unchanged": 193,
+  "configuration_manifest": {
+    "config/navigation.schema.json": "a3f83e89a2d6835fc08da670184449b723469656d5556d94c534524d4103cfe7",
+    "config/numeric-defaults-baseline.json": "d054d6692518316e6285874f8b76fd07d11f2b7ad5b92140422f1043c8ab0d3c",
+    "bindings/java/src/main/java/fr/vriege/rgn/internal/configuration/NavigationDefaults.java": "18926d4103c528f702d1d690b1c2ee4aa766615e82e254d0699262da4e4019ca"
+  },
+  "abi": "1.139",
+  "numeric_baseline": 164,
+  "memory_scope": "Exact plane unit and fixture instrumented; isolated link without navigation/SDK. Separate final CMake kernel target under Memcheck:12072allocations/frees,0errors/leaks. CSV parsing allocates; no claim of zero allocations for the complete test process.",
+  "remaining_open": [
+    "Ground spatial clipping integration:streaming absolute CPU ceiling not qualified",
+    "ARCH-001",
+    "LINT-002",
+    "PLAN-001"
+  ],
+  "kernel_report_is_global_qualification": false
+}

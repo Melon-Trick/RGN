@@ -1,6 +1,22 @@
 {
   "version": 1,
   "scopes": {
+    "binary32-plane": {
+      "targets": [
+        "rgn.framework",
+        "rgn.binary32-affine",
+        "rgn.binary32-plane",
+        "rgn.kinematic-position"
+      ],
+      "tests": [
+        "framework",
+        "binary32-affine",
+        "binary32-plane",
+        "kinematic-position"
+      ],
+      "java": false,
+      "python": false
+    },
     "deferred-visibility": {
       "targets": [
         "rgn.deferred-visibility",

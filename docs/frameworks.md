@@ -350,6 +350,17 @@ consomment par cette interface commune. Les 150 variantes C++ et leurs consommat
 [périmètre retenu](../test/benchmarks/reports/kinematic-affine-rounding-20261019/README.md), sans nouveau réglage de tolérance.
 Le rejeu dédié de ces milieux via les transports C/Java reste sous ARCH-001.
 
+La [construction segment/plan binaire32](../native/internal/rgn/framework/math/binary32_plane_intersection.h)
+appartient également à `framework/math`. Son admission vérifie l'environnement
+IEEE/arrondi au plus proche et les subnormaux ; l'appelant le conserve jusqu'à
+l'utilisation, sans callback intermédiaire. Les intersections sont arrondies
+depuis leur valeur rationnelle : filtre d'intervalles binaire64, puis moteur
+dyadique borné existant en cas d'ambiguïté. Les 19 mots dérivent du domaine
+binaire32 et du degré deux, sans réglage ou allocation. Le clipping Ground
+consomme ce contrat valeur ; il conserve la géométrie dans son candidat privé,
+sans publication, bus d'événements ni autorité de mouvement supplémentaires.
+[Qualification du noyau et limites](../test/benchmarks/reports/binary32-plane-construction-20261024/README.md).
+
 Le [prédicat de séparation temporelle](../native/internal/rgn/framework/math/timed_linear_separation.h)
 compare les segments affines depuis les valeurs primitives, sans monde hôte.
 Filtre d'intervalles puis calcul dyadique borné ; signe à trois valeurs, frontière

@@ -1054,7 +1054,8 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   Recast et 21 benchmarks qualifiés ; clipping horizontal encore ouvert.
   [Cinq catégories et limites](test/benchmarks/reports/ground-raster-encoding-20261024/README.md).
   Le lot figé est intégré ;la régression native/FFM de capacité exacte reste active.
-  Prochaine action :clipping horizontal partagé,conversions et identités restantes ;
+  Noyau segment/plan privé qualifié seul :quatre contrats par OS,oracle12053cas,revue stricte et mémoire ([preuve](test/benchmarks/reports/binary32-plane-construction-20261024/README.md)). Raccordement Ground non intégré :64contrats,FFM/publication,mémoire et208paires Recast passent sur le prototype,mais le plafond CPU streaming320ms est dépassé,référence comprise ([limites](test/benchmarks/reports/ground-raster-clipping-20261024/README.md)).
+  Prochaine action :qualifier le coût streaming sans relever de seuil,conversions et identités restantes ;
   les autres bornes et parités restent à auditer.
   Restent clipping/conversions horizontales,conversions restantes,
   autres champs/identités, parité Java restante,constats C++ et portées hors scan.

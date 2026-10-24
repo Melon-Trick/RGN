@@ -30,6 +30,8 @@ endfunction()
 
 rgn_kernel_test(rgn.framework framework_tests.cpp rgn_framework)
 rgn_kernel_test(rgn.binary32-affine binary32_affine_tests.cpp rgn_framework)
+rgn_kernel_test(rgn.binary32-plane binary32_plane_tests.cpp rgn_framework)
+target_include_directories(rgn.binary32-plane PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 rgn_kernel_test(rgn.kinematic-position kinematic_position_tests.cpp rgn_framework rgn_foundation)
 rgn_kernel_test(rgn.float-lattice float_lattice_tests.cpp rgn_foundation)
 foreach(target IN ITEMS rgn.binary32-affine rgn.kinematic-position rgn.float-lattice)

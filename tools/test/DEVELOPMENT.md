@@ -6,6 +6,7 @@ Depuis la racine, avec Python et JDK 25, réutiliser un arbre CMake déjà confi
 python tools/test/development.py --scope actions
 python tools/test/development.py --scope bindings
 python tools/test/development.py --scope framework
+python tools/test/development.py --scope binary32-plane
 python tools/test/development.py --scope float-lattice
 python tools/test/development.py --scope incremental
 python tools/test/development.py --scope formations
@@ -20,6 +21,11 @@ python tools/test/development.py --scope full
 Le scope `bindings` inclut aussi `c-api-test-check` : le contrat de diagnostic C
 partagé, avec texte brut, ligne appelante et sélection de stream évaluée une fois.
 Son exécutable ne lie que le runtime C.
+
+Le scope `binary32-plane` vérifie la construction numérique privée et son oracle
+rationnel, puis rejoue les contrats framework, arrondi affine et position
+cinématique. Ces cibles kernel ne lient aucun provider Ground ni Engine ;
+ce scope ne qualifie pas le raccordement de la rasterisation.
 
 Le catalogue est consultable sans Git, compilation ni JDK. Le filtre recherche
 les noms de scopes, cibles et contrats CTest ; `--plan` expose la sélection exacte :
