@@ -1,0 +1,19 @@
+{
+  "scope": "Completed route-cost validation scratch only;main SDK,registered worktrees,comparison references and parked Ground source preserved. Logical Windows workspace bytes,not NTFS allocated/VHD shrink.",
+  "archive_sha256": "d884ccd39a07abcf892e78f373e2d15a066647cfb400f5ed5897c979941fc9b3",
+  "folders": [
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\domain-route-cost-20261024\\corpus-windows",
+      "files": 245,
+      "logical_bytes_removed": 149538063,
+      "verification": "All archive inputs byte-matched;only explicitly identified compiled PE/COFF products additionally retired."
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\domain-route-cost-20261024\\rgn-route-cost-corpus-beejmizt",
+      "files": 242,
+      "logical_bytes_removed": 128887104,
+      "verification": "All archive inputs byte-matched;only explicitly identified compiled PE/COFF products additionally retired."
+    }
+  ],
+  "windows_logical_bytes_removed": 278425167
+}

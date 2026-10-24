@@ -64,3 +64,12 @@ la prochaine action. ARCH-001/PLAN-001 restent ouverts ; compteurs 120/102 incha
 `python test/benchmarks/reports/domain-route-cost-20261024/verify.py --check-source`
 vérifie les preuves sans extraction et les sources courantes ; sans option,
 il vérifie la qualification datée indépendamment des évolutions ultérieures.
+
+## Rétention du lot terminé
+
+Les captures brutes terminées et leurs produits reconstructibles sont retirés
+après vérification : **278 425 167 octets** dans le workspace Windows et
+**161 805 345 octets** dans le scratch Linux, soit **440 230 512 octets logiques**.
+SDK courant, worktrees, références encore nécessaires et prototype Ground
+sauvegardé sont conservés. Ce total ne mesure pas la contraction du VHD WSL.
+[Reçu Windows](retirement.json) · [Reçu Linux](retirement-linux.json).

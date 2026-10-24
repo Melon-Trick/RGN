@@ -1,0 +1,19 @@
+{
+  "scope": "Completed Linux scratch;logical guest bytes,not a promise of WindowsVHD shrink. SDK/worktrees/parkedGround and active comparison benchmarks preserved.",
+  "archive_sha256": "d884ccd39a07abcf892e78f373e2d15a066647cfb400f5ed5897c979941fc9b3",
+  "folders": [
+    {
+      "path": "/tmp/rgn-route-cost-corpus-beejmizt",
+      "files": 245,
+      "logical_bytes_removed": 147502576,
+      "verification": "Archive-byte matches,or explicitly identified reconstructible ELF outputs of retained successful commands."
+    },
+    {
+      "path": "/tmp/rgn-route-cost-memory-5jkqgokr",
+      "files": 11,
+      "logical_bytes_removed": 14302769,
+      "verification": "Archive-byte matches,or explicitly identified reconstructible ELF outputs of retained successful commands."
+    }
+  ],
+  "linux_logical_bytes_removed": 161805345
+}
