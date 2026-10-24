@@ -12,7 +12,7 @@ import fr.vriege.rgn.internal.configuration.NavigationDefaults;
  *
  * @param cellSize horizontal raster-cell size in world units
  * @param cellHeight vertical raster-cell size in world units
- * @param maximumWalkableSlopeDegrees steepest surface angle considered walkable, in degrees
+ * @param maximumWalkableSlopeDegrees steepest surface angle considered walkable, in degrees; strictly below 90 degrees
  * @param agentHeight minimum free vertical space required by the represented agent
  * @param agentRadius horizontal clearance baked around obstacles
  * @param maximumClimb greatest traversable vertical step in world units
@@ -30,7 +30,7 @@ import fr.vriege.rgn.internal.configuration.NavigationDefaults;
  * @param maximumTriangles hard limit on input triangles accepted by one build
  * @param maximumCellCount hard limit on raster cells allocated by one build
  * @param maximumPathPolygons hard limit on polygons visited by one path query
- * @param maximumStraightPathPoints hard limit on points returned by one path query
+ * @param maximumStraightPathPoints hard limit on points returned by one path query; at least two points
  * @param maximumGeneratedLinks hard budget for generated jump and fall links; zero disables generation
  * @param candidateLinkOversampling candidate-to-accepted traversal link ratio
  * @param maximumCandidateLinks absolute traversal candidate budget
@@ -66,10 +66,14 @@ public record GroundNavigationConfig(
         long maximumRejectedLinkDiagnostics,
         GroundRegionPartitioning regionPartitioning,
         long maximumInspectionCells) {
+    // Representation invariant, not a default or hidden budget: one route must
+    // have room for both its start and its goal, as required by native admission.
+    private static final long MINIMUM_ROUTE_POINT_COUNT = 2;
+
     /** Compatibility constructor with inspection disabled.
      * @param cellSize horizontal raster-cell size in world units
      * @param cellHeight vertical raster-cell size in world units
-     * @param maximumWalkableSlopeDegrees steepest surface angle considered walkable, in degrees
+     * @param maximumWalkableSlopeDegrees steepest surface angle considered walkable, in degrees; strictly below 90 degrees
      * @param agentHeight minimum free vertical space required by the represented agent
      * @param agentRadius horizontal clearance baked around obstacles
      * @param maximumClimb greatest traversable vertical step in world units
@@ -87,7 +91,7 @@ public record GroundNavigationConfig(
      * @param maximumTriangles hard limit on input triangles accepted by one build
      * @param maximumCellCount hard limit on raster cells allocated by one build
      * @param maximumPathPolygons hard limit on polygons visited by one path query
-     * @param maximumStraightPathPoints hard limit on points returned by one path query
+     * @param maximumStraightPathPoints hard limit on points returned by one path query; at least two points
      * @param maximumGeneratedLinks hard budget for generated jump and fall links; zero disables generation
      * @param candidateLinkOversampling candidate-to-accepted traversal link ratio
      * @param maximumCandidateLinks absolute traversal candidate budget
@@ -156,7 +160,7 @@ public record GroundNavigationConfig(
      *
      * @param cellSize horizontal raster-cell size
      * @param cellHeight vertical raster-cell size
-     * @param maximumWalkableSlopeDegrees steepest walkable surface angle
+     * @param maximumWalkableSlopeDegrees steepest walkable surface angle; strictly below 90 degrees
      * @param agentHeight minimum free vertical space
      * @param agentRadius horizontal clearance baked around obstacles
      * @param maximumClimb greatest traversable vertical step
@@ -174,7 +178,7 @@ public record GroundNavigationConfig(
      * @param maximumTriangles input triangle budget
      * @param maximumCellCount raster-cell allocation budget
      * @param maximumPathPolygons path-corridor polygon budget
-     * @param maximumStraightPathPoints extracted path-point budget
+     * @param maximumStraightPathPoints extracted path-point budget; at least two points
      * @param maximumGeneratedLinks generated traversal-link budget
      */
     public GroundNavigationConfig(
@@ -239,7 +243,7 @@ public record GroundNavigationConfig(
                 || !finitePositive(cellHeight)
                 || !Float.isFinite(maximumWalkableSlopeDegrees)
                 || maximumWalkableSlopeDegrees < 0.0F
-                || maximumWalkableSlopeDegrees > 90.0F
+                || maximumWalkableSlopeDegrees >= 90.0F
                 || !finitePositive(agentHeight)
                 || !Float.isFinite(agentRadius)
                 || agentRadius < 0.0F
@@ -266,7 +270,7 @@ public record GroundNavigationConfig(
                 || maximumTriangles <= 0
                 || maximumCellCount <= 0
                 || maximumPathPolygons <= 0
-                || maximumStraightPathPoints <= 0
+                || maximumStraightPathPoints < MINIMUM_ROUTE_POINT_COUNT
                 || maximumGeneratedLinks < 0
                 || candidateLinkOversampling <= 0
                 || maximumCandidateLinks <= 0

@@ -230,7 +230,7 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `pathfinding.kinematic.goalDirectionToleranceRadians` | float | `0.174532925` | 0.0 .. 3.14159274 | radians | setting | Final-facing angular tolerance. |
 | `ground.raster.cellSize` | float | `0.3` | 1e-06 .. 1000000.0 | world | setting | Horizontal raster resolution. |
 | `ground.raster.cellHeight` | float | `0.2` | 1e-06 .. 1000000.0 | world | setting | Vertical raster resolution. |
-| `ground.raster.maximumWalkableSlopeDegrees` | float | `45.0` | 0.0 .. 89.999 | degrees | setting | Steepest walkable input surface. |
+| `ground.raster.maximumWalkableSlopeDegrees` | float | `45.0` | 0.0 <= x < 90.0 | degrees | setting | Steepest walkable input surface. |
 | `ground.agent.height` | float | `2.0` | 1e-06 .. 1000000.0 | world | setting | Baked agent height. |
 | `ground.agent.radius` | float | `0.5` | 0.0 .. 1000000.0 | world | setting | Baked agent radius. |
 | `ground.traversal.maximumClimb` | float | `0.5` | 0.0 .. 1000000.0 | world | setting | Maximum continuous ground climb. |
@@ -241,7 +241,7 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `ground.polygonization.maximumEdgeError` | float | `1.3` | 0 .. 1000000.0 | world | setting | Maximum contour simplification error. |
 | `ground.polygonization.minimumRegionSize` | int32 | `8` | 0 .. 1000000000 | cells | setting | Minimum retained region size. |
 | `ground.polygonization.mergedRegionSize` | int32 | `20` | 0 .. 1000000000 | cells | setting | Region merge threshold. |
-| `ground.polygonization.maximumVerticesPerPolygon` | int32 | `6` | 3 .. 12 | vertices | hard_limit | Maximum vertices stored by one ground polygon. |
+| `ground.polygonization.maximumVerticesPerPolygon` | int32 | `6` | 3 .. 6 | vertices | hard_limit | Maximum vertices stored by one ground polygon. |
 | `ground.detail.sampleDistance` | float | `6.0` | 0.0 .. 1000000.0 | world | setting | Detail mesh sampling interval. |
 | `ground.detail.sampleMaximumError` | float | `1.0` | 0.0 .. 1000000.0 | world | setting | Detail mesh maximum height error. |
 | `ground.raster.spanMergeThreshold` | int32 | `1` | 0 .. 1000000000 | cells | setting | Height threshold for merging neighboring spans. |

@@ -55,6 +55,12 @@ requête publiée consomment la même valeur. La primitive d’arrondi de grille
 reste partagée, avec refus de quota distinct du dépassement d’index/octet natif.
 Ports C/Java natifs, admission existante et autorité de mouvement conservées ; aucun
 second moteur, aucun tableau régional élargi. [Contrat et limites](../test/benchmarks/reports/ground-build-configuration-20261024/README.md).
+Le [catalogue et son générateur](../tools/config/generate_navigation_config.py)
+décrivent la borne angulaire ouverte et la capacité de polygonisation existantes ;
+le [record Java](../bindings/java/src/main/java/fr/vriege/rgn/navigation/ground/GroundNavigationConfig.java)
+valide les invariants de valeur sans recopier les capacités du backend. La fixture
+CSV générée reste réservée aux tests et rejouée contre les vrais ports natifs.
+[Qualification des trois bornes](../test/benchmarks/reports/ground-domain-bounds-20261024/README.md).
 Le propriétaire valeur Java `GroundNavigationConfig` et ses constructeurs compatibles
 acceptent les bornes nulles de polygonisation déjà prises en charge nativement. Le codec
 existant conserve leurs bits ;le snapshot de callback Engine réutilise ce même propriétaire.

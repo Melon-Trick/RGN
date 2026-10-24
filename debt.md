@@ -620,12 +620,12 @@ polygonisation sont maintenant alignées en Java et dans le catalogue,sans chang
 de défaut ni de noyau natif ;58 cas et les parcours/FFM passent sur les deux OS.
 [Qualification ciblée](test/benchmarks/reports/java-ground-zero-bounds-20261024/README.md).
 Sorties Ground bornées :capacité exacte admise et écriture hors tampon du corridor partiel corrigée ;912 replays par OS,48 passages natifs/ports Windows/Linux,FFM/publication,mémoire,208 paires Recast et21 benchmarks qualifiés. Passages de portails/échantillons obligatoires et vrais refus conservés. [Cinq catégories et limites](test/benchmarks/reports/ground-straight-capacity-20261024/README.md).
-Le lot de bornes Java/catalogue est figé séparément sous
-`build/ground-domain-bounds-20261024/parked-work.json` :le reprendre après ce
-correctif natif,avec la régression FFM conservée. Le reste de la parité reste ouvert :
-maximum de sommets12 au catalogue contre6 dans le backend,contrôles Java/natifs
-différents à90° et pour un budget de point1. Constats de bornes issus des sources,
-à réconcilier et rejouer ;aucune capacité universelle ni clôture globale déduite.
+Trois bornes Ground identifiées alignées :angle strictement inférieur à90°,au moins deux points et capacité native de six sommets décrite au catalogue. 51 cas Java par OS,14 contrats,208 tests Python par OS,24 constructions/48 directions et48 vrais refus de budget FFM par OS qualifiés ;défauts,ABI et quatre binaires natifs conservés. [Contrats et limites](test/benchmarks/reports/ground-domain-bounds-20261024/README.md).
+Le lot figé est intégré après le correctif natif ;ne pas restaurer ses copies
+par-dessus les régressions récentes. Le générateur décrit une borne angulaire
+ouverte exacte et rejette les défauts non finis ;aucune allowlist de capacités
+du backend copiée dans Java. Autres champs/parités encore ouverts ;aucune
+capacité universelle ou clôture globale déduite.
 Le conteneur commun possède désormais les copies/croissances non publiées ;
 `reserve` conserve son bool,les mutateurs/constructeurs signalent un fait privé
 intercepté aux cinq frontières existantes.775 injections par OS conservent le maillage

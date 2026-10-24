@@ -1,0 +1,4 @@
+field,minimum,maximum,maximum_exclusive
+maximumWalkableSlopeDegrees,0.0,90.0,true
+maximumVerticesPerPolygon,3,6,false
+maximumStraightPathPoints,2,1000000000,false

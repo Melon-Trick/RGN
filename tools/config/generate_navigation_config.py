@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 from pathlib import Path
 
@@ -33,6 +34,7 @@ OUTPUTS = {
     / "configuration"
     / "NavigationDefaults.java": "java",
     ROOT / "docs" / "configuration_reference.md": "docs",
+    ROOT / "bindings" / "java" / "src" / "test" / "resources" / "ground_configuration_bounds.csv": "ground_bounds",
 }
 
 
@@ -91,6 +93,14 @@ def java_literal(item: dict[str, object]) -> str:
     return f"{int(value):_}"
 
 
+def finite_number(value: object) -> bool:
+    """Numeric metadata/defaults must be finite and representable as a real value."""
+    try:
+        return type(value) in (int, float) and math.isfinite(value)
+    except OverflowError:
+        return False
+
+
 def load_schema() -> dict[str, object]:
     schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
     values = schema.get("values")
@@ -113,6 +123,14 @@ def load_schema() -> dict[str, object]:
             raise ValueError(f"{key}: default is below its minimum")
         if "maximum" in item and item["default"] > item["maximum"]:
             raise ValueError(f"{key}: default is above its maximum")
+        if "exclusiveMaximum" in item:
+            if "maximum" in item:
+                raise ValueError(f"{key}: maximum and exclusiveMaximum are mutually exclusive")
+            bound = item["exclusiveMaximum"]
+            if not finite_number(bound):
+                raise ValueError(f"{key}: exclusiveMaximum must be finite numeric metadata")
+            if not finite_number(item["default"]) or not item["default"] < bound:
+                raise ValueError(f"{key}: default must stay below its exclusive maximum")
     return schema
 
 
@@ -207,6 +225,9 @@ def render_docs(schema: dict[str, object]) -> str:
         minimum = item.get("minimum", "-")
         maximum = item.get("maximum", "-")
         bounds = f"{minimum} .. {maximum}" if minimum != "-" or maximum != "-" else "-"
+        if "exclusiveMaximum" in item:
+            upper = item["exclusiveMaximum"]
+            bounds = f"{minimum} <= x < {upper}" if minimum != "-" else f"x < {upper}"
         lines.append(
             f"| `{item['key']}` | {item['type']} | `{item['default']}` | {bounds} | {item['unit']} | {item['classification']} | {item['description']} |"
         )
@@ -214,7 +235,29 @@ def render_docs(schema: dict[str, object]) -> str:
     return "\n".join(lines)
 
 
-RENDERERS = {"c": render_c, "cpp": render_cpp, "java": render_java, "docs": render_docs}
+def render_ground_bounds(schema: dict[str, object]) -> str:
+    """Test-only capability fixture, generated from the same owning catalog.
+
+    Java replays these entries against the native SDK; production consumers keep
+    their existing typed configuration and do not acquire a copied capability list.
+    """
+    keys = (
+        "ground.raster.maximumWalkableSlopeDegrees",
+        "ground.polygonization.maximumVerticesPerPolygon",
+        "ground.budget.maximumStraightPathPoints",
+    )
+    values = {item["key"]: item for item in schema["values"]}
+    lines = ["field,minimum,maximum,maximum_exclusive"]
+    for key in keys:
+        item = values[key]
+        upper = item.get("exclusiveMaximum", item.get("maximum"))
+        exclusive = str("exclusiveMaximum" in item).lower()
+        lines.append(f"{item['name']},{item['minimum']},{upper},{exclusive}")
+    return "\n".join(lines) + "\n"
+
+
+RENDERERS = {"c": render_c, "cpp": render_cpp, "java": render_java, "docs": render_docs,
+             "ground_bounds": render_ground_bounds}
 
 
 def main() -> int:

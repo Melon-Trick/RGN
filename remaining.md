@@ -1046,10 +1046,10 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   directions par OS,14 contrats et FFM/publication passent.
   [Bornes et limites](test/benchmarks/reports/java-ground-zero-bounds-20261024/README.md).
   Sorties Ground bornées :capacité exacte admise et écriture hors tampon du corridor partiel corrigée ;912 replays par OS,48 passages natifs/ports Windows/Linux,FFM/publication,mémoire,208 paires Recast et21 benchmarks qualifiés. Passages de portails/échantillons obligatoires et vrais refus conservés. [Cinq catégories et limites](test/benchmarks/reports/ground-straight-capacity-20261024/README.md).
-  Prochaine action :reprendre séparément le lot Java/catalogue figé sous
-  `build/ground-domain-bounds-20261024/parked-work.json` ;conserver le test FFM
-  de capacité exacte et vérifier la faisabilité de ses routes minimales.
-  Restent la borne de sommets du catalogue et les contrôles d’angle/points.
+  Trois bornes Ground identifiées alignées :angle strictement inférieur à90°,au moins deux points et capacité native de six sommets décrite au catalogue. 51 cas Java par OS,14 contrats,208 tests Python par OS,24 constructions/48 directions et48 vrais refus de budget FFM par OS qualifiés ;défauts,ABI et quatre binaires natifs conservés. [Contrats et limites](test/benchmarks/reports/ground-domain-bounds-20261024/README.md).
+  Le lot figé est intégré ;la régression native/FFM de capacité exacte reste active.
+  Prochaine action :rasterisation verticale,conversions et identités restantes ;
+  les autres bornes et parités restent à auditer.
   Restent rasterisation verticale,conversions restantes,
   autres champs/identités, parité Java restante,constats C++ et portées hors scan.
   Aucun scan global propre ni clôture de LINT-002 déduit de ces passages.

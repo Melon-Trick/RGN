@@ -22,6 +22,16 @@ come from those existing records, and they add no C ABI layout or navigation alg
 Generated files are committed so consumers do not need Python. CTest verifies that they match the
 schema. Generation is deterministic and `--check` never modifies the checkout.
 
+Catalog ranges use inclusive `minimum`/`maximum`, or a finite numeric
+`exclusiveMaximum` when the upper endpoint is open. The two upper-bound forms
+are mutually exclusive; the generator requires a finite numeric default strictly below an open endpoint.
+This describes metadata exactly without changing generated numeric defaults.
+The generated Ground CSV is test-only: Java replays its polygon capacities
+against the native SDK and preserves typed capability refusals. Runtime mesh
+capacity remains native-owned; Java does not duplicate its capability allowlist.
+The two-point route minimum is a representation invariant for start and goal,
+not a user-budget default. Generation and its contract tests are checked in CI.
+
 Hard-coded behavioral settings are forbidden by [CODE_REVIEW.md](../CODE_REVIEW.md).
 The caller chooses public settings; schema defaults are fallbacks for omitted values.
 Consumers preserve those choices instead of restoring defaults. Mathematical and

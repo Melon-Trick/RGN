@@ -33,6 +33,7 @@ public final class JavaBindingTestSuite {
             JavaGroundBuildConfigurationTest.run();
             JavaGroundStraightCapacityTest.run();
             JavaGroundZeroBoundsTest.runNative();
+            JavaGroundDomainBoundsTest.runNative();
             JavaGroundCompactCapacityTest.run();
         } else {
             System.out.println(

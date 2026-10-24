@@ -1,0 +1,45 @@
+{
+  "passed": true,
+  "reference_commit": "1b0e8c65e93f97d33ff1f28638e1939b52386d4c",
+  "selected": {
+    "red-windows": "red-windows/20261024-155947-a35cea7c/regression.json",
+    "qualified-windows": "qualified-windows/20261024-160410-c7c261f0/regression.json",
+    "python-red-windows": "python-red-windows/20261024-155934-d3c28e77/regression.json",
+    "python-qualified-windows": "python-qualified-windows/20261024-160409-ac496423/regression.json",
+    "native-red-windows": "red-native-windows/qualification.json",
+    "native-qualified-windows": "qualified-native-windows/qualification.json",
+    "red-linux": "rgn-ground-domain-bounds-final-red-xlx4_7f7/development/20261024-160058-d0504df8/regression.json",
+    "qualified-linux": "rgn-ground-domain-bounds-final-qualified-sf3mh0k4/development/20261024-160409-82a80c28/regression.json",
+    "python-red-linux": "rgn-ground-domain-bounds-final-python-red-uqksmgi4/development/20261024-160058-b80f1943/regression.json",
+    "python-qualified-linux": "rgn-ground-domain-bounds-final-python-qualified-8riuxe38/development/20261024-160409-787273c6/regression.json",
+    "native-red-linux": "red-native-linux/qualification.json",
+    "native-qualified-linux": "qualified-native-linux/qualification.json"
+  },
+  "source_manifest": {
+    ".gitattributes": "4e1b121a7fc33420503a6f87368b25cb00423d26cb0ce20f74f278c61eb63432",
+    "bindings/java/src/main/java/fr/vriege/rgn/navigation/ground/GroundNavigationConfig.java": "cf982be8acfad5757f5246a21667bdf2685e4344835d5c82fa6ee18a2651d407",
+    "bindings/java/src/test/java/fr/vriege/rgn/JavaBindingContractTest.java": "9c92aff2659915c50bbb104909ad5b922d38fe02a11e0293e23820ee43016318",
+    "bindings/java/src/test/java/fr/vriege/rgn/JavaBindingTestSuite.java": "0d80e7a83e81bc4a99482a02b12b0d8f2115ef13bf2bfe595b38bac2dc0e99ed",
+    "bindings/java/src/test/java/fr/vriege/rgn/JavaGroundDomainBoundsTest.java": "6d2f5d43626336904c4d44053da5734adb216ed183e26c420b1833145f0592c8",
+    "bindings/java/src/test/resources/ground_configuration_bounds.csv": "f41fd7d2f3d4295290d8ad6219a5f5f56cbf00554b76b98c0306ff0ac94ddf99",
+    "config/navigation.schema.json": "a3f83e89a2d6835fc08da670184449b723469656d5556d94c534524d4103cfe7",
+    "tools/config/generate_navigation_config.py": "c56e6cf26ff51e849e7856e83b163f621d007a3f391898f94ea025ca2c6f9e86",
+    "tools/test/test_configuration_catalog.py": "566bc194936ab9d45a0c4a1d0464b505b3d18c19de193ea683bde49ac8e66f31",
+    "docs/configuration_reference.md": "a09b6aac45bede2b139d51eb475c4526138277a6340f20a8a5a5505b6e27d92a",
+    "docs/configuration_architecture.md": "9960331226edcc8c37e256ed1a47a450f6c5b94b0f1cbda961af44c3e60e5e2c"
+  },
+  "scope": "Three identified Ground value/catalog bounds only; no native algorithm/default/ABI change or global closure",
+  "java_cases_per_os": 51,
+  "native_builds_per_os": 24,
+  "route_directions_per_os": 48,
+  "native_capability_refusals_per_os": 6,
+  "genuine_output_refusals_per_os": 48,
+  "engine_publications_per_os": 6,
+  "transport_cases_per_os": 24,
+  "python_tests_per_os": 208,
+  "python_skips_by_os": {
+    "windows": 4,
+    "linux": 3
+  },
+  "retained_prerequisite": "ground-straight-capacity-20261024, commit1b0e8c65"
+}

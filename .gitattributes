@@ -23,6 +23,9 @@ CMakeLists.txt text eol=lf
 bindings/java/gradlew text eol=lf
 bindings/java/src/test/resources/reserved-capsules.csv text eol=lf
 bindings/java/src/test/resources/composition-capabilities.csv text eol=lf
+bindings/java/src/test/resources/ground_configuration_bounds.csv text eol=lf
+tools/config/generate_navigation_config.py text eol=lf
+tools/test/test_configuration_catalog.py text eol=lf
 *.ps1 text eol=crlf
 .editorconfig text eol=lf
 
