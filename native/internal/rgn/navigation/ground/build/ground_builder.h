@@ -73,10 +73,8 @@ enum rgnGroundBuildTimerLabel
 	RGN_GROUND_BUILD_TIMER_FILTER_LOW_OBSTACLES = 10,
 	/// The time to build the polygon mesh. (See: #rgnGroundBuildBuildPolyMesh)
 	RGN_GROUND_BUILD_TIMER_BUILD_POLYMESH,
-	/// The time to merge polygon meshes. (See: #rgnGroundBuildMergePolyMeshes)
-	RGN_GROUND_BUILD_TIMER_MERGE_POLYMESH,
 	/// The time to erode the walkable area. (See: #rgnGroundBuildErodeWalkableArea)
-	RGN_GROUND_BUILD_TIMER_ERODE_AREA,
+	RGN_GROUND_BUILD_TIMER_ERODE_AREA = 13,
 	/// The total time to build the distance field. (See: #rgnGroundBuildBuildDistanceField)
 	RGN_GROUND_BUILD_TIMER_BUILD_DISTANCEFIELD = 17,
 	/// The time to build the distances of the distance field. (See: #rgnGroundBuildBuildDistanceField)
@@ -95,10 +93,8 @@ enum rgnGroundBuildTimerLabel
 	RGN_GROUND_BUILD_TIMER_BUILD_REGIONS_FILTER,
 	/// The time to build the polygon mesh detail. (See: #rgnGroundBuildBuildPolyMeshDetail)
 	RGN_GROUND_BUILD_TIMER_BUILD_POLYMESHDETAIL = 26,
-	/// The time to merge polygon mesh details. (See: #rgnGroundBuildMergePolyMeshDetails)
-	RGN_GROUND_BUILD_TIMER_MERGE_POLYMESHDETAIL,
 	/// The maximum number of timers.  (Used for iterating timers.)
-	RGN_GROUND_BUILD_MAX_TIMERS
+	RGN_GROUND_BUILD_MAX_TIMERS = 28
 };
 
 /// Provides an interface for optional logging and performance tracking of the RGN Ground Builder
@@ -1170,15 +1166,6 @@ bool rgnGroundBuildBuildContours(rgnGroundBuildContext* ctx, const rgnGroundBuil
 /// @returns True if the operation completed successfully.
 bool rgnGroundBuildBuildPolyMesh(rgnGroundBuildContext* ctx, const rgnGroundBuildContourSet& cset, int nvp, rgnGroundBuildPolyMesh& mesh);
 
-/// Merges multiple polygon meshes into a single mesh.
-///  @ingroup rgn_ground_build
-///  @param[in,out]	ctx		The build context to use during the operation.
-///  @param[in]		meshes	An array of polygon meshes to merge. [Size: @p nmeshes]
-///  @param[in]		nmeshes	The number of polygon meshes in the meshes array.
-///  @param[in]		mesh	The resulting polygon mesh. (Must be pre-allocated.)
-///  @returns True if the operation completed successfully.
-bool rgnGroundBuildMergePolyMeshes(rgnGroundBuildContext* ctx, rgnGroundBuildPolyMesh** meshes, int nmeshes, rgnGroundBuildPolyMesh& mesh);
-
 /// Builds a detail mesh from the provided polygon mesh.
 /// @ingroup rgn_ground_build
 /// @param[in,out]	ctx				The build context to use during the operation.
@@ -1192,23 +1179,6 @@ bool rgnGroundBuildMergePolyMeshes(rgnGroundBuildContext* ctx, rgnGroundBuildPol
 bool rgnGroundBuildBuildPolyMeshDetail(rgnGroundBuildContext* ctx, const rgnGroundBuildPolyMesh& mesh, const rgnGroundBuildCompactHeightfield& chf,
 						   float sampleDist, float sampleMaxError,
 						   rgnGroundBuildPolyMeshDetail& dmesh);
-
-/// Copies the poly mesh data from src to dst.
-/// @ingroup rgn_ground_build
-/// @param[in,out]	ctx		The build context to use during the operation.
-/// @param[in]		src		The source mesh to copy from.
-/// @param[out]		dst		The resulting detail mesh. (Must be pre-allocated, must be empty mesh.)
-/// @returns True if the operation completed successfully.
-bool rgnGroundBuildCopyPolyMesh(rgnGroundBuildContext* ctx, const rgnGroundBuildPolyMesh& src, rgnGroundBuildPolyMesh& dst);
-
-/// Merges multiple detail meshes into a single detail mesh.
-/// @ingroup rgn_ground_build
-/// @param[in,out]	ctx		The build context to use during the operation.
-/// @param[in]		meshes	An array of detail meshes to merge. [Size: @p nmeshes]
-/// @param[in]		nmeshes	The number of detail meshes in the meshes array.
-/// @param[out]		mesh	The resulting detail mesh. (Must be pre-allocated.)
-/// @returns True if the operation completed successfully.
-bool rgnGroundBuildMergePolyMeshDetails(rgnGroundBuildContext* ctx, rgnGroundBuildPolyMeshDetail** meshes, int nmeshes, rgnGroundBuildPolyMeshDetail& mesh);
 
 /// @}
 

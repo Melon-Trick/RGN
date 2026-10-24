@@ -36,6 +36,10 @@ essaie la quantification BV avec bool explicite et sortie intacte sur refus ;le
 emploie alors les bornes flottantes existantes,avec sommets de détail comme le producteur BV.
 Portée physique,arrêt anticipé et exclusion off-mesh conservés ;aucune nouvelle autorité.
 [Cinq catégories et limites](../test/benchmarks/reports/ground-mesh-coordinates-20261024/README.md).
+Les anciens assembleurs privés de plusieurs maillages et leur copie sans consommateur
+sont retirés ;la fusion active des polygones pendant la construction reste dans
+le propriétaire géométrique partagé. Les identités de timers survivants sont conservées.
+[Découverte et qualification](../test/benchmarks/reports/ground-mesh-retirement-20261024/README.md).
 Les politiques de construction Ground passent par le [propriétaire de préparation](../native/internal/rgn/navigation/ground/build/ground_build_configuration.h) :
 validation scalaire partagée par `GroundBuildSettings::valid()` et le build, conversions
 vérifiées et aires exactes64 bits sans réduction de la plage publique. Le build capture

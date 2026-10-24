@@ -563,8 +563,6 @@ set(RGN_NATIVE_GROUND_INTERNAL_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_mesh_connectivity.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_mesh_detail.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_mesh_detail_geometry.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_mesh_detail_merge.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_mesh_merge.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_mesh_polygon.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_mesh_triangulation.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_mesh_vertex_removal.cpp"

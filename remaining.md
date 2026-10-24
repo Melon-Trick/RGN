@@ -1024,6 +1024,10 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   1 285 lignes nettes retirées ; contrats/ports Windows/Linux, FFM/publication,
   timers/layouts et simulateur optionnel qualifiés, sept candidats obsolètes
   réconciliés sans scan global. [Périmètre et preuves](test/benchmarks/reports/ground-unused-kernels-20261024/README.md).
+  Trois anciennes entrées privées de fusion/copie sans consommateur retirées :478
+  lignes nettes,deux unités ;426 objets SDK survivants par OS et21 benchmarks
+  liés identiques,46 contrats/FFM/publication,mémoire et simulateur qualifiés.
+  [Retrait et limites](test/benchmarks/reports/ground-mesh-retirement-20261024/README.md).
   Capacités Ground : compteurs/index/connexions exacts, colonnes vides canoniques,
   workspace commun monotone/layers redimensionné vérifié, configuration inchangée.
   Quarante-deux contrats natifs/ports Windows/Linux, FFM/publication, mémoire,208
@@ -1037,7 +1041,7 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   Quarante-six contrats natifs/ports,FFM/publication,mémoire,208 paires Recast
   et21 benchmarks qualifiés dans leurs périmètres.
   [Cinq catégories et limites](test/benchmarks/reports/ground-mesh-coordinates-20261024/README.md).
-  Restent rasterisation verticale,conversions et entrées optionnelles merge/copy,
+  Restent rasterisation verticale,conversions restantes,
   autres champs/identités, parité Java,constats C++ et portées hors scan.
   Aucun scan global propre ni clôture de LINT-002 déduit de ces passages.
 

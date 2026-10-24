@@ -1,0 +1,32 @@
+{
+  "passed": true,
+  "reference_commit": "d9dd2e53da6cdda1bf642c00952658a6819ca736",
+  "selected": {
+    "after-windows": "after-windows/20261024-131652-5a82f9c1/regression.json",
+    "ports-qualified-windows": "ports-qualified-windows/20261024-132140-d87058b8/regression.json",
+    "archive-windows": "archive-windows/qualification.json",
+    "timer-layout-windows": "timer-layout-windows/qualification.json",
+    "simulator-windows": "simulator-windows/qualification.json",
+    "after-linux": "rgn-ground-mesh-retirement-after-g0r9cjfh/development/20261024-131701-6b390ad5/regression.json",
+    "ports-qualified-linux": "rgn-ground-mesh-retirement-ports-qualified-_fczwpgn/development/20261024-133535-96c3833f/regression.json",
+    "archive-linux": "archive-linux/qualification.json",
+    "timer-layout-linux": "timer-layout-linux/qualification.json",
+    "simulator-linux": "simulator-linux/qualification.json",
+    "benchmarks": "benchmark-identity/regression.json",
+    "memory": "memory/qualification.json"
+  },
+  "source_manifest": {
+    "native/internal/rgn/navigation/ground/build/ground_builder.h": "5df5499381c1b708be5277b553b56cbacc215d76d01a8eba7a89bb4e2bba38c9",
+    "native/cmake/sources.cmake": "a0b709c30bf36760d2161d84f4327d5ffbebd410188d6cc1ad967843354a94db"
+  },
+  "deleted_sources": [
+    "native/src/navigation/ground/build/ground_builder_mesh_merge.cpp",
+    "native/src/navigation/ground/build/ground_builder_mesh_detail_merge.cpp"
+  ],
+  "source_lines_retired": 478,
+  "native_tests_per_os": 18,
+  "port_tests_per_os": 5,
+  "sdk_surviving_objects_per_os": 426,
+  "benchmark_executables_identical": 21,
+  "scope": "Private dead entry point removal only; global debts remain open."
+}

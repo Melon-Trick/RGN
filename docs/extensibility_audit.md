@@ -205,7 +205,10 @@ Les extractions de propriétaires identifiées et leur réconciliation finale
 sont achevées dans ces périmètres. ARCH-001/PLAN-001 restent ouverts pour
 leurs dettes globales et fonctionnelles ; aucune perfection universelle
 ou progression des neuf grands Ground annoncée. [Revue finale](../test/benchmarks/reports/architecture-migration-20261023/README.md).
-L’objectif général remaining reste suspendu ; aucune fonctionnalité ajoutée.
+L’objectif général remaining a repris sur autorisation du23octobre ;les dettes
+globales restent ouvertes selon le [suivi actif](../tickets.md). Le retrait des
+trois assembleurs/copie Ground privés sans consommateur simplifie la surface
+interne sans nouveau comportement ;[périmètre qualifié](../test/benchmarks/reports/ground-mesh-retirement-20261024/README.md).
 [Fitting, cinq catégories et limites](../test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md). [Contrat Ground et limites](../test/benchmarks/reports/ground-partition-owner-20261022/README.md).
 [Propriétaires des modèles et limites](../test/benchmarks/reports/motion-model-owners-20261022/README.md).
 
