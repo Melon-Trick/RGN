@@ -1000,8 +1000,12 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   [Contrats et limites](test/benchmarks/reports/c-fixture-memory-20261024/README.md).
   Callback piloté :format du fichier entier et revue stricte passent ;tokens/objet
   identiques et16 contrats conservés. [Preuve ciblée](test/benchmarks/reports/driven-callback-format-20261024/README.md).
-  Restent les autres constats C++ et portées hors scan ;prochaine revue :copies
-  de réglages entre propriétaires Engine.
+  Construction Navigator :deux étapes privées empruntées,copie propriétaire et
+  stratégie retenue/transférée/libérée ;193 headers publics et symboles préservés.
+  Revue stricte,36 contrats,144 cas et huit processus mémoire passent.
+  [Contrat et limites](test/benchmarks/reports/navigator-settings-borrow-20261024/README.md).
+  Restent les autres constats C++ et portées hors scan ;prochaine revue :dépendances
+  directes des autres façades Engine.
   Aucun scan global propre ni clôture de LINT-002 déduit de ces passages.
 
 - [x] Réparer le masquage du paramètre de preview CBS dans le transport C :

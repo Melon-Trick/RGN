@@ -23,10 +23,10 @@ namespace rgn::runtime_detail {
 NavigatorStateMachine::NavigatorStateMachine(VolumeRegistry& registry,
                                              NavigationQueryScheduler& scheduler,
                                              NavigationAgentProfile agent,
-                                             MovementControllerSettings controllerSettings,
+                                             const MovementControllerSettings& controllerSettings,
                                              NavigationModifierSystem* modifiers)
     : queryPipeline_(registry, scheduler, modifiers),
-      controller_(std::move(agent), std::move(controllerSettings)) {}
+      controller_(std::move(agent), controllerSettings) {}
 
 bool NavigatorStateMachine::valid() const noexcept {
     return queryPipeline_.valid() && controller_.valid();

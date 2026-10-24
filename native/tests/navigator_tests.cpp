@@ -1,3 +1,4 @@
+#include <rgn/motion/trajectory/smoothing_strategy.h>
 #include <rgn/navigation/navigation.h>
 
 #include <algorithm>
@@ -6,6 +7,8 @@
 #include <cstdlib>
 #include <iostream>
 #include <limits>
+#include <memory>
+#include <span>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -37,6 +40,31 @@ bool containsEvent(const std::vector<rgn::NavigationMoveEvent>& events,
         events.begin(), events.end(), [type](const auto& event) { return event.type == type; });
 }
 
+bool settingsAreRetained(rgn::VolumeRegistry& registry, rgn::NavigationQueryScheduler& scheduler) {
+    using namespace rgn;
+    MovementControllerSettings settings;
+    auto strategy = std::make_shared<SmoothingStrategy>(
+        [](const SmoothingContext&, std::span<Vec3>) { return false; });
+    std::weak_ptr<const SmoothingStrategy> lifetime = strategy;
+    const auto* identity = strategy.get();
+    settings.motionPlan.smoothing.strategy = strategy;
+    bool ok = true;
+    {
+        NavigationNavigator original(registry, scheduler, {}, settings);
+        settings.motionPlan.smoothing.strategy.reset();
+        strategy.reset();
+        settings.waypointTolerance = std::numeric_limits<float>::quiet_NaN();
+        auto retained = lifetime.lock();
+        ok &= require(original.valid() && retained && retained.get() == identity,
+                      "navigator must own its settings and retain the selected strategy");
+        retained.reset();
+        NavigationNavigator moved(std::move(original));
+        ok &= require(moved.valid() && !lifetime.expired(),
+                      "navigator move must preserve the retained strategy");
+    }
+    return require(lifetime.expired(), "navigator destruction must release its strategy") && ok;
+}
+
 } // namespace
 
 int main() {
@@ -55,6 +83,7 @@ int main() {
     if (!registry.registerVolume(built.volume))
         return EXIT_FAILURE;
     NavigationQueryScheduler scheduler({1, 16});
+    ok &= settingsAreRetained(registry, scheduler);
     NavigationNavigator navigator(registry, scheduler);
     MovementState movement;
     movement.position = {1.5F, 3.5F, 3.5F};

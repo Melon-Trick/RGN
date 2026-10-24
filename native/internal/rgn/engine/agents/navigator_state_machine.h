@@ -13,10 +13,15 @@ namespace rgn::runtime_detail {
 
 class NavigatorStateMachine final {
 public:
+    // Borrowed only during construction; MovementController retains its own settings copy.
+    // For S bytes of settings/handles, forwarding uses O(1) time and auxiliary memory per hop
+    // instead of materializing O(S) temporary state. Retained controller state remains O(S).
+    // S is fixed for this type: this removes constants, not an asymptotic cost. Excludes agent
+    // transfer, query/controller construction, and shared-handle copy/reclamation costs.
     NavigatorStateMachine(VolumeRegistry& registry,
                           NavigationQueryScheduler& scheduler,
                           NavigationAgentProfile agent,
-                          MovementControllerSettings controllerSettings,
+                          const MovementControllerSettings& controllerSettings,
                           NavigationModifierSystem* modifiers);
 
     [[nodiscard]] bool valid() const noexcept;

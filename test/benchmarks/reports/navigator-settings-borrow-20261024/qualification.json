@@ -1,0 +1,41 @@
+{
+  "date": "2026-10-24",
+  "base_commit": "f44f8f5ae944bb356366b56aa02fc00ef4a31e10",
+  "passed": true,
+  "categories": [
+    "public by-value snapshot preserved;two private forwarding hops borrow synchronously;controller retains one owned copy and shared strategy",
+    "two original private forwarding diagnostics resolved;public ABI advisory documented narrowly;three agent sources and permanent regression pass strict review",
+    "193 public headers and two public constructor symbols unchanged per OS;old private value constructor replaced",
+    "36 historical contract executions;144 custom settings cases;permanent strategy lifetime regression passes against both SDK versions on both OS",
+    "eight memory processes:four whole-process Memcheck plusfour ASan/UBSan executions with both changed owners instrumented"
+  ],
+  "sources": [
+    "native/internal/rgn/engine/agents/navigator_state_machine.h",
+    "native/src/engine/agents/navigator_state_machine.cpp",
+    "native/src/engine/agents/navigation_navigator.cpp",
+    "native/tests/navigator_tests.cpp"
+  ],
+  "feedback": {
+    "runs/after-windows/20261024-034756-b2b18bf6/regression.json": 9,
+    "runs/before-windows/20261024-033536-130c5614/regression.json": 9,
+    "runs/rgn-navigator-settings-borrow-after-nuv9td3p/development/20261024-034808-d00c47df/regression.json": 9,
+    "runs/rgn-navigator-settings-borrow-before-_yf7qnqb/development/20261024-033547-55ad0023/regression.json": 9
+  },
+  "evidence_sha256": "ddc294fb154d37f3aca6a8125747400173712de4f0b84eda49562d663423faa0",
+  "limits": {
+    "global_lint_qualified": false,
+    "SDK_public_ABI_changed": false,
+    "private_constructor_ABI_changed": true,
+    "production_binaries_identical": false,
+    "new_public_ABI_annotation": 1,
+    "settings_size_bytes": 160,
+    "settings_trivially_copyable": false,
+    "abi": "1.139",
+    "numeric_default_baseline": 164,
+    "CPU_gain_claimed": false,
+    "fresh_Java_FFM_Recast_GUI_benchmark_campaign": false,
+    "remaining_checked": 120,
+    "remaining_open": 102,
+    "active_tickets": 11
+  }
+}

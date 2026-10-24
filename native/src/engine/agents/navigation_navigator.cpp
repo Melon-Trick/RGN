@@ -26,21 +26,22 @@ struct NavigationNavigator::Implementation {
     Implementation(VolumeRegistry& registry,
                    NavigationQueryScheduler& scheduler,
                    NavigationAgentProfile agent,
-                   MovementControllerSettings controllerSettings,
+                   const MovementControllerSettings& controllerSettings,
                    NavigationModifierSystem* modifiers)
-        : stateMachine_(
-              registry, scheduler, std::move(agent), std::move(controllerSettings), modifiers) {}
+        : stateMachine_(registry, scheduler, std::move(agent), controllerSettings, modifiers) {}
 
     runtime_detail::NavigatorStateMachine stateMachine_;
 };
 
+// Preserve the public by-value ABI and its owned construction snapshot. Private hops borrow.
 NavigationNavigator::NavigationNavigator(VolumeRegistry& registry,
                                          NavigationQueryScheduler& scheduler,
                                          NavigationAgentProfile agent,
+                                         // NOLINTNEXTLINE(performance-unnecessary-value-param)
                                          MovementControllerSettings controllerSettings,
                                          NavigationModifierSystem* modifiers)
     : implementation_(std::make_unique<Implementation>(
-          registry, scheduler, std::move(agent), std::move(controllerSettings), modifiers)) {}
+          registry, scheduler, std::move(agent), controllerSettings, modifiers)) {}
 
 NavigationNavigator::~NavigationNavigator() = default;
 NavigationNavigator::NavigationNavigator(NavigationNavigator&&) noexcept = default;
