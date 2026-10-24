@@ -776,6 +776,13 @@ if(RGN_NATIVE_ENABLE_GROUND)
         PROPERTIES LABELS "coordination;ground;bindings;regression" TIMEOUT 120)
     rgn_native_test(rgn.ground ground_tests.cpp)
     rgn_native_test(rgn.ground-storage ground_storage_tests.cpp)
+    rgn_native_test(rgn.ground-mesh-coordinates ground_mesh_coordinates_tests.cpp)
+    target_include_directories(rgn.ground-mesh-coordinates PRIVATE
+        "${PROJECT_SOURCE_DIR}/native/internal"
+        "${PROJECT_SOURCE_DIR}/native/internal/rgn/navigation/ground/build"
+        "${PROJECT_SOURCE_DIR}/native/src/navigation/ground/build")
+    set_tests_properties(rgn.ground-mesh-coordinates PROPERTIES
+        LABELS "ground;contracts;regression" TIMEOUT 180)
     target_include_directories(rgn.ground-storage PRIVATE
         "${PROJECT_SOURCE_DIR}/native/internal/rgn/navigation/ground/build")
     set_tests_properties(rgn.ground-storage PROPERTIES

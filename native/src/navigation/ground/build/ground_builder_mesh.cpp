@@ -38,30 +38,22 @@ bool rgnGroundBuildBuildPolyMesh(rgnGroundBuildContext* ctx, const rgnGroundBuil
 	
 	rgnGroundBuildScopedTimer timer(ctx, RGN_GROUND_BUILD_TIMER_BUILD_POLYMESH);
 
+    const auto capacity = rgnGroundBuildMeshInternal::prepareMeshInput(cset);
+    if (!capacity) {
+        ctx->log(RGN_GROUND_BUILD_LOG_ERROR,
+                 "rgnGroundBuildBuildPolyMesh: Contour counts or coordinates cannot be encoded.");
+        return false;
+    }
+    const int maxVertices = capacity->vertices;
+    const int maxTris = capacity->triangles;
+    const int maxVertsPerCont = capacity->contourVertices;
+
 	rgnGroundBuildVcopy(mesh.bmin, cset.bmin);
 	rgnGroundBuildVcopy(mesh.bmax, cset.bmax);
 	mesh.cs = cset.cs;
 	mesh.ch = cset.ch;
 	mesh.borderSize = cset.borderSize;
 	mesh.maxEdgeError = cset.maxError;
-	
-	int maxVertices = 0;
-	int maxTris = 0;
-	int maxVertsPerCont = 0;
-	for (int i = 0; i < cset.nconts; ++i)
-	{
-		// Skip null contours.
-		if (cset.conts[i].nverts < 3) continue;
-		maxVertices += cset.conts[i].nverts;
-		maxTris += cset.conts[i].nverts - 2;
-		maxVertsPerCont = rgnGroundBuildMax(maxVertsPerCont, cset.conts[i].nverts);
-	}
-	
-	if (maxVertices >= 0xfffe)
-	{
-		ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildBuildPolyMesh: Too many vertices %d.", maxVertices);
-		return false;
-	}
 
     rgnGroundBuildScopedDelete<unsigned char> vflags(
         static_cast<unsigned char*>(rgnGroundBuildAlloc(sizeof(unsigned char) * bufferCount(maxVertices), RGN_GROUND_BUILD_ALLOC_TEMP)));
@@ -225,7 +217,7 @@ bool rgnGroundBuildBuildPolyMesh(rgnGroundBuildContext* ctx, const rgnGroundBuil
 			{
 				const auto [bestMergeVal, bestPa, bestPb, bestEa, bestEb] =
                     rgnGroundBuildMeshInternal::findBestPolyMerge(polygonBuffer, npolys, mesh.verts, nvp);
-                if (bestMergeVal > 0)
+				if (bestMergeVal > 0)
 				{
 					// Found best, merge.
 					unsigned short* pa = bufferAt(polygonBuffer, bestPa, nvp);

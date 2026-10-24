@@ -26,6 +26,16 @@ Le workspace de sweeps réutilise ce propriétaire,son ancien helper de croissan
 Les sorties privées peuvent rester partielles sur false ;seule l’admission du provider
 publie le maillage complet. Aucune autorité de mouvement ni nouveau bus.
 [Contrat,cinq catégories et limites](../test/benchmarks/reports/ground-storage-contract-20261024/README.md).
+Le [propriétaire géométrique du maillage](../native/src/navigation/ground/build/ground_builder_mesh_internal.h)
+partage orientation/distances exactes64 bits et préparation pure des coordonnées/comptes
+avant encodage16 bits. Les contours non encodables refusent sans allocation ni mutation
+de sortie ;triangulation,fusion et pontage réutilisent les mesures sans dispatch parallèle.
+Le [contrat de bornes Query](../native/internal/rgn/navigation/ground/query/ground_query_bounds.h)
+essaie la quantification BV avec bool explicite et sortie intacte sur refus ;le
+[visiteur partagé](../native/internal/rgn/navigation/ground/query/ground_query_tile_polygons.h)
+emploie alors les bornes flottantes existantes,avec sommets de détail comme le producteur BV.
+Portée physique,arrêt anticipé et exclusion off-mesh conservés ;aucune nouvelle autorité.
+[Cinq catégories et limites](../test/benchmarks/reports/ground-mesh-coordinates-20261024/README.md).
 Les politiques de construction Ground passent par le [propriétaire de préparation](../native/internal/rgn/navigation/ground/build/ground_build_configuration.h) :
 validation scalaire partagée par `GroundBuildSettings::valid()` et le build, conversions
 vérifiées et aires exactes64 bits sans réduction de la plage publique. Le build capture

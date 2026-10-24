@@ -1,0 +1,45 @@
+{
+  "passed": true,
+  "reference_commit": "0db302402228106702424bd1fe998ea14e868572",
+  "selected": {
+    "verified-windows": "verified-windows/20261024-125543-f98525bf/regression.json",
+    "ports-qualified-windows": "ports-qualified-windows/20261024-124035-a698e350/regression.json",
+    "verified-linux": "rgn-ground-mesh-coordinates-verified-872kgzrp/development/20261024-125544-233a07ee/regression.json",
+    "ports-qualified-linux": "rgn-ground-mesh-coordinates-ports-qualified-r_otvk4w/development/20261024-125902-b393b1ac/regression.json",
+    "memory": "memory/qualification.json",
+    "review": "review-qualified/qualification-final.json",
+    "corpus": "corpus-identity-review.json",
+    "asan": "asan-qualified/qualification-final.json",
+    "benchmarks": "rgn-ground-config-clean-akgg95ji/regression.json"
+  },
+  "source_manifest": {
+    "native/src/navigation/ground/build/ground_builder_mesh_internal.h": "088fae1aa37d7e49758158c681566a37783e6ba7ec71f066cfc02a58efd9f449",
+    "native/src/navigation/ground/build/ground_builder_mesh.cpp": "48ff4fd97feb9ec93f80aaa3171ceb29856f473aa08faea2733a446e024289f0",
+    "native/src/navigation/ground/build/ground_builder_mesh_polygon.cpp": "2b13b169cb1bd982a73014cb1f7c4e4fec4f473d425c40d96ccd54afd671568b",
+    "native/src/navigation/ground/build/ground_builder_mesh_triangulation.cpp": "f8b188636bdd96740159d752e93417638b3c3e8926d6a2bf60add84ecbc6fff0",
+    "native/tests/ground_mesh_coordinates_tests.cpp": "9410836c338c940310ca6ebbee1692ce2b34e682e3fee0fe9252905985f445d5",
+    "native/tests/CMakeLists.txt": "585be92a6e629b4b7ede83f6b35c200802caabbf0267d1b997c10f605a1e3903",
+    "native/internal/rgn/navigation/ground/query/ground_query_bounds.h": "d564d5b48d65336fa59d8e61e61c89c8e155c626cc8306e393cbd5da9f635508",
+    "native/internal/rgn/navigation/ground/query/ground_query_tile_polygons.h": "b0b98207c11ad656183f44b9982d97a8a412f31b1de5a721b67514a6ed93237a"
+  },
+  "sparse_admissions_per_os": 12,
+  "boundary_admissions_per_os": 12,
+  "refused_candidates_per_os": 12,
+  "retained_route_directions_per_os": 24,
+  "outside_projections_refused_per_os": 12,
+  "native_tests_per_os": 18,
+  "ports_tests_per_os": 5,
+  "paired_corpus_captures": 208,
+  "benchmark_entries": 21,
+  "identical_benchmark_executables": 18,
+  "memcheck_allocations_frees": 3929,
+  "scope": "Ground coordinate/metric/bounds contracts; global tickets remain open",
+  "retained_failed_attempts": [
+    "quick/run.log: scratch-stride fixture mistake repaired",
+    "review-initial/qualification.json and review-query/qualification.json: findings repaired",
+    "boundary-windows and Linux boundary reports:17/18 before query fix",
+    "boundary-failure-asan.log: route expectations failed without sanitizer memory error",
+    "boundary-failure-provenance.json: failing fixture reconstructed with matching recorded source SHA",
+    "red-windows/red-linux and red-bounds-windows/red-bounds-linux: old defects reproduced"
+  ]
+}

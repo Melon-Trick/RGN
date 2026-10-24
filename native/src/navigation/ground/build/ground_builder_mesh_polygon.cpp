@@ -25,8 +25,7 @@ namespace
 {
 bool uleft(const unsigned short* a, const unsigned short* b, const unsigned short* c)
 {
-	return (static_cast<int>(b[0]) - static_cast<int>(a[0])) * (static_cast<int>(c[2]) - static_cast<int>(a[2])) -
-		   (static_cast<int>(c[0]) - static_cast<int>(a[0])) * (static_cast<int>(b[2]) - static_cast<int>(a[2])) < 0;
+	return rgnGroundBuildMeshInternal::area2(a, b, c) < 0;
 }
 }
 
@@ -38,7 +37,7 @@ int rgnGroundBuildMeshInternal::countPolyVerts(const unsigned short* p, const in
 	return nvp;
 }
 
-int rgnGroundBuildMeshInternal::getPolyMergeValue(unsigned short* pa, unsigned short* pb,
+rgnGroundBuildMeshInternal::CoordinateMeasure rgnGroundBuildMeshInternal::getPolyMergeValue(unsigned short* pa, unsigned short* pb,
                                                   const unsigned short* verts, int& ea, int& eb,
                                                   const int nvp)
 {
@@ -100,10 +99,7 @@ int rgnGroundBuildMeshInternal::getPolyMergeValue(unsigned short* pa, unsigned s
 
 	const unsigned short* vertexA = bufferAt(verts, va, 3);
 	const unsigned short* vertexB = bufferAt(verts, vb, 3);
-	const int dx = static_cast<int>(vertexA[0]) - static_cast<int>(vertexB[0]);
-	const int dy = static_cast<int>(vertexA[2]) - static_cast<int>(vertexB[2]);
-
-	return dx*dx + dy*dy;
+	return distanceSquaredXZ(vertexA, vertexB);
 }
 
 rgnGroundBuildMeshInternal::PolyMergeCandidate
@@ -114,7 +110,7 @@ rgnGroundBuildMeshInternal::findBestPolyMerge(unsigned short* polygons, int coun
         for (int k = j + 1; k < count; ++k) {
             unsigned short* pk = bufferAt(polygons, k, nvp);
             int ea = -1, eb = -1;
-            const int value = getPolyMergeValue(pj, pk, vertices, ea, eb, nvp);
+            const auto value = getPolyMergeValue(pj, pk, vertices, ea, eb, nvp);
             if (value > best.value) best = {value, j, k, ea, eb};
         }
     }

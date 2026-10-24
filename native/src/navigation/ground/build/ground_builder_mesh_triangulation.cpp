@@ -34,7 +34,6 @@ const int* vertexAt(const int* vertices, int encodedIndex) noexcept
 	return rgnGroundBuildMeshInternal::bufferAt(vertices, decodeIndex(encodedIndex), 4);
 }
 
-using rgnGroundBuildMeshInternal::area2;
 using rgnGroundBuildMeshInternal::intersect;
 using rgnGroundBuildMeshInternal::intersectProp;
 using rgnGroundBuildMeshInternal::left;
@@ -124,7 +123,7 @@ int rgnGroundBuildMeshInternal::triangulate(int n, const int* verts, int* indice
 
 	while (n > 3)
 	{
-		int minLen = -1;
+		CoordinateMeasure minLen = -1;
 		int mini = -1;
 		for (int i = 0; i < n; i++)
 		{
@@ -134,9 +133,7 @@ int rgnGroundBuildMeshInternal::triangulate(int n, const int* verts, int* indice
 				const int* p0 = vertexAt(verts, indices[i]);
 				const int* p2 = vertexAt(verts, indices[next(i1, n)]);
 
-				int dx = p2[0] - p0[0];
-				int dy = p2[2] - p0[2];
-				int len = dx*dx + dy*dy;
+				const auto len = distanceSquaredXZ(p0, p2);
 
 				if (minLen < 0 || len < minLen)
 				{
@@ -166,9 +163,7 @@ int rgnGroundBuildMeshInternal::triangulate(int n, const int* verts, int* indice
 				{
 					const int* p0 = vertexAt(verts, indices[i]);
 					const int* p2 = vertexAt(verts, indices[next(i2, n)]);
-					int dx = p2[0] - p0[0];
-					int dy = p2[2] - p0[2];
-					int len = dx*dx + dy*dy;
+					const auto len = distanceSquaredXZ(p0, p2);
 
 					if (minLen < 0 || len < minLen)
 					{

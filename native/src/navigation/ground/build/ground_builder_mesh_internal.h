@@ -1,7 +1,9 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <limits>
+#include <optional>
 
 #include "ground_builder.h"
 
@@ -21,9 +23,76 @@ inline int next(int index, int count) noexcept
 	return index + 1 < count ? index + 1 : 0;
 }
 
-inline int area2(const int* a, const int* b, const int* c) noexcept
+// Grid-local coordinates are nonnegative int32 values (encoded mesh coordinates
+// are uint16). Widen BEFORE subtraction/multiplication. Each difference is at
+// most INT_MAX; two products/squares fit int64: 2*(2^31-1)^2 < 2^63-1.
+// These exact O(1)-time/O(1)-space primitives share orientation and distance across
+// hole bridging, triangulation and polygon merging, without changing tie order.
+// No allocation/callback or floating conversion. This repairs overflow, not an
+// asymptotic/CPU optimization; full signed-int32 displacements are not the contract.
+using CoordinateMeasure = std::int64_t;
+static_assert(std::numeric_limits<int>::digits <= 31);
+
+template <class Coordinate>
+inline CoordinateMeasure area2(const Coordinate* a, const Coordinate* b,
+                               const Coordinate* c) noexcept
 {
-	return (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2]);
+	const auto bx = static_cast<CoordinateMeasure>(b[0]) - a[0];
+	const auto bz = static_cast<CoordinateMeasure>(b[2]) - a[2];
+	const auto cx = static_cast<CoordinateMeasure>(c[0]) - a[0];
+	const auto cz = static_cast<CoordinateMeasure>(c[2]) - a[2];
+	return bx * cz - cx * bz;
+}
+
+template <class Coordinate>
+inline CoordinateMeasure distanceSquaredXZ(const Coordinate* a, const Coordinate* b) noexcept
+{
+	const auto dx = static_cast<CoordinateMeasure>(b[0]) - a[0];
+	const auto dz = static_cast<CoordinateMeasure>(b[2]) - a[2];
+	return dx * dx + dz * dz;
+}
+
+struct MeshInputCapacity {
+	int vertices{};
+	int triangles{};
+	int contourVertices{};
+};
+
+// Pure preflight of exactly the contours used by BuildPolyMesh. All three stored
+// coordinates must fit uint16 before triangulation/narrowing; unused short
+// contours need no coordinate storage. Preserve the historical total-input bound
+// (<0xfffe), checking by subtraction before adding counts. Large raster dimensions
+// alone do not refuse sparse geometry whose active coordinates remain encodable.
+// O(C+V) time for C contours/V used vertices, O(1) auxiliary space, no allocation,
+// callbacks, publication or mutation of inputs/output. Nullopt is an explicit
+// unrepresentable/malformed candidate, never a clamped or wrapped success.
+inline std::optional<MeshInputCapacity> prepareMeshInput(const rgnGroundBuildContourSet& contours) noexcept
+{
+	constexpr int maximumInputVertices = RGN_GROUND_BUILD_MESH_NULL_IDX - 2;
+	constexpr int maximumCoordinate = std::numeric_limits<unsigned short>::max();
+	if (contours.nconts < 0 || (contours.nconts > 0 && !contours.conts))
+		return std::nullopt;
+	MeshInputCapacity capacity;
+	for (int i = 0; i < contours.nconts; ++i) {
+		const auto& contour = contours.conts[i];
+		if (contour.nverts < 0)
+			return std::nullopt;
+		if (contour.nverts < 3)
+			continue;
+		if (contour.nverts > maximumInputVertices - capacity.vertices || !contour.verts)
+			return std::nullopt;
+		for (int j = 0; j < contour.nverts; ++j)
+			for (int component = 0; component < 3; ++component) {
+				const int coordinate = contour.verts[j * 4 + component];
+				if (coordinate < 0 || coordinate > maximumCoordinate)
+					return std::nullopt;
+			}
+		capacity.vertices += contour.nverts;
+		capacity.triangles += contour.nverts - 2;
+		if (contour.nverts > capacity.contourVertices)
+			capacity.contourVertices = contour.nverts;
+	}
+	return capacity;
 }
 
 inline bool left(const int* a, const int* b, const int* c) noexcept
@@ -136,14 +205,14 @@ int triangulate(int n, const int* verts, int* indices, int* tris);
 
 int countPolyVerts(const unsigned short* p, int nvp);
 
-int getPolyMergeValue(unsigned short* pa,
+CoordinateMeasure getPolyMergeValue(unsigned short* pa,
                       unsigned short* pb,
                       const unsigned short* verts,
                       int& ea,
                       int& eb,
                       int nvp);
 
-struct PolyMergeCandidate { int value{}, first{}, second{}, firstEdge{}, secondEdge{}; };
+struct PolyMergeCandidate { CoordinateMeasure value{}; int first{}, second{}, firstEdge{}, secondEdge{}; };
 PolyMergeCandidate findBestPolyMerge(unsigned short* polygons, int count, const unsigned short* vertices, int nvp);
 
 void mergePolyVerts(unsigned short* pa,

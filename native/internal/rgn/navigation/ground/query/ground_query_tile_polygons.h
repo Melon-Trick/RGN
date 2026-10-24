@@ -2,6 +2,8 @@
 #define RGN_GROUND_QUERY_TILE_POLYGONS_H
 
 #include "ground_query_bounds.h"
+#include "ground_query_common.h"
+#include "ground_query_mesh.h"
 
 /// Visits every ordinary polygon whose bounds overlap the query box.
 ///
@@ -15,16 +17,16 @@ void rgnGroundQueryVisitTilePolygons(const rgnGroundQueryMeshTile* tile,
 									 const float* queryMaximum,
 									 Visitor& visitor)
 {
-	if (tile->bvTree)
+	unsigned short quantizedMinimum[3]{}, quantizedMaximum[3]{};
+	if (tile->bvTree && rgnGroundQueryTryQuantizeTileBounds(
+			tile, queryMinimum, queryMaximum, quantizedMinimum, quantizedMaximum))
 	{
 		const rgnGroundQueryBVNode* node = &tile->bvTree[0];
 		const rgnGroundQueryBVNode* end = &tile->bvTree[tile->header->bvNodeCount];
-		unsigned short minimum[3], maximum[3];
-		rgnGroundQueryQuantizeTileBounds(tile, queryMinimum, queryMaximum, minimum, maximum);
 		while (node < end)
 		{
 			const bool overlap =
-				rgnGroundQueryOverlapQuantBounds(minimum, maximum, node->bmin, node->bmax);
+				rgnGroundQueryOverlapQuantBounds(quantizedMinimum, quantizedMaximum, node->bmin, node->bmax);
 			const bool leaf = node->i >= 0;
 			if (leaf && overlap)
 			{
@@ -38,21 +40,18 @@ void rgnGroundQueryVisitTilePolygons(const rgnGroundQueryMeshTile* tile,
 		return;
 	}
 
+	// A missing tree or unencodable projection envelope uses the same exact bounds
+	// traversal. For P polygons and at most V coarse+detail vertices: O(P*V) checks, O(1)
+	// auxiliary space, no retained memory or allocation here. Visitor/callback work
+	// and its allocation/reclamation costs are excluded; visitor refusal still stops
+	// immediately. Representable BV traversal, ordering and pruning are unchanged.
 	float minimum[3], maximum[3];
 	for (int index = 0; index < tile->header->polyCount; ++index)
 	{
 		rgnGroundQueryPoly* polygon = &tile->polys[index];
 		if (polygon->getType() == RGN_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION)
 			continue;
-		const float* vertex = &tile->verts[polygon->verts[0] * 3];
-		rgnGroundQueryVcopy(minimum, vertex);
-		rgnGroundQueryVcopy(maximum, vertex);
-		for (int vertexIndex = 1; vertexIndex < polygon->vertCount; ++vertexIndex)
-		{
-			vertex = &tile->verts[polygon->verts[vertexIndex] * 3];
-			rgnGroundQueryVmin(minimum, vertex);
-			rgnGroundQueryVmax(maximum, vertex);
-		}
+		rgnGroundQueryPolygonBounds(tile, index, minimum, maximum);
 		if (rgnGroundQueryOverlapBounds(queryMinimum, queryMaximum, minimum, maximum))
 		{
 			const rgnGroundQueryPolyRef reference =

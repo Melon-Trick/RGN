@@ -1032,9 +1032,13 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   Stockage commun sécurisé et helper local retiré :775 injections par OS,44 contrats
   natifs/ports,FFM/publication,mémoire,208 paires et21 benchmarks qualifiés.
   [Contrat et limites](test/benchmarks/reports/ground-storage-contract-20261024/README.md).
-  Restent coordonnées du maillage,
-  autres champs/identités, parité Java,
-  constats C++ et portées hors scan.
+  Coordonnées Ground :mesures exactes64 bits,préparation pure des entrées16 bits,
+  capacité BV vérifiée et bornes flottantes/détail partagées,sans projection élargie.
+  Quarante-six contrats natifs/ports,FFM/publication,mémoire,208 paires Recast
+  et21 benchmarks qualifiés dans leurs périmètres.
+  [Cinq catégories et limites](test/benchmarks/reports/ground-mesh-coordinates-20261024/README.md).
+  Restent rasterisation verticale,conversions et entrées optionnelles merge/copy,
+  autres champs/identités, parité Java,constats C++ et portées hors scan.
   Aucun scan global propre ni clôture de LINT-002 déduit de ces passages.
 
 - [x] Réparer le masquage du paramètre de preview CBS dans le transport C :
