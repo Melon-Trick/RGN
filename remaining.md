@@ -12,7 +12,7 @@ qualifiés ; les mesures citées restent celles de leurs rapports datés.
 | Clés de formats Studio | Catalogue livré ; clés des couches séparées des libellés et qualifiées. Causes de `RunFailure` typées et diagnostics conservés : [preuves](test/benchmarks/reports/studio-failure-codes-20261023/README.md). [Audit et limites](test/benchmarks/reports/string-contract-audit-20261023/README.md). |
 | CBS | Mode borné livré dans le [périmètre accepté](docs/cbs_delivery_scope.md). Les huit grands optimums exacts restent refusés et hors critères de clôture. |
 | PLAN-001 | Neuf grands refus Ground encore ouverts ; à la reprise fonctionnelle autorisée, congestion/réservations, puis incrémental/flow fields, formations et GPU. |
-| Objectif général remaining | **Repris le 23 octobre à la demande utilisateur** : dettes traitées par lots qualifiés ; conversions Ground et retraits confirmés prioritaires, puis PLAN-001 dans l’ordre convenu, avec validations et commits/push réguliers. |
+| Objectif général remaining | **Repris le 23 octobre à la demande utilisateur** : dettes traitées par lots qualifiés ; préparation Ground qualifiée et retraits confirmés prioritaires, puis PLAN-001 dans l’ordre convenu, avec validations et commits/push réguliers. |
 
 Les cases cochées désignent uniquement le périmètre prouvé et daté ; une
 validation manquante ne signifie pas une fonctionnalité absente. Aucun ancien
@@ -1014,8 +1014,13 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   Érosion Ground :seuil128 corrigé par le kernel commun et stockage minimal1/2/4 octets,
   sans nouveau mode/défaut ;masques,refus d’allocation et publication préservés.
   [Régression et limites](test/benchmarks/reports/ground-erosion-width-20261024/README.md).
-  Restent conversions/produits de préparation Ground,helpers sans consommateur,
-  autres constats C++ et portées hors scan.
+  Préparation Ground : propriétaire commun, intention figée avant callbacks et aires
+  exactes64 bits sur le domaine int32 public ; conversions non représentables refusées.
+  Quinze contrats natifs/cinq ports par OS, FFM/publication, dix revues Clang,
+  mémoire,208 paires Recast et21 benchmarks Linux qualifiés dans leurs périmètres.
+  [Contrat et limites](test/benchmarks/reports/ground-build-configuration-20261024/README.md).
+  Restent helpers sans consommateur, autres conversions/capacités compactes,
+  constats C++ et portées hors scan.
   Aucun scan global propre ni clôture de LINT-002 déduit de ces passages.
 
 - [x] Réparer le masquage du paramètre de preview CBS dans le transport C :

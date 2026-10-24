@@ -281,11 +281,11 @@ struct rgnGroundBuildConfig
 	float maxSimplificationError;
 	
 	/// The minimum number of cells allowed to form isolated island areas. [Limit: >=0] [Units: vx] 
-	int minRegionArea;
+	std::int64_t minRegionArea;
 	
 	/// Any regions with a span count smaller than this value will, if possible, 
 	/// be merged with larger regions. [Limit: >=0] [Units: vx] 
-	int mergeRegionArea;
+	std::int64_t mergeRegionArea;
 	
 	/// The maximum number of vertices allowed for polygons generated during the 
 	/// contour to polygon conversion process. [Limit: >= 3] 
@@ -1192,7 +1192,7 @@ bool rgnGroundBuildBuildDistanceField(rgnGroundBuildContext* ctx, rgnGroundBuild
 /// @param[in]		mergeRegionArea	Any regions with a span count smaller than this value will, if possible,
 /// 								be merged with larger regions. [Limit: >=0] [Units: vx] 
 /// @returns True if the operation completed successfully.
-bool rgnGroundBuildBuildRegions(rgnGroundBuildContext* ctx, rgnGroundBuildCompactHeightfield& chf, int borderSize, int minRegionArea, int mergeRegionArea);
+bool rgnGroundBuildBuildRegions(rgnGroundBuildContext* ctx, rgnGroundBuildCompactHeightfield& chf, int borderSize, std::int64_t minRegionArea, std::int64_t mergeRegionArea);
 
 /// Builds region data for the heightfield by partitioning the heightfield in non-overlapping layers.
 /// @ingroup rgn_ground_build
@@ -1203,7 +1203,7 @@ bool rgnGroundBuildBuildRegions(rgnGroundBuildContext* ctx, rgnGroundBuildCompac
 /// @param[in]		minRegionArea	The minimum number of cells allowed to form isolated island areas.
 ///  								[Limit: >=0] [Units: vx].
 /// @returns True if the operation completed successfully.
-bool rgnGroundBuildBuildLayerRegions(rgnGroundBuildContext* ctx, rgnGroundBuildCompactHeightfield& chf, int borderSize, int minRegionArea);
+bool rgnGroundBuildBuildLayerRegions(rgnGroundBuildContext* ctx, rgnGroundBuildCompactHeightfield& chf, int borderSize, std::int64_t minRegionArea);
 
 /// Builds region data for the heightfield using simple monotone partitioning.
 /// @ingroup rgn_ground_build
@@ -1217,7 +1217,7 @@ bool rgnGroundBuildBuildLayerRegions(rgnGroundBuildContext* ctx, rgnGroundBuildC
 ///  								be merged with larger regions. [Limit: >=0] [Units: vx] 
 /// @returns True if the operation completed successfully.
 bool rgnGroundBuildBuildRegionsMonotone(rgnGroundBuildContext* ctx, rgnGroundBuildCompactHeightfield& chf,
-							int borderSize, int minRegionArea, int mergeRegionArea);
+							int borderSize, std::int64_t minRegionArea, std::int64_t mergeRegionArea);
 
 /// Sets the neighbor connection data for the specified direction.
 /// @param[in]		span			The span to update.

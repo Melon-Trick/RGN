@@ -16,6 +16,7 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
+#include <cstdint>
 #include <cstddef>
 #include <cstring>
 #include "ground_builder.h"
@@ -331,7 +332,7 @@ void appendStacks(const rgnGroundBuildTempVector<LevelStackEntry>& srcStack,
 ///
 /// @see rgnGroundBuildCompactHeightfield, rgnGroundBuildCompactSpan, rgnGroundBuildBuildDistanceField, rgnGroundBuildBuildRegionsMonotone, rgnGroundBuildConfig
 bool rgnGroundBuildBuildRegions(rgnGroundBuildContext* ctx, rgnGroundBuildCompactHeightfield& chf,
-					const int borderSize, const int minRegionArea, const int mergeRegionArea)
+					const int borderSize, const std::int64_t minRegionArea, const std::int64_t mergeRegionArea)
 {
 	rgnGroundBuildAssert(ctx);
 

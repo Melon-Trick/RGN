@@ -17,6 +17,7 @@
 // 3. This notice may not be removed or altered from any source distribution.
 //
 #pragma once
+#include <cstdint>
 
 #include "ground_builder.h"
 
@@ -74,15 +75,15 @@ void paintRectRegion(int minx, int maxx, int miny, int maxy, unsigned short regI
                      rgnGroundBuildCompactHeightfield& chf, unsigned short* srcReg);
 
 bool mergeAndFilterRegions(rgnGroundBuildContext* ctx,
-                           int minRegionArea,
-                           int mergeRegionSize,
+                           std::int64_t minRegionArea,
+                           std::int64_t mergeRegionSize,
                            unsigned short& maxRegionId,
                            rgnGroundBuildCompactHeightfield& chf,
                            unsigned short* srcReg,
                            rgnGroundBuildTempVector<int>& overlaps);
 
 bool mergeAndFilterLayerRegions(rgnGroundBuildContext* ctx,
-                                int minRegionArea,
+                                std::int64_t minRegionArea,
                                 unsigned short& maxRegionId,
                                 rgnGroundBuildCompactHeightfield& chf,
                                 unsigned short* srcReg);

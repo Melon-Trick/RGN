@@ -12,8 +12,8 @@ namespace ground::build_detail {
 struct RegionPartitionInput {
     rgnGroundBuildContext& context;
     rgnGroundBuildCompactHeightfield& field;
-    int minimumRegionArea;
-    int mergedRegionArea;
+    std::int64_t minimumRegionArea;
+    std::int64_t mergedRegionArea;
 };
 using RegionPartition = bool (*)(const RegionPartitionInput&);
 // Providers partition their complete compact field. Streaming overlap/clipping

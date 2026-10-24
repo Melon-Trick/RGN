@@ -17,6 +17,14 @@ indépendamment le défaut ;free nul n’appelle aucun backend. Les assertions g
 leurs règles `NDEBUG`/désactivation et leurs faits texte/fichier/ligne ;aucune autorité
 de mouvement n’est transférée. Ces ports privés ne sont pas un service par monde.
 [Contrat,matrice et limites](../test/benchmarks/reports/ground-hook-contracts-20261024/README.md).
+Les politiques de construction Ground passent par le [propriétaire de préparation](../native/internal/rgn/navigation/ground/build/ground_build_configuration.h) :
+validation scalaire partagée par `GroundBuildSettings::valid()` et le build, conversions
+vérifiées et aires exactes64 bits sans réduction de la plage publique. Le build capture
+une valeur d’intention complète avant callbacks ; préparation, grille et politique de
+requête publiée consomment la même valeur. La primitive d’arrondi de grille existante
+reste partagée, avec refus de quota distinct du dépassement d’index/octet natif.
+Ports C/Java natifs, admission existante et autorité de mouvement conservées ; aucun
+second moteur, aucun tableau régional élargi. [Contrat et limites](../test/benchmarks/reports/ground-build-configuration-20261024/README.md).
 L’érosion des candidats Ground utilise un seul [kernel de distance](../native/internal/rgn/navigation/ground/build/ground_builder_erosion.h),
 sous contrat statique `DistanceStorage` ;le point d’entrée adapté choisit la plus petite
 représentation sans perte depuis le rayon demandé. Le masque n’est modifié qu’après

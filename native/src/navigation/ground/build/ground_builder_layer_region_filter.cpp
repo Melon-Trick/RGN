@@ -16,6 +16,7 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
+#include <cstdint>
 #include "ground_builder.h"
 #include "ground_builder_allocation.h"
 #include "ground_builder_regions_internal.h"
@@ -54,7 +55,7 @@ void addUniqueConnection(rgnGroundBuildRegion& reg, int n)
 }  // namespace
 
 bool rgnGroundBuildRegionsInternal::mergeAndFilterLayerRegions(
-    rgnGroundBuildContext* ctx, int minRegionArea, unsigned short& maxRegionId,
+    rgnGroundBuildContext* ctx, std::int64_t minRegionArea, unsigned short& maxRegionId,
     rgnGroundBuildCompactHeightfield& chf, unsigned short* srcReg)
 {
 	const int w = chf.width;

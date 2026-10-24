@@ -1,4 +1,5 @@
 #include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/navigation/ground/build/ground_build_configuration.h>
 #include <rgn/navigation/ground/ground_navigation_provider.h>
 #include <rgn/navigation/ground/ground_navigation_state.h>
 #include <rgn/navigation/ground/partition/strategy.h>
@@ -43,10 +44,6 @@ using BuildClock = std::chrono::steady_clock;
     return {status, {}, std::string(message)};
 }
 
-[[nodiscard]] bool validPartitioning(GroundRegionPartitioning partitioning) noexcept {
-    return ground::build_detail::regionPartition(partitioning) != nullptr;
-}
-
 [[nodiscard]] std::optional<GeometryData> collectGeometry(const GeometryProvider& geometry,
                                                           const GroundBuildSettings& settings,
                                                           GroundBuildResult& failure) {
@@ -81,23 +78,6 @@ using BuildClock = std::chrono::steady_clock;
         return std::nullopt;
     }
     return data;
-}
-
-[[nodiscard]] bool
-gridWithinBudget(Aabb bounds, const GroundBuildSettings& settings, int& width, int& depth) {
-    const double preciseCellSize = static_cast<double>(settings.cellSize);
-    const double requestedWidth = std::ceil(static_cast<double>(bounds.size().x) / preciseCellSize);
-    const double requestedDepth = std::ceil(static_cast<double>(bounds.size().y) / preciseCellSize);
-    if (!std::isfinite(requestedWidth) || !std::isfinite(requestedDepth) || requestedWidth <= 0.0
-        || requestedDepth <= 0.0
-        || requestedWidth > static_cast<double>(std::numeric_limits<int>::max())
-        || requestedDepth > static_cast<double>(std::numeric_limits<int>::max())
-        || requestedWidth * requestedDepth > static_cast<double>(settings.maximumCellCount))
-        return false;
-    const float minimum[3]{bounds.min.x, bounds.min.z, bounds.min.y};
-    const float maximum[3]{bounds.max.x, bounds.max.z, bounds.max.y};
-    rgnGroundBuildCalcGridSize(minimum, maximum, settings.cellSize, &width, &depth);
-    return width > 0 && depth > 0;
 }
 
 [[nodiscard]] bool initializeTiledMesh(rgnGroundQueryNavMesh& mesh,
@@ -148,34 +128,23 @@ struct PolyMeshDetailDeleter {
 } // namespace
 
 bool GroundBuildSettings::valid() const noexcept {
-    return std::isfinite(cellSize) && cellSize > 0.0F && std::isfinite(cellHeight)
-           && cellHeight > 0.0F && std::isfinite(maximumWalkableSlopeDegrees)
-           && maximumWalkableSlopeDegrees >= 0.0F && maximumWalkableSlopeDegrees < 90.0F
-           && std::isfinite(agentHeight) && agentHeight > 0.0F && std::isfinite(agentRadius)
-           && agentRadius >= 0.0F && std::isfinite(maximumClimb) && maximumClimb >= 0.0F
-           && std::isfinite(maximumJumpRise) && maximumJumpRise >= maximumClimb
-           && std::isfinite(maximumJumpDistance) && maximumJumpDistance >= 0.0F
-           && std::isfinite(maximumFallDistance) && maximumFallDistance >= 0.0F
-           && std::isfinite(maximumEdgeLength) && maximumEdgeLength >= 0.0F
-           && std::isfinite(maximumEdgeError) && maximumEdgeError >= 0.0F && minimumRegionSize >= 0
-           && mergedRegionSize >= 0 && validPartitioning(regionPartitioning)
-           && maximumVerticesPerPolygon >= 3
-           && maximumVerticesPerPolygon <= RGN_GROUND_QUERY_VERTS_PER_POLYGON
-           && std::isfinite(detailSampleDistance) && detailSampleDistance >= 0.0F
-           && std::isfinite(detailSampleMaximumError) && detailSampleMaximumError >= 0.0F
-           && spanMergeThreshold >= 0 && maximumTriangles > 0 && maximumCellCount > 0
-           && maximumPathPolygons > 0 && maximumStraightPathPoints > 1
-           && maximumPathPolygons <= static_cast<std::size_t>(std::numeric_limits<int>::max())
-           && maximumStraightPathPoints <= static_cast<std::size_t>(std::numeric_limits<int>::max())
-           && maximumGeneratedLinks <= static_cast<std::size_t>(std::numeric_limits<int>::max())
-           && candidateLinkOversampling > 0 && maximumCandidateLinks > 0;
+    return ground::build_detail::prepareBuildSettings(*this).has_value();
 }
 
 GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geometry,
                                                   Aabb bounds,
-                                                  const GroundBuildSettings& settings) {
+                                                  const GroundBuildSettings& requestedSettings) {
+    // Freeze one fixed-size Intent value before geometry callbacks. An application
+    // may mutate its original policy through another alias while supplying geometry;
+    // derived settings, grid admission and the published query policy must all use
+    // this same snapshot. O(1) stack copy; no allocation, callback or retained state.
+    const GroundBuildSettings settings = requestedSettings;
     if (!bounds.valid() || bounds.size().x <= 0.0F || bounds.size().y <= 0.0F
-        || bounds.size().z <= 0.0F || !settings.valid())
+        || bounds.size().z <= 0.0F)
+        return fail(GroundBuildStatus::invalidInput, "invalid ground build input");
+
+    const auto prepared = ground::build_detail::prepareBuildSettings(settings);
+    if (!prepared)
         return fail(GroundBuildStatus::invalidInput, "invalid ground build input");
 
     const auto buildStarted = BuildClock::now();
@@ -186,10 +155,14 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
     if (!geometryData)
         return failure;
     timings.geometryNanoseconds = elapsedNanoseconds(geometryStarted);
-    int width{};
-    int depth{};
-    if (!gridWithinBudget(bounds, settings, width, depth))
-        return fail(GroundBuildStatus::budgetExceeded, "ground grid exceeds explicit cell budget");
+    const auto grid = ground::build_detail::prepareRasterGrid(bounds, settings);
+    if (grid.status != GroundBuildStatus::success)
+        return fail(grid.status,
+                    grid.status == GroundBuildStatus::budgetExceeded
+                        ? "ground grid exceeds explicit cell budget"
+                        : "ground grid exceeds native index or byte capacity");
+    const int width = grid.width;
+    const int depth = grid.depth;
 
     const auto rasterizationStarted = BuildClock::now();
 
@@ -197,17 +170,16 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
     config.cs = settings.cellSize;
     config.ch = settings.cellHeight;
     config.walkableSlopeAngle = settings.maximumWalkableSlopeDegrees;
-    config.walkableHeight = static_cast<int>(std::ceil(settings.agentHeight / config.ch));
-    config.walkableClimb = static_cast<int>(std::floor(settings.maximumClimb / config.ch));
-    config.walkableRadius = static_cast<int>(std::ceil(settings.agentRadius / config.cs));
-    config.maxEdgeLen = static_cast<int>(settings.maximumEdgeLength / config.cs);
+    config.walkableHeight = prepared->walkableHeight;
+    config.walkableClimb = prepared->walkableClimb;
+    config.walkableRadius = prepared->walkableRadius;
+    config.maxEdgeLen = prepared->maximumEdgeLength;
     config.maxSimplificationError = settings.maximumEdgeError;
-    config.minRegionArea = settings.minimumRegionSize * settings.minimumRegionSize;
-    config.mergeRegionArea = settings.mergedRegionSize * settings.mergedRegionSize;
+    config.minRegionArea = prepared->minimumRegionArea;
+    config.mergeRegionArea = prepared->mergedRegionArea;
     config.maxVertsPerPoly = settings.maximumVerticesPerPolygon;
-    config.detailSampleDist =
-        settings.detailSampleDistance < 0.9F ? 0.0F : config.cs * settings.detailSampleDistance;
-    config.detailSampleMaxError = config.ch * settings.detailSampleMaximumError;
+    config.detailSampleDist = prepared->detailSampleDistance;
+    config.detailSampleMaxError = prepared->detailSampleMaximumError;
     config.width = width;
     config.height = depth;
     config.bmin[0] = bounds.min.x;

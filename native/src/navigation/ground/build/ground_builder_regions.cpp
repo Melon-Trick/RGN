@@ -16,6 +16,7 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
+#include <cstdint>
 #include <cstddef>
 #include <cstring>
 #include "ground_builder.h"
@@ -65,7 +66,7 @@ enum class RegionPartition { monotone, layers };
 // border painting and scan order; only the final region filter differs.
 // Scratch lifetime, failure logging and publication of span IDs stay inside this call.
 bool buildSweptRegions(rgnGroundBuildContext* ctx, rgnGroundBuildCompactHeightfield& chf,
-                       int borderSize, int minRegionArea, int mergeRegionArea,
+                       int borderSize, std::int64_t minRegionArea, std::int64_t mergeRegionArea,
                        RegionPartition partition)
 {
 	rgnGroundBuildAssert(ctx);
@@ -252,14 +253,14 @@ bool buildSweptRegions(rgnGroundBuildContext* ctx, rgnGroundBuildCompactHeightfi
 ///
 /// @see rgnGroundBuildCompactHeightfield, rgnGroundBuildCompactSpan, rgnGroundBuildBuildDistanceField, rgnGroundBuildBuildRegionsMonotone, rgnGroundBuildConfig
 bool rgnGroundBuildBuildRegionsMonotone(rgnGroundBuildContext* ctx, rgnGroundBuildCompactHeightfield& chf,
-							const int borderSize, const int minRegionArea, const int mergeRegionArea)
+							const int borderSize, const std::int64_t minRegionArea, const std::int64_t mergeRegionArea)
 {
     return buildSweptRegions(ctx, chf, borderSize, minRegionArea, mergeRegionArea,
                              RegionPartition::monotone);
 }
 
 bool rgnGroundBuildBuildLayerRegions(rgnGroundBuildContext* ctx, rgnGroundBuildCompactHeightfield& chf,
-						 const int borderSize, const int minRegionArea)
+						 const int borderSize, const std::int64_t minRegionArea)
 {
     return buildSweptRegions(ctx, chf, borderSize, minRegionArea, 0, RegionPartition::layers);
 }

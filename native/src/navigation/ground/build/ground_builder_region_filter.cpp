@@ -16,6 +16,7 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
+#include <cstdint>
 #include "ground_builder.h"
 #include "ground_builder_allocation.h"
 #include "ground_builder_regions_internal.h"
@@ -281,7 +282,7 @@ void walkContour(int x, int y, int i, int dir,
 
 
 bool rgnGroundBuildRegionsInternal::mergeAndFilterRegions(
-    rgnGroundBuildContext* ctx, int minRegionArea, int mergeRegionSize,
+    rgnGroundBuildContext* ctx, std::int64_t minRegionArea, std::int64_t mergeRegionSize,
     unsigned short& maxRegionId, rgnGroundBuildCompactHeightfield& chf,
     unsigned short* srcReg, rgnGroundBuildTempVector<int>& overlaps)
 {
