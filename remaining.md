@@ -977,7 +977,10 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   Le contour Ground vide sous échantillonnage désactivé est corrigé et qualifié :
   720 constructions/1440 routes/144 refus par OS,ports,anciens corpus,
   mémoire et21 benchmarks ;[cinq catégories et limites](test/benchmarks/reports/ground-zero-sampling-20261024/README.md).
-  Reste à traiter les dépendances/copies et constats restants. Les qualifications ciblées CBS et
+  Les trois politiques de budget ont leurs imports directs :12diagnostics levés,
+  corps/six objets/deux archives natifs identiques,quatre contrats avant/après
+  par OS ;[quatre catégories et limites](test/benchmarks/reports/cbs-budget-dependencies-20261024/README.md).
+  Reste la fixture de budget (sept constats),les autres dépendances/copies et constats. Les qualifications ciblées CBS et
   IndexedAdjacency restent acquises ; aucune clôture globale par ces passages.
   [Inventaire et limites](test/benchmarks/reports/native-static-inventory-20261024/README.md). [Diagnostic](debt.md#lint-002).
 

@@ -1,9 +1,14 @@
 #include <rgn/framework/dispatch/static_algorithm_table.h>
 #include <rgn/motion/control/cbs/budget/contract.h>
+#include <rgn/motion/control/navigation_reservation_cbs_budget.h>
+#include <rgn/motion/control/navigation_reservation_cbs_settings.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/query_failure.h>
 
 #include <array>
+#include <cstddef>
 #include <utility>
+
 namespace rgn::coordination_detail {
 namespace {
 static_assert(CbsBudgetPolicy<CbsFixedBudget> && CbsBudgetPolicy<CbsTimeMemoryBudget>);

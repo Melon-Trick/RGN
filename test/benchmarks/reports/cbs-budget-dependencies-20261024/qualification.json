@@ -1,0 +1,49 @@
+{
+  "date": "2026-10-24",
+  "base_commit": "6224852f",
+  "passed": true,
+  "scope": "Direct includes in three production CBS budget policy owners; no budget or algorithm change",
+  "categories": [
+    "strict current Clang red/green",
+    "body/configuration and interface ownership invariants",
+    "complete native binary identity on Windows/Linux",
+    "four existing contracts before/after per OS"
+  ],
+  "sources": [
+    {
+      "path": "native/src/motion/control/cbs/budget/composition.cpp",
+      "before_sha256": "fcc5da6a6fba2b3cce3d63abad76840c850db14cc0d0da64a53fe57e65f06713",
+      "after_sha256": "e9690165a2f546fd4fcfb08739072a65ab8b1b3b74d4a4987d2f0fff292842f5"
+    },
+    {
+      "path": "native/src/motion/control/cbs/budget/fixed.cpp",
+      "before_sha256": "4e62f26aa306b88b3a964d2946670f530d3132fa8886060aef4013f73cddc6a5",
+      "after_sha256": "c2586d38d16d10a038ae1355f2304177900f5e4c6fb3ceda3e94bca1674dcba7"
+    },
+    {
+      "path": "native/src/motion/control/cbs/budget/time_memory.cpp",
+      "before_sha256": "317d15453372432ca3cac90a3543e24c7ee358d9bfca4896f209b0f1dc470b48",
+      "after_sha256": "e4f4253ad6a9063ce63b614619964fc0c29af0f355f2b21abdc2ec6207994580"
+    }
+  ],
+  "diagnostics_before": 12,
+  "diagnostics_after": 0,
+  "native": {
+    "windows_before": "runs/before-windows/20261024-000959-7f54a09a/regression.json",
+    "windows_after": "runs/after-windows/20261024-001159-fb93d012/regression.json",
+    "linux_before": "runs/rgn-cbs-budget-dependencies-before-vysxfplc/development/20261024-001001-2e261076/regression.json",
+    "linux_after": "runs/rgn-cbs-budget-dependencies-after-cei_abgb/development/20261024-001200-6899d272/regression.json"
+  },
+  "identity": "drivers/identity.json",
+  "reused_functional_qualification": "../ground-zero-sampling-20261024/README.md",
+  "limits": {
+    "global_lint_qualified": false,
+    "new_ffi_or_benchmark_campaign": false,
+    "fixture_findings_still_open": 7,
+    "remaining_checked": 120,
+    "remaining_open": 102,
+    "active_tickets": 11
+  },
+  "evidence_sha256": "11e1eac032014765f4698342125bc62a2623c72df8fc78dc2f4e388c8c83202a",
+  "documentation_feedback": "qualification/documentation.json"
+}
