@@ -1,12 +1,16 @@
 #include <rgn/native_api.h>
+#include <rgn/navigation/foundation/navigation_identity_values.h>
 
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+
+#include "c_api_test_check.h"
 
 #define CHECK(value)                                                                               \
     do {                                                                                           \
         if (!(value)) {                                                                            \
-            fprintf(stderr, "line %d: %s\n", __LINE__, #value);                                    \
+            RGN_TEST_CHECK_FAILURE(stderr, #value);                                                \
             ok = 0;                                                                                \
             goto done;                                                                             \
         }                                                                                          \

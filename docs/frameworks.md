@@ -3,6 +3,10 @@
 Point d'entrée pour trouver un contrat, un service partagé ou son adaptateur.
 Cette carte décrit les emplacements réels, pas une certification de conformité.
 Les règles permanentes sont dans [CODE_REVIEW.md](../CODE_REVIEW.md).
+Les ports-tests C partagent [le contrôle et le diagnostic littéral](../native/tests/c_api_test_check.h) :
+conditions évaluées par l’appelant,écriture synchrone sur un stream emprunté,
+sans dépendance aux algorithmes du SDK. Le [contrat C11/C++20](../native/tests/c_api_test_check_tests.c)
+est raccordé au scope `bindings` ;[preuves et limites](../test/benchmarks/reports/c-check-diagnostics-20261024/README.md).
 Les offsets déterministes `getJitterX/Y` du builder Ground appartiennent au
 [contrat géométrique de détail](../native/internal/rgn/navigation/ground/build/ground_builder_mesh_detail_geometry.h).
 Ils calculent leurs valeurs sans état ni allocation ;le builder les emploie dans

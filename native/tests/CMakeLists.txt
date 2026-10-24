@@ -597,6 +597,13 @@ function(rgn_c_api_test name source)
             "PATH=path_list_prepend:$<TARGET_FILE_DIR:rgn_c>")
 endfunction()
 
+# Diagnostic formatting depends only on the C runtime, independently of the native SDK.
+add_executable(rgn.c-api-test-check c_api_test_check_tests.c)
+set_target_properties(rgn.c-api-test-check PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
+add_test(NAME rgn.c-api-test-check COMMAND rgn.c-api-test-check
+    "${CMAKE_CURRENT_BINARY_DIR}/c-api-test-check-output.txt")
+set_tests_properties(rgn.c-api-test-check PROPERTIES LABELS "quality;regression")
+
 rgn_c_api_test(rgn.c-api c_api_tests.c)
 rgn_c_api_test(rgn.c-api-arrival-layout c_api_arrival_layout_tests.c "${arrival_layout_cases}")
 rgn_c_api_test(rgn.c-api-rested-arrivals c_api_rested_arrivals_tests.c)

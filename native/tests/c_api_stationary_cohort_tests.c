@@ -9,12 +9,12 @@
 
 #include <rgn_test/composition_cases.h>
 
-#define TEST_STRINGIFY_IMPL(value) #value
-#define TEST_STRINGIFY(value) TEST_STRINGIFY_IMPL(value)
+#include "c_api_test_check.h"
+
 #define CHECK(value)                                                                               \
     do {                                                                                           \
         if (!(value)) {                                                                            \
-            fputs("line " TEST_STRINGIFY(__LINE__) ": " #value "\n", stderr);                      \
+            RGN_TEST_CHECK_FAILURE(stderr, #value);                                                \
             ok = 0;                                                                                \
             goto done;                                                                             \
         }                                                                                          \

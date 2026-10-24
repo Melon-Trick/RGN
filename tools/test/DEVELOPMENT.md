@@ -17,6 +17,10 @@ python tools/test/development.py --scope editor-actors
 python tools/test/development.py --scope full
 ```
 
+Le scope `bindings` inclut aussi `c-api-test-check` : le contrat de diagnostic C
+partagé, avec texte brut, ligne appelante et sélection de stream évaluée une fois.
+Son exécutable ne lie que le runtime C.
+
 Le catalogue est consultable sans Git, compilation ni JDK. Le filtre recherche
 les noms de scopes, cibles et contrats CTest ; `--plan` expose la sélection exacte :
 

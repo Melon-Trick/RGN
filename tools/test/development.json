@@ -154,7 +154,8 @@
     "bindings": {
       "targets": [
         "rgn_c",
-        "rgn.java-abi-layout"
+        "rgn.java-abi-layout",
+        "rgn.c-api-test-check"
       ],
       "tests": [
         "java-abi-layout",
@@ -164,7 +165,8 @@
         "java-transport-boundaries",
         "configuration-contract",
         "java-import-style",
-        "c-api-exports"
+        "c-api-exports",
+        "c-api-test-check"
       ],
       "java": true,
       "python": false
