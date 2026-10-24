@@ -18,34 +18,42 @@
 //
 #include "ground_builder_allocation.h"
 
-static void* rgnGroundBuildAllocDefault(size_t size, rgnGroundBuildAllocHint)
-{
-	return malloc(size);
+#include <cstddef>
+#include <cstdlib>
+
+namespace {
+void* rgnGroundBuildAllocDefault(std::size_t size, rgnGroundBuildAllocHint) {
+    // This callback ABI preserves the C-compatible malloc/free pair and allocation-failure result.
+    // NOLINTNEXTLINE(cppcoreguidelines-no-malloc)
+    return std::malloc(size);
 }
 
-static void rgnGroundBuildFreeDefault(void *ptr)
-{
-	free(ptr);
+void rgnGroundBuildFreeDefault(void* ptr) {
+    // Matching C-compatible deallocation for the default allocator callback.
+    // NOLINTNEXTLINE(cppcoreguidelines-no-malloc)
+    std::free(ptr);
 }
 
-static rgnGroundBuildAllocFunc* sGroundBuildAllocFunc = rgnGroundBuildAllocDefault;
-static rgnGroundBuildFreeFunc* sGroundBuildFreeFunc = rgnGroundBuildFreeDefault;
+rgnGroundBuildAllocFunc* sGroundBuildAllocFunc = rgnGroundBuildAllocDefault;
+rgnGroundBuildFreeFunc* sGroundBuildFreeFunc = rgnGroundBuildFreeDefault;
+} // namespace
 
-void rgnGroundBuildAllocSetCustom(rgnGroundBuildAllocFunc* allocFunc, rgnGroundBuildFreeFunc* freeFunc)
-{
-	sGroundBuildAllocFunc = allocFunc ? allocFunc : rgnGroundBuildAllocDefault;
-	sGroundBuildFreeFunc = freeFunc ? freeFunc : rgnGroundBuildFreeDefault;
+// Function pointers are borrowed by this linked kernel instance; dispatch is synchronous.
+// Registration has no internal synchronization or ownership transfer. Callers serialize changes
+// and keep the active free callback compatible with all outstanding allocations.
+// A null argument independently restores that member of the default pair.
+void rgnGroundBuildAllocSetCustom(rgnGroundBuildAllocFunc* allocFunc,
+                                rgnGroundBuildFreeFunc* freeFunc) {
+    sGroundBuildAllocFunc = allocFunc ? allocFunc : rgnGroundBuildAllocDefault;
+    sGroundBuildFreeFunc = freeFunc ? freeFunc : rgnGroundBuildFreeDefault;
 }
 
-void* rgnGroundBuildAlloc(size_t size, rgnGroundBuildAllocHint hint)
-{
-	return sGroundBuildAllocFunc(size, hint);
+void* rgnGroundBuildAlloc(std::size_t size, rgnGroundBuildAllocHint hint) {
+    return sGroundBuildAllocFunc(size, hint);
 }
 
-void rgnGroundBuildFree(void* ptr)
-{
-	if (ptr != NULL)
-	{
-		sGroundBuildFreeFunc(ptr);
-	}
+void rgnGroundBuildFree(void* ptr) {
+    if (ptr != nullptr) {
+        sGroundBuildFreeFunc(ptr);
+    }
 }

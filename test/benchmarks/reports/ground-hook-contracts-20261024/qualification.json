@@ -1,0 +1,46 @@
+{
+  "date": "2026-10-24",
+  "base_commit": "b05f4c2c82a2c479f5e3fc7df860c0cee98cc57c",
+  "passed": true,
+  "categories": [
+    "typed allocation/assertion hook contracts retained;linked-instance borrowed registration and compatibility/quiescence documented",
+    "21 initial strict diagnostics:17 corrected and four C-compatible malloc/free advisories qualified locally;four implementations clean",
+    "eight SDK objects preserve code/data/unwind sections,canonical disassembly and relocations;ten global function signatures unchanged per OS",
+    "16 standalone matrix runs across four modes and Windows/Linux:696 checks;20 historical Ground consumer executions",
+    "16 Linux memory runs:8 whole-probe Memcheck and8 ASan/UBSan with all four hook source units compiled directly"
+  ],
+  "sources": [
+    "native/src/navigation/ground/build/ground_builder_allocation.cpp",
+    "native/src/navigation/ground/build/ground_builder_assertions.cpp",
+    "native/src/navigation/ground/query/ground_query_allocation.cpp",
+    "native/src/navigation/ground/query/ground_query_assertions.cpp"
+  ],
+  "headers": [
+    "native/internal/rgn/navigation/ground/build/ground_builder_allocation.h",
+    "native/internal/rgn/navigation/ground/build/ground_builder_assertions.h",
+    "native/internal/rgn/navigation/ground/query/ground_query_allocation.h",
+    "native/internal/rgn/navigation/ground/query/ground_query_assertions.h"
+  ],
+  "feedback": {
+    "runs/after-windows/20261024-043538-c5ad59b1/regression.json": 5,
+    "runs/before-windows/20261024-042821-d2587565/regression.json": 5,
+    "runs/rgn-ground-hook-contracts-after-anlmflpj/development/20261024-043623-bfa7aa7c/regression.json": 5,
+    "runs/rgn-ground-hook-contracts-before-ye3wd7sm/development/20261024-042833-ed9f9e29/regression.json": 5
+  },
+  "evidence_sha256": "2a1874ff468aa4ef804d3e1ce54397a2354fb0d614a97a4943c1a6e1d2b356db",
+  "limits": {
+    "global_lint_qualified": false,
+    "public_SDK_ABI_changed": false,
+    "raw_production_binaries_identical": false,
+    "private_symbol_names_changed": true,
+    "new_narrow_malloc_free_annotations": 4,
+    "registry_thread_safety_added": false,
+    "per_world_allocator_service_added": false,
+    "abi": "1.139",
+    "numeric_default_baseline": 164,
+    "fresh_Java_Recast_GUI_performance_campaign": false,
+    "remaining_checked": 120,
+    "remaining_open": 102,
+    "active_tickets": 11
+  }
+}

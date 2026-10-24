@@ -18,14 +18,16 @@
 //
 #include "ground_builder_assertions.h"
 
-static rgnGroundBuildAssertFailFunc* sGroundBuildAssertFailFunc = 0;
+namespace {
+rgnGroundBuildAssertFailFunc* sGroundBuildAssertFailFunc = nullptr;
+} // namespace
 
-void rgnGroundBuildAssertFailSetCustom(rgnGroundBuildAssertFailFunc* assertFailFunc)
-{
-	sGroundBuildAssertFailFunc = assertFailFunc;
+// The linked kernel borrows this callback until replaced. Callers synchronize registration
+// and keep callback code alive through its last invocation; no retain/release or locking occurs.
+void rgnGroundBuildAssertFailSetCustom(rgnGroundBuildAssertFailFunc* assertFailFunc) {
+    sGroundBuildAssertFailFunc = assertFailFunc;
 }
 
-rgnGroundBuildAssertFailFunc* rgnGroundBuildAssertFailGetCustom()
-{
-	return sGroundBuildAssertFailFunc;
+rgnGroundBuildAssertFailFunc* rgnGroundBuildAssertFailGetCustom() {
+    return sGroundBuildAssertFailFunc;
 }

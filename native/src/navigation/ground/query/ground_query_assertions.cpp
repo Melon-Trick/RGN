@@ -20,16 +20,18 @@
 
 #ifndef RGN_GROUND_BUILD_DISABLE_ASSERTS
 
-static rgnGroundQueryAssertFailFunc* sAssertFailFunc = 0;
+namespace {
+rgnGroundQueryAssertFailFunc* sAssertFailFunc = nullptr;
+} // namespace
 
-void rgnGroundQueryAssertFailSetCustom(rgnGroundQueryAssertFailFunc *assertFailFunc)
-{
-	sAssertFailFunc = assertFailFunc;
+// The linked kernel borrows this callback until replaced. Callers synchronize registration
+// and keep callback code alive through its last invocation; no retain/release or locking occurs.
+void rgnGroundQueryAssertFailSetCustom(rgnGroundQueryAssertFailFunc* assertFailFunc) {
+    sAssertFailFunc = assertFailFunc;
 }
 
-rgnGroundQueryAssertFailFunc* rgnGroundQueryAssertFailGetCustom()
-{
-	return sAssertFailFunc;
+rgnGroundQueryAssertFailFunc* rgnGroundQueryAssertFailGetCustom() {
+    return sAssertFailFunc;
 }
 
 #endif

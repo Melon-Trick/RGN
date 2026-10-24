@@ -7,6 +7,16 @@ Les ports-tests C partagent [le contrôle et le diagnostic littéral](../native/
 conditions évaluées par l’appelant,écriture synchrone sur un stream emprunté,
 sans dépendance aux algorithmes du SDK. Le [contrat C11/C++20](../native/tests/c_api_test_check_tests.c)
 est raccordé au scope `bindings` ;[preuves et limites](../test/benchmarks/reports/c-check-diagnostics-20261024/README.md).
+Les kernels Ground adaptés conservent leurs [ports d’allocation Builder](../native/internal/rgn/navigation/ground/build/ground_builder_allocation.h)
+et [Query](../native/internal/rgn/navigation/ground/query/ground_query_allocation.h),
+ainsi que leurs callbacks d’assertion. La registration stocke des pointeurs empruntés
+à l’instance liée du kernel ;dispatch synchrone,sans synchronisation interne ni
+rétention du code/contexte. L’appelant sérialise les remplacements et conserve des
+paires compatibles avec tous les blocs encore détenus. Chaque argument nul restaure
+indépendamment le défaut ;free nul n’appelle aucun backend. Les assertions gardent
+leurs règles `NDEBUG`/désactivation et leurs faits texte/fichier/ligne ;aucune autorité
+de mouvement n’est transférée. Ces ports privés ne sont pas un service par monde.
+[Contrat,matrice et limites](../test/benchmarks/reports/ground-hook-contracts-20261024/README.md).
 Les offsets déterministes `getJitterX/Y` du builder Ground appartiennent au
 [contrat géométrique de détail](../native/internal/rgn/navigation/ground/build/ground_builder_mesh_detail_geometry.h).
 Ils calculent leurs valeurs sans état ni allocation ;le builder les emploie dans

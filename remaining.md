@@ -1007,8 +1007,12 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   Dépendances Engine :trois inclusions retirées ;84 unités C++ configurées passent
   la revue stricte Linux,168 objets/deux archives identiques et24 contrats conservés.
   [Preuves et limites](test/benchmarks/reports/engine-include-dependencies-20261024/README.md).
-  Restent les autres constats C++ et portées hors scan ;prochaine revue :contrats
-  d’allocation/assertion Ground adaptés.
+  Hooks Ground adaptés :21 constats traités ;quatre implémentations strictes propres,
+  huit objets/code/relocations et dix signatures conservés,696 vérifications,20
+  consommateurs et16 processus mémoire passent. Registres privés globaux/empruntés
+  conservés ;[contrat et limites](test/benchmarks/reports/ground-hook-contracts-20261024/README.md).
+  Restent les autres constats C++ et portées hors scan ;prochaine revue :bornes des
+  multiplications/conversions Ground adaptées.
   Aucun scan global propre ni clôture de LINT-002 déduit de ces passages.
 
 - [x] Réparer le masquage du paramètre de preview CBS dans le transport C :

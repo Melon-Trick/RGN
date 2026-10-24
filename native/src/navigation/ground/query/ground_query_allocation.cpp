@@ -16,35 +16,43 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
-#include <stdlib.h>
 #include "ground_query_allocation.h"
 
-static void *rgnGroundQueryAllocDefault(size_t size, rgnGroundQueryAllocHint)
-{
-	return malloc(size);
+#include <cstddef>
+#include <cstdlib>
+
+namespace {
+void* rgnGroundQueryAllocDefault(std::size_t size, rgnGroundQueryAllocHint) {
+    // This callback ABI preserves the C-compatible malloc/free pair and allocation-failure result.
+    // NOLINTNEXTLINE(cppcoreguidelines-no-malloc)
+    return std::malloc(size);
 }
 
-static void rgnGroundQueryFreeDefault(void *ptr)
-{
-	free(ptr);
+void rgnGroundQueryFreeDefault(void* ptr) {
+    // Matching C-compatible deallocation for the default allocator callback.
+    // NOLINTNEXTLINE(cppcoreguidelines-no-malloc)
+    std::free(ptr);
 }
 
-static rgnGroundQueryAllocFunc* sAllocFunc = rgnGroundQueryAllocDefault;
-static rgnGroundQueryFreeFunc* sFreeFunc = rgnGroundQueryFreeDefault;
+rgnGroundQueryAllocFunc* sAllocFunc = rgnGroundQueryAllocDefault;
+rgnGroundQueryFreeFunc* sFreeFunc = rgnGroundQueryFreeDefault;
+} // namespace
 
-void rgnGroundQueryAllocSetCustom(rgnGroundQueryAllocFunc *allocFunc, rgnGroundQueryFreeFunc *freeFunc)
-{
-	sAllocFunc = allocFunc ? allocFunc : rgnGroundQueryAllocDefault;
-	sFreeFunc = freeFunc ? freeFunc : rgnGroundQueryFreeDefault;
+// Function pointers are borrowed by this linked kernel instance; dispatch is synchronous.
+// Registration has no internal synchronization or ownership transfer. Callers serialize changes
+// and keep the active free callback compatible with all outstanding allocations.
+// A null argument independently restores that member of the default pair.
+void rgnGroundQueryAllocSetCustom(rgnGroundQueryAllocFunc* allocFunc,
+                                rgnGroundQueryFreeFunc* freeFunc) {
+    sAllocFunc = allocFunc ? allocFunc : rgnGroundQueryAllocDefault;
+    sFreeFunc = freeFunc ? freeFunc : rgnGroundQueryFreeDefault;
 }
 
-void* rgnGroundQueryAlloc(size_t size, rgnGroundQueryAllocHint hint)
-{
-	return sAllocFunc(size, hint);
+void* rgnGroundQueryAlloc(std::size_t size, rgnGroundQueryAllocHint hint) {
+    return sAllocFunc(size, hint);
 }
 
-void rgnGroundQueryFree(void* ptr)
-{
-	if (ptr)
-		sFreeFunc(ptr);
+void rgnGroundQueryFree(void* ptr) {
+    if (ptr)
+        sFreeFunc(ptr);
 }
