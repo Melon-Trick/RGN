@@ -969,30 +969,20 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
 - [x] Expliciter l’initialisation de la prévision terminale : quatre diagnostics GCC
   reproduits puis corrigés sur le propriétaire original ; objet optimisé identique.
   [Preuve ciblée](test/benchmarks/reports/terminal-preview-defaults-20261018/README.md). Aucun scan global déduit.
-- [ ] Résoudre les constats de l’analyse statique courante (LINT-002). Le relevé
-  configuré du24octobre est achevé :804 fichiers/833 recettes,678 propres,
-  126 en échec et458 diagnostics uniques, zéro timeout/source modifiée.
-  Les21 alertes anciennes sont réconciliées, sans déclarer corrigées celles hors
-  couverture ;51 sources adaptées ajoutées et11 fichiers non configurés explicites.
-  Le contour Ground vide sous échantillonnage désactivé est corrigé et qualifié :
-  720 constructions/1440 routes/144 refus par OS,ports,anciens corpus,
-  mémoire et21 benchmarks ;[cinq catégories et limites](test/benchmarks/reports/ground-zero-sampling-20261024/README.md).
-  Les trois politiques de budget ont leurs imports directs :12diagnostics levés,
-  corps/six objets/deux archives natifs identiques,quatre contrats avant/après
-  par OS ;[quatre catégories et limites](test/benchmarks/reports/cbs-budget-dependencies-20261024/README.md).
-  Les contrats-tests de budget sont qualifiés :déclaration partagée et durée
-  de vie explicite,huit diagnostics levés,layout/ownership,six objets de test
-  et archives identiques ;[cinq catégories et limites](test/benchmarks/reports/cbs-contract-declarations-20261024/README.md).
-  Le transport C retire 18 inclusions inutiles :revues strictes,36 objets/deux
-  archives natives et ports identiques dans les limites documentées ;22 contrôles
-  avant/après et FFM/publication par OS passent ;[quatre catégories et limites](test/benchmarks/reports/ffi-include-dependencies-20261024/README.md).
-  La fixture de capture lève 17 diagnostics :optional contrôlés,postconditions
-  de déplacement conservées et deux annotations locales motivées ;cinq sondes
-  négatives,quatre contrats avant/final par OS,archives/ports C identiques et
-  Memcheck191 libérations passent ;[cinq catégories et limites](test/benchmarks/reports/controller-capture-fixture-20261024/README.md).
-  Restent la conversion optional du transport piloté,les autres consommateurs et copies C sous leurs bornes ABI. Les qualifications ciblées CBS et
-  IndexedAdjacency restent acquises ; aucune clôture globale par ces passages.
-  [Inventaire et limites](test/benchmarks/reports/native-static-inventory-20261024/README.md). [Diagnostic](debt.md#lint-002).
+- [ ] Résoudre les constats de l’analyse statique courante (LINT-002).
+  Référence `8fea4def` :804 fichiers/833 recettes,678 propres,126 en échec,
+  458 diagnostics uniques,zéro timeout/source modifiée ;pas de recomptage global.
+  Les21 alertes anciennes sont réconciliées,51 sources adaptées ajoutées et11
+  fichiers non configurés explicites. [Inventaire et limites](test/benchmarks/reports/native-static-inventory-20261024/README.md).
+  Acquis :contour Ground,conversions/budgets/déclarations CBS,IndexedAdjacency,
+  dépendances FFI et fixture de capture ;preuves regroupées dans [LINT-002](debt.md#lint-002).
+  Quatre copies optionnelles corrigées ;82 unités C++ FFI et une fixture sont
+  requalifiées par manifests et revues finales,avec refus intermédiaire conservé.
+  Contrats Windows/Linux,FFM/publication et Memcheck430 libérations passent.
+  [Cinq catégories et limites](test/benchmarks/reports/optional-transport-contracts-20261024/README.md).
+  Restent les copies C11/quatre initialiseurs sous bornes et ABI,le format du
+  callback piloté86–101,les autres consommateurs et portées hors scan.
+  Aucun scan global propre ni clôture de LINT-002 déduit de ces passages.
 
 - [x] Réparer le masquage du paramètre de preview CBS dans le transport C :
   compilation GCC13 Release refusée avant, acceptée après avec les flags CMake

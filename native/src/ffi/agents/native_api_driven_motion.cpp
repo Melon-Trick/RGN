@@ -244,7 +244,7 @@ rgn_driven_recover(RgnReservations* table,
             group.push_back({controller ? controller->value.get() : nullptr,
                              reservationExecution(*table, agents[i].body),
                              {},
-                             *model});
+                             model});
         }
         const auto result = recoverMotionReservations(*table->value, group, *config);
         if (result.status == PathStatus::success)

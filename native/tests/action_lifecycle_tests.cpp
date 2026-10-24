@@ -381,17 +381,17 @@ bool isolatedExternalSnapshot() {
         || !live.completeExternal(*id, 1, NavigationActionStatus::succeeded))
         return false;
     NavigationActionSystem copy;
-    bool ok = require(live.snapshotExternalTo(copy, *id), "external playback capture");
+    bool ok = require(live.snapshotExternalTo(copy, id), "external playback capture");
     ok &= require(copy.execution(*id)->elapsedSeconds == .25F
                       && copy.update(*id, {}, .25F) == NavigationActionStatus::succeeded,
                   "copy preserves elapsed time and queued acknowledgement");
     ok &= require(live.execution(*id)->status == NavigationActionStatus::running
                       && live.execution(*id)->elapsedSeconds == .25F,
                   "playback must not consume live lifecycle");
-    ok &= require(!live.snapshotExternalTo(copy, *id), "nonempty destination is not overwritten");
+    ok &= require(!live.snapshotExternalTo(copy, id), "nonempty destination is not overwritten");
     NavigationActionSystem empty;
     ok &= require(!live.snapshotExternalTo(empty, 9999), "unknown execution must be rejected");
-    ok &= require(!live.snapshotExternalTo(live, *id), "cannot snapshot into self");
+    ok &= require(!live.snapshotExternalTo(live, id), "cannot snapshot into self");
     NavigationActionSystem callbacks;
     Observations observations;
     NavigationActionRegistration registration;

@@ -1,0 +1,61 @@
+{
+  "date": "2026-10-24",
+  "base_commit": "3109bb89b2cf98c656d67b72b38cf03bb6c3d5b5",
+  "passed": true,
+  "categories": [
+    "four strict diagnostics resolved and82FFI+one fixture reconciled by source manifests",
+    "exactly four guarded optional argument substitutions;native contracts unchanged",
+    "65 existing native test executions with explicit partial/final roles",
+    "Java/FFM and local publication per OS",
+    "Memcheck430 allocations/frees with fault injection retained"
+  ],
+  "sources": [
+    "native/src/ffi/agents/native_api_driven_motion.cpp",
+    "native/tests/action_lifecycle_tests.cpp"
+  ],
+  "feedback": {
+    "windows_before": {
+      "path": "runs/before-windows/20261024-010432-4e76c476/regression.json",
+      "tests": 16
+    },
+    "linux_before": {
+      "path": "runs/rgn-optional-transport-contracts-before-yuskxsj1/development/20261024-010505-ba259cdf/regression.json",
+      "tests": 16
+    },
+    "linux_after": {
+      "path": "runs/rgn-optional-transport-contracts-after-ou1ws4ox/development/20261024-010947-657ae044/regression.json",
+      "tests": 16
+    },
+    "windows_final": {
+      "path": "runs/final-windows/20261024-011443-fd0b71e7/regression.json",
+      "tests": 16
+    },
+    "linux_final": {
+      "path": "runs/rgn-optional-transport-contracts-final-g8xfbbkn/development/20261024-011505-267e87db/regression.json",
+      "tests": 1
+    }
+  },
+  "java_logs": [
+    "runs/final-windows/20261024-011443-fd0b71e7/java.log",
+    "runs/rgn-optional-transport-contracts-final-g8xfbbkn/development/20261024-011505-267e87db/java.log"
+  ],
+  "documentation_feedback": "runs/docs-windows/20261024-012401-af65286a/regression.json",
+  "evidence_sha256": "6ed4ec161c22198b1f658f5fbf633eb015daa2b038d33ced4b2f3bc3a3bf43ff",
+  "limits": {
+    "global_lint_qualified": false,
+    "original_group_run_passed": false,
+    "composed_ffi_cpp_units": 82,
+    "composed_fixtures": 1,
+    "source_manifest_paths": 906,
+    "native_archives_identical": true,
+    "c_api_objects_or_shared_libraries_identical": false,
+    "native_algorithm_changed": false,
+    "abi": "1.139",
+    "numeric_default_baseline": 164,
+    "whole_file_callback_format_refusal_inherited": true,
+    "remaining_checked": 120,
+    "remaining_open": 102,
+    "active_tickets": 11,
+    "fresh_recast_or_performance": false
+  }
+}
