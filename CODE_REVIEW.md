@@ -13,6 +13,15 @@ des constantes du format. Préserver les noms sauvegardés ou prévoir leur migr
 y compris pour les champs dérivés de macros et les libellés utilisés comme clés.
 Ne pas fermer un registre extensible ni mettre les messages/UI dans un enum global.
 
+Le disque fait partie des ressources possédées : appliquer le
+[cycle de vie du stockage](docs/storage_lifecycle.md) aux outils comme aux
+consommateurs distribués. Aucun rapport/profil/cache persistant implicite dans
+la navigation. Un writer activé explicitement possède une destination utilisateur,
+des limites configurables de taille/rétention, un cycle de libération et un
+résultat d'échec disque plein ; aucune suppression de fichiers hors de sa portée.
+Une reconstruction après échec réutilise son arbre configuré et conserve le
+diagnostic original, sans multiplier les SDK ni les copies de sources.
+
 ## 1. Contrats obligatoires pour toutes les fonctionnalités
 
 Toute implémentation de comportement dépend d'une **abstraction explicite**.

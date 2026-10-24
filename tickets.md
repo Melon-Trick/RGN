@@ -3,6 +3,10 @@
 État du **24 octobre 2026** ; migration RGN, suivi physique et consommation des
 conflits Studio [qualifiés dans leurs périmètres](test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
 **11 tickets actifs ; aucun clos par ces lots.**
+ARCH-001 inclut le [cycle de vie du stockage](docs/storage_lifecycle.md) :
+nettoyage des produits remplacés, conservation vérifiée des preuves et rétention
+des sorties explicites. Le raccordement des autres wrappers et l'audit des
+writers restent ouverts ; aucun plafond disque global n'est qualifié.
 Priorité du22octobre : restructuration ARCH-001 du code de production avant
 toute nouvelle fonctionnalité ; PLAN-001 reprend ensuite dans son ordre convenu.
 Contrats substituables, composition par fonctionnalité et événements typés

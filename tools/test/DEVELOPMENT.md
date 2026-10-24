@@ -767,6 +767,13 @@ atomique horodaté dans `build/development/`, avec portée, configuration, fichi
 modifiés et durée par étape. `passed` signifie uniquement que cette sélection
 a réussi ; `performance_gate` reste faux.
 
+Le [cycle de vie du stockage](../../docs/storage_lifecycle.md) s'applique aussi
+aux échecs : réutiliser le même `--build`, conserver le diagnostic original,
+puis retirer les produits de compilation remplacés et les copies temporaires
+après vérification des preuves. Un nouveau rapport n'exige pas une nouvelle
+copie du SDK. Vérifier l'espace disponible avant les campagnes et leur empreinte
+à chaque lot terminé ; les profils bruts et scratch WSL font partie du relevé.
+
 Le profil `--scope editor-campaign` construit uniquement le runner headless et
 exécute toutes les scènes du catalogue. Il complète les foules, corpus Recast
 et contrats ciblés ; aucun succès des autres profils ne remplace cette campagne.

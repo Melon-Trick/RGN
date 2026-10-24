@@ -1,0 +1,62 @@
+# Cycle de vie du stockage
+
+Décision du 24 octobre 2026, sous ARCH-001. Le relevé initial du checkout local
+compte **173,913 Go** de fichiers, dont **163,116 Go dans `build/`** ; Go décimaux,
+liens de répertoire non suivis. Cette accumulation de validations locales est
+un défaut de gestion des artefacts, pas une taille acceptable du SDK distribué.
+
+## Développement et reconstruction
+
+- Réutiliser les arbres CMake/Gradle configurés, y compris après un échec.
+  `tools/test/development.py` redemande un build incrémental ; il ne crée pas
+  une copie complète du SDK par tentative. Ne pas ajouter cette copie dans
+  un wrapper de campagne.
+- Avant une campagne volumineuse, relever l'espace libre, estimer ses sorties
+  et choisir explicitement leur emplacement et leur rétention. Réduire la
+  portée ou nettoyer les produits remplacés si l'espace ne suffit pas.
+  Un manque de place ne justifie ni une validation tronquée déclarée réussie,
+  ni un benchmark rejoué jusqu'à réussite.
+- Conserver l'arbre de travail courant, les outils nécessaires, la référence
+  utilisée par la comparaison ouverte, les changements non intégrés et les
+  diagnostics originaux. Les sources de régression et reçus restent utiles
+  après suppression d'un ancien exécutable reconstructible.
+- Une fois les résultats relus et les preuves archivées/vérifiées, supprimer
+  les anciens objets, exécutables et copies de SDK devenus inutiles. Retirer
+  aussi les extractions temporaires et doublons de profils ; conserver les
+  profils nécessaires à une investigation encore ouverte.
+- Faire le bilan à chaque lot terminé. Le scratch Linux/WSL compte aussi :
+  copier une preuve terminée dans le checkout ne donne pas une raison de
+  conserver indéfiniment sa seconde copie sous `/tmp`.
+
+La conservation d'un échec signifie préserver son entrée reproductible,
+sa commande, ses paramètres, son identité de source/binaire et sa sortie,
+pas conserver sans limite toutes ses reconstructions intermédiaires.
+Ne supprimer une référence de comparaison encore nécessaire qu'après son
+remplacement vérifié. Garder les worktrees détachés requis et leur enregistrement Git.
+
+## Produit et application hôte
+
+La navigation ordinaire ne doit pas créer de fichiers de rapports, profils,
+arbres de build ou caches persistants. Toute nouvelle écriture persistante
+doit être explicitement activée, possédée par son service et documentée :
+destination choisie par l'utilisateur, limites configurables en octets et/ou
+rétention, nettoyage limité aux fichiers possédés, erreurs de stockage typées.
+Vérifier aussi disque plein, arrêt/annulation et redémarrage. Aucun nettoyage
+automatique ne doit supprimer les fichiers de l'application hôte ou d'un autre
+projet. Les caches en mémoire gardent leurs contrats séparés.
+
+L'installation CMake courante énumère les bibliothèques SDK, headers, métadonnées
+CMake et notices ; elle n'installe pas le dossier `build/` complet
+(`native/CMakeLists.txt`). Le runner de développement et les campagnes Studio
+sont des outils explicites. Cela ne constitue pas un audit exhaustif de toutes
+les extensions ou écritures de l'application hôte : vérifier chaque nouveau
+writer à sa frontière, sans promettre une absence universelle d'I/O.
+
+## Nettoyage local sûr
+
+Inventorier et borner les chemins absolus à la racine visée avant toute
+suppression. Refuser les liens/jonctions et les fichiers modifiés depuis
+l'inventaire. Vérifier les processus actifs, les arbres configurés et les
+références utilisés. Préserver les fichiers versionnés et les changements
+utilisateur. Mesurer les octets retirés et le reliquat ; ne pas annoncer une
+taille allouée NTFS à partir de la seule somme des tailles logiques.

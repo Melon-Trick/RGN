@@ -1,5 +1,15 @@
 # Reprendre RGN
 
+Stockage : appliquer le [cycle de vie obligatoire](storage_lifecycle.md).
+Le nettoyage du24octobre conserve le SDK courant, Studio, les deux worktrees
+enregistrés et `build/ground-raster-encoding-20261024/`. Les anciens scratchs
+terminés sont compactés sous `build/retained-validation-20261024/` ; leur
+inventaire local est dans `build/storage-cleanup-20261024/archived.json`.
+Chaque archive terminée a été relue avant retrait des originaux. Pour un rejeu
+historique, extraire uniquement son archive dans le chemin source indiqué par
+l'inventaire ; ne pas recréer toutes les copies de SDK. Ce nettoyage ne valide
+ni un nouveau comportement ni l'ensemble des writers persistants du produit.
+
 Passation du **24 octobre 2026**. Le lot de migration a validé Clang 22 Release,
 le SDK installé C++/C/plugin et ses contrats de frontière ; qualification datée.
 Transport CBS Java : propriétaire et six packages consommateurs déclarés,

@@ -598,6 +598,15 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
 
+Stockage local : relevé du24octobre à173,913Go, dont163,116Go sous `build/`.
+Copies de binaires expérimentaux et rapports Studio bruts répétés identifiés ;
+le runner courant réutilise déjà son arbre CMake après échec. Appliquer le
+[cycle de vie du stockage](docs/storage_lifecycle.md) : propriétaire, bilan
+d'espace et retrait des produits remplacés après conservation vérifiée des
+preuves. Les autres wrappers créant des sorties horodatées restent à raccorder
+au propriétaire d'archivage existant et à une rétention explicite ; aucun audit
+exhaustif de tous les writers hôtes ni plafond disque global qualifié.
+
 La préparation Ground a son propriétaire commun de valeurs et de grille ; le build
 fige toute l’intention avant la capture géométrique. Conversions hors représentation
 refusées sans allocation native, aires exactes64 bits sans réduire la plage publique ;

@@ -5,6 +5,12 @@ pas un journal de livraison. [tickets.md](tickets.md) est l'état courant,
 [remaining.md](remaining.md) les actions, [debt.md](debt.md) les diagnostics.
 [Passation et commandes](docs/HANDOFF.md).
 
+Le [cycle de vie du stockage](docs/storage_lifecycle.md) est obligatoire :
+arbre de build réutilisé après échec, preuves vérifiées avant retrait des copies
+remplacées, bilan disque à chaque lot et aucun writer persistant implicite en
+navigation. Les outils explicites doivent avoir un propriétaire et une rétention ;
+la conservation d'un échec n'impose pas celle de toutes ses reconstructions.
+
 Règle permanente : hard coding métier interdit, choix utilisateur transmis sous contrat, défauts omis issus du schéma partagé. Cinq défauts C++ du follower migrés et fabrique Java d’arrivée centralisée ; schéma/audit16, follower3, mouvement12/12 et Gradle FFM passent. [Défauts du follower sous contrat](test/benchmarks/reports/follower-config-source-20261012/README.md). Préréglages/fallbacks Studio et classification des coefficients techniques de suivi restent à migrer/vérifier dans leurs propriétaires ; aucune qualification globale.
 
 ## Ordre d'exécution actuel

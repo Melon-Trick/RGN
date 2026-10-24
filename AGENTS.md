@@ -157,6 +157,16 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
 
 ## Tools and local copies
 
+- Disk space is a resource contract; follow [docs/storage_lifecycle.md](docs/storage_lifecycle.md).
+  Reuse configured build trees after failures. Never make a fresh SDK/source copy per retry.
+  Before a large campaign, measure its output footprint and available space, and select
+  an explicit scratch owner and retention policy. Keep the current comparison reference
+  and original failure evidence; after verification/archive, remove superseded generated
+  binaries, duplicate SDKs, raw profile copies and temporary extraction directories.
+  Check storage at each completed unit, including WSL scratch. Runtime navigation must
+  not implicitly create reports, profiles, build trees or persistent caches. Any opted-in
+  persistent writer needs a user-owned location, configurable retention/size bounds and
+  explicit disk-full behavior; it must never erase unrelated application/user files.
 - Before retiring an entry point, check CMake, CI, scripts, imports, documentation and tests found
   through discovery. A filename with no direct reference is not sufficient evidence of disuse.
   Document retained optional tools and remove stale references alongside a confirmed removal.
