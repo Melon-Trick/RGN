@@ -985,9 +985,12 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   [Cinq catégories et limites](test/benchmarks/reports/optional-transport-contracts-20261024/README.md).
   Diagnostics C partagés :79 constats sources levés sans suppression,contrats
   C11/C++20,échecs/nettoyage,52 passages consommateurs et17 outils passants.
-  Bibliothèques identiques ;quatre alertes publiques conservées.
+  Bibliothèques identiques pour ce lot ;les quatre alertes publiques sont ensuite
+  qualifiées par bornes exactes et annotations locales :trois consommateurs C
+  stricts propres,32 exécutions ABI et96 cas de gardes avant/après.
+  [Revue des bornes et limites](test/benchmarks/reports/c-cohort-initializers-20261024/README.md).
   [Cinq catégories et limites](test/benchmarks/reports/c-check-diagnostics-20261024/README.md).
-  Restent les copies C11/quatre initialiseurs sous bornes et ABI,le format du
+  Restent les autres copies C11,le format du
   callback piloté86–101,les autres consommateurs et portées hors scan.
   Aucun scan global propre ni clôture de LINT-002 déduit de ces passages.
 

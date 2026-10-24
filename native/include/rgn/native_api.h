@@ -6054,6 +6054,8 @@ static inline RgnStationaryCohortMember
 rgn_stationary_cohort_member_init(void) { // NOLINT(modernize-redundant-void-arg): C ABI.
     RgnStationaryCohortMember value;
     const RgnMovementState initial = RGN_MOVEMENT_STATE_INIT;
+    // Exactly one live local ABI object; the extent is sizeof that same object.
+    // NOLINTNEXTLINE(clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling)
     memset(&value, 0, sizeof(value));
     value.struct_size = sizeof(value);
     value.struct_version = RGN_NATIVE_STRUCT_VERSION_1;
@@ -6072,6 +6074,8 @@ typedef struct RgnStationaryCohortGrant {
 static inline RgnStationaryCohortGrant
 rgn_stationary_cohort_grant_init(void) { // NOLINT(modernize-redundant-void-arg): C ABI.
     RgnStationaryCohortGrant value;
+    // Exactly one live local ABI object; the extent is sizeof that same object.
+    // NOLINTNEXTLINE(clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling)
     memset(&value, 0, sizeof(value));
     value.struct_size = sizeof(value);
     value.struct_version = RGN_NATIVE_STRUCT_VERSION_1;
@@ -6105,6 +6109,8 @@ static inline RgnStationaryCohortInfo
 rgn_stationary_cohort_info_init(void) { // NOLINT(modernize-redundant-void-arg): C ABI.
     RgnStationaryCohortInfo value;
     const RgnMotionScheduleSettings forecast = RGN_MOTION_SCHEDULE_SETTINGS_INIT;
+    // Exactly one live local ABI object; the extent is sizeof that same object.
+    // NOLINTNEXTLINE(clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling)
     memset(&value, 0, sizeof(value));
     value.struct_size = sizeof(value);
     value.struct_version = RGN_NATIVE_STRUCT_VERSION_1;
@@ -6126,6 +6132,8 @@ static inline RgnStationaryCohortReceipt
 rgn_stationary_cohort_receipt_init(void) { // NOLINT(modernize-redundant-void-arg): C ABI.
     RgnStationaryCohortReceipt value;
     const RgnMovementState initial = RGN_MOVEMENT_STATE_INIT;
+    // Exactly one live local ABI object; the extent is sizeof that same object.
+    // NOLINTNEXTLINE(clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling)
     memset(&value, 0, sizeof(value));
     value.struct_size = sizeof(value);
     value.struct_version = RGN_NATIVE_STRUCT_VERSION_1;
