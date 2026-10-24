@@ -993,8 +993,12 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   Fixture de segments :helper de préfixe ABI réutilisé,allocation/copie dupliquées
   retirées ;16 contrats Windows/Linux et mémoire avant/après passent,Clang strict propre.
   [Suppression qualifiée](test/benchmarks/reports/c-segment-prefix-20261024/README.md).
-  Restent les autres copies C11,le format du
-  callback piloté86–101,les autres consommateurs et portées hors scan.
+  Fixtures mémoire :49 constats ciblés et une dépendance supplémentaire levés ;
+  23 fichiers C/27 recettes qualifiés sous Linux/Clang après réconciliation.
+  Préfixe typé partagé,rollback bit à bit et canaris conservés ;52 exécutions
+  historiques,huit sondes négatives et22 passages mémoire passent.
+  [Contrats et limites](test/benchmarks/reports/c-fixture-memory-20261024/README.md).
+  Restent le format du callback piloté86–101,les autres constats C++ et portées hors scan.
   Aucun scan global propre ni clôture de LINT-002 déduit de ces passages.
 
 - [x] Réparer le masquage du paramètre de preview CBS dans le transport C :

@@ -1,0 +1,50 @@
+{
+  "date": "2026-10-24",
+  "base_commit": "54236b789b7289ce0525f6669ed9411c118cff3e",
+  "passed": true,
+  "categories": [
+    "typed partial ABI input uses existing short-prefix owner; representation-copy bounds and ten narrow annotations reviewed",
+    "49 diagnostics in six focused units resolved;27 configured C recipes over23 files qualified with one final dependency refresh",
+    "24 core CTest executions plus24 raw replays;four general C consumer contracts;outputs and fingerprints unchanged per OS",
+    "eight negative probes preserve byte-exact rollback and future-tail canaries before/after",
+    "22 memory runs:12 full-process Memcheck plus10 C fixture ASan/UBSan;production binaries identical per OS"
+  ],
+  "sources": [
+    "native/tests/c_api_arrival_layout_tests.c",
+    "native/tests/include/arrival_layout_cases.h",
+    "native/tests/c_api_deferred_visibility_tests.c",
+    "native/tests/c_api_prepared_reservations_tests.c",
+    "native/tests/c_api_rested_arrivals_tests.c",
+    "native/tests/c_api_stationary_ground_tests.c",
+    "native/tests/c_api_tests.c"
+  ],
+  "feedback": {
+    "runs/after-windows/20261024-031500-7f346846/regression.json": 6,
+    "runs/before-windows/20261024-031149-05532929/regression.json": 6,
+    "runs/identity-after-windows/20261024-032256-ea445c4d/regression.json": 1,
+    "runs/identity-before-windows/20261024-032129-d2c820e1/regression.json": 1,
+    "runs/rgn-c-fixture-memory-after-vp_wsfy7/development/20261024-031515-b2877465/regression.json": 6,
+    "runs/rgn-c-fixture-memory-before-gfwi4k1g/development/20261024-031202-24046401/regression.json": 6,
+    "runs/rgn-c-fixture-memory-identity-after-mj57885m/development/20261024-032302-aacabf54/regression.json": 1,
+    "runs/rgn-c-fixture-memory-identity-before-jf3j9p5t/development/20261024-032134-339ad4de/regression.json": 1
+  },
+  "evidence_sha256": "3c6214ba18d819f53b894820a7c2f6b2c99337cf780f7b2fc24c841853968b2b",
+  "limits": {
+    "global_lint_qualified": false,
+    "configured_native_C_files": 23,
+    "configured_native_C_recipes": 27,
+    "configured_native_C_source_diagnostics_after": 0,
+    "focused_diagnostics_before": 49,
+    "focused_diagnostics_after": 0,
+    "additional_dependency_diagnostic_resolved": 1,
+    "new_narrow_annotations": 10,
+    "unsafe_api_calls_removed": 4,
+    "abi": "1.139",
+    "numeric_default_baseline": 164,
+    "SDK_behavior_change": false,
+    "sanitizer_scope": "C fixtures and inline headers;SDK ordinary Release;full processes under Memcheck",
+    "remaining_checked": 120,
+    "remaining_open": 102,
+    "active_tickets": 11
+  }
+}

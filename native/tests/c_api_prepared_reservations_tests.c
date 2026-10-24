@@ -222,7 +222,13 @@ int main(void) {
             RgnReservationCatalogBuffer value;
             unsigned char future[16];
         } guarded;
+        // One complete local object, including its future tail; sentinel bytes test untouched ABI
+        // output.
+        // NOLINTNEXTLINE(clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling)
         memset(&guarded, 0xA5, sizeof(guarded));
+        // The shared-type ABI prefix is within both live descriptors; future sentinel bytes stay
+        // intact.
+        // NOLINTNEXTLINE(clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling)
         memcpy(&guarded.value, &catalog, prefix);
         guarded.value.struct_size = (uint32_t)sizes[index];
         rgn_test_accumulate(

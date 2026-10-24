@@ -1,4 +1,5 @@
 #include <rgn/native_api.h>
+#include <rgn/navigation/foundation/navigation_identity_values.h>
 
 #include <inttypes.h>
 #include <math.h>
@@ -38,7 +39,7 @@ sweep(void* data, const RgnVec3* a, const RgnVec3* b, float radius, uint32_t* ye
     return RGN_NAVIGATION_SUCCESS;
 }
 static RgnVec3 place(float x, float y, float scale, unsigned turn) {
-    unsigned i;
+    unsigned i = 0;
     RgnVec3 result;
     for (i = 0; i < turn; ++i) {
         float old = x;
@@ -51,7 +52,7 @@ static RgnVec3 place(float x, float y, float scale, unsigned turn) {
     return result;
 }
 static RgnVec3 neck_pose(float x, float y, float z, float scale, unsigned turn) {
-    unsigned i;
+    unsigned i = 0;
     RgnVec3 result;
     for (i = 0; i < turn; ++i) {
         float old = x;
@@ -103,10 +104,14 @@ static int run(float scale, unsigned turn, unsigned reverse, unsigned algorithm,
     RgnVec3 output[10], sentinel[10];
     Oracle oracle = {1, 0, 0, 0, 0};
     uint32_t expected = RGN_PATH_SUCCESS;
-    RgnNavigationStatus transport;
-    unsigned i, j;
+    RgnNavigationStatus transport = RGN_NAVIGATION_SUCCESS;
+    unsigned i = 0, j = 0;
     int result = 0;
+    // Exact local array extent; poison is byte data and is never interpreted as a float on refusal.
+    // NOLINTNEXTLINE(clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling)
     memset(output, 0x5A, sizeof output);
+    // Equal local arrays; copy the exact poisoned representation for bytewise publication checks.
+    // NOLINTNEXTLINE(clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling)
     memcpy(sentinel, output, sizeof output);
     for (i = 0; i < 2; ++i) {
         bodies[i].body = RGN_STATIONARY_GROUND_BODY_INIT;
@@ -288,12 +293,18 @@ static int run(float scale, unsigned turn, unsigned reverse, unsigned algorithm,
             if ((mode == 9 || mode == 11 || mode == 15)
                 && transport != RGN_NAVIGATION_INVALID_ARGUMENT)
                 result = 12;
-            if (transport == RGN_NAVIGATION_SUCCESS || memcmp(output, sentinel, sizeof output))
+            if (transport == RGN_NAVIGATION_SUCCESS
+                || memcmp(
+                       (const unsigned char*)output, (const unsigned char*)sentinel, sizeof output)
+                       != 0)
                 result = 5;
         } else if (transport != RGN_NAVIGATION_SUCCESS || info.status != expected)
             result = 6;
         else if (expected != RGN_PATH_SUCCESS) {
-            if (info.written || memcmp(output, sentinel, sizeof output))
+            if (info.written
+                || memcmp(
+                       (const unsigned char*)output, (const unsigned char*)sentinel, sizeof output)
+                       != 0)
                 result = 7;
         } else {
             if (mode == 20) {
@@ -314,7 +325,8 @@ static int run(float scale, unsigned turn, unsigned reverse, unsigned algorithm,
                         result = 9;
             if (memcmp(output + info.written,
                        sentinel + info.written,
-                       (10 - (size_t)info.written) * sizeof(RgnVec3)))
+                       (10 - (size_t)info.written) * sizeof(RgnVec3))
+                != 0)
                 result = 10;
         }
     }
@@ -351,6 +363,8 @@ static int run(float scale, unsigned turn, unsigned reverse, unsigned algorithm,
     rgn_navigation_retained_budget_destroy(other);
     rgn_navigation_retained_budget_destroy(budget);
     if (result)
+        // Fixed literal format; unsigned/double/int arguments match the numeric conversions.
+        // NOLINTNEXTLINE(clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling)
         fprintf(stderr,
                 "C guidance mode=%u scale=%g turn=%u reverse=%u algorithm=%u error=%d\n",
                 mode,
@@ -363,7 +377,7 @@ static int run(float scale, unsigned turn, unsigned reverse, unsigned algorithm,
 }
 int main(void) {
     const float scales[] = {.5F, 1, 8};
-    unsigned s, turn, reverse, algorithm, mode;
+    unsigned s = 0, turn = 0, reverse = 0, algorithm = 0, mode = 0;
     for (s = 0; s < 3; ++s)
         for (turn = 0; turn < 4; ++turn)
             for (reverse = 0; reverse < 2; ++reverse)

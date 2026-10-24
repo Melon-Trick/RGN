@@ -93,6 +93,15 @@ static inline uint64_t arrival_layout_hash_word(uint64_t hash, uint32_t word) {
 }
 static inline uint64_t arrival_layout_hash_float(uint64_t hash, float value) {
     uint32_t word = 0;
+#ifdef __cplusplus
+    static_assert(sizeof(value) == sizeof(word),
+                  "The fixture hashes one float representation as a 32-bit word.");
+#else
+    _Static_assert(sizeof(value) == sizeof(word),
+                   "The fixture hashes one float representation as a 32-bit word.");
+#endif
+    // Equal-sized local objects (asserted above); byte copy avoids float/integer aliasing.
+    // NOLINTNEXTLINE(clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling)
     memcpy(&word, &value, sizeof(word));
     return arrival_layout_hash_word(hash, word);
 }

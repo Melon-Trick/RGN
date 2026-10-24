@@ -6,6 +6,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "arrival_layout_cases.h"
 
@@ -56,7 +57,7 @@ static int check_placement(void) {
     for (i = 0; i < 4; ++i) {
         input[i] = RGN_ARRIVAL_LAYOUT_PARTICIPANT_INIT;
         input[i].start.x = (float)i;
-        input[i].start.y = (float)(i*i);
+        input[i].start.y = (float)(i * i);
         input[i].goal.x = 8;
         input[i].up.z = 1;
         input[i].radius = .3F;
@@ -64,22 +65,57 @@ static int check_placement(void) {
         input[i].waypoint_tolerance = .25F;
         output[i] = RGN_ARRIVAL_LAYOUT_RESULT_INIT;
     }
-    if (rgn_navigation_arrival_placement_prepare(input,4,sizeof(input[0]),
-            RGN_ARRIVAL_PLACEMENT_MINIMUM_COST_PERIMETER,1,4,.05F,65536,NULL,output,4,&info)
-            != RGN_NAVIGATION_SUCCESS || info.status != RGN_PATH_SUCCESS || !info.peak_bytes)
+    if (rgn_navigation_arrival_placement_prepare(input,
+                                                 4,
+                                                 sizeof(input[0]),
+                                                 RGN_ARRIVAL_PLACEMENT_MINIMUM_COST_PERIMETER,
+                                                 1,
+                                                 4,
+                                                 .05F,
+                                                 65536,
+                                                 NULL,
+                                                 output,
+                                                 4,
+                                                 &info)
+            != RGN_NAVIGATION_SUCCESS
+        || info.status != RGN_PATH_SUCCESS || !info.peak_bytes)
         return 20;
     for (i = 0; i < 4; ++i)
         if (!output[i].has_subset || output[i].tolerance != .25F)
             return 21;
-    memcpy(saved,output,sizeof(saved));
-    if (rgn_navigation_arrival_placement_prepare(input,4,sizeof(input[0]),
-            RGN_ARRIVAL_PLACEMENT_MINIMUM_COST_PERIMETER,1,4,.05F,1,NULL,output,4,&info)
-            != RGN_NAVIGATION_SUCCESS || info.status != RGN_PATH_BUDGET_EXCEEDED
-            || memcmp(saved,output,sizeof(saved)))
+    // Equal local arrays; copy their complete representation to test rollback, including padding.
+    // NOLINTNEXTLINE(clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling)
+    memcpy(saved, output, sizeof(saved));
+    if (rgn_navigation_arrival_placement_prepare(input,
+                                                 4,
+                                                 sizeof(input[0]),
+                                                 RGN_ARRIVAL_PLACEMENT_MINIMUM_COST_PERIMETER,
+                                                 1,
+                                                 4,
+                                                 .05F,
+                                                 1,
+                                                 NULL,
+                                                 output,
+                                                 4,
+                                                 &info)
+            != RGN_NAVIGATION_SUCCESS
+        || info.status != RGN_PATH_BUDGET_EXCEEDED
+        || memcmp((const unsigned char*)saved, (const unsigned char*)output, sizeof(saved)) != 0)
         return 22;
-    if (rgn_navigation_arrival_placement_prepare(input,4,sizeof(input[0]),
-            RGN_ARRIVAL_PLACEMENT_MINIMUM_COST_PERIMETER,1,4,.05F,65536,NULL,output,3,&info)
-            != RGN_NAVIGATION_INVALID_ARGUMENT || memcmp(saved,output,sizeof(saved)))
+    if (rgn_navigation_arrival_placement_prepare(input,
+                                                 4,
+                                                 sizeof(input[0]),
+                                                 RGN_ARRIVAL_PLACEMENT_MINIMUM_COST_PERIMETER,
+                                                 1,
+                                                 4,
+                                                 .05F,
+                                                 65536,
+                                                 NULL,
+                                                 output,
+                                                 3,
+                                                 &info)
+            != RGN_NAVIGATION_INVALID_ARGUMENT
+        || memcmp((const unsigned char*)saved, (const unsigned char*)output, sizeof(saved)) != 0)
         return 23;
     return 0;
 }

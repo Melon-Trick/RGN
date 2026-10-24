@@ -1,4 +1,5 @@
 #include <rgn/native_api.h>
+#include <rgn/navigation/foundation/navigation_identity_values.h>
 
 #include <stddef.h> // IWYU pragma: keep
 #include <stdint.h>

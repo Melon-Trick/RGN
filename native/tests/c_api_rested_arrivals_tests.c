@@ -17,7 +17,7 @@ static int cohort_case(unsigned mode) {
     RgnNativeApi api = RGN_NATIVE_API_INIT;
     uint32_t expected = RGN_RESTED_ARRIVAL_SUCCESS;
     uint64_t maximum = 3, bytes = 65536;
-    unsigned i;
+    unsigned i = 0;
     for (i = 0; i < 3; ++i) {
         input[i].value = RGN_RESTED_ARRIVAL_PARTICIPANT_INIT;
         input[i].host_data = UINT64_MAX;
@@ -30,6 +30,8 @@ static int cohort_case(unsigned mode) {
         output[i].position.x = 123;
         output[i].tolerance = .75F;
     }
+    // Equal local arrays; preserve all bytes, including padding, to detect mutation on refusal.
+    // NOLINTNEXTLINE(clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling)
     memcpy(saved, output, sizeof output);
     switch (mode) {
         case 1:
@@ -84,9 +86,17 @@ static int cohort_case(unsigned mode) {
         || info.status != expected)
         return 2;
     if (expected != RGN_RESTED_ARRIVAL_SUCCESS)
-        return info.proposed == 0 && memcmp(saved, output, sizeof output) == 0 ? 0 : 3;
+        return info.proposed == 0
+                       && memcmp((const unsigned char*)saved,
+                                 (const unsigned char*)output,
+                                 sizeof output)
+                              == 0
+                   ? 0
+                   : 3;
     if (info.proposed != 2 || info.peak_bytes == 0
-        || memcmp(&saved[2], &output[2], sizeof output[2]))
+        || memcmp(
+               (const unsigned char*)&saved[2], (const unsigned char*)&output[2], sizeof output[2])
+               != 0)
         return 4;
     for (i = 0; i < 2; ++i)
         if (!output[i].has_subset || output[i].position.x != input[i].value.position.x
@@ -104,10 +114,12 @@ static int cohort_case(unsigned mode) {
     return 0;
 }
 int main(void) {
-    unsigned mode;
+    unsigned mode = 0;
     for (mode = 0; mode < 11; ++mode) {
         int result = cohort_case(mode);
         if (result) {
+            // Fixed literal format; unsigned/int arguments match its numeric conversions.
+            // NOLINTNEXTLINE(clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling)
             fprintf(stderr, "rested arrival C case %u: %d\n", mode, result);
             return result;
         }
