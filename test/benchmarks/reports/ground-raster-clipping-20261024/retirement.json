@@ -1,0 +1,52 @@
+{
+  "scope": "Retirement after archive CRC/SHAverification and source comparison;logical file bytes,not actual NTFS/VHD free-space attribution.",
+  "windows": {
+    "scope": "Logical Windows workspace bytes; not NTFS allocated/free-space attribution.",
+    "report_manifest_sha256": "fff4bb377bfb970f46d5e2e8f97399aad16768c22aa376d2b48fcbe2dfeaad46",
+    "records": [
+      {
+        "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-raster-clipping-20261024\\corpus-windows-qualified",
+        "files": 242,
+        "bytes": 152032351,
+        "archived_files": 240,
+        "reconstructible_compiled_files": 2,
+        "removed": true
+      },
+      {
+        "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-raster-clipping-20261024\\corpus-windows-final",
+        "files": 243,
+        "bytes": 152035523,
+        "archived_files": 241,
+        "reconstructible_compiled_files": 2,
+        "removed": true
+      },
+      {
+        "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-raster-clipping-20261024\\rgn-config-corpus-rz7ks3_h",
+        "files": 243,
+        "bytes": 147254714,
+        "archived_files": 241,
+        "reconstructible_compiled_files": 2,
+        "removed": true
+      }
+    ],
+    "kept": "Current SDK/build trees,frozen059comparisonSDK,original failures,prepared benchmark binaries,raw perfdata,working source changes."
+  },
+  "linux": {
+    "scope": "Linux/tmpcopy of archived corpus;logical byte count,not Windows free-space/VHD allocation.",
+    "path": "/tmp/rgn-config-corpus-rz7ks3_h",
+    "files": 243,
+    "bytes": 147254714,
+    "archived_files": 241,
+    "reconstructible_compiled_files": 2,
+    "removed": true,
+    "manifest_sha256": "fff4bb377bfb970f46d5e2e8f97399aad16768c22aa376d2b48fcbe2dfeaad46"
+  },
+  "windows_bytes_removed": 451322588,
+  "linux_duplicate_bytes_removed": 147254714,
+  "logical_bytes_removed_total": 598577302,
+  "owned_source_inputs_unchanged": 16,
+  "public_headers_unchanged": 193,
+  "kept": "Current configured SDK/builds,frozen059comparisonSDK,prepared benchmark executables and raw profiles for open CPU investigation;original failure inputs/outputs retained in committed archive.",
+  "all_removals_complete": true,
+  "basis_manifest_revision": "91886948"
+}

@@ -46,7 +46,10 @@ interactif, les autres capacités Ground, ARCH-001, LINT-002 ou PLAN-001.
 `verify.py` vérifie l'intégrité des preuves et leur statut **incomplet** ;
 il ne rejoue pas les tests et ne produit pas un succès de performance.
 L'archive exclut SDK, objets, exécutables et caches. Après vérification,
-les doubles de captures brutes peuvent être retirés selon le
+598,6 Mo logiques de captures remplacées ont été retirés :451,3 Mo dans le
+checkout et 147,3 Mo de doublon sous /tmp. Références, SDK et profils encore
+utiles sont conservés ; les 16 entrées source et les 193 headers publics gardent leurs
+empreintes. [Reçu du nettoyage](retirement.json) et
 [cycle de vie du stockage](../../../../docs/storage_lifecycle.md).
 
 [Statut et reçus](qualification.json) · [Empreintes](manifest.json).

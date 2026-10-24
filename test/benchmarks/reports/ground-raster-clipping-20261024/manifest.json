@@ -1200,11 +1200,12 @@
     "streaming_affinity.py": "fa49bccc7ca635bbd1020114ddd284fb0a08cc5c6b13a89f227ff3663c855141"
   },
   "files": {
-    "README.md": "ac543e4817027030a0b2c8e35d7ee7b926193199cab7ba332fa62a5c9310fd87",
+    "README.md": "a161551991c582231ecd26fe91300fbe8c21e01c4b71ddf4a5f638dbbc7dba09",
     "qualification.json": "6ebe8ac2279e1540edc9eafc2e8e32825c1076a3dd29274f3aaaecbd4e1ba538",
     "verify.py": "b83d95cb1d7e648491c8b1a3d4853ddb7a03cd8ad63d7a412a23bea901518aa5",
     "coverage.png": "107791a043efaecb45e78452893b7ad0d55e7283dec210a26ddad391c5a3e99e",
     "evidence.zip": "0171cc6d4c1ae5b1153827511e2ca1111ecdb6e7ccbae306ab4535486abcf4e1",
-    ".gitattributes": "86013e6b9434810158ab594bbfd2d77f64b030a5eac5f27fc17afd2f474d561e"
+    ".gitattributes": "86013e6b9434810158ab594bbfd2d77f64b030a5eac5f27fc17afd2f474d561e",
+    "retirement.json": "55e4a0da55f700ac36118102d23a3d9e9c9deadc6d39d87855fbeb5e6e48fe77"
   }
 }
