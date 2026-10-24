@@ -15,6 +15,12 @@ qualifiés ; les mesures citées restent celles de leurs rapports datés.
 | PLAN-001 | Neuf grands refus Ground encore ouverts ; à la reprise fonctionnelle autorisée, congestion/réservations, puis incrémental/flow fields, formations et GPU. |
 | Objectif général remaining | **Repris le 23 octobre à la demande utilisateur** : dettes traitées par lots qualifiés ; préparation Ground qualifiée et retraits confirmés prioritaires, puis PLAN-001 dans l’ordre convenu, avec validations et commits/push réguliers. |
 
+REG-002 : le garde Java conserve ses 14 tests et 67 audits, avec les tests de
+fraîcheur disque ; CTest Windows passe en 28,32 s sous 60 s et FFM/publication
+passent dans le [périmètre conservé](test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
+Aucune case globale close : qualifier le coût des estimations multidomaines,
+puis réintégrer et qualifier le prototype Ground sauvegardé.
+
 Les cases cochées désignent uniquement le périmètre prouvé et daté ; une
 validation manquante ne signifie pas une fonctionnalité absente. Aucun ancien
 nombre de tests n'est le comptage global du HEAD. Les [tickets](tickets.md)

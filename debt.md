@@ -1249,6 +1249,15 @@ prototypes stricts, exports et portabilité ; pas de suppressions générales.
 <a id="reg-002"></a>
 ## REG-002 — Mesures et qualification multiplateforme
 
+Garde Java : les deux timeouts Windows à 60 s sont conservés. Les overlays de
+mutation utilisent le snapshot immuable de la fixture, sans modifier l'auditeur
+de production ; les tests de modification/découverte utilisent son lecteur disque.
+14 tests et 67 audits conservés, lectures de source 47 236→4 231 sous profil ;
+CTest Windows 28,32 s et FFM/publication passent, ainsi que les parcours Linux
+décrits dans la [qualification ciblée](test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
+Aucune limite augmentée ni qualification globale déduite. Le coût streaming et
+le raccordement Ground sauvegardé restent à qualifier séparément.
+
 Qualification catalogue du23octobre :21clients protégés reconstruits contre les
 SDK complets,19binaires identiques et deux comparatifs modifiés passants avec
 contrôles stables. Le premier garde absolu ground-streaming refuse434,570/463,636ms

@@ -3,6 +3,11 @@
 État du **24 octobre 2026** ; migration RGN, suivi physique et consommation des
 conflits Studio [qualifiés dans leurs périmètres](test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
 **11 tickets actifs ; aucun clos par ces lots.**
+REG-002 : le garde de parité Java conserve ses 14 tests et 67 audits ; ses
+mutations réutilisent le snapshot de fixture, avec fraîcheur disque vérifiée
+séparément. Windows CTest passe en 28,32 s sous 60 s inchangées, puis FFM et
+publication ; Linux conserve ses contrats et publication. Les timeouts initiaux
+restent dans les [preuves ciblées](test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
 ARCH-001 inclut le [cycle de vie du stockage](docs/storage_lifecycle.md) :
 nettoyage des produits remplacés, conservation vérifiée des preuves et rétention
 des sorties explicites. Le raccordement des autres wrappers et l'audit des

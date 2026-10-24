@@ -10,15 +10,17 @@ import check_java_api_parity as parity
 class ConfigurationParityTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        # For A mutation audits over F input files containing S characters, read
-        # the real checkout once, then run mutations against an isolated snapshot.
-        # Slow/shared-filesystem reads fall from O(A*S) to O(S); temporary storage
-        # is O(S+F); peak Python input memory remains O(S+F) before and after.
-        # Parsing/discovery still costs O(A*S)/O(A*F), and this does not
-        # make the audit itself O(1). Copying and cleanup retain their own costs.
-        # The real preflight is mandatory, all discovered Java files are copied,
-        # and the production audit still takes a fresh snapshot on EVERY call.
-        # File-edit/discovery tests below guard against cross-audit stale caches.
+        # A mutation audits use F discovered input files containing S characters.
+        # Read the real checkout once and preserve its complete preflight result.
+        # In-memory overlays then reuse those immutable fixture contents: repeated
+        # fixture I/O falls from O(A*S) to O(S), with O(S+F) retained memory. The
+        # isolated on-disk snapshot is still O(S+F); discovery and parsing remain
+        # O(A*F) and O(A*S). This changes constants/I/O only, not audit complexity.
+        # Allocation, copying, regex execution and temporary cleanup remain costs.
+        # Production audit() still takes fresh per-call inputs. The two real file
+        # mutation/discovery tests below explicitly use the original disk reader,
+        # so this fixture cannot hide stale cross-audit caches or missing inputs.
+        # Measurements: test/benchmarks/reports/java-parity-mutation-inputs-20261025/.
         inputs = {}
         read = parity.source
 
@@ -32,10 +34,12 @@ class ConfigurationParityTest(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory(prefix="rgn-parity-mutations-")
         cls.addClassCleanup(temporary.cleanup)
         root = Path(temporary.name)
+        snapshot = {}
         for path, text in inputs.items():
             target = root / path.relative_to(parity.ROOT)
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(text, encoding="utf-8")
+            snapshot[target] = text
         locations = patch.multiple(
             parity, ROOT=root,
             JAVA=root / parity.JAVA.relative_to(parity.ROOT),
@@ -43,36 +47,42 @@ class ConfigurationParityTest(unittest.TestCase):
         )
         locations.start()
         cls.addClassCleanup(locations.stop)
+        cls.disk_source = staticmethod(read)
+        contents = patch.object(parity, "source", snapshot.__getitem__)
+        contents.start()
+        cls.addClassCleanup(contents.stop)
 
     def test_current_contracts(self):
         self.assertTrue(self.real_contract["passed"], self.real_contract["failures"])
         self.assertTrue(parity.audit()["passed"])
 
     def test_source_changes_are_visible_between_audits(self):
-        path = parity.JAVA / "navigation/steering/SteeringMode.java"
-        original = path.read_text(encoding="utf-8")
-        self.assertIn("EVADE(5)", original)
-        self.assertTrue(parity.audit()["passed"])
-        try:
-            path.write_text(original.replace("EVADE(5)", "EVADE(9)"), encoding="utf-8")
-            self.assertFalse(parity.audit()["passed"])
-        finally:
-            path.write_text(original, encoding="utf-8")
-        self.assertTrue(parity.audit()["passed"])
+        with patch.object(parity, "source", self.disk_source):
+            path = parity.JAVA / "navigation/steering/SteeringMode.java"
+            original = path.read_text(encoding="utf-8")
+            self.assertIn("EVADE(5)", original)
+            self.assertTrue(parity.audit()["passed"])
+            try:
+                path.write_text(original.replace("EVADE(5)", "EVADE(9)"), encoding="utf-8")
+                self.assertFalse(parity.audit()["passed"])
+            finally:
+                path.write_text(original, encoding="utf-8")
+            self.assertTrue(parity.audit()["passed"])
 
     def test_new_call_files_are_discovered_between_audits(self):
-        path = parity.JAVA / "internal/calls/ParityMutationProbe.java"
-        self.assertFalse(path.exists())
-        try:
-            path.write_text("final class ParityMutationProbe { public static void unmappedProbe() {} }",
-                            encoding="utf-8")
-            report = parity.audit()
-            self.assertFalse(report["passed"])
-            self.assertTrue(any("helper has no production caller: unmappedProbe" in failure
-                                for failure in report["failures"]))
-        finally:
-            path.unlink(missing_ok=True)
-        self.assertTrue(parity.audit()["passed"])
+        with patch.object(parity, "source", self.disk_source):
+            path = parity.JAVA / "internal/calls/ParityMutationProbe.java"
+            self.assertFalse(path.exists())
+            try:
+                path.write_text("final class ParityMutationProbe { public static void unmappedProbe() {} }",
+                                encoding="utf-8")
+                report = parity.audit()
+                self.assertFalse(report["passed"])
+                self.assertTrue(any("helper has no production caller: unmappedProbe" in failure
+                                    for failure in report["failures"]))
+            finally:
+                path.unlink(missing_ok=True)
+            self.assertTrue(parity.audit()["passed"])
 
     def test_arrival_mode_requires_native_registration(self):
         read = parity.source

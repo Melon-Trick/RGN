@@ -1,5 +1,14 @@
 # Reprendre RGN
 
+Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixture
+partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
+FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
+lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
+Reprise technique : `build/domain-route-cost-20261024/NEXT.json` ; référence
+native main figée une fois par OS, prototype Ground conservé dans
+`build/ground-raster-clipping-20261024/parked-ground/`. Qualifier le coût des
+estimations multidomaines avant de réintégrer ce prototype ; seuils inchangés.
+
 Stockage : appliquer le [cycle de vie obligatoire](storage_lifecycle.md).
 Le nettoyage du 24 octobre conserve le SDK courant, Studio, les deux worktrees
 enregistrés et `build/ground-raster-encoding-20261024/`. Les anciens scratchs

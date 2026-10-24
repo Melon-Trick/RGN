@@ -15,6 +15,14 @@ Règle permanente : hard coding métier interdit, choix utilisateur transmis sou
 
 ## Ordre d'exécution actuel
 
+Le garde de parité Java réutilise ses entrées immuables de mutation, tout en
+conservant le vrai préflight et les contrôles de fraîcheur disque : 14 tests,
+67 audits, CTest Windows 28,32 s sous 60 s et ports/publication qualifiés dans
+leur [périmètre](test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
+Reprendre maintenant le coût des estimations multidomaines depuis la référence
+native figée de main, puis le raccordement Ground sauvegardé ; aucun cache,
+relèvement de plafond ni clôture globale déduit de cette correction d'outillage.
+
 Inventaire natif de référence du24octobre (`8fea4def`) : **804 fichiers / 833 recettes**,678 propres,126 en échec,458 diagnostics uniques,zéro timeout/source modifiée. Ces nombres décrivent le relevé initial, sans recomptage global après les correctifs. Le sous-périmètre historique compte753 fichiers/113 refus ;51 sources Ground adaptées ajoutent13 refus. Les11 fichiers non configurés,headers système et portées Studio/Windows/Java sont explicites. Noyau segment/plan privé qualifié seul :quatre contrats par OS,oracle12053cas,revue stricte et mémoire ([preuve](test/benchmarks/reports/binary32-plane-construction-20261024/README.md)). Raccordement Ground non intégré :64contrats,FFM/publication,mémoire et208paires Recast passent sur le prototype,mais le plafond CPU streaming320ms est dépassé,référence comprise ([limites](test/benchmarks/reports/ground-raster-clipping-20261024/README.md)). Prochaine action :qualifier le coût streaming sans relever de seuil puis auditer les autres conversions horizontales,les conversions restantes,les identités régionales,les autres bornes/parités et les constats C++ ;qualifications locales conservées,global ouvert. LINT-002 reste ouvert. [Inventaire et limites](test/benchmarks/reports/native-static-inventory-20261024/README.md).
 
 Qualifications locales conservées, dans leurs périmètres :
