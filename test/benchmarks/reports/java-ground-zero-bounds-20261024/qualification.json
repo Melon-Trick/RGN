@@ -1,0 +1,28 @@
+{
+  "passed": true,
+  "reference_commit": "dd2d2267ad06653bcf20439812fb6617d0e5975e",
+  "selected": {
+    "red-windows": "red-windows/20261024-135225-fa9d47fb/regression.json",
+    "qualified-windows": "qualified-windows/20261024-135756-ce2c4185/regression.json",
+    "native-windows": "native-windows/qualification.json",
+    "red-linux": "rgn-java-ground-zero-bounds-red-hws4p5qx/development/20261024-135223-283de631/regression.json",
+    "qualified-linux": "rgn-java-ground-zero-bounds-qualified-hpufw6a8/development/20261024-135757-d98a5500/regression.json",
+    "native-linux": "native-linux/qualification.json"
+  },
+  "source_manifest": {
+    "bindings/java/src/main/java/fr/vriege/rgn/navigation/ground/GroundNavigationConfig.java": "33969491c7450b25399bf3610512e7e27b76125690f8cb420095195431380e1c",
+    "bindings/java/src/test/java/fr/vriege/rgn/JavaBindingContractTest.java": "169bc79901d052a099e2170c0238dc5df43fe1cc0992df15e7803c229a0aa330",
+    "bindings/java/src/test/java/fr/vriege/rgn/JavaBindingTestSuite.java": "a808bbe591e8b37123d97a79f8a3ebee1fd3201ae98d3d50f210db0af8a47888",
+    "bindings/java/src/test/java/fr/vriege/rgn/JavaGroundZeroBoundsTest.java": "e85ae9fbd9538555cb052b76f6039f1287be9d3df8640d755c3976457a78f4b8",
+    "config/navigation.schema.json": "2840507192f9dc5e63f057c8943b18966e547048a19aeffe19b0250f2c2a6307",
+    "docs/configuration_reference.md": "e3dc194eee0dbd0f9ec70ba9577e26b00aea0fb71312c32db847108da27439c9"
+  },
+  "pure_cases_per_os": 58,
+  "red_failures_per_os": 14,
+  "native_reference_builds_per_os": 48,
+  "ffm_builds_per_os": 48,
+  "engine_publications_per_os": 48,
+  "route_directions_per_os": 96,
+  "ctest_tests_per_os": 7,
+  "native_binaries_unchanged": true
+}

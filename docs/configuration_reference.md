@@ -237,8 +237,8 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `ground.traversal.maximumJumpRise` | float | `0.5` | 0.0 .. 1000000.0 | world | setting | Maximum generated jump rise. |
 | `ground.traversal.maximumJumpDistance` | float | `1.5` | 0.0 .. 1000000.0 | world | setting | Maximum generated jump distance. |
 | `ground.traversal.maximumFallDistance` | float | `0.5` | 0.0 .. 1000000.0 | world | setting | Maximum generated fall distance. |
-| `ground.polygonization.maximumEdgeLength` | float | `12.0` | 1e-06 .. 1000000.0 | world | setting | Longest simplified polygon edge. |
-| `ground.polygonization.maximumEdgeError` | float | `1.3` | 1e-06 .. 1000000.0 | world | setting | Maximum contour simplification error. |
+| `ground.polygonization.maximumEdgeLength` | float | `12.0` | 0 .. 1000000.0 | world | setting | Longest simplified polygon edge. |
+| `ground.polygonization.maximumEdgeError` | float | `1.3` | 0 .. 1000000.0 | world | setting | Maximum contour simplification error. |
 | `ground.polygonization.minimumRegionSize` | int32 | `8` | 0 .. 1000000000 | cells | setting | Minimum retained region size. |
 | `ground.polygonization.mergedRegionSize` | int32 | `20` | 0 .. 1000000000 | cells | setting | Region merge threshold. |
 | `ground.polygonization.maximumVerticesPerPolygon` | int32 | `6` | 3 .. 12 | vertices | hard_limit | Maximum vertices stored by one ground polygon. |

@@ -19,8 +19,8 @@ import fr.vriege.rgn.internal.configuration.NavigationDefaults;
  * @param maximumJumpRise greatest upward discontinuity eligible for generated jump links
  * @param maximumJumpDistance maximum horizontal endpoint separation for generated jump links
  * @param maximumFallDistance greatest downward discontinuity eligible for generated fall links
- * @param maximumEdgeLength longest permitted polygon edge in world units
- * @param maximumEdgeError maximum contour simplification error
+ * @param maximumEdgeLength longest permitted polygon edge in world units; zero disables this limit
+ * @param maximumEdgeError maximum contour simplification error; zero is allowed
  * @param minimumRegionSize minimum retained connected-region area
  * @param mergedRegionSize connected-region area eligible for merging
  * @param maximumVerticesPerPolygon upper bound on vertices in a navigation polygon
@@ -76,8 +76,8 @@ public record GroundNavigationConfig(
      * @param maximumJumpRise greatest upward discontinuity eligible for generated jump links
      * @param maximumJumpDistance maximum horizontal endpoint separation for generated jump links
      * @param maximumFallDistance greatest downward discontinuity eligible for generated fall links
-     * @param maximumEdgeLength longest permitted polygon edge in world units
-     * @param maximumEdgeError maximum contour simplification error
+     * @param maximumEdgeLength longest permitted polygon edge in world units; zero disables this limit
+     * @param maximumEdgeError maximum contour simplification error; zero is allowed
      * @param minimumRegionSize minimum retained connected-region area
      * @param mergedRegionSize connected-region area eligible for merging
      * @param maximumVerticesPerPolygon upper bound on vertices in a navigation polygon
@@ -163,8 +163,8 @@ public record GroundNavigationConfig(
      * @param maximumJumpRise greatest generated-link upward rise
      * @param maximumJumpDistance greatest generated-link horizontal distance
      * @param maximumFallDistance greatest generated-link downward fall
-     * @param maximumEdgeLength longest permitted polygon edge
-     * @param maximumEdgeError maximum contour simplification error
+     * @param maximumEdgeLength longest permitted polygon edge; zero disables this limit
+     * @param maximumEdgeError maximum contour simplification error; zero is allowed
      * @param minimumRegionSize minimum retained connected-region area
      * @param mergedRegionSize connected-region merge threshold
      * @param maximumVerticesPerPolygon polygon vertex limit
@@ -229,7 +229,7 @@ public record GroundNavigationConfig(
                 GroundRegionPartitioning.WATERSHED);
     }
 
-    /** Validates the complete native ground-build policy before crossing the FFM boundary. */
+    /** Checks Java scalar inputs; native use also validates derived values and mesh capacities. */
     public GroundNavigationConfig {
         if (maximumInspectionCells < 0) throw new IllegalArgumentException("negative inspection budget");
         if (regionPartitioning == null) {
@@ -251,8 +251,10 @@ public record GroundNavigationConfig(
                 || maximumJumpDistance < 0.0F
                 || !Float.isFinite(maximumFallDistance)
                 || maximumFallDistance < 0.0F
-                || !finitePositive(maximumEdgeLength)
-                || !finitePositive(maximumEdgeError)
+                || !Float.isFinite(maximumEdgeLength)
+                || maximumEdgeLength < 0.0F
+                || !Float.isFinite(maximumEdgeError)
+                || maximumEdgeError < 0.0F
                 || minimumRegionSize < 0
                 || mergedRegionSize < 0
                 || maximumVerticesPerPolygon < 3

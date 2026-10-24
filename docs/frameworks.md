@@ -48,6 +48,11 @@ requête publiée consomment la même valeur. La primitive d’arrondi de grille
 reste partagée, avec refus de quota distinct du dépassement d’index/octet natif.
 Ports C/Java natifs, admission existante et autorité de mouvement conservées ; aucun
 second moteur, aucun tableau régional élargi. [Contrat et limites](../test/benchmarks/reports/ground-build-configuration-20261024/README.md).
+Le propriétaire valeur Java `GroundNavigationConfig` et ses constructeurs compatibles
+acceptent les bornes nulles de polygonisation déjà prises en charge nativement. Le codec
+existant conserve leurs bits ;le snapshot de callback Engine réutilise ce même propriétaire.
+Le catalogue partagé porte leurs minima0 ;les conversions/capacités restent natives.
+[Qualification ciblée et limites](../test/benchmarks/reports/java-ground-zero-bounds-20261024/README.md).
 La [préparation des capacités compactes](../native/internal/rgn/navigation/ground/build/ground_builder_compact_capacity.h)
 valide les index/comptes réellement encodés, sans allocation ni quota implicite. Le
 [kernel de compaction](../native/src/navigation/ground/build/ground_builder_compact.cpp)

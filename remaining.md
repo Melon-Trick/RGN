@@ -1041,8 +1041,13 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   Quarante-six contrats natifs/ports,FFM/publication,mémoire,208 paires Recast
   et21 benchmarks qualifiés dans leurs périmètres.
   [Cinq catégories et limites](test/benchmarks/reports/ground-mesh-coordinates-20261024/README.md).
+  Java/catalogue :bornes nulles de longueur/erreur de polygonisation alignées sans
+  modifier les défauts ni le natif ;58 cas,48 constructions/48 publications Engine/96
+  directions par OS,14 contrats et FFM/publication passent.
+  [Bornes et limites](test/benchmarks/reports/java-ground-zero-bounds-20261024/README.md).
+  Restent notamment la borne de sommets du catalogue et les contrôles d’angle/points.
   Restent rasterisation verticale,conversions restantes,
-  autres champs/identités, parité Java,constats C++ et portées hors scan.
+  autres champs/identités, parité Java restante,constats C++ et portées hors scan.
   Aucun scan global propre ni clôture de LINT-002 déduit de ces passages.
 
 - [x] Réparer le masquage du paramètre de preview CBS dans le transport C :

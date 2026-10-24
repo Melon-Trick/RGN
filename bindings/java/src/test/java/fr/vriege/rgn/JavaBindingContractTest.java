@@ -52,6 +52,7 @@ public final class JavaBindingContractTest {
                         && NavigationActions.GUIDED == 0xe68ba7275b1af162L
                         && NavigationActions.GROUND_LINK == 0x4d362970b60fb5c0L,
                 "persisted built-in identities must survive product renames");
+        JavaGroundZeroBoundsTest.runContracts();
         JavaResourceLifecycleTest.run();
         JavaInvocationContractTest.run();
         JavaBoundedCbsContract.verifyTransport();

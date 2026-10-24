@@ -31,6 +31,7 @@ public final class JavaBindingTestSuite {
             JavaGroundDetailSamplingTest.run();
             JavaGroundErosionTest.run();
             JavaGroundBuildConfigurationTest.run();
+            JavaGroundZeroBoundsTest.runNative();
             JavaGroundCompactCapacityTest.run();
         } else {
             System.out.println(
