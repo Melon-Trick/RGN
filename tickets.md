@@ -41,6 +41,12 @@ retire aussi ses produits fermés : 291,66 Mo Windows et 206,08 Mo Linux logique
 checkout environ 31,990 Go, dont build 21,145 Go, SDK courants conservés.
 Le raccordement des autres wrappers et l'audit des writers restent ouverts ;
 aucun plafond disque global n'est qualifié.
+
+Le [garde de reprise incrémentale](test/benchmarks/reports/storage-build-toolchain-20261025/README.md) choisit maintenant CMake/CTest
+dans le cache du build, préserve les alias et refuse un outil absent avant
+compilation. Cinq catégories, reprise réelle Windows/Linux et suite outils
+qualifiées ; 19,51 Mo Windows et 19,59 Mo Linux logiques de comparaisons
+fermées retirés après vérification. Autres wrappers/writers toujours ouverts.
 Priorité du22octobre : restructuration ARCH-001 du code de production avant
 toute nouvelle fonctionnalité ; PLAN-001 reprend ensuite dans son ordre convenu.
 Contrats substituables, composition par fonctionnalité et événements typés

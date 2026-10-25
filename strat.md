@@ -10,6 +10,12 @@ arbre de build réutilisé après échec, preuves vérifiées avant retrait des 
 remplacées, bilan disque à chaque lot et aucun writer persistant implicite en
 navigation. Les outils explicites doivent avoir un propriétaire et une rétention ;
 la conservation d'un échec n'impose pas celle de toutes ses reconstructions.
+
+Le [garde de reprise incrémentale](test/benchmarks/reports/storage-build-toolchain-20261025/README.md) choisit maintenant CMake/CTest
+dans le cache du build, préserve les alias et refuse un outil absent avant
+compilation. Cinq catégories, reprise réelle Windows/Linux et suite outils
+qualifiées ; 19,51 Mo Windows et 19,59 Mo Linux logiques de comparaisons
+fermées retirés après vérification. Autres wrappers/writers toujours ouverts.
 Le [complément du 25 octobre](test/benchmarks/reports/storage-retention-20261025/README.md)
 préserve chaque fichier de deux archives recompressées et retire huit copies
 Recast WSL vérifiées ; les arbres SDK courants restent réutilisables.

@@ -18,7 +18,10 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/lab-validation-20261025/NEXT.json`.
+Reprise technique : `build/lab-observation-20261025/NEXT.json`.
+Le correctif de rafraîchissement de route (but et jonction conservés) reste
+en cours dans cinq sources C++/Java non intégrées ; terminer sa qualification
+avant de reprendre le correctif des observations Lab, conservé séparément.
 Clipping horizontal et comptage d'arêtes sont intégrés dans leurs périmètres qualifiés.
 Le correctif de hauteurs est intégré et poussé dans `ef55720e`. Le domaine
 d’identités de régions est maintenant [qualifié localement](../test/benchmarks/reports/ground-region-identity-20261025/README.md) :
@@ -37,6 +40,12 @@ Les objets clients des anciens chemins `/tmp` retirés restent dans les miroirs
 indiqués par les reçus ; restaurer seulement les fichiers nécessaires au rejeu.
 
 Stockage : appliquer le [cycle de vie obligatoire](storage_lifecycle.md).
+Le [garde de reprise incrémentale](../test/benchmarks/reports/storage-build-toolchain-20261025/README.md) choisit maintenant CMake/CTest
+dans le cache du build, préserve les alias et refuse un outil absent avant
+compilation. Cinq catégories, reprise réelle Windows/Linux et suite outils
+qualifiées ; 19,51 Mo Windows et 19,59 Mo Linux logiques de comparaisons
+fermées retirés après vérification. Autres wrappers/writers toujours ouverts.
+
 Le nettoyage du 24 octobre conserve le SDK courant, Studio, les deux worktrees
 enregistrés et `build/ground-raster-encoding-20261024/`. Les anciens scratchs
 terminés sont compactés sous `build/retained-validation-20261024/` ; leur

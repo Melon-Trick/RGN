@@ -1,0 +1,44 @@
+{
+  "hosts": {
+    "windows": {
+      "retry": true,
+      "artifact_and_cache_unchanged": true,
+      "sdk_copies": 0,
+      "tests": 213,
+      "skipped": 4,
+      "passed": 209,
+      "report": "windows\\tools-feedback\\20261025-133831-8b799427\\regression.json"
+    },
+    "linux": {
+      "retry": true,
+      "artifact_and_cache_unchanged": true,
+      "sdk_copies": 0,
+      "tests": 213,
+      "skipped": 3,
+      "passed": 210,
+      "report": "linux\\tools-feedback\\20261025-133701-9f2b9474\\regression.json"
+    }
+  },
+  "red_current_regressions": {
+    "tests": 13,
+    "failures": 7
+  },
+  "regression_categories": [
+    "cached tool/path spelling",
+    "explicit individual override",
+    "missing cache/tool refusal",
+    "failed build without retry",
+    "manual retry preserves incremental tree"
+  ],
+  "retired": {
+    "windows": 19507008,
+    "linux": 19594025
+  },
+  "source_hashes": {
+    "tools/test/development.py": "407a72df4d98a5af0311a8e5777c77afd54a79cb8e82973c312e6ce88817f9ea",
+    "tools/test/test_development.py": "0215d179af8b50705ada0ee8e0245276b46c7a74130b8f3526d762bbfa50625e",
+    "tools/test/DEVELOPMENT.md": "742cf54edf1dec14e4651e75ef314cb349a44a9445ea0b999daedec5a772b585",
+    "docs/storage_lifecycle.md": "cc21fa605c665ce43b6053e00d1f6fae7dc8483cc8b637435ffdd54e4533ff8f"
+  },
+  "limits": "Tools only. Real compiler-free CMake fixture; no native/Java/Studio behavioral qualification. Linux bytes are not a VHD reduction."
+}

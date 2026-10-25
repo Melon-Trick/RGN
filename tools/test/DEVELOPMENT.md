@@ -825,7 +825,12 @@ nettoyage ; les copies brutes de rapports terminés peuvent être archivées.
 Windows utilise par défaut `build/Windows/native-dev`, Linux/macOS
 `build/native-dev`. `--build`, `--configuration`, `--jobs`, `--cmake`, `--ctest`,
 `--library` et `--layout-tool` permettent d'utiliser les autres arbres, notamment
-le minimal. Les outils CMake embarqués sont détectés s'ils sont absents du PATH.
+le minimal. Pour les étapes natives, le runner utilise par défaut les chemins
+`CMAKE_COMMAND` et `CMAKE_CTEST_COMMAND` du cache existant, en conservant leur
+orthographe. Si un outil ou son entrée manque, il refuse avant compilation ;
+il ne bascule pas vers une autre installation du PATH. Les options explicites
+`--cmake` et `--ctest` permettent de sélectionner séparément un remplacement.
+Les étapes Python seules continuent à détecter CMake dans le PATH ou les outils embarqués.
 Le runner ne reconfigure pas les options du build et ne télécharge rien.
 
 Les sorties Gradle et son cache de projet sont isolés par défaut sous

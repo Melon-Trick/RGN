@@ -1,0 +1,128 @@
+{
+  "removed": true,
+  "root": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-observation-20261025\\bench\\reference",
+  "bytes": 19507008,
+  "files": [
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-observation-20261025\\bench\\reference\\rgn.advanced-runtime-benchmark",
+      "bytes": 299048,
+      "sha256": "c54bee17d84f099b717b1b5ca4cf5afa834c08f084d830befa5c6a5fef966e27",
+      "basis": "Closed generated reference ELF; exact link command/hash archived"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-observation-20261025\\bench\\reference\\rgn.avoidance-benchmark",
+      "bytes": 1036776,
+      "sha256": "ee1f3019c92b15a260449c04c1b61d75f226c05c19a5134beaf979d9bd081d91",
+      "basis": "Closed generated reference ELF; exact link command/hash archived"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-observation-20261025\\bench\\reference\\rgn.clearance-benchmark",
+      "bytes": 319016,
+      "sha256": "ea783bd85b8ab7928f5c9ff143af1f62db72f084e3974b88905dab0ca0bd43b2",
+      "basis": "Closed generated reference ELF; exact link command/hash archived"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-observation-20261025\\bench\\reference\\rgn.ground-navigation-benchmark",
+      "bytes": 776656,
+      "sha256": "58d17c3a47ff02df3de523c83bc062703814f5f00f478315019dc30f97bfc470",
+      "basis": "Closed generated reference ELF; exact link command/hash archived"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-observation-20261025\\bench\\reference\\rgn.ground-scenarios-benchmark",
+      "bytes": 783296,
+      "sha256": "35aa2ab3dc4b4ce47164686df37b36228a8e18a4def2baa8d0d18aaa6827e44a",
+      "basis": "Closed generated reference ELF; exact link command/hash archived"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-observation-20261025\\bench\\reference\\rgn.ground-streaming-benchmark",
+      "bytes": 1348808,
+      "sha256": "f40f6f68d65991fb66779ac8a241991dae8edb9a7fe3736d96b9052ea43ab857",
+      "basis": "Closed generated reference ELF; exact link command/hash archived"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-observation-20261025\\bench\\reference\\rgn.kinematic-pathfinding-benchmark",
+      "bytes": 571016,
+      "sha256": "c0cd38622d6980590acd28d738fd28be84b11de5a8195b4c7c3b4beef1106354",
+      "basis": "Closed generated reference ELF; exact link command/hash archived"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-observation-20261025\\bench\\reference\\rgn.multi-domain-benchmark",
+      "bytes": 645360,
+      "sha256": "d652fcd4e05a8d4a4fdc190c72f0b572d3fd03d2a65ca84cc753b7776e39a7dc",
+      "basis": "Closed generated reference ELF; exact link command/hash archived"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-observation-20261025\\bench\\reference\\rgn.navigation-engine-benchmark",
+      "bytes": 8138168,
+      "sha256": "6d916f7ae83dffd1adc0b77a12dda655a112ede01868993e779548792802d055",
+      "basis": "Closed generated reference ELF; exact link command/hash archived"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-observation-20261025\\bench\\reference\\rgn.navigation-pipeline-benchmark",
+      "bytes": 642048,
+      "sha256": "433e9961b1a6ed1498e85607e2f0d6ed262b16d90b74293193fd8b1c986ef864",
+      "basis": "Closed generated reference ELF; exact link command/hash archived"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-observation-20261025\\bench\\reference\\rgn.path-following-benchmark",
+      "bytes": 38016,
+      "sha256": "5fdbf94fa51eb084e5ea28c75e62c6ba73598fdaa0e4344b7674d227b8426567",
+      "basis": "Closed generated reference ELF; exact link command/hash archived"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-observation-20261025\\bench\\reference\\rgn.production-runtime-benchmark",
+      "bytes": 862000,
+      "sha256": "e78146b18b22308f4ead6d76be2e911e6629b24b494015910a05148eaf63daf4",
+      "basis": "Closed generated reference ELF; exact link command/hash archived"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-observation-20261025\\bench\\reference\\rgn.registry-pipeline-benchmark",
+      "bytes": 669688,
+      "sha256": "98095a3ada8e5c0f1b731a5823b7757b52f33bca244f6cf3d09dbcd457e2f193",
+      "basis": "Closed generated reference ELF; exact link command/hash archived"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-observation-20261025\\bench\\reference\\rgn.runtime-scalability-benchmark",
+      "bytes": 801328,
+      "sha256": "34f44c7a1479a31e3df25ae606e9d3c33ba03a25a3cf574ae8335f2f11141e14",
+      "basis": "Closed generated reference ELF; exact link command/hash archived"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-observation-20261025\\bench\\reference\\rgn.snapshot-cow-benchmark",
+      "bytes": 319480,
+      "sha256": "fa3cfb77ea0688bd15883a117ad520ce2fe9ef4a9f48fe78f10ca98e8e3ea78f",
+      "basis": "Closed generated reference ELF; exact link command/hash archived"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-observation-20261025\\bench\\reference\\rgn.surface-navigation-benchmark",
+      "bytes": 398256,
+      "sha256": "70fe084ad82a586e430cf7cef5c388d7cd38736def9dc3c83f31e24e941564aa",
+      "basis": "Closed generated reference ELF; exact link command/hash archived"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-observation-20261025\\bench\\reference\\rgn.trajectory-benchmark",
+      "bytes": 526776,
+      "sha256": "8f7e56a46738470a768a5fc1691f225311f1ab93588272fe113d30cba53005b9",
+      "basis": "Closed generated reference ELF; exact link command/hash archived"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-observation-20261025\\bench\\reference\\rgn.trajectory-retarget-benchmark",
+      "bytes": 412296,
+      "sha256": "e6078673349b04cc20ab1f866f489aca63bd7e896653ec1bda0253b887fb1054",
+      "basis": "Closed generated reference ELF; exact link command/hash archived"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-observation-20261025\\bench\\reference\\rgn.volume-query-benchmark",
+      "bytes": 273568,
+      "sha256": "3d93abe4de7d55b0e9711e5db626c483d7166fa9712b8c9d4c92df3dad44e5e7",
+      "basis": "Closed generated reference ELF; exact link command/hash archived"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-observation-20261025\\bench\\reference\\rgn.world-state-benchmark",
+      "bytes": 645408,
+      "sha256": "121aa36676993177a1ea906b83e663958655500736bb94b2b2a771a5d4f68723",
+      "basis": "Closed generated reference ELF; exact link command/hash archived"
+    }
+  ],
+  "scope": "Closed benchmark comparison only; active reference SDK/Lab executables and configured builds retained"
+}

@@ -632,6 +632,12 @@ preuves. Les autres wrappers créant des sorties horodatées restent à raccorde
 au propriétaire d'archivage existant et à une rétention explicite ; aucun audit
 exhaustif de tous les writers hôtes ni plafond disque global qualifié.
 
+Le [garde de reprise incrémentale](test/benchmarks/reports/storage-build-toolchain-20261025/README.md) choisit maintenant CMake/CTest
+dans le cache du build, préserve les alias et refuse un outil absent avant
+compilation. Cinq catégories, reprise réelle Windows/Linux et suite outils
+qualifiées ; 19,51 Mo Windows et 19,59 Mo Linux logiques de comparaisons
+fermées retirés après vérification. Autres wrappers/writers toujours ouverts.
+
 La préparation Ground a son propriétaire commun de valeurs et de grille ; le build
 fige toute l’intention avant la capture géométrique. Conversions hors représentation
 refusées sans allocation native, aires exactes64 bits sans réduire la plage publique ;

@@ -20,6 +20,10 @@ environ 136,5 Go récupérés ; références et preuves conservées.
   à son alias Windows 8.3 change la commande enregistrée par Ninja et peut
   invalider les objets alors que les sources sont identiques. Conserver ce
   diagnostic ; ne pas effacer les caches/objets pour le contourner.
+  Le runner de développement sélectionne automatiquement les chemins CMake/CTest
+  du cache, sans normaliser leurs alias. Si l'un manque, il refuse avant build ;
+  un remplacement exige l'option explicite correspondante. Il ne relance pas
+  automatiquement un build ou un test échoué et ne nettoie pas leurs objets.
 - Avant une campagne volumineuse, relever l'espace libre, estimer ses sorties
   et choisir explicitement leur emplacement et leur rétention. Réduire la
   portée ou nettoyer les produits remplacés si l'espace ne suffit pas.

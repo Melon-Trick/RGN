@@ -63,9 +63,16 @@ def select_tests(catalog, suffixes):
     return sorted(selected)
 
 
-def resolve_tool(name, explicit=None):
+def resolve_tool(name, explicit=None, configured=None):
     if explicit:
         return str(Path(explicit).resolve())
+    if configured is not None:
+        if not Path(configured).is_file():
+            raise ValueError(f"Configured {name} unavailable: {configured!r}; specify --{name} explicitly")
+        # Keep the cache's spelling, including Windows short paths. Choosing a
+        # different installation/alias can invalidate Ninja commands and rebuild
+        # unchanged objects. An unavailable cached tool must never switch via PATH.
+        return configured
     bundled = ROOT / "build/toolchains/editor-build-tools/cmake/data/bin" / (name + (".exe" if os.name == "nt" else ""))
     result = shutil.which(name) or (str(bundled) if bundled.is_file() else None)
     if result is None:
@@ -74,7 +81,6 @@ def resolve_tool(name, explicit=None):
 
 
 def native_steps(args, scope, report):
-    cmake, ctest = resolve_tool("cmake", args.cmake), resolve_tool("ctest", args.ctest)
     build = args.build.resolve()
     args.configuration = args.configuration or read_cache(build).get("CMAKE_BUILD_TYPE") or "Debug"
     config = cache(build, {"configuration": args.configuration, "required_cache": {}})
@@ -82,6 +88,8 @@ def native_steps(args, scope, report):
         raise ValueError("Build belongs to another checkout")
     report.data["configuration"] = {key: value for key, value in config.items()
                                     if key.startswith(("CMAKE_", "RGN_"))}
+    cmake = resolve_tool("cmake", args.cmake, config.get("CMAKE_COMMAND", ""))
+    ctest = resolve_tool("ctest", args.ctest, config.get("CMAKE_CTEST_COMMAND", ""))
     command = [cmake, "--build", build, "--config", args.configuration, "--parallel", args.jobs]
     if scope["targets"] is not None:
         command.extend(["--target", *scope["targets"]])
