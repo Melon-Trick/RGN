@@ -124,8 +124,7 @@ bool NavigationConnectivityGraph::publish(std::span<const NavigationConnectivity
             return lhs.exit.y < rhs.exit.y;
         return lhs.exit.z < rhs.exit.z;
     });
-    for (std::size_t index = 0; index < portals.size(); ++index) {
-        const NavigationPortal& portal = portals[index];
+    for (const NavigationPortal& portal : portals) {
         const auto from = indices.find(portal.from);
         const auto to = indices.find(portal.to);
         if (!portal.valid() || from == indices.end() || to == indices.end()

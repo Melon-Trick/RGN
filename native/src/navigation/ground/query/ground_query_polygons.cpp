@@ -53,6 +53,7 @@ void rgnGroundQueryNavMeshQuery::queryPolygonsInTile(const rgnGroundQueryMeshTil
 		query->process(tile, polys, polyRefs, n);
 }
 
+namespace {
 class rgnGroundQueryCollectPolysQuery final : public rgnGroundQueryPolyQuery
 {
 	rgnGroundQueryPolyRef* m_polys;
@@ -92,6 +93,7 @@ public:
 		m_numCollected += toCopy;
 	}
 };
+} // namespace
 
 /// @par
 ///

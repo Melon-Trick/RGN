@@ -1,0 +1,69 @@
+{
+  "unit": "logical bytes; no links followed",
+  "repo": 31989811097,
+  "build": 21145292429,
+  "files": 50866,
+  "free": 170273128448,
+  "largest_build_children": [
+    [
+      "retained-validation-20261024",
+      12754994197
+    ],
+    [
+      "Windows",
+      3153241371
+    ],
+    [
+      "Linux",
+      2110788210
+    ],
+    [
+      "retained-validation-compact-20261025",
+      936205695
+    ],
+    [
+      "rgn-validation.tar",
+      757166080
+    ],
+    [
+      "retained-validation-solid-20261025",
+      310514264
+    ],
+    [
+      "retained-validation-solid-review-20261025",
+      220363374
+    ],
+    [
+      "ground-raster-clipping-20261024",
+      176998537
+    ],
+    [
+      "rgn-validation-20261003.tar.gz",
+      110946024
+    ],
+    [
+      "rgn-matrix-restored-update.tar",
+      95774720
+    ],
+    [
+      "domain-route-cost-20261024",
+      93017589
+    ],
+    [
+      "rgn-support-reference-variants",
+      92668510
+    ],
+    [
+      "ground-raster-encoding-20261024",
+      85604024
+    ],
+    [
+      "intent-capture-pipeline-20261022",
+      56935931
+    ]
+  ],
+  "errors": [
+    "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Linux\\editor-headless\\native\\librgn_c.so",
+    "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Linux\\editor-headless\\native\\librgn_c.so.1"
+  ]
+}

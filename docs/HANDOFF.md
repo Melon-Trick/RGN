@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/vulkan-win32-symbol-20261025/NEXT.json`.
+Reprise technique : `build/native-production-clarity-20261025/NEXT.json`.
 Clipping horizontal et comptage d'arêtes sont intégrés dans leurs périmètres qualifiés.
 Le correctif de hauteurs est intégré et poussé dans `ef55720e`. Le domaine
 d’identités de régions est maintenant [qualifié localement](../test/benchmarks/reports/ground-region-identity-20261025/README.md) :
@@ -27,7 +27,7 @@ benchmarks passent. Le rouge d’origine reste conservé. L’[inventaire couran
 est terminé :65 fichiers en refus à cette base. Les 21 sources de dépendances
 et les imports conditionnels Vulkan sont qualifiés ci-dessous. Le chargement
 Win32 est également corrigé dans son périmètre natif matériel. Reprendre les
-quatre autres sources de production et les fixtures ; ne pas rejouer les
+39 fixtures restantes de cette base ; ne pas rejouer les
 campagnes de hauteur/régions inchangées.
 Les objets clients des anciens chemins `/tmp` retirés restent dans les miroirs
 indiqués par les reçus ; restaurer seulement les fichiers nécessaires au rejeu.
@@ -48,7 +48,12 @@ remplace quatre autres ZIP sans perte et retire douze doublons WSL vérifiés ;
 photographie après retrait : 33,459 Go au dépôt, 22,634 Go sous `build/`.
 Le [lot suivant](../test/benchmarks/reports/storage-compact-20261025/README.md) remplace huit autres ZIP par des TAR.XZ
 vérifiés et retire leurs conteneurs remplacés : 1,366 Go logiques récupérés.
-Relevé après retrait : 21,101 Go sous `build/`, 168,437 Go libres sur C:.
+Relevé de ce retrait : 21,101 Go sous `build/`, 168,437 Go libres sur C:.
+Le [dernier lot fermé](../test/benchmarks/reports/native-production-clarity-20261025/README.md)
+retire encore 291,66 Mo Windows et 206,08 Mo Linux logiques, six scratchs WSL.
+Son relevé donne environ 31,990 Go au checkout, dont 21,145 Go sous `build/` ;
+preuves compactées et SDK courants conservés. Deux liens WSL sont explicitement
+exclus du scanner Windows ; aucune réduction du VHD n'est revendiquée.
 Les chemins internes restent identiques ; utiliser `build/retained-validation-compact-20261025/`
 pour ces huit entrées de l'inventaire initial. Le lot de dépendances est qualifié
 ci-dessous ; son `NEXT.json` indique la suite. Ses 42 copies d'objets et le staging
@@ -116,9 +121,12 @@ compilables, trois revues strictes Linux, contrat natif sur AMD matériel et CPU
 488 succès/24 refus conservés et quatre exports identiques. Les 24 contrats
 compute-core/bindings, FFM/publication et 17 tests du runner passent ; les
 SDK configurés restent identiques. Le SDK complet Vulkan-ON et C/Java GPU
-ne sont pas qualifiés ici. Les 43 autres refus de la base
-(quatre sources de production et 39 fixtures) restent à qualifier. Aucun nouveau
-scan global ; les 11 sources non configurées, headers système et portées statiques
+ne sont pas qualifiés ici. Les [quatre dernières sources de production](../test/benchmarks/reports/native-production-clarity-20261025/README.md)
+de cette base sont qualifiées : huit diagnostics levés, quatre revues strictes,
+50 contrats/FFM/publication par OS, 104 paires Recast JSON/12 CSV, 29 routes,
+mémoire ciblée et 21 benchmarks passent. Trois membres sur 427 changent par OS ;
+424 restent identiques. Restent les 39 fixtures de la base, sans nouveau scan
+global ; les 11 sources non configurées, headers système et portées statiques
 Windows/Studio/Java restent ouverts. [Inventaire complet et limites](../test/benchmarks/reports/native-static-inventory-20261025/README.md).
 
 Qualifications locales conservées, dans leurs périmètres :

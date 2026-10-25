@@ -620,7 +620,10 @@ Le [nettoyage complémentaire](test/benchmarks/reports/storage-review-20261025/R
 et douze scratchs WSL vérifiés ; 902 Mo Windows et 310 Mo Linux logiques.
 Huit autres ZIP historiques sont [remplacés sans perte](test/benchmarks/reports/storage-compact-20261025/README.md) :
 1,366 Go logiques récupérés, diagnostics et tous les fichiers conservés.
-Les builds courants et la comparaison de dépendances en attente restent intacts.
+Les builds courants restent intacts ; la comparaison de dépendances est terminée
+et ses doublons sont retirés. Le [dernier lot qualifié](test/benchmarks/reports/native-production-clarity-20261025/README.md)
+retire 291,66 Mo Windows et six scratchs WSL fermés (206,08 Mo Linux logiques),
+avec reçus et preuves vérifiés ; checkout environ 31,990 Go, dont build 21,145 Go.
 Les profils sans miroir complet restent conservés et les six entrées source en attente inchangées.
 [Mesures et limites](test/benchmarks/reports/storage-cleanup-20261024/README.md). Appliquer le
 [cycle de vie du stockage](docs/storage_lifecycle.md) : propriétaire, bilan
@@ -1166,9 +1169,12 @@ compilables, trois revues strictes Linux, contrat natif sur AMD matériel et CPU
 488 succès/24 refus conservés et quatre exports identiques. Les 24 contrats
 compute-core/bindings, FFM/publication et 17 tests du runner passent ; les
 SDK configurés restent identiques. Le SDK complet Vulkan-ON et C/Java GPU
-ne sont pas qualifiés ici. Les 43 autres refus de la base
-(quatre sources de production et 39 fixtures) restent à qualifier. Aucun nouveau
-scan global ; les 11 sources non configurées, headers système et portées statiques
+ne sont pas qualifiés ici. Les [quatre dernières sources de production](test/benchmarks/reports/native-production-clarity-20261025/README.md)
+de cette base sont qualifiées : huit diagnostics levés, quatre revues strictes,
+50 contrats/FFM/publication par OS, 104 paires Recast JSON/12 CSV, 29 routes,
+mémoire ciblée et 21 benchmarks passent. Trois membres sur 427 changent par OS ;
+424 restent identiques. Restent les 39 fixtures de la base, sans nouveau scan
+global ; les 11 sources non configurées, headers système et portées statiques
 Windows/Studio/Java restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 
 Qualifications locales conservées, dans leurs périmètres :

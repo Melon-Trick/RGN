@@ -10,7 +10,7 @@ qualifiés ; les mesures citées restent celles de leurs rapports datés.
 | Identités publiques RGN | Migration qualifiée dans son [périmètre conservé](test/benchmarks/reports/rgn-identity-20261002/README.md), selon le [contrat d'identité](docs/product_identity.md). Ne pas relancer ce renommage. |
 | Propriétaires et composition | Migration identifiée qualifiée dans la [revue finale du 23 octobre](test/benchmarks/reports/architecture-migration-20261023/README.md). ARCH-001 reste partiel pour les autres dettes globales de qualité, parité et mémoire. |
 | Clés de formats Studio | Catalogue livré ; clés des couches séparées des libellés et qualifiées. Causes de `RunFailure` typées et diagnostics conservés : [preuves](test/benchmarks/reports/studio-failure-codes-20261023/README.md). [Audit et limites](test/benchmarks/reports/string-contract-audit-20261023/README.md). |
-| Stockage des validations | [Nettoyage local vérifié](test/benchmarks/reports/storage-cleanup-20261024/README.md) : 173,913 → 37,431 Go au relevé daté, références et preuves conservées. [Complément du 25 octobre](test/benchmarks/reports/storage-retention-20261025/README.md) : deux archives recompressées sans perte et huit copies Recast WSL retirées après comparaison. [Cycle de vie obligatoire](docs/storage_lifecycle.md) : réutiliser les builds après échec et raccorder les autres wrappers de rapports à une rétention explicite. [Nettoyage complémentaire](test/benchmarks/reports/storage-review-20261025/README.md) : 902 Mo Windows et 310 Mo Linux logiques retirés, quatre archives sans perte et douze doublons vérifiés. [Huit autres archives remplacées sans perte](test/benchmarks/reports/storage-compact-20261025/README.md) : 1,366 Go logiques récupérés, builds courants et comparaison ouverte conservés. Aucun audit disque global du produit déduit. |
+| Stockage des validations | [Nettoyage local vérifié](test/benchmarks/reports/storage-cleanup-20261024/README.md) et compléments sans perte : références et preuves conservées. [Dernier lot fermé](test/benchmarks/reports/native-production-clarity-20261025/README.md) : 291,66 Mo Windows et six scratchs WSL (206,08 Mo Linux logiques) retirés ; relevé local environ 31,990 Go au checkout, dont build 21,145 Go. [Cycle de vie obligatoire](docs/storage_lifecycle.md) : réutiliser les builds après échec et raccorder les autres wrappers de rapports à une rétention explicite. Aucun audit disque global du produit déduit. |
 | CBS | Mode borné livré dans le [périmètre accepté](docs/cbs_delivery_scope.md). Les huit grands optimums exacts restent refusés et hors critères de clôture. |
 | PLAN-001 | Neuf grands refus Ground encore ouverts ; à la reprise fonctionnelle autorisée, congestion/réservations, puis incrémental/flow fields, formations et GPU. |
 | Objectif général remaining | **Repris le 23 octobre à la demande utilisateur** : dettes traitées par lots qualifiés ; préparation Ground qualifiée et retraits confirmés prioritaires, puis PLAN-001 dans l’ordre convenu, avec validations et commits/push réguliers. |
@@ -37,7 +37,7 @@ natifs/FFM/publication, mémoire, Recast et benchmarks passant dans leur
 [périmètre conservé](test/benchmarks/reports/ground-region-identity-20261025/README.md). Le rouge original est conservé ;
 les grandes frontières sont prouvées dans le noyau privé, sans qualification
 universelle du provider ou de la physique. Aucune case globale close : reprendre
-les quatre autres sources de production et les fixtures après le [chargement Win32 corrigé](test/benchmarks/reports/vulkan-win32-symbol-20261025/README.md). Le relevé complet reste daté ; aucun nouveau scan global déduit.
+les 39 fixtures restantes après qualification des [quatre sources de production](test/benchmarks/reports/native-production-clarity-20261025/README.md). Le relevé complet reste daté ; aucun nouveau scan global déduit.
 
 Les cases cochées désignent uniquement le périmètre prouvé et daté ; une
 validation manquante ne signifie pas une fonctionnalité absente. Aucun ancien
@@ -1009,8 +1009,11 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   deux cartes Recast : 512 requêtes et 488 succès/24 refus par backend conservés.
   Quatre exports identiques, 24 contrats/FFM/publication et 17 tests du runner ;
   SDK par défaut inchangés. Le SDK complet Vulkan-ON et C/Java GPU restent hors portée.
-  Restent 43 autres refus de la base : quatre sources de production et 39 fixtures,
-  sans nouveau scan global.
+  Les [quatre dernières sources de production](test/benchmarks/reports/native-production-clarity-20261025/README.md) lèvent huit diagnostics :
+  quatre revues strictes, 50 contrats/FFM/publication par OS, 104 paires Recast
+  JSON/12 CSV, 29 routes, mémoire ciblée et 21 benchmarks passent.
+  Trois membres SDK sur 427 changent par OS ; 424 restent identiques.
+  Restent les 39 fixtures de cette base, sans nouveau scan global.
   11 fichiers non configurés et les autres plateformes restent explicites.
   [Inventaire,comparaison et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
   Acquis :contour Ground,conversions/budgets/déclarations CBS,IndexedAdjacency,
@@ -1093,8 +1096,8 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   [Cinq catégories et limites](test/benchmarks/reports/ground-raster-encoding-20261024/README.md).
   Le lot figé est intégré ;la régression native/FFM de capacité exacte reste active.
   Noyau segment/plan privé qualifié seul :quatre contrats par OS,oracle12053cas,revue stricte et mémoire ([preuve](test/benchmarks/reports/binary32-plane-construction-20261024/README.md)). Ground horizontal intégré :36contrats par OS,FFM/publication,mémoire,208paires Recast et CPU qualifiés ;l'essai CPU initial refusé reste conservé ([qualification et limites](test/benchmarks/reports/ground-raster-integration-20261025/README.md)). Comptage d'arêtes de détail borné avant cast :67 600 comparaisons par OS,27 constructions par OS,anciens tests Java conservés,FFM,mémoire,corpus et21benchmarks qualifiés ([preuve ciblée](test/benchmarks/reports/ground-detail-sampling-20261025/README.md)). Recherche de hauteur partagée, conversions et rayon qualifiés :71 280 comparaisons par OS,36 contrats puis un contrôle final/FFM,mémoire,corpus et benchmarks ([périmètre et limites](test/benchmarks/reports/ground-detail-height-20261025/README.md)).
-  Prochaine action : qualifier les quatre autres sources de production et les
-  fixtures, puis reprendre les autres
+  Prochaine action : qualifier les 39 fixtures restantes de la base, puis
+  reprendre les autres
   conversions de détail et identités restantes ;
   les autres bornes et parités restent à auditer.
   Restent les autres conversions,

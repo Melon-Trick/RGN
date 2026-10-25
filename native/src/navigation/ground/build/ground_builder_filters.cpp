@@ -18,8 +18,7 @@
 //
 #include "ground_builder.h"
 #include "ground_builder_assertions.h"
-
-#include <stdlib.h>
+#include "ground_builder_rasterization_contract.h"
 
 void rgnGroundBuildFilterLowHangingWalkableObstacles(rgnGroundBuildContext* context, const int walkableClimb, rgnGroundBuildHeightfield& heightfield)
 {
@@ -34,12 +33,12 @@ void rgnGroundBuildFilterLowHangingWalkableObstacles(rgnGroundBuildContext* cont
 	{
 		for (int x = 0; x < xSize; ++x)
 		{
-			rgnGroundBuildSpan* previousSpan = NULL;
+			rgnGroundBuildSpan* previousSpan = nullptr;
 			bool previousWasWalkable = false;
 			unsigned char previousAreaID = RGN_GROUND_BUILD_NULL_AREA;
 
 			// For each span in the column...
-			for (rgnGroundBuildSpan* span = heightfield.spans[x + z * xSize]; span != NULL; previousSpan = span, span = span->next)
+			for (rgnGroundBuildSpan* span = heightfield.spans[x + z * xSize]; span != nullptr; previousSpan = span, span = span->next)
 			{
 				const bool walkable = span->area != RGN_GROUND_BUILD_NULL_AREA;
 
@@ -119,7 +118,7 @@ void rgnGroundBuildFilterLedgeSpans(rgnGroundBuildContext* context, const int wa
 					}
 
 					// For each span in the neighboring column...
-					for (; neighborSpan != NULL; neighborSpan = neighborSpan->next)
+					for (; neighborSpan != nullptr; neighborSpan = neighborSpan->next)
 					{
 						const int neighborFloor = static_cast<int>(neighborSpan->smax);
 						neighborCeiling = neighborSpan->next ? static_cast<int>(neighborSpan->next->smin) : RGN_GROUND_BUILD_SPAN_MAX_HEIGHT;
@@ -154,12 +153,9 @@ void rgnGroundBuildFilterLedgeSpans(rgnGroundBuildContext* context, const int wa
 				// That is, there is a gap that is large enough to let an agent move between them, but the drop (surface slope) is too large to allow it.
 				// (If this is the case, then biggestNeighborStepDown will be negative, so compare against the negative walkableClimb as a means of checking
 				// the magnitude of the delta)
-				if (lowestNeighborFloorDifference < -walkableClimb)
-				{
-					span->area = RGN_GROUND_BUILD_NULL_AREA;
-				}
 				// If the difference between all neighbor floors is too large, this is a steep slope, so mark the span as an unwalkable ledge.
-				else if (highestTraversableNeighborFloor - lowestTraversableNeighborFloor > walkableClimb)
+				if (lowestNeighborFloorDifference < -walkableClimb
+					|| highestTraversableNeighborFloor - lowestTraversableNeighborFloor > walkableClimb)
 				{
 					span->area = RGN_GROUND_BUILD_NULL_AREA;
 				}

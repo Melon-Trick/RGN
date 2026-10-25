@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "name": "native-common",
+  "systems": [
+    "Linux",
+    "Windows"
+  ],
+  "build": {
+    "configuration": "Release",
+    "required_cache": {
+      "BUILD_TESTING": "ON",
+      "RGN_NATIVE_BUILD_TESTS": "ON",
+      "RGN_NATIVE_BUILD_BENCHMARKS": "ON",
+      "RGN_NATIVE_VERIFY_BENCHMARKS": "ON",
+      "RGN_ENABLE_PROFILING": "OFF"
+    },
+    "equal_cache": [
+      "CMAKE_C_COMPILER",
+      "CMAKE_CXX_COMPILER",
+      "CMAKE_C_FLAGS",
+      "CMAKE_C_FLAGS_{configuration}",
+      "CMAKE_CXX_FLAGS",
+      "CMAKE_CXX_FLAGS_{configuration}",
+      "CMAKE_EXE_LINKER_FLAGS",
+      "CMAKE_EXE_LINKER_FLAGS_{configuration}"
+    ],
+    "manifest": "native/benchmarks/benchmark-manifest-{configuration}.txt",
+    "additional_benchmarks": {
+      "link-publication": {
+        "from": "multi-domain",
+        "arguments": [
+          "--link-publication"
+        ]
+      }
+    }
+  },
+  "tests": {
+    "benchmark_pattern": "benchmark-contract",
+    "required_patterns": [
+      "benchmark-contract[.]"
+    ]
+  },
+  "protected_files": {
+    "baselines": [
+      "test/benchmarks/baselines/native/*.txt"
+    ],
+    "workloads": [
+      "native/benchmarks/*.cpp",
+      "native/benchmarks/*.h",
+      "native/benchmarks/*.hpp"
+    ]
+  },
+  "metrics": {
+    "timing_pattern": "(^|_)(ms|us|ns|seconds|time|speed|speedup|ratio|rate)(_|$)",
+    "resource_pattern": "(^|_)(allocations|allocated_bytes|retained_bytes|bytes)$"
+  },
+  "timing": {
+    "rounds": 8,
+    "warmups": 1,
+    "maximum_regression_percent": 10,
+    "jitter_ms": 5,
+    "reference_controls": true
+  },
+  "timeouts": {
+    "build": 1800,
+    "tests": 1800,
+    "benchmark": 180,
+    "check": 1800
+  },
+  "checks": {}
+}

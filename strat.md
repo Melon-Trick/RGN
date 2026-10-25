@@ -18,6 +18,9 @@ autres archives et douze scratchs WSL : preuves conservées, binaires
 reconstructibles retirés, aucun nouveau SDK par relance.
 La [réduction de huit autres archives](test/benchmarks/reports/storage-compact-20261025/README.md) récupère encore 1,366 Go
 logiques après relecture intégrale ; les diagnostics et tous les fichiers restent conservés.
+Le [dernier lot qualifié](test/benchmarks/reports/native-production-clarity-20261025/README.md)
+applique la même rétention : 291,66 Mo Windows et 206,08 Mo Linux logiques retirés,
+preuves compactées, SDK courants réutilisés et bilan local explicite.
 
 Règle permanente : hard coding métier interdit, choix utilisateur transmis sous contrat, défauts omis issus du schéma partagé. Cinq défauts C++ du follower migrés et fabrique Java d’arrivée centralisée ; schéma/audit16, follower3, mouvement12/12 et Gradle FFM passent. [Défauts du follower sous contrat](test/benchmarks/reports/follower-config-source-20261012/README.md). Préréglages/fallbacks Studio et classification des coefficients techniques de suivi restent à migrer/vérifier dans leurs propriétaires ; aucune qualification globale.
 
@@ -62,9 +65,12 @@ compilables, trois revues strictes Linux, contrat natif sur AMD matériel et CPU
 488 succès/24 refus conservés et quatre exports identiques. Les 24 contrats
 compute-core/bindings, FFM/publication et 17 tests du runner passent ; les
 SDK configurés restent identiques. Le SDK complet Vulkan-ON et C/Java GPU
-ne sont pas qualifiés ici. Les 43 autres refus de la base
-(quatre sources de production et 39 fixtures) restent à qualifier. Aucun nouveau
-scan global ; les 11 sources non configurées, headers système et portées statiques
+ne sont pas qualifiés ici. Les [quatre dernières sources de production](test/benchmarks/reports/native-production-clarity-20261025/README.md)
+de cette base sont qualifiées : huit diagnostics levés, quatre revues strictes,
+50 contrats/FFM/publication par OS, 104 paires Recast JSON/12 CSV, 29 routes,
+mémoire ciblée et 21 benchmarks passent. Trois membres sur 427 changent par OS ;
+424 restent identiques. Restent les 39 fixtures de la base, sans nouveau scan
+global ; les 11 sources non configurées, headers système et portées statiques
 Windows/Studio/Java restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 
 Qualifications locales conservées, dans leurs périmètres :

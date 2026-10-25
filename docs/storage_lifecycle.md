@@ -41,6 +41,12 @@ conserve les arbres courants tout en retirant les doublons vérifiés ; les
 références et diagnostics restent récupérables sans restaurer tous les lots.
 La [réduction de huit autres conteneurs](../test/benchmarks/reports/storage-compact-20261025/README.md) retire encore
 1,366 Go logiques après comparaison intégrale, sans nouvelle copie du SDK.
+Le [dernier lot qualifié](../test/benchmarks/reports/native-production-clarity-20261025/README.md)
+retire ses doublons et produits de comparaison fermés : 291,66 Mo Windows et
+206,08 Mo Linux logiques, reçus compressés et preuves vérifiées conservés.
+Son relevé mesure environ 31,990 Go dans le checkout, dont 21,145 Go dans
+`build/` ; deux liens WSL non lisibles par Windows sont explicitement recensés.
+Ce relevé local ne mesure ni la taille installée du SDK ni l'allocation du VHD.
 
 La conservation d'un échec signifie préserver son entrée reproductible,
 sa commande, ses paramètres, son identité de source/binaire et sa sortie,

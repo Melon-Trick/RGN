@@ -419,7 +419,7 @@ bool rgnGroundBuildMeshInternal::removeVertex(rgnGroundBuildContext* ctx, rgnGro
 		{
 			const auto [bestMergeVal, bestPa, bestPb, bestEa, bestEb] =
                     rgnGroundBuildMeshInternal::findBestPolyMerge(polygonBuffer, npolys, mesh.verts, nvp);
-                if (bestMergeVal > 0)
+			if (bestMergeVal > 0)
 			{
 				// Found best, merge.
 				unsigned short* pa = bufferAt(polygonBuffer, bestPa, nvp);
