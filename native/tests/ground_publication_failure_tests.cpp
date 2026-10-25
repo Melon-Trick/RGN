@@ -97,7 +97,11 @@ bool graphFailures(bool automatic) {
             static_cast<void>(planner.addTransition(connection));
             transaction.commit();
             committed = true;
-        } catch (const std::bad_alloc&) {}
+        } catch (const std::bad_alloc&) {
+            // Consume only our armed failure; unrelated exhaustion must escape.
+            if (!failed.load())
+                throw;
+        }
         const bool injected = disarm();
         if (injected) {
             ++failures;
@@ -164,7 +168,11 @@ bool streamFailures(bool refinement, bool launch = false) {
         arm(ordinal, refinement && !launch);
         try {
             update = stream.synchronize(changed, bounds, build, updateSettings);
-        } catch (const std::bad_alloc&) {}
+        } catch (const std::bad_alloc&) {
+            // Consume only our armed failure; unrelated exhaustion must escape.
+            if (!failed.load())
+                throw;
+        }
         stream.waitForRefinement();
         const bool injected = disarm();
         const auto outcome = refinement ? stream.lastRefinementStatus() : update.status;
@@ -220,14 +228,20 @@ void* operator new(std::size_t bytes) {
         failed.store(true);
         throw std::bad_alloc();
     }
+    // Isolated replacement scalar new: keep the paired malloc/free backend.
+    // NOLINTNEXTLINE(cppcoreguidelines-no-malloc)
     if (void* memory = std::malloc(bytes == 0 ? 1 : bytes))
         return memory;
     throw std::bad_alloc();
 }
 void operator delete(void* memory) noexcept {
+    // Matching deallocator for this executable's replacement scalar new.
+    // NOLINTNEXTLINE(cppcoreguidelines-no-malloc)
     std::free(memory);
 }
 void operator delete(void* memory, std::size_t) noexcept {
+    // Matching deallocator for this executable's replacement scalar new.
+    // NOLINTNEXTLINE(cppcoreguidelines-no-malloc)
     std::free(memory);
 }
 

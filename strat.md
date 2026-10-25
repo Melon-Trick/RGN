@@ -69,7 +69,12 @@ Les [identités enum inconnues](test/benchmarks/reports/enum-contracts-20261025/
 C++ et des contrôles négatifs ; cinq sources strictes, 43 passages natifs/C et
 FFM/publication passent. Deux archives natives identiques ; la DLL C Windows
 reliée de nouveau n'est pas déclarée identique. Valeurs invalides/refus conservés.
-**Restent les 10 autres fixtures de cette base**, sans nouveau scan global ;
+Les [deux fixtures d'allocation](test/benchmarks/reports/allocation-fixtures-20261025/README.md) qualifient dix autres diagnostics :
+huit providers C explicites, handlers refusant une bad_alloc sans injection,
+deux sources strictes, huit passages avant/après et contrôles négatifs passent.
+ASan/UBSan partiel et Memcheck des consommateurs :286375allocations/libérations,
+zéro erreur/bloc vivant ; quatre bibliothèques de production identiques.
+**Restent les huit autres fixtures de cette base**, sans nouveau scan global ;
 les 11 sources non configurées, headers système et portées statiques
 Windows/Studio/Java restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 

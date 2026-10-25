@@ -21,6 +21,8 @@ std::size_t queryAllocations;
 std::size_t permanentAllocations;
 
 void* trackQueryAllocation(std::size_t bytes, rgnGroundQueryAllocHint hint) {
+    // Query allocator ABI: return raw storage reclaimed by trackQueryFree.
+    // NOLINTNEXTLINE(cppcoreguidelines-no-malloc)
     void* memory = std::malloc(bytes);
     if (memory) {
         ++queryAllocations;
@@ -42,6 +44,8 @@ void trackQueryFree(void* memory) {
         --queryAllocations;
         if (memory == serializedData)
             serializedData = nullptr;
+        // Paired C deallocator for the query kernel storage above.
+        // NOLINTNEXTLINE(cppcoreguidelines-no-malloc)
         std::free(memory);
     }
 }
@@ -50,16 +54,22 @@ void trackQueryFree(void* memory) {
 void* operator new(std::size_t bytes) {
     if (std::exchange(failNextCppAllocation, false))
         throw std::bad_alloc();
+    // Isolated replacement scalar new: keep the paired malloc/free backend.
+    // NOLINTNEXTLINE(cppcoreguidelines-no-malloc)
     if (void* memory = std::malloc(bytes == 0 ? 1 : bytes))
         return memory;
     throw std::bad_alloc();
 }
 
 void operator delete(void* memory) noexcept {
+    // Matching deallocator for this executable's replacement scalar new.
+    // NOLINTNEXTLINE(cppcoreguidelines-no-malloc)
     std::free(memory);
 }
 
 void operator delete(void* memory, std::size_t) noexcept {
+    // Matching deallocator for this executable's replacement scalar new.
+    // NOLINTNEXTLINE(cppcoreguidelines-no-malloc)
     std::free(memory);
 }
 

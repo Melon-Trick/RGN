@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/enum-contracts-20261025/NEXT.json`.
+Reprise technique : `build/allocation-fixtures-20261025/NEXT.json`.
 Clipping horizontal et comptage d'arêtes sont intégrés dans leurs périmètres qualifiés.
 Le correctif de hauteurs est intégré et poussé dans `ef55720e`. Le domaine
 d’identités de régions est maintenant [qualifié localement](../test/benchmarks/reports/ground-region-identity-20261025/README.md) :
@@ -27,7 +27,7 @@ benchmarks passent. Le rouge d’origine reste conservé. L’[inventaire couran
 est terminé :65 fichiers en refus à cette base. Les 21 sources de dépendances
 et les imports conditionnels Vulkan sont qualifiés ci-dessous. Le chargement
 Win32 est également corrigé dans son périmètre natif matériel. Reprendre les
-10 fixtures restantes de cette base ; ne pas rejouer les
+huit fixtures restantes de cette base ; ne pas rejouer les
 campagnes de hauteur/régions inchangées.
 Les objets clients des anciens chemins `/tmp` retirés restent dans les miroirs
 indiqués par les reçus ; restaurer seulement les fichiers nécessaires au rejeu.
@@ -125,7 +125,12 @@ Les [identités enum inconnues](../test/benchmarks/reports/enum-contracts-202610
 C++ et des contrôles négatifs ; cinq sources strictes, 43 passages natifs/C et
 FFM/publication passent. Deux archives natives identiques ; la DLL C Windows
 reliée de nouveau n'est pas déclarée identique. Valeurs invalides/refus conservés.
-**Restent les 10 autres fixtures de cette base**, sans nouveau scan global ;
+Les [deux fixtures d'allocation](../test/benchmarks/reports/allocation-fixtures-20261025/README.md) qualifient dix autres diagnostics :
+huit providers C explicites, handlers refusant une bad_alloc sans injection,
+deux sources strictes, huit passages avant/après et contrôles négatifs passent.
+ASan/UBSan partiel et Memcheck des consommateurs :286375allocations/libérations,
+zéro erreur/bloc vivant ; quatre bibliothèques de production identiques.
+**Restent les huit autres fixtures de cette base**, sans nouveau scan global ;
 les 11 sources non configurées, headers système et portées statiques
 Windows/Studio/Java restent ouverts. [Inventaire complet et limites](../test/benchmarks/reports/native-static-inventory-20261025/README.md).
 
