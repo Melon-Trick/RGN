@@ -1208,8 +1208,11 @@ Les [neuf fichiers Lab/benchmark](test/benchmarks/reports/lab-validation-2026102
 les onze sources initialement hors base sont ainsi couvertes avec les consommateurs
 installés. 843 recettes précédentes conservées, neuf ajoutées ;1 781 empreintes
 revérifiées et quatre bibliothèques identiques. Le rejeu initial donnait10/13 par OS ; le [rafraîchissement qualifié](test/benchmarks/reports/route-refresh-goal-20261025/README.md)
-donne maintenant11/13,douze arrivées et deux clearances encore refusées.
-L'observation d'accélération du Lab reste à qualifier ; aucun passage global déduit.
+conserve son périmètre daté. La [continuation du plan admis](test/benchmarks/reports/accepted-route-continuation-20261025/README.md)
+revalide/annote sans réoptimiser, conserve l'autorité et observe deux vitesses
+physiques distinctes ;312 variantes, ports, Recast, mémoire et13/13 nominaux
+par OS passent.15/16 variations et world-state temporel inconclusif :pas de
+qualification universelle. Corriger ensuite le rejeu Windows au même dossier.
 **Aucun nouveau scan global ni passage complet du Lab déduit** ; headers système
 et portées statiques Windows/Studio/Java/Vulkan complet restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 
@@ -1335,11 +1338,18 @@ prototypes stricts, exports et portabilité ; pas de suppressions générales.
 
 Lab optionnel :le correctif natif conserve but et jonction validée.
 [Rafraîchissement qualifié](test/benchmarks/reports/route-refresh-goal-20261025/README.md) : but/jonction conservés,168 variantes et ports C/Java par OS, Recast édité aller/retour, mémoire et21 benchmarks.
-Le catalogue complet donne11/13 par OS,contre10/13 initialement :douze
-arrivées et zéro replan refusé pour dynamic-interception. Deux clearances
-restent refusées ; qualifier ensuite l'historique d'accélération du Lab,
-sans relever les seuils. Les sorties initiales et le contrôle natif seul
-restent conservés dans leurs rapports.
+La [continuation du plan admis](test/benchmarks/reports/accepted-route-continuation-20261025/README.md)
+conserve la géométrie acceptée, le contrôleur et les observations physiques :
+312 variantes natives, huit contrats/FFM/publication par OS, Recast, mémoire
+et13/13 contrats nominaux Lab par OS passent.15/16 perturbations :interception
+à vitesse×1,1 refuse au pas212 ; l'état tardif ne prouve pas la scène impossible.
+21 gardes absolus passent, six comparatifs modifiés passent ; world-state est
+inconclusif à cause du contrôle de référence, rapport global non passant conservé.
+Les sorties initiales et essais intermédiaires restent dans les preuves.
+Prochaine action : corriger le rejeu Windows au même dossier (copy_file),
+distinct de permission-roundtrip.json Studio ; pas de nouvelle recherche de
+gain CPU tant qu'aucun critère produit mesuré ne la justifie. Les quotas cumulés,
+curseurs auto-croisés et qualifications physiques globales restent ouverts.
 
 Coût multidomaine qualifié : borne pure partagée, sans cache ni allocation ;
 2 352 variantes par OS, 17 contrats puis quatre finaux et FFM/publication,

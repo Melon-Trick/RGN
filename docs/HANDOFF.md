@@ -21,11 +21,15 @@ lancements de profil invalides restent dans les [preuves](../test/benchmarks/rep
 Reprise technique : `build/lab-physics-observation-20261025/NEXT.json`.
 Le [rafraîchissement de route](../test/benchmarks/reports/route-refresh-goal-20261025/README.md) est qualifié :
 168 variantes et ports C/Java par OS,Recast,mémoire,benchmarks ; Lab11/13.
-Le prototype non intégré conserve les observations physiques et le suivi admis :
-13/13 contrats Lab nominaux et 15/16 variations par OS, avec sorties neuves.
-Le refus perturbé et le défaut Windows d'écrasement de sortie restent conservés.
-Recast, mémoire et comparaison des benchmarks de ce prototype restent à qualifier ;
-ne pas restaurer l'ancien fichier candidat complet sur ses sept sources modifiées.
+La [continuation du plan admis](../test/benchmarks/reports/accepted-route-continuation-20261025/README.md)
+conserve la géométrie et les observations physiques : 312 variantes natives,
+huit contrats/FFM/publication, Recast et 13/13 contrats Lab nominaux par OS.
+Memcheck : 940 268 allocations/libérations, zéro erreur/fuite. Les variations
+restent à 15/16 par OS ; le refus tardif ne prouve pas la scène impossible.
+21 contrats absolus passent, six comparatifs modifiés passent et world-state
+reste inconclusif (référence instable), sans qualification temporelle globale.
+Le défaut Windows d'écrasement de sortie reste ouvert ; garder la référence
+active et ne pas restaurer les anciens fichiers candidats complets.
 Clipping horizontal et comptage d'arêtes sont intégrés dans leurs périmètres qualifiés.
 Le correctif de hauteurs est intégré et poussé dans `ef55720e`. Le domaine
 d’identités de régions est maintenant [qualifié localement](../test/benchmarks/reports/ground-region-identity-20261025/README.md) :
@@ -35,8 +39,9 @@ qualifie 814/814 fichiers,843 recettes,zéro diagnostic/timeout sur d8a54269, av
 mêmes analyseur, règles et base. Les 65 anciens refus passent,749 passages conservés.
 Les cinq consommateurs SDK sont maintenant qualifiés dans leur [lot installé](../test/benchmarks/reports/sdk-consumer-qualification-20261025/README.md).
 Les six dernières sources optionnelles sont [qualifiées statiquement](../test/benchmarks/reports/lab-validation-20261025/README.md).
-Priorité suivante : qualifier le prototype Lab complet et son refus perturbé,
-sans assouplir les clearances. Réutiliser le CMake/Ninja du cache pour éviter le changement
+Priorité suivante : corriger le rejeu Windows du Lab au même répertoire puis
+reprendre les parcours physiques ouverts, sans assouplir les clearances ni
+relancer les comparatifs jusqu'au vert. Réutiliser le CMake/Ninja du cache pour éviter le changement
 d’alias du compilateur ; ne pas rejouer les campagnes Ground inchangées. Windows,
 headers système,Studio/Java et Vulkan complet restent hors de cette qualification.
 Les sources, commandes et identités des anciens clients `/tmp` restent dans

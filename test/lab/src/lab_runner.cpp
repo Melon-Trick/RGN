@@ -1,6 +1,7 @@
 #include <rgn/engine/world/navigation_dynamic_occlusion.h>
 #include <rgn/motion/agent/agent_profile.h>
 #include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/motion/trajectory/navigation_trajectory.h>
 #include <rgn/navigation/foundation/navigation_shape.h>
 #include <rgn/navigation/foundation/navigation_transform.h>
@@ -15,6 +16,7 @@
 #include <rgn/test_lab/scenario.h>
 #include <rgn/test_lab/telemetry.h>
 #include <rgn/test_lab/terrain.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 #include <rgn/world/volume/volume_build_settings.h>
 #include <rgn/world/volume/volume_builder.h>
 
@@ -175,15 +177,15 @@ writeJson(const std::filesystem::path& path, const nlohmann::json& value, std::s
 
 [[nodiscard]] bool
 installPath(MovementController& controller, Path path, const Volume& volume, float agentRadius) {
-    NavigationTrajectorySettings settings;
-    settings.agentRadius = agentRadius;
-    settings.maximumChordLength = 0.35F;
-    settings.maximumCurveDeviation = 0.05F;
-    auto trajectory = NavigationTrajectory::build(path, volume, settings);
-    if (trajectory && trajectory.trajectory.has_value()) {
-        return controller.setTrajectory(std::move(*trajectory.trajectory));
-    }
-    return controller.setPath(std::move(path));
+    MotionPlanSettings settings;
+    settings.fitting.maximumChordLength = 0.35F;
+    settings.fitting.maximumCurveDeviation = 0.05F;
+    // The run owns this volume until after the controller is destroyed. Retain
+    // its swept oracle with the candidate instead of installing detached curve
+    // geometry, which cannot revalidate subsequent physical movement steps.
+    auto constraint = std::make_shared<VolumeTrajectoryConstraint>(volume);
+    return controller.setMotionPlan(MotionPlan::buildConstrained(
+        std::move(path), std::move(constraint), agentRadius, settings));
 }
 
 void recordFailure(RunMetrics& metrics, std::string failure) {
@@ -412,7 +414,7 @@ int runLab(const LabRunOptions& options) {
         std::cerr << "telemetry_error: " << telemetry.error() << '\n';
         return 2;
     }
-    auto previousVelocity = Vec3{};
+    auto previousObservedVelocity = initialPhysics.velocity;
     float replanClock{};
     NavigationDynamicReplanner replanner;
     for (std::size_t step = 0; step < scenario.maximumSteps; ++step) {
@@ -421,7 +423,7 @@ int runLab(const LabRunOptions& options) {
         MovementState movement;
         movement.position = current.position;
         movement.velocity = current.velocity;
-        movement.acceleration = (current.velocity - previousVelocity) / scenario.timeStep;
+        movement.acceleration = (current.velocity - previousObservedVelocity) / scenario.timeStep;
         if (current.velocity.lengthSquared() > 1.0e-4F) {
             movement.forward = current.velocity.normalized();
         }
@@ -442,7 +444,11 @@ int runLab(const LabRunOptions& options) {
             recordFailure(metrics, "agent left the navigation volume");
             break;
         }
-        previousVelocity = updated.velocity;
+        // Keep the pre-step observation. On the next iteration, current contains the new
+        // physics result, so this difference spans two distinct published observations.
+        // Retaining updated.velocity here would erase actual acceleration (including
+        // damping and contacts) and feed zero into the jerk-limited controller.
+        previousObservedVelocity = current.velocity;
         metrics.steps = step + 1U;
         metrics.simulationSeconds =
             static_cast<double>(step + 1U) * static_cast<double>(scenario.timeStep);
@@ -483,19 +489,11 @@ int runLab(const LabRunOptions& options) {
             auto replanned =
                 replanner.repair(*built.volume, controller.path(), updated.position, goal, query);
             if (replanned.level == NavigationReplanLevel::localAvoidance) {
-                if (installPath(controller,
-                                std::move(replanned.query.path),
-                                *built.volume,
-                                scenario.agent.radius)) {
-                    ++metrics.validPathCycles;
-                    ++metrics.successfulReplans;
-                    if (!logNavigation(metrics.simulationSeconds)) {
-                        recordFailure(metrics, telemetry.error());
-                        break;
-                    }
-                } else {
-                    ++metrics.failedReplans;
-                }
+                // A valid suffix authorizes continuation of the accepted plan.
+                // Reinstalling it would reset ordered progress, preview and the
+                // recovery monitor even though no replacement was necessary.
+                ++metrics.validPathCycles;
+                ++metrics.successfulReplans;
             } else if (replanned
                        && installPath(controller,
                                       std::move(replanned.query.path),

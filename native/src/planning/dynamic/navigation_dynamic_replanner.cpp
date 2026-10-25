@@ -5,8 +5,10 @@
 #include <rgn/planning/core/query_options.h>
 #include <rgn/planning/dynamic/navigation_dynamic_replanner.h>
 #include <rgn/planning/post_processing/navigation_path_post_processor.h>
+#include <rgn/planning/post_processing/path_annotation_stages.h>
 #include <rgn/world/volume/volume.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <limits>
 #include <utility>
@@ -18,11 +20,19 @@ namespace {
 std::size_t closestForwardPoint(const Path& path, Vec3 position) {
     std::size_t closest{};
     float best = std::numeric_limits<float>::infinity();
-    for (std::size_t index = 0; index < path.points.size(); ++index) {
-        const float candidate = distanceSquared(position, path.points[index].position);
+    for (std::size_t index = 1; index < path.points.size(); ++index) {
+        const Vec3 start = path.points[index - 1].position;
+        const Vec3 edge = path.points[index].position - start;
+        const float squared = edge.lengthSquared();
+        const float fraction =
+            squared > 0 ? std::clamp(dot(position - start, edge) / squared, 0.F, 1.F) : 0.F;
+        const float candidate = distanceSquared(position, start + edge * fraction);
         if (candidate < best) {
             best = candidate;
-            closest = index;
+            // The nearest vertex may be BEHIND a body that has already entered
+            // its outgoing segment. Consume that vertex; retaining it would
+            // insert the previous observed pose as a backwards waypoint.
+            closest = fraction > 0 ? index : index - 1;
         }
     }
     return closest;
@@ -106,17 +116,29 @@ NavigationDynamicReplanner::repair(const Volume& volume,
         // The proven connection ends at the retained join waypoint. Replacing that
         // waypoint would discard the destination when it is the final point, or
         // invent an unchecked chord to the next waypoint at a corner. Preserve the
-        // complete certified suffix and prepend the observed start instead; the
-        // existing post-processor may simplify it only after its normal checks.
+        // complete certified suffix and prepend the observed start instead.
         if (refreshed.points.front().position != currentPosition) {
             PathPoint observed = refreshed.points.front();
             observed.position = currentPosition;
             refreshed.points.insert(refreshed.points.begin(), observed);
         }
-        if (!NavigationPathPostProcessor::process(refreshed, volume, queryOptions)) {
+        // Continuation refreshes the certificate of accepted geometry; it is not
+        // a new optimization request. Repeating shortcuts/smoothing here can
+        // progressively replace a valid detour by a lower-clearance chord.
+        // For R retained points and S corridor probes, annotation visits O(R+S)
+        // items. With P copied source-buffer elements, candidate copy/storage is
+        // O(P+S), including retained corridor capacity; traversal state is O(1).
+        // Volume-query/callback work and allocation/reclamation costs are separate.
+        // It removes the optimizer's potentially O(R^2) candidate pairs; it does
+        // not skip the existing geometric validation or change user limits.
+        refreshed.postProcess = {};
+        refreshed.postProcess.rawPointCount = refreshed.points.size();
+        if (!NavigationPathPostProcessor::validate(
+                refreshed, volume, queryOptions, &refreshed.postProcess.validationSamples)) {
             result.query = {PathStatus::noPath, {}, "validated path could not be refreshed"};
             return result;
         }
+        post_processing_detail::PathAnnotationStages::finish(refreshed, volume, queryOptions);
         refreshed.volumeRevision = volume.revision();
         refreshed.volumeRevisions = {{volume.id(), volume.revision()}};
         result.level = NavigationReplanLevel::localAvoidance;

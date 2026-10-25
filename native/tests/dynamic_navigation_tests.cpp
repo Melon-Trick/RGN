@@ -127,6 +127,79 @@ bool retainedJoinContracts() {
     }
     return ok;
 }
+
+bool continuationProgressContracts(const rgn::Volume& volume) {
+    using namespace rgn;
+    const std::array<Vec3, 3> axes{Vec3{1, 0, 0}, Vec3{0, 1, 0}, Vec3{0, 0, 1}};
+    bool ok = true;
+    for (const auto axis : axes)
+        for (const float sign : {-1.F, 1.F})
+            for (const float radius : {0.F, 0.125F})
+                for (const bool shortcut : {false, true}) {
+                    QueryOptions options;
+                    options.traversal.agentRadius = radius;
+                    options.postProcessing.shortcutPath = shortcut;
+                    const Vec3 start = axis * (-3.F * sign);
+                    const Vec3 goal = axis * (3.F * sign);
+                    Path path;
+                    path.points = {{start, volume.id()}, {goal, volume.id()}};
+                    for (const float fraction : {0.125F, 0.25F, 0.5F, 0.75F, 1.F}) {
+                        const Vec3 current = start + (goal - start) * fraction;
+                        const auto repaired = NavigationDynamicReplanner{}.repair(
+                            volume, path, current, goal, options);
+                        ok &= require(
+                            repaired && repaired.level == NavigationReplanLevel::localAvoidance
+                                && repaired.query.path.points.size() == (current == goal ? 1U : 2U)
+                                && repaired.query.path.points.front().position == current
+                                && repaired.query.path.points.back().position == goal
+                                && repaired.searchedNodes == 0,
+                            "continuation must consume a vertex behind the observed segment "
+                            "progress");
+                    }
+                }
+    return ok;
+}
+
+bool continuationGeometryContracts(const rgn::Volume& volume) {
+    using namespace rgn;
+    const std::array<Vec3, 3> axes{Vec3{1, 0, 0}, Vec3{0, 1, 0}, Vec3{0, 0, 1}};
+    bool ok = true;
+    for (std::size_t plane = 0; plane < axes.size(); ++plane)
+        for (const float sign : {-1.F, 1.F})
+            for (const float radius : {0.F, 0.125F})
+                for (const unsigned smoothing : {0U, 1U}) {
+                    const auto point = [&](float x, float y) {
+                        return axes[plane] * (sign * x) + axes[(plane + 1) % axes.size()] * y;
+                    };
+                    Path path;
+                    path.points = {{point(-3, -1), volume.id()},
+                                   {point(1, -1), volume.id()},
+                                   {point(1, 3), volume.id()}};
+                    QueryOptions options;
+                    options.traversal.agentRadius = radius;
+                    options.postProcessing.shortcutPath = true;
+                    options.postProcessing.smoothingSubdivisions = smoothing;
+                    const auto repaired =
+                        NavigationDynamicReplanner{}.repair(volume,
+                                                            path,
+                                                            path.points.front().position,
+                                                            path.points.back().position,
+                                                            options);
+                    bool same = repaired && repaired.query.path.points.size() == path.points.size();
+                    if (same)
+                        for (std::size_t i = 0; i < path.points.size(); ++i)
+                            same &=
+                                repaired.query.path.points[i].position == path.points[i].position;
+                    ok &= require(
+                        same && repaired.level == NavigationReplanLevel::localAvoidance
+                            && repaired.query.path.postProcess.acceptedShortcuts == 0
+                            && repaired.searchedNodes == 0
+                            && NavigationPathPostProcessor::validate(
+                                repaired.query.path, volume, options),
+                        "continuation revalidates accepted geometry without optimizing it again");
+                }
+    return ok;
+}
 } // namespace
 
 int main() {
@@ -138,6 +211,8 @@ int main() {
         return EXIT_FAILURE;
     ok &= retainedSuffixContracts(*built.volume);
     ok &= retainedJoinContracts();
+    ok &= continuationProgressContracts(*built.volume);
+    ok &= continuationGeometryContracts(*built.volume);
 
     QueryOptions options;
     options.search.maximumExpandedNodes = 50'000;

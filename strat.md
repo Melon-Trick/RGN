@@ -113,8 +113,11 @@ Les [neuf fichiers Lab/benchmark](test/benchmarks/reports/lab-validation-2026102
 les onze sources initialement hors base sont ainsi couvertes avec les consommateurs
 installés. 843 recettes précédentes conservées, neuf ajoutées ;1 781 empreintes
 revérifiées et quatre bibliothèques identiques. Le rejeu initial donnait10/13 par OS ; le [rafraîchissement qualifié](test/benchmarks/reports/route-refresh-goal-20261025/README.md)
-donne maintenant11/13,douze arrivées et deux clearances encore refusées.
-L'observation d'accélération du Lab reste à qualifier ; aucun passage global déduit.
+conserve son périmètre daté. La [continuation du plan admis](test/benchmarks/reports/accepted-route-continuation-20261025/README.md)
+revalide/annote sans réoptimiser, conserve l'autorité et observe deux vitesses
+physiques distinctes ;312 variantes, ports, Recast, mémoire et13/13 nominaux
+par OS passent.15/16 variations et world-state temporel inconclusif :pas de
+qualification universelle. Corriger ensuite le rejeu Windows au même dossier.
 **Aucun nouveau scan global ni passage complet du Lab déduit** ; headers système
 et portées statiques Windows/Studio/Java/Vulkan complet restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 

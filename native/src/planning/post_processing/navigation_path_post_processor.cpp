@@ -1,5 +1,4 @@
 #include <rgn/navigation/foundation/navigation_types.h>
-#include <rgn/planning/core/navigation_path.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/query_options.h>
 #include <rgn/planning/post_processing/navigation_path_post_processor.h>
@@ -44,10 +43,7 @@ bool NavigationPathPostProcessor::process(Path& path,
             return false;
     }
 
-    path.postProcess.finalPointCount = path.points.size();
-    post_processing_detail::PathAnnotationStages::buildCorridor(path, volume, options);
-    post_processing_detail::PathAnnotationStages::annotateTrajectory(path, volume, options);
-    path.length = pathLength(path);
+    post_processing_detail::PathAnnotationStages::finish(path, volume, options);
     return true;
 }
 
