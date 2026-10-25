@@ -1,6 +1,12 @@
 {
   "version": 1,
   "scopes": {
+    "lab-scenario-file": {
+      "targets": ["rgn.lab-scenario-file"],
+      "tests": ["lab-scenario-file"],
+      "java": false,
+      "python": false
+    },
     "multi-domain-cost": {
       "targets": [
         "rgn.multi-domain-cost",

@@ -1,5 +1,6 @@
 add_executable(rgn.lab
     src/lab_runner.cpp
+    src/io/scenario_file.cpp
     src/obstacle_motion.cpp
     src/physics_world.cpp
     src/scenario.cpp
@@ -18,6 +19,15 @@ target_link_libraries(rgn.lab PRIVATE
     nlohmann_json::nlohmann_json)
 rgn_enable_clang_tidy(rgn.lab)
 rgn_enable_owned_warnings(rgn.lab)
+
+add_executable(rgn.lab-scenario-file tests/scenario_file_tests.cpp src/io/scenario_file.cpp)
+target_compile_features(rgn.lab-scenario-file PRIVATE cxx_std_20)
+target_include_directories(rgn.lab-scenario-file PRIVATE include)
+rgn_enable_owned_warnings(rgn.lab-scenario-file)
+rgn_enable_clang_tidy(rgn.lab-scenario-file)
+add_test(NAME rgn.lab-scenario-file COMMAND rgn.lab-scenario-file
+    "${CMAKE_CURRENT_BINARY_DIR}/scenario-file-contracts")
+set_tests_properties(rgn.lab-scenario-file PROPERTIES LABELS "lab;io;regression" TIMEOUT 30)
 
 function(rgn_add_lab_scenario scenario)
     get_filename_component(scenario_id "${scenario}" NAME_WE)

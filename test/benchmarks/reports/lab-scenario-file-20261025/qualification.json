@@ -1,0 +1,27 @@
+{
+  "archive_sha256": "de247d894af1e7dbdb82e11a9becad1c6427edfa94d593ef4e735d2e4ebcaec5",
+  "archive_bytes": 439983,
+  "sources": {
+    "test/lab/include/rgn/test_lab/io/scenario_file.h": "457ffe274ba01512c14e578aee82ec27c7da14c06379ca5b9dd848b87b0c4e0f",
+    "test/lab/src/io/scenario_file.cpp": "cbe808252a1f0247dd0b4662d8c0774d8e57d2bd26fee1a9ec989a35e38db751",
+    "test/lab/tests/scenario_file_tests.cpp": "8827f6f65bf2413c8fa410d23665b80575089a1f024f2eb6cb7f5f2840115b8f",
+    "test/lab/src/lab_runner.cpp": "b6051c33aa5fe3733a9214b2728c8db287077d949edb23d626ce686e97d3e730",
+    "test/lab/CMakeLists.txt": "a24e8cf7533641586d156e15329c1d6be48f209bcc6a5df5807ef5d712cac18c",
+    "tools/test/development.json": "d67f61f61e484b2bb2432827432a1c099fe1b7ac000414f1fc8003c7a8fb0fdb",
+    "tools/test/DEVELOPMENT.md": "38eda975a1ae5b53c9fd99981e249054fdef7e8f678bb2c6a77f6bc8321d7425"
+  },
+  "source_git_normalized_sha256": {
+    "test/lab/include/rgn/test_lab/io/scenario_file.h": "457ffe274ba01512c14e578aee82ec27c7da14c06379ca5b9dd848b87b0c4e0f",
+    "test/lab/src/io/scenario_file.cpp": "cbe808252a1f0247dd0b4662d8c0774d8e57d2bd26fee1a9ec989a35e38db751",
+    "test/lab/tests/scenario_file_tests.cpp": "8827f6f65bf2413c8fa410d23665b80575089a1f024f2eb6cb7f5f2840115b8f",
+    "test/lab/src/lab_runner.cpp": "b6051c33aa5fe3733a9214b2728c8db287077d949edb23d626ce686e97d3e730",
+    "test/lab/CMakeLists.txt": "a24e8cf7533641586d156e15329c1d6be48f209bcc6a5df5807ef5d712cac18c",
+    "tools/test/development.json": "d67f61f61e484b2bb2432827432a1c099fe1b7ac000414f1fc8003c7a8fb0fdb",
+    "tools/test/DEVELOPMENT.md": "38eda975a1ae5b53c9fd99981e249054fdef7e8f678bb2c6a77f6bc8321d7425"
+  },
+  "feedback": {
+    "windows": "qualified/windows/feedback/20261025-181245-bc11e9ac/regression.json",
+    "linux": "qualified/linux/feedback/20261025-181233-afeb8d07/regression.json"
+  },
+  "red": "red/windows/feedback/20261025-175753-0d318e2d/regression.json"
+}

@@ -10,6 +10,7 @@
 #include <rgn/planning/core/navigation_planner.h>
 #include <rgn/planning/core/query_options.h>
 #include <rgn/planning/dynamic/navigation_dynamic_replanner.h>
+#include <rgn/test_lab/io/scenario_file.h>
 #include <rgn/test_lab/lab_runner.h>
 #include <rgn/test_lab/obstacle_motion.h>
 #include <rgn/test_lab/physics_world.h>
@@ -254,11 +255,9 @@ int runLab(const LabRunOptions& options) {
         std::cerr << "output_error: " << filesystemError.message() << '\n';
         return 2;
     }
-    std::filesystem::copy_file(options.scenarioPath,
-                               options.outputDirectory / "scenario.json",
-                               std::filesystem::copy_options::overwrite_existing,
-                               filesystemError);
-    if (filesystemError) {
+    if (!copyScenarioFile(options.scenarioPath,
+                          options.outputDirectory / "scenario.json",
+                          filesystemError)) {
         std::cerr << "output_error: cannot copy scenario: " << filesystemError.message() << '\n';
         return 2;
     }

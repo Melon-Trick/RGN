@@ -117,7 +117,10 @@ conserve son périmètre daté. La [continuation du plan admis](test/benchmarks/
 revalide/annote sans réoptimiser, conserve l'autorité et observe deux vitesses
 physiques distinctes ;312 variantes, ports, Recast, mémoire et13/13 nominaux
 par OS passent.15/16 variations et world-state temporel inconclusif :pas de
-qualification universelle. Corriger ensuite le rejeu Windows au même dossier.
+qualification universelle. Le [rejeu Windows au même dossier](test/benchmarks/reports/lab-scenario-file-20261025/README.md)
+possède maintenant son contrat I/O privé :copies exactes, alias et erreurs
+conservés ; huit replays physiques et revue stricte passent, noyau identique.
+Reprendre la non-régression streaming historique sans nouvelle optimisation CBS.
 **Aucun nouveau scan global ni passage complet du Lab déduit** ; headers système
 et portées statiques Windows/Studio/Java/Vulkan complet restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 

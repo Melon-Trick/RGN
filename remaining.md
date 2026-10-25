@@ -47,8 +47,10 @@ Le rafraîchissement natif conserve désormais le but et sa jonction :
 [Preuves ciblées](test/benchmarks/reports/route-refresh-goal-20261025/README.md).
 La [continuation du plan admis](test/benchmarks/reports/accepted-route-continuation-20261025/README.md)
 porte le Lab nominal à13/13 par OS :312 variantes natives, ports, Recast et
-mémoire passent ; variations physiques15/16, world-state temporel inconclusif
-et rejeu Windows au même dossier encore ouverts. Aucun passage global déduit.
+mémoire passent ; variations physiques15/16 et world-state temporel inconclusif
+encore ouverts. Le [rejeu Windows au même dossier](test/benchmarks/reports/lab-scenario-file-20261025/README.md)
+est corrigé :contrat I/O par OS, huit parcours physiques, revue stricte et
+neuf tests d'outillage ; noyau natif inchangé. Aucun passage global déduit.
 Les autres portées de LINT-002 restent ouvertes.
 
 Les cases cochées désignent uniquement le périmètre prouvé et daté ; une
@@ -1142,9 +1144,11 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   couvertes dans ce lot daté ;le [correctif de rafraîchissement](test/benchmarks/reports/route-refresh-goal-20261025/README.md)
   conserve son périmètre daté. [Preuves et image](test/benchmarks/reports/lab-validation-20261025/README.md).
   Observation et continuation maintenant [qualifiées fonctionnellement](test/benchmarks/reports/accepted-route-continuation-20261025/README.md) :13/13 nominaux par OS,
-  312 variantes natives, Recast, ports et mémoire.15/16 perturbations, rejeu
-  Windows au même dossier et contrôle temporel world-state restent ouverts.
-  Prochaine action : corriger le contrat d'écriture du Lab, puis reprendre les autres
+  312 variantes natives, Recast, ports et mémoire ;15/16 variations réussies.
+  Le refus perturbé restant et le contrôle temporel world-state restent ouverts. Le [contrat d'écriture du Lab](test/benchmarks/reports/lab-scenario-file-20261025/README.md)
+  est qualifié sur Windows/Linux, avec huit replays physiques sans nouveau SDK.
+  Prochaine action fonctionnelle : non-régression historique streaming/monolithique,
+  puis reprendre les autres
   conversions de détail et identités restantes ;
   les autres bornes et parités restent à auditer.
   Restent les autres conversions,

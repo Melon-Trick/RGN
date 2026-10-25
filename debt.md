@@ -1212,7 +1212,10 @@ conserve son périmètre daté. La [continuation du plan admis](test/benchmarks/
 revalide/annote sans réoptimiser, conserve l'autorité et observe deux vitesses
 physiques distinctes ;312 variantes, ports, Recast, mémoire et13/13 nominaux
 par OS passent.15/16 variations et world-state temporel inconclusif :pas de
-qualification universelle. Corriger ensuite le rejeu Windows au même dossier.
+qualification universelle. Le [rejeu Windows au même dossier](test/benchmarks/reports/lab-scenario-file-20261025/README.md)
+possède maintenant son contrat I/O privé :copies exactes, alias et erreurs
+conservés ; huit replays physiques et revue stricte passent, noyau identique.
+Reprendre la non-régression streaming historique sans nouvelle optimisation CBS.
 **Aucun nouveau scan global ni passage complet du Lab déduit** ; headers système
 et portées statiques Windows/Studio/Java/Vulkan complet restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 
@@ -1346,9 +1349,13 @@ et13/13 contrats nominaux Lab par OS passent.15/16 perturbations :interception
 21 gardes absolus passent, six comparatifs modifiés passent ; world-state est
 inconclusif à cause du contrôle de référence, rapport global non passant conservé.
 Les sorties initiales et essais intermédiaires restent dans les preuves.
-Prochaine action : corriger le rejeu Windows au même dossier (copy_file),
-distinct de permission-roundtrip.json Studio ; pas de nouvelle recherche de
-gain CPU tant qu'aucun critère produit mesuré ne la justifie. Les quotas cumulés,
+Le [rejeu Windows au même dossier](test/benchmarks/reports/lab-scenario-file-20261025/README.md)
+est corrigé dans son propriétaire I/O :régression rouge/verte, contrat Windows/Linux,
+huit replays physiques, trois unités strictes et neuf tests de scopes passent.
+Les 89 autres scopes et l'archive native restent identiques ; aucun nouveau SDK.
+Ce défaut est distinct de permission-roundtrip.json Studio, toujours ouvert.
+Prochaine action : la case de non-régression historique streaming/monolithique ;
+pas de nouvelle recherche de gain CPU sans critère produit mesuré. Les quotas cumulés,
 curseurs auto-croisés et qualifications physiques globales restent ouverts.
 
 Coût multidomaine qualifié : borne pure partagée, sans cache ni allocation ;

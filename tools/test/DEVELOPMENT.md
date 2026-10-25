@@ -72,6 +72,11 @@ changement et élargir la qualification selon leur contrat. Pour retrouver les
 points d'entrée C++/C/Java et le parcours d'extension, voir le
 [guide de contribution SDK](../../docs/sdk_development.md).
 
+`lab-scenario-file` vérifie la capture exacte et répétée des entrées du Lab,
+les chemins Unicode, les copies du même fichier et les refus d'I/O. Ce contrat
+ne lie ni SDK ni Jolt ; rejouer ensuite un scénario physique lorsque le
+consommateur du writer change. Les SDK sans laboratoire n'exposent pas ce scope.
+
 `editor-serialization` construit les consommateurs scènes/acteurs/formations/rapports
 et vérifie le [catalogue de clés Studio](../editor/serialization/README.md), ses
 consommateurs C++/Python, les macros de champs et les frontières/configurations.
