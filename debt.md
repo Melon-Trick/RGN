@@ -1152,8 +1152,8 @@ zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce tic
 Le domaine d’identités des trois partitions est [qualifié localement](test/benchmarks/reports/ground-region-identity-20261025/README.md),
 avec le rouge conservé et la dépendance directe du header réparée. Le relevé
 courant ci-dessous fixe les prochains constats ; dépendances de production
-et 38 fixtures sont qualifiées, reprendre la dernière fixture stationnaire selon leurs
-contrats de données/cycle de vie. LINT-002 reste ouvert.
+et 39 fixtures de la base sont couvertes par leurs lots ciblés. Actualiser
+l’inventaire configuré puis qualifier ses autres portées ; LINT-002 reste ouvert.
 
 Relevé complet daté du 25 octobre (`c42ccf5b`) : **814 fichiers / 843 recettes**,
 **749 passent / 65 échouent**, 206 diagnostics uniques, zéro timeout/source modifiée.
@@ -1204,7 +1204,13 @@ helper commun avant admission, une source stricte et quatre passages avant/aprè
 variantes ; seize modèles GCC/Clang59→13allocations des seuls vecteurs de fixture.
 ASan/UBSan partiel et Memcheck6566allocations/libérations propres ; quatre bibliothèques
 SDK identiques, objets de fixture modifiés et copies fermées retirées.
-**Reste la dernière fixture stationnaire de cette base**, sans nouveau scan global ;
+La [fixture stationnaire](test/benchmarks/reports/stationary-fixture-20261025/README.md) qualifie les deux derniers diagnostics de cette base :
+une recette stricte, quatre passages avant/après et sorties/refus conservés ;192
+préparations GCC/Clang 480→192 allocations des seuls vecteurs, transferts de lease
+vérifiés, ASan/UBSan partiel et Memcheck 56 603 allocations/libérations propres. Quatre
+bibliothèques SDK identiques, copies fermées retirées. Les 39 fixtures et 26 sources de
+production de la base sont couvertes par leurs lots ciblés.
+**Les 39 fixtures de cette base sont couvertes par leurs lots ciblés**, sans nouveau scan global ;
 les 11 sources non configurées, headers système et portées statiques
 Windows/Studio/Java restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 

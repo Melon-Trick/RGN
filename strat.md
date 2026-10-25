@@ -99,7 +99,13 @@ helper commun avant admission, une source stricte et quatre passages avant/aprè
 variantes ; seize modèles GCC/Clang59→13allocations des seuls vecteurs de fixture.
 ASan/UBSan partiel et Memcheck6566allocations/libérations propres ; quatre bibliothèques
 SDK identiques, objets de fixture modifiés et copies fermées retirées.
-**Reste la dernière fixture stationnaire de cette base**, sans nouveau scan global ;
+La [fixture stationnaire](test/benchmarks/reports/stationary-fixture-20261025/README.md) qualifie les deux derniers diagnostics de cette base :
+une recette stricte, quatre passages avant/après et sorties/refus conservés ;192
+préparations GCC/Clang 480→192 allocations des seuls vecteurs, transferts de lease
+vérifiés, ASan/UBSan partiel et Memcheck 56 603 allocations/libérations propres. Quatre
+bibliothèques SDK identiques, copies fermées retirées. Les 39 fixtures et 26 sources de
+production de la base sont couvertes par leurs lots ciblés.
+**Les 39 fixtures de cette base sont couvertes par leurs lots ciblés**, sans nouveau scan global ;
 les 11 sources non configurées, headers système et portées statiques
 Windows/Studio/Java restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 

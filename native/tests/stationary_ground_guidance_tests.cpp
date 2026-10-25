@@ -382,6 +382,9 @@ void ownedAdmissionAndPublication() {
                 NavigationStationaryGroundWork work;
                 auto source = motion_detail::proposeOwnedStationaryGroundPath(query, work);
                 auto owned = std::move(source);
+                // Reservation's move constructor exchanges its source byte count
+                // with zero. Inspect only that guaranteed moved-from lease state.
+                // NOLINTNEXTLINE(bugprone-use-after-move)
                 require(source.sourceStorage.bytes() == 0,
                         "move construction transfers the source lease without refunding it");
                 require(

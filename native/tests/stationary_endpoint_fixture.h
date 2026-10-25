@@ -115,6 +115,13 @@ inline bool variant(const Capture& capture,
     const Vec3 offset{0, 0, radius};
     const auto mover = body(from, moverRadius, offset);
     std::vector<NavigationStationaryGroundBody> obstacles;
+    // For n captured obstacles, construction and retained storage remain O(n),
+    // with O(1) auxiliary storage outside this vector/allocator. Reserve removes
+    // growth/copies, not an asymptotic cost; values/order/radii stay unchanged.
+    // Allocation/reclamation and later query/callback work are excluded. These
+    // caller-owned inputs precede admission into the query's memory ledger.
+    // Measurements: test/benchmarks/reports/stationary-fixture-20261025/README.md.
+    obstacles.reserve(capture.obstacles.size());
     for (const auto point : capture.obstacles)
         obstacles.push_back(body(pose(point), radius + (radius - moverRadius), offset));
     if (reverseOrder)

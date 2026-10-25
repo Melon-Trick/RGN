@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/connectivity-fixture-20261025/NEXT.json`.
+Reprise technique : `build/stationary-fixture-20261025/NEXT.json`.
 Clipping horizontal et comptage d'arêtes sont intégrés dans leurs périmètres qualifiés.
 Le correctif de hauteurs est intégré et poussé dans `ef55720e`. Le domaine
 d’identités de régions est maintenant [qualifié localement](../test/benchmarks/reports/ground-region-identity-20261025/README.md) :
@@ -26,8 +26,8 @@ d’identités de régions est maintenant [qualifié localement](../test/benchma
 benchmarks passent. Le rouge d’origine reste conservé. L’[inventaire courant](../test/benchmarks/reports/native-static-inventory-20261025/README.md)
 est terminé :65 fichiers en refus à cette base. Les 21 sources de dépendances
 et les imports conditionnels Vulkan sont qualifiés ci-dessous. Le chargement
-Win32 est également corrigé dans son périmètre natif matériel. Reprendre la
-dernière fixture stationnaire de cette base ; ne pas rejouer les
+Win32 est également corrigé dans son périmètre natif matériel. Actualiser
+l’inventaire strict configuré, puis qualifier ses onze sources hors base ; ne pas rejouer les
 campagnes de hauteur/régions inchangées.
 Les objets clients des anciens chemins `/tmp` retirés restent dans les miroirs
 indiqués par les reçus ; restaurer seulement les fichiers nécessaires au rejeu.
@@ -155,7 +155,13 @@ helper commun avant admission, une source stricte et quatre passages avant/aprè
 variantes ; seize modèles GCC/Clang59→13allocations des seuls vecteurs de fixture.
 ASan/UBSan partiel et Memcheck6566allocations/libérations propres ; quatre bibliothèques
 SDK identiques, objets de fixture modifiés et copies fermées retirées.
-**Reste la dernière fixture stationnaire de cette base**, sans nouveau scan global ;
+La [fixture stationnaire](../test/benchmarks/reports/stationary-fixture-20261025/README.md) qualifie les deux derniers diagnostics de cette base :
+une recette stricte, quatre passages avant/après et sorties/refus conservés ;192
+préparations GCC/Clang 480→192 allocations des seuls vecteurs, transferts de lease
+vérifiés, ASan/UBSan partiel et Memcheck 56 603 allocations/libérations propres. Quatre
+bibliothèques SDK identiques, copies fermées retirées. Les 39 fixtures et 26 sources de
+production de la base sont couvertes par leurs lots ciblés.
+**Les 39 fixtures de cette base sont couvertes par leurs lots ciblés**, sans nouveau scan global ;
 les 11 sources non configurées, headers système et portées statiques
 Windows/Studio/Java restent ouverts. [Inventaire complet et limites](../test/benchmarks/reports/native-static-inventory-20261025/README.md).
 
