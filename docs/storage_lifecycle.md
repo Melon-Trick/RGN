@@ -14,6 +14,12 @@ environ 136,5 Go récupérés ; références et preuves conservées.
   `tools/test/development.py` redemande un build incrémental ; il ne crée pas
   une copie complète du SDK par tentative. Ne pas ajouter cette copie dans
   un wrapper de campagne.
+- Avant de reconfigurer un arbre existant, relever et réutiliser ses exécutables
+  `CMAKE_COMMAND` et `CMAKE_MAKE_PROGRAM`. Un changement d'outillage nécessaire
+  doit être explicite et validé. Même un passage du chemin long du compilateur
+  à son alias Windows 8.3 change la commande enregistrée par Ninja et peut
+  invalider les objets alors que les sources sont identiques. Conserver ce
+  diagnostic ; ne pas effacer les caches/objets pour le contourner.
 - Avant une campagne volumineuse, relever l'espace libre, estimer ses sorties
   et choisir explicitement leur emplacement et leur rétention. Réduire la
   portée ou nettoyer les produits remplacés si l'espace ne suffit pas.

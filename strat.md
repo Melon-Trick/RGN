@@ -113,9 +113,13 @@ Les quatre bibliothèques SDK restent identiques. Les [cinq consommateurs instal
 sont qualifiés séparément : cinq recettes strictes Linux sans diagnostic, quatre
 parcours C++/World/C/plugin par OS et 193 headers publics conservés. Les relances
 des builds consommateurs ne recompilent rien ; un package réutilisable par OS.
-**Le périmètre natif configuré passe sans diagnostic dans le relevé daté**, sans nouveau scan global ;
-les six sources optionnelles Lab/benchmark hors base principale, headers système
-et portées statiques Windows/Studio/Java restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
+Les [neuf fichiers Lab/benchmark](test/benchmarks/reports/lab-validation-20261025/README.md) passent leurs douze recettes strictes ;
+les onze sources initialement hors base sont ainsi couvertes avec les consommateurs
+installés. 843 recettes précédentes conservées, neuf ajoutées ;1 781 empreintes
+revérifiées et quatre bibliothèques identiques. Les parcours donnent10/13 par OS :
+trois refus de critères Lab restent ouverts sous REG-002 malgré les douze arrivées.
+**Aucun nouveau scan global ni passage complet du Lab déduit** ; headers système
+et portées statiques Windows/Studio/Java/Vulkan complet restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 
 Qualifications locales conservées, dans leurs périmètres :
 

@@ -40,8 +40,10 @@ universelle du provider ou de la physique. Aucune case globale close.
 Le [relevé configuré](test/benchmarks/reports/native-static-refresh-20261025/README.md)
 qualifie 814/814 fichiers et 843 recettes, sans diagnostic/timeout. Les
 [cinq consommateurs installés](test/benchmarks/reports/sdk-consumer-qualification-20261025/README.md)
-sont qualifiés séparément. Reprendre les six sources optionnelles Lab/benchmark ;
-les autres portées de LINT-002 restent ouvertes.
+sont qualifiés séparément ; les [six dernières sources optionnelles](test/benchmarks/reports/lab-validation-20261025/README.md)
+passent aussi avec les trois fichiers partagés, soit neuf fichiers/douze recettes.
+Les treize parcours donnent10/13 par OS ; trois critères Lab restent refusés
+sous REG-002 malgré les douze arrivées. Les autres portées de LINT-002 restent ouvertes.
 
 Les cases cochées désignent uniquement le périmètre prouvé et daté ; une
 validation manquante ne signifie pas une fonctionnalité absente. Aucun ancien
@@ -1129,9 +1131,12 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   Consommateurs SDK installés : cinq sources strictes Linux sans diagnostic et
   quatre parcours C++/World/C/plugin par OS ; bibliothèques et 193 headers
   publics inchangés, builds réutilisés sans recompilation. [Preuves et limites](test/benchmarks/reports/sdk-consumer-qualification-20261025/README.md).
-  Prochaine action : qualifier les six sources optionnelles Lab/benchmark hors
-  base principale avec leurs projets et recettes réels, puis
-  reprendre les autres
+  Lab/benchmark :neuf fichiers/douze recettes strictes passent ;843 recettes
+  précédentes identiques et neuf ajoutées. Les onze sources hors base sont
+  couvertes dans ces configurations ;13 parcours par OS donnent10 passages
+  et trois refus de critères conservés sous REG-002. [Preuves et image](test/benchmarks/reports/lab-validation-20261025/README.md).
+  Prochaine action : diagnostiquer ces trois refus dans les propriétaires
+  partagés avant modification, puis reprendre les autres
   conversions de détail et identités restantes ;
   les autres bornes et parités restent à auditer.
   Restent les autres conversions,

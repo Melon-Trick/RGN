@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/sdk-consumer-qualification-20261025/NEXT.json`.
+Reprise technique : `build/lab-validation-20261025/NEXT.json`.
 Clipping horizontal et comptage d'arêtes sont intégrés dans leurs périmètres qualifiés.
 Le correctif de hauteurs est intégré et poussé dans `ef55720e`. Le domaine
 d’identités de régions est maintenant [qualifié localement](../test/benchmarks/reports/ground-region-identity-20261025/README.md) :
@@ -27,8 +27,11 @@ benchmarks passent. Le rouge d’origine reste conservé. L’[inventaire couran
 qualifie 814/814 fichiers,843 recettes,zéro diagnostic/timeout sur d8a54269, avec
 mêmes analyseur, règles et base. Les 65 anciens refus passent,749 passages conservés.
 Les cinq consommateurs SDK sont maintenant qualifiés dans leur [lot installé](../test/benchmarks/reports/sdk-consumer-qualification-20261025/README.md).
-Reprendre les six sources optionnelles Lab/benchmark avec leurs recettes réelles ;
-ne pas rejouer les campagnes de hauteur/régions inchangées. Windows,
+Les six dernières sources optionnelles sont [qualifiées statiquement](../test/benchmarks/reports/lab-validation-20261025/README.md).
+Priorité suivante : diagnostiquer les trois refus Lab présents dès le premier
+rejeu (deux clearances et six replans refusés sous plafond cinq), sans relever
+les seuils. Réutiliser le CMake/Ninja du cache pour éviter le changement
+d’alias du compilateur ; ne pas rejouer les campagnes Ground inchangées. Windows,
 headers système,Studio/Java et Vulkan complet restent hors de cette qualification.
 Les objets clients des anciens chemins `/tmp` retirés restent dans les miroirs
 indiqués par les reçus ; restaurer seulement les fichiers nécessaires au rejeu.
@@ -170,9 +173,13 @@ Les quatre bibliothèques SDK restent identiques. Les [cinq consommateurs instal
 sont qualifiés séparément : cinq recettes strictes Linux sans diagnostic, quatre
 parcours C++/World/C/plugin par OS et 193 headers publics conservés. Les relances
 des builds consommateurs ne recompilent rien ; un package réutilisable par OS.
-**Le périmètre natif configuré passe sans diagnostic dans le relevé daté**, sans nouveau scan global ;
-les six sources optionnelles Lab/benchmark hors base principale, headers système
-et portées statiques Windows/Studio/Java restent ouverts. [Inventaire complet et limites](../test/benchmarks/reports/native-static-inventory-20261025/README.md).
+Les [neuf fichiers Lab/benchmark](../test/benchmarks/reports/lab-validation-20261025/README.md) passent leurs douze recettes strictes ;
+les onze sources initialement hors base sont ainsi couvertes avec les consommateurs
+installés. 843 recettes précédentes conservées, neuf ajoutées ;1 781 empreintes
+revérifiées et quatre bibliothèques identiques. Les parcours donnent10/13 par OS :
+trois refus de critères Lab restent ouverts sous REG-002 malgré les douze arrivées.
+**Aucun nouveau scan global ni passage complet du Lab déduit** ; headers système
+et portées statiques Windows/Studio/Java/Vulkan complet restent ouverts. [Inventaire complet et limites](../test/benchmarks/reports/native-static-inventory-20261025/README.md).
 
 Qualifications locales conservées, dans leurs périmètres :
 

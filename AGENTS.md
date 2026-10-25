@@ -159,6 +159,9 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
 
 - Disk space is a resource contract; follow [docs/storage_lifecycle.md](docs/storage_lifecycle.md).
   Reuse configured build trees after failures. Never make a fresh SDK/source copy per retry.
+  Before reconfiguring an existing tree, reuse its cached CMAKE_COMMAND and
+  CMAKE_MAKE_PROGRAM unless a toolchain migration is required and validated.
+  Changing generator versions or compiler path spelling can invalidate unchanged objects.
   Before a large campaign, measure its output footprint and available space, and select
   an explicit scratch owner and retention policy. Keep the current comparison reference
   and original failure evidence; after verification/archive, remove superseded generated

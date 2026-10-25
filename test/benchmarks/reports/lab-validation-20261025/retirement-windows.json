@@ -1,0 +1,2210 @@
+[
+  {
+    "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\benchmarks\\results\\avoidance_smoke.json",
+    "archive_prefix": "contracts/windows/artifacts/rgn.benchmark-avoidance-smoke/",
+    "directory": false,
+    "files": {
+      "avoidance_smoke.json": {
+        "bytes": 3993,
+        "sha256": "ba4e33e77924c9ae7c168e2f6b5ee1a0b8d8e364a0ea36cde65086006748a8ad"
+      }
+    },
+    "removed": true
+  },
+  {
+    "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\artifacts\\aerial_slalom",
+    "archive_prefix": "contracts/windows/artifacts/rgn.lab-aerial-slalom/",
+    "directory": true,
+    "files": {
+      "events.ndjson": {
+        "bytes": 180,
+        "sha256": "a314f48b027fc1db0d6b8f1fce87daeb3d3e0caa0b18e6021e17d35879b3779b"
+      },
+      "frames.ndjson": {
+        "bytes": 261053,
+        "sha256": "97e48bef168fa2a91afa24a7c216ca6024985da621d00291dfd24f695a62e549"
+      },
+      "geometry.ndjson": {
+        "bytes": 670290,
+        "sha256": "c95c5479775618557f178ca111809fb9ae1e489eee5e762f5f8ebe73ab50296e"
+      },
+      "scenario.json": {
+        "bytes": 1696,
+        "sha256": "59f7f53a6e2925a8602266a1cb54b0acd0618cab278e86469504e72539e8c73f"
+      },
+      "summary.json": {
+        "bytes": 1638,
+        "sha256": "1132a91599641e8e95d00f92fe14e3d9f490795c099684f49beae3ea520d892f"
+      }
+    },
+    "removed": true
+  },
+  {
+    "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\artifacts\\bridge_and_underpass",
+    "archive_prefix": "contracts/windows/artifacts/rgn.lab-bridge-and-underpass/",
+    "directory": true,
+    "files": {
+      "events.ndjson": {
+        "bytes": 177,
+        "sha256": "55feba3ae765ce1b8455f19651aff2db9d56c6bf02f1fb48d28a190547501592"
+      },
+      "frames.ndjson": {
+        "bytes": 266525,
+        "sha256": "8a61044336090512d2b265bfa4df14aa0116d635f1b5de621f9bd2a15ac7b9c5"
+      },
+      "geometry.ndjson": {
+        "bytes": 740712,
+        "sha256": "a49c6ef075ad2d0e67d49d16e16c8bf2637199053fb11e49e8e459c332505b44"
+      },
+      "scenario.json": {
+        "bytes": 1762,
+        "sha256": "7a2951fa4a403eef38d30f1dbedf872870ccedacd18e66c12a29d07504ff31e3"
+      },
+      "summary.json": {
+        "bytes": 1635,
+        "sha256": "9ac956df13a7934f63daff364be373141e22b1500ffca2a1c23bbda3e31fa605"
+      }
+    },
+    "removed": true
+  },
+  {
+    "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\artifacts\\dynamic_interception",
+    "archive_prefix": "contracts/windows/artifacts/rgn.lab-dynamic-interception/",
+    "directory": true,
+    "files": {
+      "events.ndjson": {
+        "bytes": 195,
+        "sha256": "67d530d15b14538d38b384751e0a560ce8b50939107928c429fb92a467b30b95"
+      },
+      "frames.ndjson": {
+        "bytes": 210228,
+        "sha256": "2b29a0e94d8698a9af55871269188f99b16f14421006c253c01fcd793e08943d"
+      },
+      "geometry.ndjson": {
+        "bytes": 875997,
+        "sha256": "947f9c18b3c38877fe9da775a8258545fdae0cc4f782124df0ecc95c43da73f0"
+      },
+      "scenario.json": {
+        "bytes": 1207,
+        "sha256": "a9f5803e4f5c9f0c675b7ba8f4cfed071a1f81cfdea7de4aef8c4a3dc89de140"
+      },
+      "summary.json": {
+        "bytes": 1669,
+        "sha256": "7c2a2fc669a755482104986b0c787e8e90b248d63c8284b4c80863289d418a74"
+      }
+    },
+    "removed": true
+  },
+  {
+    "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\artifacts\\large_agent",
+    "archive_prefix": "contracts/windows/artifacts/rgn.lab-large-agent/",
+    "directory": true,
+    "files": {
+      "events.ndjson": {
+        "bytes": 170,
+        "sha256": "59eacedaee10d8fa3a0e3116a50248f2aa47b83b42d3a905b2e2b3e7f83cb066"
+      },
+      "frames.ndjson": {
+        "bytes": 183472,
+        "sha256": "5291d95ef6127f0e2493c6b9eafee4753727367cac6ce4fc3dcc6b5d618415f7"
+      },
+      "geometry.ndjson": {
+        "bytes": 849231,
+        "sha256": "dfe7233f7e7c6b708d664c42978791253088933b47cc6833aabab21c7e4c7b02"
+      },
+      "scenario.json": {
+        "bytes": 1195,
+        "sha256": "10722ea5b3aa5e577f4b878ef729409973acfaa158363bf829e816ebae474b96"
+      },
+      "summary.json": {
+        "bytes": 1587,
+        "sha256": "3274a5e5d7ed4b2272bcb09a7512e6c27c0f91be9c4030346c0b6cfe9f49c596"
+      }
+    },
+    "removed": true
+  },
+  {
+    "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\artifacts\\megalabyrinth",
+    "archive_prefix": "contracts/windows/artifacts/rgn.lab-megalabyrinth/",
+    "directory": true,
+    "files": {
+      "events.ndjson": {
+        "bytes": 204,
+        "sha256": "86f7624ef94d30be631b97f1536ec59ba4807fc503887c5fde9e08a099449dee"
+      },
+      "frames.ndjson": {
+        "bytes": 351219,
+        "sha256": "0e0bc44e248ed7d3703bfedd5852e9d33e8b854a65594b93526d69d2bcf767c7"
+      },
+      "geometry.ndjson": {
+        "bytes": 1420292,
+        "sha256": "7960d1d078c457786e0047bd7057359dac5ce81d55fd628d15c58acb566993d9"
+      },
+      "scenario.json": {
+        "bytes": 2101,
+        "sha256": "444dd0b5d8f9e5657f7a98b4982b42ae572a3ba17154ca16941b272f9ca51c91"
+      },
+      "summary.json": {
+        "bytes": 1684,
+        "sha256": "05af9669aa5db519c049e49e86ea97618344424006e81f942204b7f9cbb1e61e"
+      }
+    },
+    "removed": true
+  },
+  {
+    "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\artifacts\\multilevel_platforms",
+    "archive_prefix": "contracts/windows/artifacts/rgn.lab-multilevel-platforms/",
+    "directory": true,
+    "files": {
+      "events.ndjson": {
+        "bytes": 176,
+        "sha256": "c9a7144c543825d6f622b1fa07f7c97cf9f1771e188af1889ed82b04ccf4d23c"
+      },
+      "frames.ndjson": {
+        "bytes": 231543,
+        "sha256": "779fcb7b7d4034f8a8aea33778b8d3af78fea061d43d5f649cfda0f132f9b277"
+      },
+      "geometry.ndjson": {
+        "bytes": 715922,
+        "sha256": "3fa7e5d2b440e180197638941fcfb412b0fd7b21b312ccebfbf38f2dc50e4492"
+      },
+      "scenario.json": {
+        "bytes": 2091,
+        "sha256": "1c127e7d7d0da71193620ce38afc1c23ffa7fbd2c76f2a767475fea28216bde7"
+      },
+      "summary.json": {
+        "bytes": 1634,
+        "sha256": "06cb494987397b804183f2e13d9c3af3447f311c5bcee2abab27deceae44d3bc"
+      }
+    },
+    "removed": true
+  },
+  {
+    "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\artifacts\\narrow_tunnel",
+    "archive_prefix": "contracts/windows/artifacts/rgn.lab-narrow-tunnel/",
+    "directory": true,
+    "files": {
+      "events.ndjson": {
+        "bytes": 196,
+        "sha256": "fa2f36bbdf682de6bd2f2dce4138bc660ffc2b798d50427fe4e33182e88ca83b"
+      },
+      "frames.ndjson": {
+        "bytes": 293257,
+        "sha256": "5e0c275640696bc8b6dc349b06584572fef7b6116d2e0257db26fe3e252f74ba"
+      },
+      "geometry.ndjson": {
+        "bytes": 747134,
+        "sha256": "22b2153cb9365140a484ebd207b782563841e56be407caeb530c412178a64944"
+      },
+      "scenario.json": {
+        "bytes": 1669,
+        "sha256": "0cafcde8d7b200cdf1f905e81bd9f30c6472f37143335c98cbe111cad8e66f21"
+      },
+      "summary.json": {
+        "bytes": 1658,
+        "sha256": "cd5b5c379e6cffbe95ffc69cbbb93305e95d148b9af54ff2abe4923b0747dd6d"
+      }
+    },
+    "removed": true
+  },
+  {
+    "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\artifacts\\procedural_hills",
+    "archive_prefix": "contracts/windows/artifacts/rgn.lab-procedural-hills/",
+    "directory": true,
+    "files": {
+      "events.ndjson": {
+        "bytes": 182,
+        "sha256": "d5da04f2edfed3f6524271f748a3d6ff1da08585c46fdd14f421283478e4151e"
+      },
+      "frames.ndjson": {
+        "bytes": 235611,
+        "sha256": "3d8e7b77f4c48564e394ea45d3befe5b87bff5edcfa78b280bbffcf2538aeea2"
+      },
+      "geometry.ndjson": {
+        "bytes": 758633,
+        "sha256": "03534015abfb4c90b9831ee8272cf6cc86e7bfa91449499b44651835ae931a4f"
+      },
+      "scenario.json": {
+        "bytes": 1214,
+        "sha256": "2f8c74aa5be7e4040711545098192b98fc5238a75507fb5124c3b8bec6cc030d"
+      },
+      "summary.json": {
+        "bytes": 1628,
+        "sha256": "7e699c9a59a16daf25653782e95bcdf36f2040f3b0a5c64537446d1870afc015"
+      }
+    },
+    "removed": true
+  },
+  {
+    "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\artifacts\\rotated_ramp_course",
+    "archive_prefix": "contracts/windows/artifacts/rgn.lab-rotated-ramp-course/",
+    "directory": true,
+    "files": {
+      "events.ndjson": {
+        "bytes": 175,
+        "sha256": "f9101c7e011cabdec3d4ebe12c9e2d049542bbd51a671026c62dad5a12ffd169"
+      },
+      "frames.ndjson": {
+        "bytes": 212026,
+        "sha256": "7578354154b3c9744856fba000b4d5ef8c5f93200b53a3f86172cd54e60715b7"
+      },
+      "geometry.ndjson": {
+        "bytes": 726190,
+        "sha256": "b115b3faba478f5633e65949ddcae7e9ba69e6a63f90302654dce4c8164d3a62"
+      },
+      "scenario.json": {
+        "bytes": 1946,
+        "sha256": "06c652f8ba8b1ed10b2f1b555d996433e67216f31f0c778af600e14f8556f9bd"
+      },
+      "summary.json": {
+        "bytes": 1638,
+        "sha256": "31e895aa90ba26917c4638bc2993d8d35e48ebe2da02702aa6905a20a4ad69d1"
+      }
+    },
+    "removed": true
+  },
+  {
+    "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\artifacts\\subterranean_tunnel_network",
+    "archive_prefix": "contracts/windows/artifacts/rgn.lab-subterranean-tunnel-network/",
+    "directory": true,
+    "files": {
+      "events.ndjson": {
+        "bytes": 176,
+        "sha256": "808c6594b140de3270f88f16bf440dbf9bab3ed227b330e9e7d06e02cdef3244"
+      },
+      "frames.ndjson": {
+        "bytes": 227157,
+        "sha256": "b8ba28d30fb9d3c41a9bd43bc9fd84f37ac963138aca05aa58c0e97746d0ca43"
+      },
+      "geometry.ndjson": {
+        "bytes": 979716,
+        "sha256": "6c6e97bb2695f513bd279ebdff41ab8108cf2c37cb627b034658fdfec54182ba"
+      },
+      "scenario.json": {
+        "bytes": 2286,
+        "sha256": "e5aed495382d56cc0adde14ddad959bc60cc3bf27698f74094f38a35f61fd3e8"
+      },
+      "summary.json": {
+        "bytes": 1590,
+        "sha256": "eaeec5d32519f38c2463ce3b0af2deba21b29a49911d65c8a036429a28fcf2ad"
+      }
+    },
+    "removed": true
+  },
+  {
+    "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\artifacts\\urban_canyon",
+    "archive_prefix": "contracts/windows/artifacts/rgn.lab-urban-canyon/",
+    "directory": true,
+    "files": {
+      "events.ndjson": {
+        "bytes": 166,
+        "sha256": "41d6393d4620ea4cc421b59f60e61c656d940ee0e1014aa118c85dfcdd5458e5"
+      },
+      "frames.ndjson": {
+        "bytes": 354579,
+        "sha256": "f6f28f1af5536776b87ea8bf35ee0c9093a83bee9e240121ac7492090b0be7be"
+      },
+      "geometry.ndjson": {
+        "bytes": 1343630,
+        "sha256": "04995ddedbcc39472ca97cf949472cc85189bee141d9b9b386b965b2cc33b0bb"
+      },
+      "scenario.json": {
+        "bytes": 1921,
+        "sha256": "2d4fc16c5d00efba115ef2ab6522d0bcbcc9f8d478a7b50069e59e935e8d5823"
+      },
+      "summary.json": {
+        "bytes": 1613,
+        "sha256": "8b9dbbde16988edbef52b77885d1432beb314fef8299ec7d16d21c914a034112"
+      }
+    },
+    "removed": true
+  },
+  {
+    "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\artifacts\\vertical_shaft_labyrinth",
+    "archive_prefix": "contracts/windows/artifacts/rgn.lab-vertical-shaft-labyrinth/",
+    "directory": true,
+    "files": {
+      "events.ndjson": {
+        "bytes": 173,
+        "sha256": "bc476c7406bb99554022f5e8d20a816db8198b53a05be63aeef89c00cb90f957"
+      },
+      "frames.ndjson": {
+        "bytes": 436460,
+        "sha256": "538a8b470eef504269895fbf351c83a1d4163128082240f6f11244cf92de0f42"
+      },
+      "geometry.ndjson": {
+        "bytes": 717596,
+        "sha256": "2277991fe3f89b02c9f8a9d3c603155c486e2fd517a31198465229b8a6ef15bd"
+      },
+      "scenario.json": {
+        "bytes": 2501,
+        "sha256": "0d23c6424283a60d44b1d5fa22a204abcf740a7378e99992cfac96fa495857bc"
+      },
+      "summary.json": {
+        "bytes": 1639,
+        "sha256": "60676beb60ca66c924e6d38da609310013cd26c03202b0a1aed6ee7c25b828f9"
+      }
+    },
+    "removed": true
+  },
+  {
+    "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-validation-20261025\\initial",
+    "archive_prefix": "initial/",
+    "directory": true,
+    "files": {
+      "linux/build.log": {
+        "bytes": 913,
+        "sha256": "57c8c74d6badc1487ab05ebc666106c9b84c61a85d1573cc3ce8af01f619984f"
+      },
+      "linux/compile_commands.json": {
+        "bytes": 1200261,
+        "sha256": "1d3ead67b56e85febb692aed3a8daf7e5b000ccd1ab7dcab4c72cf30eb18fc00"
+      },
+      "linux/configure.log": {
+        "bytes": 311,
+        "sha256": "4af66ac3501a23d3368ecdc475835ea58dcd87515ea03ddbd8ffc2db939e7ae2"
+      },
+      "linux/results.json": {
+        "bytes": 12419,
+        "sha256": "19dd846c61d19d379501c8b13f103aa5b880f7cafcc8ee8f9505ffd3230951e4"
+      },
+      "linux/strict-0.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "linux/strict-1.log": {
+        "bytes": 240,
+        "sha256": "72b467fe4a20c7ea88292ba6a7618aca93a2aadc168e19663f6132483aaf141d"
+      },
+      "linux/strict-2.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "linux/strict-3.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "linux/strict-4.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "linux/strict-5.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "linux/strict-6.log": {
+        "bytes": 232,
+        "sha256": "638dadbbfcc0197852e934f24898bf82bfa10986aa6eec05ade2bd55578ec2e1"
+      },
+      "linux/strict-7.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "linux/strict-8.log": {
+        "bytes": 230,
+        "sha256": "38947e7f29880d74c6dd05080372ab6ad803560df5cb25a9a7971f17903e639f"
+      },
+      "linux/bin/git": {
+        "bytes": 531,
+        "sha256": "6cad1c8514fd8f0065bcd01fd9af7554b11e24db4d7b16d57f0927f41d787a31"
+      },
+      "linux/supplement/results.json": {
+        "bytes": 2755,
+        "sha256": "35db15c6f8c1aad4a02d70b22dbe716cd9c864a338275abe8856c43f0d87deb1"
+      },
+      "linux/supplement/reuse.log": {
+        "bytes": 63,
+        "sha256": "c2ed93ffd93c840755c0e91392ae593b1b52de9b7aaf6c208123feaceb1dde2e"
+      },
+      "windows/build.log": {
+        "bytes": 68617,
+        "sha256": "28f9705d1cf7bf2a44240a72195b5c62170f3c541eca95eaeef3cde9d067a2fb"
+      },
+      "windows/compile_commands.json": {
+        "bytes": 1378442,
+        "sha256": "27ff435adc17d72db090b616a33a0ce53cff83b32abe1b256dae6622d6b43731"
+      },
+      "windows/configure.log": {
+        "bytes": 294,
+        "sha256": "edb1b84d67a72f59ff65028c9d93e42e2d850c7f6c83960f7021d967651e3292"
+      },
+      "windows/results.json": {
+        "bytes": 5825,
+        "sha256": "8a63c71812113eea0a733bb6a2cdb4813b0cf1f35a5f08e1fe4597afd6d54bb1"
+      },
+      "windows/supplement/results.json": {
+        "bytes": 2790,
+        "sha256": "4e3498953533541870f3595cc65f8170c2f71edd0297b6bc8a75969fded65fac"
+      },
+      "windows/supplement/reuse.log": {
+        "bytes": 65,
+        "sha256": "7716162f3cd3b99cf3b8a8dd6decf324e08c7e941aae7e730baba5e4fc8c075b"
+      }
+    },
+    "removed": true
+  },
+  {
+    "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-validation-20261025\\contracts",
+    "archive_prefix": "contracts/",
+    "directory": true,
+    "files": {
+      "linux/catalog.json": {
+        "bytes": 449134,
+        "sha256": "c24a43a63ce2bd384518b2244ee942af94df263ad64fe19737aec5faaa877d46"
+      },
+      "linux/refusals.png": {
+        "bytes": 76443,
+        "sha256": "d1a348f83f7fa0693150ef2aef7e3c7f94799a4c88d08d9768637f229b4e9541"
+      },
+      "linux/results.json": {
+        "bytes": 16664,
+        "sha256": "0342fb46f711efb97c1e52895bf1f1437aa7931583cf91c526e4742020537ae2"
+      },
+      "linux/rgn.benchmark-avoidance-smoke.log": {
+        "bytes": 2697,
+        "sha256": "972a10f94becc2ae7edb6e7159dd5d8459fb39b83f245ae0b7b6f64c037b281c"
+      },
+      "linux/rgn.lab-aerial-slalom.log": {
+        "bytes": 1332,
+        "sha256": "fb9c0f03ac36f42daab58f612314efda0b98d1dd040aa23bfa7716618970d409"
+      },
+      "linux/rgn.lab-bridge-and-underpass.log": {
+        "bytes": 1329,
+        "sha256": "623cfa875d4212363ade1802a5d93efd630f917313b1269eebbd580e954774b4"
+      },
+      "linux/rgn.lab-dynamic-interception.log": {
+        "bytes": 1364,
+        "sha256": "292e99461313367699d45e978118695b9f78ea92ccfbb91cf4998e2403535db2"
+      },
+      "linux/rgn.lab-large-agent.log": {
+        "bytes": 1289,
+        "sha256": "f2218220f1d5bac444a43249d3c4c18add6e71aa981579878ee34f01b734f2be"
+      },
+      "linux/rgn.lab-megalabyrinth.log": {
+        "bytes": 1378,
+        "sha256": "a28a6a9aef40a18e768543c9dddf186bd7026923c5e86216dc7022f34097f6fd"
+      },
+      "linux/rgn.lab-multilevel-platforms.log": {
+        "bytes": 1328,
+        "sha256": "fb6956cca688f6082f02ee20ee6bb0d3271da14d80286f1f0db1e26f7518cc73"
+      },
+      "linux/rgn.lab-narrow-tunnel.log": {
+        "bytes": 1352,
+        "sha256": "2a43a10c7da6286abcd9662710f4a03b198a728da55a9c4f6bf88a4e03b0b463"
+      },
+      "linux/rgn.lab-procedural-hills.log": {
+        "bytes": 1322,
+        "sha256": "9bb9e06e3c7f1ec21e36f4b19db2d0d4a434bcb5908dfccff213367bdd39b38a"
+      },
+      "linux/rgn.lab-rotated-ramp-course.log": {
+        "bytes": 1332,
+        "sha256": "08b6fbac8876b3dfd70a50b48a3c4ff5509383154ef90c9d739961971db78a7a"
+      },
+      "linux/rgn.lab-subterranean-tunnel-network.log": {
+        "bytes": 1285,
+        "sha256": "2077968e6f220898b425a6180c682978b707381d0346d01481d5b1b3cb563386"
+      },
+      "linux/rgn.lab-urban-canyon.log": {
+        "bytes": 1306,
+        "sha256": "00c7cb89bfa825fc7caa50e4602cee86ef290674b34ded41fe469ef6858dbe3a"
+      },
+      "linux/rgn.lab-vertical-shaft-labyrinth.log": {
+        "bytes": 1333,
+        "sha256": "781fc7b38ca369ada154f04936e31fb47c488de9440205cb46b749d46c015c81"
+      },
+      "linux/artifacts/rgn.benchmark-avoidance-smoke": {
+        "bytes": 3861,
+        "sha256": "5acd0d5a62cbda08078471c9cefc3514e5683d091aab2d5e15e9f1c7a2c886c0"
+      },
+      "linux/artifacts/rgn.lab-aerial-slalom/events.ndjson": {
+        "bytes": 178,
+        "sha256": "4274c67ad48ee1c1b941a2c945c3247a4f3863d201754eb335eff1cecfbc5f3d"
+      },
+      "linux/artifacts/rgn.lab-aerial-slalom/frames.ndjson": {
+        "bytes": 260671,
+        "sha256": "d57139d3e06dc5455843d7bffe6559ddd3803c328b78b5bdf4a5ab2c5f2a1f7a"
+      },
+      "linux/artifacts/rgn.lab-aerial-slalom/geometry.ndjson": {
+        "bytes": 670285,
+        "sha256": "18e1c43a5108a631e2261714daa4bdaefd6416559291ce37d1c5ca43687b5edb"
+      },
+      "linux/artifacts/rgn.lab-aerial-slalom/scenario.json": {
+        "bytes": 1696,
+        "sha256": "59f7f53a6e2925a8602266a1cb54b0acd0618cab278e86469504e72539e8c73f"
+      },
+      "linux/artifacts/rgn.lab-aerial-slalom/summary.json": {
+        "bytes": 1592,
+        "sha256": "91c51ee29ec2cb3af78923e5dc637fe73de2c0b686fac4c40abf02fb91d6f9da"
+      },
+      "linux/artifacts/rgn.lab-bridge-and-underpass/events.ndjson": {
+        "bytes": 175,
+        "sha256": "0813d3829fe9d968de78df3b2326d09f2b972debdae1c6c3a3a49dc438cbf8a7"
+      },
+      "linux/artifacts/rgn.lab-bridge-and-underpass/frames.ndjson": {
+        "bytes": 266131,
+        "sha256": "c65b37b4bb3e79952501d4147786cb4c1b0f840b7135e492a98594b5ff476856"
+      },
+      "linux/artifacts/rgn.lab-bridge-and-underpass/geometry.ndjson": {
+        "bytes": 740693,
+        "sha256": "5e8c77dd6ad6e537ad98b5b035b96dc6691187673d87456e5445837967644d2d"
+      },
+      "linux/artifacts/rgn.lab-bridge-and-underpass/scenario.json": {
+        "bytes": 1762,
+        "sha256": "7a2951fa4a403eef38d30f1dbedf872870ccedacd18e66c12a29d07504ff31e3"
+      },
+      "linux/artifacts/rgn.lab-bridge-and-underpass/summary.json": {
+        "bytes": 1589,
+        "sha256": "0ca7a7590775d8f65d079fe8de5f70d083d1a2243e52e3afeb452c2c93fed73c"
+      },
+      "linux/artifacts/rgn.lab-dynamic-interception/events.ndjson": {
+        "bytes": 193,
+        "sha256": "32bad760bda57c5a784a6da0f3ce69cf76a5fcf4443b808e99ae386dbfe709b5"
+      },
+      "linux/artifacts/rgn.lab-dynamic-interception/frames.ndjson": {
+        "bytes": 209907,
+        "sha256": "da63c83939138a29c90e9c394fa9e65696c60047f383f79a2703c17d35d86859"
+      },
+      "linux/artifacts/rgn.lab-dynamic-interception/geometry.ndjson": {
+        "bytes": 875900,
+        "sha256": "4b004827b320c65f5392cdde577fe31fb5e40cef2018109308fffc670019c4cb"
+      },
+      "linux/artifacts/rgn.lab-dynamic-interception/scenario.json": {
+        "bytes": 1207,
+        "sha256": "a9f5803e4f5c9f0c675b7ba8f4cfed071a1f81cfdea7de4aef8c4a3dc89de140"
+      },
+      "linux/artifacts/rgn.lab-dynamic-interception/summary.json": {
+        "bytes": 1624,
+        "sha256": "002327fb818c4b0d3ad782d6388a5280fd128b10ec31d4c3b59850877f2d1ad6"
+      },
+      "linux/artifacts/rgn.lab-large-agent/events.ndjson": {
+        "bytes": 168,
+        "sha256": "c7319f43123b7a271a2c46ea67ce485744ef0c20ed6f4caf85b21380f04825f6"
+      },
+      "linux/artifacts/rgn.lab-large-agent/frames.ndjson": {
+        "bytes": 183175,
+        "sha256": "270ad344fbb8e2898a786e24af461a22828fab4fec01d5baf4b2fb64e68777e5"
+      },
+      "linux/artifacts/rgn.lab-large-agent/geometry.ndjson": {
+        "bytes": 849169,
+        "sha256": "307720e20ddadaf9e7e4e3ce65c548a1e0afc1eb36329e5d28a09613cda39017"
+      },
+      "linux/artifacts/rgn.lab-large-agent/scenario.json": {
+        "bytes": 1195,
+        "sha256": "10722ea5b3aa5e577f4b878ef729409973acfaa158363bf829e816ebae474b96"
+      },
+      "linux/artifacts/rgn.lab-large-agent/summary.json": {
+        "bytes": 1549,
+        "sha256": "469dcc3545e5c1fb48950966200c3d090e23a2a0b35acbebcf41270484113308"
+      },
+      "linux/artifacts/rgn.lab-megalabyrinth/events.ndjson": {
+        "bytes": 202,
+        "sha256": "ea232e6ee64005b837374383542a6b3a50c5535fd81a201913f34bffe2f4f4f9"
+      },
+      "linux/artifacts/rgn.lab-megalabyrinth/frames.ndjson": {
+        "bytes": 350649,
+        "sha256": "3d48f01a1e563437111f2ef611f895d2c137ba5c25cf5541c5b58c400add2fcf"
+      },
+      "linux/artifacts/rgn.lab-megalabyrinth/geometry.ndjson": {
+        "bytes": 1420259,
+        "sha256": "afdccb99d5887eee2d0e196a55c98dd64b9549d61ceb85fb8109b35e755cfd74"
+      },
+      "linux/artifacts/rgn.lab-megalabyrinth/scenario.json": {
+        "bytes": 2101,
+        "sha256": "444dd0b5d8f9e5657f7a98b4982b42ae572a3ba17154ca16941b272f9ca51c91"
+      },
+      "linux/artifacts/rgn.lab-megalabyrinth/summary.json": {
+        "bytes": 1638,
+        "sha256": "146f44cad3a9c1f67ceb05e19ee382566733380f35f2c9139fd350faae7d58b9"
+      },
+      "linux/artifacts/rgn.lab-multilevel-platforms/events.ndjson": {
+        "bytes": 174,
+        "sha256": "ceb509b67ecfdb99939bc2dde19e3ddc108714aacb10bc50f4bb41a24c731039"
+      },
+      "linux/artifacts/rgn.lab-multilevel-platforms/frames.ndjson": {
+        "bytes": 231209,
+        "sha256": "654db8af87fa784d985282e46134f16fd7a93de5639769d5a1df8be782cc2a94"
+      },
+      "linux/artifacts/rgn.lab-multilevel-platforms/geometry.ndjson": {
+        "bytes": 715903,
+        "sha256": "a170523b58052a7bf354c1629c4ccb78f844c3dca2c2ace93675238cb07dcba0"
+      },
+      "linux/artifacts/rgn.lab-multilevel-platforms/scenario.json": {
+        "bytes": 2091,
+        "sha256": "1c127e7d7d0da71193620ce38afc1c23ffa7fbd2c76f2a767475fea28216bde7"
+      },
+      "linux/artifacts/rgn.lab-multilevel-platforms/summary.json": {
+        "bytes": 1588,
+        "sha256": "04bd2b882a6ea06cc19790e1edcb9810b1d1ffda3fa7a335f9303268e969f1af"
+      },
+      "linux/artifacts/rgn.lab-narrow-tunnel/events.ndjson": {
+        "bytes": 194,
+        "sha256": "aee2401cb46cde9e1c875b32d80aaf37df8440855a808161e823f0dc764ac08f"
+      },
+      "linux/artifacts/rgn.lab-narrow-tunnel/frames.ndjson": {
+        "bytes": 292819,
+        "sha256": "1f506e4e83fd86f14061ffa867de21b6d3c97fa09780237a9febdc9dc3f8cc39"
+      },
+      "linux/artifacts/rgn.lab-narrow-tunnel/geometry.ndjson": {
+        "bytes": 747105,
+        "sha256": "14d318c5654f9920ecfcdb7b3d7fb0d08874822d8e4ac27bf719d968c049b5eb"
+      },
+      "linux/artifacts/rgn.lab-narrow-tunnel/scenario.json": {
+        "bytes": 1669,
+        "sha256": "0cafcde8d7b200cdf1f905e81bd9f30c6472f37143335c98cbe111cad8e66f21"
+      },
+      "linux/artifacts/rgn.lab-narrow-tunnel/summary.json": {
+        "bytes": 1612,
+        "sha256": "b53972efefeccb0a9a25103b60e61002e7a2160b3b7369d37844e13c32d8dcec"
+      },
+      "linux/artifacts/rgn.lab-procedural-hills/events.ndjson": {
+        "bytes": 180,
+        "sha256": "e9c35683ae1139a5422633aaf933ad0e0187d1784767a6c9d871e1cbce480592"
+      },
+      "linux/artifacts/rgn.lab-procedural-hills/frames.ndjson": {
+        "bytes": 235257,
+        "sha256": "37f0b96c03971deb86b05786b05112f6287004b18c0e845287ef7c4dcaca20cd"
+      },
+      "linux/artifacts/rgn.lab-procedural-hills/geometry.ndjson": {
+        "bytes": 758601,
+        "sha256": "f5b4f950dd6ce8c0b207875afecb352dfc98a5907df842c6da8669e041960263"
+      },
+      "linux/artifacts/rgn.lab-procedural-hills/scenario.json": {
+        "bytes": 1214,
+        "sha256": "2f8c74aa5be7e4040711545098192b98fc5238a75507fb5124c3b8bec6cc030d"
+      },
+      "linux/artifacts/rgn.lab-procedural-hills/summary.json": {
+        "bytes": 1582,
+        "sha256": "654f2a8f591b3e788a31699d9ca213682c5b25c86f62a57221213e9da6ef8236"
+      },
+      "linux/artifacts/rgn.lab-rotated-ramp-course/events.ndjson": {
+        "bytes": 173,
+        "sha256": "f670ae0baa03ddc74ac6ab7b1d1e6dcd1ffaf37d436a77ad8c406f2316cc3ff7"
+      },
+      "linux/artifacts/rgn.lab-rotated-ramp-course/frames.ndjson": {
+        "bytes": 211718,
+        "sha256": "b6f3315e2a0234341803ee9e50c5dae7b2efe07f313ba40653c41d8401b906e9"
+      },
+      "linux/artifacts/rgn.lab-rotated-ramp-course/geometry.ndjson": {
+        "bytes": 726169,
+        "sha256": "9ed2ef5c13ceda11ae59dc642fb089045a66e12d8747e7f4443773f4ccc102a9"
+      },
+      "linux/artifacts/rgn.lab-rotated-ramp-course/scenario.json": {
+        "bytes": 1946,
+        "sha256": "06c652f8ba8b1ed10b2f1b555d996433e67216f31f0c778af600e14f8556f9bd"
+      },
+      "linux/artifacts/rgn.lab-rotated-ramp-course/summary.json": {
+        "bytes": 1592,
+        "sha256": "6551ccff0fd3966f18241f95b4d315a98d96fb2a422791e110814c02b440922d"
+      },
+      "linux/artifacts/rgn.lab-subterranean-tunnel-network/events.ndjson": {
+        "bytes": 174,
+        "sha256": "bb407f7c4bab999f86ad56f9021afc9bf3195537fd79c11a89ae290c78cfce8d"
+      },
+      "linux/artifacts/rgn.lab-subterranean-tunnel-network/frames.ndjson": {
+        "bytes": 226838,
+        "sha256": "28ee7445e13759626dbf2404374482261b15418109eaec95c5264b7df19b4a73"
+      },
+      "linux/artifacts/rgn.lab-subterranean-tunnel-network/geometry.ndjson": {
+        "bytes": 979693,
+        "sha256": "a9ab93d6381371aae7137a2998c3c4dc7bc0cda644ec7c50a2e6d8ec2b3baccf"
+      },
+      "linux/artifacts/rgn.lab-subterranean-tunnel-network/scenario.json": {
+        "bytes": 2286,
+        "sha256": "e5aed495382d56cc0adde14ddad959bc60cc3bf27698f74094f38a35f61fd3e8"
+      },
+      "linux/artifacts/rgn.lab-subterranean-tunnel-network/summary.json": {
+        "bytes": 1545,
+        "sha256": "6d65ae1ee07b39c2c1bd9e39503729aebef5c266c268ed1b1dda26d4725988bc"
+      },
+      "linux/artifacts/rgn.lab-urban-canyon/events.ndjson": {
+        "bytes": 164,
+        "sha256": "63c4c64fd419359ece815913744f5044ac607a86329ac2a82e889733e0d0fa69"
+      },
+      "linux/artifacts/rgn.lab-urban-canyon/frames.ndjson": {
+        "bytes": 354031,
+        "sha256": "653f23cf3be7be310459a48ef53bf90fe26c788c55ef197900b5d19e0ec094b5"
+      },
+      "linux/artifacts/rgn.lab-urban-canyon/geometry.ndjson": {
+        "bytes": 1343599,
+        "sha256": "88675038010bc9d192a5642b6bb3d13e7006f46575e8d10916cd0f88a10392c7"
+      },
+      "linux/artifacts/rgn.lab-urban-canyon/scenario.json": {
+        "bytes": 1921,
+        "sha256": "2d4fc16c5d00efba115ef2ab6522d0bcbcc9f8d478a7b50069e59e935e8d5823"
+      },
+      "linux/artifacts/rgn.lab-urban-canyon/summary.json": {
+        "bytes": 1566,
+        "sha256": "dcaa52d88f35aa2f664643e831d41878ecc511b7beb6f0232448ad85fb9cf23e"
+      },
+      "linux/artifacts/rgn.lab-vertical-shaft-labyrinth/events.ndjson": {
+        "bytes": 171,
+        "sha256": "bf0fa1741a1aea4f72124b1f5abe74ecc0149a10c205ce3e15ab2a74bad10683"
+      },
+      "linux/artifacts/rgn.lab-vertical-shaft-labyrinth/frames.ndjson": {
+        "bytes": 435845,
+        "sha256": "fe5db49fcbb61b4fec583e160898aab09edc99e8b83c5a08e3146dbfdad7b7f7"
+      },
+      "linux/artifacts/rgn.lab-vertical-shaft-labyrinth/geometry.ndjson": {
+        "bytes": 717551,
+        "sha256": "96a51f7609f36b23021788d7b26c8f881b347dc695550cf747d7163a30c36da5"
+      },
+      "linux/artifacts/rgn.lab-vertical-shaft-labyrinth/scenario.json": {
+        "bytes": 2501,
+        "sha256": "0d23c6424283a60d44b1d5fa22a204abcf740a7378e99992cfac96fa495857bc"
+      },
+      "linux/artifacts/rgn.lab-vertical-shaft-labyrinth/summary.json": {
+        "bytes": 1593,
+        "sha256": "60edf73055358770a4ed9671c4f1425764a2b046e47e5077544a41f6cf4c26b9"
+      },
+      "windows/catalog.json": {
+        "bytes": 463218,
+        "sha256": "0ac60ce785150ef5f96081cdc0683c0183c88681daa4a005ff133c195e37b801"
+      },
+      "windows/results.json": {
+        "bytes": 16665,
+        "sha256": "c2651088af132e0ca7147cccaaf71ed6de199b57cb096b68e0c9d6efbaa31be9"
+      },
+      "windows/rgn.benchmark-avoidance-smoke.log": {
+        "bytes": 2693,
+        "sha256": "6d1dc3068ba6216f9acdb794733e12116088f467aa6db1b6374b023e4da7ea49"
+      },
+      "windows/rgn.lab-aerial-slalom.log": {
+        "bytes": 1330,
+        "sha256": "6a7e2754a02e123ee2fc414e9fbcfe3fc6b447f40d27f189b368fea7b7a3acb3"
+      },
+      "windows/rgn.lab-bridge-and-underpass.log": {
+        "bytes": 1327,
+        "sha256": "8e9adead762cc92cfc76c5dfe80f1c96b261636a3e37324e30a690d49bbc56ab"
+      },
+      "windows/rgn.lab-dynamic-interception.log": {
+        "bytes": 1361,
+        "sha256": "ced7d5ea5520ee45d6d9efa9daf5032327c4b45fa30cef2ffdc728534072467b"
+      },
+      "windows/rgn.lab-large-agent.log": {
+        "bytes": 1279,
+        "sha256": "c9f9ce50cebb047eef9e3a8f1c529e419af58554e48e4e288e65093c522fc604"
+      },
+      "windows/rgn.lab-megalabyrinth.log": {
+        "bytes": 1376,
+        "sha256": "494e70018659237d96d4ea65b2b30c293d69b551054eccd963125c781187f2e2"
+      },
+      "windows/rgn.lab-multilevel-platforms.log": {
+        "bytes": 1326,
+        "sha256": "96d25d2fa8c4f371d300d4c1eb2520bf63f22558d9f9aa29c86d5ddae0b8d985"
+      },
+      "windows/rgn.lab-narrow-tunnel.log": {
+        "bytes": 1350,
+        "sha256": "02388f1836ad0cf3f15095764a9e78383c8a8900bc80de686c23651dbbeda55d"
+      },
+      "windows/rgn.lab-procedural-hills.log": {
+        "bytes": 1320,
+        "sha256": "c8f745b28a225521c1f367c08d59c852115f186131ca7f9590116381c844baea"
+      },
+      "windows/rgn.lab-rotated-ramp-course.log": {
+        "bytes": 1330,
+        "sha256": "e6986cc57a0115ff20aff4816fe01307d3492b374f95af7c4d0b1800ef26b727"
+      },
+      "windows/rgn.lab-subterranean-tunnel-network.log": {
+        "bytes": 1282,
+        "sha256": "f643172c3d2beb8cf7678e527b9751930f89312aad25982d05cf2bf0a9d37191"
+      },
+      "windows/rgn.lab-urban-canyon.log": {
+        "bytes": 1305,
+        "sha256": "a7b38dbe38328ce6af63b0a04756c54cbd28cf6e5f81a5624c166cab89dd8201"
+      },
+      "windows/rgn.lab-vertical-shaft-labyrinth.log": {
+        "bytes": 1331,
+        "sha256": "f7ea83cc51bb615150d1863a113d0cd32e2bd63b76d4ac5f92a5a114f5f9fdcc"
+      },
+      "windows/artifacts/rgn.benchmark-avoidance-smoke/avoidance_smoke.json": {
+        "bytes": 3993,
+        "sha256": "ba4e33e77924c9ae7c168e2f6b5ee1a0b8d8e364a0ea36cde65086006748a8ad"
+      },
+      "windows/artifacts/rgn.lab-aerial-slalom/events.ndjson": {
+        "bytes": 180,
+        "sha256": "a314f48b027fc1db0d6b8f1fce87daeb3d3e0caa0b18e6021e17d35879b3779b"
+      },
+      "windows/artifacts/rgn.lab-aerial-slalom/frames.ndjson": {
+        "bytes": 261053,
+        "sha256": "97e48bef168fa2a91afa24a7c216ca6024985da621d00291dfd24f695a62e549"
+      },
+      "windows/artifacts/rgn.lab-aerial-slalom/geometry.ndjson": {
+        "bytes": 670290,
+        "sha256": "c95c5479775618557f178ca111809fb9ae1e489eee5e762f5f8ebe73ab50296e"
+      },
+      "windows/artifacts/rgn.lab-aerial-slalom/scenario.json": {
+        "bytes": 1696,
+        "sha256": "59f7f53a6e2925a8602266a1cb54b0acd0618cab278e86469504e72539e8c73f"
+      },
+      "windows/artifacts/rgn.lab-aerial-slalom/summary.json": {
+        "bytes": 1638,
+        "sha256": "1132a91599641e8e95d00f92fe14e3d9f490795c099684f49beae3ea520d892f"
+      },
+      "windows/artifacts/rgn.lab-bridge-and-underpass/events.ndjson": {
+        "bytes": 177,
+        "sha256": "55feba3ae765ce1b8455f19651aff2db9d56c6bf02f1fb48d28a190547501592"
+      },
+      "windows/artifacts/rgn.lab-bridge-and-underpass/frames.ndjson": {
+        "bytes": 266525,
+        "sha256": "8a61044336090512d2b265bfa4df14aa0116d635f1b5de621f9bd2a15ac7b9c5"
+      },
+      "windows/artifacts/rgn.lab-bridge-and-underpass/geometry.ndjson": {
+        "bytes": 740712,
+        "sha256": "a49c6ef075ad2d0e67d49d16e16c8bf2637199053fb11e49e8e459c332505b44"
+      },
+      "windows/artifacts/rgn.lab-bridge-and-underpass/scenario.json": {
+        "bytes": 1762,
+        "sha256": "7a2951fa4a403eef38d30f1dbedf872870ccedacd18e66c12a29d07504ff31e3"
+      },
+      "windows/artifacts/rgn.lab-bridge-and-underpass/summary.json": {
+        "bytes": 1635,
+        "sha256": "9ac956df13a7934f63daff364be373141e22b1500ffca2a1c23bbda3e31fa605"
+      },
+      "windows/artifacts/rgn.lab-dynamic-interception/events.ndjson": {
+        "bytes": 195,
+        "sha256": "67d530d15b14538d38b384751e0a560ce8b50939107928c429fb92a467b30b95"
+      },
+      "windows/artifacts/rgn.lab-dynamic-interception/frames.ndjson": {
+        "bytes": 210228,
+        "sha256": "2b29a0e94d8698a9af55871269188f99b16f14421006c253c01fcd793e08943d"
+      },
+      "windows/artifacts/rgn.lab-dynamic-interception/geometry.ndjson": {
+        "bytes": 875997,
+        "sha256": "947f9c18b3c38877fe9da775a8258545fdae0cc4f782124df0ecc95c43da73f0"
+      },
+      "windows/artifacts/rgn.lab-dynamic-interception/scenario.json": {
+        "bytes": 1207,
+        "sha256": "a9f5803e4f5c9f0c675b7ba8f4cfed071a1f81cfdea7de4aef8c4a3dc89de140"
+      },
+      "windows/artifacts/rgn.lab-dynamic-interception/summary.json": {
+        "bytes": 1669,
+        "sha256": "7c2a2fc669a755482104986b0c787e8e90b248d63c8284b4c80863289d418a74"
+      },
+      "windows/artifacts/rgn.lab-large-agent/events.ndjson": {
+        "bytes": 170,
+        "sha256": "59eacedaee10d8fa3a0e3116a50248f2aa47b83b42d3a905b2e2b3e7f83cb066"
+      },
+      "windows/artifacts/rgn.lab-large-agent/frames.ndjson": {
+        "bytes": 183472,
+        "sha256": "5291d95ef6127f0e2493c6b9eafee4753727367cac6ce4fc3dcc6b5d618415f7"
+      },
+      "windows/artifacts/rgn.lab-large-agent/geometry.ndjson": {
+        "bytes": 849231,
+        "sha256": "dfe7233f7e7c6b708d664c42978791253088933b47cc6833aabab21c7e4c7b02"
+      },
+      "windows/artifacts/rgn.lab-large-agent/scenario.json": {
+        "bytes": 1195,
+        "sha256": "10722ea5b3aa5e577f4b878ef729409973acfaa158363bf829e816ebae474b96"
+      },
+      "windows/artifacts/rgn.lab-large-agent/summary.json": {
+        "bytes": 1587,
+        "sha256": "3274a5e5d7ed4b2272bcb09a7512e6c27c0f91be9c4030346c0b6cfe9f49c596"
+      },
+      "windows/artifacts/rgn.lab-megalabyrinth/events.ndjson": {
+        "bytes": 204,
+        "sha256": "86f7624ef94d30be631b97f1536ec59ba4807fc503887c5fde9e08a099449dee"
+      },
+      "windows/artifacts/rgn.lab-megalabyrinth/frames.ndjson": {
+        "bytes": 351219,
+        "sha256": "0e0bc44e248ed7d3703bfedd5852e9d33e8b854a65594b93526d69d2bcf767c7"
+      },
+      "windows/artifacts/rgn.lab-megalabyrinth/geometry.ndjson": {
+        "bytes": 1420292,
+        "sha256": "7960d1d078c457786e0047bd7057359dac5ce81d55fd628d15c58acb566993d9"
+      },
+      "windows/artifacts/rgn.lab-megalabyrinth/scenario.json": {
+        "bytes": 2101,
+        "sha256": "444dd0b5d8f9e5657f7a98b4982b42ae572a3ba17154ca16941b272f9ca51c91"
+      },
+      "windows/artifacts/rgn.lab-megalabyrinth/summary.json": {
+        "bytes": 1684,
+        "sha256": "05af9669aa5db519c049e49e86ea97618344424006e81f942204b7f9cbb1e61e"
+      },
+      "windows/artifacts/rgn.lab-multilevel-platforms/events.ndjson": {
+        "bytes": 176,
+        "sha256": "c9a7144c543825d6f622b1fa07f7c97cf9f1771e188af1889ed82b04ccf4d23c"
+      },
+      "windows/artifacts/rgn.lab-multilevel-platforms/frames.ndjson": {
+        "bytes": 231543,
+        "sha256": "779fcb7b7d4034f8a8aea33778b8d3af78fea061d43d5f649cfda0f132f9b277"
+      },
+      "windows/artifacts/rgn.lab-multilevel-platforms/geometry.ndjson": {
+        "bytes": 715922,
+        "sha256": "3fa7e5d2b440e180197638941fcfb412b0fd7b21b312ccebfbf38f2dc50e4492"
+      },
+      "windows/artifacts/rgn.lab-multilevel-platforms/scenario.json": {
+        "bytes": 2091,
+        "sha256": "1c127e7d7d0da71193620ce38afc1c23ffa7fbd2c76f2a767475fea28216bde7"
+      },
+      "windows/artifacts/rgn.lab-multilevel-platforms/summary.json": {
+        "bytes": 1634,
+        "sha256": "06cb494987397b804183f2e13d9c3af3447f311c5bcee2abab27deceae44d3bc"
+      },
+      "windows/artifacts/rgn.lab-narrow-tunnel/events.ndjson": {
+        "bytes": 196,
+        "sha256": "fa2f36bbdf682de6bd2f2dce4138bc660ffc2b798d50427fe4e33182e88ca83b"
+      },
+      "windows/artifacts/rgn.lab-narrow-tunnel/frames.ndjson": {
+        "bytes": 293257,
+        "sha256": "5e0c275640696bc8b6dc349b06584572fef7b6116d2e0257db26fe3e252f74ba"
+      },
+      "windows/artifacts/rgn.lab-narrow-tunnel/geometry.ndjson": {
+        "bytes": 747134,
+        "sha256": "22b2153cb9365140a484ebd207b782563841e56be407caeb530c412178a64944"
+      },
+      "windows/artifacts/rgn.lab-narrow-tunnel/scenario.json": {
+        "bytes": 1669,
+        "sha256": "0cafcde8d7b200cdf1f905e81bd9f30c6472f37143335c98cbe111cad8e66f21"
+      },
+      "windows/artifacts/rgn.lab-narrow-tunnel/summary.json": {
+        "bytes": 1658,
+        "sha256": "cd5b5c379e6cffbe95ffc69cbbb93305e95d148b9af54ff2abe4923b0747dd6d"
+      },
+      "windows/artifacts/rgn.lab-procedural-hills/events.ndjson": {
+        "bytes": 182,
+        "sha256": "d5da04f2edfed3f6524271f748a3d6ff1da08585c46fdd14f421283478e4151e"
+      },
+      "windows/artifacts/rgn.lab-procedural-hills/frames.ndjson": {
+        "bytes": 235611,
+        "sha256": "3d8e7b77f4c48564e394ea45d3befe5b87bff5edcfa78b280bbffcf2538aeea2"
+      },
+      "windows/artifacts/rgn.lab-procedural-hills/geometry.ndjson": {
+        "bytes": 758633,
+        "sha256": "03534015abfb4c90b9831ee8272cf6cc86e7bfa91449499b44651835ae931a4f"
+      },
+      "windows/artifacts/rgn.lab-procedural-hills/scenario.json": {
+        "bytes": 1214,
+        "sha256": "2f8c74aa5be7e4040711545098192b98fc5238a75507fb5124c3b8bec6cc030d"
+      },
+      "windows/artifacts/rgn.lab-procedural-hills/summary.json": {
+        "bytes": 1628,
+        "sha256": "7e699c9a59a16daf25653782e95bcdf36f2040f3b0a5c64537446d1870afc015"
+      },
+      "windows/artifacts/rgn.lab-rotated-ramp-course/events.ndjson": {
+        "bytes": 175,
+        "sha256": "f9101c7e011cabdec3d4ebe12c9e2d049542bbd51a671026c62dad5a12ffd169"
+      },
+      "windows/artifacts/rgn.lab-rotated-ramp-course/frames.ndjson": {
+        "bytes": 212026,
+        "sha256": "7578354154b3c9744856fba000b4d5ef8c5f93200b53a3f86172cd54e60715b7"
+      },
+      "windows/artifacts/rgn.lab-rotated-ramp-course/geometry.ndjson": {
+        "bytes": 726190,
+        "sha256": "b115b3faba478f5633e65949ddcae7e9ba69e6a63f90302654dce4c8164d3a62"
+      },
+      "windows/artifacts/rgn.lab-rotated-ramp-course/scenario.json": {
+        "bytes": 1946,
+        "sha256": "06c652f8ba8b1ed10b2f1b555d996433e67216f31f0c778af600e14f8556f9bd"
+      },
+      "windows/artifacts/rgn.lab-rotated-ramp-course/summary.json": {
+        "bytes": 1638,
+        "sha256": "31e895aa90ba26917c4638bc2993d8d35e48ebe2da02702aa6905a20a4ad69d1"
+      },
+      "windows/artifacts/rgn.lab-subterranean-tunnel-network/events.ndjson": {
+        "bytes": 176,
+        "sha256": "808c6594b140de3270f88f16bf440dbf9bab3ed227b330e9e7d06e02cdef3244"
+      },
+      "windows/artifacts/rgn.lab-subterranean-tunnel-network/frames.ndjson": {
+        "bytes": 227157,
+        "sha256": "b8ba28d30fb9d3c41a9bd43bc9fd84f37ac963138aca05aa58c0e97746d0ca43"
+      },
+      "windows/artifacts/rgn.lab-subterranean-tunnel-network/geometry.ndjson": {
+        "bytes": 979716,
+        "sha256": "6c6e97bb2695f513bd279ebdff41ab8108cf2c37cb627b034658fdfec54182ba"
+      },
+      "windows/artifacts/rgn.lab-subterranean-tunnel-network/scenario.json": {
+        "bytes": 2286,
+        "sha256": "e5aed495382d56cc0adde14ddad959bc60cc3bf27698f74094f38a35f61fd3e8"
+      },
+      "windows/artifacts/rgn.lab-subterranean-tunnel-network/summary.json": {
+        "bytes": 1590,
+        "sha256": "eaeec5d32519f38c2463ce3b0af2deba21b29a49911d65c8a036429a28fcf2ad"
+      },
+      "windows/artifacts/rgn.lab-urban-canyon/events.ndjson": {
+        "bytes": 166,
+        "sha256": "41d6393d4620ea4cc421b59f60e61c656d940ee0e1014aa118c85dfcdd5458e5"
+      },
+      "windows/artifacts/rgn.lab-urban-canyon/frames.ndjson": {
+        "bytes": 354579,
+        "sha256": "f6f28f1af5536776b87ea8bf35ee0c9093a83bee9e240121ac7492090b0be7be"
+      },
+      "windows/artifacts/rgn.lab-urban-canyon/geometry.ndjson": {
+        "bytes": 1343630,
+        "sha256": "04995ddedbcc39472ca97cf949472cc85189bee141d9b9b386b965b2cc33b0bb"
+      },
+      "windows/artifacts/rgn.lab-urban-canyon/scenario.json": {
+        "bytes": 1921,
+        "sha256": "2d4fc16c5d00efba115ef2ab6522d0bcbcc9f8d478a7b50069e59e935e8d5823"
+      },
+      "windows/artifacts/rgn.lab-urban-canyon/summary.json": {
+        "bytes": 1613,
+        "sha256": "8b9dbbde16988edbef52b77885d1432beb314fef8299ec7d16d21c914a034112"
+      },
+      "windows/artifacts/rgn.lab-vertical-shaft-labyrinth/events.ndjson": {
+        "bytes": 173,
+        "sha256": "bc476c7406bb99554022f5e8d20a816db8198b53a05be63aeef89c00cb90f957"
+      },
+      "windows/artifacts/rgn.lab-vertical-shaft-labyrinth/frames.ndjson": {
+        "bytes": 436460,
+        "sha256": "538a8b470eef504269895fbf351c83a1d4163128082240f6f11244cf92de0f42"
+      },
+      "windows/artifacts/rgn.lab-vertical-shaft-labyrinth/geometry.ndjson": {
+        "bytes": 717596,
+        "sha256": "2277991fe3f89b02c9f8a9d3c603155c486e2fd517a31198465229b8a6ef15bd"
+      },
+      "windows/artifacts/rgn.lab-vertical-shaft-labyrinth/scenario.json": {
+        "bytes": 2501,
+        "sha256": "0d23c6424283a60d44b1d5fa22a204abcf740a7378e99992cfac96fa495857bc"
+      },
+      "windows/artifacts/rgn.lab-vertical-shaft-labyrinth/summary.json": {
+        "bytes": 1639,
+        "sha256": "60676beb60ca66c924e6d38da609310013cd26c03202b0a1aed6ee7c25b828f9"
+      }
+    },
+    "removed": true
+  },
+  {
+    "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-validation-20261025\\source-before",
+    "archive_prefix": "source-before/",
+    "directory": true,
+    "files": {
+      ".clang-tidy": {
+        "bytes": 2954,
+        "sha256": "e36ef082c5444454a84f60aec0254a1bc56062d6229705aaec9cf884770c0551"
+      },
+      "test/CMakeLists.txt": {
+        "bytes": 273,
+        "sha256": "d829b247c288d32e2e1d46feffc08c293c6be12a6da0f8b563b0e06d16d40a6c"
+      },
+      "test/benchmarks/CMakeLists.txt": {
+        "bytes": 700,
+        "sha256": "574219110946ae9776ff4e7a3d36bd917ad768cee92f6bc7d363fc181468c4c3"
+      },
+      "test/benchmarks/catalogs/avoidance_smoke.json": {
+        "bytes": 1697,
+        "sha256": "8ce58a8100c7eb2489c5a94058f91535b9cb2c87beab33a6b6909fa782aa53fc"
+      },
+      "test/benchmarks/catalogs/avoidance_stress.json": {
+        "bytes": 5369,
+        "sha256": "479feb8f3f39b71bdd41f96a0ed8264a1d2cd47bc9b2b13fd9a14b854bc1629c"
+      },
+      "test/benchmarks/src/avoidance_benchmarks.cpp": {
+        "bytes": 25202,
+        "sha256": "00174e68c94e632e511d9f2ffad2bd3d092b044b4863017c136d31ebade2f59b"
+      },
+      "test/lab/CMakeLists.txt": {
+        "bytes": 1311,
+        "sha256": "7ff1ee63f7f5343c46facfb998c8a65574d362806b43f6d3e95d5a70cd1b3ed7"
+      },
+      "test/lab/README.md": {
+        "bytes": 3813,
+        "sha256": "c34350e4d7e36df05442b0deb2a898484de7069db47f5d5d1e7d7a3ca626de95"
+      },
+      "test/lab/include/rgn/test_lab/lab_runner.h": {
+        "bytes": 279,
+        "sha256": "faeb6c37695055333c62c6ca849cc4b745d71b0e3e3075a20be395d337ee7b39"
+      },
+      "test/lab/include/rgn/test_lab/obstacle_motion.h": {
+        "bytes": 637,
+        "sha256": "4e076bd52eef7ed4fc7662514314b0070ebe61875daacf9990bf350b06a4170a"
+      },
+      "test/lab/include/rgn/test_lab/physics_world.h": {
+        "bytes": 1038,
+        "sha256": "64764ccfeb234ae2954aa5e9b32f748cd608013c780505ddd9b7983544592503"
+      },
+      "test/lab/include/rgn/test_lab/scenario.h": {
+        "bytes": 2425,
+        "sha256": "1745f7de71192ca8803a31a3da75c2485551c5657ef748f0c31c46fbcac342cc"
+      },
+      "test/lab/include/rgn/test_lab/telemetry.h": {
+        "bytes": 1669,
+        "sha256": "01ea9bba3f5b615c2b9c77b29e129502b4ef7e78db5189ab5e7029029645b176"
+      },
+      "test/lab/include/rgn/test_lab/terrain.h": {
+        "bytes": 1038,
+        "sha256": "5db579fe2834d1370990178134a539c9427224a6f1686044fd2094ed2424c43c"
+      },
+      "test/lab/include/rgn/test_lab/geometry/box.h": {
+        "bytes": 787,
+        "sha256": "dffa19fcedda8e442bcfe4833ac78019d8c056f6144fcc1e08e86a53835c43ca"
+      },
+      "test/lab/scenarios/aerial_slalom.json": {
+        "bytes": 1696,
+        "sha256": "59f7f53a6e2925a8602266a1cb54b0acd0618cab278e86469504e72539e8c73f"
+      },
+      "test/lab/scenarios/bridge_and_underpass.json": {
+        "bytes": 1762,
+        "sha256": "7a2951fa4a403eef38d30f1dbedf872870ccedacd18e66c12a29d07504ff31e3"
+      },
+      "test/lab/scenarios/dynamic_interception.json": {
+        "bytes": 1207,
+        "sha256": "a9f5803e4f5c9f0c675b7ba8f4cfed071a1f81cfdea7de4aef8c4a3dc89de140"
+      },
+      "test/lab/scenarios/large_agent.json": {
+        "bytes": 1195,
+        "sha256": "10722ea5b3aa5e577f4b878ef729409973acfaa158363bf829e816ebae474b96"
+      },
+      "test/lab/scenarios/megalabyrinth.json": {
+        "bytes": 2101,
+        "sha256": "444dd0b5d8f9e5657f7a98b4982b42ae572a3ba17154ca16941b272f9ca51c91"
+      },
+      "test/lab/scenarios/multilevel_platforms.json": {
+        "bytes": 2091,
+        "sha256": "1c127e7d7d0da71193620ce38afc1c23ffa7fbd2c76f2a767475fea28216bde7"
+      },
+      "test/lab/scenarios/narrow_tunnel.json": {
+        "bytes": 1669,
+        "sha256": "0cafcde8d7b200cdf1f905e81bd9f30c6472f37143335c98cbe111cad8e66f21"
+      },
+      "test/lab/scenarios/procedural_hills.json": {
+        "bytes": 1214,
+        "sha256": "2f8c74aa5be7e4040711545098192b98fc5238a75507fb5124c3b8bec6cc030d"
+      },
+      "test/lab/scenarios/rotated_ramp_course.json": {
+        "bytes": 1946,
+        "sha256": "06c652f8ba8b1ed10b2f1b555d996433e67216f31f0c778af600e14f8556f9bd"
+      },
+      "test/lab/scenarios/scenario.schema.json": {
+        "bytes": 5086,
+        "sha256": "b94b2db83eb6652ed38da96cc34e2c9cdfc7ada2d01fc37e71cd569d78285108"
+      },
+      "test/lab/scenarios/subterranean_tunnel_network.json": {
+        "bytes": 2286,
+        "sha256": "e5aed495382d56cc0adde14ddad959bc60cc3bf27698f74094f38a35f61fd3e8"
+      },
+      "test/lab/scenarios/urban_canyon.json": {
+        "bytes": 1921,
+        "sha256": "2d4fc16c5d00efba115ef2ab6522d0bcbcc9f8d478a7b50069e59e935e8d5823"
+      },
+      "test/lab/scenarios/vertical_shaft_labyrinth.json": {
+        "bytes": 2501,
+        "sha256": "0d23c6424283a60d44b1d5fa22a204abcf740a7378e99992cfac96fa495857bc"
+      },
+      "test/lab/src/lab_runner.cpp": {
+        "bytes": 28293,
+        "sha256": "e9fb1219b6e2b86b4cd7dd49268f1c45c833d0bd6a277b2ff33779cebb5dcf73"
+      },
+      "test/lab/src/main.cpp": {
+        "bytes": 1239,
+        "sha256": "806e688ab03a2a7ef770ae5691e7295a1db8073e1637b7073d50174f5b719c72"
+      },
+      "test/lab/src/obstacle_motion.cpp": {
+        "bytes": 1426,
+        "sha256": "36ad1fb322b80c03c577756306f60c94307e667c276c64023570fe76ce8fcc03"
+      },
+      "test/lab/src/physics_world.cpp": {
+        "bytes": 14667,
+        "sha256": "2265694c6eb9a085ba9ef26c1dc216581899babafeafbde47956d39a0507962e"
+      },
+      "test/lab/src/scenario.cpp": {
+        "bytes": 7785,
+        "sha256": "1eb15096af868cd0507e80fa51659b65535aeb0082bfcbf2b0a32d49be36034f"
+      },
+      "test/lab/src/telemetry.cpp": {
+        "bytes": 8644,
+        "sha256": "b0c0dfcaa0728fb3ebb56c7a539ab0d18b1febfe5a50cdd21cbde8cddb65026a"
+      },
+      "test/lab/src/terrain.cpp": {
+        "bytes": 6360,
+        "sha256": "7d4e501f97ab0a7592424e0f713f2a852492d11fa3764f6201af9b8db51bbb8a"
+      },
+      "test/lab/src/geometry/box.cpp": {
+        "bytes": 3891,
+        "sha256": "73426aa9aedcace398bddac335017aa51b537aaaff377f73d502615536d7badd"
+      },
+      "tools/test/development.json": {
+        "bytes": 83139,
+        "sha256": "9a41b55b63b64ccf874e11307b03cff1b4551025b19382ce1faf2c91864c7e5e"
+      },
+      "tools/test/DEVELOPMENT.md": {
+        "bytes": 56272,
+        "sha256": "3bdd49d81e42abf5eb893a13c01b4e7cb78a30bf92ea887b2c8253407bf68bcd"
+      }
+    },
+    "removed": true
+  },
+  {
+    "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-validation-20261025\\tools-feedback",
+    "archive_prefix": "tools-feedback/",
+    "directory": true,
+    "files": {
+      "20261025-113814-18b04f96/diff.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "20261025-113814-18b04f96/python.log": {
+        "bytes": 889,
+        "sha256": "0d56d09e223840bc3d206f693f31f81a62e08aba37bc087e4389e636ffba326f"
+      },
+      "20261025-113814-18b04f96/regression.json": {
+        "bytes": 1847,
+        "sha256": "c392fa9974f41efff4265739c83501ffce74bdd475f07962c2e78c25c3b996ff"
+      },
+      "20261025-113814-18b04f96/revision.log": {
+        "bytes": 41,
+        "sha256": "93cdc2897618a5aad3fe5796287b7b2b11092becfd5935ab29941b46e1e0be98"
+      }
+    },
+    "removed": true
+  },
+  {
+    "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-validation-20261025\\evidence-input",
+    "archive_prefix": "",
+    "directory": true,
+    "files": {
+      "command_hash.py": {
+        "bytes": 2471,
+        "sha256": "080c07eefb91415b00d761c8eecdc5a53bc16c656a2e59f423d07d085e6cbd0d"
+      },
+      "command-hash-reconciliation.json": {
+        "bytes": 2778,
+        "sha256": "b95bdcd26e953eccbf0e941a4133e39e894ee49af5f04acd188bf515759c46ed"
+      },
+      "contracts.py": {
+        "bytes": 2855,
+        "sha256": "062c20e3fe461f1c35889a907703f2eac26ca5695c01ed29461582834c90e3b4"
+      },
+      "current-compile_commands.json": {
+        "bytes": 1200261,
+        "sha256": "1d3ead67b56e85febb692aed3a8daf7e5b000ccd1ab7dcab4c72cf30eb18fc00"
+      },
+      "feedback.py": {
+        "bytes": 1241,
+        "sha256": "98723da0085866b3717328f87772366e0a6810dc1342b66ae04ec4f34614e454"
+      },
+      "initial_linux.py": {
+        "bytes": 2638,
+        "sha256": "6c54d520ac2eb60c8aeb5a3f8e1d7163fe95665874875260dd7751fbacb019b0"
+      },
+      "initial_windows.py": {
+        "bytes": 2495,
+        "sha256": "96adcb5b5d95f528995d22554fcee759da99148e288462c15f8d61ca1a909b3d"
+      },
+      "initial-reconciliation-refusal.log": {
+        "bytes": 731,
+        "sha256": "1a24538c1c141de3eeb0fe5be1a795dfd260bdd9e799ca9649c988f63bd3ec9f"
+      },
+      "previous-compile_commands.json": {
+        "bytes": 1188147,
+        "sha256": "9a52c09502581ba4576392fd2cebb936ac12898ebe240536c824a6bf382ac095"
+      },
+      "processes.py": {
+        "bytes": 2307,
+        "sha256": "a2ebb57de87111151747c8b2cdfd6a8068715d01716f918f071ef939d38f2b2a"
+      },
+      "publish.py": {
+        "bytes": 3819,
+        "sha256": "615f87b35095ae0819a2721a7490d996766a54068e5eee79bcd35908804ae157"
+      },
+      "reconcile-initial.py": {
+        "bytes": 4109,
+        "sha256": "35db0bb2508802cad6e4102e8c9c6a6e41406912d8bac6839642fd69da0bffe6"
+      },
+      "reconcile.py": {
+        "bytes": 3946,
+        "sha256": "dd18ad7dd21bc17a318dc7ecc91e3dd7eb0b533827e28a03eedefddf8002d92d"
+      },
+      "reconciliation.json": {
+        "bytes": 31097,
+        "sha256": "9ebb03d52784c0021b3348f7f921692d625203c17b60f7918e3665cd3e2f757e"
+      },
+      "refusals.png": {
+        "bytes": 76443,
+        "sha256": "d1a348f83f7fa0693150ef2aef7e3c7f94799a4c88d08d9768637f229b4e9541"
+      },
+      "supplement.py": {
+        "bytes": 2367,
+        "sha256": "b45e2d900559631c73e30949017bc6200e6165c9f021a23cce8e988a3a466de6"
+      },
+      "contracts/linux/catalog.json": {
+        "bytes": 449134,
+        "sha256": "c24a43a63ce2bd384518b2244ee942af94df263ad64fe19737aec5faaa877d46"
+      },
+      "contracts/linux/refusals.png": {
+        "bytes": 76443,
+        "sha256": "d1a348f83f7fa0693150ef2aef7e3c7f94799a4c88d08d9768637f229b4e9541"
+      },
+      "contracts/linux/results.json": {
+        "bytes": 16664,
+        "sha256": "0342fb46f711efb97c1e52895bf1f1437aa7931583cf91c526e4742020537ae2"
+      },
+      "contracts/linux/rgn.benchmark-avoidance-smoke.log": {
+        "bytes": 2697,
+        "sha256": "972a10f94becc2ae7edb6e7159dd5d8459fb39b83f245ae0b7b6f64c037b281c"
+      },
+      "contracts/linux/rgn.lab-aerial-slalom.log": {
+        "bytes": 1332,
+        "sha256": "fb9c0f03ac36f42daab58f612314efda0b98d1dd040aa23bfa7716618970d409"
+      },
+      "contracts/linux/rgn.lab-bridge-and-underpass.log": {
+        "bytes": 1329,
+        "sha256": "623cfa875d4212363ade1802a5d93efd630f917313b1269eebbd580e954774b4"
+      },
+      "contracts/linux/rgn.lab-dynamic-interception.log": {
+        "bytes": 1364,
+        "sha256": "292e99461313367699d45e978118695b9f78ea92ccfbb91cf4998e2403535db2"
+      },
+      "contracts/linux/rgn.lab-large-agent.log": {
+        "bytes": 1289,
+        "sha256": "f2218220f1d5bac444a43249d3c4c18add6e71aa981579878ee34f01b734f2be"
+      },
+      "contracts/linux/rgn.lab-megalabyrinth.log": {
+        "bytes": 1378,
+        "sha256": "a28a6a9aef40a18e768543c9dddf186bd7026923c5e86216dc7022f34097f6fd"
+      },
+      "contracts/linux/rgn.lab-multilevel-platforms.log": {
+        "bytes": 1328,
+        "sha256": "fb6956cca688f6082f02ee20ee6bb0d3271da14d80286f1f0db1e26f7518cc73"
+      },
+      "contracts/linux/rgn.lab-narrow-tunnel.log": {
+        "bytes": 1352,
+        "sha256": "2a43a10c7da6286abcd9662710f4a03b198a728da55a9c4f6bf88a4e03b0b463"
+      },
+      "contracts/linux/rgn.lab-procedural-hills.log": {
+        "bytes": 1322,
+        "sha256": "9bb9e06e3c7f1ec21e36f4b19db2d0d4a434bcb5908dfccff213367bdd39b38a"
+      },
+      "contracts/linux/rgn.lab-rotated-ramp-course.log": {
+        "bytes": 1332,
+        "sha256": "08b6fbac8876b3dfd70a50b48a3c4ff5509383154ef90c9d739961971db78a7a"
+      },
+      "contracts/linux/rgn.lab-subterranean-tunnel-network.log": {
+        "bytes": 1285,
+        "sha256": "2077968e6f220898b425a6180c682978b707381d0346d01481d5b1b3cb563386"
+      },
+      "contracts/linux/rgn.lab-urban-canyon.log": {
+        "bytes": 1306,
+        "sha256": "00c7cb89bfa825fc7caa50e4602cee86ef290674b34ded41fe469ef6858dbe3a"
+      },
+      "contracts/linux/rgn.lab-vertical-shaft-labyrinth.log": {
+        "bytes": 1333,
+        "sha256": "781fc7b38ca369ada154f04936e31fb47c488de9440205cb46b749d46c015c81"
+      },
+      "contracts/linux/artifacts/rgn.benchmark-avoidance-smoke": {
+        "bytes": 3861,
+        "sha256": "5acd0d5a62cbda08078471c9cefc3514e5683d091aab2d5e15e9f1c7a2c886c0"
+      },
+      "contracts/linux/artifacts/rgn.lab-aerial-slalom/events.ndjson": {
+        "bytes": 178,
+        "sha256": "4274c67ad48ee1c1b941a2c945c3247a4f3863d201754eb335eff1cecfbc5f3d"
+      },
+      "contracts/linux/artifacts/rgn.lab-aerial-slalom/frames.ndjson": {
+        "bytes": 260671,
+        "sha256": "d57139d3e06dc5455843d7bffe6559ddd3803c328b78b5bdf4a5ab2c5f2a1f7a"
+      },
+      "contracts/linux/artifacts/rgn.lab-aerial-slalom/geometry.ndjson": {
+        "bytes": 670285,
+        "sha256": "18e1c43a5108a631e2261714daa4bdaefd6416559291ce37d1c5ca43687b5edb"
+      },
+      "contracts/linux/artifacts/rgn.lab-aerial-slalom/scenario.json": {
+        "bytes": 1696,
+        "sha256": "59f7f53a6e2925a8602266a1cb54b0acd0618cab278e86469504e72539e8c73f"
+      },
+      "contracts/linux/artifacts/rgn.lab-aerial-slalom/summary.json": {
+        "bytes": 1592,
+        "sha256": "91c51ee29ec2cb3af78923e5dc637fe73de2c0b686fac4c40abf02fb91d6f9da"
+      },
+      "contracts/linux/artifacts/rgn.lab-bridge-and-underpass/events.ndjson": {
+        "bytes": 175,
+        "sha256": "0813d3829fe9d968de78df3b2326d09f2b972debdae1c6c3a3a49dc438cbf8a7"
+      },
+      "contracts/linux/artifacts/rgn.lab-bridge-and-underpass/frames.ndjson": {
+        "bytes": 266131,
+        "sha256": "c65b37b4bb3e79952501d4147786cb4c1b0f840b7135e492a98594b5ff476856"
+      },
+      "contracts/linux/artifacts/rgn.lab-bridge-and-underpass/geometry.ndjson": {
+        "bytes": 740693,
+        "sha256": "5e8c77dd6ad6e537ad98b5b035b96dc6691187673d87456e5445837967644d2d"
+      },
+      "contracts/linux/artifacts/rgn.lab-bridge-and-underpass/scenario.json": {
+        "bytes": 1762,
+        "sha256": "7a2951fa4a403eef38d30f1dbedf872870ccedacd18e66c12a29d07504ff31e3"
+      },
+      "contracts/linux/artifacts/rgn.lab-bridge-and-underpass/summary.json": {
+        "bytes": 1589,
+        "sha256": "0ca7a7590775d8f65d079fe8de5f70d083d1a2243e52e3afeb452c2c93fed73c"
+      },
+      "contracts/linux/artifacts/rgn.lab-dynamic-interception/events.ndjson": {
+        "bytes": 193,
+        "sha256": "32bad760bda57c5a784a6da0f3ce69cf76a5fcf4443b808e99ae386dbfe709b5"
+      },
+      "contracts/linux/artifacts/rgn.lab-dynamic-interception/frames.ndjson": {
+        "bytes": 209907,
+        "sha256": "da63c83939138a29c90e9c394fa9e65696c60047f383f79a2703c17d35d86859"
+      },
+      "contracts/linux/artifacts/rgn.lab-dynamic-interception/geometry.ndjson": {
+        "bytes": 875900,
+        "sha256": "4b004827b320c65f5392cdde577fe31fb5e40cef2018109308fffc670019c4cb"
+      },
+      "contracts/linux/artifacts/rgn.lab-dynamic-interception/scenario.json": {
+        "bytes": 1207,
+        "sha256": "a9f5803e4f5c9f0c675b7ba8f4cfed071a1f81cfdea7de4aef8c4a3dc89de140"
+      },
+      "contracts/linux/artifacts/rgn.lab-dynamic-interception/summary.json": {
+        "bytes": 1624,
+        "sha256": "002327fb818c4b0d3ad782d6388a5280fd128b10ec31d4c3b59850877f2d1ad6"
+      },
+      "contracts/linux/artifacts/rgn.lab-large-agent/events.ndjson": {
+        "bytes": 168,
+        "sha256": "c7319f43123b7a271a2c46ea67ce485744ef0c20ed6f4caf85b21380f04825f6"
+      },
+      "contracts/linux/artifacts/rgn.lab-large-agent/frames.ndjson": {
+        "bytes": 183175,
+        "sha256": "270ad344fbb8e2898a786e24af461a22828fab4fec01d5baf4b2fb64e68777e5"
+      },
+      "contracts/linux/artifacts/rgn.lab-large-agent/geometry.ndjson": {
+        "bytes": 849169,
+        "sha256": "307720e20ddadaf9e7e4e3ce65c548a1e0afc1eb36329e5d28a09613cda39017"
+      },
+      "contracts/linux/artifacts/rgn.lab-large-agent/scenario.json": {
+        "bytes": 1195,
+        "sha256": "10722ea5b3aa5e577f4b878ef729409973acfaa158363bf829e816ebae474b96"
+      },
+      "contracts/linux/artifacts/rgn.lab-large-agent/summary.json": {
+        "bytes": 1549,
+        "sha256": "469dcc3545e5c1fb48950966200c3d090e23a2a0b35acbebcf41270484113308"
+      },
+      "contracts/linux/artifacts/rgn.lab-megalabyrinth/events.ndjson": {
+        "bytes": 202,
+        "sha256": "ea232e6ee64005b837374383542a6b3a50c5535fd81a201913f34bffe2f4f4f9"
+      },
+      "contracts/linux/artifacts/rgn.lab-megalabyrinth/frames.ndjson": {
+        "bytes": 350649,
+        "sha256": "3d48f01a1e563437111f2ef611f895d2c137ba5c25cf5541c5b58c400add2fcf"
+      },
+      "contracts/linux/artifacts/rgn.lab-megalabyrinth/geometry.ndjson": {
+        "bytes": 1420259,
+        "sha256": "afdccb99d5887eee2d0e196a55c98dd64b9549d61ceb85fb8109b35e755cfd74"
+      },
+      "contracts/linux/artifacts/rgn.lab-megalabyrinth/scenario.json": {
+        "bytes": 2101,
+        "sha256": "444dd0b5d8f9e5657f7a98b4982b42ae572a3ba17154ca16941b272f9ca51c91"
+      },
+      "contracts/linux/artifacts/rgn.lab-megalabyrinth/summary.json": {
+        "bytes": 1638,
+        "sha256": "146f44cad3a9c1f67ceb05e19ee382566733380f35f2c9139fd350faae7d58b9"
+      },
+      "contracts/linux/artifacts/rgn.lab-multilevel-platforms/events.ndjson": {
+        "bytes": 174,
+        "sha256": "ceb509b67ecfdb99939bc2dde19e3ddc108714aacb10bc50f4bb41a24c731039"
+      },
+      "contracts/linux/artifacts/rgn.lab-multilevel-platforms/frames.ndjson": {
+        "bytes": 231209,
+        "sha256": "654db8af87fa784d985282e46134f16fd7a93de5639769d5a1df8be782cc2a94"
+      },
+      "contracts/linux/artifacts/rgn.lab-multilevel-platforms/geometry.ndjson": {
+        "bytes": 715903,
+        "sha256": "a170523b58052a7bf354c1629c4ccb78f844c3dca2c2ace93675238cb07dcba0"
+      },
+      "contracts/linux/artifacts/rgn.lab-multilevel-platforms/scenario.json": {
+        "bytes": 2091,
+        "sha256": "1c127e7d7d0da71193620ce38afc1c23ffa7fbd2c76f2a767475fea28216bde7"
+      },
+      "contracts/linux/artifacts/rgn.lab-multilevel-platforms/summary.json": {
+        "bytes": 1588,
+        "sha256": "04bd2b882a6ea06cc19790e1edcb9810b1d1ffda3fa7a335f9303268e969f1af"
+      },
+      "contracts/linux/artifacts/rgn.lab-narrow-tunnel/events.ndjson": {
+        "bytes": 194,
+        "sha256": "aee2401cb46cde9e1c875b32d80aaf37df8440855a808161e823f0dc764ac08f"
+      },
+      "contracts/linux/artifacts/rgn.lab-narrow-tunnel/frames.ndjson": {
+        "bytes": 292819,
+        "sha256": "1f506e4e83fd86f14061ffa867de21b6d3c97fa09780237a9febdc9dc3f8cc39"
+      },
+      "contracts/linux/artifacts/rgn.lab-narrow-tunnel/geometry.ndjson": {
+        "bytes": 747105,
+        "sha256": "14d318c5654f9920ecfcdb7b3d7fb0d08874822d8e4ac27bf719d968c049b5eb"
+      },
+      "contracts/linux/artifacts/rgn.lab-narrow-tunnel/scenario.json": {
+        "bytes": 1669,
+        "sha256": "0cafcde8d7b200cdf1f905e81bd9f30c6472f37143335c98cbe111cad8e66f21"
+      },
+      "contracts/linux/artifacts/rgn.lab-narrow-tunnel/summary.json": {
+        "bytes": 1612,
+        "sha256": "b53972efefeccb0a9a25103b60e61002e7a2160b3b7369d37844e13c32d8dcec"
+      },
+      "contracts/linux/artifacts/rgn.lab-procedural-hills/events.ndjson": {
+        "bytes": 180,
+        "sha256": "e9c35683ae1139a5422633aaf933ad0e0187d1784767a6c9d871e1cbce480592"
+      },
+      "contracts/linux/artifacts/rgn.lab-procedural-hills/frames.ndjson": {
+        "bytes": 235257,
+        "sha256": "37f0b96c03971deb86b05786b05112f6287004b18c0e845287ef7c4dcaca20cd"
+      },
+      "contracts/linux/artifacts/rgn.lab-procedural-hills/geometry.ndjson": {
+        "bytes": 758601,
+        "sha256": "f5b4f950dd6ce8c0b207875afecb352dfc98a5907df842c6da8669e041960263"
+      },
+      "contracts/linux/artifacts/rgn.lab-procedural-hills/scenario.json": {
+        "bytes": 1214,
+        "sha256": "2f8c74aa5be7e4040711545098192b98fc5238a75507fb5124c3b8bec6cc030d"
+      },
+      "contracts/linux/artifacts/rgn.lab-procedural-hills/summary.json": {
+        "bytes": 1582,
+        "sha256": "654f2a8f591b3e788a31699d9ca213682c5b25c86f62a57221213e9da6ef8236"
+      },
+      "contracts/linux/artifacts/rgn.lab-rotated-ramp-course/events.ndjson": {
+        "bytes": 173,
+        "sha256": "f670ae0baa03ddc74ac6ab7b1d1e6dcd1ffaf37d436a77ad8c406f2316cc3ff7"
+      },
+      "contracts/linux/artifacts/rgn.lab-rotated-ramp-course/frames.ndjson": {
+        "bytes": 211718,
+        "sha256": "b6f3315e2a0234341803ee9e50c5dae7b2efe07f313ba40653c41d8401b906e9"
+      },
+      "contracts/linux/artifacts/rgn.lab-rotated-ramp-course/geometry.ndjson": {
+        "bytes": 726169,
+        "sha256": "9ed2ef5c13ceda11ae59dc642fb089045a66e12d8747e7f4443773f4ccc102a9"
+      },
+      "contracts/linux/artifacts/rgn.lab-rotated-ramp-course/scenario.json": {
+        "bytes": 1946,
+        "sha256": "06c652f8ba8b1ed10b2f1b555d996433e67216f31f0c778af600e14f8556f9bd"
+      },
+      "contracts/linux/artifacts/rgn.lab-rotated-ramp-course/summary.json": {
+        "bytes": 1592,
+        "sha256": "6551ccff0fd3966f18241f95b4d315a98d96fb2a422791e110814c02b440922d"
+      },
+      "contracts/linux/artifacts/rgn.lab-subterranean-tunnel-network/events.ndjson": {
+        "bytes": 174,
+        "sha256": "bb407f7c4bab999f86ad56f9021afc9bf3195537fd79c11a89ae290c78cfce8d"
+      },
+      "contracts/linux/artifacts/rgn.lab-subterranean-tunnel-network/frames.ndjson": {
+        "bytes": 226838,
+        "sha256": "28ee7445e13759626dbf2404374482261b15418109eaec95c5264b7df19b4a73"
+      },
+      "contracts/linux/artifacts/rgn.lab-subterranean-tunnel-network/geometry.ndjson": {
+        "bytes": 979693,
+        "sha256": "a9ab93d6381371aae7137a2998c3c4dc7bc0cda644ec7c50a2e6d8ec2b3baccf"
+      },
+      "contracts/linux/artifacts/rgn.lab-subterranean-tunnel-network/scenario.json": {
+        "bytes": 2286,
+        "sha256": "e5aed495382d56cc0adde14ddad959bc60cc3bf27698f74094f38a35f61fd3e8"
+      },
+      "contracts/linux/artifacts/rgn.lab-subterranean-tunnel-network/summary.json": {
+        "bytes": 1545,
+        "sha256": "6d65ae1ee07b39c2c1bd9e39503729aebef5c266c268ed1b1dda26d4725988bc"
+      },
+      "contracts/linux/artifacts/rgn.lab-urban-canyon/events.ndjson": {
+        "bytes": 164,
+        "sha256": "63c4c64fd419359ece815913744f5044ac607a86329ac2a82e889733e0d0fa69"
+      },
+      "contracts/linux/artifacts/rgn.lab-urban-canyon/frames.ndjson": {
+        "bytes": 354031,
+        "sha256": "653f23cf3be7be310459a48ef53bf90fe26c788c55ef197900b5d19e0ec094b5"
+      },
+      "contracts/linux/artifacts/rgn.lab-urban-canyon/geometry.ndjson": {
+        "bytes": 1343599,
+        "sha256": "88675038010bc9d192a5642b6bb3d13e7006f46575e8d10916cd0f88a10392c7"
+      },
+      "contracts/linux/artifacts/rgn.lab-urban-canyon/scenario.json": {
+        "bytes": 1921,
+        "sha256": "2d4fc16c5d00efba115ef2ab6522d0bcbcc9f8d478a7b50069e59e935e8d5823"
+      },
+      "contracts/linux/artifacts/rgn.lab-urban-canyon/summary.json": {
+        "bytes": 1566,
+        "sha256": "dcaa52d88f35aa2f664643e831d41878ecc511b7beb6f0232448ad85fb9cf23e"
+      },
+      "contracts/linux/artifacts/rgn.lab-vertical-shaft-labyrinth/events.ndjson": {
+        "bytes": 171,
+        "sha256": "bf0fa1741a1aea4f72124b1f5abe74ecc0149a10c205ce3e15ab2a74bad10683"
+      },
+      "contracts/linux/artifacts/rgn.lab-vertical-shaft-labyrinth/frames.ndjson": {
+        "bytes": 435845,
+        "sha256": "fe5db49fcbb61b4fec583e160898aab09edc99e8b83c5a08e3146dbfdad7b7f7"
+      },
+      "contracts/linux/artifacts/rgn.lab-vertical-shaft-labyrinth/geometry.ndjson": {
+        "bytes": 717551,
+        "sha256": "96a51f7609f36b23021788d7b26c8f881b347dc695550cf747d7163a30c36da5"
+      },
+      "contracts/linux/artifacts/rgn.lab-vertical-shaft-labyrinth/scenario.json": {
+        "bytes": 2501,
+        "sha256": "0d23c6424283a60d44b1d5fa22a204abcf740a7378e99992cfac96fa495857bc"
+      },
+      "contracts/linux/artifacts/rgn.lab-vertical-shaft-labyrinth/summary.json": {
+        "bytes": 1593,
+        "sha256": "60edf73055358770a4ed9671c4f1425764a2b046e47e5077544a41f6cf4c26b9"
+      },
+      "contracts/windows/catalog.json": {
+        "bytes": 463218,
+        "sha256": "0ac60ce785150ef5f96081cdc0683c0183c88681daa4a005ff133c195e37b801"
+      },
+      "contracts/windows/results.json": {
+        "bytes": 16665,
+        "sha256": "c2651088af132e0ca7147cccaaf71ed6de199b57cb096b68e0c9d6efbaa31be9"
+      },
+      "contracts/windows/rgn.benchmark-avoidance-smoke.log": {
+        "bytes": 2693,
+        "sha256": "6d1dc3068ba6216f9acdb794733e12116088f467aa6db1b6374b023e4da7ea49"
+      },
+      "contracts/windows/rgn.lab-aerial-slalom.log": {
+        "bytes": 1330,
+        "sha256": "6a7e2754a02e123ee2fc414e9fbcfe3fc6b447f40d27f189b368fea7b7a3acb3"
+      },
+      "contracts/windows/rgn.lab-bridge-and-underpass.log": {
+        "bytes": 1327,
+        "sha256": "8e9adead762cc92cfc76c5dfe80f1c96b261636a3e37324e30a690d49bbc56ab"
+      },
+      "contracts/windows/rgn.lab-dynamic-interception.log": {
+        "bytes": 1361,
+        "sha256": "ced7d5ea5520ee45d6d9efa9daf5032327c4b45fa30cef2ffdc728534072467b"
+      },
+      "contracts/windows/rgn.lab-large-agent.log": {
+        "bytes": 1279,
+        "sha256": "c9f9ce50cebb047eef9e3a8f1c529e419af58554e48e4e288e65093c522fc604"
+      },
+      "contracts/windows/rgn.lab-megalabyrinth.log": {
+        "bytes": 1376,
+        "sha256": "494e70018659237d96d4ea65b2b30c293d69b551054eccd963125c781187f2e2"
+      },
+      "contracts/windows/rgn.lab-multilevel-platforms.log": {
+        "bytes": 1326,
+        "sha256": "96d25d2fa8c4f371d300d4c1eb2520bf63f22558d9f9aa29c86d5ddae0b8d985"
+      },
+      "contracts/windows/rgn.lab-narrow-tunnel.log": {
+        "bytes": 1350,
+        "sha256": "02388f1836ad0cf3f15095764a9e78383c8a8900bc80de686c23651dbbeda55d"
+      },
+      "contracts/windows/rgn.lab-procedural-hills.log": {
+        "bytes": 1320,
+        "sha256": "c8f745b28a225521c1f367c08d59c852115f186131ca7f9590116381c844baea"
+      },
+      "contracts/windows/rgn.lab-rotated-ramp-course.log": {
+        "bytes": 1330,
+        "sha256": "e6986cc57a0115ff20aff4816fe01307d3492b374f95af7c4d0b1800ef26b727"
+      },
+      "contracts/windows/rgn.lab-subterranean-tunnel-network.log": {
+        "bytes": 1282,
+        "sha256": "f643172c3d2beb8cf7678e527b9751930f89312aad25982d05cf2bf0a9d37191"
+      },
+      "contracts/windows/rgn.lab-urban-canyon.log": {
+        "bytes": 1305,
+        "sha256": "a7b38dbe38328ce6af63b0a04756c54cbd28cf6e5f81a5624c166cab89dd8201"
+      },
+      "contracts/windows/rgn.lab-vertical-shaft-labyrinth.log": {
+        "bytes": 1331,
+        "sha256": "f7ea83cc51bb615150d1863a113d0cd32e2bd63b76d4ac5f92a5a114f5f9fdcc"
+      },
+      "contracts/windows/artifacts/rgn.benchmark-avoidance-smoke/avoidance_smoke.json": {
+        "bytes": 3993,
+        "sha256": "ba4e33e77924c9ae7c168e2f6b5ee1a0b8d8e364a0ea36cde65086006748a8ad"
+      },
+      "contracts/windows/artifacts/rgn.lab-aerial-slalom/events.ndjson": {
+        "bytes": 180,
+        "sha256": "a314f48b027fc1db0d6b8f1fce87daeb3d3e0caa0b18e6021e17d35879b3779b"
+      },
+      "contracts/windows/artifacts/rgn.lab-aerial-slalom/frames.ndjson": {
+        "bytes": 261053,
+        "sha256": "97e48bef168fa2a91afa24a7c216ca6024985da621d00291dfd24f695a62e549"
+      },
+      "contracts/windows/artifacts/rgn.lab-aerial-slalom/geometry.ndjson": {
+        "bytes": 670290,
+        "sha256": "c95c5479775618557f178ca111809fb9ae1e489eee5e762f5f8ebe73ab50296e"
+      },
+      "contracts/windows/artifacts/rgn.lab-aerial-slalom/scenario.json": {
+        "bytes": 1696,
+        "sha256": "59f7f53a6e2925a8602266a1cb54b0acd0618cab278e86469504e72539e8c73f"
+      },
+      "contracts/windows/artifacts/rgn.lab-aerial-slalom/summary.json": {
+        "bytes": 1638,
+        "sha256": "1132a91599641e8e95d00f92fe14e3d9f490795c099684f49beae3ea520d892f"
+      },
+      "contracts/windows/artifacts/rgn.lab-bridge-and-underpass/events.ndjson": {
+        "bytes": 177,
+        "sha256": "55feba3ae765ce1b8455f19651aff2db9d56c6bf02f1fb48d28a190547501592"
+      },
+      "contracts/windows/artifacts/rgn.lab-bridge-and-underpass/frames.ndjson": {
+        "bytes": 266525,
+        "sha256": "8a61044336090512d2b265bfa4df14aa0116d635f1b5de621f9bd2a15ac7b9c5"
+      },
+      "contracts/windows/artifacts/rgn.lab-bridge-and-underpass/geometry.ndjson": {
+        "bytes": 740712,
+        "sha256": "a49c6ef075ad2d0e67d49d16e16c8bf2637199053fb11e49e8e459c332505b44"
+      },
+      "contracts/windows/artifacts/rgn.lab-bridge-and-underpass/scenario.json": {
+        "bytes": 1762,
+        "sha256": "7a2951fa4a403eef38d30f1dbedf872870ccedacd18e66c12a29d07504ff31e3"
+      },
+      "contracts/windows/artifacts/rgn.lab-bridge-and-underpass/summary.json": {
+        "bytes": 1635,
+        "sha256": "9ac956df13a7934f63daff364be373141e22b1500ffca2a1c23bbda3e31fa605"
+      },
+      "contracts/windows/artifacts/rgn.lab-dynamic-interception/events.ndjson": {
+        "bytes": 195,
+        "sha256": "67d530d15b14538d38b384751e0a560ce8b50939107928c429fb92a467b30b95"
+      },
+      "contracts/windows/artifacts/rgn.lab-dynamic-interception/frames.ndjson": {
+        "bytes": 210228,
+        "sha256": "2b29a0e94d8698a9af55871269188f99b16f14421006c253c01fcd793e08943d"
+      },
+      "contracts/windows/artifacts/rgn.lab-dynamic-interception/geometry.ndjson": {
+        "bytes": 875997,
+        "sha256": "947f9c18b3c38877fe9da775a8258545fdae0cc4f782124df0ecc95c43da73f0"
+      },
+      "contracts/windows/artifacts/rgn.lab-dynamic-interception/scenario.json": {
+        "bytes": 1207,
+        "sha256": "a9f5803e4f5c9f0c675b7ba8f4cfed071a1f81cfdea7de4aef8c4a3dc89de140"
+      },
+      "contracts/windows/artifacts/rgn.lab-dynamic-interception/summary.json": {
+        "bytes": 1669,
+        "sha256": "7c2a2fc669a755482104986b0c787e8e90b248d63c8284b4c80863289d418a74"
+      },
+      "contracts/windows/artifacts/rgn.lab-large-agent/events.ndjson": {
+        "bytes": 170,
+        "sha256": "59eacedaee10d8fa3a0e3116a50248f2aa47b83b42d3a905b2e2b3e7f83cb066"
+      },
+      "contracts/windows/artifacts/rgn.lab-large-agent/frames.ndjson": {
+        "bytes": 183472,
+        "sha256": "5291d95ef6127f0e2493c6b9eafee4753727367cac6ce4fc3dcc6b5d618415f7"
+      },
+      "contracts/windows/artifacts/rgn.lab-large-agent/geometry.ndjson": {
+        "bytes": 849231,
+        "sha256": "dfe7233f7e7c6b708d664c42978791253088933b47cc6833aabab21c7e4c7b02"
+      },
+      "contracts/windows/artifacts/rgn.lab-large-agent/scenario.json": {
+        "bytes": 1195,
+        "sha256": "10722ea5b3aa5e577f4b878ef729409973acfaa158363bf829e816ebae474b96"
+      },
+      "contracts/windows/artifacts/rgn.lab-large-agent/summary.json": {
+        "bytes": 1587,
+        "sha256": "3274a5e5d7ed4b2272bcb09a7512e6c27c0f91be9c4030346c0b6cfe9f49c596"
+      },
+      "contracts/windows/artifacts/rgn.lab-megalabyrinth/events.ndjson": {
+        "bytes": 204,
+        "sha256": "86f7624ef94d30be631b97f1536ec59ba4807fc503887c5fde9e08a099449dee"
+      },
+      "contracts/windows/artifacts/rgn.lab-megalabyrinth/frames.ndjson": {
+        "bytes": 351219,
+        "sha256": "0e0bc44e248ed7d3703bfedd5852e9d33e8b854a65594b93526d69d2bcf767c7"
+      },
+      "contracts/windows/artifacts/rgn.lab-megalabyrinth/geometry.ndjson": {
+        "bytes": 1420292,
+        "sha256": "7960d1d078c457786e0047bd7057359dac5ce81d55fd628d15c58acb566993d9"
+      },
+      "contracts/windows/artifacts/rgn.lab-megalabyrinth/scenario.json": {
+        "bytes": 2101,
+        "sha256": "444dd0b5d8f9e5657f7a98b4982b42ae572a3ba17154ca16941b272f9ca51c91"
+      },
+      "contracts/windows/artifacts/rgn.lab-megalabyrinth/summary.json": {
+        "bytes": 1684,
+        "sha256": "05af9669aa5db519c049e49e86ea97618344424006e81f942204b7f9cbb1e61e"
+      },
+      "contracts/windows/artifacts/rgn.lab-multilevel-platforms/events.ndjson": {
+        "bytes": 176,
+        "sha256": "c9a7144c543825d6f622b1fa07f7c97cf9f1771e188af1889ed82b04ccf4d23c"
+      },
+      "contracts/windows/artifacts/rgn.lab-multilevel-platforms/frames.ndjson": {
+        "bytes": 231543,
+        "sha256": "779fcb7b7d4034f8a8aea33778b8d3af78fea061d43d5f649cfda0f132f9b277"
+      },
+      "contracts/windows/artifacts/rgn.lab-multilevel-platforms/geometry.ndjson": {
+        "bytes": 715922,
+        "sha256": "3fa7e5d2b440e180197638941fcfb412b0fd7b21b312ccebfbf38f2dc50e4492"
+      },
+      "contracts/windows/artifacts/rgn.lab-multilevel-platforms/scenario.json": {
+        "bytes": 2091,
+        "sha256": "1c127e7d7d0da71193620ce38afc1c23ffa7fbd2c76f2a767475fea28216bde7"
+      },
+      "contracts/windows/artifacts/rgn.lab-multilevel-platforms/summary.json": {
+        "bytes": 1634,
+        "sha256": "06cb494987397b804183f2e13d9c3af3447f311c5bcee2abab27deceae44d3bc"
+      },
+      "contracts/windows/artifacts/rgn.lab-narrow-tunnel/events.ndjson": {
+        "bytes": 196,
+        "sha256": "fa2f36bbdf682de6bd2f2dce4138bc660ffc2b798d50427fe4e33182e88ca83b"
+      },
+      "contracts/windows/artifacts/rgn.lab-narrow-tunnel/frames.ndjson": {
+        "bytes": 293257,
+        "sha256": "5e0c275640696bc8b6dc349b06584572fef7b6116d2e0257db26fe3e252f74ba"
+      },
+      "contracts/windows/artifacts/rgn.lab-narrow-tunnel/geometry.ndjson": {
+        "bytes": 747134,
+        "sha256": "22b2153cb9365140a484ebd207b782563841e56be407caeb530c412178a64944"
+      },
+      "contracts/windows/artifacts/rgn.lab-narrow-tunnel/scenario.json": {
+        "bytes": 1669,
+        "sha256": "0cafcde8d7b200cdf1f905e81bd9f30c6472f37143335c98cbe111cad8e66f21"
+      },
+      "contracts/windows/artifacts/rgn.lab-narrow-tunnel/summary.json": {
+        "bytes": 1658,
+        "sha256": "cd5b5c379e6cffbe95ffc69cbbb93305e95d148b9af54ff2abe4923b0747dd6d"
+      },
+      "contracts/windows/artifacts/rgn.lab-procedural-hills/events.ndjson": {
+        "bytes": 182,
+        "sha256": "d5da04f2edfed3f6524271f748a3d6ff1da08585c46fdd14f421283478e4151e"
+      },
+      "contracts/windows/artifacts/rgn.lab-procedural-hills/frames.ndjson": {
+        "bytes": 235611,
+        "sha256": "3d8e7b77f4c48564e394ea45d3befe5b87bff5edcfa78b280bbffcf2538aeea2"
+      },
+      "contracts/windows/artifacts/rgn.lab-procedural-hills/geometry.ndjson": {
+        "bytes": 758633,
+        "sha256": "03534015abfb4c90b9831ee8272cf6cc86e7bfa91449499b44651835ae931a4f"
+      },
+      "contracts/windows/artifacts/rgn.lab-procedural-hills/scenario.json": {
+        "bytes": 1214,
+        "sha256": "2f8c74aa5be7e4040711545098192b98fc5238a75507fb5124c3b8bec6cc030d"
+      },
+      "contracts/windows/artifacts/rgn.lab-procedural-hills/summary.json": {
+        "bytes": 1628,
+        "sha256": "7e699c9a59a16daf25653782e95bcdf36f2040f3b0a5c64537446d1870afc015"
+      },
+      "contracts/windows/artifacts/rgn.lab-rotated-ramp-course/events.ndjson": {
+        "bytes": 175,
+        "sha256": "f9101c7e011cabdec3d4ebe12c9e2d049542bbd51a671026c62dad5a12ffd169"
+      },
+      "contracts/windows/artifacts/rgn.lab-rotated-ramp-course/frames.ndjson": {
+        "bytes": 212026,
+        "sha256": "7578354154b3c9744856fba000b4d5ef8c5f93200b53a3f86172cd54e60715b7"
+      },
+      "contracts/windows/artifacts/rgn.lab-rotated-ramp-course/geometry.ndjson": {
+        "bytes": 726190,
+        "sha256": "b115b3faba478f5633e65949ddcae7e9ba69e6a63f90302654dce4c8164d3a62"
+      },
+      "contracts/windows/artifacts/rgn.lab-rotated-ramp-course/scenario.json": {
+        "bytes": 1946,
+        "sha256": "06c652f8ba8b1ed10b2f1b555d996433e67216f31f0c778af600e14f8556f9bd"
+      },
+      "contracts/windows/artifacts/rgn.lab-rotated-ramp-course/summary.json": {
+        "bytes": 1638,
+        "sha256": "31e895aa90ba26917c4638bc2993d8d35e48ebe2da02702aa6905a20a4ad69d1"
+      },
+      "contracts/windows/artifacts/rgn.lab-subterranean-tunnel-network/events.ndjson": {
+        "bytes": 176,
+        "sha256": "808c6594b140de3270f88f16bf440dbf9bab3ed227b330e9e7d06e02cdef3244"
+      },
+      "contracts/windows/artifacts/rgn.lab-subterranean-tunnel-network/frames.ndjson": {
+        "bytes": 227157,
+        "sha256": "b8ba28d30fb9d3c41a9bd43bc9fd84f37ac963138aca05aa58c0e97746d0ca43"
+      },
+      "contracts/windows/artifacts/rgn.lab-subterranean-tunnel-network/geometry.ndjson": {
+        "bytes": 979716,
+        "sha256": "6c6e97bb2695f513bd279ebdff41ab8108cf2c37cb627b034658fdfec54182ba"
+      },
+      "contracts/windows/artifacts/rgn.lab-subterranean-tunnel-network/scenario.json": {
+        "bytes": 2286,
+        "sha256": "e5aed495382d56cc0adde14ddad959bc60cc3bf27698f74094f38a35f61fd3e8"
+      },
+      "contracts/windows/artifacts/rgn.lab-subterranean-tunnel-network/summary.json": {
+        "bytes": 1590,
+        "sha256": "eaeec5d32519f38c2463ce3b0af2deba21b29a49911d65c8a036429a28fcf2ad"
+      },
+      "contracts/windows/artifacts/rgn.lab-urban-canyon/events.ndjson": {
+        "bytes": 166,
+        "sha256": "41d6393d4620ea4cc421b59f60e61c656d940ee0e1014aa118c85dfcdd5458e5"
+      },
+      "contracts/windows/artifacts/rgn.lab-urban-canyon/frames.ndjson": {
+        "bytes": 354579,
+        "sha256": "f6f28f1af5536776b87ea8bf35ee0c9093a83bee9e240121ac7492090b0be7be"
+      },
+      "contracts/windows/artifacts/rgn.lab-urban-canyon/geometry.ndjson": {
+        "bytes": 1343630,
+        "sha256": "04995ddedbcc39472ca97cf949472cc85189bee141d9b9b386b965b2cc33b0bb"
+      },
+      "contracts/windows/artifacts/rgn.lab-urban-canyon/scenario.json": {
+        "bytes": 1921,
+        "sha256": "2d4fc16c5d00efba115ef2ab6522d0bcbcc9f8d478a7b50069e59e935e8d5823"
+      },
+      "contracts/windows/artifacts/rgn.lab-urban-canyon/summary.json": {
+        "bytes": 1613,
+        "sha256": "8b9dbbde16988edbef52b77885d1432beb314fef8299ec7d16d21c914a034112"
+      },
+      "contracts/windows/artifacts/rgn.lab-vertical-shaft-labyrinth/events.ndjson": {
+        "bytes": 173,
+        "sha256": "bc476c7406bb99554022f5e8d20a816db8198b53a05be63aeef89c00cb90f957"
+      },
+      "contracts/windows/artifacts/rgn.lab-vertical-shaft-labyrinth/frames.ndjson": {
+        "bytes": 436460,
+        "sha256": "538a8b470eef504269895fbf351c83a1d4163128082240f6f11244cf92de0f42"
+      },
+      "contracts/windows/artifacts/rgn.lab-vertical-shaft-labyrinth/geometry.ndjson": {
+        "bytes": 717596,
+        "sha256": "2277991fe3f89b02c9f8a9d3c603155c486e2fd517a31198465229b8a6ef15bd"
+      },
+      "contracts/windows/artifacts/rgn.lab-vertical-shaft-labyrinth/scenario.json": {
+        "bytes": 2501,
+        "sha256": "0d23c6424283a60d44b1d5fa22a204abcf740a7378e99992cfac96fa495857bc"
+      },
+      "contracts/windows/artifacts/rgn.lab-vertical-shaft-labyrinth/summary.json": {
+        "bytes": 1639,
+        "sha256": "60676beb60ca66c924e6d38da609310013cd26c03202b0a1aed6ee7c25b828f9"
+      },
+      "initial/linux/build.log": {
+        "bytes": 913,
+        "sha256": "57c8c74d6badc1487ab05ebc666106c9b84c61a85d1573cc3ce8af01f619984f"
+      },
+      "initial/linux/compile_commands.json": {
+        "bytes": 1200261,
+        "sha256": "1d3ead67b56e85febb692aed3a8daf7e5b000ccd1ab7dcab4c72cf30eb18fc00"
+      },
+      "initial/linux/configure.log": {
+        "bytes": 311,
+        "sha256": "4af66ac3501a23d3368ecdc475835ea58dcd87515ea03ddbd8ffc2db939e7ae2"
+      },
+      "initial/linux/results.json": {
+        "bytes": 12419,
+        "sha256": "19dd846c61d19d379501c8b13f103aa5b880f7cafcc8ee8f9505ffd3230951e4"
+      },
+      "initial/linux/strict-0.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "initial/linux/strict-1.log": {
+        "bytes": 240,
+        "sha256": "72b467fe4a20c7ea88292ba6a7618aca93a2aadc168e19663f6132483aaf141d"
+      },
+      "initial/linux/strict-2.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "initial/linux/strict-3.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "initial/linux/strict-4.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "initial/linux/strict-5.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "initial/linux/strict-6.log": {
+        "bytes": 232,
+        "sha256": "638dadbbfcc0197852e934f24898bf82bfa10986aa6eec05ade2bd55578ec2e1"
+      },
+      "initial/linux/strict-7.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "initial/linux/strict-8.log": {
+        "bytes": 230,
+        "sha256": "38947e7f29880d74c6dd05080372ab6ad803560df5cb25a9a7971f17903e639f"
+      },
+      "initial/linux/bin/git": {
+        "bytes": 531,
+        "sha256": "6cad1c8514fd8f0065bcd01fd9af7554b11e24db4d7b16d57f0927f41d787a31"
+      },
+      "initial/linux/supplement/results.json": {
+        "bytes": 2755,
+        "sha256": "35db15c6f8c1aad4a02d70b22dbe716cd9c864a338275abe8856c43f0d87deb1"
+      },
+      "initial/linux/supplement/reuse.log": {
+        "bytes": 63,
+        "sha256": "c2ed93ffd93c840755c0e91392ae593b1b52de9b7aaf6c208123feaceb1dde2e"
+      },
+      "initial/windows/build.log": {
+        "bytes": 68617,
+        "sha256": "28f9705d1cf7bf2a44240a72195b5c62170f3c541eca95eaeef3cde9d067a2fb"
+      },
+      "initial/windows/compile_commands.json": {
+        "bytes": 1378442,
+        "sha256": "27ff435adc17d72db090b616a33a0ce53cff83b32abe1b256dae6622d6b43731"
+      },
+      "initial/windows/configure.log": {
+        "bytes": 294,
+        "sha256": "edb1b84d67a72f59ff65028c9d93e42e2d850c7f6c83960f7021d967651e3292"
+      },
+      "initial/windows/results.json": {
+        "bytes": 5825,
+        "sha256": "8a63c71812113eea0a733bb6a2cdb4813b0cf1f35a5f08e1fe4597afd6d54bb1"
+      },
+      "initial/windows/supplement/results.json": {
+        "bytes": 2790,
+        "sha256": "4e3498953533541870f3595cc65f8170c2f71edd0297b6bc8a75969fded65fac"
+      },
+      "initial/windows/supplement/reuse.log": {
+        "bytes": 65,
+        "sha256": "7716162f3cd3b99cf3b8a8dd6decf324e08c7e941aae7e730baba5e4fc8c075b"
+      },
+      "source-after/AGENTS.md": {
+        "bytes": 15215,
+        "sha256": "d798c758fc960920cadf217fc6fc1401af24394265b0e42677168d1206f5a33d"
+      },
+      "source-after/docs/storage_lifecycle.md": {
+        "bytes": 6398,
+        "sha256": "d3160a64af852f0382972f026967577f7d92af08b7668444e27c6979ec4ff6d9"
+      },
+      "source-after/tools/visualization/render_lab_contracts.py": {
+        "bytes": 3331,
+        "sha256": "03304318d455b42ed065fd65ee969f5371a69b6590330164c4d3b4d5118d6fa1"
+      },
+      "source-before/.clang-tidy": {
+        "bytes": 2954,
+        "sha256": "e36ef082c5444454a84f60aec0254a1bc56062d6229705aaec9cf884770c0551"
+      },
+      "source-before/AGENTS.md": {
+        "bytes": 14785,
+        "sha256": "db50f1c7a0fc74ce1432753301916f9264aa9897d125cfb24c4c4b5c88bc1cfe"
+      },
+      "source-before/docs/storage_lifecycle.md": {
+        "bytes": 5932,
+        "sha256": "11e9270035f88e7b4078245a8ea8a479f50340808c2346ec08711f4414db4c78"
+      },
+      "source-before/test/CMakeLists.txt": {
+        "bytes": 273,
+        "sha256": "d829b247c288d32e2e1d46feffc08c293c6be12a6da0f8b563b0e06d16d40a6c"
+      },
+      "source-before/test/benchmarks/CMakeLists.txt": {
+        "bytes": 700,
+        "sha256": "574219110946ae9776ff4e7a3d36bd917ad768cee92f6bc7d363fc181468c4c3"
+      },
+      "source-before/test/benchmarks/catalogs/avoidance_smoke.json": {
+        "bytes": 1697,
+        "sha256": "8ce58a8100c7eb2489c5a94058f91535b9cb2c87beab33a6b6909fa782aa53fc"
+      },
+      "source-before/test/benchmarks/catalogs/avoidance_stress.json": {
+        "bytes": 5369,
+        "sha256": "479feb8f3f39b71bdd41f96a0ed8264a1d2cd47bc9b2b13fd9a14b854bc1629c"
+      },
+      "source-before/test/benchmarks/src/avoidance_benchmarks.cpp": {
+        "bytes": 25202,
+        "sha256": "00174e68c94e632e511d9f2ffad2bd3d092b044b4863017c136d31ebade2f59b"
+      },
+      "source-before/test/lab/CMakeLists.txt": {
+        "bytes": 1311,
+        "sha256": "7ff1ee63f7f5343c46facfb998c8a65574d362806b43f6d3e95d5a70cd1b3ed7"
+      },
+      "source-before/test/lab/README.md": {
+        "bytes": 3813,
+        "sha256": "c34350e4d7e36df05442b0deb2a898484de7069db47f5d5d1e7d7a3ca626de95"
+      },
+      "source-before/test/lab/include/rgn/test_lab/lab_runner.h": {
+        "bytes": 279,
+        "sha256": "faeb6c37695055333c62c6ca849cc4b745d71b0e3e3075a20be395d337ee7b39"
+      },
+      "source-before/test/lab/include/rgn/test_lab/obstacle_motion.h": {
+        "bytes": 637,
+        "sha256": "4e076bd52eef7ed4fc7662514314b0070ebe61875daacf9990bf350b06a4170a"
+      },
+      "source-before/test/lab/include/rgn/test_lab/physics_world.h": {
+        "bytes": 1038,
+        "sha256": "64764ccfeb234ae2954aa5e9b32f748cd608013c780505ddd9b7983544592503"
+      },
+      "source-before/test/lab/include/rgn/test_lab/scenario.h": {
+        "bytes": 2425,
+        "sha256": "1745f7de71192ca8803a31a3da75c2485551c5657ef748f0c31c46fbcac342cc"
+      },
+      "source-before/test/lab/include/rgn/test_lab/telemetry.h": {
+        "bytes": 1669,
+        "sha256": "01ea9bba3f5b615c2b9c77b29e129502b4ef7e78db5189ab5e7029029645b176"
+      },
+      "source-before/test/lab/include/rgn/test_lab/terrain.h": {
+        "bytes": 1038,
+        "sha256": "5db579fe2834d1370990178134a539c9427224a6f1686044fd2094ed2424c43c"
+      },
+      "source-before/test/lab/include/rgn/test_lab/geometry/box.h": {
+        "bytes": 787,
+        "sha256": "dffa19fcedda8e442bcfe4833ac78019d8c056f6144fcc1e08e86a53835c43ca"
+      },
+      "source-before/test/lab/scenarios/aerial_slalom.json": {
+        "bytes": 1696,
+        "sha256": "59f7f53a6e2925a8602266a1cb54b0acd0618cab278e86469504e72539e8c73f"
+      },
+      "source-before/test/lab/scenarios/bridge_and_underpass.json": {
+        "bytes": 1762,
+        "sha256": "7a2951fa4a403eef38d30f1dbedf872870ccedacd18e66c12a29d07504ff31e3"
+      },
+      "source-before/test/lab/scenarios/dynamic_interception.json": {
+        "bytes": 1207,
+        "sha256": "a9f5803e4f5c9f0c675b7ba8f4cfed071a1f81cfdea7de4aef8c4a3dc89de140"
+      },
+      "source-before/test/lab/scenarios/large_agent.json": {
+        "bytes": 1195,
+        "sha256": "10722ea5b3aa5e577f4b878ef729409973acfaa158363bf829e816ebae474b96"
+      },
+      "source-before/test/lab/scenarios/megalabyrinth.json": {
+        "bytes": 2101,
+        "sha256": "444dd0b5d8f9e5657f7a98b4982b42ae572a3ba17154ca16941b272f9ca51c91"
+      },
+      "source-before/test/lab/scenarios/multilevel_platforms.json": {
+        "bytes": 2091,
+        "sha256": "1c127e7d7d0da71193620ce38afc1c23ffa7fbd2c76f2a767475fea28216bde7"
+      },
+      "source-before/test/lab/scenarios/narrow_tunnel.json": {
+        "bytes": 1669,
+        "sha256": "0cafcde8d7b200cdf1f905e81bd9f30c6472f37143335c98cbe111cad8e66f21"
+      },
+      "source-before/test/lab/scenarios/procedural_hills.json": {
+        "bytes": 1214,
+        "sha256": "2f8c74aa5be7e4040711545098192b98fc5238a75507fb5124c3b8bec6cc030d"
+      },
+      "source-before/test/lab/scenarios/rotated_ramp_course.json": {
+        "bytes": 1946,
+        "sha256": "06c652f8ba8b1ed10b2f1b555d996433e67216f31f0c778af600e14f8556f9bd"
+      },
+      "source-before/test/lab/scenarios/scenario.schema.json": {
+        "bytes": 5086,
+        "sha256": "b94b2db83eb6652ed38da96cc34e2c9cdfc7ada2d01fc37e71cd569d78285108"
+      },
+      "source-before/test/lab/scenarios/subterranean_tunnel_network.json": {
+        "bytes": 2286,
+        "sha256": "e5aed495382d56cc0adde14ddad959bc60cc3bf27698f74094f38a35f61fd3e8"
+      },
+      "source-before/test/lab/scenarios/urban_canyon.json": {
+        "bytes": 1921,
+        "sha256": "2d4fc16c5d00efba115ef2ab6522d0bcbcc9f8d478a7b50069e59e935e8d5823"
+      },
+      "source-before/test/lab/scenarios/vertical_shaft_labyrinth.json": {
+        "bytes": 2501,
+        "sha256": "0d23c6424283a60d44b1d5fa22a204abcf740a7378e99992cfac96fa495857bc"
+      },
+      "source-before/test/lab/src/lab_runner.cpp": {
+        "bytes": 28293,
+        "sha256": "e9fb1219b6e2b86b4cd7dd49268f1c45c833d0bd6a277b2ff33779cebb5dcf73"
+      },
+      "source-before/test/lab/src/main.cpp": {
+        "bytes": 1239,
+        "sha256": "806e688ab03a2a7ef770ae5691e7295a1db8073e1637b7073d50174f5b719c72"
+      },
+      "source-before/test/lab/src/obstacle_motion.cpp": {
+        "bytes": 1426,
+        "sha256": "36ad1fb322b80c03c577756306f60c94307e667c276c64023570fe76ce8fcc03"
+      },
+      "source-before/test/lab/src/physics_world.cpp": {
+        "bytes": 14667,
+        "sha256": "2265694c6eb9a085ba9ef26c1dc216581899babafeafbde47956d39a0507962e"
+      },
+      "source-before/test/lab/src/scenario.cpp": {
+        "bytes": 7785,
+        "sha256": "1eb15096af868cd0507e80fa51659b65535aeb0082bfcbf2b0a32d49be36034f"
+      },
+      "source-before/test/lab/src/telemetry.cpp": {
+        "bytes": 8644,
+        "sha256": "b0c0dfcaa0728fb3ebb56c7a539ab0d18b1febfe5a50cdd21cbde8cddb65026a"
+      },
+      "source-before/test/lab/src/terrain.cpp": {
+        "bytes": 6360,
+        "sha256": "7d4e501f97ab0a7592424e0f713f2a852492d11fa3764f6201af9b8db51bbb8a"
+      },
+      "source-before/test/lab/src/geometry/box.cpp": {
+        "bytes": 3891,
+        "sha256": "73426aa9aedcace398bddac335017aa51b537aaaff377f73d502615536d7badd"
+      },
+      "source-before/tools/test/development.json": {
+        "bytes": 83139,
+        "sha256": "9a41b55b63b64ccf874e11307b03cff1b4551025b19382ce1faf2c91864c7e5e"
+      },
+      "source-before/tools/test/DEVELOPMENT.md": {
+        "bytes": 56272,
+        "sha256": "3bdd49d81e42abf5eb893a13c01b4e7cb78a30bf92ea887b2c8253407bf68bcd"
+      },
+      "tools-feedback/20261025-113814-18b04f96/diff.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "tools-feedback/20261025-113814-18b04f96/python.log": {
+        "bytes": 889,
+        "sha256": "0d56d09e223840bc3d206f693f31f81a62e08aba37bc087e4389e636ffba326f"
+      },
+      "tools-feedback/20261025-113814-18b04f96/regression.json": {
+        "bytes": 1847,
+        "sha256": "c392fa9974f41efff4265739c83501ffce74bdd475f07962c2e78c25c3b996ff"
+      },
+      "tools-feedback/20261025-113814-18b04f96/revision.log": {
+        "bytes": 41,
+        "sha256": "93cdc2897618a5aad3fe5796287b7b2b11092becfd5935ab29941b46e1e0be98"
+      }
+    },
+    "removed": true
+  }
+]
