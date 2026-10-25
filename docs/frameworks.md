@@ -80,6 +80,13 @@ acceptent les bornes nulles de polygonisation déjà prises en charge nativement
 existant conserve leurs bits ;le snapshot de callback Engine réutilise ce même propriétaire.
 Le catalogue partagé porte leurs minima0 ;les conversions/capacités restent natives.
 [Qualification ciblée et limites](../test/benchmarks/reports/java-ground-zero-bounds-20261024/README.md).
+Le [contrat privé des régions](../native/src/navigation/ground/build/ground_builder_regions_internal.h)
+porte `isInteriorRegionId` : zéro non assigné et bit haut réservé aux bordures.
+Les producteurs de balayage et watershed le consomment avant filtrage/publication
+d’une nouvelle région ; une tentative de remplissage sans région ne consomme
+pas d’identité. Prédicat pur O(1) temps/mémoire, sans quota, allocation ou callback ;
+candidats, scratch, filtres et publication restent chez leurs propriétaires.
+[Frontière encodable et limites](../test/benchmarks/reports/ground-region-identity-20261025/README.md).
 La [préparation des capacités compactes](../native/internal/rgn/navigation/ground/build/ground_builder_compact_capacity.h)
 valide les index/comptes réellement encodés, sans allocation ni quota implicite. Le
 [kernel de compaction](../native/src/navigation/ground/build/ground_builder_compact.cpp)

@@ -422,7 +422,9 @@ try {
 				{
 					if (floodRegion(x, y, i, level, regionId, chf, srcReg, srcDist, stack))
 					{
-						if (regionId == 0xFFFF)
+						// A failed flood consumes no ID. Certify only a formed private
+                        // region; refusal returns before filtering/maxRegions/span writes.
+                        if (!rgnGroundBuildRegionsInternal::isInteriorRegionId(regionId))
 						{
 							ctx->log(RGN_GROUND_BUILD_LOG_ERROR, "rgnGroundBuildBuildRegions: Region ID overflow");
 							return false;

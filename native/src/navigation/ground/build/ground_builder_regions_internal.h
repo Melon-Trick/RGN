@@ -20,9 +20,19 @@
 #include <cstdint>
 
 #include "ground_builder.h"
+#include "ground_builder_allocation.h"
 
 namespace rgnGroundBuildRegionsInternal
 {
+
+// Zero is unassigned; the high bit belongs exclusively to painted border regions.
+// Certify a newly formed interior identity before filtering or publishing spans.
+// No user quota is introduced. O(1) time and auxiliary/retained memory, without
+// allocation, callback, mutation or lifetime transfer. Producers keep their
+// existing cursor and consume it only when a private region is actually formed.
+[[nodiscard]] constexpr bool isInteriorRegionId(std::uint16_t id) noexcept {
+    return id != 0 && id < RGN_GROUND_BUILD_BORDER_REG;
+}
 
 template <class Region>
 void addUniqueFloorRegion(Region& reg, int n) {

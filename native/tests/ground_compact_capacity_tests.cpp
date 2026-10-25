@@ -250,6 +250,88 @@ bool rowWorkspaceContracts() {
     }
     return ok;
 }
+// Use real 3x3 walkable islands and the native distance transform. Swapping axes
+// changes the producer scan order; painted borders consume their four real IDs.
+// The fixture asserts the encoding boundary rather than any scene-specific route.
+constexpr int islandColumns = 128;
+void paintIslandColumns(RawField& raw, int count, bool transpose) {
+    const int width = raw.field.width;
+    for (int z = 0; z < raw.field.height; ++z)
+        for (int x = 0; x < width; ++x) {
+            const int gx = transpose ? z : x, gz = transpose ? x : z;
+            if (gx % 4 == 3 || gz % 4 == 3 || (gz / 4) * islandColumns + gx / 4 >= count)
+                raw.columns[static_cast<std::size_t>(x)
+                            + static_cast<std::size_t>(z) * static_cast<std::size_t>(width)] =
+                    nullptr;
+        }
+}
+bool retainedIslandIds(const rgnGroundBuildCompactHeightfield& compact, int count, int border) {
+    std::vector<bool> seen(RGN_GROUND_BUILD_BORDER_REG);
+    int distinct{};
+    bool valid = true;
+    const int width = compact.width, depth = compact.height;
+    for (int z = 0; z < depth; ++z)
+        for (int x = 0; x < width; ++x) {
+            const auto& cell = compact.cells[x + z * width];
+            for (int i = static_cast<int>(cell.index), end = cell.index + cell.count; i < end;
+                 ++i) {
+                const auto id = compact.spans[i].reg;
+                if (x < border || z < border || x >= width - border || z >= depth - border) {
+                    valid &= (id & RGN_GROUND_BUILD_BORDER_REG) != 0;
+                } else {
+                    valid &= id != 0 && (id & RGN_GROUND_BUILD_BORDER_REG) == 0;
+                    if (id != 0 && id < RGN_GROUND_BUILD_BORDER_REG && !seen[id]) {
+                        seen[id] = true;
+                        ++distinct;
+                    }
+                }
+            }
+        }
+    return valid && distinct == count;
+}
+bool regionIdentityCase(int count, int maximum, int border, bool transpose, int mode) {
+    const int logicalWidth = 4 * islandColumns;
+    const int logicalDepth = 4 * ((count + islandColumns - 1) / islandColumns);
+    RawField raw(1, logicalWidth * logicalDepth);
+    raw.field.width = transpose ? logicalDepth : logicalWidth;
+    raw.field.height = transpose ? logicalWidth : logicalDepth;
+    paintIslandColumns(raw, count, transpose);
+    rgnGroundBuildContext context(false);
+    rgnGroundBuildCompactHeightfield compact;
+    if (!require(rgnGroundBuildBuildCompactHeightfield(&context, 1, 0, raw.field, compact)
+                         == rgnGroundBuildCompactStatus::success
+                     && rgnGroundBuildBuildDistanceField(&context, compact)
+                     && compact.maxDistance == 2,
+                 "separated island compaction and native distance field"))
+        return false;
+    const bool result = mode == 0 ? rgnGroundBuildBuildRegions(&context, compact, border, 0, 0)
+                        : mode == 1
+                            ? rgnGroundBuildBuildRegionsMonotone(&context, compact, border, 0, 0)
+                            : rgnGroundBuildBuildLayerRegions(&context, compact, border, 0);
+    if (count > maximum)
+        return require(!result && compact.maxRegions == 0
+                           && std::all_of(compact.spans,
+                                          compact.spans + compact.spanCount,
+                                          [](const auto& span) { return span.reg == 0; }),
+                       "unencodable regions refuse without maxRegions/span publication");
+    return require(result && retainedIslandIds(compact, count, border),
+                   "last encodable regions retain all interior IDs and only real border tags");
+}
+bool regionIdentityContracts() {
+    bool ok = true;
+    int cases{};
+    for (int border : {0, 1}) {
+        const int maximum = static_cast<int>(RGN_GROUND_BUILD_BORDER_REG) - 1 - (border ? 4 : 0);
+        for (int count : {4, maximum, maximum + 1})
+            for (bool transpose : {false, true})
+                for (int mode : {0, 1, 2}) {
+                    ok &= regionIdentityCase(count, maximum, border, transpose, mode);
+                    ++cases;
+                }
+    }
+    std::cout << "region identity: " << cases << " native boundary/axis/border/policy cases\n";
+    return ok;
+}
 rgn::GroundBuildSettings settings(float scale) {
     rgn::GroundBuildSettings value;
     value.cellSize = scale;
@@ -332,6 +414,7 @@ int main() {
     ok &= prefixContracts();
     ok &= connectionContracts();
     ok &= rowWorkspaceContracts();
+    ok &= regionIdentityContracts();
     ok &= publicContracts();
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

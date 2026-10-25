@@ -1,0 +1,1729 @@
+{
+  "scope": "linux logical corpus bytes; no NTFS allocation or WSL VHD contraction inferred",
+  "evidence_sha256": "d74e307d0e98fafc42cba7027bcb77bb2c1410b05880c1d630e25f0aa61bcfe4",
+  "directories": [
+    {
+      "folder": "/tmp/rgn-region-corpus-4mawc0lq",
+      "files": [
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase1-streaming-5.json",
+          "bytes": 440063,
+          "mtime_ns": 1792896113202478337,
+          "sha256": "889573343a1c6c9590d47b06f596cde2ab0dec64dac7ec73b296b398aaf4224d",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase0-monolithic.csv",
+          "bytes": 950,
+          "mtime_ns": 1792895903460287279,
+          "sha256": "5e4408c5d31f5c888725223f8108ca6b783f08bb9a15c6c85898df1aea829b8c",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase1-monolithic-1.json",
+          "bytes": 513963,
+          "mtime_ns": 1792895963105391564,
+          "sha256": "64bc060a7cc9dccbf1601956824fa5af43b09c30819a6619c398b3c77f7cf1d6",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase0-monolithic-5.json",
+          "bytes": 1164956,
+          "mtime_ns": 1792895891658924137,
+          "sha256": "05408fb3e79a9183639322a17fa16faaddeddb3a5eea27961bcfa865cd5627d3",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase0-streaming-6.json",
+          "bytes": 187700,
+          "mtime_ns": 1792895903491260664,
+          "sha256": "b0f02c3929f40efe8d2990f32b9bc91208cc0720cfd917f20851dc0b77bd8a76",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase1-streaming-0.json",
+          "bytes": 1115482,
+          "mtime_ns": 1792895889937020581,
+          "sha256": "8aa1e847935a3a3c9790da41a1f854850687f069089a313179b90658bd2da4df",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase1-monolithic-4.json",
+          "bytes": 440922,
+          "mtime_ns": 1792896071802904052,
+          "sha256": "4774899118bf6f6c7a463472132348d8ae56c24306ae1432c4b9afbc4eeeb999",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase1-monolithic-11.json",
+          "bytes": 1123548,
+          "mtime_ns": 1792895894210893308,
+          "sha256": "0a1707b00cd28f0a1ce4c623ccdcdd99cfdc23789d5f078b078ab35120c70d2e",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase0-streaming-5.json",
+          "bytes": 441386,
+          "mtime_ns": 1792896060933266512,
+          "sha256": "b04167caf9cf953500bd3ea9c88acd5db97553f7a372a08f131d7757100d0fe3",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase0-streaming-3.json",
+          "bytes": 489280,
+          "mtime_ns": 1792895936986416887,
+          "sha256": "889208d7324a29c23c7cc5459c424b81d5875c287ba34d56624cb9b85d856408",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase0-monolithic-0.json",
+          "bytes": 1124165,
+          "mtime_ns": 1792895886686405760,
+          "sha256": "8c0984a8557f25d31adaad966e54986c174e185d6d7eb14992615f1123845a47",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-phase0-query13.json",
+          "bytes": 557512,
+          "mtime_ns": 1792895962499436555,
+          "sha256": "7216dfce12099aa06c240c136d6d3f014476c2e086c29b5bd9d641da04a6165a",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase0-monolithic-2.json",
+          "bytes": 566054,
+          "mtime_ns": 1792895907348131992,
+          "sha256": "bbc4be30dfba22b7e9ed66d4ec441475f31ef5afd93fee06651dae51e550843c",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase1-streaming-18.json",
+          "bytes": 184345,
+          "mtime_ns": 1792895905039237361,
+          "sha256": "f49320bd8cf98cfd7f2a8f53bf721e80d6f37872d45aa6edeeedce10fd4f947c",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-phase1-query13.json",
+          "bytes": 1153991,
+          "mtime_ns": 1792895895620149285,
+          "sha256": "59ef39d6708bc8bdb40833fe3382f736fc2cb22a27fb5e101c61f04198fc948b",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase0-streaming-0.json",
+          "bytes": 489347,
+          "mtime_ns": 1792896023851454829,
+          "sha256": "29492f64594599e2c94b68a8b8dbe0100e06a18ef1243176925af00da6334d5d",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase0-monolithic-7.json",
+          "bytes": 186906,
+          "mtime_ns": 1792895903119580048,
+          "sha256": "e496d9d9fbc890b51d8333668b398a9a07b25afe53eca7944f7775e026d31708",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase1-streaming.csv",
+          "bytes": 950,
+          "mtime_ns": 1792895902925996394,
+          "sha256": "b375f833122d16a8ceb7a7c85b3eb9054eb7169326f7ce57b0c639d742c10073",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "link-candidate.log",
+          "bytes": 0,
+          "mtime_ns": 1792895886518258483,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase0-streaming-1.json",
+          "bytes": 491572,
+          "mtime_ns": 1792895921793704023,
+          "sha256": "b16e8eeee0c2634b5ddac9f904b22afe742b0eb0fa77b7f59af58cb6537d32eb",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase0-streaming-5.json",
+          "bytes": 1166489,
+          "mtime_ns": 1792895888427459393,
+          "sha256": "d8e6b3ef9eaaf2a0b5411d511e7581d8e25acfb6394b7d95642c1e08a096a19b",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase0-monolithic-5.json",
+          "bytes": 442197,
+          "mtime_ns": 1792896019946504294,
+          "sha256": "79f0da3d6392416f6b1a38ce9afe7cc1a1aebdb781d123389e16b25541c553bb",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase1-streaming-10.json",
+          "bytes": 1122564,
+          "mtime_ns": 1792895894647160352,
+          "sha256": "dcd11c89995286787e725f5990040670bedaf60b369589b0b1bee98fc875c90b",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase0-streaming-1.json",
+          "bytes": 491571,
+          "mtime_ns": 1792896031344484478,
+          "sha256": "4cf70b34fc13291b3a950c22a4616f07c022eba916562b67b34a757683f9edbc",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase1-monolithic-2.json",
+          "bytes": 564795,
+          "mtime_ns": 1792895963515877215,
+          "sha256": "0e04e8b0e2d23d07f98acb9a64e9e94ab3daff623f0a388c293dff6eb509c733",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase1-monolithic-24.json",
+          "bytes": 198597,
+          "mtime_ns": 1792895901810954545,
+          "sha256": "42db2dc77575fd6ecac5223f059b2f6f9ede635a759a58de1abdde9bc0cd68c7",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase0-streaming-12.json",
+          "bytes": 189958,
+          "mtime_ns": 1792895900664939311,
+          "sha256": "03a5d3434778587f04d5a2505e8b53307833e044c4408162652436f0296b8777",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase1-streaming.csv",
+          "bytes": 953,
+          "mtime_ns": 1792896017413602486,
+          "sha256": "cc01bde97b4b2b0c74acc3c40ed7cb48370bed117804991671491fa642597832",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase0-monolithic-19.json",
+          "bytes": 189055,
+          "mtime_ns": 1792895900351333793,
+          "sha256": "efb97d00948297582f1e11a2c5d0713d827b8b4871c54c81adacb6e53119047b",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase1-monolithic-10.json",
+          "bytes": 1123550,
+          "mtime_ns": 1792895889604994335,
+          "sha256": "15e8cfdea4b4f417bd451d895df4a073f51ea8bc0ced980bd9b2effdcd40d05a",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase1-monolithic-5.json",
+          "bytes": 440918,
+          "mtime_ns": 1792896071818538179,
+          "sha256": "1634b1f6a5937ea850957e99f55a020277b18c015335b28e4b9b781c348a6c1f",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase1-streaming-5.json",
+          "bytes": 440064,
+          "mtime_ns": 1792896008050504497,
+          "sha256": "1b9a64abd9544af4962a8e4091b28610df09fe0fe175290b59b1e28054031841",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase1-monolithic-2.json",
+          "bytes": 564795,
+          "mtime_ns": 1792896071017289147,
+          "sha256": "646e00e54adb3e612eeb226fe4ede77bce6910650d55054de6f3e6f52f8bdb1d",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase1-monolithic-13.json",
+          "bytes": 186763,
+          "mtime_ns": 1792895901729649409,
+          "sha256": "4330ddc404928717bd3d7ac78c079494f32e069d775e638ede1da595d9a9297b",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase0-streaming-4.json",
+          "bytes": 441385,
+          "mtime_ns": 1792896053596621116,
+          "sha256": "bab946b753bacefeaffc47509d51fcbdb2feed6e7df5ced73f560e21e417230b",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase0-streaming-6.json",
+          "bytes": 1173821,
+          "mtime_ns": 1792895888597333285,
+          "sha256": "5d69484218725f43951ab8d7a7f535cdebb07ecc172438b24d8885673275f8e0",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase0-monolithic.csv",
+          "bytes": 949,
+          "mtime_ns": 1792895900513944062,
+          "sha256": "65975bbf128bb4f52ef83437727487493edc7c5520bce01a6613001823444687",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase1-monolithic.csv",
+          "bytes": 937,
+          "mtime_ns": 1792896071908434412,
+          "sha256": "12740482d122e398b657b247427e0c83cf865fb0b1bfdf9d49f4862823539334",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase1-streaming-13.json",
+          "bytes": 187827,
+          "mtime_ns": 1792895902174891815,
+          "sha256": "105162d653e610250c2cf9f53212f6efabbc9053964a908cae478eabe194923f",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase0-streaming-6.json",
+          "bytes": 187700,
+          "mtime_ns": 1792895900544917447,
+          "sha256": "f6ec9af17b9b9940a9ca67281cebe3f08ccad3c32b54461c31abbc580705efe0",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase1-monolithic-25.json",
+          "bytes": 198585,
+          "mtime_ns": 1792895901888388007,
+          "sha256": "1569a555705d734d101c1adc44d4b9617dfed3b53ed769568ef32ecde21289d7",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase0-streaming-7.json",
+          "bytes": 1173815,
+          "mtime_ns": 1792895888786511030,
+          "sha256": "4717e28bff5c0231259fbe577a7e96b82776ab8b5f360149c76d2a3d666fd6b8",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase1-streaming-12.json",
+          "bytes": 187825,
+          "mtime_ns": 1792895904913369169,
+          "sha256": "e23f7cb0602182f34bff0b7f80c6c7b29d403010d697edbb1d401b6ada9bec8c",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-phase0-query13.json",
+          "bytes": 557508,
+          "mtime_ns": 1792896070075332968,
+          "sha256": "fdaeefe9acb69d69feb67a3e6b7c37b6bd346c53f90d55927bafe73d4bab1ee9",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase1-streaming-18.json",
+          "bytes": 184345,
+          "mtime_ns": 1792895902244581930,
+          "sha256": "29907d8d0c20691ffcaa46e97048a458096fad7bfd635bc67fce8ec9c9708e0a",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase0-monolithic-18.json",
+          "bytes": 189056,
+          "mtime_ns": 1792895900331975427,
+          "sha256": "87b4e39dfe34d51abadcda6b269c16deb267d15c2740948eff3ac323dcdf3911",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase0-streaming-19.json",
+          "bytes": 186482,
+          "mtime_ns": 1792895900839164600,
+          "sha256": "13bd164bdb003abf2ce4d4bf37df72fa3ae71e0f4837c620c78e23d081dde9be",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase0-monolithic-5.json",
+          "bytes": 442197,
+          "mtime_ns": 1792895908134808186,
+          "sha256": "ad8fe32e13c790d2736ddedcf4386b2929ab9b1626270413c2acaee492b80552",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase0-monolithic-25.json",
+          "bytes": 200694,
+          "mtime_ns": 1792895903382853818,
+          "sha256": "ba63c2e4532e266a1558aa70b5fde79a056073fab5ae0270c3b0a7a2a42b8366",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase0-streaming.csv",
+          "bytes": 950,
+          "mtime_ns": 1792895904354829071,
+          "sha256": "8d60365579501dfaa8777252b6087aceb5218d1b6514c4eb9f324d97600752e7",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase1-monolithic-12.json",
+          "bytes": 186762,
+          "mtime_ns": 1792895901694804352,
+          "sha256": "ff4c849249226ed4c692244b1ba005571fc5e97af63653ea960cd3c129814088",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase1-streaming-3.json",
+          "bytes": 487957,
+          "mtime_ns": 1792896098042102297,
+          "sha256": "937f98059ff53fe11fefe6e3f83480524295b2d1ef2bef46cb496609ab0fb80f",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase1-monolithic-6.json",
+          "bytes": 425765,
+          "mtime_ns": 1792895964254751388,
+          "sha256": "bb061b54c298d18832c1c587689d8409f9c262761f3219b0b8bc3391d38fd89e",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase1-monolithic-3.json",
+          "bytes": 574156,
+          "mtime_ns": 1792896071048557402,
+          "sha256": "c7e8ae44bd4d75781c4493578654039f79412e90f6cdac5ce66ef4b629ef3e06",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase1-monolithic.csv",
+          "bytes": 949,
+          "mtime_ns": 1792895901961949796,
+          "sha256": "3b7f19bdea689536f18b22faa03fa0fca9fc937547fa25ad4285422c970e26b5",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-phase1-query0.json",
+          "bytes": 554148,
+          "mtime_ns": 1792896122676864501,
+          "sha256": "6a667ad32a5b2658eb8394cebf6a82278971177a29e87e582c6d9cdec7c11a45",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase0-monolithic-3.json",
+          "bytes": 575411,
+          "mtime_ns": 1792896019270271620,
+          "sha256": "65cb3881e869f7b05465d05f74a0cb215e01e8702397abf2f3745456ad011531",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase1-monolithic.csv",
+          "bytes": 950,
+          "mtime_ns": 1792895904771767454,
+          "sha256": "09f6af78e16a596078e9837188b08394ac27341e03e15d8a0cc34e2d5b86246b",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase1-streaming-19.json",
+          "bytes": 184349,
+          "mtime_ns": 1792895905082504551,
+          "sha256": "b92ea3365e0cd98fd35a533371d4310a4d70d7cc227a17cac1848fbcc149d494",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase0-streaming-7.json",
+          "bytes": 187702,
+          "mtime_ns": 1792895903541592414,
+          "sha256": "962954e0954d89bf954cdcd0b5e7f1e5dc67a8a3f3a0839f3f2b7effea03cc36",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase0-monolithic.csv",
+          "bytes": 937,
+          "mtime_ns": 1792895908237076091,
+          "sha256": "0eaf535efc237de0140e25355ede775e90fc697d6116c29f5ba73a96a3463b84",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase1-monolithic-7.json",
+          "bytes": 425757,
+          "mtime_ns": 1792895964266479550,
+          "sha256": "fe53a1b76dc72686208a547949e5baf7cc39c597a047f64ef1c53c00470bb50b",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase1-streaming.csv",
+          "bytes": 945,
+          "mtime_ns": 1792895895531276753,
+          "sha256": "d6a35e29c2c0df77b40a33507cdfd5c25539fa1768cc85feb3101481e3d031e1",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase0-monolithic-7.json",
+          "bytes": 1172608,
+          "mtime_ns": 1792895892060444249,
+          "sha256": "ba474158ad68c309cb560c29c593205b90b0cc8cf0e65e5752fc5dd25b3a1934",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase1-monolithic-0.json",
+          "bytes": 513959,
+          "mtime_ns": 1792895962675358976,
+          "sha256": "48ad9f709457afd2afff699db335401f1da5bb255965cc4d33be194015a89844",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase0-streaming-7.json",
+          "bytes": 419380,
+          "mtime_ns": 1792896066866427158,
+          "sha256": "cae9f47e5edeb83850ecf4b0f27386658db89a2e2d1c40c5431aaef43e0a38de",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate.log",
+          "bytes": 2596,
+          "mtime_ns": 1792895905723645650,
+          "sha256": "6d572c5c7d771163235086c13939ea8434be834388ecd445ae7ec0194dade1d4",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase1-streaming-24.json",
+          "bytes": 197961,
+          "mtime_ns": 1792895905169038933,
+          "sha256": "ab292a9ddf96739865afaaf4bda78575a9a574f57b0d56c948d3277a8698ec0b",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase1-monolithic-5.json",
+          "bytes": 440918,
+          "mtime_ns": 1792895964243023227,
+          "sha256": "41e6c7ec92b317fc776964eeffd5a455b57a343fc5e64668ce5fd9ecf9565ad0",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase1-streaming-10.json",
+          "bytes": 1122565,
+          "mtime_ns": 1792895890103033704,
+          "sha256": "6b9db6826a84e865e4a132a24a79aaeb9ecbe3d450042351c3fad151ed892b27",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase0-streaming.csv",
+          "bytes": 951,
+          "mtime_ns": 1792896069227181554,
+          "sha256": "3d2ebbffe1d2a7c15cb23a3b4221dc2462c5c85e0758fc1d3487081c087a88f1",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-phase0-query0.json",
+          "bytes": 1146108,
+          "mtime_ns": 1792895889230499616,
+          "sha256": "35757ebad12f66a60f80e1542947d92350e8d50255747613e10ecec037908729",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase1-monolithic-19.json",
+          "bytes": 1113160,
+          "mtime_ns": 1792895894288108714,
+          "sha256": "f0e5219a50dbf234be0f2ebdf63fe54b339c1c13e8eaa953d193b4ec458ea590",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase0-monolithic-13.json",
+          "bytes": 188882,
+          "mtime_ns": 1792895900297130368,
+          "sha256": "4976cacc088c0634c51bf6aa7241870647b0cc0b3270b2039d903a65bda5f0cc",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase0-monolithic-0.json",
+          "bytes": 515217,
+          "mtime_ns": 1792896018457238447,
+          "sha256": "4eaa28b2b361f968f918806c0324c8353071f5b3f4e3781e2b1b53a1ad976391",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase0-monolithic-3.json",
+          "bytes": 1132661,
+          "mtime_ns": 1792895886842821830,
+          "sha256": "4c313ba55849c4de3c3711c27ad4327698c89dae29a1c051d41963a231fe9f68",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "qualification.json",
+          "bytes": 37663,
+          "mtime_ns": 1792896125706036346,
+          "sha256": "338bae63110629fdf0db00f29cb431d669e5a5b9e8058c16901661978a92b5aa",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "client.o",
+          "bytes": 229760,
+          "mtime_ns": 1792895881750160982,
+          "sha256": "172f254e357cfcc3b9d9b38f41258b1dc2a5cc1bd3bc2dca78c3e0e8560e1cc2",
+          "kind": "reconstructible-client-or-dependency"
+        },
+        {
+          "file": "undulating-walk-reference-capture-phase1-query13.json",
+          "bytes": 556437,
+          "mtime_ns": 1792896018265709749,
+          "sha256": "e2d53f06f6ed5d9e47065a783bd164b37a224991259304f78360b1c42489d37f",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase0-monolithic-12.json",
+          "bytes": 188882,
+          "mtime_ns": 1792895903146681759,
+          "sha256": "87725bc37d87de65f55550fc664a10f3c42605f08f01932be6e558a8455e8d92",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase1-streaming-7.json",
+          "bytes": 418057,
+          "mtime_ns": 1792896015177798107,
+          "sha256": "75fd1ba0756cb84f389127ee7a24d23fabb676f0973f0c070f2fdef6f0ec7949",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase0-streaming-18.json",
+          "bytes": 186478,
+          "mtime_ns": 1792895903753021782,
+          "sha256": "7da690c3d0f7ec2aca737d7890d5e01d60f9492a8fcc57aafe04facb057e16cb",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase1-monolithic-25.json",
+          "bytes": 198585,
+          "mtime_ns": 1792895904693099835,
+          "sha256": "9f21aa1aad8e2b6b44621c01ed09d8ded0a3e2a94ed02594c0ada47f92f0a504",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase0-streaming-0.json",
+          "bytes": 1121627,
+          "mtime_ns": 1792895892330698170,
+          "sha256": "0d0d5f43ed20b2f030b941db554622da2ce63123c0ecfeb9581676fad9dca81f",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase0-monolithic-2.json",
+          "bytes": 1132659,
+          "mtime_ns": 1792895886764613795,
+          "sha256": "f359d7ab6c0c08a8ad1435655d9edf53e780c03bc776ae86519154a92cc37eef",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase1-streaming.csv",
+          "bytes": 947,
+          "mtime_ns": 1792895890987150104,
+          "sha256": "e00e036812ace5a7bae69be0bb6dbf1dfb9f8494f1876e8dcbe0b8728f6c7b2d",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase1-monolithic-23.json",
+          "bytes": 1133847,
+          "mtime_ns": 1792895889902273649,
+          "sha256": "afd1d576a45ad692d2db2bb21929f80394911f73b0f6cad856d363b4e4b1060b",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase1-monolithic.csv",
+          "bytes": 944,
+          "mtime_ns": 1792895894454121838,
+          "sha256": "c8a1340c102b285d7561d79f840aa5714bc46449afc0f144949988310fb25c88",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-phase0-query13.json",
+          "bytes": 1161766,
+          "mtime_ns": 1792895893867284751,
+          "sha256": "acd3206bdd7c0a6fd1c6ef311a4d07a7d2826e418c7bbdc195f84900de1b6628",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase0-monolithic-25.json",
+          "bytes": 200694,
+          "mtime_ns": 1792895900451997293,
+          "sha256": "5b58c3350a3844eaf40b7ccc56e957762e68ab36251aefc818930b3d37ccbaeb",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase1-streaming.csv",
+          "bytes": 951,
+          "mtime_ns": 1792896122610417546,
+          "sha256": "8d723ba458c26c2602ea63a905b92f5563a618c9ca9ec13536878e9af4f2793d",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase1-monolithic-19.json",
+          "bytes": 1113160,
+          "mtime_ns": 1792895889743982066,
+          "sha256": "714be742d138f229ad3e920454b0d589b467f27f90be839ec7e54338565816b8",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase0-streaming-1.json",
+          "bytes": 1121629,
+          "mtime_ns": 1792895892396331265,
+          "sha256": "1820743fdd9101d893a9332b4981f62d35d4817f49ea5c3bde95d9e8548e44c1",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-phase1-query13.json",
+          "bytes": 556437,
+          "mtime_ns": 1792896123587578653,
+          "sha256": "733ee193319cbf47222c4ca2d51e08e369209dff1d58f00aa0d47aa8a1d2cfcb",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase0-monolithic-0.json",
+          "bytes": 515218,
+          "mtime_ns": 1792895906474921415,
+          "sha256": "44e4ecfa05b962ff524bdf4f9b19c7cf06d1e36dd74fe960dadd2c37311ce571",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase0-streaming-12.json",
+          "bytes": 189958,
+          "mtime_ns": 1792895903623220210,
+          "sha256": "aa5d6849c04e159fd1b0f75a5a33b5daeba4ca5db788feed25d16019fb88379a",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase1-monolithic-18.json",
+          "bytes": 186935,
+          "mtime_ns": 1792895904575098406,
+          "sha256": "33dbf5d2363d9fb449f82a29dc75c100e47747de867c140b2320dafba18a364c",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase0-monolithic-4.json",
+          "bytes": 442200,
+          "mtime_ns": 1792896019930868856,
+          "sha256": "ef7a9e817cdc999ba531649ba75fbe03518d6308399d9b300f44f04989c7adf5",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-phase0-query0.json",
+          "bytes": 1146109,
+          "mtime_ns": 1792895893793930114,
+          "sha256": "42156fe80dfebe5ca726ab7e268a20a23a69be298681e8281958bcceb499b555",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase1-monolithic-0.json",
+          "bytes": 1118030,
+          "mtime_ns": 1792895894091209428,
+          "sha256": "05aca66cbfbbc751f827cb126038c94c9de72e195f3939c7b7ae44c829642d0c",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase1-monolithic-11.json",
+          "bytes": 1123548,
+          "mtime_ns": 1792895889666766660,
+          "sha256": "33a483a1b7157059898833dd11413b77d3aaea3a8fd15de393f6db2b70f85388",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase1-monolithic-1.json",
+          "bytes": 1118024,
+          "mtime_ns": 1792895889574108172,
+          "sha256": "783504282ee4e941637da2dfa91d86d3b76f3883d2fe91a971fcacec768716cd",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase0-monolithic-3.json",
+          "bytes": 575411,
+          "mtime_ns": 1792895907391399182,
+          "sha256": "da47047ea5fb4c6b5eb2409420e30855d424565b7fe40b0d967ca15fe4d71cda",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase0-streaming-3.json",
+          "bytes": 1133003,
+          "mtime_ns": 1792895892655002876,
+          "sha256": "ef74ebe54cf91a836977d25cbe99043ae634ab635946f1a751117118b09375e9",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-phase1-query0.json",
+          "bytes": 554148,
+          "mtime_ns": 1792896017472233719,
+          "sha256": "3b9d705314a106908e18fc08adef29538b6c9eb3c2a20421d93e6c5dbb4e55ca",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase1-streaming-12.json",
+          "bytes": 187825,
+          "mtime_ns": 1792895902112945045,
+          "sha256": "ffb1b093887fd280d0d2216dc979613fb97d01920b39a55668e4e1eb5570d297",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase1-monolithic-0.json",
+          "bytes": 513959,
+          "mtime_ns": 1792896070247308370,
+          "sha256": "4ed34f75a3255a56bccde7b50c1107c1b64bda9e0f2a54f8a76e1dd9656e6454",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase1-streaming-7.json",
+          "bytes": 418057,
+          "mtime_ns": 1792896119815736779,
+          "sha256": "b16565df4517205ee10926ba9be71fc8c4308f59197a30f48298e4bcdec4a03b",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase0-monolithic-6.json",
+          "bytes": 427064,
+          "mtime_ns": 1792896019958230873,
+          "sha256": "2a9fb4fdbf5909a356b9729cb12efa5dc231dc03e5511d6babc2c329ddf5e5dc",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase1-streaming-23.json",
+          "bytes": 1134710,
+          "mtime_ns": 1792895895087288168,
+          "sha256": "81c79debb2b5f2eab4fc7dd98bfbad932daef68a8533874e3ebee9d814a34bcb",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase1-monolithic-6.json",
+          "bytes": 425765,
+          "mtime_ns": 1792896071838080837,
+          "sha256": "22eb6bf4c3f33e5eb20f8c672bfc2aaf0a0d1e4a0724a4779205a830baac98b6",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase1-monolithic-1.json",
+          "bytes": 1118024,
+          "mtime_ns": 1792895894122095591,
+          "sha256": "6f882f665a660a57c34452a6fdcd7efd8abd84b67dd20568d54b6594b0a5af82",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase0-streaming.csv",
+          "bytes": 945,
+          "mtime_ns": 1792895889207334994,
+          "sha256": "85b2cedd58a4deadb400e64a9f82df1b2e4ed5d2e06534024d629e318e7ce48e",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase1-streaming-6.json",
+          "bytes": 418067,
+          "mtime_ns": 1792896118095933228,
+          "sha256": "9f80eb6a1dc740f8bbf8d9f0a87d4dc1941aa88121788d3b783d94e9b23d448a",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase1-monolithic-22.json",
+          "bytes": 1133835,
+          "mtime_ns": 1792895889767146688,
+          "sha256": "6d78e545be2f4bd1d7d5c9921b82febbab2b7b02a0a9078f54815b84b4ef7d3f",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase1-streaming-0.json",
+          "bytes": 488024,
+          "mtime_ns": 1792896075539460510,
+          "sha256": "d791e876d10b0c4d2f989c7095dff58e71a62eb812b232be6206e480121f857d",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase1-monolithic-18.json",
+          "bytes": 1113164,
+          "mtime_ns": 1792895894261083322,
+          "sha256": "dafef7f91e747eb9b818b54b6e94d61cc1f5c486a1c2381e63b6e17166b271c8",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference.log",
+          "bytes": 2596,
+          "mtime_ns": 1792895903022788220,
+          "sha256": "6d572c5c7d771163235086c13939ea8434be834388ecd445ae7ec0194dade1d4",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase1-monolithic-12.json",
+          "bytes": 186763,
+          "mtime_ns": 1792895904516097690,
+          "sha256": "137136a539440d0c05da0cdbe18db68353ceb1a4fdeb08449624c1deecf0f4cc",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase0-monolithic-19.json",
+          "bytes": 189056,
+          "mtime_ns": 1792895903262831952,
+          "sha256": "329411776e460cd8c6c7230dfee1cee15c31d158f80c3ebf216de9361627bf61",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase0-monolithic-7.json",
+          "bytes": 427056,
+          "mtime_ns": 1792896019969957450,
+          "sha256": "2aa4d43b947aa9cf1c1b1ec954aeadce789f08659a7cf986907556c2c19bde21",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase0-monolithic.csv",
+          "bytes": 939,
+          "mtime_ns": 1792895887744103048,
+          "sha256": "c516b4eb715be9bc8e74219ae0672dd9835d56e321f279957585b09ace72bbdf",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase1-streaming-6.json",
+          "bytes": 185565,
+          "mtime_ns": 1792895904799301121,
+          "sha256": "2bcae133fadbe2b402e85b7ab1d4ae3976e08196833c97ac402a7df721a24b64",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase0-monolithic-7.json",
+          "bytes": 427056,
+          "mtime_ns": 1792895908170208615,
+          "sha256": "dfd961983abd73a518da8836946d6fe7b55826f217b2bad7042c2620af97dd93",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase0-streaming-5.json",
+          "bytes": 1166489,
+          "mtime_ns": 1792895892983168351,
+          "sha256": "61416a9e428157553954bf2420fd10af4c03c19ed7d037e5d3591dc9ff919e26",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase0-streaming-6.json",
+          "bytes": 419390,
+          "mtime_ns": 1792896065318646120,
+          "sha256": "6b16416c9a454f2fcd122720967dc7afea2dbd19d559b922be439705caf059de",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase1-monolithic-24.json",
+          "bytes": 198597,
+          "mtime_ns": 1792895904622298977,
+          "sha256": "c991310d232334bfec057c41fd1bc141adf1c25f221ce0f325ff5d25c94a598d",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase1-streaming-23.json",
+          "bytes": 1134710,
+          "mtime_ns": 1792895890558604600,
+          "sha256": "904af65ffaa64891a012dd88ec256814c64e088e086ebd7984f8d3626add98ed",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "reference",
+          "bytes": 9210584,
+          "mtime_ns": 1792895884148555023,
+          "sha256": "46a97e2d5a9dc3fa1a067772e873c0e621f12d0b24108140662c03531c81f336",
+          "kind": "reconstructible-client-or-dependency"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase0-streaming-7.json",
+          "bytes": 419380,
+          "mtime_ns": 1792895959211484720,
+          "sha256": "ef8c53df897d451f0feb92b31a91aab17acd613d95f2e2ae6bb5f2fdbcf976dd",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase1-monolithic-7.json",
+          "bytes": 184783,
+          "mtime_ns": 1792895901671574313,
+          "sha256": "6258a7a371e9e330a9e015f96a58a5f032362b3d7feb42a76331307e6d22cc60",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase1-monolithic-18.json",
+          "bytes": 1113164,
+          "mtime_ns": 1792895889716956674,
+          "sha256": "4aa41a311da5c94a05a7ae0cc6790ec2445c7dc40cfcdf0d5a7c08b5f8004996",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase0-streaming-25.json",
+          "bytes": 200109,
+          "mtime_ns": 1792895904040158593,
+          "sha256": "9639cc62c835a7e026aad77b9e969d9eb7807bff817231ad604aac558ab62df1",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase0-streaming-1.json",
+          "bytes": 1121629,
+          "mtime_ns": 1792895887840622306,
+          "sha256": "854e3cf1cfc4c2c85a1e8c0a7ec675ec054b3bff83171d5ac31bf71344096016",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase0-monolithic-6.json",
+          "bytes": 186908,
+          "mtime_ns": 1792895900223568580,
+          "sha256": "65a6a24572c59a61ae27f5203e1d5c50f2f5a244b713999e668d26b63edab578",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase1-monolithic-23.json",
+          "bytes": 1133847,
+          "mtime_ns": 1792895894450261067,
+          "sha256": "8e98b20643e23fe298128aab0b41e72c861ca950ddf945a8f46d267c438aa5a6",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase0-monolithic-1.json",
+          "bytes": 515222,
+          "mtime_ns": 1792895906931193608,
+          "sha256": "245263b10542108638b8455b3e8c1d9f884b3f9aa7c54414aeb9e388a0a73992",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase1-streaming-19.json",
+          "bytes": 1116504,
+          "mtime_ns": 1792895894840198867,
+          "sha256": "49eaed99666d7b1227b511a8930372e4a13dfb55b9d53f0ef72f8cccb58d4666",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase1-streaming-4.json",
+          "bytes": 440062,
+          "mtime_ns": 1792895999169671665,
+          "sha256": "7273b7b891dfe1af4b49f654d5cf9956cc307c1fa8f41f7eda053de37237948c",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase1-streaming-7.json",
+          "bytes": 185567,
+          "mtime_ns": 1792895902043254930,
+          "sha256": "b2734656b3edda5e07364700535c4d70c1f653b653ec1fca5b23982b52747056",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase0-streaming-2.json",
+          "bytes": 1133019,
+          "mtime_ns": 1792895887925559252,
+          "sha256": "42ea8fd5beb90eb87fcae6c5f368af1e943538fb2aafcf2ddbc4b695b283ebd0",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase0-monolithic-6.json",
+          "bytes": 186908,
+          "mtime_ns": 1792895903088606663,
+          "sha256": "b974d9d2ace1be90674fc3fd905c1f2f29d518e3db0d8f816f297eb006504404",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase1-streaming-6.json",
+          "bytes": 418067,
+          "mtime_ns": 1792896013692473521,
+          "sha256": "1c08a5c0c0fd53d1df6f093687c4f0aba783e4bafd1d59d1932bacf023e58dc1",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase0-monolithic-24.json",
+          "bytes": 200706,
+          "mtime_ns": 1792895900370692158,
+          "sha256": "3e9ca2f62e9e05da1d35a6f800d99c7650347e1f79fb174c35d84d411ed70647",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase1-streaming-0.json",
+          "bytes": 1115482,
+          "mtime_ns": 1792895894485008000,
+          "sha256": "8d23c7133eee8606315bd58b3632efef2d5976cf4d88df4890309ff1a3676b33",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-phase1-query0.json",
+          "bytes": 1138471,
+          "mtime_ns": 1792895895550580604,
+          "sha256": "8462a637f23bd7765fbb98b9b2bf82a70e1cbf6f3977074792b3edcd5c14fc88",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase0-streaming-5.json",
+          "bytes": 441387,
+          "mtime_ns": 1792895953077172223,
+          "sha256": "5f1911228556f9d3823d6a28becade28cadc2c3c3a4632dc350e661b165191bd",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase1-streaming-3.json",
+          "bytes": 487958,
+          "mtime_ns": 1792895991218877320,
+          "sha256": "e4dddd62f069a3e53aca24978dc5d5a2ccdcbcb94d93db50ba9a744aea82be20",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase1-monolithic.csv",
+          "bytes": 942,
+          "mtime_ns": 1792895889906134419,
+          "sha256": "68ebd56fa23f01cdb19faf9565387c977a8b36e1b1db128e471eb27de6133f1a",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference.log",
+          "bytes": 3295,
+          "mtime_ns": 1792895891226517863,
+          "sha256": "412027ce15608bd96df2073bd954578abc4753a30270f29a31f0ff683cd4e4d2",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference.log",
+          "bytes": 2244,
+          "mtime_ns": 1792896018308705987,
+          "sha256": "fbeed48dc37e50370a75bb1598a9cfaea2a810164dfd8f37c5361eb6ab12f8d7",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase0-monolithic-2.json",
+          "bytes": 1132659,
+          "mtime_ns": 1792895891377087903,
+          "sha256": "9bd57f99842395dd6ff48e6b7253efc41b1b7cf1d4eee23a82b8ee5b351498e3",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase0-monolithic-0.json",
+          "bytes": 1124165,
+          "mtime_ns": 1792895891303733269,
+          "sha256": "085975a39131a3e9ced50d9cf7cb2ae4e56a064eb6ad23bf007c90c8f1cf087b",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-phase1-query0.json",
+          "bytes": 1138472,
+          "mtime_ns": 1792895891006453956,
+          "sha256": "6a17ec3c5102264b04d621b85b51208d6c5556145b3721819b5e28a9d6fa1936",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase1-monolithic-10.json",
+          "bytes": 1123550,
+          "mtime_ns": 1792895894156842524,
+          "sha256": "e2ad64b193762c31a85a0352e4bfee518c255b3cb63f7efccbe5c01ca9b68f7d",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase0-monolithic-18.json",
+          "bytes": 189056,
+          "mtime_ns": 1792895903231858568,
+          "sha256": "f348ddf659ef8ac9e231adb5f067921ea4f3b43b131d22b3065eb3d41827eb94",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase0-streaming-0.json",
+          "bytes": 1121627,
+          "mtime_ns": 1792895887774989210,
+          "sha256": "2af3cc1ab83fc0e1fd1db71d3752e83925cf77d5d4e6c607fc0d483f38a69a7c",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase0-monolithic.csv",
+          "bytes": 940,
+          "mtime_ns": 1792895892295951237,
+          "sha256": "52788ac993a65da5ea27b8a6ac4c4306caa864c527bc1dd78b4264c84d632e77",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase1-monolithic-3.json",
+          "bytes": 574156,
+          "mtime_ns": 1792895963547152313,
+          "sha256": "e79c4634c88534612642082b4efe906511ffc93c57413d41a546c447b4c13682",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase0-streaming-24.json",
+          "bytes": 200095,
+          "mtime_ns": 1792895900920469736,
+          "sha256": "29f632314adae907d8d7afcfc0ec26fe04abdfe258eda66398b523a147ef38ec",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase0-streaming-7.json",
+          "bytes": 1173815,
+          "mtime_ns": 1792895893346080760,
+          "sha256": "d872c6bfea2b840201029692d2c68574d14836cec314a62f74a191fc0caa9328",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase0-monolithic-2.json",
+          "bytes": 566054,
+          "mtime_ns": 1792896019239000745,
+          "sha256": "c8c629f765927eba3211f80a7cd01c0cf2fdae480444ee8039f1b02c934daff3",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase1-streaming-19.json",
+          "bytes": 184349,
+          "mtime_ns": 1792895902325887066,
+          "sha256": "20c0683473e3ad43c2ef59563decdd7e9e66e8541c04ce981052de714da4d042",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase0-streaming-6.json",
+          "bytes": 419390,
+          "mtime_ns": 1792895957706253479,
+          "sha256": "85c12e1558a7fc6d0e435ff9065a9323213e5d368cd7282f3b7356a3ac3cb5cc",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase0-monolithic-13.json",
+          "bytes": 188882,
+          "mtime_ns": 1792895903185398491,
+          "sha256": "087250e89dcf757552a9ebf2c0fcb3f27562b654173a7a830e3ad78770951bb3",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase0-streaming-2.json",
+          "bytes": 489281,
+          "mtime_ns": 1792896038794333357,
+          "sha256": "783335c439dc6b15a12262c7ada0a55971c59d98d324e9f83feb9ef57f3ceabd",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase0-monolithic-1.json",
+          "bytes": 1124159,
+          "mtime_ns": 1792895886717688973,
+          "sha256": "fc3f784cfe0132499825a1d78e60341045fbac3a146f7ee886663ca35aa53e6a",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase0-streaming-2.json",
+          "bytes": 1133020,
+          "mtime_ns": 1792895892485128982,
+          "sha256": "94663ff59ee6759915d97e19c39985c41a4a9e03757d68db13b39b6bb677afb2",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate.log",
+          "bytes": 3295,
+          "mtime_ns": 1792895895798246247,
+          "sha256": "412027ce15608bd96df2073bd954578abc4753a30270f29a31f0ff683cd4e4d2",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase1-monolithic-6.json",
+          "bytes": 184785,
+          "mtime_ns": 1792895904468897119,
+          "sha256": "c8d0190e1db80a69dac65f98343d02cbb36e1d8f2d1e780df48f9a17311f4527",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase1-streaming-1.json",
+          "bytes": 490249,
+          "mtime_ns": 1792895975615159058,
+          "sha256": "893f0b116a106046aae9e4a6be0c945ef8b6fd49df3bc361ba23485ef1144fef",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase0-monolithic.csv",
+          "bytes": 935,
+          "mtime_ns": 1792896020036408060,
+          "sha256": "fdd340de34cf80534e4380dbca90aa6f8074a051784f8727335aad67f39f8184",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase0-streaming-6.json",
+          "bytes": 1173821,
+          "mtime_ns": 1792895893156903015,
+          "sha256": "21e5f4c309c8681864a5c4d85057111f3ee6842b6674489668bf96c163617df3",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase0-monolithic-6.json",
+          "bytes": 427064,
+          "mtime_ns": 1792895908150541710,
+          "sha256": "41212a255ffbc1cf7419cb3cabaa7fdc61b39b48a4cf7bf6729c2d0cda73ab68",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase1-streaming-1.json",
+          "bytes": 1115484,
+          "mtime_ns": 1792895890002653676,
+          "sha256": "f79c9e7fddeb031dacb467addff40943ac3cb657f7578d4b2fec2aeb9aba5486",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase1-streaming-25.json",
+          "bytes": 197976,
+          "mtime_ns": 1792895905330307552,
+          "sha256": "8811e124f61cb0e9b07ce45ee7adb298e058ea32913aed5098b52732d6040202",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase1-streaming-24.json",
+          "bytes": 197962,
+          "mtime_ns": 1792895902430422237,
+          "sha256": "512ff50c42a40ddaa47a7459a650a44da5689748bb57b26043b290924a0d82f5",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "compile-one-client.log",
+          "bytes": 0,
+          "mtime_ns": 1792895881754190406,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-phase0-query0.json",
+          "bytes": 555216,
+          "mtime_ns": 1792895961670646477,
+          "sha256": "2b1a300978504f6d8c02523ee0cd48916f171fb8529d282e1d88ea7242a63b16",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "candidate",
+          "bytes": 9210584,
+          "mtime_ns": 1792895886506527279,
+          "sha256": "e875b467e0a8e18d7acdf4c62fb59740249651bc310961e6c1dadc87dfc9c7fd",
+          "kind": "reconstructible-client-or-dependency"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-phase1-query13.json",
+          "bytes": 1153992,
+          "mtime_ns": 1792895891072087051,
+          "sha256": "a1c7ef190e3fe256b1aedff79ae8ccde21f87b6caec65d03b36a41565f127b35",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase0-streaming-4.json",
+          "bytes": 1166491,
+          "mtime_ns": 1792895888292332432,
+          "sha256": "3c6af355f91df792e91692a4825acba2cac9d7115f56c2f45cb5ea6b05ee6b2f",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase0-streaming-19.json",
+          "bytes": 186482,
+          "mtime_ns": 1792895903800222354,
+          "sha256": "e8ce5afc53ff924aef1f26a813bb99252e07320f27d80c9195228e30b35f0e00",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-phase0-query0.json",
+          "bytes": 555216,
+          "mtime_ns": 1792896069285809532,
+          "sha256": "5375377f58386a4d1ddc2b29f4405ddec7da69048621784b89887a5a4cb8fda2",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase0-streaming-7.json",
+          "bytes": 187702,
+          "mtime_ns": 1792895900595249197,
+          "sha256": "8fa65238d14070ed331cf2bd9856c1983cb102bfa50f5faa46a62f88d8ef4e5f",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase0-streaming-13.json",
+          "bytes": 189960,
+          "mtime_ns": 1792895900723014408,
+          "sha256": "907cee69f1fac0b87c2abe37dd8fe0dc6ce32129ffa311612cfa78625a6c86f2",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase1-monolithic-19.json",
+          "bytes": 186935,
+          "mtime_ns": 1792895901787724506,
+          "sha256": "0a125ccd8f69172a363ae505e3271d3037c1c89b1547fe6d61d7d49c3ac4922d",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase1-streaming-2.json",
+          "bytes": 487958,
+          "mtime_ns": 1792895984119951773,
+          "sha256": "0b33204d7e96309a09b6bab6463dd8eab74224719cbfd633ebe28240ec36722d",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase0-monolithic-1.json",
+          "bytes": 1124159,
+          "mtime_ns": 1792895891342340972,
+          "sha256": "6c84ab146038cc1141b9e458397caa710d4a7f6c12cd8e113f60faadb1855c3c",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase1-streaming-22.json",
+          "bytes": 1134714,
+          "mtime_ns": 1792895894932857355,
+          "sha256": "ddcf97feae23f3343796f788d8b924c00ff3ecf980f47dfc27bab712dda5374b",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase0-streaming.csv",
+          "bytes": 950,
+          "mtime_ns": 1792895901485734007,
+          "sha256": "b59f0625ef0b2970c9b442c8bca6eb8aa2691093b9ad65c120c09e71af993450",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase1-streaming-18.json",
+          "bytes": 1116504,
+          "mtime_ns": 1792895890276768368,
+          "sha256": "42483bd4d1a131b124880fdb71d63b8b8f37757605f10dd1fcbd42d7e561747a",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase1-streaming-1.json",
+          "bytes": 1115484,
+          "mtime_ns": 1792895894550641096,
+          "sha256": "d967c790649ade9e92b5ce3ad23149c312c5047870722667689bce4ca7a67408",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase0-monolithic-4.json",
+          "bytes": 442201,
+          "mtime_ns": 1792895908123008043,
+          "sha256": "2c1082492bbb56aba79c3017b933d901fd04ce1a67b4c205de88ac33190e5633",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase0-streaming-24.json",
+          "bytes": 200095,
+          "mtime_ns": 1792895903878889974,
+          "sha256": "452a8c6030ddc1b30f5b64c8f02b4fabe061cdbc893d11ec6384cb96a3039c36",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase1-streaming-11.json",
+          "bytes": 1122560,
+          "mtime_ns": 1792895890172527570,
+          "sha256": "adc455558255a85046b04f0dc772d78372d078afcc38d3a8c147234b75dec7dd",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase1-streaming-13.json",
+          "bytes": 187827,
+          "mtime_ns": 1792895904976303265,
+          "sha256": "0edfbe25f748d7e3e2ad80fced268a125ff5f08b8eba99bbcefe6c03db005a22",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase0-monolithic-7.json",
+          "bytes": 186906,
+          "mtime_ns": 1792895900246798619,
+          "sha256": "30cfee988f387d8956e847f07b27eba964d015b3218e6703de315d88b76222e8",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase0-streaming-4.json",
+          "bytes": 441385,
+          "mtime_ns": 1792895944372462571,
+          "sha256": "435af315fc110a027b558e4ca1096a2f8ca69b6996a1e85398e4eec30623af13",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase0-monolithic-7.json",
+          "bytes": 1172608,
+          "mtime_ns": 1792895887503679726,
+          "sha256": "94fdf4626df60b4731e75224ce26ca5b4108f48ba806e3ac7a18be5e9da650da",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase1-monolithic-6.json",
+          "bytes": 184785,
+          "mtime_ns": 1792895901648344275,
+          "sha256": "80593df34c66577715535ad2df1e17da1b8f5d06a9ce7301930528920588d173",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase1-streaming-22.json",
+          "bytes": 1134714,
+          "mtime_ns": 1792895890404173788,
+          "sha256": "ab2f791c1988d62e775608443e8c918e125ed849cecc393c329d08b8e7d9e310",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase0-streaming-2.json",
+          "bytes": 489280,
+          "mtime_ns": 1792895929623435443,
+          "sha256": "774b88281fab065e09ef8b4ed805c2c754967004d6c17610d28fe739b2f280dd",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase1-monolithic-0.json",
+          "bytes": 1118028,
+          "mtime_ns": 1792895889539361240,
+          "sha256": "61f3f7512b72ac1d074ea99cde9950e9a08b0d6b3b900a6f9ce37c09d90b4859",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase0-streaming-18.json",
+          "bytes": 186478,
+          "mtime_ns": 1792895900788832850,
+          "sha256": "12b3b4bfd526edbbf7477c4bbefc84feea206b90ba1d67f0a813eda78888b32f",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase0-streaming.csv",
+          "bytes": 945,
+          "mtime_ns": 1792895893774626264,
+          "sha256": "3fcc9141a8c6aaa3d74d1d38aa76b785af3f5e984cf351435406a3adee3caf19",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase1-streaming-6.json",
+          "bytes": 185565,
+          "mtime_ns": 1792895901992923181,
+          "sha256": "3f7b279c8dc0a584151a08468a84a1b38ea59a5dffdc5fc3bc986990f94206b0",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase0-monolithic-1.json",
+          "bytes": 515222,
+          "mtime_ns": 1792896018852023665,
+          "sha256": "b2518edacc853cfdac6680565b992fab3005320b8549866495697e28b007dfb8",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase1-monolithic-13.json",
+          "bytes": 186763,
+          "mtime_ns": 1792895904547564739,
+          "sha256": "d97bc6da710ed262b8c006af523ea675e663aacff234cfcc2360a200b2f712b7",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase1-streaming-19.json",
+          "bytes": 1116504,
+          "mtime_ns": 1792895890307654530,
+          "sha256": "ec008b28c93b30ef90b6a1f0847b28f810618ad4fb93b227a0ba305a156f4cfc",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase1-monolithic-22.json",
+          "bytes": 1133835,
+          "mtime_ns": 1792895894311273336,
+          "sha256": "90d2c4dd82a8850b41379baf3d151a1b91e30c2d870d0d214ae1c6b047a1844d",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase0-streaming.csv",
+          "bytes": 951,
+          "mtime_ns": 1792895961565093024,
+          "sha256": "2480f4acb7bc9815dd99d3e29482cf47272af577e58443e23054e5b1e3ebdd33",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase0-monolithic-6.json",
+          "bytes": 1172604,
+          "mtime_ns": 1792895887210399595,
+          "sha256": "478b6f58cb135b7978ff8514b0edeba0c66fe66f4d151597514e07e80aa7d542",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase1-streaming-11.json",
+          "bytes": 1122560,
+          "mtime_ns": 1792895894712793448,
+          "sha256": "d52b3cecaaaf51479f1a6bacef8e771bbed7393f2143cc36b25dc1e80e4e7e89",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase1-streaming-25.json",
+          "bytes": 197976,
+          "mtime_ns": 1792895902600775854,
+          "sha256": "933d6506f22ade94c0c7887f3730bbd379aa341b8c5e779d66467c3625f4ad09",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase0-streaming-13.json",
+          "bytes": 189960,
+          "mtime_ns": 1792895903682220925,
+          "sha256": "ffc373dbe56f586cfd0559dfd08b3a3c446bc105255c35ed27bd5fbf7092bae6",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase1-streaming-18.json",
+          "bytes": 1116503,
+          "mtime_ns": 1792895894809312705,
+          "sha256": "43d4b35997488e4cc458ffed8dd3bb47cca1eeeb90cfa69a7e10dba34b304fdf",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase1-streaming-7.json",
+          "bytes": 185567,
+          "mtime_ns": 1792895904846501693,
+          "sha256": "4eebd5c4cc6752a1827fb20c436113284cac08bf9c7b9746165bfcdd6b82feca",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase1-streaming-0.json",
+          "bytes": 488024,
+          "mtime_ns": 1792895968054675708,
+          "sha256": "3f10fb83aad5ab98f567bdef3dde30d621c14b06343319e396b057581f1f3a49",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase1-streaming.csv",
+          "bytes": 949,
+          "mtime_ns": 1792895905641044649,
+          "sha256": "a12fb59b87c55b46f32023893175aa21e1b6185be9a3095bf6afcbe839f151e0",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase1-monolithic-19.json",
+          "bytes": 186935,
+          "mtime_ns": 1792895904598698691,
+          "sha256": "8c7eeb1762ac8b8def714b909348201971f7ad9ee4d933cd4528a1dd229dde3e",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase1-monolithic-18.json",
+          "bytes": 186935,
+          "mtime_ns": 1792895901764494468,
+          "sha256": "c5e02faa06285decad5876f702c3ff1e3401009dd82d808a19d4eff10fe3c50d",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase0-streaming-0.json",
+          "bytes": 489347,
+          "mtime_ns": 1792895912338563160,
+          "sha256": "857104695806abf34876f5acbbaf9e8313f3d2c81d2296e8db30c6bc47d31e3d",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "link-reference.log",
+          "bytes": 0,
+          "mtime_ns": 1792895884156375827,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase1-monolithic-4.json",
+          "bytes": 440922,
+          "mtime_ns": 1792895964227385678,
+          "sha256": "5fa57bae6796dc6de363863e26d300851054949d6d7c1c6755278483209dec77",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-reference-capture-congestion-phase1-monolithic.csv",
+          "bytes": 937,
+          "mtime_ns": 1792895964332939131,
+          "sha256": "05d96186066be29cdd6e03d00acc5f1ad16348200bcd26924b9018321896e0cf",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-phase0-query13.json",
+          "bytes": 1161765,
+          "mtime_ns": 1792895889303854251,
+          "sha256": "09461583060665a27ca1f164969e9755482f57df27d0aa4e243f5dbbb4cbea55",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase0-streaming-3.json",
+          "bytes": 489281,
+          "mtime_ns": 1792896045657857796,
+          "sha256": "4fa91b43e6633be6516be7a080c11219467bd8973099840037c83648db233560",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase1-streaming-2.json",
+          "bytes": 487958,
+          "mtime_ns": 1792896091092757009,
+          "sha256": "5e179e151b45d2ae6802ea49113b1b0f0dbe4d8db397a30c931af7eacc2d3a3b",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase0-streaming-25.json",
+          "bytes": 200109,
+          "mtime_ns": 1792895901094695025,
+          "sha256": "48bbfa2863365bef17c64b7feb0331889157ca3a28f10084fcf86fc7ec690cd9",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate.log",
+          "bytes": 2244,
+          "mtime_ns": 1792896123642299675,
+          "sha256": "fbeed48dc37e50370a75bb1598a9cfaea2a810164dfd8f37c5361eb6ab12f8d7",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase1-monolithic-1.json",
+          "bytes": 513963,
+          "mtime_ns": 1792896070634253025,
+          "sha256": "411f5f3f48de8d38f5c7950d128ab0506bfefa32b96b6d4ae556c53a2df3c9aa",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase0-monolithic-4.json",
+          "bytes": 1164933,
+          "mtime_ns": 1792895886924940267,
+          "sha256": "7a7e6dd5443bbec6e511cd3331509d310385d33da06569faf93ddd2be87c701e",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase1-monolithic-7.json",
+          "bytes": 184783,
+          "mtime_ns": 1792895904492497405,
+          "sha256": "cdb92303f1661e1becba44398df802c1b09d50832cffe653b2bee1f2f2aefb62",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase1-streaming-4.json",
+          "bytes": 440062,
+          "mtime_ns": 1792896105003104955,
+          "sha256": "b33d28580a6cce15d2ea086826199e6ea48f685f75bd0de45673ea8f218306fb",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase1-streaming-1.json",
+          "bytes": 490249,
+          "mtime_ns": 1792896083806991311,
+          "sha256": "877d6c335d814cdad2246e8ee6b36910a09448aab8169628062106c2e432dcdf",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase0-streaming-4.json",
+          "bytes": 1166491,
+          "mtime_ns": 1792895892848041391,
+          "sha256": "1ab0c458ed15002e9d159f0b253601f1d0f6cdedbeefd9ac1af96e8d895d3050",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase0-monolithic-4.json",
+          "bytes": 1164934,
+          "mtime_ns": 1792895891535379487,
+          "sha256": "5de7c3a4f7dc3fd06f072787cb253da52eddc9c05ba7db5611310279fddf31bd",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-reference-capture-congestion-phase0-monolithic-12.json",
+          "bytes": 188882,
+          "mtime_ns": 1792895900266156984,
+          "sha256": "157037e0d7704d64e67891a5fa863691cfd58f63d4d379c8c7cb463f91937168",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "nav_test-walk-candidate-capture-congestion-phase0-monolithic-24.json",
+          "bytes": 200706,
+          "mtime_ns": 1792895903289933663,
+          "sha256": "c3a3982d84045bbc2caefe993c76a06cf098f83ededf6229281809dce4272a0d",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase0-monolithic-6.json",
+          "bytes": 1172604,
+          "mtime_ns": 1792895891797911868,
+          "sha256": "5c929d2e91433cfca3fabf8d82ff8488ea7b2b0d9023af972a327fb2a48eed70",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-candidate-capture-congestion-phase0-monolithic-3.json",
+          "bytes": 1132661,
+          "mtime_ns": 1792895891450442540,
+          "sha256": "14c9e3dd961707598b2aae6a0f79c8a8612307b18da789c9cd2c6f525a566df1",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "undulating-walk-candidate-capture-congestion-phase1-monolithic-7.json",
+          "bytes": 425757,
+          "mtime_ns": 1792896071845897901,
+          "sha256": "d0b300e679b3f71c373e4f39290e248782aec552295834d815fa1e0485baead6",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase0-streaming-3.json",
+          "bytes": 1133004,
+          "mtime_ns": 1792895888103154687,
+          "sha256": "66ba28079ec18e2f117653702526d2233fe83ae585a4576339516bc139503af4",
+          "kind": "exact-archived-evidence"
+        },
+        {
+          "file": "dungeon-walk-reference-capture-congestion-phase0-monolithic-5.json",
+          "bytes": 1164956,
+          "mtime_ns": 1792895887057893926,
+          "sha256": "6b0be66ea2fa116ac887f9c6c2a7b123783bec35b0b4770a63525162a5b4726b",
+          "kind": "exact-archived-evidence"
+        }
+      ],
+      "removed": true
+    }
+  ],
+  "removed_bytes": 147537993,
+  "removed_files": 245
+}

@@ -32,10 +32,12 @@ Streaming 171,7705 ms sous 320 ; deux objets modifiés sur 427 par OS.
 REG-002 : le garde Java conserve ses 14 tests et 67 audits, avec les tests de
 fraîcheur disque ; CTest Windows passe en 28,32 s sous 60 s et FFM/publication
 passent dans le [périmètre conservé](test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Aucune case globale close. Priorité reproduite : collision du bit de bordure
-dans les identités watershed, avec refus monotone/layers conservés ;
-[diagnostic rouge](test/benchmarks/reports/ground-region-identity-diagnosis-20261025/README.md). Corriger puis qualifier
-la frontière commune, avant les autres conversions et parités restantes.
+Identités de régions : frontière commune corrigée, 36 cas par OS et contrats
+natifs/FFM/publication, mémoire, Recast et benchmarks passant dans leur
+[périmètre conservé](test/benchmarks/reports/ground-region-identity-20261025/README.md). Le rouge original est conservé ;
+les grandes frontières sont prouvées dans le noyau privé, sans qualification
+universelle du provider ou de la physique. Aucune case globale close : reprendre
+l’inventaire statique natif courant, puis les conversions et parités restantes.
 
 Les cases cochées désignent uniquement le périmètre prouvé et daté ; une
 validation manquante ne signifie pas une fonctionnalité absente. Aucun ancien
@@ -1077,7 +1079,7 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   [Cinq catégories et limites](test/benchmarks/reports/ground-raster-encoding-20261024/README.md).
   Le lot figé est intégré ;la régression native/FFM de capacité exacte reste active.
   Noyau segment/plan privé qualifié seul :quatre contrats par OS,oracle12053cas,revue stricte et mémoire ([preuve](test/benchmarks/reports/binary32-plane-construction-20261024/README.md)). Ground horizontal intégré :36contrats par OS,FFM/publication,mémoire,208paires Recast et CPU qualifiés ;l'essai CPU initial refusé reste conservé ([qualification et limites](test/benchmarks/reports/ground-raster-integration-20261025/README.md)). Comptage d'arêtes de détail borné avant cast :67 600 comparaisons par OS,27 constructions par OS,anciens tests Java conservés,FFM,mémoire,corpus et21benchmarks qualifiés ([preuve ciblée](test/benchmarks/reports/ground-detail-sampling-20261025/README.md)). Recherche de hauteur partagée, conversions et rayon qualifiés :71 280 comparaisons par OS,36 contrats puis un contrôle final/FFM,mémoire,corpus et benchmarks ([périmètre et limites](test/benchmarks/reports/ground-detail-height-20261025/README.md)).
-  Prochaine action :auditer les autres conversions de détail, puis les identités restantes ;
+  Prochaine action :reprendre l’inventaire natif courant, puis auditer les autres conversions de détail, puis les identités restantes ;
   les autres bornes et parités restent à auditer.
   Restent les autres conversions,
   autres champs/identités, parité Java restante,constats C++ et portées hors scan.

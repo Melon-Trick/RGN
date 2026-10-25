@@ -154,7 +154,7 @@ bool buildSweptRegions(rgnGroundBuildContext* ctx, rgnGroundBuildCompactHeightfi
 				{
                     // Zero is null and the high bit tags border regions. Never
                     // alias either identity or index beyond the actual workspace.
-                    if (rid >= RGN_GROUND_BUILD_BORDER_REG)
+                    if (!rgnGroundBuildRegionsInternal::isInteriorRegionId(rid))
                         return false;
                     if (sweeps.size() < rid + 1)
                         sweeps.resize(rid + 1);
@@ -200,7 +200,7 @@ bool buildSweptRegions(rgnGroundBuildContext* ctx, rgnGroundBuildCompactHeightfi
                 && prev[sweeps[i].nei] == static_cast<int>(sweeps[i].ns)) {
                 sweeps[i].id = sweeps[i].nei;
             } else {
-                if (id >= RGN_GROUND_BUILD_BORDER_REG) {
+                if (!rgnGroundBuildRegionsInternal::isInteriorRegionId(id)) {
                     return false;
                 }
                 sweeps[i].id = id++;
