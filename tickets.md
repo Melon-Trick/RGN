@@ -17,6 +17,11 @@ final par OS, FFM/publication, mémoire, 208 paires Recast et 21 benchmarks pass
 Streaming 171,7705 ms sous 320 ; deux objets modifiés sur 427 par OS.
 [Cinq catégories et limites](test/benchmarks/reports/ground-detail-height-20261025/README.md). Les neuf grands refus Ground et les tickets globaux restent ouverts.
 
+ARCH-001/LINT-002 : [six sondes natives](test/benchmarks/reports/ground-region-identity-diagnosis-20261025/README.md)
+reproduisent le dépassement du bit réservé aux bordures par watershed ;
+monotone/layers refusent le même dépassement. Correctif et qualification
+publique encore à réaliser ; aucune case supplémentaire close.
+
 REG-002 : le garde de parité Java conserve ses 14 tests et 67 audits ; ses
 mutations réutilisent le snapshot de fixture, avec fraîcheur disque vérifiée
 séparément. Windows CTest passe en 28,32 s sous 60 s inchangées, puis FFM et

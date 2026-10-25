@@ -18,11 +18,12 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/ground-detail-height-20261025/NEXT.json`.
+Reprise technique : `build/ground-region-identity-20261025/NEXT.json`.
 Clipping horizontal et comptage d'arêtes sont intégrés dans leurs périmètres qualifiés.
-Le correctif de hauteurs et ses régressions sont qualifiés dans le rapport lié
-ci-dessus. Auditer ensuite les autres conversions et identités régionales dans
-leurs propriétaires ; ne pas rejouer les campagnes inchangées.
+Le correctif de hauteurs est intégré et poussé dans `ef55720e`. Le
+[diagnostic suivant](../test/benchmarks/reports/ground-region-identity-diagnosis-20261025/README.md) reproduit la collision entre
+identités watershed et bit de bordure ; corriger cette frontière commune,
+puis qualifier les consommateurs. Ne pas rejouer les campagnes de hauteur inchangées.
 Les objets clients des anciens chemins `/tmp` retirés restent dans les miroirs
 indiqués par les reçus ; restaurer seulement les fichiers nécessaires au rejeu.
 

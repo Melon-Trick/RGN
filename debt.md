@@ -598,6 +598,12 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
 
+Identités de régions : six sondes privées reproduisent un succès watershed avec
+9 spans faussement marqués bordure à32 768 régions,2 097 à33 000 ; monotone/layers
+refusent correctement. [Diagnostic rouge](test/benchmarks/reports/ground-region-identity-diagnosis-20261025/README.md).
+Corriger le domaine du bit réservé dans le propriétaire commun avant qualification ;
+aucune réussite du provider public ou de la physique n'est déduite de ces sondes.
+
 Stockage local : relevé du 24 octobre à 173,913 Go, dont 163,116 Go sous `build/`.
 Copies de binaires expérimentaux et rapports Studio bruts répétés identifiés ;
 le runner courant réutilise déjà son arbre CMake après échec.
@@ -1132,6 +1138,10 @@ zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce tic
 
 <a id="lint-002"></a>
 ## LINT-002 — Constats de l’analyse statique courante
+
+Priorité actuelle : reproduit watershed au-delà du domaine sans bit de bordure ;
+[preuve native ciblée](test/benchmarks/reports/ground-region-identity-diagnosis-20261025/README.md). Conserver les refus monotone/layers et
+qualifier le correctif commun avant toute clôture.
 
 Inventaire natif de référence du24octobre (`8fea4def`) : **804 fichiers / 833 recettes**,678 propres,126 en échec,458 diagnostics uniques,zéro timeout/source modifiée. Ces nombres décrivent le relevé initial, sans recomptage global après les correctifs. Le sous-périmètre historique compte753 fichiers/113 refus ;51 sources Ground adaptées ajoutent13 refus. Les11 fichiers non configurés,headers système et portées Studio/Windows/Java sont explicites. Noyau segment/plan privé qualifié seul :quatre contrats par OS,oracle12053cas,revue stricte et mémoire ([preuve](test/benchmarks/reports/binary32-plane-construction-20261024/README.md)). Ground horizontal intégré :36contrats par OS,FFM/publication,mémoire,208paires Recast et CPU qualifiés ;l'essai CPU initial refusé reste conservé ([qualification et limites](test/benchmarks/reports/ground-raster-integration-20261025/README.md)). Comptage d'arêtes de détail borné avant cast :67 600 comparaisons par OS,27 constructions par OS,anciens tests Java conservés,FFM,mémoire,corpus et21benchmarks qualifiés ([preuve ciblée](test/benchmarks/reports/ground-detail-sampling-20261025/README.md)). Recherche de hauteur partagée, conversions et rayon qualifiés :71 280 comparaisons par OS,36 contrats puis un contrôle final/FFM,mémoire,corpus et benchmarks ([périmètre et limites](test/benchmarks/reports/ground-detail-height-20261025/README.md)). Prochaine action :auditer les autres conversions de détail et les identités régionales, la parité Java restante et les constats C++ ;qualifications locales conservées,global ouvert. LINT-002 reste ouvert. [Inventaire et limites](test/benchmarks/reports/native-static-inventory-20261024/README.md).
 

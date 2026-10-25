@@ -1,0 +1,84 @@
+{
+  "ticket": "ARCH-001/LINT-002",
+  "base_revision": "ef55720e",
+  "region_domain_passed": false,
+  "scope": "Native private compaction/distance-field/partition diagnosis on separated3x3walkable islands; no public provider/physical qualification",
+  "cases": 6,
+  "findings": [
+    "32767interior regions remain representable",
+    "Watershed32768returns success with9border-tagged interior spans",
+    "Watershed33000returns success with2097border-tagged interior spans",
+    "Monotone/layers33000refuse with allspanassignments/maxRegions unchanged"
+  ],
+  "next": "Use the reserved border-bit domain through a shared identity contract for producers; preserve ordinary accepted fields and exact native boundary refusal. Add permanent regressions, public/FFM/corpus/benchmark/memory qualification before integration. No source fix yet.",
+  "evidence": {
+    "sha256": "804bab532238fa3c401c185d22873a906a65ef63c8a634e43a6d60dac44946f0",
+    "verified_archive": {
+      "files": 11,
+      "source_bytes": 7713,
+      "archive_bytes": 4808
+    },
+    "members": [
+      {
+        "name": "32767-0.log",
+        "bytes": 100,
+        "sha256": "9ef801a02e230b77f22e4bb806804dbd9374dc5376e6f6f6ff85ead292f92bef"
+      },
+      {
+        "name": "32768-0.log",
+        "bytes": 100,
+        "sha256": "a1a046ecde5f693ab351f02fa75616edd1c587e2f6e0b4254cc3794392bd23a0"
+      },
+      {
+        "name": "33000-0.log",
+        "bytes": 103,
+        "sha256": "938ee3934b40c7c7a7f8d6032463f561cba4104ca5dd4f51c275e73fa7624d9f"
+      },
+      {
+        "name": "33000-1.log",
+        "bytes": 97,
+        "sha256": "f688a71fe2a9a61a6d92d957b4b8906e9d5a4bdbfd57066c1b81b9098f74600f"
+      },
+      {
+        "name": "33000-2.log",
+        "bytes": 97,
+        "sha256": "2005e35dbf5b63891bdbd626808513bc9d6b675df7c64e6b544afd1d4d777050"
+      },
+      {
+        "name": "4-0.log",
+        "bytes": 84,
+        "sha256": "ccbfd9d05258f0f0a014f7811bbfca3fe18bb081be10a51fb79e780f6e4c79d6"
+      },
+      {
+        "name": "compile.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "name": "diagnose.py",
+        "bytes": 1679,
+        "sha256": "84246b305b3ebcdfb82f4775646aa4a93ada863824359445c8fd2020d880dced"
+      },
+      {
+        "name": "inputs.json",
+        "bytes": 1000,
+        "sha256": "30158ed6dd43e37ddeeaed91bf994186ef63d6832f98367500e3f2c59cd450b6"
+      },
+      {
+        "name": "probe.cpp",
+        "bytes": 2044,
+        "sha256": "60376789ff21f087bc7130385ccdee19e5455e3040dd6c0e71a9e625efb467fd"
+      },
+      {
+        "name": "qualification.json",
+        "bytes": 2409,
+        "sha256": "0a968c00a303c883622c550df05eab51ea92cc558cb1bccea332592fa0b554c2"
+      }
+    ]
+  },
+  "remaining": {
+    "checked": 120,
+    "open": 102,
+    "closed_by_this_diagnosis": 0
+  }
+}

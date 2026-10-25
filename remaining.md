@@ -32,8 +32,10 @@ Streaming 171,7705 ms sous 320 ; deux objets modifiés sur 427 par OS.
 REG-002 : le garde Java conserve ses 14 tests et 67 audits, avec les tests de
 fraîcheur disque ; CTest Windows passe en 28,32 s sous 60 s et FFM/publication
 passent dans le [périmètre conservé](test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Aucune case globale close : auditer les autres conversions Ground
-et identités restantes, avec parité et refus conservés.
+Aucune case globale close. Priorité reproduite : collision du bit de bordure
+dans les identités watershed, avec refus monotone/layers conservés ;
+[diagnostic rouge](test/benchmarks/reports/ground-region-identity-diagnosis-20261025/README.md). Corriger puis qualifier
+la frontière commune, avant les autres conversions et parités restantes.
 
 Les cases cochées désignent uniquement le périmètre prouvé et daté ; une
 validation manquante ne signifie pas une fonctionnalité absente. Aucun ancien
