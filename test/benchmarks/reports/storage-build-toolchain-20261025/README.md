@@ -50,6 +50,8 @@ python test/benchmarks/reports/storage-build-toolchain-20261025/verify.py --chec
 ```
 
 Le premier contrôle reste historique ; le second compare aussi les quatre
-sources/outils documentés. Ce lot ne qualifie pas le comportement C++/Java/Studio,
+sources/outils documentés, en tolérant uniquement la conversion CRLF/LF de Git
+pour ces textes. Les hashes des archives, binaires et fichiers retirés restent
+exacts. Ce lot ne qualifie pas le comportement C++/Java/Studio,
 tous les wrappers de campagne ni les writers persistants du produit.
 ARCH-001 et REG-002 restent ouverts.

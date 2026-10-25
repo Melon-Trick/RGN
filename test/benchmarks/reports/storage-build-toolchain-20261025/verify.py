@@ -38,7 +38,11 @@ for host in ('windows','linux'):
         else:assert row['sha256']==identities[Path(row['path'].replace('\\','/')).name]
 for name,sha in q['source_hashes'].items():
     assert digest(evidence['sources/'+name])==sha
-    if '--check-source' in sys.argv:assert digest((root/name).read_bytes())==sha,name
+    # Git's text checkout policy can translate CRLF/LF in these four tool/docs
+    # files. Accept only that byte conversion for current text; retained archive
+    # members, binary identities and all retirement proofs stay byte-exact.
+    if '--check-source' in sys.argv:
+        assert (root/name).read_bytes().replace(b'\r\n',b'\n')==evidence['sources/'+name].replace(b'\r\n',b'\n'),name
 for path in base.glob('retirement-feedback-*.json'):
     retirement=json.loads(path.read_text(encoding='utf-8'))
     assert retirement['removed'] and retirement['bytes']==sum(r['bytes'] for r in retirement['files'])
