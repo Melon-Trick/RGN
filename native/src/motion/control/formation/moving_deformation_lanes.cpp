@@ -2,11 +2,13 @@
 #include <rgn/motion/control/formation/moving/deformation_candidates.h>
 #include <rgn/motion/control/formation/moving/deformation.h>
 #include <rgn/motion/control/formation/moving/work.h> // IWYU pragma: keep (Work member access)
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <algorithm>
 #include <cstddef>
 #include <limits>
 #include <utility>
+
 namespace rgn::moving_formation_detail::deformation_detail {
 DeformationSpan compactLongitudinalLanes(const DeformationInput& in) {
     auto result = empty(in);

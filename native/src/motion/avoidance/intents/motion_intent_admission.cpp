@@ -6,7 +6,6 @@
 #include <rgn/motion/avoidance/physical_avoidance_intents.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 
-#include <cstddef>
 #include <memory>
 #include <new>
 #include <span>

@@ -1,5 +1,6 @@
 #include <rgn/motion/control/navigation_reservation_recovery.h>
 #include <rgn/motion/control/reservation/departure/options.h>
+#include <rgn/motion/control/reservation/forecast_view.h>
 #include <rgn/motion/control/reservation/recovery_validation.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
@@ -17,6 +18,7 @@
 #include <span>
 #include <utility>
 #include <vector>
+
 namespace rgn {
 std::optional<NavigationReservationRecovery>
 motion_detail::invalidPreparedReservations(const NavigationReservations& table,

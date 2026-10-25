@@ -4,7 +4,6 @@
 #include <rgn/motion/control/navigation_motion_schedule.h>
 #include <rgn/motion/models/navigation_motion_model.h>
 
-#include <cstddef>
 #include <utility>
 
 namespace rgn {

@@ -1,0 +1,31 @@
+{
+  "first_verifier_passed": false,
+  "failure": "AssertionError: byte hash was incorrectly compared to LF-normalized change hash",
+  "repair": "Keep raw inventory/snapshot identities and compare change receipt using its LF encoding; all original payload bytes retained",
+  "affected_sources": [
+    {
+      "source": "native/src/motion/control/formation/moving_deformation_lanes.cpp",
+      "raw_sha256": "40da8118bbfd022f8f1657ff46cd4dea4030b157b76de402249482b81d7eeefd",
+      "lf_normalized_sha256": "d04274f52e22c5ef711fcc4877bfa8ff7fc5d0cd86ceb7cff7d83ee57eb3a6e3",
+      "crlf_lines": 73
+    },
+    {
+      "source": "native/src/motion/control/navigation_driven_schedule.cpp",
+      "raw_sha256": "ef2789a5687878c6cf3a2739b550c95e012711dfed885475aa658ea256a582e0",
+      "lf_normalized_sha256": "828f86d864eed36f8d5648539fd0fe80d1956dffadd2b89a65b86ced97df0d57",
+      "crlf_lines": 42
+    },
+    {
+      "source": "native/src/motion/control/navigation_prepared_reservations.cpp",
+      "raw_sha256": "820f9aaa739fd0fff789c548e938f0cbc1fc96c2fee1fca11d6325abfdd51297",
+      "lf_normalized_sha256": "a98330a97390e8b9c5a3133a47a5a5da34e87f72e8628ea087211eb6efb0b6fa",
+      "crlf_lines": 145
+    },
+    {
+      "source": "native/src/motion/control/navigation_cbs_reservations.cpp",
+      "raw_sha256": "071c7fa07ae51f571825c80745e8cc8582a8ee298b52bbedad888f778140341c",
+      "lf_normalized_sha256": "e184dd38aa5ffb7d30950fcf36cafd4653c0615d49eb37916e96faf66cf6cc5e",
+      "crlf_lines": 186
+    }
+  ]
+}

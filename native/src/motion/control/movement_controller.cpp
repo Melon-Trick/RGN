@@ -2,6 +2,7 @@
 #include <rgn/motion/constraints/float_lattice.h>
 #include <rgn/motion/control/kinematic_position.h>
 #include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/movement_prediction_mode.h>
 #include <rgn/motion/control/velocity_envelope.h>
 #include <rgn/motion/control/velocity_intent.h>
 #include <rgn/motion/following/arrival_speed.h>

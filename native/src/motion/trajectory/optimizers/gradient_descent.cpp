@@ -1,6 +1,5 @@
 #include <rgn/motion/trajectory/smoothing_algorithms.h>
 
-#include <cstddef>
 namespace rgn::trajectory_detail {
 void gradientDescent(KnotStep& c) {
     const auto current = c.current;

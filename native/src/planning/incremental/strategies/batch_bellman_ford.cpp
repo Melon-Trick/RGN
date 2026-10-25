@@ -1,3 +1,4 @@
+#include <rgn/planning/incremental/frontier_key.h>
 #include <rgn/planning/incremental/search_policy.h>
 
 #include <cstddef>

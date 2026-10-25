@@ -9,10 +9,10 @@
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 
-#include <cstddef>
 #include <memory>
 #include <span>
 #include <utility>
+
 namespace rgn::avoidance_detail {
 using namespace intent_admission_detail;
 

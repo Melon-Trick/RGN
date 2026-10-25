@@ -4,6 +4,7 @@
 #include <rgn/planning/incremental/batch_field.h>
 #include <rgn/planning/incremental/compute/batch_types.h>
 #include <rgn/planning/incremental/compute_modes.h>
+#include <rgn/planning/incremental/frontier_key.h>
 #include <rgn/planning/incremental/navigation_incremental_routes.h>
 #include <rgn/planning/incremental/route_execution.h>
 #include <rgn/planning/incremental/route_state.h>
@@ -15,7 +16,6 @@
 #include <chrono>
 #include <cmath>
 #include <cstddef>
-#include <limits>
 #include <memory>
 #include <mutex>
 #include <new>

@@ -1,6 +1,8 @@
 #include <rgn/motion/constraints/stationary_sphere_chord.h>
 #include <rgn/motion/control/guidance/stationary_seed_geometry.h>
 #include <rgn/motion/control/guidance/stationary_seeds.h>
+#include <rgn/motion/control/navigation_stationary_ground.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <algorithm>
 #include <cmath>

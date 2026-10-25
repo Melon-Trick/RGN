@@ -37,7 +37,7 @@ natifs/FFM/publication, mémoire, Recast et benchmarks passant dans leur
 [périmètre conservé](test/benchmarks/reports/ground-region-identity-20261025/README.md). Le rouge original est conservé ;
 les grandes frontières sont prouvées dans le noyau privé, sans qualification
 universelle du provider ou de la physique. Aucune case globale close : reprendre
-les dépendances de production des65 refus du [relevé courant](test/benchmarks/reports/native-static-inventory-20261025/README.md), puis les autres constats et parités.
+les cinq autres sources de production après les [21 dépendances qualifiées](test/benchmarks/reports/production-dependencies-20261025/README.md), puis les fixtures et autres parités. Le relevé complet reste daté ; aucun nouveau scan global déduit.
 
 Les cases cochées désignent uniquement le périmètre prouvé et daté ; une
 validation manquante ne signifie pas une fonctionnalité absente. Aucun ancien
@@ -997,7 +997,11 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
 - [ ] Résoudre les constats de l’analyse statique courante (LINT-002).
   Relevé `c42ccf5b` du25octobre :814 fichiers/843 recettes,749 passent/65 échouent,
   206 diagnostics uniques,zéro timeout/source modifiée. 26 sources de production,
-  39 fixtures et166 diagnostics de dépendances directes restent à traiter ;
+  39 fixtures et166 diagnostics de dépendances directes dans cette base.
+  Le [lot ciblé de dépendances](test/benchmarks/reports/production-dependencies-20261025/README.md) lève 25 diagnostics
+  dans 21 sources ; revue stricte 21, 42 objets/deux archives natives identiques,
+  18 contrats natifs et FFM/publication Windows/Linux passent. Restent 44 refus
+  de la base : cinq sources de production et 39 fixtures, sans nouveau scan global.
   11 fichiers non configurés et les autres plateformes restent explicites.
   [Inventaire,comparaison et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
   Acquis :contour Ground,conversions/budgets/déclarations CBS,IndexedAdjacency,
@@ -1080,7 +1084,8 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   [Cinq catégories et limites](test/benchmarks/reports/ground-raster-encoding-20261024/README.md).
   Le lot figé est intégré ;la régression native/FFM de capacité exacte reste active.
   Noyau segment/plan privé qualifié seul :quatre contrats par OS,oracle12053cas,revue stricte et mémoire ([preuve](test/benchmarks/reports/binary32-plane-construction-20261024/README.md)). Ground horizontal intégré :36contrats par OS,FFM/publication,mémoire,208paires Recast et CPU qualifiés ;l'essai CPU initial refusé reste conservé ([qualification et limites](test/benchmarks/reports/ground-raster-integration-20261025/README.md)). Comptage d'arêtes de détail borné avant cast :67 600 comparaisons par OS,27 constructions par OS,anciens tests Java conservés,FFM,mémoire,corpus et21benchmarks qualifiés ([preuve ciblée](test/benchmarks/reports/ground-detail-sampling-20261025/README.md)). Recherche de hauteur partagée, conversions et rayon qualifiés :71 280 comparaisons par OS,36 contrats puis un contrôle final/FFM,mémoire,corpus et benchmarks ([périmètre et limites](test/benchmarks/reports/ground-detail-height-20261025/README.md)).
-  Prochaine action :reprendre l’inventaire natif courant, puis auditer les autres conversions de détail, puis les identités restantes ;
+  Prochaine action : qualifier les cinq autres sources de production de la base,
+  puis les fixtures ; poursuivre les autres conversions de détail et identités restantes ;
   les autres bornes et parités restent à auditer.
   Restent les autres conversions,
   autres champs/identités, parité Java restante,constats C++ et portées hors scan.

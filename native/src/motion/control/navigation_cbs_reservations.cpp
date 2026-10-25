@@ -1,4 +1,5 @@
 #include <rgn/motion/control/cbs/arrival_objective.h>
+#include <rgn/motion/control/cbs/budget/contract.h>
 #include <rgn/motion/control/cbs/conflict_selection/configured.h>
 #include <rgn/motion/control/cbs/domain_composition.h>
 #include <rgn/motion/control/cbs/earliest_departure.h>

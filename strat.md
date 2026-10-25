@@ -47,7 +47,16 @@ benchmarks conservés. Le relevé courant ci-dessous identifie les prochains
 constats de dépendances à corriger ; ne pas confondre ces sondes privées avec une
 qualification géométrique ou physique globale.
 
-Inventaire natif du25octobre (`c42ccf5b`) : **814 fichiers / 843 recettes**, **749 passent / 65 échouent**,206 diagnostics uniques,zéro timeout/source modifiée. Sur800 fichiers communs avec le relevé précédent,60 anciens refus ne sont plus émis,64 persistent et un nouvel include manque ;14 ajouts passent et quatre sources sont retirées. Les65 refus concernent26 sources de production et39 fixtures ;166 diagnostics portent sur les dépendances directes. Corriger d’abord ces dépendances en conservant les contrats,puis traiter séparément les branches/liaisons et les fixtures négatives. Les11 sources non configurées,headers système et portées Windows/Studio/Java restent explicites ;aucune qualification globale déduite. [Inventaire complet,comparaison et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
+Relevé complet daté du 25 octobre (`c42ccf5b`) : **814 fichiers / 843 recettes**,
+**749 passent / 65 échouent**, 206 diagnostics uniques, zéro timeout/source modifiée.
+Le [lot de dépendances de production](test/benchmarks/reports/production-dependencies-20261025/README.md) lève 25 diagnostics
+dans 21 sources : 12 imports retirés, 11 propriétaires explicites, revue stricte 21,
+42 objets/deux archives natives complètes identiques et 18 contrats/FFM/publication
+Windows/Linux. La DLL Windows reliée de nouveau n'est pas déclarée identique.
+Les 44 autres refus de cette base restent à qualifier : cinq sources de production
+(Vulkan conditionnel, puis branches/liaisons) et 39 fixtures. Aucun nouveau résultat
+global déduit ; les 11 sources non configurées,headers système et portées statiques
+Windows/Studio/Java restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 
 Qualifications locales conservées, dans leurs périmètres :
 

@@ -1,6 +1,7 @@
 #include <rgn/motion/control/controller_intent_access.h>
 #include <rgn/motion/control/controller_step_transaction.h>
 #include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/movement_prediction_mode.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
 #include <rgn/motion/control/velocity_intent.h>
 #include <rgn/motion/models/motion_driver_target.h>

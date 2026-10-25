@@ -4,8 +4,8 @@
 #include <rgn/planning/search/search_strategy.h>
 
 #include <array>
-#include <cstddef>
 #include <utility>
+
 namespace rgn::pathfinding_detail {
 namespace {
 constexpr foundation_detail::StaticAlgorithmTable algorithms{

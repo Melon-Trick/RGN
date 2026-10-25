@@ -1,11 +1,11 @@
 #include <rgn/motion/trajectory/smoothing_algorithms.h>
 
 #include <cmath>
-#include <cstddef>
 #include <utility>
 #include <vector>
 
 #include "rgn/navigation/foundation/navigation_types.h"
+
 namespace rgn::trajectory_detail {
 namespace {
 std::pair<Vec3, Vec3> interior(Vec3 incoming, Vec3 outgoing, float a, float b, float tangentScale) {

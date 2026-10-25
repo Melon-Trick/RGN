@@ -3,10 +3,10 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <cstddef>
 #include <vector>
 
 #include "rgn/navigation/foundation/navigation_types.h"
+
 namespace rgn::trajectory_detail {
 void coordinateSearch(KnotStep& c) {
     const auto current = c.current;

@@ -18,14 +18,15 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/native-lint-inventory-20261025/NEXT.json`.
+Reprise technique : `build/production-dependencies-20261025/NEXT.json`.
 Clipping horizontal et comptage d'arêtes sont intégrés dans leurs périmètres qualifiés.
 Le correctif de hauteurs est intégré et poussé dans `ef55720e`. Le domaine
 d’identités de régions est maintenant [qualifié localement](../test/benchmarks/reports/ground-region-identity-20261025/README.md) :
 36 cas/36 contrats natifs par OS, FFM/publication, mémoire, Recast, routes et
 benchmarks passent. Le rouge d’origine reste conservé. L’[inventaire courant](../test/benchmarks/reports/native-static-inventory-20261025/README.md)
-est terminé :65 fichiers en refus. Commencer par les dépendances de production ;
-ne pas rejouer les campagnes de hauteur/régions inchangées.
+est terminé :65 fichiers en refus à cette base. Les 21 sources de dépendances
+sont maintenant qualifiées ci-dessous ; reprendre les cinq autres sources de
+production, puis les fixtures. Ne pas rejouer les campagnes de hauteur/régions inchangées.
 Les objets clients des anciens chemins `/tmp` retirés restent dans les miroirs
 indiqués par les reçus ; restaurer seulement les fichiers nécessaires au rejeu.
 
@@ -47,8 +48,10 @@ Le [lot suivant](../test/benchmarks/reports/storage-compact-20261025/README.md) 
 vérifiés et retire leurs conteneurs remplacés : 1,366 Go logiques récupérés.
 Relevé après retrait : 21,101 Go sous `build/`, 168,437 Go libres sur C:.
 Les chemins internes restent identiques ; utiliser `build/retained-validation-compact-20261025/`
-pour ces huit entrées de l'inventaire initial. Le correctif de dépendances en attente
-et ses validations terminées sont décrits dans `build/production-dependencies-20261025/NEXT.json`.
+pour ces huit entrées de l'inventaire initial. Le lot de dépendances est qualifié
+ci-dessous ; son `NEXT.json` indique la suite. Ses 42 copies d'objets et le staging
+vérifié sont retirés (17,47 Mo Windows), ainsi que deux miroirs `/tmp` terminés
+(553133 octets Linux logiques), sans nouvelle copie du SDK.
 Ce nettoyage ne valide ni un nouveau comportement ni l'ensemble des writers persistants du produit.
 
 Passation du **24 octobre 2026**. Le lot de migration a validé Clang 22 Release,
@@ -96,7 +99,16 @@ quatre contrats par OS avant/après, seize objets et deux archives natives ident
 Memcheck et quatre mutants négatifs passants ; assertions conservées.
 [Contrat, annotations locales et limites](../test/benchmarks/reports/indexed-lifecycle-20261024/README.md).
 
-Inventaire natif du25octobre (`c42ccf5b`) : **814 fichiers / 843 recettes**, **749 passent / 65 échouent**,206 diagnostics uniques,zéro timeout/source modifiée. Sur800 fichiers communs avec le relevé précédent,60 anciens refus ne sont plus émis,64 persistent et un nouvel include manque ;14 ajouts passent et quatre sources sont retirées. Les65 refus concernent26 sources de production et39 fixtures ;166 diagnostics portent sur les dépendances directes. Corriger d’abord ces dépendances en conservant les contrats,puis traiter séparément les branches/liaisons et les fixtures négatives. Les11 sources non configurées,headers système et portées Windows/Studio/Java restent explicites ;aucune qualification globale déduite. [Inventaire complet,comparaison et limites](../test/benchmarks/reports/native-static-inventory-20261025/README.md).
+Relevé complet daté du 25 octobre (`c42ccf5b`) : **814 fichiers / 843 recettes**,
+**749 passent / 65 échouent**, 206 diagnostics uniques, zéro timeout/source modifiée.
+Le [lot de dépendances de production](../test/benchmarks/reports/production-dependencies-20261025/README.md) lève 25 diagnostics
+dans 21 sources : 12 imports retirés, 11 propriétaires explicites, revue stricte 21,
+42 objets/deux archives natives complètes identiques et 18 contrats/FFM/publication
+Windows/Linux. La DLL Windows reliée de nouveau n'est pas déclarée identique.
+Les 44 autres refus de cette base restent à qualifier : cinq sources de production
+(Vulkan conditionnel, puis branches/liaisons) et 39 fixtures. Aucun nouveau résultat
+global déduit ; les 11 sources non configurées,headers système et portées statiques
+Windows/Studio/Java restent ouverts. [Inventaire complet et limites](../test/benchmarks/reports/native-static-inventory-20261025/README.md).
 
 Qualifications locales conservées, dans leurs périmètres :
 

@@ -3,7 +3,6 @@
 #include <rgn/motion/control/guidance/stationary_seeds.h>
 #include <rgn/motion/control/navigation_stationary_ground.h>
 
-#include <algorithm>
 #include <cmath>
 #include <limits>
 

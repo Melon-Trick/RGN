@@ -1,0 +1,93 @@
+{
+  "passed": true,
+  "base_revision": "a6d1c09e986b39cf551f999f782494eb4bda4164",
+  "categories": [
+    "Before/after dependency diagnosis and declaration owners",
+    "Strict configured Clang22 review without new suppressions",
+    "Full Native archive/object identity and public/configuration guards",
+    "Windows/Linux C/Java contracts, FFM and local publication"
+  ],
+  "sources": [
+    "native/src/motion/avoidance/intents/motion_intent_admission.cpp",
+    "native/src/motion/avoidance/intents/motion_intent_recovery.cpp",
+    "native/src/motion/control/formation/moving_deformation_lanes.cpp",
+    "native/src/motion/control/guidance/stationary_corners.cpp",
+    "native/src/motion/control/guidance/stationary_endpoints.cpp",
+    "native/src/motion/control/navigation_driven_motion.cpp",
+    "native/src/motion/control/movement_controller.cpp",
+    "native/src/motion/control/navigation_driven_schedule.cpp",
+    "native/src/motion/control/navigation_prepared_reservations.cpp",
+    "native/src/motion/intent/steering_algorithms.cpp",
+    "native/src/motion/trajectory/curves/catmull_rom.cpp",
+    "native/src/motion/trajectory/curves/hermite.cpp",
+    "native/src/motion/trajectory/curves/polyline.cpp",
+    "native/src/motion/control/navigation_cbs_reservations.cpp",
+    "native/src/motion/trajectory/optimizers/coordinate_search.cpp",
+    "native/src/motion/trajectory/optimizers/gradient_descent.cpp",
+    "native/src/planning/incremental/strategies/batch_bellman_ford.cpp",
+    "native/src/planning/incremental/strategies/reverse_lpa.cpp",
+    "native/src/planning/incremental/navigation_incremental_routes.cpp",
+    "native/src/planning/search/search_context.cpp",
+    "native/src/planning/search/search_strategy.cpp"
+  ],
+  "before_diagnostics": 25,
+  "removed_includes": 12,
+  "added_includes": 11,
+  "strict_sources": 21,
+  "sdk_members_per_os": 427,
+  "identical_affected_objects": 42,
+  "public_headers": 193,
+  "configuration_files": 3,
+  "feedback": {
+    "windows": {
+      "tests": 9,
+      "stages": [
+        "diff",
+        "revision",
+        "build",
+        "catalog",
+        "tests",
+        "java"
+      ],
+      "folder": "windows/20261025-034527-a6fa1620"
+    },
+    "linux": {
+      "tests": 9,
+      "stages": [
+        "diff",
+        "revision",
+        "build",
+        "catalog",
+        "tests",
+        "java"
+      ],
+      "folder": "rgn-production-dependency-development-ai0ypf_7/development/20261025-034528-f325c5b5"
+    }
+  },
+  "windows_shared_library_identical": false,
+  "linux_shared_libraries_identical": true,
+  "remaining": {
+    "checked": 120,
+    "open": 102,
+    "closed_by_this_unit": 0
+  },
+  "evidence_sha256": "475e29c483e56a97cb3c23d3cb692c57819b3542a05069a278dba5553ab8dcab",
+  "archive_receipt": {
+    "files": 118,
+    "source_bytes": 1783382,
+    "archive_bytes": 310221
+  },
+  "limits": [
+    "Targeted 21-source review, not a new full 814-source or cross-platform inventory",
+    "Other 44 baseline failed sources remain unqualified by this unit",
+    "Windows DLL relinked: previous bytes were not retained, so byte-difference cause not proven",
+    "No global CPU/GUI/architecture qualification; Native static archives remain byte-identical",
+    "No runtime bodies, public ABI, settings, defaults or quota policies changed"
+  ],
+  "changes_before_hash_encoding": "UTF-8 with CRLF normalized to LF",
+  "verification_preparation_sha256": "2ca0af3debc7c27e8ed5b91ed87494ee3ac1694d2695af03591091700f7519ce",
+  "retirement_receipts": {
+    "retirement-windows.json": "58385757be86de42d6a7f500cab5d42719bd69db2e2b93191ee93b3a3d96d17a",
+    "retirement-linux.json": "69751c2facfe01548d8a67f78d69b975fdeb4dd03112efaeb3c746e91df5cc2f"
+  }
+}
