@@ -134,10 +134,13 @@ passants. Deux fichiers remplacés retirés, aucun mode/override ou correction t
 La [comparaison des 51 écarts par OS](test/benchmarks/reports/ground-route-comparison-20261025/README.md)
 qualifie la case dédiée : actions attachées cohérentes et 33 546 cordes couvertes
 en XY ; quatre différences de composant et deux de projection confirmées, deux
-variantes avec écart de longueur entre OS conservées. Isoler maintenant le repère
-raster/partitionnement dans une reproduction minimale, puis admission corporelle
-et exécution autoritaire ; pas de nouvelle optimisation CBS ni qualification
-corporelle ou d'horloge globale déduite.
+variantes avec écart de longueur entre OS conservées. Le [repère raster](test/benchmarks/reports/ground-raster-frame-20261025/README.md)
+est maintenant isolé par phase et par une géométrie de six triangles ; trois
+partitions et deux OS concordent. La copie alignée réduit extras 6→2/actions 45→33,
+sans intégration. Figer d'abord l'intention avant callbacks, puis préparer un repère
+retenu et ses captures par résolution sous quotas/publication atomique ; admission
+corporelle et monde autoritaire ensuite. Pas de nouvelle optimisation CBS ni
+qualification corporelle ou d'horloge globale déduite.
 **Aucun nouveau scan global ni passage complet du Lab déduit** ; headers système
 et portées statiques Windows/Studio/Java/Vulkan complet restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 

@@ -426,11 +426,20 @@ et ces endpoints sont joignables dans le monolithique. Deux variantes conservent
 6,6833 mm de différence de longueur entre OS. La case de comparaison est qualifiée,
 les corrections de connectivité/coutures et la qualification corporelle restent ouvertes.
 L'union XY de toutes les plages ne certifie ni hauteur, étage, corps ni exécution.
-Prochaine action : isoler les différences de composant/projection avec une
-reproduction minimale, en faisant varier repère raster et partitionnement ;
-vérifier ensuite admission corporelle et exécution sur le monde autoritaire.
-Les origines raster et régions/catalogues locaux diffèrent dans les sources,
-mais leur contribution causale respective n'est pas encore isolée.
+L'[origine raster est isolée](test/benchmarks/reports/ground-raster-frame-20261025/README.md)
+sur les quatre extras initiaux : mêmes géométrie et grille, 0,15 m de phase Y change
+la joignabilité ; 288 demandes/Dijkstra et 108 constructions à six triangles
+identiques par OS, trois partitions concordantes. La copie expérimentale alignée
+rejoue 768 comparaisons : extras 6→2, actions 45→33, sans perte ni refus de support.
+Cette copie n'est pas intégrée : repère à stabiliser pendant les mises à jour
+partielles, captures par résolution/quota et publication à qualifier.
+Prochaine action : figer l'intention avant les callbacks, puis intégrer un repère
+possédé et retenu par le propriétaire de publication, avec ses préparations de
+capture et ses refus atomiques. Le témoin d'ownership natif confirme qu'un callback
+peut changer le budget appelé après la validation d'entrée ; ce défaut de
+composition relève aussi d'ARCH-001. Admission corporelle et monde autoritaire
+restent à vérifier ensuite ; les deux extras de projection et 33 différences
+d'actions ne sont pas déclarés corrigés.
 
 [Audit strict et images](test/fixtures/recast-v1.6.0/support-audit-20260914/README.md),
 [endpoints](test/benchmarks/reports/junction-endpoints-20260914/README.md),

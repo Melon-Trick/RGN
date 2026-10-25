@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/ground-route-divergence-20261025/NEXT.json`.
+Reprise technique : `build/ground-stream-intent-20261025/NEXT.json`.
 Le [rafraîchissement de route](../test/benchmarks/reports/route-refresh-goal-20261025/README.md) est qualifié :
 168 variantes et ports C/Java par OS,Recast,mémoire,benchmarks ; Lab11/13.
 La [continuation du plan admis](../test/benchmarks/reports/accepted-route-continuation-20261025/README.md)
@@ -72,10 +72,15 @@ Les 51 écarts sont capturés par OS ; 68 actions concordent avec les liens atta
 différences de composant même aux endpoints streamés ; les deux extras après
 édition changent de projection, avec endpoints streamés joignables dans le mono.
 Deux variantes gardent 6,6833 mm de différence de longueur entre OS.
-Priorité suivante : reproduction minimale des différences de composant/projection,
-avec variations du repère raster et du partitionnement, puis admission corporelle
-et exécution sur le monde autoritaire. La couverture XY par toutes les plages
-sélectionnées ne certifie pas la hauteur, le corps ou la physique.
+Le [repère raster](../test/benchmarks/reports/ground-raster-frame-20261025/README.md)
+est isolé : 288 demandes réelles et 108 constructions à six triangles par OS,
+trois partitions concordantes. La copie expérimentale alignée réduit extras 6→2
+et actions 45→33 sur 768 comparaisons, sans perte ni refus de support.
+Priorité suivante : capturer l'intention avant callbacks (témoin budget muté
+confirmé), puis posséder un repère stable et préparer les captures par résolution,
+avec mises à jour partielles, quotas et publication atomique. La copie de test
+n'est pas intégrée. Admission corporelle et monde autoritaire restent distincts ;
+la couverture XY ne certifie pas la hauteur, le corps ou la physique.
 Le refus physique perturbé et permission-roundtrip.json Studio restent distincts.
 Réutiliser le CMake/Ninja du cache pour éviter le changement
 d’alias du compilateur ; ne pas rejouer les campagnes Ground inchangées. Windows,
