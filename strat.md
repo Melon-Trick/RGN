@@ -16,17 +16,7 @@ dans le cache du build, préserve les alias et refuse un outil absent avant
 compilation. Cinq catégories, reprise réelle Windows/Linux et suite outils
 qualifiées ; 19,51 Mo Windows et 19,59 Mo Linux logiques de comparaisons
 fermées retirés après vérification. Autres wrappers/writers toujours ouverts.
-Le [complément du 25 octobre](test/benchmarks/reports/storage-retention-20261025/README.md)
-préserve chaque fichier de deux archives recompressées et retire huit copies
-Recast WSL vérifiées ; les arbres SDK courants restent réutilisables.
-Le [nettoyage complémentaire](test/benchmarks/reports/storage-review-20261025/README.md) confirme la même règle sur quatre
-autres archives et douze scratchs WSL : preuves conservées, binaires
-reconstructibles retirés, aucun nouveau SDK par relance.
-La [réduction de huit autres archives](test/benchmarks/reports/storage-compact-20261025/README.md) récupère encore 1,366 Go
-logiques après relecture intégrale ; les diagnostics et tous les fichiers restent conservés.
-Le [dernier lot qualifié](test/benchmarks/reports/native-production-clarity-20261025/README.md)
-applique la même rétention : 291,66 Mo Windows et 206,08 Mo Linux logiques retirés,
-preuves compactées, SDK courants réutilisés et bilan local explicite.
+Le [retrait des comparaisons closes](test/benchmarks/reports/storage-final-20261025/README.md) conserve les sept sources en attente, les références actives et les builds courants : `build/` passe de 21.726 à 19.713 Go logiques. Huit lots terminés sont retirés après conservation des entrées/résultats ; huit ZIP et deux conteneurs bruts sont remplacés sans perte. 184.93 Mo Linux logiques sont retirés de 63 scratchs fermés. Sept vérificateurs historiques et 27 empreintes préservées passent ; aucun rebuild déclenché. Rétention des autres writers toujours ouverte, aucune contraction du VHD revendiquée.
 
 Règle permanente : hard coding métier interdit, choix utilisateur transmis sous contrat, défauts omis issus du schéma partagé. Cinq défauts C++ du follower migrés et fabrique Java d’arrivée centralisée ; schéma/audit16, follower3, mouvement12/12 et Gradle FFM passent. [Défauts du follower sous contrat](test/benchmarks/reports/follower-config-source-20261012/README.md). Préréglages/fallbacks Studio et classification des coefficients techniques de suivi restent à migrer/vérifier dans leurs propriétaires ; aucune qualification globale.
 

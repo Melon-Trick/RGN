@@ -608,29 +608,9 @@ par OS ; 32 889 allocations/libérations et zéro erreur sur cinq parcours Memch
 Les grandes frontières sont vérifiées dans le noyau privé ; les autres portées
 publiques/physiques ne sont pas déduites de ces sondes.
 
-Stockage local : relevé du 24 octobre à 173,913 Go, dont 163,116 Go sous `build/`.
-Copies de binaires expérimentaux et rapports Studio bruts répétés identifiés ;
-le runner courant réutilise déjà son arbre CMake après échec.
-Le nettoyage vérifié ramène le dépôt à 37,431 Go, dont 26,634 Go de `build/` ;
-765 lots archivés et références actives conservées, sans échec non résolu.
-[Complément du 25 octobre](test/benchmarks/reports/storage-retention-20261025/README.md) :
-recompression sans perte de deux archives et retrait de huit copies Recast
-WSL après comparaison complète ; SDK courants et références nécessaires conservés.
-Le [nettoyage complémentaire](test/benchmarks/reports/storage-review-20261025/README.md) retire quatre ZIP remplacés sans perte
-et douze scratchs WSL vérifiés ; 902 Mo Windows et 310 Mo Linux logiques.
-Huit autres ZIP historiques sont [remplacés sans perte](test/benchmarks/reports/storage-compact-20261025/README.md) :
-1,366 Go logiques récupérés, diagnostics et tous les fichiers conservés.
-Les builds courants restent intacts ; la comparaison de dépendances est terminée
-et ses doublons sont retirés. Le [dernier lot qualifié](test/benchmarks/reports/native-production-clarity-20261025/README.md)
-retire 291,66 Mo Windows et six scratchs WSL fermés (206,08 Mo Linux logiques),
-avec reçus et preuves vérifiés ; checkout environ 31,990 Go, dont build 21,145 Go.
-Les profils sans miroir complet restent conservés et les six entrées source en attente inchangées.
-[Mesures et limites](test/benchmarks/reports/storage-cleanup-20261024/README.md). Appliquer le
-[cycle de vie du stockage](docs/storage_lifecycle.md) : propriétaire, bilan
-d'espace et retrait des produits remplacés après conservation vérifiée des
-preuves. Les autres wrappers créant des sorties horodatées restent à raccorder
-au propriétaire d'archivage existant et à une rétention explicite ; aucun audit
-exhaustif de tous les writers hôtes ni plafond disque global qualifié.
+Stockage local : accumulation initiale de validations à 173,913 Go, dont 163,116 Go sous build, corrigée par retraits vérifiés.
+Le [retrait des comparaisons closes](test/benchmarks/reports/storage-final-20261025/README.md) conserve les sept sources en attente, les références actives et les builds courants : `build/` passe de 21.726 à 19.713 Go logiques. Huit lots terminés sont retirés après conservation des entrées/résultats ; huit ZIP et deux conteneurs bruts sont remplacés sans perte. 184.93 Mo Linux logiques sont retirés de 63 scratchs fermés. Sept vérificateurs historiques et 27 empreintes préservées passent ; aucun rebuild déclenché. Rétention des autres writers toujours ouverte, aucune contraction du VHD revendiquée.
+Les autres wrappers créant des sorties horodatées restent à raccorder au propriétaire d’archivage et à une rétention explicite. Aucun plafond disque global du produit qualifié.
 
 Le [garde de reprise incrémentale](test/benchmarks/reports/storage-build-toolchain-20261025/README.md) choisit maintenant CMake/CTest
 dans le cache du build, préserve les alias et refuse un outil absent avant

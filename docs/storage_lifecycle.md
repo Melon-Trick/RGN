@@ -4,7 +4,7 @@ Décision du 24 octobre 2026, sous ARCH-001. Le relevé initial du checkout loca
 compte **173,913 Go** de fichiers, dont **163,116 Go dans `build/`** ; Go décimaux,
 liens de répertoire non suivis. Cette accumulation de validations locales est
 un défaut de gestion des artefacts, pas une taille acceptable du SDK distribué.
-Après nettoyage vérifié : **37,431 Go**, dont **26,634 Go dans `build/`**,
+Après le nettoyage initial vérifié : **37,431 Go**, dont **26,634 Go dans `build/`**,
 environ 136,5 Go récupérés ; références et preuves conservées.
 [Périmètre, inventaire et limites](../test/benchmarks/reports/storage-cleanup-20261024/README.md).
 
@@ -51,12 +51,8 @@ conserve les arbres courants tout en retirant les doublons vérifiés ; les
 références et diagnostics restent récupérables sans restaurer tous les lots.
 La [réduction de huit autres conteneurs](../test/benchmarks/reports/storage-compact-20261025/README.md) retire encore
 1,366 Go logiques après comparaison intégrale, sans nouvelle copie du SDK.
-Le [dernier lot qualifié](../test/benchmarks/reports/native-production-clarity-20261025/README.md)
-retire ses doublons et produits de comparaison fermés : 291,66 Mo Windows et
-206,08 Mo Linux logiques, reçus compressés et preuves vérifiées conservés.
-Son relevé mesure environ 31,990 Go dans le checkout, dont 21,145 Go dans
-`build/` ; deux liens WSL non lisibles par Windows sont explicitement recensés.
-Ce relevé local ne mesure ni la taille installée du SDK ni l'allocation du VHD.
+Le [retrait des comparaisons closes](../test/benchmarks/reports/storage-final-20261025/README.md) conserve les sept sources en attente, les références actives et les builds courants : `build/` passe de 21.726 à 19.713 Go logiques. Huit lots terminés sont retirés après conservation des entrées/résultats ; huit ZIP et deux conteneurs bruts sont remplacés sans perte. 184.93 Mo Linux logiques sont retirés de 63 scratchs fermés. Sept vérificateurs historiques et 27 empreintes préservées passent ; aucun rebuild déclenché. Rétention des autres writers toujours ouverte, aucune contraction du VHD revendiquée.
+Ce relevé local ne mesure ni la taille installée du SDK ni l’allocation du VHD.
 
 La conservation d'un échec signifie préserver son entrée reproductible,
 sa commande, ses paramètres, son identité de source/binaire et sa sortie,

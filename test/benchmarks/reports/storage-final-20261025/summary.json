@@ -1,0 +1,384 @@
+{
+  "evidence": {
+    "files": 36,
+    "source_bytes": 6178010,
+    "archive_bytes": 1121471
+  },
+  "evidence_sha256": "5d1739d3e798be4d2f29bc6a3ba8313aa72a7c5e8d245012f46367151fd5463a",
+  "evidence_members": [
+    {
+      "name": "closed-manifest.json",
+      "bytes": 1504122,
+      "sha256": "0ba25c8348e2d38dbe38c93f7311e7d9ae00a22247f579b63fba6ebc593be7bc"
+    },
+    {
+      "name": "domain-route-cost-20261024-verification.log",
+      "bytes": 139,
+      "sha256": "78511864210cb54f696a5264ce9ded7d97d6bdcb775bc3fa47a60056b69aacf1"
+    },
+    {
+      "name": "ground-detail-height-20261025-verification.log",
+      "bytes": 158,
+      "sha256": "0675a13b8ad76b1a7c1d50402aef793b3cd64bb753df42ac896c18d8b7b9c6c1"
+    },
+    {
+      "name": "ground-detail-sampling-20261025-verification.log",
+      "bytes": 150,
+      "sha256": "b1ac12ffa8f7d562066861b5fcd1ce0a3c454ec936615f9953ae0ef63a20fbf9"
+    },
+    {
+      "name": "ground-raster-encoding-20261024-verification.log",
+      "bytes": 177,
+      "sha256": "515893509a092a41d6834c2c78d4ae321101540bda334a0620b1a78338263010"
+    },
+    {
+      "name": "ground-raster-integration-20261025-verification.log",
+      "bytes": 158,
+      "sha256": "ddc1ceac71b4ccfcc35a807feda690fdc82cf503cd9225cbe60cbfbd6661f96b"
+    },
+    {
+      "name": "ground-region-identity-20261025-verification.log",
+      "bytes": 139,
+      "sha256": "a6df6a8773bb3721c3551783def083688517037628a70f4299cb20fc95e7f6cd"
+    },
+    {
+      "name": "historical-verification.json",
+      "bytes": 2337,
+      "sha256": "ed1671432bd513f812fcf6e36f1fb5341087199f3f4d02882e5fc334d806147e"
+    },
+    {
+      "name": "intent-capture-pipeline-20261022-verification.log",
+      "bytes": 119,
+      "sha256": "4ebfe10217d746053e54eb72b6b35c46270bab21200c0a6bf05bc3f28e1f0a6d"
+    },
+    {
+      "name": "inventory-after.json",
+      "bytes": 317509,
+      "sha256": "d6b02b1eca6737bd7b507a23a2b77b3913f28fb7054880a73fa4976fb21e3b3a"
+    },
+    {
+      "name": "inventory-before.json",
+      "bytes": 318879,
+      "sha256": "aa1c8cd85e83f492745e292f029f0474c623a2d67b00e4086199e34729af1e5a"
+    },
+    {
+      "name": "linux-extra-retirement.json",
+      "bytes": 280147,
+      "sha256": "7bf5d2b76cb54fb09e85827d32da1a38eea399e2f61b51445d84c180e24e4487"
+    },
+    {
+      "name": "linux-retirement.json",
+      "bytes": 135688,
+      "sha256": "d09ef63b1836e78303b4b37af9450531e4db0226eb507731ca701aa40c147160"
+    },
+    {
+      "name": "preserved-check.log",
+      "bytes": 89,
+      "sha256": "7bf9d6c1b3e3b6745ff3d611d05dcea394ea8e230b8f27558f5469a15508e785"
+    },
+    {
+      "name": "preserved-inputs.json",
+      "bytes": 4743,
+      "sha256": "daeceebfef5b95955d1e17289867918171dc03634b5e42920564b4df7fd906ba"
+    },
+    {
+      "name": "processes-windows.json",
+      "bytes": 196,
+      "sha256": "ccd6f7423922eb987cfc2b805e9067cef80dc77a10187ecb075b8a721e4216fc"
+    },
+    {
+      "name": "producer-check_reports.py",
+      "bytes": 1051,
+      "sha256": "c3e0b7599360e6583f98cdf06951a8e3521c1745f93846f7e17626d7b3bb960e"
+    },
+    {
+      "name": "producer-compact_raw.py",
+      "bytes": 2084,
+      "sha256": "f250c0794fe3a4bdc80e3f5563d2f5c7d1545ca746dc99f0180be762484b9af8"
+    },
+    {
+      "name": "producer-guards.py",
+      "bytes": 1849,
+      "sha256": "f0fa6aa62c2cd0049c239bd000395304493708adae1d069090bb3cf2413c6828"
+    },
+    {
+      "name": "producer-inventory.py",
+      "bytes": 1293,
+      "sha256": "904b32a5366d00363e0ca7c33b4a013f5db58934649e531d20e42fc5d82c0bd2"
+    },
+    {
+      "name": "producer-publish.py",
+      "bytes": 3561,
+      "sha256": "e06f7d29ef848112a1762d133435a53992809efc03bec9bacbdbb3c053d76951"
+    },
+    {
+      "name": "producer-repack-owner.py",
+      "bytes": 5929,
+      "sha256": "b17b0d0b62b833925e91d0cf4ce0da5cae18d86b21d7954ea0ef55895a74372d"
+    },
+    {
+      "name": "producer-retire_closed.py",
+      "bytes": 4677,
+      "sha256": "967157bf38a9dad8ab3d7cec39f6fc1f0fb0535bf58408298745483370ef2f7f"
+    },
+    {
+      "name": "producer-retire_linux.py",
+      "bytes": 2959,
+      "sha256": "b407a2ce450c66e947f8dc715c37383f19efcc84c784b2d5bf08769d27d7b246"
+    },
+    {
+      "name": "producer-retire_linux_extra.py",
+      "bytes": 3397,
+      "sha256": "851edf8c68af314c8724a740bb880c82f1ae0584e132a3def7b713010b070f44"
+    },
+    {
+      "name": "producer-update_tracking.py",
+      "bytes": 3546,
+      "sha256": "76d0ef969c3d10a5b142fd18519919ab0f11ae77a6c080c49bfa2c6137903bf2"
+    },
+    {
+      "name": "producer-write_report.py",
+      "bytes": 5903,
+      "sha256": "2f48d1a93a7bc44dadb830c9ca5929d41ffbd1ed17655cf442a3e8397272bf46"
+    },
+    {
+      "name": "raw-containers.json",
+      "bytes": 855,
+      "sha256": "881589a404fb2db8c1bef78028e6bbbf0a2dcc7faf05096904ec3d9d2eae9e45"
+    },
+    {
+      "name": "repacked-ground-arrival-approach-20261015.json",
+      "bytes": 683393,
+      "sha256": "f636cd300643ae0b4219caf6f4237b17600a862943cc5aeaa222b21caa0177a9"
+    },
+    {
+      "name": "repacked-ground-arrival-assignment-20261017.json",
+      "bytes": 779236,
+      "sha256": "d60a090bc955af2784ec14d6d58365e67441170b68a885bd39e651d2943bf142"
+    },
+    {
+      "name": "repacked-ground-curved-following-20261019.json",
+      "bytes": 508908,
+      "sha256": "2c6bb6ad0ad9918b189694f8b587aa3a34c59e05d5a9a2ceb0b8afdfa40eb2f4"
+    },
+    {
+      "name": "repacked-ground-intent-support-20261015.json",
+      "bytes": 435551,
+      "sha256": "8e929c8487ca91f19ba175bb69601de6e141066af7fb25bbfabc0eff316bb613"
+    },
+    {
+      "name": "repacked-ground-topologies-20261016.json",
+      "bytes": 275918,
+      "sha256": "372abe262fdca5c31d9d1978e9f41858bf01176eb765f68e3dc34e3dfafda75f"
+    },
+    {
+      "name": "repacked-interval-neighbor-20261019.json",
+      "bytes": 368587,
+      "sha256": "8e14d63d084b26312ab687c3599925e9504e2ea82ae89cdd75d530c750b842e6"
+    },
+    {
+      "name": "repacked-studio-guidance-routing-20261019.json",
+      "bytes": 302116,
+      "sha256": "627f2996d5cafe6cbf322e7e056ea101872674caad302838464f91f9a3232a12"
+    },
+    {
+      "name": "repacked-Windows--editor--tools--editor--headless-contracts.json",
+      "bytes": 222447,
+      "sha256": "be577b6ce82c1643ff7ea9271de054bcd2c9a0017aa03b94ca4e754228a2c555"
+    }
+  ],
+  "closed_removed_bytes": 652575208,
+  "closed_retained_files": 4423,
+  "compiled_products": 56,
+  "repacked_receipts": [
+    "repacked-ground-arrival-approach-20261015.json",
+    "repacked-ground-arrival-assignment-20261017.json",
+    "repacked-ground-curved-following-20261019.json",
+    "repacked-ground-intent-support-20261015.json",
+    "repacked-ground-topologies-20261016.json",
+    "repacked-interval-neighbor-20261019.json",
+    "repacked-studio-guidance-routing-20261019.json",
+    "repacked-Windows--editor--tools--editor--headless-contracts.json"
+  ],
+  "repacked_original_bytes": 1622628824,
+  "repacked_archive_bytes": 476734100,
+  "repacked_decoded_bytes": 10004281113,
+  "repacked_members": 14134,
+  "raw_original_bytes": 852940800,
+  "raw_archive_bytes": 558840632,
+  "linux_removed_bytes": 184925424,
+  "linux_removed_directories": 63,
+  "before": {
+    "root": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+    "free_bytes": 160099012608,
+    "build_bytes": 21725898843,
+    "largest": [
+      {
+        "path": "build\\retained-validation-20261024",
+        "bytes": 12754994197,
+        "files": 751,
+        "skipped": []
+      },
+      {
+        "path": "build\\Windows",
+        "bytes": 3300162113,
+        "files": 9810,
+        "skipped": []
+      },
+      {
+        "path": "build\\Linux",
+        "bytes": 2224090466,
+        "files": 8693,
+        "skipped": [
+          "build\\Linux\\editor-headless\\native\\librgn_c.so.1",
+          "build\\Linux\\editor-headless\\native\\librgn_c.so",
+          "build\\Linux\\editor-headless\\installed-sdk\\lib\\librgn_c.so.1",
+          "build\\Linux\\editor-headless\\installed-sdk\\lib\\librgn_c.so"
+        ]
+      },
+      {
+        "path": "build\\retained-validation-compact-20261025",
+        "bytes": 936205695,
+        "files": 16,
+        "skipped": []
+      },
+      {
+        "path": "build\\rgn-validation.tar",
+        "bytes": 757166080,
+        "files": 1,
+        "skipped": []
+      },
+      {
+        "path": "build\\retained-validation-solid-20261025",
+        "bytes": 310514264,
+        "files": 4,
+        "skipped": []
+      },
+      {
+        "path": "build\\lab-physics-observation-20261025",
+        "bytes": 304415238,
+        "files": 1488,
+        "skipped": []
+      },
+      {
+        "path": "build\\retained-validation-solid-review-20261025",
+        "bytes": 220363374,
+        "files": 8,
+        "skipped": []
+      },
+      {
+        "path": "build\\ground-raster-clipping-20261024",
+        "bytes": 176998537,
+        "files": 902,
+        "skipped": []
+      },
+      {
+        "path": "build\\rgn-validation-20261003.tar.gz",
+        "bytes": 110946024,
+        "files": 1,
+        "skipped": []
+      },
+      {
+        "path": "build\\rgn-matrix-restored-update.tar",
+        "bytes": 95774720,
+        "files": 1,
+        "skipped": []
+      },
+      {
+        "path": "build\\domain-route-cost-20261024",
+        "bytes": 93017589,
+        "files": 1844,
+        "skipped": []
+      }
+    ]
+  },
+  "after": {
+    "root": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+    "free_bytes": 162033614848,
+    "build_bytes": 19712615945,
+    "largest": [
+      {
+        "path": "build\\retained-validation-20261024",
+        "bytes": 11132365373,
+        "files": 743,
+        "skipped": []
+      },
+      {
+        "path": "build\\Windows",
+        "bytes": 3300162113,
+        "files": 9810,
+        "skipped": []
+      },
+      {
+        "path": "build\\Linux",
+        "bytes": 2224090466,
+        "files": 8693,
+        "skipped": [
+          "build\\Linux\\editor-headless\\native\\librgn_c.so.1",
+          "build\\Linux\\editor-headless\\native\\librgn_c.so",
+          "build\\Linux\\editor-headless\\installed-sdk\\lib\\librgn_c.so.1",
+          "build\\Linux\\editor-headless\\installed-sdk\\lib\\librgn_c.so"
+        ]
+      },
+      {
+        "path": "build\\retained-validation-compact-20261025",
+        "bytes": 936205695,
+        "files": 16,
+        "skipped": []
+      },
+      {
+        "path": "build\\retained-validation-solid-20261025",
+        "bytes": 790824520,
+        "files": 20,
+        "skipped": []
+      },
+      {
+        "path": "build\\storage-final-20261025",
+        "bytes": 634551292,
+        "files": 31,
+        "skipped": []
+      },
+      {
+        "path": "build\\lab-physics-observation-20261025",
+        "bytes": 304416917,
+        "files": 1489,
+        "skipped": []
+      },
+      {
+        "path": "build\\retained-validation-solid-review-20261025",
+        "bytes": 220363374,
+        "files": 8,
+        "skipped": []
+      },
+      {
+        "path": "build\\rgn-validation-20261003.tar.gz",
+        "bytes": 110946024,
+        "files": 1,
+        "skipped": []
+      },
+      {
+        "path": "build\\lab-observation-20261025",
+        "bytes": 12684075,
+        "files": 73,
+        "skipped": []
+      },
+      {
+        "path": "build\\studio-launch-repaired-seventh.ppm",
+        "bytes": 4800017,
+        "files": 1,
+        "skipped": []
+      },
+      {
+        "path": "build\\storage-review-20261025",
+        "bytes": 4157394,
+        "files": 23,
+        "skipped": []
+      }
+    ]
+  },
+  "remaining": {
+    "checked": 120,
+    "open": 102,
+    "closed_by_this_unit": 0
+  }
+}

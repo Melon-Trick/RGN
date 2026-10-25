@@ -18,10 +18,14 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/lab-observation-20261025/NEXT.json`.
+Reprise technique : `build/lab-physics-observation-20261025/NEXT.json`.
 Le [rafraîchissement de route](../test/benchmarks/reports/route-refresh-goal-20261025/README.md) est qualifié :
 168 variantes et ports C/Java par OS,Recast,mémoire,benchmarks ; Lab11/13.
-Reprendre maintenant le correctif des observations physiques Lab, conservé séparément.
+Le prototype non intégré conserve les observations physiques et le suivi admis :
+13/13 contrats Lab nominaux et 15/16 variations par OS, avec sorties neuves.
+Le refus perturbé et le défaut Windows d'écrasement de sortie restent conservés.
+Recast, mémoire et comparaison des benchmarks de ce prototype restent à qualifier ;
+ne pas restaurer l'ancien fichier candidat complet sur ses sept sources modifiées.
 Clipping horizontal et comptage d'arêtes sont intégrés dans leurs périmètres qualifiés.
 Le correctif de hauteurs est intégré et poussé dans `ef55720e`. Le domaine
 d’identités de régions est maintenant [qualifié localement](../test/benchmarks/reports/ground-region-identity-20261025/README.md) :
@@ -31,12 +35,12 @@ qualifie 814/814 fichiers,843 recettes,zéro diagnostic/timeout sur d8a54269, av
 mêmes analyseur, règles et base. Les 65 anciens refus passent,749 passages conservés.
 Les cinq consommateurs SDK sont maintenant qualifiés dans leur [lot installé](../test/benchmarks/reports/sdk-consumer-qualification-20261025/README.md).
 Les six dernières sources optionnelles sont [qualifiées statiquement](../test/benchmarks/reports/lab-validation-20261025/README.md).
-Priorité suivante : qualifier l'historique d'accélération du Lab sur les
-treize contrats ;les deux clearances restantes ne doivent pas être assouplies. Réutiliser le CMake/Ninja du cache pour éviter le changement
+Priorité suivante : qualifier le prototype Lab complet et son refus perturbé,
+sans assouplir les clearances. Réutiliser le CMake/Ninja du cache pour éviter le changement
 d’alias du compilateur ; ne pas rejouer les campagnes Ground inchangées. Windows,
 headers système,Studio/Java et Vulkan complet restent hors de cette qualification.
-Les objets clients des anciens chemins `/tmp` retirés restent dans les miroirs
-indiqués par les reçus ; restaurer seulement les fichiers nécessaires au rejeu.
+Les sources, commandes et identités des anciens clients `/tmp` restent dans
+les preuves ; reconstruire seulement les clients nécessaires au rejeu.
 
 Stockage : appliquer le [cycle de vie obligatoire](storage_lifecycle.md).
 Le [garde de reprise incrémentale](../test/benchmarks/reports/storage-build-toolchain-20261025/README.md) choisit maintenant CMake/CTest
@@ -45,33 +49,8 @@ compilation. Cinq catégories, reprise réelle Windows/Linux et suite outils
 qualifiées ; 19,51 Mo Windows et 19,59 Mo Linux logiques de comparaisons
 fermées retirés après vérification. Autres wrappers/writers toujours ouverts.
 
-Le nettoyage du 24 octobre conserve le SDK courant, Studio, les deux worktrees
-enregistrés et `build/ground-raster-encoding-20261024/`. Les anciens scratchs
-terminés sont compactés sous `build/retained-validation-20261024/` ; leur
-[inventaire final](../test/benchmarks/reports/storage-cleanup-20261024/archive-manifest.json)
-couvre 765 répertoires, sans retrait non résolu. Le dépôt passe de 173,913 à 37,431 Go.
-Chaque archive terminée a été relue avant retrait des originaux. Pour un rejeu
-historique, extraire uniquement son archive dans le chemin source indiqué par
-l'inventaire ; les deux lots `support-forecast-generality` utilisent désormais
-les TAR.XZ locaux du [complément du 25 octobre](../test/benchmarks/reports/storage-retention-20261025/README.md),
-avec les mêmes chemins internes. Huit copies de corpus WSL ont également été
-retirées après comparaison. Ne pas recréer toutes les copies de SDK. Le [nettoyage complémentaire](../test/benchmarks/reports/storage-review-20261025/README.md)
-remplace quatre autres ZIP sans perte et retire douze doublons WSL vérifiés ;
-photographie après retrait : 33,459 Go au dépôt, 22,634 Go sous `build/`.
-Le [lot suivant](../test/benchmarks/reports/storage-compact-20261025/README.md) remplace huit autres ZIP par des TAR.XZ
-vérifiés et retire leurs conteneurs remplacés : 1,366 Go logiques récupérés.
-Relevé de ce retrait : 21,101 Go sous `build/`, 168,437 Go libres sur C:.
-Le [dernier lot fermé](../test/benchmarks/reports/native-production-clarity-20261025/README.md)
-retire encore 291,66 Mo Windows et 206,08 Mo Linux logiques, six scratchs WSL.
-Son relevé donne environ 31,990 Go au checkout, dont 21,145 Go sous `build/` ;
-preuves compactées et SDK courants conservés. Deux liens WSL sont explicitement
-exclus du scanner Windows ; aucune réduction du VHD n'est revendiquée.
-Les chemins internes restent identiques ; utiliser `build/retained-validation-compact-20261025/`
-pour ces huit entrées de l'inventaire initial. Le lot de dépendances est qualifié
-ci-dessous ; son `NEXT.json` indique la suite. Ses 42 copies d'objets et le staging
-vérifié sont retirés (17,47 Mo Windows), ainsi que deux miroirs `/tmp` terminés
-(553133 octets Linux logiques), sans nouvelle copie du SDK.
-Ce nettoyage ne valide ni un nouveau comportement ni l'ensemble des writers persistants du produit.
+Le [retrait des comparaisons closes](../test/benchmarks/reports/storage-final-20261025/README.md) conserve les sept sources en attente, les références actives et les builds courants : `build/` passe de 21.726 à 19.713 Go logiques. Huit lots terminés sont retirés après conservation des entrées/résultats ; huit ZIP et deux conteneurs bruts sont remplacés sans perte. 184.93 Mo Linux logiques sont retirés de 63 scratchs fermés. Sept vérificateurs historiques et 27 empreintes préservées passent ; aucun rebuild déclenché. Rétention des autres writers toujours ouverte, aucune contraction du VHD revendiquée.
+Pour une restauration historique, consulter les reçus de remplacement du rapport ; extraire seulement les fichiers nécessaires. Les anciens chemins des huit lots terminés sont contenus dans `build/storage-final-20261025/closed-inputs-outputs.zip`.
 
 Passation du **24 octobre 2026**. Le lot de migration a validé Clang 22 Release,
 le SDK installé C++/C/plugin et ses contrats de frontière ; qualification datée.

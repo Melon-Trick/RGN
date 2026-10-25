@@ -28,19 +28,8 @@ mutations réutilisent le snapshot de fixture, avec fraîcheur disque vérifiée
 séparément. Windows CTest passe en 28,32 s sous 60 s inchangées, puis FFM et
 publication ; Linux conserve ses contrats et publication. Les timeouts initiaux
 restent dans les [preuves ciblées](test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-ARCH-001 inclut le [cycle de vie du stockage](docs/storage_lifecycle.md) :
-nettoyage des produits remplacés, conservation vérifiée des preuves et rétention
-des sorties explicites. Le [complément du 25 octobre](test/benchmarks/reports/storage-retention-20261025/README.md)
-réduit deux archives sans perdre leurs fichiers et retire huit doublons WSL.
-Le [nettoyage complémentaire](test/benchmarks/reports/storage-review-20261025/README.md) retire quatre anciens ZIP après
-recompression vérifiée et douze doublons WSL : 902 Mo Windows et 310 Mo Linux
-logiques, sans toucher aux sources en attente. Huit autres conteneurs historiques sont [remplacés sans perte](test/benchmarks/reports/storage-compact-20261025/README.md) :
-1,366 Go logiques récupérés après vérification de chaque fichier.
-Le [dernier lot qualifié](test/benchmarks/reports/native-production-clarity-20261025/README.md)
-retire aussi ses produits fermés : 291,66 Mo Windows et 206,08 Mo Linux logiques ;
-checkout environ 31,990 Go, dont build 21,145 Go, SDK courants conservés.
-Le raccordement des autres wrappers et l'audit des writers restent ouverts ;
-aucun plafond disque global n'est qualifié.
+ARCH-001 inclut le [cycle de vie du stockage](docs/storage_lifecycle.md).
+Le [retrait des comparaisons closes](test/benchmarks/reports/storage-final-20261025/README.md) conserve les sept sources en attente, les références actives et les builds courants : `build/` passe de 21.726 à 19.713 Go logiques. Huit lots terminés sont retirés après conservation des entrées/résultats ; huit ZIP et deux conteneurs bruts sont remplacés sans perte. 184.93 Mo Linux logiques sont retirés de 63 scratchs fermés. Sept vérificateurs historiques et 27 empreintes préservées passent ; aucun rebuild déclenché. Rétention des autres writers toujours ouverte, aucune contraction du VHD revendiquée.
 
 Le [garde de reprise incrémentale](test/benchmarks/reports/storage-build-toolchain-20261025/README.md) choisit maintenant CMake/CTest
 dans le cache du build, préserve les alias et refuse un outil absent avant
