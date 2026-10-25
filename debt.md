@@ -618,6 +618,9 @@ recompression sans perte de deux archives et retrait de huit copies Recast
 WSL après comparaison complète ; SDK courants et références nécessaires conservés.
 Le [nettoyage complémentaire](test/benchmarks/reports/storage-review-20261025/README.md) retire quatre ZIP remplacés sans perte
 et douze scratchs WSL vérifiés ; 902 Mo Windows et 310 Mo Linux logiques.
+Huit autres ZIP historiques sont [remplacés sans perte](test/benchmarks/reports/storage-compact-20261025/README.md) :
+1,366 Go logiques récupérés, diagnostics et tous les fichiers conservés.
+Les builds courants et la comparaison de dépendances en attente restent intacts.
 Les profils sans miroir complet restent conservés et les six entrées source en attente inchangées.
 [Mesures et limites](test/benchmarks/reports/storage-cleanup-20261024/README.md). Appliquer le
 [cycle de vie du stockage](docs/storage_lifecycle.md) : propriétaire, bilan

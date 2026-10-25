@@ -39,6 +39,8 @@ seulement tant qu'une comparaison ou investigation ouverte l'exige.
 Le [nettoyage complémentaire](../test/benchmarks/reports/storage-review-20261025/README.md)
 conserve les arbres courants tout en retirant les doublons vérifiés ; les
 références et diagnostics restent récupérables sans restaurer tous les lots.
+La [réduction de huit autres conteneurs](../test/benchmarks/reports/storage-compact-20261025/README.md) retire encore
+1,366 Go logiques après comparaison intégrale, sans nouvelle copie du SDK.
 
 La conservation d'un échec signifie préserver son entrée reproductible,
 sa commande, ses paramètres, son identité de source/binaire et sa sortie,

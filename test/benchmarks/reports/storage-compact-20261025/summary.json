@@ -1,0 +1,313 @@
+{
+  "ticket": "ARCH-001",
+  "base_revision": "a6d1c09e986b39cf551f999f782494eb4bda4164",
+  "scope": "Eight completed local historical ZIP containers re-encoded losslessly; superseded ZIPs removed after complete verification",
+  "repacked": [
+    {
+      "source": "retained-validation-20261024/Windows--editor--tools--editor--campaign-contracts.zip",
+      "source_bytes": 447231601,
+      "source_mtime_ns": 1792865688869487700,
+      "source_sha256": "7ef3d1cb920d47023007ba46c4d3d5382c23a74def03d834f2b70de5dd214e57",
+      "archive": "retained-validation-compact-20261025/Windows--editor--tools--editor--campaign-contracts.tar.xz",
+      "archive_bytes": 327978952,
+      "archive_sha256": "739bbfdbdb185927e67f8cb54f20a6d492998b4150d8479a6550d90bc75f5027",
+      "decoded_bytes": 502021392,
+      "verified": true,
+      "removed": true,
+      "seconds": 213.79699999999139,
+      "receipt": "Windows--editor--tools--editor--campaign-contracts.json",
+      "receipt_bytes": 4389,
+      "member_count": 18
+    },
+    {
+      "source": "retained-validation-20261024/cbs-adaptive-budget-20261012.zip",
+      "source_bytes": 357124016,
+      "source_mtime_ns": 1792865109992362900,
+      "source_sha256": "519cfbe3abb8b654ee9e81071145f82e375b8b754bf985b89fd888a5b6e0cc35",
+      "archive": "retained-validation-compact-20261025/cbs-adaptive-budget-20261012.tar.xz",
+      "archive_bytes": 57597088,
+      "archive_sha256": "43d833f4aadd8d47f52116ab8607c6d4073a8820b212ab442e27793bc238df0a",
+      "decoded_bytes": 3044867642,
+      "verified": true,
+      "removed": true,
+      "seconds": 73.70299999999406,
+      "receipt": "cbs-adaptive-budget-20261012.json",
+      "receipt_bytes": 952164,
+      "member_count": 3533
+    },
+    {
+      "source": "retained-validation-20261024/cbs-budget-calibration-20261011.zip",
+      "source_bytes": 276676142,
+      "source_mtime_ns": 1792865175469578600,
+      "source_sha256": "28e573385f9e2015bb31243397e431f3cf0b5638db2c5bec1ccdbe79b3585f89",
+      "archive": "retained-validation-compact-20261025/cbs-budget-calibration-20261011.tar.xz",
+      "archive_bytes": 141067464,
+      "archive_sha256": "387fa8967fed72d791b6a0a8b59ebb5ac0a8e33b5ac2bf3c3c0d1462444f07ba",
+      "decoded_bytes": 2327726742,
+      "verified": true,
+      "removed": true,
+      "seconds": 106.23399999999674,
+      "receipt": "cbs-budget-calibration-20261011.json",
+      "receipt_bytes": 159056,
+      "member_count": 598
+    },
+    {
+      "source": "retained-validation-20261024/ground-cooperation-merit-20261019.zip",
+      "source_bytes": 265044376,
+      "source_mtime_ns": 1792865328408375100,
+      "source_sha256": "49a8e7e766c748d9229717030ea87c08f21e4bf855838f7dcdcf2bbf750d76e1",
+      "archive": "retained-validation-compact-20261025/ground-cooperation-merit-20261019.tar.xz",
+      "archive_bytes": 73221020,
+      "archive_sha256": "8b979324c43177d4a6f5e9aa533429e1f97a8931b1cb00d3a93e336e68cab909",
+      "decoded_bytes": 1542913619,
+      "verified": true,
+      "removed": true,
+      "seconds": 51.155999999988126,
+      "receipt": "ground-cooperation-merit-20261019.json",
+      "receipt_bytes": 761007,
+      "member_count": 3012
+    },
+    {
+      "source": "retained-validation-20261024/ground-prediction-gate-20261020.zip",
+      "source_bytes": 250385318,
+      "source_mtime_ns": 1792865332046806000,
+      "source_sha256": "2db402ee1c8439ba9c1756584caed0876858716a4b2c29529ad059575d2dca98",
+      "archive": "retained-validation-compact-20261025/ground-prediction-gate-20261020.tar.xz",
+      "archive_bytes": 118715756,
+      "archive_sha256": "ed9abad708cf6e90992b97d136ecbde882c8676a144ba4cc45c689c2829aca3c",
+      "decoded_bytes": 1485509049,
+      "verified": true,
+      "removed": true,
+      "seconds": 78.89100000000326,
+      "receipt": "ground-prediction-gate-20261020.json",
+      "receipt_bytes": 431455,
+      "member_count": 1668
+    },
+    {
+      "source": "retained-validation-20261024/ground-stopping-cost-20261019.zip",
+      "source_bytes": 241896588,
+      "source_mtime_ns": 1792865387962074900,
+      "source_sha256": "a0049f59d1e213f23533046bce8a8fe5ff3f323be1fdbed5e55cfa46a92c203f",
+      "archive": "retained-validation-compact-20261025/ground-stopping-cost-20261019.tar.xz",
+      "archive_bytes": 104887076,
+      "archive_sha256": "84bb650808b0882e177d4a4cd6aa0771ef95295b128f40768e3ee47d17fba706",
+      "decoded_bytes": 1222232241,
+      "verified": true,
+      "removed": true,
+      "seconds": 67.46899999999732,
+      "receipt": "ground-stopping-cost-20261019.json",
+      "receipt_bytes": 42056,
+      "member_count": 180
+    },
+    {
+      "source": "retained-validation-20261024/ground-cooperative-transaction-20261019.zip",
+      "source_bytes": 234712323,
+      "source_mtime_ns": 1792865279731918000,
+      "source_sha256": "20f579b107b145cc4fe5f0e744a95aed849710b3f7ebf63bff96f6ee5fe6a78d",
+      "archive": "retained-validation-compact-20261025/ground-cooperative-transaction-20261019.tar.xz",
+      "archive_bytes": 39172380,
+      "archive_sha256": "6f23b5b86ac429ef826569c44899767268afbe7167326ee6eadd5cdf5b8e1418",
+      "decoded_bytes": 1669994867,
+      "verified": true,
+      "removed": true,
+      "seconds": 42.46899999999732,
+      "receipt": "ground-cooperative-transaction-20261019.json",
+      "receipt_bytes": 896588,
+      "member_count": 3577
+    },
+    {
+      "source": "retained-validation-20261024/studio-stationary-guidance-20261018.zip",
+      "source_bytes": 228827440,
+      "source_mtime_ns": 1792865248249960200,
+      "source_sha256": "f2f79bf2eee90abce153dcf4b0b4cbd7dabe8c828ed3cd08a280737e5f292d89",
+      "archive": "retained-validation-compact-20261025/studio-stationary-guidance-20261018.tar.xz",
+      "archive_bytes": 69594204,
+      "archive_sha256": "1a4f74addace8683b7684779c8a3a612f99fdcfe7ce29b37d78e76f91b8c62a3",
+      "decoded_bytes": 1994068712,
+      "verified": true,
+      "removed": true,
+      "seconds": 63.21799999999348,
+      "receipt": "studio-stationary-guidance-20261018.json",
+      "receipt_bytes": 725040,
+      "member_count": 2823
+    }
+  ],
+  "original_bytes": 2301897804,
+  "retained_bytes": 936205695,
+  "net_removed_bytes": 1365692109,
+  "decoded_bytes": 13789334264,
+  "files": 15409,
+  "free_bytes_after": 168440958976,
+  "remaining": {
+    "checked": 120,
+    "open": 102,
+    "closed_by_this_unit": 0
+  },
+  "evidence": {
+    "sha256": "bca02de5206a7b915dbd9f50a3b3e5bd516e1ff5337a5f41b25d734cf50884a7",
+    "archive": {
+      "files": 13,
+      "source_bytes": 3991787,
+      "archive_bytes": 728359
+    },
+    "members": [
+      {
+        "name": "cbs-adaptive-budget-20261012.json",
+        "bytes": 952164,
+        "sha256": "dc5698d500ddbd7292ac22d429d9ef8daf71f4262a5d1df08ec256e5ebfba037"
+      },
+      {
+        "name": "cbs-budget-calibration-20261011.json",
+        "bytes": 159056,
+        "sha256": "621a13248afec331e4930f094e3ea9deaeaf170078c03d953b9071c2a4bd709e"
+      },
+      {
+        "name": "ground-cooperation-merit-20261019.json",
+        "bytes": 761007,
+        "sha256": "46390473a1b9fc78a948a7db07f0bd36e7800c53c3e2272db543aacfcb0cd04f"
+      },
+      {
+        "name": "ground-cooperative-transaction-20261019.json",
+        "bytes": 896588,
+        "sha256": "8a143a7ff3efaedff317cc8e0833d5cf0773c840b32ccfba20b1ac0d72c1feb3"
+      },
+      {
+        "name": "ground-prediction-gate-20261020.json",
+        "bytes": 431455,
+        "sha256": "aa3df015a9bf82bb193371092f45c410399a9558145dd13100d00a46c8b3fdf5"
+      },
+      {
+        "name": "ground-stopping-cost-20261019.json",
+        "bytes": 42056,
+        "sha256": "e4d6ae24bdb1def12fc0cc53e10c7a45d866c129a94ef5e599a3c21ab1db95d4"
+      },
+      {
+        "name": "plan.json",
+        "bytes": 867,
+        "sha256": "7e7445421fd113b968488cb8a36313393316b8405a58e448a5f6b088586e850c"
+      },
+      {
+        "name": "publish.py",
+        "bytes": 6068,
+        "sha256": "5510028bfe3114e403a39a7cd5d650e591eac9497ccb6b00bb2ec3730d9182b1"
+      },
+      {
+        "name": "repack.py",
+        "bytes": 6409,
+        "sha256": "be163a2dc4c7e13b6a01e2626d258fa40629eb84fc7378b741e019909c5b1166"
+      },
+      {
+        "name": "run.log",
+        "bytes": 4865,
+        "sha256": "3d16b2e0121aa3481149b3f56ca0ee1705453ad6ac3b0a137f5d6575a63f9410"
+      },
+      {
+        "name": "run.py",
+        "bytes": 1823,
+        "sha256": "cdc0bc549fccda5798d49544766d0a518ff8e9df72efd39356fe52b325693b96"
+      },
+      {
+        "name": "studio-stationary-guidance-20261018.json",
+        "bytes": 725040,
+        "sha256": "b9367c9345cef9b6908c5b006c00dd7388613cef12dea932408e37edda43c437"
+      },
+      {
+        "name": "Windows--editor--tools--editor--campaign-contracts.json",
+        "bytes": 4389,
+        "sha256": "206c6fc452e9af4d3f4e3f163d237a9561f2d75b105685595a8cd4f3b2990f72"
+      }
+    ]
+  },
+  "limits": [
+    "Logical Windows file bytes, not allocated filesystem bytes or WSL VHD shrinkage",
+    "All historical names and file bytes preserved, including diagnostics and failed experiments",
+    "Current configured builds and pending production dependency source/object evidence retained",
+    "No runtime behavior or exhaustive persistent-writer qualification from this maintenance unit"
+  ],
+  "build_after": {
+    "time": 1792901093.4815822,
+    "scope": "build only; logical regular file bytes; no links followed",
+    "bytes": 21100761654,
+    "files": 26070,
+    "free_windows_bytes": 168437276672,
+    "entry_count": 2341,
+    "largest_entries": [
+      {
+        "path": "retained-validation-20261024",
+        "bytes": 12754994197,
+        "files": 751
+      },
+      {
+        "path": "Windows",
+        "bytes": 3124522352,
+        "files": 9246
+      },
+      {
+        "path": "Linux",
+        "bytes": 2080739695,
+        "files": 8140
+      },
+      {
+        "path": "retained-validation-compact-20261025",
+        "bytes": 936205695,
+        "files": 16
+      },
+      {
+        "path": "rgn-validation.tar",
+        "bytes": 757166080,
+        "files": 1
+      },
+      {
+        "path": "retained-validation-solid-20261025",
+        "bytes": 310514264,
+        "files": 4
+      },
+      {
+        "path": "retained-validation-solid-review-20261025",
+        "bytes": 220363374,
+        "files": 8
+      },
+      {
+        "path": "ground-raster-clipping-20261024",
+        "bytes": 176998537,
+        "files": 902
+      },
+      {
+        "path": "rgn-validation-20261003.tar.gz",
+        "bytes": 110946024,
+        "files": 1
+      },
+      {
+        "path": "rgn-matrix-restored-update.tar",
+        "bytes": 95774720,
+        "files": 1
+      },
+      {
+        "path": "domain-route-cost-20261024",
+        "bytes": 93017589,
+        "files": 1844
+      },
+      {
+        "path": "rgn-support-reference-variants",
+        "bytes": 92668510,
+        "files": 28
+      },
+      {
+        "path": "ground-raster-encoding-20261024",
+        "bytes": 85604024,
+        "files": 507
+      },
+      {
+        "path": "intent-capture-pipeline-20261022",
+        "bytes": 56935931,
+        "files": 248
+      },
+      {
+        "path": "ground-detail-sampling-20261025",
+        "bytes": 49711823,
+        "files": 309
+      }
+    ],
+    "other_entry_bytes": 154598839
+  }
+}

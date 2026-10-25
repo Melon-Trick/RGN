@@ -34,8 +34,10 @@ des sorties explicites. Le [complément du 25 octobre](test/benchmarks/reports/s
 réduit deux archives sans perdre leurs fichiers et retire huit doublons WSL.
 Le [nettoyage complémentaire](test/benchmarks/reports/storage-review-20261025/README.md) retire quatre anciens ZIP après
 recompression vérifiée et douze doublons WSL : 902 Mo Windows et 310 Mo Linux
-logiques, sans toucher aux sources en attente. Le raccordement des autres
-wrappers et l'audit des writers restent ouverts ; aucun plafond disque global n'est qualifié.
+logiques, sans toucher aux sources en attente. Huit autres conteneurs historiques sont [remplacés sans perte](test/benchmarks/reports/storage-compact-20261025/README.md) :
+1,366 Go logiques récupérés après vérification de chaque fichier.
+Le raccordement des autres wrappers et l'audit des writers restent ouverts ;
+aucun plafond disque global n'est qualifié.
 Priorité du22octobre : restructuration ARCH-001 du code de production avant
 toute nouvelle fonctionnalité ; PLAN-001 reprend ensuite dans son ordre convenu.
 Contrats substituables, composition par fonctionnalité et événements typés

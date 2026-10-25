@@ -43,6 +43,12 @@ avec les mêmes chemins internes. Huit copies de corpus WSL ont également été
 retirées après comparaison. Ne pas recréer toutes les copies de SDK. Le [nettoyage complémentaire](../test/benchmarks/reports/storage-review-20261025/README.md)
 remplace quatre autres ZIP sans perte et retire douze doublons WSL vérifiés ;
 photographie après retrait : 33,459 Go au dépôt, 22,634 Go sous `build/`.
+Le [lot suivant](../test/benchmarks/reports/storage-compact-20261025/README.md) remplace huit autres ZIP par des TAR.XZ
+vérifiés et retire leurs conteneurs remplacés : 1,366 Go logiques récupérés.
+Relevé après retrait : 21,101 Go sous `build/`, 168,437 Go libres sur C:.
+Les chemins internes restent identiques ; utiliser `build/retained-validation-compact-20261025/`
+pour ces huit entrées de l'inventaire initial. Le correctif de dépendances en attente
+et ses validations terminées sont décrits dans `build/production-dependencies-20261025/NEXT.json`.
 Ce nettoyage ne valide ni un nouveau comportement ni l'ensemble des writers persistants du produit.
 
 Passation du **24 octobre 2026**. Le lot de migration a validé Clang 22 Release,

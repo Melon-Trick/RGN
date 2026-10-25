@@ -16,6 +16,8 @@ Recast WSL vérifiées ; les arbres SDK courants restent réutilisables.
 Le [nettoyage complémentaire](test/benchmarks/reports/storage-review-20261025/README.md) confirme la même règle sur quatre
 autres archives et douze scratchs WSL : preuves conservées, binaires
 reconstructibles retirés, aucun nouveau SDK par relance.
+La [réduction de huit autres archives](test/benchmarks/reports/storage-compact-20261025/README.md) récupère encore 1,366 Go
+logiques après relecture intégrale ; les diagnostics et tous les fichiers restent conservés.
 
 Règle permanente : hard coding métier interdit, choix utilisateur transmis sous contrat, défauts omis issus du schéma partagé. Cinq défauts C++ du follower migrés et fabrique Java d’arrivée centralisée ; schéma/audit16, follower3, mouvement12/12 et Gradle FFM passent. [Défauts du follower sous contrat](test/benchmarks/reports/follower-config-source-20261012/README.md). Préréglages/fallbacks Studio et classification des coefficients techniques de suivi restent à migrer/vérifier dans leurs propriétaires ; aucune qualification globale.
 
