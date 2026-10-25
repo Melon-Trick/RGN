@@ -352,7 +352,9 @@ void frontierContinuations(IncrementalAlgorithm algorithm) {
         const float scale = variant % 2 == 0 ? .125F : 32.F;
         for (std::uint64_t id = 1; id <= goal; ++id) {
             const auto x = static_cast<float>((id - 1) % side);
-            const auto y = static_cast<float>((id - 1) / side);
+            // Grid rows require the integer quotient before conversion to world coordinates.
+            const auto row = (id - 1) / side;
+            const auto y = static_cast<float>(row);
             const Vec3 point = variant % 2 == 0 ? Vec3{x * scale, y * scale, 0}
                                                 : Vec3{17 - y * scale, x * scale - 9, 3};
             nodes.push_back({id, {point, point}});

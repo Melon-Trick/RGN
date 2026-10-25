@@ -1,4 +1,6 @@
+#include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/world/clearance/voxel_obstacle_distance.h>
+#include <rgn/world/geometry/voxel_grid_geometry.h>
 #include <rgn/world/spatial/voxel_page_layout.h>
 
 #include <algorithm>
@@ -24,12 +26,25 @@ struct CountedOccupancy {
     mutable std::uint64_t rowProbes{};
     mutable rgn::Int3 lastRow{};
 
+    // Fixture contract: nonnegative dimensions/cells, in-bounds cells and a total
+    // count representable in size_t. Widen operands before all products/sums;
+    // the final cast alone would leave signed int32 arithmetic able to overflow.
+    [[nodiscard]] static std::size_t cellCount(rgn::Int3 size) noexcept {
+        return static_cast<std::size_t>(size.x) * static_cast<std::size_t>(size.y)
+               * static_cast<std::size_t>(size.z);
+    }
+    [[nodiscard]] static std::size_t cellIndex(rgn::Int3 size, rgn::Int3 cell) noexcept {
+        return (static_cast<std::size_t>(cell.z) * static_cast<std::size_t>(size.y)
+                + static_cast<std::size_t>(cell.y))
+                   * static_cast<std::size_t>(size.x)
+               + static_cast<std::size_t>(cell.x);
+    }
+
     explicit CountedOccupancy(rgn::Int3 size)
-        : dimensions(size), cells(static_cast<std::size_t>(size.x * size.y * size.z)) {}
+        : dimensions(size), cells(cellCount(size)) {}
 
     void insert(rgn::Int3 cell) {
-        const auto index =
-            static_cast<std::size_t>((cell.z * dimensions.y + cell.y) * dimensions.x + cell.x);
+        const auto index = cellIndex(dimensions, cell);
         if (!cells[index])
             obstacles.push_back(cell);
         cells[index] = true;
@@ -39,8 +54,7 @@ struct CountedOccupancy {
     }
     [[nodiscard]] bool occupied(rgn::Int3 cell) const noexcept {
         ++probes;
-        return cells[static_cast<std::size_t>((cell.z * dimensions.y + cell.y) * dimensions.x
-                                              + cell.x)];
+        return cells[cellIndex(dimensions, cell)];
     }
     [[nodiscard]] rgn::VoxelPageLayout::RowMask occupiedRowMask(rgn::Int3 row) const noexcept {
         ++rowProbes;
@@ -48,9 +62,7 @@ struct CountedOccupancy {
         rgn::VoxelPageLayout::RowMask mask{};
         for (std::int32_t x = 0; x < rgn::VoxelPageLayout::width; ++x) {
             const auto cellX = row.x + x;
-            if (cellX < dimensions.x
-                && cells[static_cast<std::size_t>((row.z * dimensions.y + row.y) * dimensions.x
-                                                  + cellX)])
+            if (cellX < dimensions.x && cells[cellIndex(dimensions, {cellX, row.y, row.z})])
                 mask |= static_cast<rgn::VoxelPageLayout::RowMask>(1U << x);
         }
         return mask;
