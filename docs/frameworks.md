@@ -105,6 +105,11 @@ Les offsets déterministes `getJitterX/Y` du builder Ground appartiennent au
 [contrat géométrique de détail](../native/internal/rgn/navigation/ground/build/ground_builder_mesh_detail_geometry.h).
 Ils calculent leurs valeurs sans état ni allocation ;le builder les emploie dans
 ses seuls candidats de maillage,avant certification/publication.
+Le même propriétaire porte `edgeSampleCount` : calcul ordinaire conservé,
+repli de plage binary64 et capacité vérifiée avant conversion/incrément.
+Le builder fournit ses capacités existantes ; helper pur O(1), sans état,
+allocation ni callback, sans nouveau mode ou réglage public.
+[Régression publique, revue et limites](../test/benchmarks/reports/ground-detail-sampling-20261025/README.md).
 [Source,équivalence et limites](../test/benchmarks/reports/ground-sampling-owner-20261024/README.md).
 L’acquisition de la cohorte de routes appartient au contrat privé
 [`CatalogAcquisitionDriver`](../native/internal/rgn/motion/control/reservation/catalog/acquisition.h).

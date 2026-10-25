@@ -8,11 +8,13 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <ground_builder.h>
 #include <ground_builder_allocation.h>
+#include <ground_builder_mesh_detail_geometry.h>
 #include <ground_builder_mesh_internal.h>
 #include <iostream>
 #include <limits>
@@ -26,6 +28,51 @@ bool require(bool condition, const char* message) {
     return condition;
 }
 using Point = std::array<int, 4>;
+bool detailEdgeSamples() {
+    using rgnGroundBuildDetailGeometry::edgeSampleCount;
+    bool ok = true;
+    std::size_t ordinary{};
+    for (int x = -32; x <= 32; ++x)
+        for (int z = -32; z <= 32; ++z)
+            for (float spacing : {.25F, 1.F, 3.F, 7.F})
+                for (int limit : {1, 2, 7, 31}) {
+                    const float dx = static_cast<float>(x), dz = static_cast<float>(z);
+                    const int original =
+                        1 + static_cast<int>(std::floor(std::sqrt(dx * dx + dz * dz) / spacing));
+                    ok &= require(edgeSampleCount(dx, dz, spacing, limit)
+                                      == std::min(original, limit),
+                                  "ordinary edge counts preserve the exact legacy result");
+                    ++ordinary;
+                }
+    const float largest = std::numeric_limits<float>::max();
+    const float tiny = std::numeric_limits<float>::denorm_min();
+    for (int sign : {-1, 1}) {
+        const float direction = static_cast<float>(sign);
+        ok &= require(edgeSampleCount(direction * largest, 0, largest, 31) == 2
+                          && edgeSampleCount(direction * largest, largest, largest, 31) == 2,
+                      "overflowed squared lengths preserve the finite scaled distance");
+        ok &= require(edgeSampleCount(direction * tiny, 0, tiny, 31) == 2
+                          && edgeSampleCount(direction * 3 * tiny, 4 * tiny, tiny, 31) == 6,
+                      "underflowed squared lengths retain exact axis and Pythagorean counts");
+        ok &= require(edgeSampleCount(direction * largest, largest, tiny, 31) == 31,
+                      "division overflow caps before the integer conversion");
+    }
+    ok &= require(edgeSampleCount(2147483648.F, 0, 1, std::numeric_limits<int>::max())
+                      == std::numeric_limits<int>::max(),
+                  "the count increment cannot overflow int32");
+    for (float value : {std::numeric_limits<float>::infinity(),
+                        -std::numeric_limits<float>::infinity(),
+                        std::numeric_limits<float>::quiet_NaN()})
+        ok &= require(!edgeSampleCount(value, 1, 1, 31) && !edgeSampleCount(1, value, 1, 31)
+                          && !edgeSampleCount(1, 1, value, 31),
+                      "nonfinite inputs refuse before a cast");
+    ok &= require(!edgeSampleCount(1, 1, 0, 31) && !edgeSampleCount(1, 1, -1, 31)
+                      && !edgeSampleCount(1, 1, 1, 0) && !edgeSampleCount(1, 1, 1, -1),
+                  "missing spacing/capacity is an explicit refusal");
+    std::cout << "detail edge count: " << ordinary
+              << " ordinary comparisons, range/refusal controls\n";
+    return ok;
+}
 bool measures() {
     bool ok = true;
     for (int width : {1, 46340, 46341, 65535, std::numeric_limits<int>::max()}) {
@@ -307,6 +354,35 @@ rgn::TriangleSoup floor(float x, float y, float width, float depth, float z) {
     const rgn::Vec3 a{x, y, z}, b{x + width, y, z}, c{x + width, y + depth, z}, d{x, y + depth, z};
     return rgn::TriangleSoup({{a, b, c}, {a, c, d}});
 }
+bool scaledDetailPublication() {
+    bool ok = true;
+    int builds{};
+    for (float scale : {1.F, 1e10F, 1e20F})
+        for (float shift : {-17.F, 0.F, 31.F})
+            for (auto partition : {rgn::GroundRegionPartitioning::watershed,
+                                   rgn::GroundRegionPartitioning::monotone,
+                                   rgn::GroundRegionPartitioning::layers}) {
+                rgn::GroundBuildSettings settings;
+                settings.cellSize = settings.cellHeight = settings.agentHeight = scale;
+                settings.agentRadius = 0;
+                settings.minimumRegionSize = settings.mergedRegionSize = 0;
+                settings.maximumGeneratedLinks = settings.maximumInspectionCells = 0;
+                settings.maximumEdgeLength = 0;
+                settings.regionPartitioning = partition;
+                const float origin = shift * scale;
+                rgn::GroundNavigationProvider provider;
+                const auto result = provider.build(
+                    floor(origin, origin, 12 * scale, 12 * scale, scale),
+                    {{origin, origin, 0}, {origin + 12 * scale, origin + 12 * scale, 16 * scale}},
+                    settings);
+                ok &= require(settings.detailSampleDistance > 0 && result
+                                  && result.field.polygonCount > 0,
+                              "enabled detail sampling builds finite large-scale source geometry");
+                ++builds;
+            }
+    std::cout << "detail scaled publication: " << builds << " builds\n";
+    return ok;
+}
 bool publication() {
     using namespace rgn;
     bool ok = true;
@@ -383,10 +459,12 @@ bool publication() {
 } // namespace
 int main() {
     bool ok = measures();
+    ok &= detailEdgeSamples();
     ok &= triangulationContracts();
     ok &= merging();
     ok &= encoding();
     ok &= queryBounds();
     ok &= publication();
+    ok &= scaledDetailPublication();
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

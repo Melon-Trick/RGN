@@ -6,17 +6,18 @@ Coût multidomaine qualifié : borne pure partagée, sans cache ni allocation ;
 Estimations Ground 147 072→110 688 ; boucle de 32 requêtes 219,293→172,3855 ms
 (−21,4 %), sous 320 ms inchangées avec contrôles stables. Les deux propriétaires
 sont les seuls objets modifiés sur 427 par OS. [Preuves et limites](../test/benchmarks/reports/domain-route-cost-20261024/README.md).
-Ground horizontal intégré et qualifié : indices/clipping partagés et normales avec repli de plage ;
-36 contrats par OS, FFM/publication, mémoire, 208 paires Recast et contrôles CPU passent.
-Streaming 190,892 ms sous 320 ; première inconclusion scénarios conservée, reprise isolée qualifiée.
-[Cinq catégories et limites](../test/benchmarks/reports/ground-raster-integration-20261025/README.md). Les neuf grands refus Ground et les tickets globaux restent ouverts.
+Ground horizontal reste qualifié dans son [périmètre conservé](../test/benchmarks/reports/ground-raster-integration-20261025/README.md).
+Comptage d'arêtes de détail borné avant cast : rouge/vert public,67 600 comparaisons ordinaires,
+36 contrats puis un contrôle final par OS,FFM/publication,mémoire et208paires Recast passent.
+Les21benchmarks passent ; streaming175,3385ms sous320,un seul objet modifié sur427 par OS.
+[Cinq catégories et limites](../test/benchmarks/reports/ground-detail-sampling-20261025/README.md). Les neuf grands refus Ground et les tickets globaux restent ouverts.
 
 Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixture
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/ground-raster-clipping-20261024/NEXT-current.json`.
-Ground horizontal est intégré après qualification sur le noyau de coût corrigé.
+Reprise technique : `build/ground-detail-sampling-20261025/NEXT.json`.
+Clipping horizontal et comptage d'arêtes sont intégrés dans leurs périmètres qualifiés.
 Conserver les sources/commandes des refus historiques ; ne pas rejouer les campagnes
 inchangées. Auditer maintenant les conversions/identités restantes dans leurs propriétaires.
 
@@ -77,7 +78,7 @@ objets et deux archives natives identiques, CTest Windows/Linux conservés.
 [Qualification et limites](../test/benchmarks/reports/cbs-explicit-widening-20261024/README.md). Le contrat IndexedAdjacency est maintenant qualifié :11diagnostics levés,
 quatre contrats par OS avant/après, seize objets et deux archives natives identiques,
 Memcheck et quatre mutants négatifs passants ; assertions conservées.
-[Contrat, annotations locales et limites](../test/benchmarks/reports/indexed-lifecycle-20261024/README.md). Inventaire natif de référence du24octobre (`8fea4def`) : **804 fichiers / 833 recettes**,678 propres,126 en échec,458 diagnostics uniques,zéro timeout/source modifiée. Ces nombres décrivent le relevé initial, sans recomptage global après les correctifs. Le sous-périmètre historique compte753 fichiers/113 refus ;51 sources Ground adaptées ajoutent13 refus. Les11 fichiers non configurés,headers système et portées Studio/Windows/Java sont explicites. Noyau segment/plan privé qualifié seul :quatre contrats par OS,oracle12053cas,revue stricte et mémoire ([preuve](../test/benchmarks/reports/binary32-plane-construction-20261024/README.md)). Ground horizontal intégré :36contrats par OS,FFM/publication,mémoire,208paires Recast et CPU qualifiés ;l'essai CPU initial refusé reste conservé ([qualification et limites](../test/benchmarks/reports/ground-raster-integration-20261025/README.md)). Prochaine action :auditer les autres conversions restantes,les identités régionales,les autres bornes/parités et les constats C++ ;qualifications locales conservées,global ouvert. LINT-002 reste ouvert. [Inventaire et limites](../test/benchmarks/reports/native-static-inventory-20261024/README.md).
+[Contrat, annotations locales et limites](../test/benchmarks/reports/indexed-lifecycle-20261024/README.md). Inventaire natif de référence du24octobre (`8fea4def`) : **804 fichiers / 833 recettes**,678 propres,126 en échec,458 diagnostics uniques,zéro timeout/source modifiée. Ces nombres décrivent le relevé initial, sans recomptage global après les correctifs. Le sous-périmètre historique compte753 fichiers/113 refus ;51 sources Ground adaptées ajoutent13 refus. Les11 fichiers non configurés,headers système et portées Studio/Windows/Java sont explicites. Noyau segment/plan privé qualifié seul :quatre contrats par OS,oracle12053cas,revue stricte et mémoire ([preuve](../test/benchmarks/reports/binary32-plane-construction-20261024/README.md)). Ground horizontal intégré :36contrats par OS,FFM/publication,mémoire,208paires Recast et CPU qualifiés ;l'essai CPU initial refusé reste conservé ([qualification et limites](../test/benchmarks/reports/ground-raster-integration-20261025/README.md)). Comptage d'arêtes de détail borné avant cast :67 600 comparaisons par OS,27 constructions par OS,anciens tests Java conservés,FFM,mémoire,corpus et21benchmarks qualifiés ([preuve ciblée](../test/benchmarks/reports/ground-detail-sampling-20261025/README.md)). Prochaine action :auditer les autres conversions de détail (getHeight,grille et rayon de recherche),les identités régionales,les autres bornes/parités et les constats C++ ;qualifications locales conservées,global ouvert. LINT-002 reste ouvert. [Inventaire et limites](../test/benchmarks/reports/native-static-inventory-20261024/README.md).
 
 Qualifications locales conservées, dans leurs périmètres :
 

@@ -597,11 +597,11 @@ bool buildPolyDetail(rgnGroundBuildContext* ctx, const float* in, const int nin,
 			float dx = vi[0] - vj[0];
 			float dy = vi[1] - vj[1];
 			float dz = vi[2] - vj[2];
-			float d = std::sqrt(dx*dx + dz*dz);
-			int nn = 1 + static_cast<int>(std::floor(d/sampleDist));
-			if (nn >= MAX_VERTS_PER_EDGE) nn = MAX_VERTS_PER_EDGE-1;
-			if (nverts+nn >= MAX_VERTS)
-				nn = MAX_VERTS-1-nverts;
+			const auto intervalCount = rgnGroundBuildDetailGeometry::edgeSampleCount(
+				dx, dz, sampleDist, rgnGroundBuildMin(MAX_VERTS_PER_EDGE-1, MAX_VERTS-1-nverts));
+			if (!intervalCount)
+				return false;
+			const int nn = *intervalCount;
 			
 			for (int k = 0; k <= nn; ++k)
 			{

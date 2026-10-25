@@ -1,9 +1,44 @@
 #pragma once
 
+#include <cmath>
 #include <cstdint>
+#include <optional>
 
 namespace rgnGroundBuildDetailGeometry
 {
+
+// Count edge intervals under the caller's existing vertex capacity. Finite
+// deltas, positive finite spacing and a positive interval limit are required;
+// refusal leaves no output. Preserve the original binary32 squared length,
+// sqrt and division whenever their range is usable. On underflow/overflow,
+// recompute the length/ratio in binary64, which contains the full binary32
+// input range. Compare to limit-1 BEFORE converting, so neither the cast nor
+// its subsequent +1 can overflow. This is an arithmetic/storage contract,
+// not a new sampling distance, budget, quality setting or saturation policy.
+// Fixed two dimensions: O(1) time and auxiliary memory, no allocation, callback
+// or retained state. Math-library costs and subsequent sampling/triangulation
+// are excluded; no asymptotic or measured CPU gain is claimed.
+[[nodiscard]] inline std::optional<int>
+edgeSampleCount(float dx, float dz, float spacing, int limit) noexcept
+{
+	if (!std::isfinite(dx) || !std::isfinite(dz) || !std::isfinite(spacing)
+		|| spacing <= 0 || limit <= 0)
+		return std::nullopt;
+	const float squared = dx*dx + dz*dz;
+	double ratio{};
+	if (std::isfinite(squared) && (squared > 0 || (dx == 0 && dz == 0)))
+	{
+		const float ordinary = std::sqrt(squared)/spacing;
+		ratio = std::isfinite(ordinary)
+			? static_cast<double>(ordinary)
+			: std::hypot(static_cast<double>(dx), static_cast<double>(dz))/static_cast<double>(spacing);
+	}
+	else
+		ratio = std::hypot(static_cast<double>(dx), static_cast<double>(dz))/static_cast<double>(spacing);
+	if (ratio >= static_cast<double>(limit-1))
+		return limit;
+	return 1 + static_cast<int>(ratio);
+}
 
 // Deterministic offsets for the builder's two sampling axes. Unsigned mixing keeps the
 // existing factors, selects the low16 bits and maps that unit interval to [-1,1]. No world
