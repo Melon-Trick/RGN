@@ -1,4 +1,5 @@
 #include <rgn/native_api.h>
+#include <rgn/navigation/foundation/navigation_identity_values.h>
 #include <rgn/plugin_api.h>
 #include <rgn/test/navigation_retention_test.h>
 

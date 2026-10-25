@@ -5,9 +5,12 @@
 
 #include <algorithm>
 #include <cstring>
+#include <exception>
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
+#include <stdint.h>
+#include <string>
 #include <vector>
 
 namespace {

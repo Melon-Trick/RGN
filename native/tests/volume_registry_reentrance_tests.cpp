@@ -1,4 +1,5 @@
 #include <rgn/engine/world/volume_registry.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/world/volume/volume.h>
 
 #include <array>

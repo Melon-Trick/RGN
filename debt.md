@@ -1151,8 +1151,9 @@ zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce tic
 
 Le domaine d’identités des trois partitions est [qualifié localement](test/benchmarks/reports/ground-region-identity-20261025/README.md),
 avec le rouge conservé et la dépendance directe du header réparée. Le relevé
-courant ci-dessous fixe les prochains constats ; commencer par les dépendances
-de production sans modifier les comportements. LINT-002 reste ouvert.
+courant ci-dessous fixe les prochains constats ; dépendances de production
+et 23 fixtures sont qualifiées, reprendre les 16 autres fixtures selon leurs
+contrats de données/cycle de vie. LINT-002 reste ouvert.
 
 Relevé complet daté du 25 octobre (`c42ccf5b`) : **814 fichiers / 843 recettes**,
 **749 passent / 65 échouent**, 206 diagnostics uniques, zéro timeout/source modifiée.
@@ -1173,8 +1174,10 @@ ne sont pas qualifiés ici. Les [quatre dernières sources de production](test/b
 de cette base sont qualifiées : huit diagnostics levés, quatre revues strictes,
 50 contrats/FFM/publication par OS, 104 paires Recast JSON/12 CSV, 29 routes,
 mémoire ciblée et 21 benchmarks passent. Trois membres sur 427 changent par OS ;
-424 restent identiques. Restent les 39 fixtures de la base, sans nouveau scan
-global ; les 11 sources non configurées, headers système et portées statiques
+424 restent identiques. Les [dépendances de 23 fixtures](test/benchmarks/reports/fixture-dependencies-20261025/README.md) sont ensuite
+qualifiées : 47 diagnostics levés, corps/assertions conservés, 23 recettes
+strictes, 39 contrats/FFM/publication par OS et bibliothèques de production
+identiques. Restent les 16 autres fixtures de la base, sans nouveau scan global ; les 11 sources non configurées, headers système et portées statiques
 Windows/Studio/Java restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 
 Qualifications locales conservées, dans leurs périmètres :

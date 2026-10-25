@@ -9,6 +9,7 @@
 
 #include <array>
 #include <cmath>
+#include <exception>
 #include <iostream>
 #include <limits>
 #include <memory>

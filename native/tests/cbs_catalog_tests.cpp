@@ -1,4 +1,5 @@
 #include <rgn/motion/control/navigation_reservation_catalog.h>
+#include <rgn/motion/control/navigation_reservation_cbs_budget.h>
 
 #include <array>
 #include <cstddef>

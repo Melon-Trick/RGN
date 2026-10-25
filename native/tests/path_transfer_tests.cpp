@@ -6,7 +6,6 @@
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/plugin_api.h>
 
-#include <cstddef>
 #include <exception>
 #include <iostream>
 #include <stdexcept>

@@ -1,10 +1,12 @@
 #include <rgn/native_api.h>
 #include <rgn/world/topology/navigation_connectivity_graph.h>
 
-#include <algorithm>
+#include <cstddef>
+#include <exception>
 #include <iostream>
 #include <limits>
 #include <stdexcept>
+#include <stdint.h>
 #include <vector>
 
 namespace {

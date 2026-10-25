@@ -6,6 +6,7 @@
 #include <rgn/motion/control/kinematic_position.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
+#include <rgn/motion/following/navigation_progress_monitor.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/motion/trajectory/smoothing_mode.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
@@ -17,6 +18,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <exception>
 #include <iostream>
 #include <memory>
 #include <stdexcept>

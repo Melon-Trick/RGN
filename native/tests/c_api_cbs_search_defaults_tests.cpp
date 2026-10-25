@@ -1,4 +1,5 @@
 #include <rgn/ffi/coordination/native_api_cbs_shared.h>
+#include <rgn/motion/control/navigation_reservation_cbs_budget.h>
 #include <rgn/motion/control/navigation_reservation_cbs_search.h>
 #include <rgn/motion/control/navigation_reservation_cbs_settings.h>
 #include <rgn/native_api.h>

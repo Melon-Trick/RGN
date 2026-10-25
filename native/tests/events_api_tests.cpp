@@ -5,11 +5,9 @@
 #include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <array>
-#include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <iostream>
-#include <memory>
 #include <stdexcept>
 namespace {
 void check(bool value, const char* message) {

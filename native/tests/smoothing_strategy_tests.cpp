@@ -1,4 +1,5 @@
 #include <rgn/motion/trajectory/navigation_trajectory.h>
+#include <rgn/motion/trajectory/smoothing_mode.h>
 #include <rgn/motion/trajectory/smoothing_settings.h>
 #include <rgn/motion/trajectory/smoothing_strategy.h>
 #include <rgn/native_api.h>

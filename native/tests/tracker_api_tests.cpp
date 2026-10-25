@@ -13,7 +13,6 @@
 #include <rgn/world/volume/volume.h>
 
 #include <array>
-#include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <iostream>

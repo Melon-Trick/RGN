@@ -2,6 +2,7 @@
 #include <rgn/motion/agent/agent_profile.h>
 #include <rgn/motion/control/driven_motion_setup.h>
 #include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/movement_prediction_mode.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
 #include <rgn/motion/models/navigation_motion_model.h>

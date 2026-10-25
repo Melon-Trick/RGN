@@ -1,7 +1,10 @@
+#include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/world/occupancy/volume_occupancy_view.h>
+#include <rgn/world/spatial/paged_voxel_counter.h>
+#include <rgn/world/spatial/paged_voxel_set.h>
+#include <rgn/world/spatial/voxel_page_layout.h>
 
 #include <array>
-#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>

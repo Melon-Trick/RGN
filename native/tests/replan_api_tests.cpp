@@ -21,7 +21,6 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
-#include <memory>
 #include <ratio>
 #include <stdexcept>
 #include <vector>

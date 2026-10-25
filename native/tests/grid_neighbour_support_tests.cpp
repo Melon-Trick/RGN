@@ -1,5 +1,9 @@
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/navigation_planner.h>
+#include <rgn/planning/core/query_options.h>
 #include <rgn/planning/search/navigation_query_filter.h>
+#include <rgn/planning/search/path_query.h>
 #include <rgn/planning/search/search_context.h>
 #include <rgn/world/volume/volume.h>
 

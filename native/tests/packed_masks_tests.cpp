@@ -1,5 +1,6 @@
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/navigation/ground/build/ground_builder.h>
+#include <rgn/navigation/ground/build/ground_builder_rasterization_contract.h>
 #include <rgn/navigation/ground/query/ground_query_mesh.h>
 #include <rgn/navigation/ground/query/ground_query_status.h>
 #include <rgn/world/hierarchy/volume_hierarchy.h>

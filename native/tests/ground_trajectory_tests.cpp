@@ -3,6 +3,7 @@
 #include <rgn/motion/trajectory/ground_trajectory_constraint.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/motion/trajectory/navigation_trajectory.h>
+#include <rgn/motion/trajectory/smoothing_mode.h>
 #include <rgn/motion/trajectory/smoothing_settings.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/navigation/foundation/navigation_types.h>

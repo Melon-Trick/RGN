@@ -69,8 +69,10 @@ ne sont pas qualifiés ici. Les [quatre dernières sources de production](test/b
 de cette base sont qualifiées : huit diagnostics levés, quatre revues strictes,
 50 contrats/FFM/publication par OS, 104 paires Recast JSON/12 CSV, 29 routes,
 mémoire ciblée et 21 benchmarks passent. Trois membres sur 427 changent par OS ;
-424 restent identiques. Restent les 39 fixtures de la base, sans nouveau scan
-global ; les 11 sources non configurées, headers système et portées statiques
+424 restent identiques. Les [dépendances de 23 fixtures](test/benchmarks/reports/fixture-dependencies-20261025/README.md) sont ensuite
+qualifiées : 47 diagnostics levés, corps/assertions conservés, 23 recettes
+strictes, 39 contrats/FFM/publication par OS et bibliothèques de production
+identiques. Restent les 16 autres fixtures de la base, sans nouveau scan global ; les 11 sources non configurées, headers système et portées statiques
 Windows/Studio/Java restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 
 Qualifications locales conservées, dans leurs périmètres :

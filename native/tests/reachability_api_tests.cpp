@@ -20,8 +20,6 @@
 #include <exception>
 #include <iostream>
 #include <limits>
-#include <memory>
-#include <optional>
 #include <stdexcept>
 #include <vector>
 

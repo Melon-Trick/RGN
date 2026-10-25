@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/native-production-clarity-20261025/NEXT.json`.
+Reprise technique : `build/fixture-dependencies-20261025/NEXT.json`.
 Clipping horizontal et comptage d'arêtes sont intégrés dans leurs périmètres qualifiés.
 Le correctif de hauteurs est intégré et poussé dans `ef55720e`. Le domaine
 d’identités de régions est maintenant [qualifié localement](../test/benchmarks/reports/ground-region-identity-20261025/README.md) :
@@ -27,7 +27,7 @@ benchmarks passent. Le rouge d’origine reste conservé. L’[inventaire couran
 est terminé :65 fichiers en refus à cette base. Les 21 sources de dépendances
 et les imports conditionnels Vulkan sont qualifiés ci-dessous. Le chargement
 Win32 est également corrigé dans son périmètre natif matériel. Reprendre les
-39 fixtures restantes de cette base ; ne pas rejouer les
+16 fixtures restantes de cette base ; ne pas rejouer les
 campagnes de hauteur/régions inchangées.
 Les objets clients des anciens chemins `/tmp` retirés restent dans les miroirs
 indiqués par les reçus ; restaurer seulement les fichiers nécessaires au rejeu.
@@ -125,8 +125,10 @@ ne sont pas qualifiés ici. Les [quatre dernières sources de production](../tes
 de cette base sont qualifiées : huit diagnostics levés, quatre revues strictes,
 50 contrats/FFM/publication par OS, 104 paires Recast JSON/12 CSV, 29 routes,
 mémoire ciblée et 21 benchmarks passent. Trois membres sur 427 changent par OS ;
-424 restent identiques. Restent les 39 fixtures de la base, sans nouveau scan
-global ; les 11 sources non configurées, headers système et portées statiques
+424 restent identiques. Les [dépendances de 23 fixtures](../test/benchmarks/reports/fixture-dependencies-20261025/README.md) sont ensuite
+qualifiées : 47 diagnostics levés, corps/assertions conservés, 23 recettes
+strictes, 39 contrats/FFM/publication par OS et bibliothèques de production
+identiques. Restent les 16 autres fixtures de la base, sans nouveau scan global ; les 11 sources non configurées, headers système et portées statiques
 Windows/Studio/Java restent ouverts. [Inventaire complet et limites](../test/benchmarks/reports/native-static-inventory-20261025/README.md).
 
 Qualifications locales conservées, dans leurs périmètres :

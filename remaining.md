@@ -37,7 +37,7 @@ natifs/FFM/publication, mémoire, Recast et benchmarks passant dans leur
 [périmètre conservé](test/benchmarks/reports/ground-region-identity-20261025/README.md). Le rouge original est conservé ;
 les grandes frontières sont prouvées dans le noyau privé, sans qualification
 universelle du provider ou de la physique. Aucune case globale close : reprendre
-les 39 fixtures restantes après qualification des [quatre sources de production](test/benchmarks/reports/native-production-clarity-20261025/README.md). Le relevé complet reste daté ; aucun nouveau scan global déduit.
+les 16 fixtures restantes après qualification des [dépendances de 23 fixtures](test/benchmarks/reports/fixture-dependencies-20261025/README.md). Le relevé complet reste daté ; aucun nouveau scan global déduit.
 
 Les cases cochées désignent uniquement le périmètre prouvé et daté ; une
 validation manquante ne signifie pas une fonctionnalité absente. Aucun ancien
@@ -1013,7 +1013,10 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   quatre revues strictes, 50 contrats/FFM/publication par OS, 104 paires Recast
   JSON/12 CSV, 29 routes, mémoire ciblée et 21 benchmarks passent.
   Trois membres SDK sur 427 changent par OS ; 424 restent identiques.
-  Restent les 39 fixtures de cette base, sans nouveau scan global.
+  Les [dépendances de 23 fixtures](test/benchmarks/reports/fixture-dependencies-20261025/README.md) lèvent ensuite 47 diagnostics :
+  corps/assertions conservés, 23 recettes strictes, 39 contrats/FFM/publication
+  par OS et bibliothèques de production identiques. Restent les 16 autres
+  fixtures de cette base, sans nouveau scan global.
   11 fichiers non configurés et les autres plateformes restent explicites.
   [Inventaire,comparaison et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
   Acquis :contour Ground,conversions/budgets/déclarations CBS,IndexedAdjacency,
@@ -1096,7 +1099,7 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   [Cinq catégories et limites](test/benchmarks/reports/ground-raster-encoding-20261024/README.md).
   Le lot figé est intégré ;la régression native/FFM de capacité exacte reste active.
   Noyau segment/plan privé qualifié seul :quatre contrats par OS,oracle12053cas,revue stricte et mémoire ([preuve](test/benchmarks/reports/binary32-plane-construction-20261024/README.md)). Ground horizontal intégré :36contrats par OS,FFM/publication,mémoire,208paires Recast et CPU qualifiés ;l'essai CPU initial refusé reste conservé ([qualification et limites](test/benchmarks/reports/ground-raster-integration-20261025/README.md)). Comptage d'arêtes de détail borné avant cast :67 600 comparaisons par OS,27 constructions par OS,anciens tests Java conservés,FFM,mémoire,corpus et21benchmarks qualifiés ([preuve ciblée](test/benchmarks/reports/ground-detail-sampling-20261025/README.md)). Recherche de hauteur partagée, conversions et rayon qualifiés :71 280 comparaisons par OS,36 contrats puis un contrôle final/FFM,mémoire,corpus et benchmarks ([périmètre et limites](test/benchmarks/reports/ground-detail-height-20261025/README.md)).
-  Prochaine action : qualifier les 39 fixtures restantes de la base, puis
+  Prochaine action : qualifier les 16 fixtures restantes de la base, puis
   reprendre les autres
   conversions de détail et identités restantes ;
   les autres bornes et parités restent à auditer.

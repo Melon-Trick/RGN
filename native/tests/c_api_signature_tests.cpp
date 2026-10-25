@@ -10,6 +10,7 @@ static_assert(rgn::navigation_actions::jump.value() == UINT64_C(4334361179619447
 static_assert(rgn::navigation_actions::guided.value() == UINT64_C(16612555437960261986));
 static_assert(rgn::navigation_actions::groundLink.value() == UINT64_C(5563679953730385344));
 
+#include <cstdint>
 #include <type_traits>
 
 #define RGN_ASSERT_API_SIGNATURE(function, field)                                                  \
