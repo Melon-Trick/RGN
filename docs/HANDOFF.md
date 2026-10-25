@@ -16,10 +16,13 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/ground-detail-sampling-20261025/NEXT.json`.
+Reprise technique : `build/ground-detail-height-20261025/NEXT.json`.
 Clipping horizontal et comptage d'arêtes sont intégrés dans leurs périmètres qualifiés.
-Conserver les sources/commandes des refus historiques ; ne pas rejouer les campagnes
-inchangées. Auditer maintenant les conversions/identités restantes dans leurs propriétaires.
+Le correctif de hauteurs et ses régressions restent non intégrés : conserver les six
+entrées figées et empaqueter leurs validations terminées avant revue/commit/push.
+Le nettoyage demandé est prioritaire ; ne pas rejouer les campagnes inchangées.
+Les objets clients des anciens chemins `/tmp` retirés restent dans les miroirs
+indiqués par les reçus ; restaurer seulement les fichiers nécessaires au rejeu.
 
 Stockage : appliquer le [cycle de vie obligatoire](storage_lifecycle.md).
 Le nettoyage du 24 octobre conserve le SDK courant, Studio, les deux worktrees
@@ -32,8 +35,10 @@ historique, extraire uniquement son archive dans le chemin source indiqué par
 l'inventaire ; les deux lots `support-forecast-generality` utilisent désormais
 les TAR.XZ locaux du [complément du 25 octobre](../test/benchmarks/reports/storage-retention-20261025/README.md),
 avec les mêmes chemins internes. Huit copies de corpus WSL ont également été
-retirées après comparaison. Ne pas recréer toutes les copies de SDK. Ce nettoyage ne valide
-ni un nouveau comportement ni l'ensemble des writers persistants du produit.
+retirées après comparaison. Ne pas recréer toutes les copies de SDK. Le [nettoyage complémentaire](../test/benchmarks/reports/storage-review-20261025/README.md)
+remplace quatre autres ZIP sans perte et retire douze doublons WSL vérifiés ;
+photographie après retrait : 33,459 Go au dépôt, 22,634 Go sous `build/`.
+Ce nettoyage ne valide ni un nouveau comportement ni l'ensemble des writers persistants du produit.
 
 Passation du **24 octobre 2026**. Le lot de migration a validé Clang 22 Release,
 le SDK installé C++/C/plugin et ses contrats de frontière ; qualification datée.

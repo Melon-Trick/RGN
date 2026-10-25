@@ -31,6 +31,15 @@ environ 136,5 Go récupérés ; références et preuves conservées.
   copier une preuve terminée dans le checkout ne donne pas une raison de
   conserver indéfiniment sa seconde copie sous `/tmp`.
 
+Un échec de test ne justifie pas une reconstruction complète : conserver les
+objets réutilisables et relancer la portée nécessaire dans le même arbre.
+Si un objet doit être reconstruit, son remplacement ne doit pas entraîner
+la conservation d'une nouvelle copie complète du SDK. Garder un ancien binaire
+seulement tant qu'une comparaison ou investigation ouverte l'exige.
+Le [nettoyage complémentaire](../test/benchmarks/reports/storage-review-20261025/README.md)
+conserve les arbres courants tout en retirant les doublons vérifiés ; les
+références et diagnostics restent récupérables sans restaurer tous les lots.
+
 La conservation d'un échec signifie préserver son entrée reproductible,
 sa commande, ses paramètres, son identité de source/binaire et sa sortie,
 pas conserver sans limite toutes ses reconstructions intermédiaires.

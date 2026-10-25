@@ -606,6 +606,9 @@ Le nettoyage vérifié ramène le dépôt à 37,431 Go, dont 26,634 Go de `build
 [Complément du 25 octobre](test/benchmarks/reports/storage-retention-20261025/README.md) :
 recompression sans perte de deux archives et retrait de huit copies Recast
 WSL après comparaison complète ; SDK courants et références nécessaires conservés.
+Le [nettoyage complémentaire](test/benchmarks/reports/storage-review-20261025/README.md) retire quatre ZIP remplacés sans perte
+et douze scratchs WSL vérifiés ; 902 Mo Windows et 310 Mo Linux logiques.
+Les profils sans miroir complet restent conservés et les six entrées source en attente inchangées.
 [Mesures et limites](test/benchmarks/reports/storage-cleanup-20261024/README.md). Appliquer le
 [cycle de vie du stockage](docs/storage_lifecycle.md) : propriétaire, bilan
 d'espace et retrait des produits remplacés après conservation vérifiée des
