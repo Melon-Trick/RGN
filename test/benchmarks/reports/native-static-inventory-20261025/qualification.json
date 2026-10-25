@@ -1,0 +1,95 @@
+{
+  "date": "2026-10-25",
+  "head": "c42ccf5b2600cb3b7e9b3544b229763b35a695df",
+  "inventory_complete": true,
+  "lint_passed": false,
+  "categories": [
+    "Exact configured source/recipe coverage",
+    "Immutable owned sources/root policy/database",
+    "Complete raw diagnostics and per-recipe warning policies",
+    "Per-source historical reconciliation and explicit scope gaps"
+  ],
+  "total": 814,
+  "commands": 843,
+  "passed_files": 749,
+  "failed_files": 65,
+  "unique_diagnostics": 206,
+  "diagnostics_by_rule": {
+    "misc-include-cleaner,-warnings-as-errors": 166,
+    "modernize-use-nullptr,-warnings-as-errors": 3,
+    "bugprone-branch-clone,-warnings-as-errors": 1,
+    "readability-misleading-indentation,-warnings-as-errors": 1,
+    "misc-use-internal-linkage,-warnings-as-errors": 3,
+    "cppcoreguidelines-special-member-functions,-warnings-as-errors": 6,
+    "modernize-loop-convert,-warnings-as-errors": 1,
+    "performance-inefficient-vector-operation,-warnings-as-errors": 3,
+    "clang-analyzer-optin.core.EnumCastOutOfRange,-warnings-as-errors": 4,
+    "bugprone-random-generator-seed,-warnings-as-errors": 2,
+    "cppcoreguidelines-no-malloc,-warnings-as-errors": 8,
+    "bugprone-empty-catch,-warnings-as-errors": 2,
+    "bugprone-integer-division,-warnings-as-errors": 1,
+    "bugprone-derived-method-shadowing-base-method,-warnings-as-errors": 1,
+    "bugprone-use-after-move,-warnings-as-errors": 1,
+    "bugprone-misplaced-widening-cast,-warnings-as-errors": 3
+  },
+  "production_failed_files": 26,
+  "fixture_failed_files": 39,
+  "legacy_path_scope": {
+    "files": 49,
+    "failed": 3
+  },
+  "not_configured": [
+    "native/tests/cmake/sdk_consumer/main.cpp",
+    "native/tests/cmake/sdk_consumer/world.cpp",
+    "native/tests/consumer/c_api.c",
+    "native/tests/consumer/main.cpp",
+    "native/tests/consumer/plugin.c",
+    "test/benchmarks/src/avoidance_benchmarks.cpp",
+    "test/lab/src/lab_runner.cpp",
+    "test/lab/src/main.cpp",
+    "test/lab/src/obstacle_motion.cpp",
+    "test/lab/src/physics_world.cpp",
+    "test/lab/src/telemetry.cpp"
+  ],
+  "timeouts": 0,
+  "source_changes": [],
+  "current_inputs_verified": 1779,
+  "root_policy_unchanged_since_previous": true,
+  "analyzer_unchanged_since_previous": true,
+  "common_scope": {
+    "files": 800,
+    "oldfail_nowpass": 60,
+    "oldfail_stillfail": 64,
+    "oldpass_stillpass": 675,
+    "oldpass_nowfail": 1,
+    "added": 14,
+    "removed": 4
+  },
+  "elapsed_seconds": 1161.642101764679,
+  "historical_statuses": {
+    "different_platform_and_toolchain_not_requalified": 2,
+    "system_header_policy_not_requalified": 2,
+    "not_emitted_in_this_configured_scan": 7,
+    "reported_in_current_file": 10
+  },
+  "priority": "Correct production direct dependencies first as one behavior-preserving unit; separately review optional Vulkan conditional includes and Ground branch/linkage changes. Preserve intentional negative enum and deterministic seed checks, RAII lifetime tests and all regressions. No automatic tidy --fix.",
+  "limits": [
+    "Configured Linux native source analysis only; not global Windows/Studio/Java static qualification",
+    "System-header behavior and original recipes/flags preserved; per-recipe policies explicitly classified",
+    "Eleven optional/standalone source files absent from this database remain listed",
+    "A static outcome is not a geometry/architecture/physical/memory/performance certificate",
+    "120checked/102open/11active remain; no ticket closed by this inventory"
+  ],
+  "evidence_sha256": "226870f71b32c6d48f0eae9e19c7b23ffac16bae1cc2c695140800cc3f432541",
+  "archive": {
+    "files": 829,
+    "source_bytes": 2731105,
+    "archive_bytes": 369726
+  },
+  "documentation_feedback": {
+    "path": "documentation-feedback.json",
+    "sha256": "9623dd66671b53bfce6c2786ddcec926d4b907c981c5989970bab95da0c7cde2",
+    "scope": "diff/revision feedback only, zero test targets; no native qualification added",
+    "encoding": "UTF-8/LF canonical text; result fields preserved"
+  }
+}

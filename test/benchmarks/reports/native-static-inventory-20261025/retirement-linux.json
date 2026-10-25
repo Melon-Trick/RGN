@@ -1,0 +1,16 @@
+{
+  "scope": "linux logical bytes only;no NTFS allocation or WSL VHD contraction inferred",
+  "evidence_sha256": "226870f71b32c6d48f0eae9e19c7b23ffac16bae1cc2c695140800cc3f432541",
+  "directories": [
+    {
+      "folder": "/tmp/rgn-native-lint-20261025-eqncuoh7",
+      "kind": "originals",
+      "files": 819,
+      "bytes": 2141837,
+      "inventory_sha256": "e9669160d87729b21ba6c2da1799593c9934eff45e09a1d73a2f631a4d18498e",
+      "removed": true
+    }
+  ],
+  "removed_bytes": 2141837,
+  "removed_files": 819
+}

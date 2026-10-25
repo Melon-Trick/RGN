@@ -18,13 +18,14 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/ground-region-identity-20261025/NEXT.json`.
+Reprise technique : `build/native-lint-inventory-20261025/NEXT.json`.
 Clipping horizontal et comptage d'arêtes sont intégrés dans leurs périmètres qualifiés.
 Le correctif de hauteurs est intégré et poussé dans `ef55720e`. Le domaine
 d’identités de régions est maintenant [qualifié localement](../test/benchmarks/reports/ground-region-identity-20261025/README.md) :
 36 cas/36 contrats natifs par OS, FFM/publication, mémoire, Recast, routes et
-benchmarks passent. Le rouge d’origine reste conservé. Reprendre l’inventaire
-statique natif courant ; ne pas rejouer les campagnes de hauteur/régions inchangées.
+benchmarks passent. Le rouge d’origine reste conservé. L’[inventaire courant](../test/benchmarks/reports/native-static-inventory-20261025/README.md)
+est terminé :65 fichiers en refus. Commencer par les dépendances de production ;
+ne pas rejouer les campagnes de hauteur/régions inchangées.
 Les objets clients des anciens chemins `/tmp` retirés restent dans les miroirs
 indiqués par les reçus ; restaurer seulement les fichiers nécessaires au rejeu.
 
@@ -87,7 +88,9 @@ objets et deux archives natives identiques, CTest Windows/Linux conservés.
 [Qualification et limites](../test/benchmarks/reports/cbs-explicit-widening-20261024/README.md). Le contrat IndexedAdjacency est maintenant qualifié :11diagnostics levés,
 quatre contrats par OS avant/après, seize objets et deux archives natives identiques,
 Memcheck et quatre mutants négatifs passants ; assertions conservées.
-[Contrat, annotations locales et limites](../test/benchmarks/reports/indexed-lifecycle-20261024/README.md). Inventaire natif de référence du24octobre (`8fea4def`) : **804 fichiers / 833 recettes**,678 propres,126 en échec,458 diagnostics uniques,zéro timeout/source modifiée. Ces nombres décrivent le relevé initial, sans recomptage global après les correctifs. Le sous-périmètre historique compte753 fichiers/113 refus ;51 sources Ground adaptées ajoutent13 refus. Les11 fichiers non configurés,headers système et portées Studio/Windows/Java sont explicites. Noyau segment/plan privé qualifié seul :quatre contrats par OS,oracle12053cas,revue stricte et mémoire ([preuve](../test/benchmarks/reports/binary32-plane-construction-20261024/README.md)). Ground horizontal intégré :36contrats par OS,FFM/publication,mémoire,208paires Recast et CPU qualifiés ;l'essai CPU initial refusé reste conservé ([qualification et limites](../test/benchmarks/reports/ground-raster-integration-20261025/README.md)). Comptage d'arêtes de détail borné avant cast :67 600 comparaisons par OS,27 constructions par OS,anciens tests Java conservés,FFM,mémoire,corpus et21benchmarks qualifiés ([preuve ciblée](../test/benchmarks/reports/ground-detail-sampling-20261025/README.md)). Recherche de hauteur partagée, conversions et rayon qualifiés :71 280 comparaisons par OS,36 contrats puis un contrôle final/FFM,mémoire,corpus et benchmarks ([périmètre et limites](../test/benchmarks/reports/ground-detail-height-20261025/README.md)). Prochaine action :reprendre l’inventaire natif courant, puis auditer les autres conversions de détail et les identités régionales,les autres bornes/parités et les constats C++ ;qualifications locales conservées,global ouvert. LINT-002 reste ouvert. [Inventaire et limites](../test/benchmarks/reports/native-static-inventory-20261024/README.md).
+[Contrat, annotations locales et limites](../test/benchmarks/reports/indexed-lifecycle-20261024/README.md).
+
+Inventaire natif du25octobre (`c42ccf5b`) : **814 fichiers / 843 recettes**, **749 passent / 65 échouent**,206 diagnostics uniques,zéro timeout/source modifiée. Sur800 fichiers communs avec le relevé précédent,60 anciens refus ne sont plus émis,64 persistent et un nouvel include manque ;14 ajouts passent et quatre sources sont retirées. Les65 refus concernent26 sources de production et39 fixtures ;166 diagnostics portent sur les dépendances directes. Corriger d’abord ces dépendances en conservant les contrats,puis traiter séparément les branches/liaisons et les fixtures négatives. Les11 sources non configurées,headers système et portées Windows/Studio/Java restent explicites ;aucune qualification globale déduite. [Inventaire complet,comparaison et limites](../test/benchmarks/reports/native-static-inventory-20261025/README.md).
 
 Qualifications locales conservées, dans leurs périmètres :
 

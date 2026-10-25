@@ -1,0 +1,24 @@
+{
+  "scope": "windows logical bytes only;no NTFS allocation or WSL VHD contraction inferred",
+  "evidence_sha256": "226870f71b32c6d48f0eae9e19c7b23ffac16bae1cc2c695140800cc3f432541",
+  "directories": [
+    {
+      "folder": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\native-lint-inventory-20261025\\completed",
+      "kind": "originals",
+      "files": 819,
+      "bytes": 2141837,
+      "inventory_sha256": "e9669160d87729b21ba6c2da1799593c9934eff45e09a1d73a2f631a4d18498e",
+      "removed": true
+    },
+    {
+      "folder": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\native-lint-inventory-20261025\\receipt-input",
+      "kind": "stage",
+      "files": 829,
+      "bytes": 2731105,
+      "inventory_sha256": "5dcbca95ee5d0dd84c6650be402707294d1e5de3d19b433f6967cd8ac5155bae",
+      "removed": true
+    }
+  ],
+  "removed_bytes": 4872942,
+  "removed_files": 1648
+}

@@ -37,7 +37,7 @@ natifs/FFM/publication, mémoire, Recast et benchmarks passant dans leur
 [périmètre conservé](test/benchmarks/reports/ground-region-identity-20261025/README.md). Le rouge original est conservé ;
 les grandes frontières sont prouvées dans le noyau privé, sans qualification
 universelle du provider ou de la physique. Aucune case globale close : reprendre
-l’inventaire statique natif courant, puis les conversions et parités restantes.
+les dépendances de production des65 refus du [relevé courant](test/benchmarks/reports/native-static-inventory-20261025/README.md), puis les autres constats et parités.
 
 Les cases cochées désignent uniquement le périmètre prouvé et daté ; une
 validation manquante ne signifie pas une fonctionnalité absente. Aucun ancien
@@ -995,10 +995,11 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   reproduits puis corrigés sur le propriétaire original ; objet optimisé identique.
   [Preuve ciblée](test/benchmarks/reports/terminal-preview-defaults-20261018/README.md). Aucun scan global déduit.
 - [ ] Résoudre les constats de l’analyse statique courante (LINT-002).
-  Référence `8fea4def` :804 fichiers/833 recettes,678 propres,126 en échec,
-  458 diagnostics uniques,zéro timeout/source modifiée ;pas de recomptage global.
-  Les21 alertes anciennes sont réconciliées,51 sources adaptées ajoutées et11
-  fichiers non configurés explicites. [Inventaire et limites](test/benchmarks/reports/native-static-inventory-20261024/README.md).
+  Relevé `c42ccf5b` du25octobre :814 fichiers/843 recettes,749 passent/65 échouent,
+  206 diagnostics uniques,zéro timeout/source modifiée. 26 sources de production,
+  39 fixtures et166 diagnostics de dépendances directes restent à traiter ;
+  11 fichiers non configurés et les autres plateformes restent explicites.
+  [Inventaire,comparaison et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
   Acquis :contour Ground,conversions/budgets/déclarations CBS,IndexedAdjacency,
   dépendances FFI et fixture de capture ;preuves regroupées dans [LINT-002](debt.md#lint-002).
   Configuration fraîche Ground restaurée :plafond de source resserré1319,
