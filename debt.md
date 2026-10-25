@@ -412,12 +412,25 @@ libérées sans erreur. Les objets restent identiques après réparation des imp
 Dernier audit complet Linux : **0/281073 points refusés sur1536comparaisons**,
 six configurations strictes passantes ; trois corpus Windows stricts passent.
 Les29captures plates restent identiques avec20/20admissions ;60correspondances
-debug/actions exactes. Six extras et45écarts de nombre d'actions restent ouverts,
-ainsi que les cordes, corps et dynamiques ; la case générale n'est pas fermée.
-Prochaine action : caractériser ces extras/écarts sur les mêmes entrées, en séparant
-projection, connectivité et choix de route. Aucun endpoint déplacé après publication,
+debug/actions exactes. Aucun endpoint déplacé après publication,
 aucune tolérance élargie ni substitution monolithique. L'ancien audit2110/281877
 reste une preuve datée.
+
+La [comparaison complète des écarts](test/benchmarks/reports/ground-route-comparison-20261025/README.md)
+capture les six extras et 45 différences de nombre d'actions par OS, avec les mêmes
+compteurs que les audits complets. Les 68 occurrences d'action correspondent aux
+liens attachés ; 16 772/16 774 cordes continues sont couvertes exactement en XY.
+Le graphe retenu/Dijkstra confirme quatre composants monolithiques disjoints,
+même aux endpoints streamés ; les deux extras après édition changent de projection
+et ces endpoints sont joignables dans le monolithique. Deux variantes conservent
+6,6833 mm de différence de longueur entre OS. La case de comparaison est qualifiée,
+les corrections de connectivité/coutures et la qualification corporelle restent ouvertes.
+L'union XY de toutes les plages ne certifie ni hauteur, étage, corps ni exécution.
+Prochaine action : isoler les différences de composant/projection avec une
+reproduction minimale, en faisant varier repère raster et partitionnement ;
+vérifier ensuite admission corporelle et exécution sur le monde autoritaire.
+Les origines raster et régions/catalogues locaux diffèrent dans les sources,
+mais leur contribution causale respective n'est pas encore isolée.
 
 [Audit strict et images](test/fixtures/recast-v1.6.0/support-audit-20260914/README.md),
 [endpoints](test/benchmarks/reports/junction-endpoints-20260914/README.md),
@@ -1524,7 +1537,8 @@ qualifie ensuite une série unique :21gardes absolus et trois comparatifs strict
 contrôlé passent, objets des20workloads identiques et17ELF conservés. Streaming
 atteint184,053ms au maximum candidat et194,603ms au contrôle, sous320ms inchangées.
 Ces passages ne requalifient pas les pics historiques. La suite fonctionnelle porte
-sur les extras/écarts d'actions ; l'horloge reste distincte, sans relance jusqu'au vert.
+sur les différences de composant/projection maintenant caractérisées ; l'horloge
+reste distincte, sans relance jusqu'au vert.
 
 Les lanceurs de formatage excluent les sources archivées dans les rapports :
 découverte Linux/Windows identique, seules six preuves retirées de la sélection.

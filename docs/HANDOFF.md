@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/ground-action-support-20261025/NEXT.json`.
+Reprise technique : `build/ground-route-divergence-20261025/NEXT.json`.
 Le [rafraîchissement de route](../test/benchmarks/reports/route-refresh-goal-20261025/README.md) est qualifié :
 168 variantes et ports C/Java par OS,Recast,mémoire,benchmarks ; Lab11/13.
 La [continuation du plan admis](../test/benchmarks/reports/accepted-route-continuation-20261025/README.md)
@@ -55,7 +55,7 @@ Windows : 269 refus→2 ; six audits historiques Linux : 1 536 comparaisons,
 Dix contrats natifs et dix ports/FFM/publication par OS, revue et mémoire passent ;
 les 29 captures plates restent identiques avec 20/20 admissions.21 gardes absolus
 et trois comparatifs fonctionnels passent ; garde interne streaming refusé,
-pics candidat382,254ms/contrôle564,932ms. Une case d'attribution close :121/101.
+pics candidat382,254ms/contrôle564,932ms. L'attribution des jonctions est qualifiée.
 Les [endpoints d'action](../test/benchmarks/reports/ground-action-endpoints-20261025/README.md)
 sont maintenant réparés avant attachement/publication dans le même calcul Query.
 Deux fichiers remplacés supprimés ;2304contrôles,26contrats Ground et12ports/FFM
@@ -64,9 +64,18 @@ par OS, revue/mémoire passent. Six audits historiques Linux :1536comparaisons,
 Les29captures et20admissions restent identiques ;60endpoints debug/actions concordent.
 21gardes absolus et trois comparatifs stricts/temps contrôlé passent ; maximum
 candidat streaming184,053ms sous320ms. Les anciens pics restent conservés,
-sans qualification d'horloge globale. Compteur inchangé121/101 : la parité générale
-reste ouverte. Priorité suivante : les six extras et45écarts d'actions, en séparant
-projection/connectivité/choix de route. Les cordes, corps et physiques restent distincts.
+sans qualification d'horloge globale.
+La [comparaison des routes](../test/benchmarks/reports/ground-route-comparison-20261025/README.md)
+qualifie la case de comparaison : **122 validées / 100 ouvertes**, total 222.
+Les 51 écarts sont capturés par OS ; 68 actions concordent avec les liens attachés,
+16 772/16 774 cordes sont couvertes en XY. Le graphe/Dijkstra confirme quatre
+différences de composant même aux endpoints streamés ; les deux extras après
+édition changent de projection, avec endpoints streamés joignables dans le mono.
+Deux variantes gardent 6,6833 mm de différence de longueur entre OS.
+Priorité suivante : reproduction minimale des différences de composant/projection,
+avec variations du repère raster et du partitionnement, puis admission corporelle
+et exécution sur le monde autoritaire. La couverture XY par toutes les plages
+sélectionnées ne certifie pas la hauteur, le corps ou la physique.
 Le refus physique perturbé et permission-roundtrip.json Studio restent distincts.
 Réutiliser le CMake/Ninja du cache pour éviter le changement
 d’alias du compilateur ; ne pas rejouer les campagnes Ground inchangées. Windows,

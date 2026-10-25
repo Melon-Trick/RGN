@@ -131,9 +131,13 @@ conservés dans le rapport. Les [endpoints d'action](test/benchmarks/reports/gro
 partagent désormais le calcul Query avant attachement/publication :33refus→0,
 six audits complets/281073points, ports/revue/mémoire/21gardes et trois comparatifs
 passants. Deux fichiers remplacés retirés, aucun mode/override ou correction tardive.
-Poursuivre les six extras et45écarts d'actions, en séparant projection, connectivité
-et choix de route ; pas de nouvelle optimisation CBS ni qualification corporelle
-ou d'horloge globale à partir de ces seuls points.
+La [comparaison des 51 écarts par OS](test/benchmarks/reports/ground-route-comparison-20261025/README.md)
+qualifie la case dédiée : actions attachées cohérentes et 33 546 cordes couvertes
+en XY ; quatre différences de composant et deux de projection confirmées, deux
+variantes avec écart de longueur entre OS conservées. Isoler maintenant le repère
+raster/partitionnement dans une reproduction minimale, puis admission corporelle
+et exécution autoritaire ; pas de nouvelle optimisation CBS ni qualification
+corporelle ou d'horloge globale déduite.
 **Aucun nouveau scan global ni passage complet du Lab déduit** ; headers système
 et portées statiques Windows/Studio/Java/Vulkan complet restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 

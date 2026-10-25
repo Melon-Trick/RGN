@@ -1,0 +1,64 @@
+{
+  "reference_commit": "310a16d11e1890cb646a873d98109d5ad535c41e",
+  "archive_sha256": "2119120f2d3e62c156d0728835c3697f60271370fecc07c93df9150a9d579a4b",
+  "archive_bytes": 1178086,
+  "raw_bytes": 7607580,
+  "prior_evidence_sha256": "4091754323be2820e42a00fcb1ac194c9ab8dab707737b0a43e37e920e58d706",
+  "image_sha256": "1dca24ddd061bbca39fcede966a300ee3b0c77855ee15b92908bb2c993417591",
+  "source": {
+    "native/tests/ground_corpus_tests.cpp": "c50ad140a1c58673fd61f042893aa30bf6d40a73b0ce0433dbdd268b33fd8eaf",
+    "native/tests/ground_path_evidence.h": "0755a1280ff59d538b25346f6b0c1602c303e7990815675c60fc576a128a6d60",
+    "native/tests/ground_path_support.h": "abb61d3a8b2ed3b2e031acd9d2f4572d1006fbaa98aa02f3dc2e3df334192d44",
+    "native/src/navigation/ground/ground_navigation_builder.cpp": "60bbe142c8a4693b971251217866c60900564966b315c88c97ad7bb3a0bf60f5",
+    "native/src/navigation/ground/ground_navigation_query.cpp": "f38d817069b56bc0260ce738e59700ba1f24b4b983ea1430e626906e3d5e4367",
+    "native/src/navigation/ground/ground_routing_graph.cpp": "127b5ae5b8c4175e0ba27a3e6e604018bec5174ca32dfae342b0f3d2acb02fea",
+    "native/src/engine/streaming/ground/ground_navigation_stream_partition.cpp": "ad8d785c379f137e4902ed03d9740ac1c0569e4d5ec7fb0743fa3cec696fcbfd",
+    "native/include/rgn/planning/incremental/navigation_provider_graph.h": "25bc236cf3923c3adbfa798ab3cb5d0ee36c884f29bd3abfc82ae3638290c46c",
+    "config/navigation.schema.json": "a3f83e89a2d6835fc08da670184449b723469656d5556d94c534524d4103cfe7"
+  },
+  "compiled_products": [
+    {
+      "path": "windows-live/observer.exe",
+      "bytes": 10205404,
+      "sha256": "1cbc9b6fdc8a311a3457e40f585eec0a6525990557e87b92a443e7e73309b399"
+    },
+    {
+      "path": "__pycache__/analyze_extras.cpython-312.pyc",
+      "bytes": 9430,
+      "sha256": "fd3dbe954b59da3a327362fe4e5d8aa2a94d2e0f2225047ac81c9934a74f7381"
+    }
+  ],
+  "live_compiled_products": [
+    {
+      "path": "/tmp/rgn-route-divergence-60cy9oo5/observer",
+      "bytes": 9180008,
+      "sha256": "93f75eb9ecf71fa9adb2abdb146d3515fa035bcf8c6fb04be00f92c8926521e9",
+      "compiled": true
+    },
+    {
+      "path": "/tmp/rgn-route-graph-zfag3rk4/observer",
+      "bytes": 9180016,
+      "sha256": "bb05e3d79f93e7d27659913e1614e3945a323459e30fc2aa06b48561c7d46038",
+      "compiled": true
+    }
+  ],
+  "helpers": {
+    "chord_support.py": "9cd0c60e56fbeeaff450bdf1ebf34be377558ad4678feec45d04704aab00219f",
+    "oracle_tests.py": "ccf6addbebbdd06869584854e096c01a489ac1049862b07420c9ef633216223b"
+  },
+  "retirement": {
+    "archive_sha256": "f369e7672549bd624aa3da5fbf0bbf64d064bd96787409d4b7fe1b24a5de40e0",
+    "archive_bytes": 11831,
+    "hosts": {
+      "windows": {
+        "bytes": 17594593,
+        "files": 154
+      },
+      "linux": {
+        "bytes": 21774756,
+        "files": 65
+      }
+    },
+    "scope": "Only archived diagnostic scratch and one-off compiled consumers; SDKs and active ELF references retained. Logical bytes; no VHD contraction claim."
+  }
+}
