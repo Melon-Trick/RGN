@@ -110,6 +110,14 @@ repli de plage binary64 et capacité vérifiée avant conversion/incrément.
 Le builder fournit ses capacités existantes ; helper pur O(1), sans état,
 allocation ni callback, sans nouveau mode ou réglage public.
 [Régression publique, revue et limites](../test/benchmarks/reports/ground-detail-sampling-20261025/README.md).
+Le même contrat définit `HeightPatchView`, `heightPatchCoordinate`,
+`heightSearchRadius`, `detailGridRange` et `sampleHeight` : fenêtre empruntée
+synchrone, conversions représentables avant cast et refus sans sortie partielle.
+Le helper conserve centre, premier anneau utile et ordre des égalités ; rayon
+borné à la géométrie, O(1+R+K) pour R anneaux et K cellules visitées, O(1) mémoire,
+sans allocation ni callback. Le builder conserve candidats, stockage et publication ;
+aucune autorité de mouvement n'est ajoutée au contrat de valeurs.
+[Qualification et limites](../test/benchmarks/reports/ground-detail-height-20261025/README.md).
 [Source,équivalence et limites](../test/benchmarks/reports/ground-sampling-owner-20261024/README.md).
 L’acquisition de la cohorte de routes appartient au contrat privé
 [`CatalogAcquisitionDriver`](../native/internal/rgn/motion/control/reservation/catalog/acquisition.h).

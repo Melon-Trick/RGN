@@ -666,10 +666,10 @@ Hooks Ground adaptés :registration privée de pointeurs empruntés à l’insta
 
 Construction Navigator :deux étapes privées empruntent les réglages pendant la construction ;le contrôleur reste propriétaire de sa copie et du backend partagé. Signature publique par valeur conservée pour son ABI,annotation locale explicite. Les tests de rétention/move/destruction,contrats et mémoire qualifient ce périmètre, sans clôture des autres propriétaires Engine. [Contrat et limites](test/benchmarks/reports/navigator-settings-borrow-20261024/README.md). Les trois dépendances Engine inutilisées sont retirées :84 sources C++ configurées passent la revue stricte Linux ;168 objets/deux archives natives identiques et24 contrats Windows/Linux conservés. [Dépendances et limites](test/benchmarks/reports/engine-include-dependencies-20261024/README.md).
 
-Le builder de détail Ground reste un kernel hérité de1319 lignes :son garde de
-configuration est restauré et resserré,et ses calculs d’échantillonnage ont leur
-propriétaire géométrique partagé. Cette réparation ne termine pas sa décomposition
-globale ni ARCH-001. [Contrat,code compilé et limites](test/benchmarks/reports/ground-sampling-owner-20261024/README.md).
+Le builder de détail Ground reste hérité : son garde de configuration restauré
+conserve son plafond historique de1319 lignes. Le fichier courant compte1262 lignes
+après extraction de la recherche de hauteur dans son propriétaire géométrique partagé.
+Cette qualification ne termine pas sa décomposition globale ni ARCH-001. [Contrat,code compilé et limites](test/benchmarks/reports/ground-sampling-owner-20261024/README.md).
 
 Priorité utilisateur du22octobre : restructuration du code de production
 avant nouvelles fonctionnalités, modes/API et optimisations algorithmiques.
@@ -1133,7 +1133,7 @@ zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce tic
 <a id="lint-002"></a>
 ## LINT-002 — Constats de l’analyse statique courante
 
-Inventaire natif de référence du24octobre (`8fea4def`) : **804 fichiers / 833 recettes**,678 propres,126 en échec,458 diagnostics uniques,zéro timeout/source modifiée. Ces nombres décrivent le relevé initial, sans recomptage global après les correctifs. Le sous-périmètre historique compte753 fichiers/113 refus ;51 sources Ground adaptées ajoutent13 refus. Les11 fichiers non configurés,headers système et portées Studio/Windows/Java sont explicites. Noyau segment/plan privé qualifié seul :quatre contrats par OS,oracle12053cas,revue stricte et mémoire ([preuve](test/benchmarks/reports/binary32-plane-construction-20261024/README.md)). Ground horizontal intégré :36contrats par OS,FFM/publication,mémoire,208paires Recast et CPU qualifiés ;l'essai CPU initial refusé reste conservé ([qualification et limites](test/benchmarks/reports/ground-raster-integration-20261025/README.md)). Comptage d'arêtes de détail borné avant cast :67 600 comparaisons par OS,27 constructions par OS,anciens tests Java conservés,FFM,mémoire,corpus et21benchmarks qualifiés ([preuve ciblée](test/benchmarks/reports/ground-detail-sampling-20261025/README.md)). Prochaine action :auditer les autres conversions de détail (getHeight,grille et rayon de recherche), les identités régionales, la parité Java restante et les constats C++ ;qualifications locales conservées,global ouvert. LINT-002 reste ouvert. [Inventaire et limites](test/benchmarks/reports/native-static-inventory-20261024/README.md).
+Inventaire natif de référence du24octobre (`8fea4def`) : **804 fichiers / 833 recettes**,678 propres,126 en échec,458 diagnostics uniques,zéro timeout/source modifiée. Ces nombres décrivent le relevé initial, sans recomptage global après les correctifs. Le sous-périmètre historique compte753 fichiers/113 refus ;51 sources Ground adaptées ajoutent13 refus. Les11 fichiers non configurés,headers système et portées Studio/Windows/Java sont explicites. Noyau segment/plan privé qualifié seul :quatre contrats par OS,oracle12053cas,revue stricte et mémoire ([preuve](test/benchmarks/reports/binary32-plane-construction-20261024/README.md)). Ground horizontal intégré :36contrats par OS,FFM/publication,mémoire,208paires Recast et CPU qualifiés ;l'essai CPU initial refusé reste conservé ([qualification et limites](test/benchmarks/reports/ground-raster-integration-20261025/README.md)). Comptage d'arêtes de détail borné avant cast :67 600 comparaisons par OS,27 constructions par OS,anciens tests Java conservés,FFM,mémoire,corpus et21benchmarks qualifiés ([preuve ciblée](test/benchmarks/reports/ground-detail-sampling-20261025/README.md)). Recherche de hauteur partagée, conversions et rayon qualifiés :71 280 comparaisons par OS,36 contrats puis un contrôle final/FFM,mémoire,corpus et benchmarks ([périmètre et limites](test/benchmarks/reports/ground-detail-height-20261025/README.md)). Prochaine action :auditer les autres conversions de détail et les identités régionales, la parité Java restante et les constats C++ ;qualifications locales conservées,global ouvert. LINT-002 reste ouvert. [Inventaire et limites](test/benchmarks/reports/native-static-inventory-20261024/README.md).
 
 Qualifications locales conservées, dans leurs périmètres :
 
@@ -1262,10 +1262,12 @@ Estimations Ground 147 072→110 688 ; boucle de 32 requêtes 219,293→172,3855
 (−21,4 %), sous 320 ms inchangées avec contrôles stables. Les deux propriétaires
 sont les seuls objets modifiés sur 427 par OS. [Preuves et limites](test/benchmarks/reports/domain-route-cost-20261024/README.md).
 Ground horizontal reste qualifié dans son [périmètre conservé](test/benchmarks/reports/ground-raster-integration-20261025/README.md).
-Comptage d'arêtes de détail borné avant cast : rouge/vert public,67 600 comparaisons ordinaires,
-36 contrats puis un contrôle final par OS,FFM/publication,mémoire et208paires Recast passent.
-Les21benchmarks passent ; streaming175,3385ms sous320,un seul objet modifié sur427 par OS.
-[Cinq catégories et limites](test/benchmarks/reports/ground-detail-sampling-20261025/README.md). Les neuf grands refus Ground et les tickets globaux restent ouverts.
+Comptage d'arêtes de détail qualifié dans son [périmètre conservé](test/benchmarks/reports/ground-detail-sampling-20261025/README.md).
+Recherche de hauteur partagée et conversions vérifiées : 71 280 comparaisons,
+30 constructions et 12 refus verticaux par OS ; 36 contrats puis un contrôle
+final par OS, FFM/publication, mémoire, 208 paires Recast et 21 benchmarks passent.
+Streaming 171,7705 ms sous 320 ; deux objets modifiés sur 427 par OS.
+[Cinq catégories et limites](test/benchmarks/reports/ground-detail-height-20261025/README.md). Les neuf grands refus Ground et les tickets globaux restent ouverts.
 
 Garde Java : les deux timeouts Windows à 60 s sont conservés. Les overlays de
 mutation utilisent le snapshot immuable de la fixture, sans modifier l'auditeur

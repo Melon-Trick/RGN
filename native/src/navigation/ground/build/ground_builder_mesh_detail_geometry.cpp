@@ -21,11 +21,120 @@
 #include "ground_builder_mesh_detail_geometry.h"
 #include "ground_builder_mesh_internal.h"
 
+#include <algorithm>
 #include <cfloat>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <optional>
 
 namespace rgnGroundBuildDetailGeometry
 {
+std::optional<int> heightPatchCoordinate(float coordinate, float cellSize,
+	float inverseCellSize, int minimum, int extent) noexcept
+{
+	if (!std::isfinite(coordinate) || !std::isfinite(cellSize) || cellSize <= 0
+		|| std::isnan(inverseCellSize) || inverseCellSize <= 0 || extent <= 0)
+		return std::nullopt;
+	// Existing quantized-cell rounding convention, formerly duplicated in getHeight.
+	// Keep its binary32 value/order: this extraction does not choose a new tolerance.
+	constexpr float HEIGHT_CELL_ROUNDING_BIAS = 0.01F;
+	const float ordinary = std::floor(coordinate*inverseCellSize + HEIGHT_CELL_ROUNDING_BIAS);
+	const double grid = std::isfinite(ordinary) ? static_cast<double>(ordinary)
+		: std::floor(static_cast<double>(coordinate)/static_cast<double>(cellSize)
+			+ static_cast<double>(HEIGHT_CELL_ROUNDING_BIAS));
+	const double local = grid-static_cast<double>(minimum);
+	if (local <= 0)
+		return 0;
+	if (local >= static_cast<double>(extent-1))
+		return extent-1;
+	return static_cast<int>(local);
+}
+
+std::optional<int> heightSearchRadius(float error, int width, int depth) noexcept
+{
+	if (!std::isfinite(error) || error < 0 || width <= 0 || depth <= 0)
+		return std::nullopt;
+	const int useful = std::max(width,depth)-1;
+	const float requested = std::ceil(error);
+	if (static_cast<double>(requested) >= static_cast<double>(useful))
+		return useful;
+	return std::max(1,static_cast<int>(requested));
+}
+
+std::optional<SampleGridRange> detailGridRange(float minimum, float maximum, float spacing) noexcept
+{
+	if (!std::isfinite(minimum) || !std::isfinite(maximum) || minimum > maximum
+		|| !std::isfinite(spacing) || spacing <= 0)
+		return std::nullopt;
+	const float first = std::floor(minimum/spacing), last = std::ceil(maximum/spacing);
+	const auto representable = [](float value) {
+		return std::isfinite(value)
+			&& static_cast<double>(value) >= static_cast<double>(std::numeric_limits<int>::min())
+			&& static_cast<double>(value) <= static_cast<double>(std::numeric_limits<int>::max());
+	};
+	if (!representable(first) || !representable(last))
+		return std::nullopt;
+	return SampleGridRange{static_cast<int>(first),static_cast<int>(last)};
+}
+
+std::optional<std::uint16_t> sampleHeight(const HeightPatchView& patch,
+	float x, float y, float z, float cellSize, float inverseCellSize, float cellHeight,
+	int radius) noexcept
+{
+	if (patch.width <= 0 || patch.depth <= 0 || radius < 0 || !std::isfinite(y)
+		|| !std::isfinite(cellHeight) || cellHeight <= 0
+		|| static_cast<std::uint64_t>(patch.width)*static_cast<std::uint64_t>(patch.depth)
+			> patch.cells.size())
+		return std::nullopt;
+	const auto ix = heightPatchCoordinate(x,cellSize,inverseCellSize,patch.minimumX,patch.width);
+	const auto iz = heightPatchCoordinate(z,cellSize,inverseCellSize,patch.minimumZ,patch.depth);
+	if (!ix || !iz)
+		return std::nullopt;
+	const auto at = [&](std::int64_t nx, std::int64_t nz) {
+		return patch.cells[static_cast<std::size_t>(nx)
+			+ static_cast<std::size_t>(nz)*static_cast<std::size_t>(patch.width)];
+	};
+	std::uint16_t height = at(*ix,*iz);
+	if (height != unsetHeight)
+		return height;
+	float minimumDistance = FLT_MAX;
+	const auto visit = [&](std::int64_t nx, std::int64_t nz) {
+		const auto candidate = at(nx,nz);
+		if (candidate != unsetHeight) {
+			const float distance = std::abs(static_cast<float>(candidate)*cellHeight-y);
+			if (distance < minimumDistance) {
+				height = candidate;
+				minimumDistance = distance;
+			}
+		}
+	};
+	const std::int64_t cx = *ix, cz = *iz, xmax = patch.width-1, zmax = patch.depth-1;
+	const int lastRing = std::min(radius,std::max(patch.width,patch.depth)-1);
+	for (int ring = 1; ring <= lastRing; ++ring) {
+		const std::int64_t r = ring;
+		// Match the old spiral: right upward, top leftward, left downward,
+		// bottom rightward. Each clipped endpoint is int64, including offsets
+		// beyond an int32 patch; only actual cells reach the span accessor.
+		if (cx+r <= xmax)
+			for (auto nz = std::max(cz+1-r,std::int64_t{0}); nz <= std::min(cz+r,zmax); ++nz)
+				visit(cx+r,nz);
+		if (cz+r <= zmax)
+			for (auto nx = std::min(cx+r-1,xmax); nx >= std::max(cx-r,std::int64_t{0}); --nx)
+				visit(nx,cz+r);
+		if (cx-r >= 0)
+			for (auto nz = std::min(cz+r-1,zmax); nz >= std::max(cz-r,std::int64_t{0}); --nz)
+				visit(cx-r,nz);
+		if (cz-r >= 0)
+			for (auto nx = std::max(cx+1-r,std::int64_t{0}); nx <= std::min(cx+r,xmax); ++nx)
+				visit(nx,cz-r);
+		if (height != unsetHeight)
+			break;
+	}
+	return height;
+}
+
 namespace
 {
 

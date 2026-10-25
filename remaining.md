@@ -22,10 +22,12 @@ Estimations Ground 147 072→110 688 ; boucle de 32 requêtes 219,293→172,3855
 (−21,4 %), sous 320 ms inchangées avec contrôles stables. Les deux propriétaires
 sont les seuls objets modifiés sur 427 par OS. [Preuves et limites](test/benchmarks/reports/domain-route-cost-20261024/README.md).
 Ground horizontal reste qualifié dans son [périmètre conservé](test/benchmarks/reports/ground-raster-integration-20261025/README.md).
-Comptage d'arêtes de détail borné avant cast : rouge/vert public,67 600 comparaisons ordinaires,
-36 contrats puis un contrôle final par OS,FFM/publication,mémoire et208paires Recast passent.
-Les21benchmarks passent ; streaming175,3385ms sous320,un seul objet modifié sur427 par OS.
-[Cinq catégories et limites](test/benchmarks/reports/ground-detail-sampling-20261025/README.md). Les neuf grands refus Ground et les tickets globaux restent ouverts.
+Comptage d'arêtes de détail qualifié dans son [périmètre conservé](test/benchmarks/reports/ground-detail-sampling-20261025/README.md).
+Recherche de hauteur partagée et conversions vérifiées : 71 280 comparaisons,
+30 constructions et 12 refus verticaux par OS ; 36 contrats puis un contrôle
+final par OS, FFM/publication, mémoire, 208 paires Recast et 21 benchmarks passent.
+Streaming 171,7705 ms sous 320 ; deux objets modifiés sur 427 par OS.
+[Cinq catégories et limites](test/benchmarks/reports/ground-detail-height-20261025/README.md). Les neuf grands refus Ground et les tickets globaux restent ouverts.
 
 REG-002 : le garde Java conserve ses 14 tests et 67 audits, avec les tests de
 fraîcheur disque ; CTest Windows passe en 28,32 s sous 60 s et FFM/publication
@@ -1072,8 +1074,8 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   Recast et 21 benchmarks qualifiés ; préparation horizontale/clipping maintenant qualifiés dans le périmètre lié ci-dessus.
   [Cinq catégories et limites](test/benchmarks/reports/ground-raster-encoding-20261024/README.md).
   Le lot figé est intégré ;la régression native/FFM de capacité exacte reste active.
-  Noyau segment/plan privé qualifié seul :quatre contrats par OS,oracle12053cas,revue stricte et mémoire ([preuve](test/benchmarks/reports/binary32-plane-construction-20261024/README.md)). Ground horizontal intégré :36contrats par OS,FFM/publication,mémoire,208paires Recast et CPU qualifiés ;l'essai CPU initial refusé reste conservé ([qualification et limites](test/benchmarks/reports/ground-raster-integration-20261025/README.md)). Comptage d'arêtes de détail borné avant cast :67 600 comparaisons par OS,27 constructions par OS,anciens tests Java conservés,FFM,mémoire,corpus et21benchmarks qualifiés ([preuve ciblée](test/benchmarks/reports/ground-detail-sampling-20261025/README.md)).
-  Prochaine action :auditer les autres conversions de détail (getHeight,grille et rayon),puis les identités restantes ;
+  Noyau segment/plan privé qualifié seul :quatre contrats par OS,oracle12053cas,revue stricte et mémoire ([preuve](test/benchmarks/reports/binary32-plane-construction-20261024/README.md)). Ground horizontal intégré :36contrats par OS,FFM/publication,mémoire,208paires Recast et CPU qualifiés ;l'essai CPU initial refusé reste conservé ([qualification et limites](test/benchmarks/reports/ground-raster-integration-20261025/README.md)). Comptage d'arêtes de détail borné avant cast :67 600 comparaisons par OS,27 constructions par OS,anciens tests Java conservés,FFM,mémoire,corpus et21benchmarks qualifiés ([preuve ciblée](test/benchmarks/reports/ground-detail-sampling-20261025/README.md)). Recherche de hauteur partagée, conversions et rayon qualifiés :71 280 comparaisons par OS,36 contrats puis un contrôle final/FFM,mémoire,corpus et benchmarks ([périmètre et limites](test/benchmarks/reports/ground-detail-height-20261025/README.md)).
+  Prochaine action :auditer les autres conversions de détail, puis les identités restantes ;
   les autres bornes et parités restent à auditer.
   Restent les autres conversions,
   autres champs/identités, parité Java restante,constats C++ et portées hors scan.

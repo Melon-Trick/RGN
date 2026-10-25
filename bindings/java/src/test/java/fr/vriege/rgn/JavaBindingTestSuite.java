@@ -38,6 +38,7 @@ public final class JavaBindingTestSuite {
             JavaGroundRasterEncodingTest.run();
             JavaGroundRasterClippingTest.run();
             JavaGroundDetailEdgeCountTest.run();
+            JavaGroundHeightSamplingTest.run();
         } else {
             System.out.println(
                     "Ground disabled: Ground-only fixtures skipped; unsupported-module rejection remains checked by smoke tests");

@@ -25,6 +25,8 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <limits>
+#include <span>
 namespace
 {
 using rgnGroundBuildMeshInternal::bufferAt;
@@ -39,7 +41,7 @@ using rgnGroundBuildDetailGeometry::pointSegmentDistanceSquared2d;
 using rgnGroundBuildDetailGeometry::pointTriangleMeshDistance;
 using rgnGroundBuildDetailGeometry::signedPointPolygonDistanceSquared;
 
-constexpr std::uint16_t UNSET_HEIGHT = 0xffffU;
+constexpr auto UNSET_HEIGHT = rgnGroundBuildDetailGeometry::unsetHeight;
 constexpr int DETAIL_VERTEX_COMPONENT_COUNT = 3;
 constexpr int DETAIL_TRIANGLE_COMPONENT_COUNT = 4;
 
@@ -60,85 +62,6 @@ struct rgnGroundBuildHeightPatch final
 };
 
 
-std::uint16_t getHeight(const float fx, const float fy, const float fz,
-								const float /*cs*/, const float ics, const float ch,
-								const int radius, const rgnGroundBuildHeightPatch& hp)
-{
-	int ix = static_cast<int>(std::floor(fx*ics + 0.01f));
-	int iz = static_cast<int>(std::floor(fz*ics + 0.01f));
-	ix = rgnGroundBuildClamp(ix-hp.xmin, 0, hp.width - 1);
-	iz = rgnGroundBuildClamp(iz-hp.ymin, 0, hp.height - 1);
-	std::uint16_t h = hp.data[ix+iz*hp.width];
-	if (h == UNSET_HEIGHT)
-	{
-		// Special case when data might be bad.
-		// Walk adjacent cells in a spiral up to 'radius', and look
-		// for a pixel which has a valid height.
-		int x = 1, z = 0, dx = 1, dz = 0;
-		int maxSize = radius * 2 + 1;
-		int maxIter = maxSize * maxSize - 1;
-
-		int nextRingIterStart = 8;
-		int nextRingIters = 16;
-
-		float dmin = FLT_MAX;
-		for (int i = 0; i < maxIter; i++)
-		{
-			const int nx = ix + x;
-			const int nz = iz + z;
-
-			if (nx >= 0 && nz >= 0 && nx < hp.width && nz < hp.height)
-			{
-				const std::uint16_t nh = hp.data[nx + nz*hp.width];
-				if (nh != UNSET_HEIGHT)
-				{
-					const float d = std::abs(static_cast<float>(nh)*ch - fy);
-					if (d < dmin)
-					{
-						h = nh;
-						dmin = d;
-					}
-				}
-			}
-
-			// We are searching in a grid which looks approximately like this:
-			//  __________
-			// |2 ______ 2|
-			// | |1 __ 1| |
-			// | | |__| | |
-			// | |______| |
-			// |__________|
-			// We want to find the best height as close to the center cell as possible. This means that
-			// if we find a height in one of the neighbor cells to the center, we don't want to
-			// expand further out than the 8 neighbors - we want to limit our search to the closest
-			// of these "rings", but the best height in the ring.
-			// For example, the center is just 1 cell. We checked that at the entrance to the function.
-			// The next "ring" contains 8 cells (marked 1 above). Those are all the neighbors to the center cell.
-			// The next one again contains 16 cells (marked 2). In general each ring has 8 additional cells, which
-			// can be thought of as adding 2 cells around the "center" of each side when we expand the ring.
-			// Here we detect if we are about to enter the next ring, and if we are and we have found
-			// a height, we abort the search.
-			if (i + 1 == nextRingIterStart)
-			{
-				if (h != UNSET_HEIGHT)
-					break;
-
-				nextRingIterStart += nextRingIters;
-				nextRingIters += 8;
-			}
-
-			if ((x == z) || ((x < 0) && (x == -z)) || ((x > 0) && (x == 1 - z)))
-			{
-				int tmp = dx;
-				dx = -dz;
-				dz = tmp;
-			}
-			x += dx;
-			z += dz;
-		}
-	}
-	return h;
-}
 
 
 enum EdgeValues
@@ -561,6 +484,15 @@ bool buildPolyDetail(rgnGroundBuildContext* ctx, const float* in, const int nin,
 	
 	const float cs = chf.cs;
 	const float ics = 1.0f/cs;
+
+	if (!hp.data || hp.width <= 0 || hp.height <= 0)
+		return false;
+	const auto patchCells = static_cast<std::uint64_t>(hp.width)*static_cast<std::uint64_t>(hp.height);
+	if (patchCells > std::numeric_limits<std::size_t>::max())
+		return false;
+	const rgnGroundBuildDetailGeometry::HeightPatchView heightPatch{
+		std::span<const std::uint16_t>{hp.data,static_cast<std::size_t>(patchCells)},
+		hp.xmin,hp.ymin,hp.width,hp.height};
 	
 	// Calculate minimum extents of the polygon based on input data.
 	float minExtent = polyMinExtent(verts, nverts);
@@ -610,8 +542,11 @@ bool buildPolyDetail(rgnGroundBuildContext* ctx, const float* in, const int nin,
 				pos[0] = vj[0] + dx*u;
 				pos[1] = vj[1] + dy*u;
 				pos[2] = vj[2] + dz*u;
-				pos[1] = static_cast<float>(
-					getHeight(pos[0],pos[1],pos[2], cs, ics, chf.ch, heightSearchRadius, hp))*chf.ch;
+				const auto height = rgnGroundBuildDetailGeometry::sampleHeight(
+					heightPatch,pos[0],pos[1],pos[2],cs,ics,chf.ch,heightSearchRadius);
+				if (!height)
+					return false;
+				pos[1] = static_cast<float>(*height)*chf.ch;
 			}
 			// Simplify samples.
 			int idx[MAX_VERTS_PER_EDGE] = {0,nn};
@@ -717,10 +652,11 @@ bool buildPolyDetail(rgnGroundBuildContext* ctx, const float* in, const int nin,
 			rgnGroundBuildVmin(bmin, bufferAt(in, i, DETAIL_VERTEX_COMPONENT_COUNT));
 			rgnGroundBuildVmax(bmax, bufferAt(in, i, DETAIL_VERTEX_COMPONENT_COUNT));
 		}
-		int x0 = static_cast<int>(std::floor(bmin[0]/sampleDist));
-		int x1 = static_cast<int>(std::ceil(bmax[0]/sampleDist));
-		int z0 = static_cast<int>(std::floor(bmin[2]/sampleDist));
-		int z1 = static_cast<int>(std::ceil(bmax[2]/sampleDist));
+		const auto xRange = rgnGroundBuildDetailGeometry::detailGridRange(bmin[0],bmax[0],sampleDist);
+		const auto zRange = rgnGroundBuildDetailGeometry::detailGridRange(bmin[2],bmax[2],sampleDist);
+		if (!xRange || !zRange)
+			return false;
+		const int x0 = xRange->first, x1 = xRange->last, z0 = zRange->first, z1 = zRange->last;
 		samples.clear();
 		for (int z = z0; z < z1; ++z)
 		{
@@ -732,8 +668,12 @@ bool buildPolyDetail(rgnGroundBuildContext* ctx, const float* in, const int nin,
 				pt[2] = static_cast<float>(z)*sampleDist;
 				// Make sure the samples are not too close to the edges.
 				if (signedPointPolygonDistanceSquared(nin,in,pt) > -sampleDist/2) continue;
+				const auto height = rgnGroundBuildDetailGeometry::sampleHeight(
+					heightPatch,pt[0],pt[1],pt[2],cs,ics,chf.ch,heightSearchRadius);
+				if (!height)
+					return false;
 				samples.push_back(x);
-				samples.push_back(getHeight(pt[0], pt[1], pt[2], cs, ics, chf.ch, heightSearchRadius, hp));
+				samples.push_back(*height);
 				samples.push_back(z);
 				samples.push_back(0); // Not added
 			}
@@ -1092,7 +1032,6 @@ try {
 	const float ch = mesh.ch;
 	const float* orig = mesh.bmin;
 	const int borderSize = mesh.borderSize;
-	const int heightSearchRadius = rgnGroundBuildMax(1, static_cast<int>(std::ceil(mesh.maxEdgeError)));
 	
 	rgnGroundBuildTempVector<int> edges(64);
 	rgnGroundBuildTempVector<int> tris(512);
@@ -1213,13 +1152,17 @@ try {
 		hp.ymin = polygonBounds[2];
 		hp.width = polygonBounds[1]-polygonBounds[0];
 		hp.height = polygonBounds[3]-polygonBounds[2];
+		const auto preparedRadius = rgnGroundBuildDetailGeometry::heightSearchRadius(
+			mesh.maxEdgeError,hp.width,hp.height);
+		if (!preparedRadius)
+			return false;
 		getHeightData(ctx, chf, p, npoly, mesh.verts, borderSize, hp, arr, mesh.regs[i]);
 		
 		// Build detail mesh.
 		int nverts = 0;
 		if (!buildPolyDetail(ctx, poly, npoly,
 							 sampleDist, sampleMaxError,
-							 heightSearchRadius, chf, hp,
+							 *preparedRadius, chf, hp,
 							 verts, nverts, tris,
 							 edges, samples))
 		{

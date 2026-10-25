@@ -1,11 +1,13 @@
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/navigation/ground/build/ground_build_configuration.h>
+#include <rgn/navigation/ground/build/ground_builder_mesh_detail_geometry.h>
 #include <rgn/navigation/ground/ground_navigation_provider.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/query_options.h>
 #include <rgn/world/geometry/geometry_provider.h>
 #include <rgn/world/geometry/triangle_soup.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -19,10 +21,169 @@
 #include "ground_builder_allocation.h"
 
 namespace {
+namespace detail = rgnGroundBuildDetailGeometry;
 bool require(bool value, const char* message) {
     if (!value)
         std::cerr << message << '\n';
     return value;
+}
+
+// Retained scalar oracle for the old spiral, only on small radii whose signed
+// integer arithmetic is defined. The production implementation clips perimeters;
+// this independent step-by-step walk protects ring priority and first-tie order.
+std::uint16_t
+legacyHeight(const detail::HeightPatchView& patch, int ix, int iz, float y, int radius) {
+    auto height =
+        patch.cells[static_cast<std::size_t>(ix)
+                    + static_cast<std::size_t>(iz) * static_cast<std::size_t>(patch.width)];
+    if (height != detail::unsetHeight)
+        return height;
+    int x = 1, z = 0, dx = 1, dz = 0, ringEnd = 8, nextRing = 16;
+    float distance = std::numeric_limits<float>::max();
+    const int side = radius * 2 + 1;
+    for (int i = 0; i < side * side - 1; ++i) {
+        const int nx = ix + x, nz = iz + z;
+        if (nx >= 0 && nz >= 0 && nx < patch.width && nz < patch.depth) {
+            const auto candidate =
+                patch.cells[static_cast<std::size_t>(nx)
+                            + static_cast<std::size_t>(nz) * static_cast<std::size_t>(patch.width)];
+            if (candidate != detail::unsetHeight) {
+                const float d = std::abs(static_cast<float>(candidate) - y);
+                if (d < distance) {
+                    height = candidate;
+                    distance = d;
+                }
+            }
+        }
+        if (i + 1 == ringEnd) {
+            if (height != detail::unsetHeight)
+                break;
+            ringEnd += nextRing;
+            nextRing += 8;
+        }
+        if (x == z || (x < 0 && x == -z) || (x > 0 && x == 1 - z)) {
+            const int old = dx;
+            dx = -dz;
+            dz = old;
+        }
+        x += dx;
+        z += dz;
+    }
+    return height;
+}
+
+bool heightSamplingContracts() {
+    bool ok = true;
+    std::size_t samples{};
+    for (int width : {1, 2, 3, 5})
+        for (int depth : {1, 2, 4, 5})
+            for (int origin : {-17, 0, 31})
+                for (int seed = 0; seed < 12; ++seed) {
+                    std::vector<std::uint16_t> cells(static_cast<std::size_t>(width * depth));
+                    for (std::size_t i = 0; i < cells.size(); ++i)
+                        cells[i] = seed == 0 || (i + static_cast<std::size_t>(seed)) % 3 == 0
+                                       ? detail::unsetHeight
+                                       : static_cast<std::uint16_t>(
+                                             (i * 7 + static_cast<std::size_t>(seed)) % 9);
+                    const detail::HeightPatchView patch{cells, origin, origin, width, depth};
+                    for (int iz = 0; iz < depth; ++iz)
+                        for (int ix = 0; ix < width; ++ix)
+                            for (int radius : {0, 1, 2, 4, 6})
+                                for (float y : {0.F, 3.5F, 7.F}) {
+                                    const auto actual =
+                                        detail::sampleHeight(patch,
+                                                             static_cast<float>(origin + ix) + .25F,
+                                                             y,
+                                                             static_cast<float>(origin + iz) + .25F,
+                                                             1,
+                                                             1,
+                                                             1,
+                                                             radius);
+                                    ok &= require(actual == legacyHeight(patch, ix, iz, y, radius),
+                                                  "clipped height lookup preserves legacy "
+                                                  "ring/vertical/tie order");
+                                    ++samples;
+                                }
+                }
+    const float tiny = std::numeric_limits<float>::denorm_min();
+    const float infinity = std::numeric_limits<float>::infinity();
+    ok &= require(detail::heightPatchCoordinate(4 * tiny, tiny, infinity, 0, 12) == 4
+                      && detail::heightPatchCoordinate(0, tiny, infinity, 0, 12) == 0,
+                  "reciprocal overflow preserves finite cell coordinates");
+    for (int quarter = -1024; quarter <= 1024; ++quarter)
+        for (int origin : {-17, 0, 31}) {
+            const float position = static_cast<float>(quarter) * .25F;
+            const int old =
+                std::clamp(static_cast<int>(std::floor(position + .01F)) - origin, 0, 11);
+            ok &= require(detail::heightPatchCoordinate(position, 1, 1, origin, 12) == old,
+                          "ordinary biased-floor and edge projection remain unchanged");
+        }
+    ok &= require(detail::heightSearchRadius(1e30F, 3, 5) == 4
+                      && detail::heightSearchRadius(0, 3, 5) == 1
+                      && detail::heightSearchRadius(1e30F, 1, 1) == 0
+                      && !detail::heightSearchRadius(infinity, 3, 5),
+                  "search radius derives from actual patch geometry before conversion");
+    const auto grid = detail::detailGridRange(-1.25F, 1.25F, 1);
+    const auto boundary = detail::detailGridRange(-2147483648.F, -2147483648.F, 1);
+    ok &= require(grid && grid->first == -2 && grid->last == 2 && boundary
+                      && boundary->first == std::numeric_limits<int>::min()
+                      && !detail::detailGridRange(0, 2147483648.F, 1)
+                      && !detail::detailGridRange(0, 1, tiny) && !detail::detailGridRange(2, 1, 1)
+                      && !detail::detailGridRange(0, 1, 0),
+                  "sample-grid native endpoints are checked before casting");
+    const detail::HeightPatchView missing{{}, 0, 0, 2, 2};
+    ok &= require(!detail::sampleHeight(missing, 0, 0, 0, 1, 1, 1, 1),
+                  "incomplete borrowed height storage refuses before access");
+    std::cout << "height sampling: " << samples
+              << " legacy comparisons, coordinate/range/refusal controls\n";
+    return ok;
+}
+
+bool anisotropicHeightSampling() {
+    bool ok = true;
+    int built{}, refused{};
+    for (float cell : {1.F, 1e-20F, 1e-38F, 1e-40F, std::numeric_limits<float>::denorm_min()})
+        for (float sampling : {0.F, 6.F})
+            for (auto partition : {rgn::GroundRegionPartitioning::watershed,
+                                   rgn::GroundRegionPartitioning::monotone,
+                                   rgn::GroundRegionPartitioning::layers}) {
+                rgn::GroundBuildSettings settings;
+                settings.cellSize = cell;
+                settings.cellHeight = settings.agentHeight = 1;
+                settings.agentRadius = settings.maximumClimb = 0;
+                settings.maximumGeneratedLinks = settings.maximumInspectionCells = 0;
+                settings.maximumEdgeLength = 0;
+                settings.minimumRegionSize = settings.mergedRegionSize = 0;
+                settings.detailSampleDistance = sampling;
+                settings.regionPartitioning = partition;
+                const rgn::TriangleSoup floor(std::vector<rgn::Triangle>{
+                    {{0, 0, 1}, {12 * cell, 0, 1}, {12 * cell, 12 * cell, 1}},
+                    {{0, 0, 1}, {12 * cell, 12 * cell, 1}, {0, 12 * cell, 1}}});
+                rgn::GroundNavigationProvider provider;
+                const auto result =
+                    provider.build(floor, {{0, 0, 0}, {12 * cell, 12 * cell, 16}}, settings);
+                ok &=
+                    require(result && result.field.polygonCount > 0,
+                            "independent finite horizontal/vertical cell scales remain buildable");
+                ++built;
+                settings.cellHeight = settings.agentHeight = cell;
+                if (cell < 1e-38F) {
+                    const auto previous = provider.field();
+                    const auto impossible =
+                        provider.build(floor, {{0, 0, 0}, {12 * cell, 12 * cell, 16}}, settings);
+                    ok &= require(
+                        impossible.status == rgn::GroundBuildStatus::invalidInput
+                            && provider.valid() && provider.field().width == previous.width
+                            && provider.field().depth == previous.depth
+                            && provider.field().spanCount == previous.spanCount
+                            && provider.field().polygonCount == previous.polygonCount,
+                        "unrepresentable vertical spans retain typed refusal and old provider");
+                    ++refused;
+                }
+            }
+    std::cout << "anisotropic height sampling: " << built << " builds, " << refused
+              << " vertical refusals\n";
+    return ok;
 }
 
 int nativeAllocations{};
@@ -300,6 +461,8 @@ bool frozenIntentContract() {
 
 int main() {
     bool ok = checkedSettings();
+    ok &= heightSamplingContracts();
+    ok &= anisotropicHeightSampling();
     ok &= gridContracts();
     ok &= publicRefusalContracts();
     ok &= frozenIntentContract();
