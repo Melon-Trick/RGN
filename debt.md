@@ -639,7 +639,7 @@ Trois bornes Ground identifiées alignées :angle strictement inférieur à90°,
 Rasterisation verticale : encodage commun vérifié avant cast ; route fantôme
 sur altitude non représentable corrigée, refus typés conservés jusqu'à Engine.
 54 passages de contrats Windows/Linux, FFM/publication, mémoire ciblée, 208 paires
-Recast et 21 benchmarks qualifiés ; clipping horizontal encore ouvert.
+Recast et 21 benchmarks qualifiés ; préparation horizontale/clipping maintenant qualifiés dans le périmètre lié ci-dessus.
 [Cinq catégories et limites](test/benchmarks/reports/ground-raster-encoding-20261024/README.md).
 Le lot figé est intégré après le correctif natif ;ne pas restaurer ses copies
 par-dessus les régressions récentes. Le générateur décrit une borne angulaire
@@ -1130,7 +1130,7 @@ zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce tic
 <a id="lint-002"></a>
 ## LINT-002 — Constats de l’analyse statique courante
 
-Inventaire natif de référence du24octobre (`8fea4def`) : **804 fichiers / 833 recettes**,678 propres,126 en échec,458 diagnostics uniques,zéro timeout/source modifiée. Ces nombres décrivent le relevé initial, sans recomptage global après les correctifs. Le sous-périmètre historique compte753 fichiers/113 refus ;51 sources Ground adaptées ajoutent13 refus. Les11 fichiers non configurés,headers système et portées Studio/Windows/Java sont explicites. Noyau segment/plan privé qualifié seul :quatre contrats par OS,oracle12053cas,revue stricte et mémoire ([preuve](test/benchmarks/reports/binary32-plane-construction-20261024/README.md)). Prototype Ground sauvegardé :64contrats,FFM/publication,mémoire et208paires Recast qualifiés dans son essai daté ;son ancien garde CPU320ms reste refusé,référence comprise ([limites](test/benchmarks/reports/ground-raster-clipping-20261024/README.md)). Prochaine action :réintégrer et requalifier le prototype Ground contre le noyau de recherche validé,puis auditer les autres conversions horizontales, les conversions restantes, les identités régionales, la parité Java restante et les constats C++ ;qualifications locales conservées,global ouvert. LINT-002 reste ouvert. [Inventaire et limites](test/benchmarks/reports/native-static-inventory-20261024/README.md).
+Inventaire natif de référence du24octobre (`8fea4def`) : **804 fichiers / 833 recettes**,678 propres,126 en échec,458 diagnostics uniques,zéro timeout/source modifiée. Ces nombres décrivent le relevé initial, sans recomptage global après les correctifs. Le sous-périmètre historique compte753 fichiers/113 refus ;51 sources Ground adaptées ajoutent13 refus. Les11 fichiers non configurés,headers système et portées Studio/Windows/Java sont explicites. Noyau segment/plan privé qualifié seul :quatre contrats par OS,oracle12053cas,revue stricte et mémoire ([preuve](test/benchmarks/reports/binary32-plane-construction-20261024/README.md)). Ground horizontal intégré :36contrats par OS,FFM/publication,mémoire,208paires Recast et CPU qualifiés ;l'essai CPU initial refusé reste conservé ([qualification et limites](test/benchmarks/reports/ground-raster-integration-20261025/README.md)). Prochaine action :auditer les autres conversions restantes, les identités régionales, la parité Java restante et les constats C++ ;qualifications locales conservées,global ouvert. LINT-002 reste ouvert. [Inventaire et limites](test/benchmarks/reports/native-static-inventory-20261024/README.md).
 
 Qualifications locales conservées, dans leurs périmètres :
 
@@ -1258,8 +1258,10 @@ Coût multidomaine qualifié : borne pure partagée, sans cache ni allocation ;
 Estimations Ground 147 072→110 688 ; boucle de 32 requêtes 219,293→172,3855 ms
 (−21,4 %), sous 320 ms inchangées avec contrôles stables. Les deux propriétaires
 sont les seuls objets modifiés sur 427 par OS. [Preuves et limites](test/benchmarks/reports/domain-route-cost-20261024/README.md).
-Le prototype Ground sauvegardé reste à réintégrer puis requalifier contre ce
-nouveau noyau ; les neuf grands refus Ground et les tickets globaux restent ouverts.
+Ground horizontal intégré et qualifié :36contrats par OS,FFM/publication,mémoire,208paires Recast et CPU passent.
+Streaming190,892ms sous320 ; première inconclusion scénarios conservée,reprise isolée qualifiée.
+[Qualification et limites](test/benchmarks/reports/ground-raster-integration-20261025/README.md).
+Les neuf grands refus Ground et les tickets globaux restent ouverts.
 
 Garde Java : les deux timeouts Windows à 60 s sont conservés. Les overlays de
 mutation utilisent le snapshot immuable de la fixture, sans modifier l'auditeur

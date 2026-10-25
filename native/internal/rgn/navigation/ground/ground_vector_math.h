@@ -18,6 +18,8 @@
 //
 #pragma once
 
+#include <cmath>
+
 namespace rgn::ground_detail {
 
 // Preserve the kernels' component order and pointer aliasing behavior.
@@ -86,6 +88,43 @@ inline void normalize(float* v) {
     v[0] *= d;
     v[1] *= d;
     v[2] *= d;
+}
+
+// Triangle-normal value contract. Inputs are finite binary32 positions and the
+// output does not alias an input. Preserve the old component/rounding order for
+// a finite positive binary32 squared norm. If that arithmetic collapses or
+// overflows, recompute from the original positions in binary64; every difference,
+// cross component and norm of finite binary32 inputs fits binary64. Degenerate
+// or nonfinite input produces the existing zero normal. No slope/tolerance is
+// selected here. Three fixed dimensions: O(1) time/auxiliary memory, no allocation,
+// retained state or host callback. Standard math/environment costs remain; this
+// repairs arithmetic range and claims no CPU/asymptotic gain.
+template <auto SquareRoot>
+inline void triangleNormal(float* normal, const float* a, const float* b, const float* c) {
+    float first[3]{}, second[3]{};
+    subtract(first, b, a);
+    subtract(second, c, a);
+    cross(normal, first, second);
+    const float squared = dot(normal, normal);
+    if (std::isfinite(squared) && squared > 0) {
+        normalize<SquareRoot>(normal);
+        return;
+    }
+    const double ux = static_cast<double>(b[0]) - static_cast<double>(a[0]),
+                 uy = static_cast<double>(b[1]) - static_cast<double>(a[1]),
+                 uz = static_cast<double>(b[2]) - static_cast<double>(a[2]);
+    const double vx = static_cast<double>(c[0]) - static_cast<double>(a[0]),
+                 vy = static_cast<double>(c[1]) - static_cast<double>(a[1]),
+                 vz = static_cast<double>(c[2]) - static_cast<double>(a[2]);
+    const double x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+    const double length = std::hypot(x, y, z);
+    if (std::isfinite(length) && length > 0) {
+        normal[0] = static_cast<float>(x / length);
+        normal[1] = static_cast<float>(y / length);
+        normal[2] = static_cast<float>(z / length);
+    } else {
+        normal[0] = normal[1] = normal[2] = 0;
+    }
 }
 
 } // namespace rgn::ground_detail

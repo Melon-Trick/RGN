@@ -5,9 +5,7 @@
 
 namespace {
 
-[[nodiscard]] bool sameVertex(const float* first, const float* second) noexcept {
-    return first[0] == second[0] && first[1] == second[1] && first[2] == second[2];
-}
+using rgnGroundBuildRasterizationDetail::samePoint;
 
 [[nodiscard]] rgnGroundBuildAxisAlignedQuadResult
 rasterizeBounds(const float* minimum,
@@ -31,19 +29,18 @@ rasterizeBounds(const float* minimum,
     if (!encoded)
         return rgnGroundBuildAxisAlignedQuadResult::invalidInput;
 
-    int minimumX = static_cast<int>((minimum[0] - heightfield.bmin[0]) * inverseCellSize);
-    int maximumX = static_cast<int>((maximum[0] - heightfield.bmin[0]) * inverseCellSize);
-    int minimumZ = static_cast<int>((minimum[2] - heightfield.bmin[2]) * inverseCellSize);
-    int maximumZ = static_cast<int>((maximum[2] - heightfield.bmin[2]) * inverseCellSize);
-    minimumX = rgnGroundBuildClamp(minimumX, 0, heightfield.width - 1);
-    maximumX = rgnGroundBuildClamp(maximumX, 0, heightfield.width - 1);
-    minimumZ = rgnGroundBuildClamp(minimumZ, 0, heightfield.height - 1);
-    maximumZ = rgnGroundBuildClamp(maximumZ, 0, heightfield.height - 1);
+    using rgnGroundBuildRasterizationDetail::prepareCellIndex;
+    const auto minimumX = prepareCellIndex(minimum[0], heightfield.bmin[0], heightfield.cs, inverseCellSize, 0, heightfield.width - 1);
+    const auto maximumX = prepareCellIndex(maximum[0], heightfield.bmin[0], heightfield.cs, inverseCellSize, 0, heightfield.width - 1);
+    const auto minimumZ = prepareCellIndex(minimum[2], heightfield.bmin[2], heightfield.cs, inverseCellSize, 0, heightfield.height - 1);
+    const auto maximumZ = prepareCellIndex(maximum[2], heightfield.bmin[2], heightfield.cs, inverseCellSize, 0, heightfield.height - 1);
+    if (!minimumX || !maximumX || !minimumZ || !maximumZ)
+        return rgnGroundBuildAxisAlignedQuadResult::invalidInput;
     return rgnGroundBuildAddSpanRectangleUnchecked(heightfield,
-                                                   minimumX,
-                                                   maximumX,
-                                                   minimumZ,
-                                                   maximumZ,
+                                                   *minimumX,
+                                                   *maximumX,
+                                                   *minimumZ,
+                                                   *maximumZ,
                                                    encoded->minimum,
                                                    encoded->maximum,
                                                    area,
@@ -66,7 +63,7 @@ rgnGroundBuildRasterizeAxisAlignedQuad(const float* const* vertices,
     for (int index = 0; index < 6; ++index) {
         bool known{};
         for (int candidate = 0; candidate < uniqueCount; ++candidate) {
-            if (sameVertex(vertices[index], unique[candidate])) {
+            if (samePoint(vertices[index], unique[candidate])) {
                 known = true;
                 break;
             }
@@ -147,7 +144,7 @@ rgnGroundBuildRasterizeAxisAlignedBox(const float* vertices,
         const float* vertex = rgnGroundBuildTupleAt(vertices, triangleIndices[index], 3);
         bool known{};
         for (int candidate = 0; candidate < uniqueCount; ++candidate) {
-            if (sameVertex(vertex, unique[candidate])) {
+            if (samePoint(vertex, unique[candidate])) {
                 known = true;
                 break;
             }

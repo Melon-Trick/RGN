@@ -22,12 +22,112 @@
 #include "ground_builder_assertions.h"
 #include "ground_builder_span.h"
 
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <optional>
+#include <rgn/framework/math/binary32_plane_intersection.h>
+
+namespace rgnGroundBuildRasterizationDetail {
+namespace {
+using rgn::framework_detail::Binary32PlaneIntersection;
+
+bool appendPoint(HorizontalPolygon& output, const float* point) noexcept {
+    if (output.count && samePoint(output.vertices.data() + static_cast<std::ptrdiff_t>(output.count - 1) * 3, point))
+        return true;
+    if (output.count == maximumClippedVertices)
+        return false;
+    std::copy_n(point, 3, output.vertices.data() + static_cast<std::ptrdiff_t>(output.count) * 3);
+    ++output.count;
+    return true;
+}
+
+std::optional<std::array<float, 3>>
+intersectionPoint(const float* prior, const float* current, int axis, float plane,
+                  const Binary32PlaneIntersection& construction) noexcept {
+    std::array<float, 3> point{};
+    for (int component = 0; component < 3; ++component) {
+        if (component == axis) {
+            point[static_cast<std::size_t>(component)] = plane;
+            continue;
+        }
+        const auto value = construction.coordinate(prior[axis], current[axis], prior[component], current[component], plane);
+        if (!value)
+            return std::nullopt;
+        point[static_cast<std::size_t>(component)] = *value;
+    }
+    return point;
+}
+
+std::optional<HorizontalPolygon>
+clipPlane(const HorizontalPolygon& polygon, int axis, float plane, bool lower,
+          const Binary32PlaneIntersection& construction) noexcept {
+    HorizontalPolygon output;
+    for (int i = 0, previous = polygon.count - 1; i < polygon.count; previous = i++) {
+        const auto* current = polygon.vertices.data() + static_cast<std::ptrdiff_t>(i) * 3;
+        const auto* prior = polygon.vertices.data() + static_cast<std::ptrdiff_t>(previous) * 3;
+        const bool inside = lower ? current[axis] >= plane : current[axis] <= plane;
+        const bool priorInside = lower ? prior[axis] >= plane : prior[axis] <= plane;
+        if (inside != priorInside) {
+            const auto point = intersectionPoint(prior, current, axis, plane, construction);
+            if (!point || !appendPoint(output, point->data()))
+                return std::nullopt;
+        }
+        if (inside && !appendPoint(output, current))
+            return std::nullopt;
+    }
+    if (output.count > 1 && samePoint(output.vertices.data(), output.vertices.data() + static_cast<std::ptrdiff_t>(output.count - 1) * 3))
+        --output.count;
+    return output;
+}
+} // namespace
+
+std::optional<HorizontalPolygon>
+prepareHorizontalTriangle(const float* a, const float* b, const float* c,
+                          const float* minimum, const float* maximum) noexcept {
+    HorizontalPolygon polygon;
+    for (const auto* point : {a, b, c}) {
+        for (int axis = 0; axis < 3; ++axis) {
+            if (!std::isfinite(point[axis]))
+                return std::nullopt;
+            polygon.vertices[static_cast<std::size_t>(polygon.count) * 3 + static_cast<std::size_t>(axis)] = point[axis];
+        }
+        ++polygon.count;
+    }
+    bool outside{};
+    for (int axis : {0, 2}) {
+        if (!std::isfinite(minimum[axis]) || !std::isfinite(maximum[axis]) || minimum[axis] > maximum[axis])
+            return std::nullopt;
+        for (int i = 0; i < polygon.count; ++i) {
+            const auto value = polygon.vertices[static_cast<std::size_t>(i) * 3 + static_cast<std::size_t>(axis)];
+            outside |= value < minimum[axis] || value > maximum[axis];
+        }
+    }
+    if (!outside)
+        return polygon;
+    const auto construction = Binary32PlaneIntersection::admit();
+    if (!construction)
+        return std::nullopt;
+    for (int axis : {0, 2}) {
+        for (bool lower : {true, false}) {
+            const auto clipped = clipPlane(polygon, axis, lower ? minimum[axis] : maximum[axis], lower, *construction);
+            if (!clipped)
+                return std::nullopt;
+            polygon = *clipped;
+            if (polygon.count < 3)
+                return polygon;
+        }
+    }
+    return polygon;
+}
+} // namespace rgnGroundBuildRasterizationDetail
 
 namespace
 {
 constexpr int COMPONENTS_PER_VERTEX = 3;
 constexpr int MAX_INPUT_POLYGON_VERTICES = 12;
-constexpr int MAX_CLIPPED_POLYGON_VERTICES = 7;
+constexpr int MAX_CLIPPED_POLYGON_VERTICES = rgnGroundBuildRasterizationDetail::maximumClippedVertices;
 constexpr int CLIPPING_BUFFER_COUNT = 4;
 
 
@@ -50,7 +150,7 @@ enum rgnGroundBuildAxis
 /// @param[out]	outVerts2Count	The number of resulting polygon 2 vertices
 /// @param[in]	axisOffset		THe offset along the specified axis
 /// @param[in]	axis			The separating axis
-void dividePoly(const float* inVerts, int inVertsCount,
+bool dividePoly(const float* inVerts, int inVertsCount,
                        float* outVerts1, int* outVerts1Count,
                        float* outVerts2, int* outVerts2Count,
                        float axisOffset, rgnGroundBuildAxis axis)
@@ -67,6 +167,13 @@ void dividePoly(const float* inVerts, int inVertsCount,
 
 	int poly1Vert = 0;
 	int poly2Vert = 0;
+	const auto append = [](float* output, int& count, const float* point) {
+		if (count == MAX_CLIPPED_POLYGON_VERTICES)
+			return false;
+		rgnGroundBuildVcopy(rgnGroundBuildTupleAt(output, count, COMPONENTS_PER_VERTEX), point);
+		++count;
+		return true;
+	};
 	for (int inVertA = 0, inVertB = inVertsCount - 1; inVertA < inVertsCount; inVertB = inVertA, ++inVertA)
 	{
 		const float* vertexA = rgnGroundBuildTupleAt(inVerts, inVertA, COMPONENTS_PER_VERTEX);
@@ -77,25 +184,24 @@ void dividePoly(const float* inVerts, int inVertsCount,
 		if (!sameSide)
 		{
 			float s = inVertAxisDelta[inVertB] / (inVertAxisDelta[inVertB] - inVertAxisDelta[inVertA]);
-			float* intersection = rgnGroundBuildTupleAt(outVerts1, poly1Vert, COMPONENTS_PER_VERTEX);
+			float intersection[COMPONENTS_PER_VERTEX]{};
 			intersection[0] = vertexB[0] + (vertexA[0] - vertexB[0]) * s;
 			intersection[1] = vertexB[1] + (vertexA[1] - vertexB[1]) * s;
 			intersection[2] = vertexB[2] + (vertexA[2] - vertexB[2]) * s;
-			rgnGroundBuildVcopy(rgnGroundBuildTupleAt(outVerts2, poly2Vert, COMPONENTS_PER_VERTEX), intersection);
-			poly1Vert++;
-			poly2Vert++;
+			if (!append(outVerts1, poly1Vert, intersection) || !append(outVerts2, poly2Vert, intersection))
+				return false;
 			
 			// add the inVertA point to the right polygon. Do NOT add points that are on the dividing line
 			// since these were already added above
 			if (inVertAxisDelta[inVertA] > 0)
 			{
-				rgnGroundBuildVcopy(rgnGroundBuildTupleAt(outVerts1, poly1Vert, COMPONENTS_PER_VERTEX), vertexA);
-				poly1Vert++;
+				if (!append(outVerts1, poly1Vert, vertexA))
+					return false;
 			}
 			else if (inVertAxisDelta[inVertA] < 0)
 			{
-				rgnGroundBuildVcopy(rgnGroundBuildTupleAt(outVerts2, poly2Vert, COMPONENTS_PER_VERTEX), vertexA);
-				poly2Vert++;
+				if (!append(outVerts2, poly2Vert, vertexA))
+					return false;
 			}
 		}
 		else
@@ -103,20 +209,21 @@ void dividePoly(const float* inVerts, int inVertsCount,
 			// add the inVertA point to the right polygon. Addition is done even for points on the dividing line
 			if (inVertAxisDelta[inVertA] >= 0)
 			{
-				rgnGroundBuildVcopy(rgnGroundBuildTupleAt(outVerts1, poly1Vert, COMPONENTS_PER_VERTEX), vertexA);
-				poly1Vert++;
+				if (!append(outVerts1, poly1Vert, vertexA))
+					return false;
 				if (inVertAxisDelta[inVertA] != 0)
 				{
 					continue;
 				}
 			}
-			rgnGroundBuildVcopy(rgnGroundBuildTupleAt(outVerts2, poly2Vert, COMPONENTS_PER_VERTEX), vertexA);
-			poly2Vert++;
+			if (!append(outVerts2, poly2Vert, vertexA))
+				return false;
 		}
 	}
 
 	*outVerts1Count = poly1Vert;
 	*outVerts2Count = poly2Vert;
+	return true;
 }
 
 ///	Rasterize a single triangle to the heightfield.
@@ -134,7 +241,7 @@ void dividePoly(const float* inVerts, int inVertsCount,
 /// @param[in] 	inverseCellSize		1 / cellSize
 /// @param[in] 	inverseCellHeight	1 / cellHeight
 /// @param[in] 	flagMergeThreshold	The threshold in which area flags will be merged 
-/// @returns true if the operation completes successfully.  false if there was an error adding spans to the heightfield.
+/// @returns Typed success, unrepresentable geometry, or span-allocation failure.
 rgnGroundBuildRasterizationStatus rasterizeTri(const float* v0, const float* v1, const float* v2,
                          const unsigned char areaID, rgnGroundBuildHeightfield& heightfield,
                          const float* heightfieldBBMin, const float* heightfieldBBMax,
@@ -162,13 +269,23 @@ rgnGroundBuildRasterizationStatus rasterizeTri(const float* v0, const float* v1,
 	const int h = heightfield.height;
 	const float by = heightfieldBBMax[1] - heightfieldBBMin[1];
 
-	// Calculate the footprint of the triangle on the grid's z-axis
-	int z0 = static_cast<int>((triBBMin[2] - heightfieldBBMin[2]) * inverseCellSize);
-	int z1 = static_cast<int>((triBBMax[2] - heightfieldBBMin[2]) * inverseCellSize);
-
-	// use -1 rather than 0 to cut the polygon properly at the start of the tile
-	z0 = rgnGroundBuildClamp(z0, -1, h - 1);
-	z1 = rgnGroundBuildClamp(z1, 0, h - 1);
+	const auto prepared = rgnGroundBuildRasterizationDetail::prepareHorizontalTriangle(v0, v1, v2, heightfieldBBMin, heightfieldBBMax);
+	if (!prepared)
+		return rgnGroundBuildRasterizationStatus::invalidInput;
+	if (prepared->count < 3)
+		return rgnGroundBuildRasterizationStatus::success;
+	float minimumZ = prepared->vertices[2], maximumZ = minimumZ;
+	for (int i = 1; i < prepared->count; ++i)
+	{
+		minimumZ = rgnGroundBuildMin(minimumZ, prepared->vertices[static_cast<std::size_t>(i) * 3 + 2]);
+		maximumZ = rgnGroundBuildMax(maximumZ, prepared->vertices[static_cast<std::size_t>(i) * 3 + 2]);
+	}
+	using rgnGroundBuildRasterizationDetail::prepareCellIndex;
+	const auto firstZ = prepareCellIndex(minimumZ, heightfieldBBMin[2], cellSize, inverseCellSize, -1, h - 1);
+	const auto lastZ = prepareCellIndex(maximumZ, heightfieldBBMin[2], cellSize, inverseCellSize, 0, h - 1);
+	if (!firstZ || !lastZ)
+		return rgnGroundBuildRasterizationStatus::invalidInput;
+	const int z0 = *firstZ, z1 = *lastZ;
 
 	// Clip the triangle into all grid cells it touches.
 	constexpr int CLIPPING_BUFFER_WIDTH = MAX_CLIPPED_POLYGON_VERTICES * COMPONENTS_PER_VERTEX;
@@ -178,17 +295,16 @@ rgnGroundBuildRasterizationStatus rasterizeTri(const float* v0, const float* v1,
 	float* p1 = rgnGroundBuildTupleAt(buf, 2, CLIPPING_BUFFER_WIDTH);
 	float* p2 = rgnGroundBuildTupleAt(buf, 3, CLIPPING_BUFFER_WIDTH);
 
-	rgnGroundBuildVcopy(rgnGroundBuildTupleAt(in, 0, COMPONENTS_PER_VERTEX), v0);
-	rgnGroundBuildVcopy(rgnGroundBuildTupleAt(in, 1, COMPONENTS_PER_VERTEX), v1);
-	rgnGroundBuildVcopy(rgnGroundBuildTupleAt(in, 2, COMPONENTS_PER_VERTEX), v2);
+	std::copy_n(prepared->vertices.data(), prepared->count * COMPONENTS_PER_VERTEX, in);
 	int nvRow = 0;
-	int nvIn = 3;
+	int nvIn = prepared->count;
 
 	for (int z = z0; z <= z1; ++z)
 	{
 		// Clip polygon to row. Store the remaining polygon as well
 		const float cellZ = heightfieldBBMin[2] + static_cast<float>(z) * cellSize;
-		dividePoly(in, nvIn, inRow, &nvRow, p1, &nvIn, cellZ + cellSize, RGN_GROUND_BUILD_AXIS_Z);
+		if (!dividePoly(in, nvIn, inRow, &nvRow, p1, &nvIn, cellZ + cellSize, RGN_GROUND_BUILD_AXIS_Z))
+			return rgnGroundBuildRasterizationStatus::invalidInput;
 		rgnGroundBuildSwap(in, p1);
 		
 		if (nvRow < 3)
@@ -215,14 +331,11 @@ rgnGroundBuildRasterizationStatus rasterizeTri(const float* v0, const float* v1,
 				maxX = xCoordinate;
 			}
 		}
-		int x0 = static_cast<int>((minX - heightfieldBBMin[0]) * inverseCellSize);
-		int x1 = static_cast<int>((maxX - heightfieldBBMin[0]) * inverseCellSize);
-		if (x1 < 0 || x0 >= w)
-		{
-			continue;
-		}
-		x0 = rgnGroundBuildClamp(x0, -1, w - 1);
-		x1 = rgnGroundBuildClamp(x1, 0, w - 1);
+		const auto firstX = prepareCellIndex(minX, heightfieldBBMin[0], cellSize, inverseCellSize, -1, w - 1);
+		const auto lastX = prepareCellIndex(maxX, heightfieldBBMin[0], cellSize, inverseCellSize, 0, w - 1);
+		if (!firstX || !lastX)
+			return rgnGroundBuildRasterizationStatus::invalidInput;
+		const int x0 = *firstX, x1 = *lastX;
 
 		int nv = 0;
 		int nv2 = nvRow;
@@ -231,7 +344,8 @@ rgnGroundBuildRasterizationStatus rasterizeTri(const float* v0, const float* v1,
 		{
 			// Clip polygon to column. store the remaining polygon as well
 			const float cx = heightfieldBBMin[0] + static_cast<float>(x) * cellSize;
-			dividePoly(inRow, nv2, p1, &nv, p2, &nv2, cx + cellSize, RGN_GROUND_BUILD_AXIS_X);
+			if (!dividePoly(inRow, nv2, p1, &nv, p2, &nv2, cx + cellSize, RGN_GROUND_BUILD_AXIS_X))
+				return rgnGroundBuildRasterizationStatus::invalidInput;
 			rgnGroundBuildSwap(inRow, p2);
 			
 			if (nv < 3)
@@ -309,7 +423,7 @@ rgnGroundBuildRasterizationStatus rgnGroundBuildRasterizeTriangle(rgnGroundBuild
 	{
 		context->log(RGN_GROUND_BUILD_LOG_ERROR,
 			result == rgnGroundBuildRasterizationStatus::invalidInput
-				? "rgnGroundBuildRasterizeTriangle: Unrepresentable voxel span."
+				? "rgnGroundBuildRasterizeTriangle: Geometry cannot be represented on the voxel grid."
 				: "rgnGroundBuildRasterizeTriangle: Out of memory.");
 		return result;
 	}
@@ -350,7 +464,7 @@ rgnGroundBuildRasterizationStatus rgnGroundBuildRasterizeTriangles(rgnGroundBuil
 		{
 			context->log(RGN_GROUND_BUILD_LOG_ERROR,
 				result == rgnGroundBuildRasterizationStatus::invalidInput
-					? "rgnGroundBuildRasterizeTriangles: Unrepresentable voxel span."
+					? "rgnGroundBuildRasterizeTriangles: Geometry cannot be represented on the voxel grid."
 					: "rgnGroundBuildRasterizeTriangles: Out of memory.");
 			return result;
 		}
@@ -382,7 +496,7 @@ rgnGroundBuildRasterizationStatus rgnGroundBuildRasterizeTriangles(rgnGroundBuil
 		{
 			context->log(RGN_GROUND_BUILD_LOG_ERROR,
 				result == rgnGroundBuildRasterizationStatus::invalidInput
-					? "rgnGroundBuildRasterizeTriangles: Unrepresentable voxel span."
+					? "rgnGroundBuildRasterizeTriangles: Geometry cannot be represented on the voxel grid."
 					: "rgnGroundBuildRasterizeTriangles: Out of memory.");
 			return result;
 		}
@@ -413,7 +527,7 @@ rgnGroundBuildRasterizationStatus rgnGroundBuildRasterizeTriangles(rgnGroundBuil
 		{
 			context->log(RGN_GROUND_BUILD_LOG_ERROR,
 				result == rgnGroundBuildRasterizationStatus::invalidInput
-					? "rgnGroundBuildRasterizeTriangles: Unrepresentable voxel span."
+					? "rgnGroundBuildRasterizeTriangles: Geometry cannot be represented on the voxel grid."
 					: "rgnGroundBuildRasterizeTriangles: Out of memory.");
 			return result;
 		}

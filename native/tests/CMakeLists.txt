@@ -780,6 +780,11 @@ if(RGN_NATIVE_ENABLE_GROUND)
         PROPERTIES LABELS "coordination;ground;bindings;regression" TIMEOUT 120)
     rgn_native_test(rgn.ground ground_tests.cpp)
     rgn_native_test(rgn.ground-raster-encoding ground_raster_encoding_tests.cpp)
+    rgn_native_test(rgn.ground-raster-clipping ground_raster_clipping_tests.cpp)
+    target_include_directories(rgn.ground-raster-clipping PRIVATE
+        "${PROJECT_SOURCE_DIR}/native/internal/rgn/navigation/ground/build")
+    set_tests_properties(rgn.ground-raster-clipping PROPERTIES
+        LABELS "ground;contracts;regression" TIMEOUT 120)
     target_include_directories(rgn.ground-raster-encoding PRIVATE
         "${PROJECT_SOURCE_DIR}/native/internal/rgn/navigation/ground/build")
     set_tests_properties(rgn.ground-raster-encoding PROPERTIES

@@ -7,6 +7,7 @@ python tools/test/development.py --scope actions
 python tools/test/development.py --scope bindings
 python tools/test/development.py --scope framework
 python tools/test/development.py --scope binary32-plane
+python tools/test/development.py --scope ground-build
 python tools/test/development.py --scope float-lattice
 python tools/test/development.py --scope incremental
 python tools/test/development.py --scope formations
@@ -21,6 +22,12 @@ python tools/test/development.py --scope full
 Le scope `bindings` inclut aussi `c-api-test-check` : le contrat de diagnostic C
 partagé, avec texte brut, ligne appelante et sélection de stream évaluée une fois.
 Son exécutable ne lie que le runtime C.
+
+Le scope `ground-build` regroupe préparation, rasterisation, érosion, partitions,
+capacités/stockage, coordonnées, sorties bornées et admission Ground/Engine ;
+il inclut la construction numérique des intersections avec oracle rationnel.
+Ajouter `--scope bindings --publication` compose les ports et Gradle/FFM dans
+un seul graphe, sans reconstruire un second SDK ou compiler Java deux fois.
 
 Le scope `binary32-plane` vérifie la construction numérique privée et son oracle
 rationnel, puis rejoue les contrats framework, arrondi affine et position

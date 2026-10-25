@@ -226,7 +226,7 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
                         ? GroundBuildStatus::invalidInput
                         : GroundBuildStatus::rasterizationFailure,
                     rasterStatus == rgnGroundBuildRasterizationStatus::invalidInput
-                        ? "ground geometry exceeds voxel span representation capacity"
+                        ? "ground geometry cannot be represented on the requested voxel grid"
                         : "ground triangle rasterization failed");
 
     std::size_t spans{};

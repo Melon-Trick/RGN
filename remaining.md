@@ -21,14 +21,16 @@ Coût multidomaine qualifié : borne pure partagée, sans cache ni allocation ;
 Estimations Ground 147 072→110 688 ; boucle de 32 requêtes 219,293→172,3855 ms
 (−21,4 %), sous 320 ms inchangées avec contrôles stables. Les deux propriétaires
 sont les seuls objets modifiés sur 427 par OS. [Preuves et limites](test/benchmarks/reports/domain-route-cost-20261024/README.md).
-Le prototype Ground sauvegardé reste à réintégrer puis requalifier contre ce
-nouveau noyau ; les neuf grands refus Ground et les tickets globaux restent ouverts.
+Ground horizontal intégré et qualifié : indices/clipping partagés et normales avec repli de plage ;
+36 contrats par OS, FFM/publication, mémoire, 208 paires Recast et contrôles CPU passent.
+Streaming 190,892 ms sous 320 ; première inconclusion scénarios conservée, reprise isolée qualifiée.
+[Cinq catégories et limites](test/benchmarks/reports/ground-raster-integration-20261025/README.md). Les neuf grands refus Ground et les tickets globaux restent ouverts.
 
 REG-002 : le garde Java conserve ses 14 tests et 67 audits, avec les tests de
 fraîcheur disque ; CTest Windows passe en 28,32 s sous 60 s et FFM/publication
 passent dans le [périmètre conservé](test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Aucune case globale close : réintégrer et qualifier le prototype Ground
-sauvegardé contre le noyau de recherche maintenant validé.
+Aucune case globale close : auditer les autres conversions Ground
+et identités restantes, avec parité et refus conservés.
 
 Les cases cochées désignent uniquement le périmètre prouvé et daté ; une
 validation manquante ne signifie pas une fonctionnalité absente. Aucun ancien
@@ -1066,14 +1068,13 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   Rasterisation verticale : encodage commun vérifié avant cast ; route fantôme
   sur altitude non représentable corrigée, refus typés conservés jusqu'à Engine.
   54 passages de contrats Windows/Linux, FFM/publication, mémoire ciblée, 208 paires
-  Recast et 21 benchmarks qualifiés ; clipping horizontal encore ouvert.
+  Recast et 21 benchmarks qualifiés ; préparation horizontale/clipping maintenant qualifiés dans le périmètre lié ci-dessus.
   [Cinq catégories et limites](test/benchmarks/reports/ground-raster-encoding-20261024/README.md).
   Le lot figé est intégré ;la régression native/FFM de capacité exacte reste active.
-  Noyau segment/plan privé qualifié seul :quatre contrats par OS,oracle12053cas,revue stricte et mémoire ([preuve](test/benchmarks/reports/binary32-plane-construction-20261024/README.md)). Prototype Ground sauvegardé :64contrats,FFM/publication,mémoire et208paires Recast qualifiés dans son essai daté ;son ancien garde CPU320ms reste refusé,référence comprise ([limites](test/benchmarks/reports/ground-raster-clipping-20261024/README.md)).
-  Prochaine action :réintégrer/requalifier Ground avec le noyau de recherche validé,
-  puis poursuivre conversions et identités restantes ;
+  Noyau segment/plan privé qualifié seul :quatre contrats par OS,oracle12053cas,revue stricte et mémoire ([preuve](test/benchmarks/reports/binary32-plane-construction-20261024/README.md)). Ground horizontal intégré :36contrats par OS,FFM/publication,mémoire,208paires Recast et CPU qualifiés ;l'essai CPU initial refusé reste conservé ([qualification et limites](test/benchmarks/reports/ground-raster-integration-20261025/README.md)).
+  Prochaine action :poursuivre les conversions et identités restantes ;
   les autres bornes et parités restent à auditer.
-  Restent clipping/conversions horizontales,conversions restantes,
+  Restent les autres conversions,
   autres champs/identités, parité Java restante,constats C++ et portées hors scan.
   Aucun scan global propre ni clôture de LINT-002 déduit de ces passages.
 

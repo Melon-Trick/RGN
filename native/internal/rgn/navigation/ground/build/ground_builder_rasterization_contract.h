@@ -1,7 +1,9 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 
@@ -27,6 +29,58 @@ struct rgnGroundBuildRasterizationProgress {
 };
 
 namespace rgnGroundBuildRasterizationDetail {
+// A convex triangle cut by four horizontal rectangle halfplanes has at most
+// 3+4 vertices. This is a geometry/storage invariant, not a navigation budget.
+inline constexpr int maximumClippedVertices = 3 + 4;
+struct HorizontalPolygon {
+    std::array<float, static_cast<std::size_t>(maximumClippedVertices) * 3> vertices{};
+    int count{};
+};
+
+// Preserve ordinary binary32 subtraction/product/truncation, but bound the
+// value BEFORE its integer conversion. Nonfinite intermediate arithmetic uses
+// binary64 division of the original finite operands; the complete binary32
+// input exponent range fits binary64 here. Limits come from the actual grid.
+// O(1) time/auxiliary space, no allocation/callback/retention or policy default.
+[[nodiscard]] inline std::optional<int>
+prepareCellIndex(float coordinate, float origin, float cellSize, float inverseCellSize,
+                 int minimum, int maximum) noexcept {
+    if (!std::isfinite(coordinate) || !std::isfinite(origin) || !std::isfinite(cellSize)
+        || cellSize <= 0 || std::isnan(inverseCellSize) || inverseCellSize <= 0 || minimum > maximum)
+        return std::nullopt;
+    const float scaled = (coordinate - origin) * inverseCellSize;
+    if (std::isfinite(scaled)) {
+        if (scaled <= static_cast<float>(minimum))
+            return minimum;
+        if (scaled >= static_cast<float>(maximum))
+            return maximum;
+        return static_cast<int>(scaled);
+    }
+    const double wide = (static_cast<double>(coordinate) - static_cast<double>(origin))
+                        / static_cast<double>(cellSize);
+    if (wide <= minimum)
+        return minimum;
+    if (wide >= maximum)
+        return maximum;
+    return static_cast<int>(wide);
+}
+
+inline bool samePoint(const float* a, const float* b) noexcept {
+    return a[0] == b[0] && a[1] == b[1] && a[2] == b[2];
+}
+
+// Prepare source geometry in the requested horizontal domain before the hot
+// per-cell traversal. In-domain triangles retain their exact input bits. Outside
+// geometry uses the shared certified segment/plane construction, not a scene
+// scale threshold or a saturation. Outputs are bounded and private on failure.
+// Four planes and <=7 vertices: O(1) time/space per triangle, with the numeric
+// primitive's bounded exact-fallback cost. No heap/host callback or retained
+// state; cell traversal, span merging/allocation and reclamation are excluded.
+// This establishes range/precision, not an asymptotic or measured CPU gain.
+[[nodiscard]] std::optional<HorizontalPolygon>
+prepareHorizontalTriangle(const float* a, const float* b, const float* c,
+                          const float* minimum, const float* maximum) noexcept;
+
 struct EncodedSpan {
     std::uint16_t minimum{};
     std::uint16_t maximum{};

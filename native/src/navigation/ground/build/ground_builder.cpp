@@ -18,6 +18,7 @@
 //
 #include "ground_builder.h"
 #include "ground_builder_allocation.h"
+#include "../ground_vector_math.h"
 
 #include <algorithm>
 #include <cmath>
@@ -53,15 +54,7 @@ void rgnGroundBuildDelete(T* ptr)
 
 void calcTriNormal(const float* v0, const float* v1, const float* v2, float* faceNormal)
 {
-	float e0[3]{};
-	float e1[3]{};
-	rgnGroundBuildVsub(e0, v1, v0);
-	rgnGroundBuildVsub(e1, v2, v0);
-	rgnGroundBuildVcross(faceNormal, e0, e1);
-	if (rgnGroundBuildVdot(faceNormal, faceNormal) > 0.0F)
-		rgnGroundBuildVnormalize(faceNormal);
-	else
-		faceNormal[0] = faceNormal[1] = faceNormal[2] = 0.0F;
+	rgn::ground_detail::triangleNormal<rgnGroundBuildSqrt>(faceNormal, v0, v1, v2);
 }
 } // anonymous namespace
 

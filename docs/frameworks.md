@@ -69,7 +69,11 @@ Le résultat privé distingue entrée invalide et allocation refusée ; provider
 Engine conservent la cause jusqu'aux transports. Le heightfield candidat reste
 privé sur refus, sans publication ni transfert d'autorité. O(1) par préparation,
 hors parcours, allocation/fusion et destruction ; aucun gain CPU revendiqué.
-Clipping et conversions horizontales restent ouverts.
+La préparation horizontale réutilise ce même propriétaire privé : projection
+bornée avant cast et clipping à la grille avant le parcours des cellules.
+Indices horizontaux bornés, normales avec repli de plage et clipping qualifiés
+dans leur [périmètre Windows/Linux, mémoire, corpus et CPU](../test/benchmarks/reports/ground-raster-integration-20261025/README.md) ;
+aucune clôture globale de la rasterisation n'en est déduite.
 [Cinq catégories et limites](../test/benchmarks/reports/ground-raster-encoding-20261024/README.md).
 Le propriétaire valeur Java `GroundNavigationConfig` et ses constructeurs compatibles
 acceptent les bornes nulles de polygonisation déjà prises en charge nativement. Le codec

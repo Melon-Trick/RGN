@@ -1,5 +1,9 @@
 # Ground horizontal — prototype non intégré
 
+État historique de cet essai : ses refus restent conservés. Le correctif Ground
+a ensuite été réintégré sur le noyau de coût corrigé et qualifié dans le
+[rapport d'intégration du 25 octobre](../ground-raster-integration-20261025/README.md).
+
 **Qualification incomplète : aucun passage global annoncé.** Le noyau
 mathématique est livré séparément dans le [rapport dédié](../binary32-plane-construction-20261024/README.md).
 Les sources Ground candidates restent des modifications locales, également
