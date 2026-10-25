@@ -1,6 +1,9 @@
+#include "spatial_pressure_contract_tests.h"
+
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/spatial_pressure.h>
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cfenv>
@@ -26,6 +29,11 @@ void equal(double actual, double expected) {
 class RoundingRestore {
 public:
     RoundingRestore() : before_(std::fegetround()) {}
+    // A saved thread rounding mode belongs to this lexical scope.
+    RoundingRestore(const RoundingRestore&) = delete;
+    RoundingRestore& operator=(const RoundingRestore&) = delete;
+    RoundingRestore(RoundingRestore&&) = delete;
+    RoundingRestore& operator=(RoundingRestore&&) = delete;
     ~RoundingRestore() {
         static_cast<void>(std::fesetround(before_));
     }

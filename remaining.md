@@ -37,7 +37,7 @@ natifs/FFM/publication, mémoire, Recast et benchmarks passant dans leur
 [périmètre conservé](test/benchmarks/reports/ground-region-identity-20261025/README.md). Le rouge original est conservé ;
 les grandes frontières sont prouvées dans le noyau privé, sans qualification
 universelle du provider ou de la physique. Aucune case globale close : reprendre
-les 16 fixtures restantes après qualification des [dépendances de 23 fixtures](test/benchmarks/reports/fixture-dependencies-20261025/README.md). Le relevé complet reste daté ; aucun nouveau scan global déduit.
+les 13 fixtures restantes après qualification des [gardes d’arrondi et de leur déclaration partagée](test/benchmarks/reports/rounding-fixtures-20261025/README.md). Le relevé complet reste daté ; aucun nouveau scan global déduit.
 
 Les cases cochées désignent uniquement le périmètre prouvé et daté ; une
 validation manquante ne signifie pas une fonctionnalité absente. Aucun ancien
@@ -995,30 +995,18 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   reproduits puis corrigés sur le propriétaire original ; objet optimisé identique.
   [Preuve ciblée](test/benchmarks/reports/terminal-preview-defaults-20261018/README.md). Aucun scan global déduit.
 - [ ] Résoudre les constats de l’analyse statique courante (LINT-002).
-  Relevé `c42ccf5b` du25octobre :814 fichiers/843 recettes,749 passent/65 échouent,
-  206 diagnostics uniques,zéro timeout/source modifiée. 26 sources de production,
-  39 fixtures et166 diagnostics de dépendances directes dans cette base.
-  Le [lot ciblé de dépendances](test/benchmarks/reports/production-dependencies-20261025/README.md) lève 25 diagnostics
-  dans 21 sources ; revue stricte 21, 42 objets/deux archives natives identiques,
-  18 contrats natifs et FFM/publication Windows/Linux passent.
-  [Imports conditionnels Vulkan](test/benchmarks/reports/vulkan-include-boundary-20261025/README.md) : 12 autres diagnostics levés,
-  trois états stricts Linux, cinq états compilables et deux prétraitements activés
-  identiques ; 50 contrats/FFM/publication passent, archives natives identiques.
-  Le [chargement Win32](test/benchmarks/reports/vulkan-win32-symbol-20261025/README.md) est corrigé ensuite : six compilations et
-  trois revues strictes, contrat AMD matériel/CPU (11030 cas par backend),
-  deux cartes Recast : 512 requêtes et 488 succès/24 refus par backend conservés.
-  Quatre exports identiques, 24 contrats/FFM/publication et 17 tests du runner ;
-  SDK par défaut inchangés. Le SDK complet Vulkan-ON et C/Java GPU restent hors portée.
-  Les [quatre dernières sources de production](test/benchmarks/reports/native-production-clarity-20261025/README.md) lèvent huit diagnostics :
-  quatre revues strictes, 50 contrats/FFM/publication par OS, 104 paires Recast
-  JSON/12 CSV, 29 routes, mémoire ciblée et 21 benchmarks passent.
-  Trois membres SDK sur 427 changent par OS ; 424 restent identiques.
-  Les [dépendances de 23 fixtures](test/benchmarks/reports/fixture-dependencies-20261025/README.md) lèvent ensuite 47 diagnostics :
-  corps/assertions conservés, 23 recettes strictes, 39 contrats/FFM/publication
-  par OS et bibliothèques de production identiques. Restent les 16 autres
-  fixtures de cette base, sans nouveau scan global.
-  11 fichiers non configurés et les autres plateformes restent explicites.
-  [Inventaire,comparaison et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
+  Relevé daté `c42ccf5b` du25octobre :814 fichiers/843 recettes,749 passent/65 échouent,
+  206 diagnostics uniques,zéro timeout/source modifiée. Les 26 sources de production
+  sont qualifiées dans leurs lots de [dépendances](test/benchmarks/reports/production-dependencies-20261025/README.md),
+  [Vulkan](test/benchmarks/reports/vulkan-include-boundary-20261025/README.md) et [contrats privés](test/benchmarks/reports/native-production-clarity-20261025/README.md).
+  [Chargement Win32](test/benchmarks/reports/vulkan-win32-symbol-20261025/README.md) qualifié nativement ; SDK complet Vulkan-ON et C/Java GPU hors portée.
+  [Dépendances de 23 fixtures](test/benchmarks/reports/fixture-dependencies-20261025/README.md) :47 diagnostics levés,corps/assertions conservés,
+  23 recettes strictes,39 contrats/FFM/publication par OS et bibliothèques identiques.
+  [Gardes d'arrondi et déclaration partagée](test/benchmarks/reports/rounding-fixtures-20261025/README.md) :trois autres fixtures/neuf diagnostics,
+  quatre sources strictes,12 passages avant/après,huit objets/quatre bibliothèques identiques.
+  Restent 13 fixtures de cette base ;les 11 sources non configurées et portées
+  plateformes/headers système/Java/Studio restent ouvertes, sans nouveau scan global.
+  [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
   Acquis :contour Ground,conversions/budgets/déclarations CBS,IndexedAdjacency,
   dépendances FFI et fixture de capture ;preuves regroupées dans [LINT-002](debt.md#lint-002).
   Configuration fraîche Ground restaurée :plafond de source resserré1319,
@@ -1099,7 +1087,7 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   [Cinq catégories et limites](test/benchmarks/reports/ground-raster-encoding-20261024/README.md).
   Le lot figé est intégré ;la régression native/FFM de capacité exacte reste active.
   Noyau segment/plan privé qualifié seul :quatre contrats par OS,oracle12053cas,revue stricte et mémoire ([preuve](test/benchmarks/reports/binary32-plane-construction-20261024/README.md)). Ground horizontal intégré :36contrats par OS,FFM/publication,mémoire,208paires Recast et CPU qualifiés ;l'essai CPU initial refusé reste conservé ([qualification et limites](test/benchmarks/reports/ground-raster-integration-20261025/README.md)). Comptage d'arêtes de détail borné avant cast :67 600 comparaisons par OS,27 constructions par OS,anciens tests Java conservés,FFM,mémoire,corpus et21benchmarks qualifiés ([preuve ciblée](test/benchmarks/reports/ground-detail-sampling-20261025/README.md)). Recherche de hauteur partagée, conversions et rayon qualifiés :71 280 comparaisons par OS,36 contrats puis un contrôle final/FFM,mémoire,corpus et benchmarks ([périmètre et limites](test/benchmarks/reports/ground-detail-height-20261025/README.md)).
-  Prochaine action : qualifier les 16 fixtures restantes de la base, puis
+  Prochaine action : qualifier les 13 fixtures restantes de la base, puis
   reprendre les autres
   conversions de détail et identités restantes ;
   les autres bornes et parités restent à auditer.

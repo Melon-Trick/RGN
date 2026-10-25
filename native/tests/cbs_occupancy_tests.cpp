@@ -1,3 +1,5 @@
+#include "spatial_pressure_contract_tests.h"
+
 #include <rgn/engine/session/reservation_route_occupancy.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/navigation/foundation/navigation_types.h>
@@ -16,9 +18,6 @@
 #include <new>
 #include <stdexcept>
 using namespace rgn;
-namespace rgn_test {
-void spatialPressureContracts();
-}
 namespace {
 void require(bool value, const char* message) {
     if (!value)

@@ -52,27 +52,20 @@ qualification géométrique ou physique globale.
 
 Relevé complet daté du 25 octobre (`c42ccf5b`) : **814 fichiers / 843 recettes**,
 **749 passent / 65 échouent**, 206 diagnostics uniques, zéro timeout/source modifiée.
-Le [lot de dépendances de production](test/benchmarks/reports/production-dependencies-20261025/README.md) lève 25 diagnostics
-dans 21 sources : 12 imports retirés, 11 propriétaires explicites, revue stricte 21,
-42 objets/deux archives natives complètes identiques et 18 contrats/FFM/publication
-Windows/Linux. La DLL Windows reliée de nouveau n'est pas déclarée identique.
-Les [imports Vulkan conditionnels](test/benchmarks/reports/vulkan-include-boundary-20261025/README.md) lèvent 12 autres diagnostics :
-trois états Clang stricts passent sous Linux ; cinq états compilables et deux
-prétraitements activés gardent leurs identités, puis 50 contrats/FFM/publication passent.
-Le [chargement typé Win32](test/benchmarks/reports/vulkan-win32-symbol-20261025/README.md) corrige ensuite ce refus : six états
-compilables, trois revues strictes Linux, contrat natif sur AMD matériel et CPU
-(11030 cas arithmétiques par backend), 512 requêtes Recast par backend avec
-488 succès/24 refus conservés et quatre exports identiques. Les 24 contrats
-compute-core/bindings, FFM/publication et 17 tests du runner passent ; les
-SDK configurés restent identiques. Le SDK complet Vulkan-ON et C/Java GPU
-ne sont pas qualifiés ici. Les [quatre dernières sources de production](test/benchmarks/reports/native-production-clarity-20261025/README.md)
-de cette base sont qualifiées : huit diagnostics levés, quatre revues strictes,
-50 contrats/FFM/publication par OS, 104 paires Recast JSON/12 CSV, 29 routes,
-mémoire ciblée et 21 benchmarks passent. Trois membres sur 427 changent par OS ;
-424 restent identiques. Les [dépendances de 23 fixtures](test/benchmarks/reports/fixture-dependencies-20261025/README.md) sont ensuite
-qualifiées : 47 diagnostics levés, corps/assertions conservés, 23 recettes
-strictes, 39 contrats/FFM/publication par OS et bibliothèques de production
-identiques. Restent les 16 autres fixtures de la base, sans nouveau scan global ; les 11 sources non configurées, headers système et portées statiques
+Les 26 sources de production en refus à cette base sont couvertes par les lots
+[dépendances](test/benchmarks/reports/production-dependencies-20261025/README.md),
+[Vulkan conditionnel](test/benchmarks/reports/vulkan-include-boundary-20261025/README.md) et
+[contrats privés](test/benchmarks/reports/native-production-clarity-20261025/README.md).
+Le [chargement Win32](test/benchmarks/reports/vulkan-win32-symbol-20261025/README.md) conserve sa qualification
+native matérielle ; SDK complet Vulkan-ON et C/Java GPU restent hors portée.
+Les [imports de 23 fixtures](test/benchmarks/reports/fixture-dependencies-20261025/README.md) lèvent 47 diagnostics,
+avec corps/assertions conservés, 23 revues strictes, 39 contrats/FFM/publication
+par OS et bibliothèques de production identiques.
+Les [trois gardes d'arrondi](test/benchmarks/reports/rounding-fixtures-20261025/README.md) lèvent neuf autres diagnostics :
+propriété de pile explicite, déclaration inter-unités partagée, quatre sources
+strictes, 12 passages avant/après, huit objets et quatre bibliothèques identiques.
+**Restent les 13 autres fixtures de cette base**, sans nouveau scan global ;
+les 11 sources non configurées, headers système et portées statiques
 Windows/Studio/Java restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 
 Qualifications locales conservées, dans leurs périmètres :

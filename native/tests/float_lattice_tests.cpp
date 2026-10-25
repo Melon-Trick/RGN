@@ -1,4 +1,5 @@
 #include <rgn/motion/constraints/float_lattice.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <array>
 #include <bit>
@@ -6,6 +7,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <exception>
 #include <iostream>
 #include <limits>
 #include <stdexcept>
@@ -144,6 +146,8 @@ public:
     }
     RoundingScope(const RoundingScope&) = delete;
     RoundingScope& operator=(const RoundingScope&) = delete;
+    RoundingScope(RoundingScope&&) = delete;
+    RoundingScope& operator=(RoundingScope&&) = delete;
 
 private:
     int original_;

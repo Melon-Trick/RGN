@@ -1,3 +1,4 @@
+#include <rgn/framework/math/normal_float_neighbor.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/reservation_spatial_bounds.h>
 
@@ -40,6 +41,11 @@ struct FloatingEnvironment {
         if (std::fegetenv(&saved))
             throw std::runtime_error("cannot capture floating environment");
     }
+    // This stack scope exclusively restores the saved environment and errno.
+    FloatingEnvironment(const FloatingEnvironment&) = delete;
+    FloatingEnvironment& operator=(const FloatingEnvironment&) = delete;
+    FloatingEnvironment(FloatingEnvironment&&) = delete;
+    FloatingEnvironment& operator=(FloatingEnvironment&&) = delete;
     ~FloatingEnvironment() {
         std::fesetenv(&saved);
         errno = savedError;
