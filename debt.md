@@ -397,17 +397,22 @@ passent par OS. Admissions linéaires18/20→20/20 sans modifier MotionPlan ;941
 et9396segments du corpus plat sont couverts en XY.64 contrôles d'oracle, trois
 unités strictes et2779343 allocations/libérations propres. Le support Recast
 strict, les corps/actions et la dynamique hôte restent à qualifier.
-Prochaine action : capturer un refus strict Recast actuel plutôt que poursuivre
-une optimisation CBS ou répéter le chronomètre.
 
-Dernier audit strict retenu : **2 110/281 877 points** hors plage de support
-attribuée après conservation des endpoints exacts ; six routes supplémentaires
-et 49 écarts d'actions restent à qualifier. Certains connecteurs appartiennent
-à une plage voisine ; un autre témoin dépasse une arête de quelques dixièmes de
-millimètre vers 5 000 m. Cela ne prouve pas à soi seul une collision corporelle.
-Établir support des jonctions, arrondis, dégagement et exécution des actions,
-puis comparer streaming/monolithique avant/après édition, dans les deux sens.
-Ne pas élargir les tolérances ni substituer un build monolithique en production.
+L'[assemblage des portails continus](test/benchmarks/reports/continuous-portal-endpoints-20261025/README.md)
+retient les endpoints natifs avec leurs métadonnées, sans réinsérer le représentant
+théorique. Windows :269 refus→2 sur les mêmes corpus. Dernier audit complet Linux :
+**33/281 158 points refusés**, tous aux extrémités d'actions (6 départs/27 réceptions),
+zéro orphelin sur1 536comparaisons. Cinq audits stricts passent ; Undulating liens
+refuse encore16/17points par phase. Six extras et45écarts de nombre d'actions restent
+ouverts ; l'ancien49 n'est pas réécrit. Dix contrats natifs et dix ports/FFM/publication
+par OS, revue et3636allocations/libérations propres ;29captures plates identiques,
+20/20admissions conservées. La case d'attribution des jonctions est close dans ce
+corpus ; les actions, cordes, corps et dynamiques restent à qualifier.
+Prochaine action : vérifier l'attachement/publication des endpoints de liens,
+avec régression minimisée et variation des coordonnées. Deux témoins rationnels
+de réception sont hors des triangles retenus d'environ0,148/0,071mm vers5000m ;
+ne pas déplacer un endpoint après publication, élargir la tolérance ou substituer
+un build monolithique. L'ancien audit2110/281877 reste une preuve datée.
 
 [Audit strict et images](test/fixtures/recast-v1.6.0/support-audit-20260914/README.md),
 [endpoints](test/benchmarks/reports/junction-endpoints-20260914/README.md),
@@ -1505,8 +1510,12 @@ supplémentaire exige ces valeurs exactes depuis les captures natives et conserv
 toutes les autres métriques. Temps relatif conforme, candidat≤257,817ms ;
 ancien contrôle de référence424,121ms>320, donc garde interne non passant.
 Ni baseline ni workload modifié, aucun gain CPU/qualificatif global déduit.
-La prochaine action fonctionnelle appartient au support strict sous STREAM-001 ;
-le refus d'horloge reste séparé et ne justifie pas des reprises jusqu'au vert.
+L'[assemblage des portails](test/benchmarks/reports/continuous-portal-endpoints-20261025/README.md)
+conserve aussi21gardes absolus et les trois comparatifs fonctionnels stricts/temps
+relatif. Le garde interne refuse cette fois les pics candidat382,254ms et contrôle
+564,932ms sous le même plafond320ms ; aucun gain CPU revendiqué. La prochaine action
+fonctionnelle appartient aux endpoints d'action sous STREAM-001 ; le refus
+d'horloge reste séparé et ne justifie pas des reprises jusqu'au vert.
 
 Les lanceurs de formatage excluent les sources archivées dans les rapports :
 découverte Linux/Windows identique, seules six preuves retirées de la sélection.

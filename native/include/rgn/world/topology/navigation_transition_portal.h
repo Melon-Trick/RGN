@@ -12,6 +12,9 @@ namespace rgn {
 /// The producer guarantees the entire aperture is traversable, not just its midpoint. Consumers
 /// must still validate their provider-local paths to the selected crossing. This is not a jump,
 /// animation link or a collision-free corridor through either provider.
+/// Composition retains provider-resolved endpoints, including their metadata, rather than
+/// reinserting a search representative after projection. A differing endpoint pair still needs
+/// a motion certificate; the aperture alone does not certify its connecting chord.
 struct NavigationTransitionPortal {
     std::array<Vec3, 2> entry{};
     std::array<Vec3, 2> exit{};

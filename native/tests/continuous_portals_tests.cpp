@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <utility>
 
@@ -13,6 +14,7 @@ using namespace rgn;
 
 enum class Response {
     normal,
+    rounded,
     partial,
     snapped,
     costly,
@@ -21,7 +23,8 @@ enum class Response {
 
 class PortalProvider final : public INavigationProvider {
 public:
-    PortalProvider(Aabb bounds, Response response) : bounds_(bounds), response_(response) {}
+    PortalProvider(Aabb bounds, Response response, bool vertical = false, bool positive = true)
+        : bounds_(bounds), response_(response), vertical_(vertical), positive_(positive) {}
     NavDomain domain() const noexcept override {
         return navigation_domains::ground;
     }
@@ -39,6 +42,14 @@ public:
             return {PathStatus::timedOut, {}, "test deadline"};
         Path path;
         path.points = {{start}, {goal}};
+        if (response_ == Response::rounded)
+            for (auto& point : path.points)
+                if (point.position.x == 10.F) {
+                    auto& value = vertical_ ? point.position.z : point.position.y;
+                    value = std::nextafter(value,
+                                           positive_ ? std::numeric_limits<float>::infinity()
+                                                     : -std::numeric_limits<float>::infinity());
+                }
         if (refined && response_ == Response::snapped)
             path.points.back().position.y = 4.0F;
         path.length = distance(start, path.points.back().position);
@@ -52,6 +63,8 @@ public:
 private:
     Aabb bounds_;
     Response response_;
+    bool vertical_{};
+    bool positive_{true};
 };
 
 bool require(bool value, const char* message) {
@@ -60,14 +73,28 @@ bool require(bool value, const char* message) {
     return value;
 }
 
-bool run(Response response, bool budgeted) {
+bool ownsEveryPoint(const MultiDomainPathResult& route) {
+    for (std::size_t index = 0; index < route.query.path.points.size(); ++index) {
+        bool owned = false;
+        for (const auto& segment : route.segments)
+            owned |= segment.firstPathPoint <= index && index <= segment.lastPathPoint;
+        if (!owned)
+            return false;
+    }
+    return true;
+}
+
+bool run(Response response, bool budgeted, bool vertical = false, bool positive = true) {
     auto budget = budgeted ? std::make_shared<RetainedMemoryBudget>(1'000'000) : nullptr;
     MultiDomainPlanner planner(NavigationTransitionGenerationSettings{}, budget);
     planner.disableAutomaticTransitions();
-    const auto from = planner.registerProvider(
-        std::make_shared<PortalProvider>(Aabb{{0, 0, -1}, {10, 8, 1}}, response));
-    const auto to = planner.registerProvider(
-        std::make_shared<PortalProvider>(Aabb{{10, 0, -1}, {20, 8, 1}}, Response::normal));
+    const auto from = planner.registerProvider(std::make_shared<PortalProvider>(
+        Aabb{{0, 0, -1}, {10, 8, 1}}, response, vertical, positive));
+    const auto to = planner.registerProvider(std::make_shared<PortalProvider>(
+        Aabb{{10, 0, -1}, {20, 8, 1}},
+        response == Response::rounded ? response : Response::normal,
+        vertical,
+        positive));
     if (!from || !to)
         return false;
     NavDomainTransition transition;
@@ -106,12 +133,24 @@ bool run(Response response, bool budgeted) {
         return false;
     const Vec3 crossing =
         result.query.path.points[result.transitions.front().pathPointIndex].position;
-    if (response == Response::normal) {
-        ok &= require(std::abs(result.query.path.length - 18.0F) < 0.001F && crossing.y == 1.0F,
-                      "continuous portal should remove the midpoint detour");
+    if (response == Response::normal || response == Response::rounded) {
+        const float expectedY =
+            response == Response::rounded && !vertical
+                ? std::nextafter(1.F,
+                                 positive ? std::numeric_limits<float>::infinity()
+                                          : -std::numeric_limits<float>::infinity())
+                : 1.F;
+        ok &=
+            require(std::abs(result.query.path.length - 18.0F) < 0.001F && crossing.y == expectedY,
+                    "continuous portal should remove the midpoint detour");
         const auto reverse = planner.findPath({19, 1, 0}, {1, 1, 0});
         ok &= require(reverse && std::abs(reverse.query.path.length - 18.0F) < 0.001F,
                       "reverse traversal must swap portal sides");
+        if (response == Response::rounded)
+            ok &= require(
+                result.query.path.points.size() == 3 && reverse.query.path.points.size() == 3
+                    && ownsEveryPoint(result) && ownsEveryPoint(reverse),
+                "continuous portals must compose native endpoints without unowned representatives");
     } else {
         ok &= require(crossing.y == 4.0F,
                       "partial, snapped and more costly candidates must retain the valid route");
@@ -143,5 +182,9 @@ int main() {
                                     Response::timeout})
         for (const bool budgeted : {false, true})
             ok &= run(response, budgeted);
+    for (const bool vertical : {false, true})
+        for (const bool positive : {false, true})
+            for (const bool budgeted : {false, true})
+                ok &= run(Response::rounded, budgeted, vertical, positive);
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

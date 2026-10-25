@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/streaming-historical-20261025/NEXT.json`.
+Reprise technique : `build/ground-strict-support-20261025/NEXT.json`.
 Le [rafraîchissement de route](../test/benchmarks/reports/route-refresh-goal-20261025/README.md) est qualifié :
 168 variantes et ports C/Java par OS,Recast,mémoire,benchmarks ; Lab11/13.
 La [continuation du plan admis](../test/benchmarks/reports/accepted-route-continuation-20261025/README.md)
@@ -48,8 +48,17 @@ Ground Recast par OS, revue stricte et mémoire passent. Admissions18/20→20/20
 les contrôles MotionPlan restent inchangés.21 gardes absolus passent, mais la
 comparaison stricte des deux points ajoutés et un pic de référence424,121ms
 restent non passants. Aucune qualification temporelle globale.
-Priorité suivante : un contre-exemple de support strict Recast actuel ;
-ne pas relancer le chronomètre jusqu'au vert ni rouvrir les optimums CBS.
+L'[assemblage des portails continus](../test/benchmarks/reports/continuous-portal-endpoints-20261025/README.md)
+conserve maintenant leurs endpoints natifs, sans point théorique hors plage.
+Windows : 269 refus→2 ; six audits historiques Linux : 1 536 comparaisons,
+281 158 points, zéro orphelin, 33 refus d'endpoints d'action conservés.
+Dix contrats natifs et dix ports/FFM/publication par OS, revue et mémoire passent ;
+les 29 captures plates restent identiques avec 20/20 admissions.21 gardes absolus
+et trois comparatifs fonctionnels passent ; garde interne streaming refusé,
+pics candidat382,254ms/contrôle564,932ms. Une case d'attribution close :121/101.
+Priorité suivante : endpoints des liens avant publication, avec régression minimisée ;
+ne pas déplacer leurs positions après publication, relancer le chronomètre jusqu'au
+vert ou rouvrir les optimums CBS. Les cordes et corps restent à qualifier.
 Le refus physique perturbé et permission-roundtrip.json Studio restent distincts.
 Réutiliser le CMake/Ninja du cache pour éviter le changement
 d’alias du compilateur ; ne pas rejouer les campagnes Ground inchangées. Windows,

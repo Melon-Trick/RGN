@@ -21,8 +21,28 @@ MultiDomainPathResult MultiDomainPathAssembler::assemble(const MultiDomainGraph&
     }
 
     Path combined;
-    for (DomainRouteStep& step : search.route.steps) {
+    for (std::size_t index = 0; index < search.route.steps.size(); ++index) {
+        const DomainRouteStep& step = search.route.steps[index];
         const OrientedTransition& orientation = graph.orientations()[step.orientation];
+        PathPoint entry{step.entry}, exit{step.exit};
+        if (orientation.transition->portal) {
+            const Path& following = index + 1 < search.route.steps.size()
+                                        ? search.route.steps[index + 1].incomingPath
+                                        : search.route.goalPath;
+            if (step.incomingPath.empty() || following.empty())
+                return {
+                    {PathStatus::noPath, {}, "continuous portal has no provider-local endpoints"},
+                    {},
+                    {},
+                    search.expansions};
+            // A continuous aperture's representatives are search targets, not authored action
+            // endpoints. Retain the exact provider-resolved points and their metadata; inserting
+            // the theoretical crossing again can create an unowned point after projection.
+            // This selects two existing values in O(1) time/state, with no provider callback or
+            // allocation. It does not merge nearby points or certify the chord between surfaces.
+            entry = step.incomingPath.points.back();
+            exit = following.points.front();
+        }
         const auto& sourceProvider = graph.provider(orientation.from);
         const detail::AppendedPathRange range =
             detail::PathComposer::appendSegment(combined, step.incomingPath);
@@ -30,9 +50,9 @@ MultiDomainPathResult MultiDomainPathAssembler::assemble(const MultiDomainGraph&
             result.segments.push_back(
                 {orientation.from, sourceProvider->domain(), range.first, range.last});
         }
-        static_cast<void>(detail::PathComposer::appendConnector(combined, {step.entry, 0, {}}));
+        static_cast<void>(detail::PathComposer::appendConnector(combined, entry));
         const std::size_t transitionPoint = detail::PathComposer::appendConnector(
-            combined, {step.exit, 0, {}}, orientation.transition->traversalCost);
+            combined, exit, orientation.transition->traversalCost);
         result.transitions.push_back({orientation.transition->id,
                                       orientation.from,
                                       orientation.to,
