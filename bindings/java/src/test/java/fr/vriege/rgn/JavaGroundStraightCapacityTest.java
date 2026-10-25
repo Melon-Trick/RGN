@@ -43,7 +43,6 @@ final class JavaGroundStraightCapacityTest {
                 var bounds = new Bounds3(
                         new Vec3(x, y, z - 2 * scale), new Vec3(x + 24 * scale, y + 16 * scale, z + 6 * scale));
                 var start = new Vec3(x + 3 * scale, y + 3 * scale, z);
-                var shortGoal = new Vec3(start.x() + base.cellSize() * scale * .25F, start.y(), z);
                 var longGoal = new Vec3(x + 21 * scale, y + 13 * scale, z);
                 for (int vertices : new int[] {6, 3}) {
                     var config = JavaGroundConfigFixture.configuration(
@@ -57,11 +56,22 @@ final class JavaGroundStraightCapacityTest {
                             JavaGroundConfigFixture.Constructor.COMPLETE);
                     try (var ground = sdk.createGroundNavigation(floor, bounds, config)) {
                         if (vertices == 6) {
-                            try (var forward = ground.findPath(PathQuery.between(start, shortGoal));
-                                    var reverse = ground.findPath(PathQuery.between(shortGoal, start))) {
-                                if (forward.pointCount() != 2 || reverse.pointCount() != 2)
-                                    throw new AssertionError("exact-capacity route must retain both endpoints");
-                                exact += 2;
+                            for (float fraction : new float[] {.25F, 1.F / 16.F, 1.F / 32.F}) {
+                                var shortGoal = new Vec3(start.x() + base.cellSize() * scale * fraction, start.y(), z);
+                                try (var forward = ground.findPath(PathQuery.between(start, shortGoal));
+                                        var reverse = ground.findPath(PathQuery.between(shortGoal, start))) {
+                                    if (forward.pointCount() != 2 || reverse.pointCount() != 2)
+                                        throw new AssertionError("exact-capacity route must retain both endpoints");
+                                    var end = forward.point(1).position();
+                                    var returned = reverse.point(1).position();
+                                    if (end.x() != shortGoal.x()
+                                            || end.y() != shortGoal.y()
+                                            || returned.x() != start.x()
+                                            || returned.y() != start.y())
+                                        throw new AssertionError(
+                                                "interior sampling must not discard a funnel endpoint");
+                                    exact += 2;
+                                }
                             }
                         }
                         for (boolean reverse : new boolean[] {false, true}) {

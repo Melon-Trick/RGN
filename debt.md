@@ -389,6 +389,17 @@ CBS finis ne prouvent pas l'optimalité parmi tous les chemins géométriques po
 <a id="stream-001"></a>
 ## STREAM-001 — Support des coutures et parité streaming
 
+L'[extraction des ancres du funnel](test/benchmarks/reports/ground-funnel-anchors-20261025/README.md)
+est corrigée dans le propriétaire Ground : les fins de segment ne sont plus
+décimées comme des échantillons intérieurs.48 variantes rouges/vertes,24 contrats
+Ground et13 ports/FFM/publication par OS ; les trois corpus Ground historiques
+passent par OS. Admissions linéaires18/20→20/20 sans modifier MotionPlan ;9416points
+et9396segments du corpus plat sont couverts en XY.64 contrôles d'oracle, trois
+unités strictes et2779343 allocations/libérations propres. Le support Recast
+strict, les corps/actions et la dynamique hôte restent à qualifier.
+Prochaine action : capturer un refus strict Recast actuel plutôt que poursuivre
+une optimisation CBS ou répéter le chronomètre.
+
 Dernier audit strict retenu : **2 110/281 877 points** hors plage de support
 attribuée après conservation des endpoints exacts ; six routes supplémentaires
 et 49 écarts d'actions restent à qualifier. Certains connecteurs appartiennent
@@ -1485,6 +1496,17 @@ numérique, deux replays Recast, escalier retour) ; aucune mesure comparée
 du candidat n'est qualifiée. Son résultat 20/21, streaming
 `query_total_ms=363.485` au-dessus du plafond inchangé de 320 ms, reste conservé.
 [Entrées et refus historiques](test/benchmarks/reports/numeric-default-format-20261002/README.md).
+
+La [conservation des ancres Ground](test/benchmarks/reports/ground-funnel-anchors-20261025/README.md)
+qualifie le correctif fonctionnel ;21 gardes absolus passent et17ELF restent
+identiques à f13. Navigation/scenarios passent leurs comparatifs originaux.
+Streaming garde son refus strict1140→1142points, checksum38496→38560 ; le contrôle
+supplémentaire exige ces valeurs exactes depuis les captures natives et conserve
+toutes les autres métriques. Temps relatif conforme, candidat≤257,817ms ;
+ancien contrôle de référence424,121ms>320, donc garde interne non passant.
+Ni baseline ni workload modifié, aucun gain CPU/qualificatif global déduit.
+La prochaine action fonctionnelle appartient au support strict sous STREAM-001 ;
+le refus d'horloge reste séparé et ne justifie pas des reprises jusqu'au vert.
 
 Les lanceurs de formatage excluent les sources archivées dans les rapports :
 découverte Linux/Windows identique, seules six preuves retirées de la sélection.

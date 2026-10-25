@@ -106,6 +106,60 @@ bool detailSamplingContract() {
     return true;
 }
 
+bool closeEndpointVariant(float scale, float translation) {
+    using namespace rgn;
+    const auto point = [=](float x, float y) {
+        return Vec3{translation + x * scale, -translation + y * scale, 0};
+    };
+    const TriangleSoup floor(
+        {{point(0, 0), point(16, 0), point(16, 16)}, {point(0, 0), point(16, 16), point(0, 16)}});
+    const auto a = point(0, 0), b = point(16, 16);
+    const Aabb bounds{{a.x, a.y, -2 * scale}, {b.x, b.y, 4 * scale}};
+    GroundBuildSettings settings;
+    settings.cellSize = .5F * scale;
+    settings.cellHeight = .2F * scale;
+    settings.agentRadius = .25F * scale;
+    settings.agentHeight = 1.6F * scale;
+    settings.minimumRegionSize = 1;
+    settings.mergedRegionSize = 4;
+    settings.maximumGeneratedLinks = 0;
+    GroundNavigationProvider provider;
+    if (!require(static_cast<bool>(provider.build(floor, bounds, settings)),
+                 "close-endpoint fixture must build a navigable floor"))
+        return false;
+    QueryOptions options;
+    options.traversal.agentRadius = settings.agentRadius;
+    bool ok = true;
+    const Vec3 start = point(5, 6);
+    for (const Vec3 axis : {Vec3{1, 0, 0}, Vec3{0, 1, 0}})
+        for (const float sign : {-1.F, 1.F})
+            for (const float fraction : {1.F / 16.F, 1.F / 32.F}) {
+                const Vec3 goal = start + axis * (sign * settings.cellSize * fraction);
+                const auto path = provider.findPath(start, goal, options);
+                const auto estimate = provider.estimatePath(start, goal, options);
+                const bool retained = path && estimate && path.path.points.size() == 2
+                                      && path.path.points.front().position.x == start.x
+                                      && path.path.points.front().position.y == start.y
+                                      && path.path.points.back().position.x == goal.x
+                                      && path.path.points.back().position.y == goal.y
+                                      && estimate.endpoint.x == goal.x
+                                      && estimate.endpoint.y == goal.y;
+                ok &= require(retained,
+                              "Ground sampling must retain distinct funnel endpoints even below "
+                              "the intermediate sample spacing");
+            }
+    return ok;
+}
+
+bool closeEndpointContract() {
+    bool ok = true;
+    for (const float scale : {.5F, 1.F, 2.F})
+        for (const float translation : {0.F, 5000.F})
+            ok &= closeEndpointVariant(scale, translation);
+    std::cout << "close_endpoint_variants=48\n";
+    return ok;
+}
+
 bool hasSelectedLinkOccurrences(const rgn::Path& path) {
     using namespace rgn;
     if (path.topology.size() != 1 || path.discontinuities.empty()
@@ -340,7 +394,6 @@ bool rejectsTruncatedTileData() {
            && rgnGroundQueryStatusDetail(status, RGN_GROUND_QUERY_INVALID_PARAM);
 }
 
-
 void appendHorizontalQuad(std::vector<rgn::Triangle>& triangles,
                           float minimumX,
                           float minimumY,
@@ -416,6 +469,7 @@ int main(int argc, char** argv) {
         return EXIT_FAILURE;
     bool ok =
         require(detailSamplingContract(), "detail sampling must preserve its public zero policy");
+    ok &= require(closeEndpointContract(), "Ground funnel endpoints must remain observable");
     ok &= require(randomPolygonContract(),
                   "random polygon samples preserve bounds, centroid and RNG consumption");
     ok &= require(layeredTileLookupContract(),

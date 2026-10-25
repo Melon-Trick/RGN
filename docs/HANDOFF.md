@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/lab-physics-observation-20261025/NEXT.json`.
+Reprise technique : `build/streaming-historical-20261025/NEXT.json`.
 Le [rafraîchissement de route](../test/benchmarks/reports/route-refresh-goal-20261025/README.md) est qualifié :
 168 variantes et ports C/Java par OS,Recast,mémoire,benchmarks ; Lab11/13.
 La [continuation du plan admis](../test/benchmarks/reports/accepted-route-continuation-20261025/README.md)
@@ -41,8 +41,15 @@ qualifie 814/814 fichiers,843 recettes,zéro diagnostic/timeout sur d8a54269, av
 mêmes analyseur, règles et base. Les 65 anciens refus passent,749 passages conservés.
 Les cinq consommateurs SDK sont maintenant qualifiés dans leur [lot installé](../test/benchmarks/reports/sdk-consumer-qualification-20261025/README.md).
 Les six dernières sources optionnelles sont [qualifiées statiquement](../test/benchmarks/reports/lab-validation-20261025/README.md).
-Priorité suivante : reprendre la case existante de non-régression historique
-streaming/monolithique (routes strictes et seuil320ms), avec les captures conservées.
+L'[extraction des ancres Ground](../test/benchmarks/reports/ground-funnel-anchors-20261025/README.md)
+est corrigée : le spacing intérieur ne supprime plus les endpoints/corners.
+48 variantes,24 contrats Ground et13 ports/FFM/publication par OS ; trois corpus
+Ground Recast par OS, revue stricte et mémoire passent. Admissions18/20→20/20 ;
+les contrôles MotionPlan restent inchangés.21 gardes absolus passent, mais la
+comparaison stricte des deux points ajoutés et un pic de référence424,121ms
+restent non passants. Aucune qualification temporelle globale.
+Priorité suivante : un contre-exemple de support strict Recast actuel ;
+ne pas relancer le chronomètre jusqu'au vert ni rouvrir les optimums CBS.
 Le refus physique perturbé et permission-roundtrip.json Studio restent distincts.
 Réutiliser le CMake/Ninja du cache pour éviter le changement
 d’alias du compilateur ; ne pas rejouer les campagnes Ground inchangées. Windows,

@@ -120,7 +120,11 @@ par OS passent.15/16 variations et world-state temporel inconclusif :pas de
 qualification universelle. Le [rejeu Windows au même dossier](test/benchmarks/reports/lab-scenario-file-20261025/README.md)
 possède maintenant son contrat I/O privé :copies exactes, alias et erreurs
 conservés ; huit replays physiques et revue stricte passent, noyau identique.
-Reprendre la non-régression streaming historique sans nouvelle optimisation CBS.
+La [conservation des ancres Ground](test/benchmarks/reports/ground-funnel-anchors-20261025/README.md)
+corrige le producteur plutôt que l'admission :48 variantes et admissions18/20→20/20,
+ports/Recast/mémoire qualifiés ;21 gardes absolus passent, mais comparaison stricte
+et contrôle de référence temporel restent refusés. Reprendre un contre-exemple
+de support strict Recast sans nouvelle optimisation CBS ni relance jusqu'au vert.
 **Aucun nouveau scan global ni passage complet du Lab déduit** ; headers système
 et portées statiques Windows/Studio/Java/Vulkan complet restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 

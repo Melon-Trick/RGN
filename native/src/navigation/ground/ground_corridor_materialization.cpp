@@ -25,6 +25,19 @@
 #include <vector>
 
 namespace rgn::ground::detail {
+namespace {
+
+// Interior spacing may decimate samples, never the funnel's mandatory corners
+// or terminal point. Only an exactly identical anchor can share its predecessor.
+// This decision takes O(1) time/state, with no allocation or callback. The caller
+// still admits every emitted point against the existing output budget; preserving
+// a required anchor can therefore produce an explicit budget refusal.
+bool retainSurfaceSample(Vec3 previous, Vec3 position, bool anchor, float interiorSpacing) {
+    return previous != position && (anchor || distance(previous, position) > interiorSpacing);
+}
+
+} // namespace
+
 PathResult materializeCorridor(const CorridorQuery& request,
                                PathEstimate* estimate,
                                GroundPathExtractionFailure& failure) {
@@ -256,8 +269,10 @@ PathResult materializeCorridor(const CorridorQuery& request,
                     PathStatus::noPath,
                     "ground surface path contains an unsupported vertical discontinuity");
             surfaceHeight = nextHeight;
-            if (distance(path.points.back().position, position)
-                > request.settings.cellSize * 0.1F) {
+            if (retainSurfaceSample(path.points.back().position,
+                                    position,
+                                    sample == samples,
+                                    request.settings.cellSize * 0.1F)) {
                 if (path.points.size() >= straightBudget)
                     return failExtraction(GroundPathExtractionFailure::outputPointBudget,
                                           PathStatus::budgetExceeded,

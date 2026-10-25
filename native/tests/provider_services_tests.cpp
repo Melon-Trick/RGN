@@ -135,6 +135,30 @@ void domain(const std::shared_ptr<const INavigationProvider>& native,
         std::swap(from, to);
     }
 }
+#if defined(RGN_HAS_GROUND)
+void closeGroundEndpoints(const std::shared_ptr<GroundNavigationProvider>& native) {
+    RgnNavigationProvider provider{native};
+    const float cellSize = GroundBuildSettings{}.cellSize;
+    for (const auto axis : {Vec3{1, 0, 0}, Vec3{0, 1, 0}})
+        for (const float sign : {-1.F, 1.F}) {
+            RgnNavigationPathQuery query = RGN_NAVIGATION_PATH_QUERY_INIT;
+            const Vec3 start{-1, 0, 0};
+            const Vec3 goal = start + axis * (sign * cellSize / 16.F);
+            query.start = plugin_detail::convert(start);
+            query.goal = plugin_detail::convert(goal);
+            RgnNavigationPath* path{};
+            check(rgn_navigation_provider_find_path(&provider, &query, &path) == 0,
+                  "C Ground close query");
+            RgnPathPoint last{};
+            const bool retained = rgn_navigation_path_point_count(path) == 2
+                                  && rgn_navigation_path_point(path, 1, &last) == 0
+                                  && last.position.x == goal.x && last.position.y == goal.y;
+            rgn_navigation_path_destroy(path);
+            check(retained, "C Ground result must retain a distinct short funnel endpoint");
+        }
+}
+#endif
+
 void hostServices() {
     int references{};
     RgnTrajectoryConstraint callbacks = RGN_TRAJECTORY_CONSTRAINT_INIT;
@@ -293,6 +317,7 @@ void run() {
     auto ground = std::make_shared<GroundNavigationProvider>();
     check(static_cast<bool>(ground->build(floor, {{-4, -4, -1}, {4, 4, 2}})), "ground build");
     domain(ground, {-2, -1, 0}, {2, 1, 0}, false);
+    closeGroundEndpoints(ground);
 #endif
 }
 } // namespace
