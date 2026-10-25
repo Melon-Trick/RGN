@@ -36,8 +36,12 @@ Identités de régions : frontière commune corrigée, 36 cas par OS et contrats
 natifs/FFM/publication, mémoire, Recast et benchmarks passant dans leur
 [périmètre conservé](test/benchmarks/reports/ground-region-identity-20261025/README.md). Le rouge original est conservé ;
 les grandes frontières sont prouvées dans le noyau privé, sans qualification
-universelle du provider ou de la physique. Aucune case globale close : reprendre
-les onze sources hors base principale après le [nouveau relevé configuré](test/benchmarks/reports/native-static-refresh-20261025/README.md) :814/814 fichiers passent,843 recettes,zéro diagnostic/timeout. Les autres portées de LINT-002 restent ouvertes.
+universelle du provider ou de la physique. Aucune case globale close.
+Le [relevé configuré](test/benchmarks/reports/native-static-refresh-20261025/README.md)
+qualifie 814/814 fichiers et 843 recettes, sans diagnostic/timeout. Les
+[cinq consommateurs installés](test/benchmarks/reports/sdk-consumer-qualification-20261025/README.md)
+sont qualifiés séparément. Reprendre les six sources optionnelles Lab/benchmark ;
+les autres portées de LINT-002 restent ouvertes.
 
 Les cases cochées désignent uniquement le périmètre prouvé et daté ; une
 validation manquante ne signifie pas une fonctionnalité absente. Aucun ancien
@@ -1122,8 +1126,11 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   [Cinq catégories et limites](test/benchmarks/reports/ground-raster-encoding-20261024/README.md).
   Le lot figé est intégré ;la régression native/FFM de capacité exacte reste active.
   Noyau segment/plan privé qualifié seul :quatre contrats par OS,oracle12053cas,revue stricte et mémoire ([preuve](test/benchmarks/reports/binary32-plane-construction-20261024/README.md)). Ground horizontal intégré :36contrats par OS,FFM/publication,mémoire,208paires Recast et CPU qualifiés ;l'essai CPU initial refusé reste conservé ([qualification et limites](test/benchmarks/reports/ground-raster-integration-20261025/README.md)). Comptage d'arêtes de détail borné avant cast :67 600 comparaisons par OS,27 constructions par OS,anciens tests Java conservés,FFM,mémoire,corpus et21benchmarks qualifiés ([preuve ciblée](test/benchmarks/reports/ground-detail-sampling-20261025/README.md)). Recherche de hauteur partagée, conversions et rayon qualifiés :71 280 comparaisons par OS,36 contrats puis un contrôle final/FFM,mémoire,corpus et benchmarks ([périmètre et limites](test/benchmarks/reports/ground-detail-height-20261025/README.md)).
-  Prochaine action : qualifier les onze sources hors base principale avec leurs
-  projets et recettes réels, puis
+  Consommateurs SDK installés : cinq sources strictes Linux sans diagnostic et
+  quatre parcours C++/World/C/plugin par OS ; bibliothèques et 193 headers
+  publics inchangés, builds réutilisés sans recompilation. [Preuves et limites](test/benchmarks/reports/sdk-consumer-qualification-20261025/README.md).
+  Prochaine action : qualifier les six sources optionnelles Lab/benchmark hors
+  base principale avec leurs projets et recettes réels, puis
   reprendre les autres
   conversions de détail et identités restantes ;
   les autres bornes et parités restent à auditer.

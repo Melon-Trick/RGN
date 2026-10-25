@@ -1,0 +1,480 @@
+[
+  {
+    "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\sdk-consumer-qualification-20261025\\windows",
+    "files": [
+      {
+        "path": "build-consumer.log",
+        "bytes": 357,
+        "sha256": "f4d0ef8631389bbee5c10d605cae162e14126cb198af8a05de967917683fe2ae"
+      },
+      {
+        "path": "build-sdk.log",
+        "bytes": 257,
+        "sha256": "da1f3dca02a7c351ce5abae5ba2fe63f602fd2ce5a3bb8f735dd18d49e615217"
+      },
+      {
+        "path": "configure-consumer.log",
+        "bytes": 920,
+        "sha256": "a6f128b5468e6d368b4e307de051dc7094527bebe79703a76ed9405da6919e47"
+      },
+      {
+        "path": "configure-install-rules.log",
+        "bytes": 773,
+        "sha256": "c5d3b7dd55c4403a65c68f59546ea2255cf018db333deb95de3b4ed6bf50ad83"
+      },
+      {
+        "path": "configure-sdk.log",
+        "bytes": 719,
+        "sha256": "7128a695a6592028fcb62b997d01bb9dc666264f939cddf1fc2bd8697983ce09"
+      },
+      {
+        "path": "consumer-compile_commands.json",
+        "bytes": 2546,
+        "sha256": "942b4c495068c6006af2740a2c9a7d339a127bf47fa934e2779c97094be66215"
+      },
+      {
+        "path": "install-sdk.log",
+        "bytes": 40840,
+        "sha256": "471b01316e874c46a069c6d839883ab4de68236b975980b17c328da235c53e74"
+      },
+      {
+        "path": "results.json",
+        "bytes": 45203,
+        "sha256": "a8345f230e326706bbd8c5e521756cc1fdacaf2a3964aaaba109b63206c1abdf"
+      },
+      {
+        "path": "reuse-installed-consumers-consumer.log",
+        "bytes": 23,
+        "sha256": "71aa391ec7d7e291b419a7f40fba91919e14ac2394ab4e8b66ed126e267d70f6"
+      },
+      {
+        "path": "reuse-installed-consumers-sdk.log",
+        "bytes": 23,
+        "sha256": "71aa391ec7d7e291b419a7f40fba91919e14ac2394ab4e8b66ed126e267d70f6"
+      },
+      {
+        "path": "rgn-c-consumer.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "rgn-consumer.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "sdk-compile_commands.json",
+        "bytes": 1659,
+        "sha256": "1a4aa37842014968ab973375b5982bbd6ccbf657e74226a481390e7c79e59251"
+      },
+      {
+        "path": "sdk-tests.xml",
+        "bytes": 522,
+        "sha256": "cd0af969729a703f797ced44934f3423fd170715b5b39f4b77320dfadfb3914f"
+      },
+      {
+        "path": "test-sdk.log",
+        "bytes": 399,
+        "sha256": "b1450d813a872b32a0f5eb57e2ddcd7a368389dedfc34a3b7514970fa31930fc"
+      },
+      {
+        "path": "verification-extra.json",
+        "bytes": 2823,
+        "sha256": "f51874ac8b9d77dd6acd9333aead14c75ba845c62532e1eed48388d543d41660"
+      }
+    ],
+    "removed": true
+  },
+  {
+    "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\sdk-consumer-qualification-20261025\\linux",
+    "files": [
+      {
+        "path": "build-consumer.log",
+        "bytes": 336,
+        "sha256": "a24d495506111207226fb42d571cc4299a14d3e5fa956ed13f74df70e649912f"
+      },
+      {
+        "path": "build-sdk.log",
+        "bytes": 241,
+        "sha256": "cb45c6d94f99870ca738da99da5daad6723ff5be5514ee1b2a6df5e7be08f54a"
+      },
+      {
+        "path": "configure-consumer.log",
+        "bytes": 834,
+        "sha256": "5f122a812f54706d9b7396d15e6bf9632f8910609788581d1017f3fafda8327e"
+      },
+      {
+        "path": "configure-install-rules.log",
+        "bytes": 182,
+        "sha256": "88289c8296915e40a287e5489ef41225583eda8411e066d877fb70b4c1bbfda5"
+      },
+      {
+        "path": "configure-sdk.log",
+        "bytes": 583,
+        "sha256": "9795806d23d1028e68275df690ae5cda2f70fcd0c8f1c417409323b0b45d6798"
+      },
+      {
+        "path": "consumer-compile_commands.json",
+        "bytes": 2114,
+        "sha256": "a849607aa0c37ee40fabe42e69018d936838a87a4d7c8f7048523af345106330"
+      },
+      {
+        "path": "consumer-strict-0.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "consumer-strict-1.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "consumer-strict-2.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "install-sdk.log",
+        "bytes": 43895,
+        "sha256": "3956a08253493525a2dd95074701aa7f538537467194b6b0614f8a8418fa3ff2"
+      },
+      {
+        "path": "results.json",
+        "bytes": 45205,
+        "sha256": "bc17806a865edd60657c498b9eaa856e2bf98738dea339c8a6205fb57e02a022"
+      },
+      {
+        "path": "reuse-installed-consumers-consumer.log",
+        "bytes": 22,
+        "sha256": "8c35b1682f73592d30612d7b0fabdb384fcfff35cb5a076cb48b85b1368aa794"
+      },
+      {
+        "path": "reuse-installed-consumers-sdk.log",
+        "bytes": 22,
+        "sha256": "8c35b1682f73592d30612d7b0fabdb384fcfff35cb5a076cb48b85b1368aa794"
+      },
+      {
+        "path": "rgn-c-consumer.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "rgn-consumer.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "sdk-compile_commands.json",
+        "bytes": 1366,
+        "sha256": "d90bca0ca857b1f4f961e7cb0da68ff9e085609c6010ada27bfd79112282b3a7"
+      },
+      {
+        "path": "sdk-strict-0.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "sdk-strict-1.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "sdk-tests.xml",
+        "bytes": 504,
+        "sha256": "9f93b8d282d902f45da85320f4fa151be18fba8cc7ac0cab0bb1291ba3c76b35"
+      },
+      {
+        "path": "test-sdk.log",
+        "bytes": 563,
+        "sha256": "63c3e1bc3021dd7d3c23a08f9b7b626232fb1fa103326b70191d321fc8d0397e"
+      },
+      {
+        "path": "verification-extra.json",
+        "bytes": 2354,
+        "sha256": "e63b362ba2f43ddc8546fb08608ab26d005e745885bddd5b39e3ef01d7013486"
+      },
+      {
+        "path": "bin/git",
+        "bytes": 531,
+        "sha256": "6cad1c8514fd8f0065bcd01fd9af7554b11e24db4d7b16d57f0927f41d787a31"
+      }
+    ],
+    "removed": true
+  },
+  {
+    "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\sdk-consumer-qualification-20261025\\evidence-input",
+    "files": [
+      {
+        "path": "collect.py",
+        "bytes": 2124,
+        "sha256": "585eefc18f833ec83eb302c5a3b6a1599d6e6c6866057ab3f128efbc067dee99"
+      },
+      {
+        "path": "publish.py",
+        "bytes": 2648,
+        "sha256": "0575427fe278e996ee249e3d6fd1ed22aec91ce15c1fd12d1175668d5444823a"
+      },
+      {
+        "path": "retire_linux.py",
+        "bytes": 2361,
+        "sha256": "01cfbd2f4c0893730ce622d6f0f138f695d77eb49464a2b31d6ee9880a5dd1e1"
+      },
+      {
+        "path": "retire_windows.ps1",
+        "bytes": 2438,
+        "sha256": "6d376e7dd7d23e2f47695684620ec35a4e81a01f220f3a6362b2c6a899228dca"
+      },
+      {
+        "path": "run.py",
+        "bytes": 5594,
+        "sha256": "0913c26b115d34fa0892ca135c19e038643c4add0a4aae1226c35f5b6789d17e"
+      },
+      {
+        "path": "update_docs.py",
+        "bytes": 4626,
+        "sha256": "f98976f9b82a333252e1cb492b15c57e74c5229e39de66e02bda3fb34fbacf03"
+      },
+      {
+        "path": "linux/build-consumer.log",
+        "bytes": 336,
+        "sha256": "a24d495506111207226fb42d571cc4299a14d3e5fa956ed13f74df70e649912f"
+      },
+      {
+        "path": "linux/build-sdk.log",
+        "bytes": 241,
+        "sha256": "cb45c6d94f99870ca738da99da5daad6723ff5be5514ee1b2a6df5e7be08f54a"
+      },
+      {
+        "path": "linux/configure-consumer.log",
+        "bytes": 834,
+        "sha256": "5f122a812f54706d9b7396d15e6bf9632f8910609788581d1017f3fafda8327e"
+      },
+      {
+        "path": "linux/configure-install-rules.log",
+        "bytes": 182,
+        "sha256": "88289c8296915e40a287e5489ef41225583eda8411e066d877fb70b4c1bbfda5"
+      },
+      {
+        "path": "linux/configure-sdk.log",
+        "bytes": 583,
+        "sha256": "9795806d23d1028e68275df690ae5cda2f70fcd0c8f1c417409323b0b45d6798"
+      },
+      {
+        "path": "linux/consumer-compile_commands.json",
+        "bytes": 2114,
+        "sha256": "a849607aa0c37ee40fabe42e69018d936838a87a4d7c8f7048523af345106330"
+      },
+      {
+        "path": "linux/consumer-strict-0.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "linux/consumer-strict-1.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "linux/consumer-strict-2.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "linux/install-sdk.log",
+        "bytes": 43895,
+        "sha256": "3956a08253493525a2dd95074701aa7f538537467194b6b0614f8a8418fa3ff2"
+      },
+      {
+        "path": "linux/results.json",
+        "bytes": 45205,
+        "sha256": "bc17806a865edd60657c498b9eaa856e2bf98738dea339c8a6205fb57e02a022"
+      },
+      {
+        "path": "linux/reuse-installed-consumers-consumer.log",
+        "bytes": 22,
+        "sha256": "8c35b1682f73592d30612d7b0fabdb384fcfff35cb5a076cb48b85b1368aa794"
+      },
+      {
+        "path": "linux/reuse-installed-consumers-sdk.log",
+        "bytes": 22,
+        "sha256": "8c35b1682f73592d30612d7b0fabdb384fcfff35cb5a076cb48b85b1368aa794"
+      },
+      {
+        "path": "linux/rgn-c-consumer.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "linux/rgn-consumer.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "linux/sdk-compile_commands.json",
+        "bytes": 1366,
+        "sha256": "d90bca0ca857b1f4f961e7cb0da68ff9e085609c6010ada27bfd79112282b3a7"
+      },
+      {
+        "path": "linux/sdk-strict-0.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "linux/sdk-strict-1.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "linux/sdk-tests.xml",
+        "bytes": 504,
+        "sha256": "9f93b8d282d902f45da85320f4fa151be18fba8cc7ac0cab0bb1291ba3c76b35"
+      },
+      {
+        "path": "linux/test-sdk.log",
+        "bytes": 563,
+        "sha256": "63c3e1bc3021dd7d3c23a08f9b7b626232fb1fa103326b70191d321fc8d0397e"
+      },
+      {
+        "path": "linux/verification-extra.json",
+        "bytes": 2354,
+        "sha256": "e63b362ba2f43ddc8546fb08608ab26d005e745885bddd5b39e3ef01d7013486"
+      },
+      {
+        "path": "linux/bin/git",
+        "bytes": 531,
+        "sha256": "6cad1c8514fd8f0065bcd01fd9af7554b11e24db4d7b16d57f0927f41d787a31"
+      },
+      {
+        "path": "sources/.clang-tidy",
+        "bytes": 2954,
+        "sha256": "e36ef082c5444454a84f60aec0254a1bc56062d6229705aaec9cf884770c0551"
+      },
+      {
+        "path": "sources/native/CMakeLists.txt",
+        "bytes": 10805,
+        "sha256": "d16619166f9d8481913eb8bef80892748035b73990bb959bdff71fedf52d7e07"
+      },
+      {
+        "path": "sources/native/cmake/rgn_config.cmake.in",
+        "bytes": 172,
+        "sha256": "c9dc73134c40b4f667c8ed882819047828979692b2ef85f8ca45c352e469708e"
+      },
+      {
+        "path": "sources/native/tests/cmake/sdk_consumer/CMakeLists.txt",
+        "bytes": 571,
+        "sha256": "4c5bbfe859fe61f6b8aa97621b0648fcd5b1c4fa2d6c28666f1fa82f7a189bc4"
+      },
+      {
+        "path": "sources/native/tests/cmake/sdk_consumer/main.cpp",
+        "bytes": 5179,
+        "sha256": "c1331fba549e9c8ffcfd33dd7611c96b0fb09e459eec851bd0f2bd98530f4bb3"
+      },
+      {
+        "path": "sources/native/tests/cmake/sdk_consumer/world.cpp",
+        "bytes": 1176,
+        "sha256": "dc359335a700f3a32b674a272357b356c939e01e8ca2071b7940093340b61377"
+      },
+      {
+        "path": "sources/native/tests/consumer/c_api.c",
+        "bytes": 450,
+        "sha256": "58bae12e4a52dcc15209ca2b538977fe3ce5b2224024d4592ad0f4cb2ae74af8"
+      },
+      {
+        "path": "sources/native/tests/consumer/CMakeLists.txt",
+        "bytes": 1055,
+        "sha256": "0afe0d8a5360e4929bcfc97f1cab3ff8dd4eaaeba99882ffd7911134177a81cf"
+      },
+      {
+        "path": "sources/native/tests/consumer/main.cpp",
+        "bytes": 5150,
+        "sha256": "a1657ef5f58c75672f91f632b0b10d0120dcc0d022e151cec786eac47537e9a6"
+      },
+      {
+        "path": "sources/native/tests/consumer/plugin.c",
+        "bytes": 3000,
+        "sha256": "24874822c6a5c8009c3055dddd4dd213e3aa4104d2fee121f768d04505f81553"
+      },
+      {
+        "path": "windows/build-consumer.log",
+        "bytes": 357,
+        "sha256": "f4d0ef8631389bbee5c10d605cae162e14126cb198af8a05de967917683fe2ae"
+      },
+      {
+        "path": "windows/build-sdk.log",
+        "bytes": 257,
+        "sha256": "da1f3dca02a7c351ce5abae5ba2fe63f602fd2ce5a3bb8f735dd18d49e615217"
+      },
+      {
+        "path": "windows/configure-consumer.log",
+        "bytes": 920,
+        "sha256": "a6f128b5468e6d368b4e307de051dc7094527bebe79703a76ed9405da6919e47"
+      },
+      {
+        "path": "windows/configure-install-rules.log",
+        "bytes": 773,
+        "sha256": "c5d3b7dd55c4403a65c68f59546ea2255cf018db333deb95de3b4ed6bf50ad83"
+      },
+      {
+        "path": "windows/configure-sdk.log",
+        "bytes": 719,
+        "sha256": "7128a695a6592028fcb62b997d01bb9dc666264f939cddf1fc2bd8697983ce09"
+      },
+      {
+        "path": "windows/consumer-compile_commands.json",
+        "bytes": 2546,
+        "sha256": "942b4c495068c6006af2740a2c9a7d339a127bf47fa934e2779c97094be66215"
+      },
+      {
+        "path": "windows/install-sdk.log",
+        "bytes": 40840,
+        "sha256": "471b01316e874c46a069c6d839883ab4de68236b975980b17c328da235c53e74"
+      },
+      {
+        "path": "windows/results.json",
+        "bytes": 45203,
+        "sha256": "a8345f230e326706bbd8c5e521756cc1fdacaf2a3964aaaba109b63206c1abdf"
+      },
+      {
+        "path": "windows/reuse-installed-consumers-consumer.log",
+        "bytes": 23,
+        "sha256": "71aa391ec7d7e291b419a7f40fba91919e14ac2394ab4e8b66ed126e267d70f6"
+      },
+      {
+        "path": "windows/reuse-installed-consumers-sdk.log",
+        "bytes": 23,
+        "sha256": "71aa391ec7d7e291b419a7f40fba91919e14ac2394ab4e8b66ed126e267d70f6"
+      },
+      {
+        "path": "windows/rgn-c-consumer.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "windows/rgn-consumer.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "windows/sdk-compile_commands.json",
+        "bytes": 1659,
+        "sha256": "1a4aa37842014968ab973375b5982bbd6ccbf657e74226a481390e7c79e59251"
+      },
+      {
+        "path": "windows/sdk-tests.xml",
+        "bytes": 522,
+        "sha256": "cd0af969729a703f797ced44934f3423fd170715b5b39f4b77320dfadfb3914f"
+      },
+      {
+        "path": "windows/test-sdk.log",
+        "bytes": 399,
+        "sha256": "b1450d813a872b32a0f5eb57e2ddcd7a368389dedfc34a3b7514970fa31930fc"
+      },
+      {
+        "path": "windows/verification-extra.json",
+        "bytes": 2823,
+        "sha256": "f51874ac8b9d77dd6acd9333aead14c75ba845c62532e1eed48388d543d41660"
+      }
+    ],
+    "removed": true
+  }
+]

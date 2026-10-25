@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/native-lint-refresh-20261025/NEXT.json`.
+Reprise technique : `build/sdk-consumer-qualification-20261025/NEXT.json`.
 Clipping horizontal et comptage d'arêtes sont intégrés dans leurs périmètres qualifiés.
 Le correctif de hauteurs est intégré et poussé dans `ef55720e`. Le domaine
 d’identités de régions est maintenant [qualifié localement](../test/benchmarks/reports/ground-region-identity-20261025/README.md) :
@@ -26,8 +26,9 @@ d’identités de régions est maintenant [qualifié localement](../test/benchma
 benchmarks passent. Le rouge d’origine reste conservé. L’[inventaire courant](../test/benchmarks/reports/native-static-refresh-20261025/README.md)
 qualifie 814/814 fichiers,843 recettes,zéro diagnostic/timeout sur d8a54269, avec
 mêmes analyseur, règles et base. Les 65 anciens refus passent,749 passages conservés.
-Reprendre les onze sources hors base principale avec leurs projets et recettes
-réels ; ne pas rejouer les campagnes de hauteur/régions inchangées. Windows,
+Les cinq consommateurs SDK sont maintenant qualifiés dans leur [lot installé](../test/benchmarks/reports/sdk-consumer-qualification-20261025/README.md).
+Reprendre les six sources optionnelles Lab/benchmark avec leurs recettes réelles ;
+ne pas rejouer les campagnes de hauteur/régions inchangées. Windows,
 headers système,Studio/Java et Vulkan complet restent hors de cette qualification.
 Les objets clients des anciens chemins `/tmp` retirés restent dans les miroirs
 indiqués par les reçus ; restaurer seulement les fichiers nécessaires au rejeu.
@@ -165,12 +166,13 @@ Le [nouvel inventaire configuré](../test/benchmarks/reports/native-static-refre
 **814/814 fichiers passent,843 recettes couvertes,zéro diagnostic et zéro timeout**,
 avec mêmes analyseur, politique, base et exceptions de recettes que c42ccf5b. Les 65
 anciens refus passent et les 749 passages sont conservés ;1 781 empreintes immuables.
-Les quatre bibliothèques SDK sont identiques ; aucune nouvelle compilation/copie
-SDK ni qualification globale Windows/Studio/Java/physique déduite. Les onze sources
-hors base principale restent à qualifier avec leurs propriétaires CMake.
-**Le périmètre natif configuré passe sans diagnostic dans le nouveau relevé**, sans nouveau scan global ;
-les 11 sources non configurées, headers système et portées statiques
-Windows/Studio/Java restent ouverts. [Inventaire complet et limites](../test/benchmarks/reports/native-static-inventory-20261025/README.md).
+Les quatre bibliothèques SDK restent identiques. Les [cinq consommateurs installés](../test/benchmarks/reports/sdk-consumer-qualification-20261025/README.md)
+sont qualifiés séparément : cinq recettes strictes Linux sans diagnostic, quatre
+parcours C++/World/C/plugin par OS et 193 headers publics conservés. Les relances
+des builds consommateurs ne recompilent rien ; un package réutilisable par OS.
+**Le périmètre natif configuré passe sans diagnostic dans le relevé daté**, sans nouveau scan global ;
+les six sources optionnelles Lab/benchmark hors base principale, headers système
+et portées statiques Windows/Studio/Java restent ouverts. [Inventaire complet et limites](../test/benchmarks/reports/native-static-inventory-20261025/README.md).
 
 Qualifications locales conservées, dans leurs périmètres :
 

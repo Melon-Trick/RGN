@@ -1214,12 +1214,13 @@ Le [nouvel inventaire configuré](test/benchmarks/reports/native-static-refresh-
 **814/814 fichiers passent,843 recettes couvertes,zéro diagnostic et zéro timeout**,
 avec mêmes analyseur, politique, base et exceptions de recettes que c42ccf5b. Les 65
 anciens refus passent et les 749 passages sont conservés ;1 781 empreintes immuables.
-Les quatre bibliothèques SDK sont identiques ; aucune nouvelle compilation/copie
-SDK ni qualification globale Windows/Studio/Java/physique déduite. Les onze sources
-hors base principale restent à qualifier avec leurs propriétaires CMake.
-**Le périmètre natif configuré passe sans diagnostic dans le nouveau relevé**, sans nouveau scan global ;
-les 11 sources non configurées, headers système et portées statiques
-Windows/Studio/Java restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
+Les quatre bibliothèques SDK restent identiques. Les [cinq consommateurs installés](test/benchmarks/reports/sdk-consumer-qualification-20261025/README.md)
+sont qualifiés séparément : cinq recettes strictes Linux sans diagnostic, quatre
+parcours C++/World/C/plugin par OS et 193 headers publics conservés. Les relances
+des builds consommateurs ne recompilent rien ; un package réutilisable par OS.
+**Le périmètre natif configuré passe sans diagnostic dans le relevé daté**, sans nouveau scan global ;
+les six sources optionnelles Lab/benchmark hors base principale, headers système
+et portées statiques Windows/Studio/Java restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 
 Qualifications locales conservées, dans leurs périmètres :
 
