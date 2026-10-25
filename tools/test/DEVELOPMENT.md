@@ -10,6 +10,7 @@ python tools/test/development.py --scope binary32-plane
 python tools/test/development.py --scope ground-build
 python tools/test/development.py --scope float-lattice
 python tools/test/development.py --scope incremental
+python tools/test/development.py --scope compute-core
 python tools/test/development.py --scope formations
 python tools/test/development.py --scope coordination
 python tools/test/development.py --scope editor-intents
@@ -33,6 +34,13 @@ Le scope `binary32-plane` vérifie la construction numérique privée et son ora
 rationnel, puis rejoue les contrats framework, arrondi affine et position
 cinématique. Ces cibles kernel ne lient aucun provider Ground ni Engine ;
 ce scope ne qualifie pas le raccordement de la rasterisation.
+
+Le scope `compute-core` construit les deux consommateurs natifs du calcul batch
+et vérifie le contrat CPU ainsi que les cartes Recast dungeon/undulating, sans
+construire Studio. Ces trois contrats sont communs aux builds avec ou sans
+Vulkan ; ils ne sélectionnent pas un GPU implicitement. Composer `--scope bindings --publication` pour les ports et FFM dans le même graphe. Le scope `compute-gpu`
+conserve ses consommateurs GPU/Studio et exige la configuration Vulkan et le
+matériel correspondants ; un refus matériel ne devient pas un passage.
 
 Le scope `multi-domain-cost` vérifie le coût des routes, les estimations
 structurellement dominées et les contrats multidomaines/publication historiques.

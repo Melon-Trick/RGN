@@ -21,6 +21,7 @@
     #include <vulkan/vulkan_core.h>
 
     #ifdef _WIN32
+        #include <bit>
         #ifndef NOMINMAX
             #define NOMINMAX
         #endif
@@ -144,9 +145,15 @@ struct VulkanField::Impl {
     void open() {
     #ifdef _WIN32
         library = LoadLibraryExW(L"vulkan-1.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-        if (library)
-            getProc = reinterpret_cast<PFN_vkGetInstanceProcAddr>(
-                GetProcAddress(library, "vkGetInstanceProcAddr"));
+        if (library) {
+            const auto address = GetProcAddress(library, "vkGetInstanceProcAddr");
+            static_assert(sizeof(getProc) == sizeof(address));
+            // Win32 returns a generic function pointer for this exact export.
+            // Preserve its representation and the Khronos calling convention;
+            // the existing library owner keeps its code alive through all calls.
+            // NOLINTNEXTLINE(bugprone-bitwise-pointer-cast)
+            getProc = std::bit_cast<PFN_vkGetInstanceProcAddr>(address);
+        }
     #else
         #ifdef __APPLE__
         library = dlopen("libvulkan.1.dylib", RTLD_NOW | RTLD_LOCAL);

@@ -1,0 +1,802 @@
+{
+  "removed": true,
+  "scope": "Exact closed staging/consumer evidence duplicates and two reconstructible consumer executables;current SDKs untouched",
+  "owner_before_retirement_bytes": 33525810,
+  "initial_estimate_bytes": 20000000,
+  "estimate_difference": "Actual owner footprint includes larger static linker maps and verified staging than estimated;all copies closed and retired after proof,no SDK cloned",
+  "removed_bytes": 31842313,
+  "files": [
+    {
+      "path": "receipt-input/after-native.json",
+      "bytes": 160149,
+      "sha256": "33cef1f3f93cbbf29a5402840a6182c3de25b693a1d5f56c9ccac655f4efd007",
+      "mtime_ns": 1792904246474582600,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/before-linux.json",
+      "bytes": 8865,
+      "sha256": "35360a9c11474261fa32210b7443936a50d82fe521e14bc895c95c4c715177b2",
+      "mtime_ns": 1792904246203595800,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/before-native.json",
+      "bytes": 198355,
+      "sha256": "39cdfc00cfba2d36b0d4d2c142cd4becbdd01b2ae1d7c207f8c3ae2dea6b9842",
+      "mtime_ns": 1792904246204783800,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/before-windows-enabled.log",
+      "bytes": 862,
+      "sha256": "264e0bf7bea4714f434d23b66ea65fe968a3cf928abb31bd158e3f8a1b05b074",
+      "mtime_ns": 1792904246205917100,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/before-windows.json",
+      "bytes": 8153,
+      "sha256": "4492feb0edba9e72938c736471c8135629ebf606ae4c224fa697e4d9e38a9e01",
+      "mtime_ns": 1792904246202362300,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/clang-tidy.yaml",
+      "bytes": 2954,
+      "sha256": "e36ef082c5444454a84f60aec0254a1bc56062d6229705aaec9cf884770c0551",
+      "mtime_ns": 1792904246218291500,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/corpus-comparison.json",
+      "bytes": 334,
+      "sha256": "c6de0500b5da401432042ced6c5767dedbebf19637cd0f7fa3b1ec1888ccc7cb",
+      "mtime_ns": 1792904246287521600,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/corpus_windows.py",
+      "bytes": 2882,
+      "sha256": "1f57deb0f71b60726a2634043507bb225975ead3f458086a8c68a1cb6e2654a2",
+      "mtime_ns": 1792904246215105900,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/develop.py",
+      "bytes": 2074,
+      "sha256": "946ff042a45074961088d1ca6863832108f1d1a82cea6b01537346b7f1370bbf",
+      "mtime_ns": 1792904246212931900,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/development-selftest.json",
+      "bytes": 84,
+      "sha256": "fea170e2bc40462caf65832b6e217e57eb4a890c859b81d6984027b148de2e34",
+      "mtime_ns": 1792904246209932400,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/development-selftest.log",
+      "bytes": 2730,
+      "sha256": "36eea37df71c40f9d30edac6cf05f40726672ff8a0422f91d08c28d4db87f320",
+      "mtime_ns": 1792904246210934300,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/finish.py",
+      "bytes": 8716,
+      "sha256": "107874d03fa889e491490fcae9ae791f58c84348cb2f2b8167ca053833ed7257",
+      "mtime_ns": 1792904246216290600,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/headers-provenance.json",
+      "bytes": 2727,
+      "sha256": "b36f6aac8702b0ae3bd0cb88e3e9104ff08c46208ec07c1c8eb86f0681d45556",
+      "mtime_ns": 1792904246219291600,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/manifest.json",
+      "bytes": 11978,
+      "sha256": "65a910cfbb1f0f57db4e669ea4b02b91216ef9f42fd93f3ecf26dd06e5fcc411",
+      "mtime_ns": 1792904246597111800,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/matrix.py",
+      "bytes": 3865,
+      "sha256": "c5367ce53700acdee35d016ef5a2e0b408d2a62f788620e761aefff9aa5cb717",
+      "mtime_ns": 1792904246211931900,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/plan-final.json",
+      "bytes": 1121,
+      "sha256": "698228c40f1aeb7c364a671555cd89b58fecfc83b3c79be132da9a4fe06bc98b",
+      "mtime_ns": 1792904246208936200,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/plan.json",
+      "bytes": 555,
+      "sha256": "7d0e698bec52363762f2660e343e1d8b912b671a1c69020ac7e192b7e7829a3f",
+      "mtime_ns": 1792904246200582300,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/plugin-symbol-contract.cpp",
+      "bytes": 50250,
+      "sha256": "e45fc3bff1e8a9a2ed8c8de201825959497432f4c1b9f6148d97152aedd747aa",
+      "mtime_ns": 1792904246220291300,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/policy-exercised.json",
+      "bytes": 83459,
+      "sha256": "5ce2431a781e7c052af7a7c1a81f2dbfd57695888f2a4f9506274732cf5f1638",
+      "mtime_ns": 1792904246206934400,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/policy-final.json",
+      "bytes": 83139,
+      "sha256": "9a41b55b63b64ccf874e11307b03cff1b4551025b19382ce1faf2c91864c7e5e",
+      "mtime_ns": 1792904246207937200,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/runtime_windows.py",
+      "bytes": 3503,
+      "sha256": "a045bed96b68cd8ce1c0e9964e0ebb43eb6faaf59c1a515bf299ae24c2710cec",
+      "mtime_ns": 1792904246213932200,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/corpus-windows/compute-corpus-enabled.map",
+      "bytes": 5308038,
+      "sha256": "6297259c290f56cd42c08bba122da7c124769a6f576e1db2de057ff7d07c8fa0",
+      "mtime_ns": 1792904246263552500,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/corpus-windows/dungeon-cpu-field.csv",
+      "bytes": 524074,
+      "sha256": "37447575974c22e3a6f611778fae04e41b6905c167bc2aa00b6d151e3dda3ab3",
+      "mtime_ns": 1792904246264552600,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/corpus-windows/dungeon-cpu-field.csv.ground.csv",
+      "bytes": 19682,
+      "sha256": "aa7f26e7f0c2b7144599c6600e06ef2160ee8be1e4d1d88f44fed1275d20037c",
+      "mtime_ns": 1792904246266058000,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/corpus-windows/dungeon-cpu.csv",
+      "bytes": 377,
+      "sha256": "c66edf0d835673375b8aa1e8ea045b9312538be6902e866795f68b7113495384",
+      "mtime_ns": 1792904246267559600,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/corpus-windows/dungeon-cpu.log",
+      "bytes": 76,
+      "sha256": "7e2056d576433d93225602ac584d53b5ff40b29d1b38591ed684471256915148",
+      "mtime_ns": 1792904246268453200,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/corpus-windows/dungeon-vulkan-field.csv",
+      "bytes": 524074,
+      "sha256": "37447575974c22e3a6f611778fae04e41b6905c167bc2aa00b6d151e3dda3ab3",
+      "mtime_ns": 1792904246269693600,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/corpus-windows/dungeon-vulkan-field.csv.ground.csv",
+      "bytes": 19682,
+      "sha256": "aa7f26e7f0c2b7144599c6600e06ef2160ee8be1e4d1d88f44fed1275d20037c",
+      "mtime_ns": 1792904246270992900,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/corpus-windows/dungeon-vulkan.csv",
+      "bytes": 380,
+      "sha256": "f5527b0de92ea75b043d2c507cb659aa4b3390f162938583f54adcd9db729f5b",
+      "mtime_ns": 1792904246272014300,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/corpus-windows/dungeon-vulkan.log",
+      "bytes": 96,
+      "sha256": "4556e7eb4ba9a54631761ecfd0831791e511aedcc79940f3d6ad908b80356bc2",
+      "mtime_ns": 1792904246272014300,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/corpus-windows/link.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1792904246273344800,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/corpus-windows/receipt.json",
+      "bytes": 4350,
+      "sha256": "799e71a268d6b11e95e9cb5da8a09240f689da8a6e0ddda933916c46c515d6d7",
+      "mtime_ns": 1792904246274842400,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/corpus-windows/undulating-cpu-field.csv",
+      "bytes": 333676,
+      "sha256": "7e09bc50e827b43c868b09e98b60bfa5a0f8aa23596119de4acbaa1b56bd72a9",
+      "mtime_ns": 1792904246276122200,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/corpus-windows/undulating-cpu-field.csv.ground.csv",
+      "bytes": 38496,
+      "sha256": "d5e8ac1b41736b06161a21528224d8333b5274e68aca853f01ce01fcd72be3af",
+      "mtime_ns": 1792904246277120900,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/corpus-windows/undulating-cpu.csv",
+      "bytes": 380,
+      "sha256": "982247b2ee7279eb8fbbabf7912aa3a13f69e2b211a8df94f6588d26cd3c1cc6",
+      "mtime_ns": 1792904246278508900,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/corpus-windows/undulating-cpu.log",
+      "bytes": 76,
+      "sha256": "7e2056d576433d93225602ac584d53b5ff40b29d1b38591ed684471256915148",
+      "mtime_ns": 1792904246279519900,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/corpus-windows/undulating-vulkan-field.csv",
+      "bytes": 333676,
+      "sha256": "7e09bc50e827b43c868b09e98b60bfa5a0f8aa23596119de4acbaa1b56bd72a9",
+      "mtime_ns": 1792904246280522100,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/corpus-windows/undulating-vulkan-field.csv.ground.csv",
+      "bytes": 38496,
+      "sha256": "d5e8ac1b41736b06161a21528224d8333b5274e68aca853f01ce01fcd72be3af",
+      "mtime_ns": 1792904246281522400,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/corpus-windows/undulating-vulkan.csv",
+      "bytes": 381,
+      "sha256": "659c44d710ef21938d2c1e652282f12c061f3e574da12aa4939629de2427285b",
+      "mtime_ns": 1792904246282522300,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/corpus-windows/undulating-vulkan.log",
+      "bytes": 96,
+      "sha256": "4556e7eb4ba9a54631761ecfd0831791e511aedcc79940f3d6ad908b80356bc2",
+      "mtime_ns": 1792904246283521500,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/runtime-windows/compute-enabled.map",
+      "bytes": 4298768,
+      "sha256": "b16350c082c33e0354c99925ac2b062ca7c33e57eee22e65670c2af8e246680b",
+      "mtime_ns": 1792904246253155800,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/runtime-windows/configured-unavailable.log",
+      "bytes": 32,
+      "sha256": "c084352598d5d4db7adfad27b1c989595f2fe800f497a4fd1e4f0c2c182887a8",
+      "mtime_ns": 1792904246254155500,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/runtime-windows/cpu.log",
+      "bytes": 125,
+      "sha256": "a9bcd912255f3d0114600c990933aaccd154c07f5ff22d2d580aed96ebc5a148",
+      "mtime_ns": 1792904246255156100,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/runtime-windows/gpu.log",
+      "bytes": 163,
+      "sha256": "c9f42d21819286b47320de6be7b9a177768bbc523241fe37f556cd7e45f36b64",
+      "mtime_ns": 1792904246257173700,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/runtime-windows/link.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1792904246257173700,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/runtime-windows/receipt.json",
+      "bytes": 2833,
+      "sha256": "1fa55c7106adbed8df2c299bc0f359b741b9da8815b1b6441eb5615efd029266",
+      "mtime_ns": 1792904246258173900,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/sources/after.cpp",
+      "bytes": 27510,
+      "sha256": "5df62a2971eeffc443b756d7011f5e42a975887fdb7d1abf16c8668a5c8e1218",
+      "mtime_ns": 1792904246200582300,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/sources/before.cpp",
+      "bytes": 27089,
+      "sha256": "cd879fae1cbd61b474c2de335842b17bb1d6b4bbd00a67531b73d9d3e5a964c4",
+      "mtime_ns": 1792904246198584100,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/feedback/linux/build.log",
+      "bytes": 618,
+      "sha256": "e5190de2ed5685559b6559e0b0c46ba71aa274dc8afb652b5f5eaaf6a83c9ad9",
+      "mtime_ns": 1792904246532328200,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/feedback/linux/catalog.log",
+      "bytes": 439105,
+      "sha256": "fdb077998ca30e81acc5298b8d45478a8a50f1181b992f0786c1940bfb9f9b6a",
+      "mtime_ns": 1792904246534328200,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/feedback/linux/diff.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1792904246535326400,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/feedback/linux/java-layout.init.gradle",
+      "bytes": 147,
+      "sha256": "979ff7fd918ab8a6c70d391c17b7d2609c66e64d25b0a8157cf549e35ddfd16a",
+      "mtime_ns": 1792904246536326700,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/feedback/linux/java.log",
+      "bytes": 55363,
+      "sha256": "cfe068c057504d8c3385aa04dcd57213275ca7688d1b94c1b9f4b212c507f4d7",
+      "mtime_ns": 1792904246537328200,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/feedback/linux/regression.json",
+      "bytes": 13745,
+      "sha256": "7bfaed321d104fea8f08933294fff9f147595248f3fc94777093b8a8afa1f9db",
+      "mtime_ns": 1792904246538326800,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/feedback/linux/revision.log",
+      "bytes": 41,
+      "sha256": "fb15db8644af5a8732bc767bbda498916929e7eb85c73b28ea2bf66d50505c15",
+      "mtime_ns": 1792904246539558400,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/feedback/linux/tests.log",
+      "bytes": 1999,
+      "sha256": "5696beb49bbda8f1bbdb3639bc7ab422ef64eb97ef863797d60a97cd10765534",
+      "mtime_ns": 1792904246540560000,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/feedback/linux/tests.xml",
+      "bytes": 4654,
+      "sha256": "6b83b77569c39a16cb471f5edfc65dd8c9b62eea1ffa24b593b14edce0132548",
+      "mtime_ns": 1792904246540560000,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/feedback/windows/build.log",
+      "bytes": 564,
+      "sha256": "994064bbe42ef9688d8b3c592193eb252e2f0478af82a4bf3518e5aef0884d98",
+      "mtime_ns": 1792904246520417600,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/feedback/windows/catalog.log",
+      "bytes": 455715,
+      "sha256": "812b57a0c79dd58a3957658d2d6b7219372797ee28266c0250689f68e795c871",
+      "mtime_ns": 1792904246521424000,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/feedback/windows/diff.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1792904246522422500,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/feedback/windows/java-layout.init.gradle",
+      "bytes": 151,
+      "sha256": "d9fb151dc4b4568fbe90f062d36cdb5818ef14880f4b107b8a7fda058458edf2",
+      "mtime_ns": 1792904246524082000,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/feedback/windows/java.log",
+      "bytes": 55870,
+      "sha256": "7d6fcc5884baa529f933434981ffd8c91f8b90862bc865ebe4d1486beb1059bb",
+      "mtime_ns": 1792904246524082000,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/feedback/windows/regression.json",
+      "bytes": 16680,
+      "sha256": "1c085be7fe91785062b2c83904dafc6489120b348f0e4a8a921a86a9cd758130",
+      "mtime_ns": 1792904246525427100,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/feedback/windows/revision.log",
+      "bytes": 41,
+      "sha256": "fb15db8644af5a8732bc767bbda498916929e7eb85c73b28ea2bf66d50505c15",
+      "mtime_ns": 1792904246526808000,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/feedback/windows/tests.log",
+      "bytes": 1843,
+      "sha256": "a3293c603e2deef7a5d870e3b781b9957e64fcbc6ff459a84c9d168af151e802",
+      "mtime_ns": 1792904246528321600,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/feedback/windows/tests.xml",
+      "bytes": 4775,
+      "sha256": "467e5315a3b84288914b66e02f2b02f94ce0d77a2bfce0a85d7ee910e13d34ce",
+      "mtime_ns": 1792904246529327000,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/matrix/linux/matrix.json",
+      "bytes": 8895,
+      "sha256": "455e6c21d6bad9b74ac52772553a14127ed23fce37bde25f3a4fa8503edf70d9",
+      "mtime_ns": 1792904246233407300,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/matrix/linux/one.compile.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1792904246234597300,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/matrix/linux/one.preprocess.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1792904246235716500,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/matrix/linux/one.tidy.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1792904246237044800,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/matrix/linux/undefined.compile.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1792904246239047800,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/matrix/linux/undefined.preprocess.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1792904246240044200,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/matrix/linux/undefined.tidy.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1792904246241043400,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/matrix/linux/zero.compile.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1792904246242044200,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/matrix/linux/zero.preprocess.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1792904246243495500,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/matrix/linux/zero.tidy.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1792904246243495500,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/matrix/windows/matrix.json",
+      "bytes": 8425,
+      "sha256": "2213740917d212028630a8a33e64028fbf41c37616f899fe909ab0fe004069fe",
+      "mtime_ns": 1792904246223660100,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/matrix/windows/one.compile.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1792904246223660100,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/matrix/windows/one.preprocess.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1792904246225823400,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/matrix/windows/undefined.compile.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1792904246226950400,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/matrix/windows/undefined.preprocess.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1792904246228107200,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/matrix/windows/zero.compile.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1792904246228107200,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/matrix/windows/zero.preprocess.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1792904246230407300,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/matrix/linux/one/compile_commands.json",
+      "bytes": 1311,
+      "sha256": "22b8f662d3ae49afecee40ec341bae14efdf522778c01c669463b150d28c7a65",
+      "mtime_ns": 1792904246245517900,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/matrix/linux/undefined/compile_commands.json",
+      "bytes": 1279,
+      "sha256": "6a5cafcbc6dac3a0ba6d56b5f73a0ed9921ef0ec79e055ceb368e8639002063c",
+      "mtime_ns": 1792904246246818700,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "receipt-input/matrix/linux/zero/compile_commands.json",
+      "bytes": 1312,
+      "sha256": "be7646d78d01e22eeeb335036db5cae6558879c7d0a2bf7183dceaf098de5740",
+      "mtime_ns": 1792904246248584300,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "runtime-windows/compute-enabled.exe",
+      "bytes": 2847748,
+      "sha256": "76195aaf442f0eecf111dbab4cc355a064407173ff3d5b7f1f15fa521e2d2959",
+      "mtime_ns": 1792903458476999500,
+      "basis": "Reconstructible closed consumer; archived binary identity,link map and successful runs"
+    },
+    {
+      "path": "runtime-windows/compute-enabled.map",
+      "bytes": 4298768,
+      "sha256": "b16350c082c33e0354c99925ac2b062ca7c33e57eee22e65670c2af8e246680b",
+      "mtime_ns": 1792903458477999200,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "runtime-windows/configured-unavailable.log",
+      "bytes": 32,
+      "sha256": "c084352598d5d4db7adfad27b1c989595f2fe800f497a4fd1e4f0c2c182887a8",
+      "mtime_ns": 1792903459965933400,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "runtime-windows/cpu.log",
+      "bytes": 125,
+      "sha256": "a9bcd912255f3d0114600c990933aaccd154c07f5ff22d2d580aed96ebc5a148",
+      "mtime_ns": 1792903458524299700,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "runtime-windows/gpu.log",
+      "bytes": 163,
+      "sha256": "c9f42d21819286b47320de6be7b9a177768bbc523241fe37f556cd7e45f36b64",
+      "mtime_ns": 1792903459950659600,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "runtime-windows/link.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1792903458487402200,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "runtime-windows/receipt.json",
+      "bytes": 2833,
+      "sha256": "1fa55c7106adbed8df2c299bc0f359b741b9da8815b1b6441eb5615efd029266",
+      "mtime_ns": 1792903459988885900,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "corpus-windows/compute-corpus-enabled.exe",
+      "bytes": 4334624,
+      "sha256": "0fc70fd278f081c8750036c2ce9408ccb36ef6a907e7a06118dc54c501f9a2be",
+      "mtime_ns": 1792903827105809500,
+      "basis": "Reconstructible closed consumer; archived binary identity,link map and successful runs"
+    },
+    {
+      "path": "corpus-windows/compute-corpus-enabled.map",
+      "bytes": 5308038,
+      "sha256": "6297259c290f56cd42c08bba122da7c124769a6f576e1db2de057ff7d07c8fa0",
+      "mtime_ns": 1792903827105809500,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "corpus-windows/dungeon-cpu-field.csv",
+      "bytes": 524074,
+      "sha256": "37447575974c22e3a6f611778fae04e41b6905c167bc2aa00b6d151e3dda3ab3",
+      "mtime_ns": 1792903827331541500,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "corpus-windows/dungeon-cpu-field.csv.ground.csv",
+      "bytes": 19682,
+      "sha256": "aa7f26e7f0c2b7144599c6600e06ef2160ee8be1e4d1d88f44fed1275d20037c",
+      "mtime_ns": 1792903827547569100,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "corpus-windows/dungeon-cpu.csv",
+      "bytes": 377,
+      "sha256": "c66edf0d835673375b8aa1e8ea045b9312538be6902e866795f68b7113495384",
+      "mtime_ns": 1792903827567610000,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "corpus-windows/dungeon-cpu.log",
+      "bytes": 76,
+      "sha256": "7e2056d576433d93225602ac584d53b5ff40b29d1b38591ed684471256915148",
+      "mtime_ns": 1792903827570612900,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "corpus-windows/dungeon-vulkan-field.csv",
+      "bytes": 524074,
+      "sha256": "37447575974c22e3a6f611778fae04e41b6905c167bc2aa00b6d151e3dda3ab3",
+      "mtime_ns": 1792903828131904200,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "corpus-windows/dungeon-vulkan-field.csv.ground.csv",
+      "bytes": 19682,
+      "sha256": "aa7f26e7f0c2b7144599c6600e06ef2160ee8be1e4d1d88f44fed1275d20037c",
+      "mtime_ns": 1792903828657736200,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "corpus-windows/dungeon-vulkan.csv",
+      "bytes": 380,
+      "sha256": "f5527b0de92ea75b043d2c507cb659aa4b3390f162938583f54adcd9db729f5b",
+      "mtime_ns": 1792903828851031900,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "corpus-windows/dungeon-vulkan.log",
+      "bytes": 96,
+      "sha256": "4556e7eb4ba9a54631761ecfd0831791e511aedcc79940f3d6ad908b80356bc2",
+      "mtime_ns": 1792903828861050400,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "corpus-windows/link.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1792903827115876300,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "corpus-windows/receipt.json",
+      "bytes": 4350,
+      "sha256": "799e71a268d6b11e95e9cb5da8a09240f689da8a6e0ddda933916c46c515d6d7",
+      "mtime_ns": 1792903830666917700,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "corpus-windows/undulating-cpu-field.csv",
+      "bytes": 333676,
+      "sha256": "7e09bc50e827b43c868b09e98b60bfa5a0f8aa23596119de4acbaa1b56bd72a9",
+      "mtime_ns": 1792903828965916900,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "corpus-windows/undulating-cpu-field.csv.ground.csv",
+      "bytes": 38496,
+      "sha256": "d5e8ac1b41736b06161a21528224d8333b5274e68aca853f01ce01fcd72be3af",
+      "mtime_ns": 1792903829303335800,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "corpus-windows/undulating-cpu.csv",
+      "bytes": 380,
+      "sha256": "982247b2ee7279eb8fbbabf7912aa3a13f69e2b211a8df94f6588d26cd3c1cc6",
+      "mtime_ns": 1792903829355414800,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "corpus-windows/undulating-cpu.log",
+      "bytes": 76,
+      "sha256": "7e2056d576433d93225602ac584d53b5ff40b29d1b38591ed684471256915148",
+      "mtime_ns": 1792903829357418500,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "corpus-windows/undulating-vulkan-field.csv",
+      "bytes": 333676,
+      "sha256": "7e09bc50e827b43c868b09e98b60bfa5a0f8aa23596119de4acbaa1b56bd72a9",
+      "mtime_ns": 1792903829773309900,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "corpus-windows/undulating-vulkan-field.csv.ground.csv",
+      "bytes": 38496,
+      "sha256": "d5e8ac1b41736b06161a21528224d8333b5274e68aca853f01ce01fcd72be3af",
+      "mtime_ns": 1792903830405127400,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "corpus-windows/undulating-vulkan.csv",
+      "bytes": 381,
+      "sha256": "659c44d710ef21938d2c1e652282f12c061f3e574da12aa4939629de2427285b",
+      "mtime_ns": 1792903830630777800,
+      "basis": "Exact verified archive member"
+    },
+    {
+      "path": "corpus-windows/undulating-vulkan.log",
+      "bytes": 96,
+      "sha256": "4556e7eb4ba9a54631761ecfd0831791e511aedcc79940f3d6ad908b80356bc2",
+      "mtime_ns": 1792903830640395500,
+      "basis": "Exact verified archive member"
+    }
+  ],
+  "owner_after_retirement_bytes": 1683497
+}

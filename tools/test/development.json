@@ -1103,6 +1103,12 @@
       "java": false,
       "python": false
     },
+    "compute-core": {
+      "targets": ["rgn.compute", "rgn.compute-corpus"],
+      "tests": ["compute", "compute-corpus.dungeon", "compute-corpus.undulating"],
+      "java": false,
+      "python": false
+    },
     "compute-gpu": {
       "targets": [
         "rgn.compute",

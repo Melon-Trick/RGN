@@ -1,0 +1,67 @@
+{
+  "qualified_scope": "Win32 Vulkan symbol conversion and existing native compute consumers on AMD Radeon hardware;default configured SDKs remain Vulkan-OFF",
+  "base_revision": "89068a29",
+  "source_sha256": "5df62a2971eeffc443b756d7011f5e42a975887fdb7d1abf16c8668a5c8e1218",
+  "categories": [
+    "Compiler/type/ABI source regression",
+    "Existing CPU/GPU compute and Recast contracts",
+    "Short compute-core development scope and C/Java consumers",
+    "Unchanged default SDK/public/configuration/shader boundaries"
+  ],
+  "compile_states": 6,
+  "linux_strict_states": 3,
+  "unchanged_variant_objects": 5,
+  "hardware_device": "AMD Radeon(TM) Graphics",
+  "arithmetic_cases_per_backend": 11030,
+  "external_requests_per_backend": 512,
+  "external_successes_per_backend": 488,
+  "external_refusals_per_backend": 24,
+  "identical_field_exports": 4,
+  "feedback": {
+    "windows": {
+      "tests": 12,
+      "folder": "windows/20261025-044848-74f2cf47"
+    },
+    "linux": {
+      "tests": 12,
+      "folder": "rgn-vulkan-win32-symbol-development-akv0d8gt/development/20261025-044849-73026b5c"
+    }
+  },
+  "development_selftests": 17,
+  "sdk_members_per_os": 427,
+  "public_headers": 193,
+  "configuration_files": 3,
+  "full_cmake_gpu_sdk_qualified": false,
+  "gpu_c_java_execution_qualified": false,
+  "gpu_performance_gain_qualified": false,
+  "remaining": {
+    "checked": 120,
+    "open": 102,
+    "closed_by_this_unit": 0
+  },
+  "evidence_sha256": "2180788a9d63821b4d764a5545c76838730a3915468ec3bbffa961a21b7fd81b",
+  "archive_receipt": {
+    "files": 86,
+    "source_bytes": 13211914,
+    "archive_bytes": 1376845
+  },
+  "limits": [
+    "Existing C++ consumer objects link the enabled Vulkan object before the unchanged SDK;link maps exclude the unavailable object. This is native component composition,not a fresh full CMake Vulkan-ON SDK installation.",
+    "Default Windows/Linux compute-core+bindings and FFM/publication pass;C/Java GPU execution and Studio GPU GUI remain unqualified here.",
+    "Actual hardware campaign is finite,on this AMD device;24 expected physical refusals remain perbackend,no global progress/CPU/GPU speed gain claimed.",
+    "One local bugprone-bitwise-pointer-cast annotation documents the Win32 API representation contract,matching the existing plugin port;no compiler warning disabled.",
+    "Other43baseline lint refusals and global ARCH-001/PLAN-001 stay open."
+  ],
+  "consumer_sources": {
+    "native/tests/compute_tests.cpp": "94d4ab21ce2ab49710f2bb634ecc8106cf58ff6594716f895c2f61e7b9fc728f",
+    "native/tests/compute_corpus_tests.cpp": "ff8bc28724f9426d54205d086f6b4568d1a1d1a79bd7530c71f107b6404ed7aa"
+  },
+  "shader_inputs": {
+    "native/shaders/compute_routes.comp": "89dcae57137a6aa28a401b5a150bff781d27c5e16c80f2eb485cd0ddf2ff2e49",
+    "native/internal/rgn/planning/incremental/compute_shader.h": "eb2ac2395fcb81ba69b929e7876df1b6ec3bd8bd644c7c9262bfdf6cdfa48a62"
+  },
+  "retirement_receipts": {
+    "retirement-windows.json": "b6e30baff7f0ce5f8dd96921e04d02a0dfbab84c6139e6a26031f06644336922",
+    "retirement-linux.json": "9cd476fcadda724b16d2d81b4718b385c9c7686c15fd6f2fee1e58483a7d7ec0"
+  }
+}

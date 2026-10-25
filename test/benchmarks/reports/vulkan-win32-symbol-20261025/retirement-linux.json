@@ -1,0 +1,150 @@
+{
+  "directories": [
+    {
+      "source": "/tmp/rgn-vulkan-win32-symbol-after-j4seizlc",
+      "mirror": "build/vulkan-win32-symbol-20261025/after/linux",
+      "files": [
+        {
+          "path": "matrix.json",
+          "bytes": 8895,
+          "sha256": "455e6c21d6bad9b74ac52772553a14127ed23fce37bde25f3a4fa8503edf70d9"
+        },
+        {
+          "path": "undefined.tidy.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "one.compile.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "zero.tidy.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "undefined.compile.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "one.tidy.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "one.preprocess.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "zero.compile.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "zero.o",
+          "bytes": 944,
+          "sha256": "16f4e32b3adad57bab1a2b2d0de3bb3595b27f47f2918376e735021ed089cf4b"
+        },
+        {
+          "path": "undefined.o",
+          "bytes": 944,
+          "sha256": "16f4e32b3adad57bab1a2b2d0de3bb3595b27f47f2918376e735021ed089cf4b"
+        },
+        {
+          "path": "undefined.preprocess.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "one.o",
+          "bytes": 96184,
+          "sha256": "762b2ca0648ab4c086b17720f7c3a5a55ddcd8855e6ffebad341eaca3d81b5e1"
+        },
+        {
+          "path": "zero.preprocess.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "one/compile_commands.json",
+          "bytes": 1311,
+          "sha256": "22b8f662d3ae49afecee40ec341bae14efdf522778c01c669463b150d28c7a65"
+        },
+        {
+          "path": "zero/compile_commands.json",
+          "bytes": 1312,
+          "sha256": "be7646d78d01e22eeeb335036db5cae6558879c7d0a2bf7183dceaf098de5740"
+        },
+        {
+          "path": "undefined/compile_commands.json",
+          "bytes": 1279,
+          "sha256": "6a5cafcbc6dac3a0ba6d56b5f73a0ed9921ef0ec79e055ceb368e8639002063c"
+        }
+      ],
+      "removed": true
+    },
+    {
+      "source": "/tmp/rgn-vulkan-win32-symbol-development-akv0d8gt",
+      "mirror": "build/vulkan-win32-symbol-20261025/rgn-vulkan-win32-symbol-development-akv0d8gt",
+      "files": [
+        {
+          "path": "bin/git",
+          "bytes": 531,
+          "sha256": "6cad1c8514fd8f0065bcd01fd9af7554b11e24db4d7b16d57f0927f41d787a31"
+        },
+        {
+          "path": "development/20261025-044849-73026b5c/tests.xml",
+          "bytes": 4654,
+          "sha256": "6b83b77569c39a16cb471f5edfc65dd8c9b62eea1ffa24b593b14edce0132548"
+        },
+        {
+          "path": "development/20261025-044849-73026b5c/regression.json",
+          "bytes": 13745,
+          "sha256": "7bfaed321d104fea8f08933294fff9f147595248f3fc94777093b8a8afa1f9db"
+        },
+        {
+          "path": "development/20261025-044849-73026b5c/revision.log",
+          "bytes": 41,
+          "sha256": "fb15db8644af5a8732bc767bbda498916929e7eb85c73b28ea2bf66d50505c15"
+        },
+        {
+          "path": "development/20261025-044849-73026b5c/tests.log",
+          "bytes": 1999,
+          "sha256": "5696beb49bbda8f1bbdb3639bc7ab422ef64eb97ef863797d60a97cd10765534"
+        },
+        {
+          "path": "development/20261025-044849-73026b5c/diff.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "development/20261025-044849-73026b5c/build.log",
+          "bytes": 618,
+          "sha256": "e5190de2ed5685559b6559e0b0c46ba71aa274dc8afb652b5f5eaaf6a83c9ad9"
+        },
+        {
+          "path": "development/20261025-044849-73026b5c/java-layout.init.gradle",
+          "bytes": 147,
+          "sha256": "979ff7fd918ab8a6c70d391c17b7d2609c66e64d25b0a8157cf549e35ddfd16a"
+        },
+        {
+          "path": "development/20261025-044849-73026b5c/catalog.log",
+          "bytes": 439105,
+          "sha256": "fdb077998ca30e81acc5298b8d45478a8a50f1181b992f0786c1940bfb9f9b6a"
+        },
+        {
+          "path": "development/20261025-044849-73026b5c/java.log",
+          "bytes": 55363,
+          "sha256": "cfe068c057504d8c3385aa04dcd57213275ca7688d1b94c1b9f4b212c507f4d7"
+        }
+      ],
+      "removed": true
+    }
+  ],
+  "bytes": 627072,
+  "scope": "Exact completed mirrors only; Linux logical bytes, no WSL VHD contraction claimed"
+}

@@ -18,16 +18,17 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/vulkan-include-boundary-20261025/NEXT.json`.
+Reprise technique : `build/vulkan-win32-symbol-20261025/NEXT.json`.
 Clipping horizontal et comptage d'arêtes sont intégrés dans leurs périmètres qualifiés.
 Le correctif de hauteurs est intégré et poussé dans `ef55720e`. Le domaine
 d’identités de régions est maintenant [qualifié localement](../test/benchmarks/reports/ground-region-identity-20261025/README.md) :
 36 cas/36 contrats natifs par OS, FFM/publication, mémoire, Recast, routes et
 benchmarks passent. Le rouge d’origine reste conservé. L’[inventaire courant](../test/benchmarks/reports/native-static-inventory-20261025/README.md)
 est terminé :65 fichiers en refus à cette base. Les 21 sources de dépendances
-et les imports conditionnels Vulkan sont qualifiés ci-dessous. Corriger le cast
-du chargement Vulkan Windows activé, puis les quatre autres sources de production
-et les fixtures. Ne pas rejouer les campagnes de hauteur/régions inchangées.
+et les imports conditionnels Vulkan sont qualifiés ci-dessous. Le chargement
+Win32 est également corrigé dans son périmètre natif matériel. Reprendre les
+quatre autres sources de production et les fixtures ; ne pas rejouer les
+campagnes de hauteur/régions inchangées.
 Les objets clients des anciens chemins `/tmp` retirés restent dans les miroirs
 indiqués par les reçus ; restaurer seulement les fichiers nécessaires au rejeu.
 
@@ -109,8 +110,13 @@ Windows/Linux. La DLL Windows reliée de nouveau n'est pas déclarée identique.
 Les [imports Vulkan conditionnels](../test/benchmarks/reports/vulkan-include-boundary-20261025/README.md) lèvent 12 autres diagnostics :
 trois états Clang stricts passent sous Linux ; cinq états compilables et deux
 prétraitements activés gardent leurs identités, puis 50 contrats/FFM/publication passent.
-Le cast du chargement Vulkan Windows activé reste refusé avant/après sous GCC :
-le corriger ensuite sans supprimer le warning. Les 43 autres refus de la base
+Le [chargement typé Win32](../test/benchmarks/reports/vulkan-win32-symbol-20261025/README.md) corrige ensuite ce refus : six états
+compilables, trois revues strictes Linux, contrat natif sur AMD matériel et CPU
+(11030 cas arithmétiques par backend), 512 requêtes Recast par backend avec
+488 succès/24 refus conservés et quatre exports identiques. Les 24 contrats
+compute-core/bindings, FFM/publication et 17 tests du runner passent ; les
+SDK configurés restent identiques. Le SDK complet Vulkan-ON et C/Java GPU
+ne sont pas qualifiés ici. Les 43 autres refus de la base
 (quatre sources de production et 39 fixtures) restent à qualifier. Aucun nouveau
 scan global ; les 11 sources non configurées, headers système et portées statiques
 Windows/Studio/Java restent ouverts. [Inventaire complet et limites](../test/benchmarks/reports/native-static-inventory-20261025/README.md).

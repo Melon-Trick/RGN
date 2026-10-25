@@ -56,8 +56,13 @@ Windows/Linux. La DLL Windows reliée de nouveau n'est pas déclarée identique.
 Les [imports Vulkan conditionnels](test/benchmarks/reports/vulkan-include-boundary-20261025/README.md) lèvent 12 autres diagnostics :
 trois états Clang stricts passent sous Linux ; cinq états compilables et deux
 prétraitements activés gardent leurs identités, puis 50 contrats/FFM/publication passent.
-Le cast du chargement Vulkan Windows activé reste refusé avant/après sous GCC :
-le corriger ensuite sans supprimer le warning. Les 43 autres refus de la base
+Le [chargement typé Win32](test/benchmarks/reports/vulkan-win32-symbol-20261025/README.md) corrige ensuite ce refus : six états
+compilables, trois revues strictes Linux, contrat natif sur AMD matériel et CPU
+(11030 cas arithmétiques par backend), 512 requêtes Recast par backend avec
+488 succès/24 refus conservés et quatre exports identiques. Les 24 contrats
+compute-core/bindings, FFM/publication et 17 tests du runner passent ; les
+SDK configurés restent identiques. Le SDK complet Vulkan-ON et C/Java GPU
+ne sont pas qualifiés ici. Les 43 autres refus de la base
 (quatre sources de production et 39 fixtures) restent à qualifier. Aucun nouveau
 scan global ; les 11 sources non configurées, headers système et portées statiques
 Windows/Studio/Java restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).

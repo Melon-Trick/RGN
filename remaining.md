@@ -37,7 +37,7 @@ natifs/FFM/publication, mémoire, Recast et benchmarks passant dans leur
 [périmètre conservé](test/benchmarks/reports/ground-region-identity-20261025/README.md). Le rouge original est conservé ;
 les grandes frontières sont prouvées dans le noyau privé, sans qualification
 universelle du provider ou de la physique. Aucune case globale close : reprendre
-le chargement Vulkan Windows après les [imports conditionnels qualifiés](test/benchmarks/reports/vulkan-include-boundary-20261025/README.md), puis les quatre autres sources de production et les fixtures. Le relevé complet reste daté ; aucun nouveau scan global déduit.
+les quatre autres sources de production et les fixtures après le [chargement Win32 corrigé](test/benchmarks/reports/vulkan-win32-symbol-20261025/README.md). Le relevé complet reste daté ; aucun nouveau scan global déduit.
 
 Les cases cochées désignent uniquement le périmètre prouvé et daté ; une
 validation manquante ne signifie pas une fonctionnalité absente. Aucun ancien
@@ -1004,7 +1004,11 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   [Imports conditionnels Vulkan](test/benchmarks/reports/vulkan-include-boundary-20261025/README.md) : 12 autres diagnostics levés,
   trois états stricts Linux, cinq états compilables et deux prétraitements activés
   identiques ; 50 contrats/FFM/publication passent, archives natives identiques.
-  Le cast du chargement Windows activé reste refusé avant/après et doit être corrigé.
+  Le [chargement Win32](test/benchmarks/reports/vulkan-win32-symbol-20261025/README.md) est corrigé ensuite : six compilations et
+  trois revues strictes, contrat AMD matériel/CPU (11030 cas par backend),
+  deux cartes Recast : 512 requêtes et 488 succès/24 refus par backend conservés.
+  Quatre exports identiques, 24 contrats/FFM/publication et 17 tests du runner ;
+  SDK par défaut inchangés. Le SDK complet Vulkan-ON et C/Java GPU restent hors portée.
   Restent 43 autres refus de la base : quatre sources de production et 39 fixtures,
   sans nouveau scan global.
   11 fichiers non configurés et les autres plateformes restent explicites.
@@ -1089,8 +1093,8 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   [Cinq catégories et limites](test/benchmarks/reports/ground-raster-encoding-20261024/README.md).
   Le lot figé est intégré ;la régression native/FFM de capacité exacte reste active.
   Noyau segment/plan privé qualifié seul :quatre contrats par OS,oracle12053cas,revue stricte et mémoire ([preuve](test/benchmarks/reports/binary32-plane-construction-20261024/README.md)). Ground horizontal intégré :36contrats par OS,FFM/publication,mémoire,208paires Recast et CPU qualifiés ;l'essai CPU initial refusé reste conservé ([qualification et limites](test/benchmarks/reports/ground-raster-integration-20261025/README.md)). Comptage d'arêtes de détail borné avant cast :67 600 comparaisons par OS,27 constructions par OS,anciens tests Java conservés,FFM,mémoire,corpus et21benchmarks qualifiés ([preuve ciblée](test/benchmarks/reports/ground-detail-sampling-20261025/README.md)). Recherche de hauteur partagée, conversions et rayon qualifiés :71 280 comparaisons par OS,36 contrats puis un contrôle final/FFM,mémoire,corpus et benchmarks ([périmètre et limites](test/benchmarks/reports/ground-detail-height-20261025/README.md)).
-  Prochaine action : corriger le chargement Vulkan Windows activé, puis qualifier
-  les quatre autres sources de production et les fixtures ; poursuivre les autres
+  Prochaine action : qualifier les quatre autres sources de production et les
+  fixtures, puis reprendre les autres
   conversions de détail et identités restantes ;
   les autres bornes et parités restent à auditer.
   Restent les autres conversions,
