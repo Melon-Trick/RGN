@@ -84,7 +84,12 @@ imports directs et trois exceptions intentionnelles documentées, seeds et faux 
 conservés ; deux sources strictes, huit passages avant/après et sorties identiques,
 contrôles négatifs GCC/Clang et deux ASan/UBSan partiels passent. Quatre objets
 et quatre bibliothèques de production identiques ; copies fermées retirées.
-**Restent les quatre autres fixtures de cette base**, sans nouveau scan global ;
+Les [observateurs réentrants](test/benchmarks/reports/reentrant-fixture-20261025/README.md) qualifient une fixture/six diagnostics :
+traits et callbacks de copie/destruction conservés, une source stricte, 36 passages
+avant/après et sorties identiques ; sondes GCC/Clang, neuf ASan/UBSan partiels et
+deux Memcheck propres passent. Deux objets/quatre bibliothèques identiques, copies
+fermées retirées ; déclaration partagée du test de réservation encore à traiter.
+**Restent les trois autres fixtures de cette base**, sans nouveau scan global ;
 les 11 sources non configurées, headers système et portées statiques
 Windows/Studio/Java restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 

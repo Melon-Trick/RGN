@@ -1,4 +1,7 @@
 #include <rgn/motion/actions/navigation_action_system.h>
+#include <rgn/navigation/foundation/navigation_action.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/planning/core/navigation_domain_route.h>
 
 #include <array>
 #include <cstddef>
@@ -33,6 +36,9 @@ struct Probe {
         }
     }
 };
+// Reference-bound aggregate observer: retain implicit copies/deleted assignment
+// and destructor callbacks; adding constructors would change its aggregate port.
+// NOLINTNEXTLINE(cppcoreguidelines-special-member-functions)
 struct OwnedCapture {
     Probe& probe;
     ~OwnedCapture() {
@@ -42,6 +48,9 @@ struct OwnedCapture {
         }
     }
 };
+// Reference-bound destructor observer; preserve implicit copy construction and
+// deleted assignment instead of adding an unobserved move/ownership operation.
+// NOLINTNEXTLINE(cppcoreguidelines-special-member-functions)
 class Handler final : public INavigationActionHandler {
 public:
     explicit Handler(Probe& probe) : probe_(probe) {}
@@ -62,6 +71,9 @@ public:
 private:
     Probe& probe_;
 };
+// The copy callback is the reentrancy probe, including construction from rvalues.
+// A new move constructor would bypass that observation; assignment stays deleted.
+// NOLINTNEXTLINE(cppcoreguidelines-special-member-functions)
 struct CopyingFactory {
     Probe& probe;
     explicit CopyingFactory(Probe& value) : probe(value) {}
