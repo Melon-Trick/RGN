@@ -1,0 +1,1391 @@
+{
+  "reference": "9940d2b4",
+  "source_base": "3aa96c46",
+  "sources": {
+    "native/src/planning/dynamic/navigation_dynamic_replanner.cpp": {
+      "reference": "2af0242d5f14695dc89563d4ff29c964022b31a4096755a7080b60752318e62e",
+      "candidate": "4058fc43057d46a3bcb7cbdb7317ea37b50a3cfdaaaa2d7131f371b6cb95b225"
+    },
+    "native/include/rgn/planning/dynamic/navigation_dynamic_replanner.h": {
+      "reference": "fc6683e3915ed7337d755c047ac41eeae1f8a3419d463798b110285a8a3ecc52",
+      "candidate": "a720133bdcd02c6d0580ad03932159ea2b99034367938c66b7f83974cbcf495e"
+    },
+    "native/tests/dynamic_navigation_tests.cpp": {
+      "reference": "638303e275a6a24fcf4afad4a60764e0f57b60a8e223d25aa818c8476bc15c33",
+      "candidate": "0d411771cc8da01595134d9f5d6d53444e7ba288c9ce6fd73a04f3717f2cbfb2"
+    },
+    "native/tests/replan_api_tests.cpp": {
+      "reference": "02f9fa18ff2e6cb4cf0c6e0e78ab1fcf92b0101d0054592d71e6e015caf007bf",
+      "candidate": "254760a21bd6cb257f09f23e11e6aac0b361188dafffd975ac9da072c6068662"
+    },
+    "bindings/java/src/test/java/fr/vriege/rgn/JavaReplanTest.java": {
+      "reference": "b93b3c228214db59d6da42a05b5569f46e5e49c0e6c1d5a92d37cb23801027c5",
+      "candidate": "c123a2d50a606542d0aac96dab06b78c05bbcbb427f576c57abb29c0f3a71593"
+    }
+  },
+  "protected": [
+    {
+      "path": "native/benchmarks/advanced_runtime_benchmark.cpp",
+      "reference_sha256": "544ac39c375f69897dc0684318836a02ddc69a67eaaa9d04b1c5917fbfb56835",
+      "current_sha256": "544ac39c375f69897dc0684318836a02ddc69a67eaaa9d04b1c5917fbfb56835"
+    },
+    {
+      "path": "native/benchmarks/allocation_probe.cpp",
+      "reference_sha256": "983d30ef29ba2e2c1974a7f3238a34a955a3f9a968a8e79d456d0fac602c85f8",
+      "current_sha256": "983d30ef29ba2e2c1974a7f3238a34a955a3f9a968a8e79d456d0fac602c85f8"
+    },
+    {
+      "path": "native/benchmarks/avoidance_benchmark.cpp",
+      "reference_sha256": "1092f97535b555490c8b9268e60f926b0601dba58fa83fa7c9c2d0367f9303b5",
+      "current_sha256": "1092f97535b555490c8b9268e60f926b0601dba58fa83fa7c9c2d0367f9303b5"
+    },
+    {
+      "path": "native/benchmarks/clearance_benchmark.cpp",
+      "reference_sha256": "48f261a14aeeab31ebeed8f33ebc00b0232b12d212cac01271201af32c31e404",
+      "current_sha256": "48f261a14aeeab31ebeed8f33ebc00b0232b12d212cac01271201af32c31e404"
+    },
+    {
+      "path": "native/benchmarks/ground_navigation_benchmark.cpp",
+      "reference_sha256": "caf93395960e97dce0dc809fe9083dbb4888e872ab0613b6692e76baea0bf1cb",
+      "current_sha256": "caf93395960e97dce0dc809fe9083dbb4888e872ab0613b6692e76baea0bf1cb"
+    },
+    {
+      "path": "native/benchmarks/ground_scenarios_benchmark.cpp",
+      "reference_sha256": "ee5e39dbc7c21d130a97a27d9004fd5fb4b5a159e4986eefcb1ca0c8f137a320",
+      "current_sha256": "ee5e39dbc7c21d130a97a27d9004fd5fb4b5a159e4986eefcb1ca0c8f137a320"
+    },
+    {
+      "path": "native/benchmarks/ground_streaming_benchmark.cpp",
+      "reference_sha256": "560eb72c698ef348be1bf593c5deda37607c62acc0f4922dfe877b229462c0ea",
+      "current_sha256": "560eb72c698ef348be1bf593c5deda37607c62acc0f4922dfe877b229462c0ea"
+    },
+    {
+      "path": "native/benchmarks/kinematic_pathfinding_benchmark.cpp",
+      "reference_sha256": "c1c1ea1b3b10d6cc6d1b534e4e2a18f05e1bbd36c1dedeafad04a828cb75e14a",
+      "current_sha256": "c1c1ea1b3b10d6cc6d1b534e4e2a18f05e1bbd36c1dedeafad04a828cb75e14a"
+    },
+    {
+      "path": "native/benchmarks/multi_domain_benchmark.cpp",
+      "reference_sha256": "052d07302d838e46834dae580f83c1eba97b9d50f99fa7885158afe5ac1d62ab",
+      "current_sha256": "052d07302d838e46834dae580f83c1eba97b9d50f99fa7885158afe5ac1d62ab"
+    },
+    {
+      "path": "native/benchmarks/navigation_engine_benchmark.cpp",
+      "reference_sha256": "1addc060a07bdc38770515f185d3b8a9d7c156ef1445b1939ebf0947b38e8f56",
+      "current_sha256": "1addc060a07bdc38770515f185d3b8a9d7c156ef1445b1939ebf0947b38e8f56"
+    },
+    {
+      "path": "native/benchmarks/navigation_pipeline_benchmark.cpp",
+      "reference_sha256": "9b4de6ef25a9dbffde598bdfb718eacf05937c12621303231bc0d3ff655c51a3",
+      "current_sha256": "9b4de6ef25a9dbffde598bdfb718eacf05937c12621303231bc0d3ff655c51a3"
+    },
+    {
+      "path": "native/benchmarks/path_following_benchmark.cpp",
+      "reference_sha256": "c4aad2addacde925ca25c1a4137a6f8b9ae08b46524d32a85226ed22041c3c3e",
+      "current_sha256": "c4aad2addacde925ca25c1a4137a6f8b9ae08b46524d32a85226ed22041c3c3e"
+    },
+    {
+      "path": "native/benchmarks/production_runtime_benchmark.cpp",
+      "reference_sha256": "af403d63236eb27794ecf03e579ea29eb8eb6db007daa3193887c5e6f61db61c",
+      "current_sha256": "af403d63236eb27794ecf03e579ea29eb8eb6db007daa3193887c5e6f61db61c"
+    },
+    {
+      "path": "native/benchmarks/registry_pipeline_benchmark.cpp",
+      "reference_sha256": "42003fd05554853758d3a71b9f7106ac3762b2b27fa77baa8097a9e95f38dec8",
+      "current_sha256": "42003fd05554853758d3a71b9f7106ac3762b2b27fa77baa8097a9e95f38dec8"
+    },
+    {
+      "path": "native/benchmarks/runtime_scalability_benchmark.cpp",
+      "reference_sha256": "f99c843bc8fce8359580b517e841271dd0b03ecb715163837c079a5d2f942e3c",
+      "current_sha256": "f99c843bc8fce8359580b517e841271dd0b03ecb715163837c079a5d2f942e3c"
+    },
+    {
+      "path": "native/benchmarks/snapshot_cow_benchmark.cpp",
+      "reference_sha256": "c30a3fbc21561b3f3bf6af7a22f1c882102c027d0b8111ee9ee47bdb3dd7fbcb",
+      "current_sha256": "c30a3fbc21561b3f3bf6af7a22f1c882102c027d0b8111ee9ee47bdb3dd7fbcb"
+    },
+    {
+      "path": "native/benchmarks/surface_navigation_benchmark.cpp",
+      "reference_sha256": "5ef8a4027d4ee447214472945f86a462a51860888cf11112cc304e8cc577a277",
+      "current_sha256": "5ef8a4027d4ee447214472945f86a462a51860888cf11112cc304e8cc577a277"
+    },
+    {
+      "path": "native/benchmarks/trajectory_benchmark.cpp",
+      "reference_sha256": "c3c4d154e9143e14ab60dcbd1d6dd098a28d742f9b98df0b3cbd111e48feb22d",
+      "current_sha256": "c3c4d154e9143e14ab60dcbd1d6dd098a28d742f9b98df0b3cbd111e48feb22d"
+    },
+    {
+      "path": "native/benchmarks/trajectory_retarget_benchmark.cpp",
+      "reference_sha256": "9c8229d193ce00dca41bcb3404a83b996a3e0c80bffff143654c0a3ed2d8be76",
+      "current_sha256": "9c8229d193ce00dca41bcb3404a83b996a3e0c80bffff143654c0a3ed2d8be76"
+    },
+    {
+      "path": "native/benchmarks/volume_query_benchmark.cpp",
+      "reference_sha256": "6295d166e7400c71a38f6b54da5da3e44a4988ee8e1eff4efb76120da332b4a0",
+      "current_sha256": "6295d166e7400c71a38f6b54da5da3e44a4988ee8e1eff4efb76120da332b4a0"
+    },
+    {
+      "path": "native/benchmarks/world_state_benchmark.cpp",
+      "reference_sha256": "6a8878ee1f57300f8e85f6c10921d073ff8d051ab7c014af0a0d50f661fd516a",
+      "current_sha256": "6a8878ee1f57300f8e85f6c10921d073ff8d051ab7c014af0a0d50f661fd516a"
+    },
+    {
+      "path": "native/benchmarks/run_benchmark_contract.cmake",
+      "reference_sha256": "c9b548389c714ace188a7b8ab39b828f0df82543d80e546242d9133569964c13",
+      "current_sha256": "c9b548389c714ace188a7b8ab39b828f0df82543d80e546242d9133569964c13"
+    },
+    {
+      "path": "native/benchmarks/CMakeLists.txt",
+      "reference_sha256": "f2f13c36152ccec6e926c1b477bdfd3ab53bd4332589a9f49522e141e9cc1f84",
+      "current_sha256": "f2f13c36152ccec6e926c1b477bdfd3ab53bd4332589a9f49522e141e9cc1f84"
+    },
+    {
+      "path": "test/benchmarks/baselines/native/advanced-runtime.txt",
+      "reference_sha256": "7ccd3a81e5a3f8b810e9c70195dfb9bd508dbefdaddab1064e96a89d6e47039c",
+      "current_sha256": "b3de4defed925ca6bcb660e66f05c5fcb01871fe29bb7918aefe77f50b0175a9"
+    },
+    {
+      "path": "test/benchmarks/baselines/native/avoidance.txt",
+      "reference_sha256": "c5ccbc845e795f563e737a326441de8b1723ef99dea76a388bd94f3ad3e412f9",
+      "current_sha256": "53a237e2a030ab21be3ab7c5fe41b5485cb164397495326a7ad15056145877a1"
+    },
+    {
+      "path": "test/benchmarks/baselines/native/clearance.txt",
+      "reference_sha256": "fadfeef529dc81345bf745a328f612a2f3e24347fda6799c4787ba2a18f9c1e0",
+      "current_sha256": "319b5bd61907214a7446d0872fe80285485312ca08b55cb1efc8816d8d0a6d76"
+    },
+    {
+      "path": "test/benchmarks/baselines/native/ground-navigation.txt",
+      "reference_sha256": "0c0fd6b786c9b865f2f89ca18ab89ad7ddd910e980359f1c813ba8a0f8f12c01",
+      "current_sha256": "fd7901d1c2a5d0b0609e70e6b26b9ad9ce823491e2ab0389feb271b6a93554cc"
+    },
+    {
+      "path": "test/benchmarks/baselines/native/ground-scenarios.txt",
+      "reference_sha256": "90bd4b9de1d17d3745b1fce13e3df2c4e5c00290d45ad5e65566ae2dfd3d2038",
+      "current_sha256": "52bb1fd91b6835884045315223bd652f8b558440cee04fbfea3d1641b0b6fa72"
+    },
+    {
+      "path": "test/benchmarks/baselines/native/ground-streaming.txt",
+      "reference_sha256": "049e3fcae7db80d6cb6fa9d0e28276464bb5d2450c893bf97e4f2523ccc4c2d0",
+      "current_sha256": "ebf3852cc2f46c399195de5589e69695ff826305bad0fe1914a1f5a79deb1757"
+    },
+    {
+      "path": "test/benchmarks/baselines/native/kinematic-pathfinding.txt",
+      "reference_sha256": "98974b78f36a5f562531f146490a876a148de207154984c9172ee4da9228c0a2",
+      "current_sha256": "1a7024b7a938ebc0dfe46f5eabda8389c0cf53d14de8e740a38ddb50b9a83f05"
+    },
+    {
+      "path": "test/benchmarks/baselines/native/multi-domain.txt",
+      "reference_sha256": "5ef0c6931bdb3f551300fc818c45af626a56c161b7ae3f417c4144b560132a15",
+      "current_sha256": "a245a48d9fc8a1293e63fbfe819da6b440565e62d52de82a915fa0cd96fe1896"
+    },
+    {
+      "path": "test/benchmarks/baselines/native/navigation-engine.txt",
+      "reference_sha256": "4d26b7c59ecdf457e67d3a9059e2f8b880a9ea8b2d25d05c020660257f71b1d8",
+      "current_sha256": "0a893e89217e7f1fb6482e18444311563b27f245a6a1c87cc67cea7ae73f5fd7"
+    },
+    {
+      "path": "test/benchmarks/baselines/native/navigation-pipeline.txt",
+      "reference_sha256": "95462608a0bc871620044e1f154dd0be79f2a83f0266356c5393dd43dbb86236",
+      "current_sha256": "cf7eefd5a0c8c2ed34d69a33ff6749a5cb3c3ececd7aa96cd00b39e8469338ac"
+    },
+    {
+      "path": "test/benchmarks/baselines/native/path-following.txt",
+      "reference_sha256": "5c77c5e1464116be8d2ee667c6c2a042f14413e463d9b13306fa3bc07ac16310",
+      "current_sha256": "9b102cd2759c2fe5fbec37cca98f1cc027442ef847e9eb37e292b9af5c4af1ba"
+    },
+    {
+      "path": "test/benchmarks/baselines/native/production-runtime.txt",
+      "reference_sha256": "0baf35f5594220f9f7c022b10e85613bdd1f8150954caf87139f3c740eda6bbc",
+      "current_sha256": "5dce0470de8fd534f25fba1fea94b051583b712f059f99549800b7b0648d55dd"
+    },
+    {
+      "path": "test/benchmarks/baselines/native/registry-pipeline.txt",
+      "reference_sha256": "311c0cca43ec7574c5d3b8d980abbef4c1009f0dfc9b6752b25e75c86d3c8da4",
+      "current_sha256": "f1151051cf1641ec2a1cf85416cf53f5257ca69a0ef57bf9d5c5ce1fdbedcb30"
+    },
+    {
+      "path": "test/benchmarks/baselines/native/runtime-scalability.txt",
+      "reference_sha256": "352ee206bb6b28253307dfe973d270b7d72dd14b60b475a12e30a15e7e82ce18",
+      "current_sha256": "5bb56b039113db73689f2a79d7e5ee4c9dc15221643a7b768a7a11bc87424a14"
+    },
+    {
+      "path": "test/benchmarks/baselines/native/snapshot-cow.txt",
+      "reference_sha256": "e8d3b8c783147d1d61bfa7b47882a119f7181f3c3dd7821ad23bbb5938beb10f",
+      "current_sha256": "5690f3556e175aa69b35957b676e4543684ea97463c94a2eb5a9df74491d3e6b"
+    },
+    {
+      "path": "test/benchmarks/baselines/native/surface-navigation.txt",
+      "reference_sha256": "99b2611333d9f1e6c50d331261d929bb61146f4411ce0c9ee8f8445bc5e9b0ec",
+      "current_sha256": "81b2a850d4a50d0e98dbd11ccc8a763162c642dc38875c90b92063f2fff1e0b9"
+    },
+    {
+      "path": "test/benchmarks/baselines/native/trajectory-retarget.txt",
+      "reference_sha256": "8fa47169f5d7553f651b710bade266b18992c99b386e50588d57de58d53fb859",
+      "current_sha256": "1844eb2cd3d2e6bc24d02fcb87d2d2e1e65c22e0f3794e6bc92a80d3164dff0f"
+    },
+    {
+      "path": "test/benchmarks/baselines/native/trajectory.txt",
+      "reference_sha256": "7dcf48cd94487e7ff2d3e1c954a2dfbaf92f02542a7e8030dd8f8fc4f64faf1b",
+      "current_sha256": "754e451ee9683ad0c936ec97dc88faeaf9435a34e84c8be06d1dd5701ef115cf"
+    },
+    {
+      "path": "test/benchmarks/baselines/native/volume-query.txt",
+      "reference_sha256": "7a2d4e53e8fd1db9cc6af5aa50abb9e668832a27e81b61d2f0d0b19989d03a95",
+      "current_sha256": "5e8c8a728602110c98d47bdac928f878c6a6cd6caaf2a761c3e39ddd24539879"
+    },
+    {
+      "path": "test/benchmarks/baselines/native/world-state.txt",
+      "reference_sha256": "5c714617c76873ab6e980f8b4f9a4f6e9e62328ca1cbff7fdd4445a6c78e5dcd",
+      "current_sha256": "1448128c57ceead060654d348f604ec5e08efda77f47008cf39cd75cae87cbd5"
+    },
+    {
+      "path": "tools/test/regression/profiles/native-common.json",
+      "reference_sha256": "88e95f815b4c1cef18a9aec4cb19c4b94aa043b857d0d5b6739e476692d83069",
+      "current_sha256": "88e95f815b4c1cef18a9aec4cb19c4b94aa043b857d0d5b6739e476692d83069"
+    },
+    {
+      "path": ".clang-tidy",
+      "reference_sha256": "54ae8f2141919c0ffd9a5085ddd77dfa8f07cb283e785796f525f0d646702a27",
+      "current_sha256": "e36ef082c5444454a84f60aec0254a1bc56062d6229705aaec9cf884770c0551"
+    },
+    {
+      "path": "config/navigation.schema.json",
+      "reference_sha256": "a3f83e89a2d6835fc08da670184449b723469656d5556d94c534524d4103cfe7",
+      "current_sha256": "a3f83e89a2d6835fc08da670184449b723469656d5556d94c534524d4103cfe7"
+    }
+  ],
+  "hosts": {
+    "windows": {
+      "native_tests": 8,
+      "ffm_publication": true,
+      "after": "after/windows/20261025-131249-44d96c19/regression.json",
+      "final": "final/windows/20261025-135737-d9db6a9a/regression.json",
+      "terminal_variations": 144,
+      "corner_variations": 24,
+      "c_api_terminal_variations": 12,
+      "java_terminal_variations": 12,
+      "recast_comparisons": 384,
+      "dynamic_recast_requests": 96,
+      "dynamic_recast_routes": 92,
+      "unchanged_query_refusals": 4
+    },
+    "linux": {
+      "native_tests": 8,
+      "ffm_publication": true,
+      "after": "after/linux/feedback/20261025-131251-4618831c/regression.json",
+      "final": "final/linux/feedback/20261025-135742-b62f0f8d/regression.json",
+      "terminal_variations": 144,
+      "corner_variations": 24,
+      "c_api_terminal_variations": 12,
+      "java_terminal_variations": 12,
+      "recast_comparisons": 384,
+      "dynamic_recast_requests": 96,
+      "dynamic_recast_routes": 92,
+      "unchanged_query_refusals": 4
+    }
+  },
+  "strict_files": 3,
+  "memory": [
+    {
+      "name": "dynamic-navigation",
+      "allocations": 227566,
+      "frees": 227566,
+      "allocated_bytes": 35401736
+    },
+    {
+      "name": "replan-api",
+      "allocations": 710520,
+      "frees": 710520,
+      "allocated_bytes": 55670528
+    }
+  ],
+  "benchmarks": {
+    "historical_contracts": 21,
+    "byte_identical_entries": 19,
+    "controlled_comparisons": 1,
+    "excluded_stage": "contract-link-publication with singular RGN_BENCHMARK_ARGUMENT repeated default; replaced by exact direct --link-publication command",
+    "measurements": {
+      "navigation-pipeline": {
+        "warmups": [
+          {
+            "reference": {
+              "raw_points": "89",
+              "processed_points": "28",
+              "raw_length": "88.00",
+              "processed_length": "73.50",
+              "corridor_samples": "79",
+              "accepted_shortcuts": "6",
+              "accepted_smooth_segments": "3",
+              "raw_query_us": "9181.57",
+              "processed_query_us": "9772.79",
+              "shortest_clearance": "0.50",
+              "large_agent_clearance": "1.50",
+              "short_repair_nodes": "111",
+              "short_full_replan_nodes": "16",
+              "repair_us": "876.83",
+              "full_replan_us": "9411.13",
+              "repair_nodes": "556",
+              "full_replan_nodes": "15784",
+              "reused_path_points": "65",
+              "validated_segments": "65"
+            },
+            "candidate": {
+              "raw_points": "89",
+              "processed_points": "28",
+              "raw_length": "88.00",
+              "processed_length": "73.50",
+              "corridor_samples": "79",
+              "accepted_shortcuts": "6",
+              "accepted_smooth_segments": "3",
+              "raw_query_us": "9940.96",
+              "processed_query_us": "9749.04",
+              "shortest_clearance": "0.50",
+              "large_agent_clearance": "1.50",
+              "short_repair_nodes": "111",
+              "short_full_replan_nodes": "16",
+              "repair_us": "847.12",
+              "full_replan_us": "10244.21",
+              "repair_nodes": "556",
+              "full_replan_nodes": "15784",
+              "reused_path_points": "65",
+              "validated_segments": "65"
+            }
+          }
+        ],
+        "samples": {
+          "reference": [
+            {
+              "raw_points": "89",
+              "processed_points": "28",
+              "raw_length": "88.00",
+              "processed_length": "73.50",
+              "corridor_samples": "79",
+              "accepted_shortcuts": "6",
+              "accepted_smooth_segments": "3",
+              "raw_query_us": "12175.09",
+              "processed_query_us": "10470.02",
+              "shortest_clearance": "0.50",
+              "large_agent_clearance": "1.50",
+              "short_repair_nodes": "111",
+              "short_full_replan_nodes": "16",
+              "repair_us": "908.49",
+              "full_replan_us": "9260.75",
+              "repair_nodes": "556",
+              "full_replan_nodes": "15784",
+              "reused_path_points": "65",
+              "validated_segments": "65"
+            },
+            {
+              "raw_points": "89",
+              "processed_points": "28",
+              "raw_length": "88.00",
+              "processed_length": "73.50",
+              "corridor_samples": "79",
+              "accepted_shortcuts": "6",
+              "accepted_smooth_segments": "3",
+              "raw_query_us": "9354.72",
+              "processed_query_us": "9498.65",
+              "shortest_clearance": "0.50",
+              "large_agent_clearance": "1.50",
+              "short_repair_nodes": "111",
+              "short_full_replan_nodes": "16",
+              "repair_us": "885.06",
+              "full_replan_us": "9736.31",
+              "repair_nodes": "556",
+              "full_replan_nodes": "15784",
+              "reused_path_points": "65",
+              "validated_segments": "65"
+            },
+            {
+              "raw_points": "89",
+              "processed_points": "28",
+              "raw_length": "88.00",
+              "processed_length": "73.50",
+              "corridor_samples": "79",
+              "accepted_shortcuts": "6",
+              "accepted_smooth_segments": "3",
+              "raw_query_us": "9175.31",
+              "processed_query_us": "9758.65",
+              "shortest_clearance": "0.50",
+              "large_agent_clearance": "1.50",
+              "short_repair_nodes": "111",
+              "short_full_replan_nodes": "16",
+              "repair_us": "902.16",
+              "full_replan_us": "9420.37",
+              "repair_nodes": "556",
+              "full_replan_nodes": "15784",
+              "reused_path_points": "65",
+              "validated_segments": "65"
+            },
+            {
+              "raw_points": "89",
+              "processed_points": "28",
+              "raw_length": "88.00",
+              "processed_length": "73.50",
+              "corridor_samples": "79",
+              "accepted_shortcuts": "6",
+              "accepted_smooth_segments": "3",
+              "raw_query_us": "10088.51",
+              "processed_query_us": "10024.18",
+              "shortest_clearance": "0.50",
+              "large_agent_clearance": "1.50",
+              "short_repair_nodes": "111",
+              "short_full_replan_nodes": "16",
+              "repair_us": "1006.72",
+              "full_replan_us": "9361.65",
+              "repair_nodes": "556",
+              "full_replan_nodes": "15784",
+              "reused_path_points": "65",
+              "validated_segments": "65"
+            },
+            {
+              "raw_points": "89",
+              "processed_points": "28",
+              "raw_length": "88.00",
+              "processed_length": "73.50",
+              "corridor_samples": "79",
+              "accepted_shortcuts": "6",
+              "accepted_smooth_segments": "3",
+              "raw_query_us": "9836.89",
+              "processed_query_us": "9711.31",
+              "shortest_clearance": "0.50",
+              "large_agent_clearance": "1.50",
+              "short_repair_nodes": "111",
+              "short_full_replan_nodes": "16",
+              "repair_us": "895.81",
+              "full_replan_us": "9543.61",
+              "repair_nodes": "556",
+              "full_replan_nodes": "15784",
+              "reused_path_points": "65",
+              "validated_segments": "65"
+            },
+            {
+              "raw_points": "89",
+              "processed_points": "28",
+              "raw_length": "88.00",
+              "processed_length": "73.50",
+              "corridor_samples": "79",
+              "accepted_shortcuts": "6",
+              "accepted_smooth_segments": "3",
+              "raw_query_us": "9228.77",
+              "processed_query_us": "10120.49",
+              "shortest_clearance": "0.50",
+              "large_agent_clearance": "1.50",
+              "short_repair_nodes": "111",
+              "short_full_replan_nodes": "16",
+              "repair_us": "861.54",
+              "full_replan_us": "9597.36",
+              "repair_nodes": "556",
+              "full_replan_nodes": "15784",
+              "reused_path_points": "65",
+              "validated_segments": "65"
+            },
+            {
+              "raw_points": "89",
+              "processed_points": "28",
+              "raw_length": "88.00",
+              "processed_length": "73.50",
+              "corridor_samples": "79",
+              "accepted_shortcuts": "6",
+              "accepted_smooth_segments": "3",
+              "raw_query_us": "9068.67",
+              "processed_query_us": "9413.45",
+              "shortest_clearance": "0.50",
+              "large_agent_clearance": "1.50",
+              "short_repair_nodes": "111",
+              "short_full_replan_nodes": "16",
+              "repair_us": "875.52",
+              "full_replan_us": "9139.53",
+              "repair_nodes": "556",
+              "full_replan_nodes": "15784",
+              "reused_path_points": "65",
+              "validated_segments": "65"
+            },
+            {
+              "raw_points": "89",
+              "processed_points": "28",
+              "raw_length": "88.00",
+              "processed_length": "73.50",
+              "corridor_samples": "79",
+              "accepted_shortcuts": "6",
+              "accepted_smooth_segments": "3",
+              "raw_query_us": "8889.85",
+              "processed_query_us": "9849.73",
+              "shortest_clearance": "0.50",
+              "large_agent_clearance": "1.50",
+              "short_repair_nodes": "111",
+              "short_full_replan_nodes": "16",
+              "repair_us": "835.60",
+              "full_replan_us": "9101.98",
+              "repair_nodes": "556",
+              "full_replan_nodes": "15784",
+              "reused_path_points": "65",
+              "validated_segments": "65"
+            }
+          ],
+          "candidate": [
+            {
+              "raw_points": "89",
+              "processed_points": "28",
+              "raw_length": "88.00",
+              "processed_length": "73.50",
+              "corridor_samples": "79",
+              "accepted_shortcuts": "6",
+              "accepted_smooth_segments": "3",
+              "raw_query_us": "9803.68",
+              "processed_query_us": "10229.83",
+              "shortest_clearance": "0.50",
+              "large_agent_clearance": "1.50",
+              "short_repair_nodes": "111",
+              "short_full_replan_nodes": "16",
+              "repair_us": "861.40",
+              "full_replan_us": "9957.54",
+              "repair_nodes": "556",
+              "full_replan_nodes": "15784",
+              "reused_path_points": "65",
+              "validated_segments": "65"
+            },
+            {
+              "raw_points": "89",
+              "processed_points": "28",
+              "raw_length": "88.00",
+              "processed_length": "73.50",
+              "corridor_samples": "79",
+              "accepted_shortcuts": "6",
+              "accepted_smooth_segments": "3",
+              "raw_query_us": "9392.07",
+              "processed_query_us": "9844.11",
+              "shortest_clearance": "0.50",
+              "large_agent_clearance": "1.50",
+              "short_repair_nodes": "111",
+              "short_full_replan_nodes": "16",
+              "repair_us": "1679.04",
+              "full_replan_us": "10380.48",
+              "repair_nodes": "556",
+              "full_replan_nodes": "15784",
+              "reused_path_points": "65",
+              "validated_segments": "65"
+            },
+            {
+              "raw_points": "89",
+              "processed_points": "28",
+              "raw_length": "88.00",
+              "processed_length": "73.50",
+              "corridor_samples": "79",
+              "accepted_shortcuts": "6",
+              "accepted_smooth_segments": "3",
+              "raw_query_us": "9468.62",
+              "processed_query_us": "9787.89",
+              "shortest_clearance": "0.50",
+              "large_agent_clearance": "1.50",
+              "short_repair_nodes": "111",
+              "short_full_replan_nodes": "16",
+              "repair_us": "856.15",
+              "full_replan_us": "9948.23",
+              "repair_nodes": "556",
+              "full_replan_nodes": "15784",
+              "reused_path_points": "65",
+              "validated_segments": "65"
+            },
+            {
+              "raw_points": "89",
+              "processed_points": "28",
+              "raw_length": "88.00",
+              "processed_length": "73.50",
+              "corridor_samples": "79",
+              "accepted_shortcuts": "6",
+              "accepted_smooth_segments": "3",
+              "raw_query_us": "9636.11",
+              "processed_query_us": "9768.83",
+              "shortest_clearance": "0.50",
+              "large_agent_clearance": "1.50",
+              "short_repair_nodes": "111",
+              "short_full_replan_nodes": "16",
+              "repair_us": "884.96",
+              "full_replan_us": "9565.52",
+              "repair_nodes": "556",
+              "full_replan_nodes": "15784",
+              "reused_path_points": "65",
+              "validated_segments": "65"
+            },
+            {
+              "raw_points": "89",
+              "processed_points": "28",
+              "raw_length": "88.00",
+              "processed_length": "73.50",
+              "corridor_samples": "79",
+              "accepted_shortcuts": "6",
+              "accepted_smooth_segments": "3",
+              "raw_query_us": "10369.03",
+              "processed_query_us": "9661.06",
+              "shortest_clearance": "0.50",
+              "large_agent_clearance": "1.50",
+              "short_repair_nodes": "111",
+              "short_full_replan_nodes": "16",
+              "repair_us": "991.17",
+              "full_replan_us": "9901.07",
+              "repair_nodes": "556",
+              "full_replan_nodes": "15784",
+              "reused_path_points": "65",
+              "validated_segments": "65"
+            },
+            {
+              "raw_points": "89",
+              "processed_points": "28",
+              "raw_length": "88.00",
+              "processed_length": "73.50",
+              "corridor_samples": "79",
+              "accepted_shortcuts": "6",
+              "accepted_smooth_segments": "3",
+              "raw_query_us": "9497.12",
+              "processed_query_us": "9964.92",
+              "shortest_clearance": "0.50",
+              "large_agent_clearance": "1.50",
+              "short_repair_nodes": "111",
+              "short_full_replan_nodes": "16",
+              "repair_us": "896.41",
+              "full_replan_us": "9608.18",
+              "repair_nodes": "556",
+              "full_replan_nodes": "15784",
+              "reused_path_points": "65",
+              "validated_segments": "65"
+            },
+            {
+              "raw_points": "89",
+              "processed_points": "28",
+              "raw_length": "88.00",
+              "processed_length": "73.50",
+              "corridor_samples": "79",
+              "accepted_shortcuts": "6",
+              "accepted_smooth_segments": "3",
+              "raw_query_us": "8981.31",
+              "processed_query_us": "9271.73",
+              "shortest_clearance": "0.50",
+              "large_agent_clearance": "1.50",
+              "short_repair_nodes": "111",
+              "short_full_replan_nodes": "16",
+              "repair_us": "833.83",
+              "full_replan_us": "9576.03",
+              "repair_nodes": "556",
+              "full_replan_nodes": "15784",
+              "reused_path_points": "65",
+              "validated_segments": "65"
+            },
+            {
+              "raw_points": "89",
+              "processed_points": "28",
+              "raw_length": "88.00",
+              "processed_length": "73.50",
+              "corridor_samples": "79",
+              "accepted_shortcuts": "6",
+              "accepted_smooth_segments": "3",
+              "raw_query_us": "9025.31",
+              "processed_query_us": "9272.70",
+              "shortest_clearance": "0.50",
+              "large_agent_clearance": "1.50",
+              "short_repair_nodes": "111",
+              "short_full_replan_nodes": "16",
+              "repair_us": "982.28",
+              "full_replan_us": "9309.37",
+              "repair_nodes": "556",
+              "full_replan_nodes": "15784",
+              "reused_path_points": "65",
+              "validated_segments": "65"
+            }
+          ],
+          "reference_control": [
+            {
+              "raw_points": "89",
+              "processed_points": "28",
+              "raw_length": "88.00",
+              "processed_length": "73.50",
+              "corridor_samples": "79",
+              "accepted_shortcuts": "6",
+              "accepted_smooth_segments": "3",
+              "raw_query_us": "9993.57",
+              "processed_query_us": "9553.55",
+              "shortest_clearance": "0.50",
+              "large_agent_clearance": "1.50",
+              "short_repair_nodes": "111",
+              "short_full_replan_nodes": "16",
+              "repair_us": "873.32",
+              "full_replan_us": "9778.38",
+              "repair_nodes": "556",
+              "full_replan_nodes": "15784",
+              "reused_path_points": "65",
+              "validated_segments": "65"
+            },
+            {
+              "raw_points": "89",
+              "processed_points": "28",
+              "raw_length": "88.00",
+              "processed_length": "73.50",
+              "corridor_samples": "79",
+              "accepted_shortcuts": "6",
+              "accepted_smooth_segments": "3",
+              "raw_query_us": "9101.41",
+              "processed_query_us": "9542.57",
+              "shortest_clearance": "0.50",
+              "large_agent_clearance": "1.50",
+              "short_repair_nodes": "111",
+              "short_full_replan_nodes": "16",
+              "repair_us": "943.57",
+              "full_replan_us": "9564.79",
+              "repair_nodes": "556",
+              "full_replan_nodes": "15784",
+              "reused_path_points": "65",
+              "validated_segments": "65"
+            },
+            {
+              "raw_points": "89",
+              "processed_points": "28",
+              "raw_length": "88.00",
+              "processed_length": "73.50",
+              "corridor_samples": "79",
+              "accepted_shortcuts": "6",
+              "accepted_smooth_segments": "3",
+              "raw_query_us": "9311.37",
+              "processed_query_us": "9573.33",
+              "shortest_clearance": "0.50",
+              "large_agent_clearance": "1.50",
+              "short_repair_nodes": "111",
+              "short_full_replan_nodes": "16",
+              "repair_us": "854.83",
+              "full_replan_us": "10395.46",
+              "repair_nodes": "556",
+              "full_replan_nodes": "15784",
+              "reused_path_points": "65",
+              "validated_segments": "65"
+            },
+            {
+              "raw_points": "89",
+              "processed_points": "28",
+              "raw_length": "88.00",
+              "processed_length": "73.50",
+              "corridor_samples": "79",
+              "accepted_shortcuts": "6",
+              "accepted_smooth_segments": "3",
+              "raw_query_us": "12230.92",
+              "processed_query_us": "12377.70",
+              "shortest_clearance": "0.50",
+              "large_agent_clearance": "1.50",
+              "short_repair_nodes": "111",
+              "short_full_replan_nodes": "16",
+              "repair_us": "850.17",
+              "full_replan_us": "9565.05",
+              "repair_nodes": "556",
+              "full_replan_nodes": "15784",
+              "reused_path_points": "65",
+              "validated_segments": "65"
+            },
+            {
+              "raw_points": "89",
+              "processed_points": "28",
+              "raw_length": "88.00",
+              "processed_length": "73.50",
+              "corridor_samples": "79",
+              "accepted_shortcuts": "6",
+              "accepted_smooth_segments": "3",
+              "raw_query_us": "10322.64",
+              "processed_query_us": "9540.94",
+              "shortest_clearance": "0.50",
+              "large_agent_clearance": "1.50",
+              "short_repair_nodes": "111",
+              "short_full_replan_nodes": "16",
+              "repair_us": "867.96",
+              "full_replan_us": "9236.92",
+              "repair_nodes": "556",
+              "full_replan_nodes": "15784",
+              "reused_path_points": "65",
+              "validated_segments": "65"
+            },
+            {
+              "raw_points": "89",
+              "processed_points": "28",
+              "raw_length": "88.00",
+              "processed_length": "73.50",
+              "corridor_samples": "79",
+              "accepted_shortcuts": "6",
+              "accepted_smooth_segments": "3",
+              "raw_query_us": "10343.08",
+              "processed_query_us": "9513.53",
+              "shortest_clearance": "0.50",
+              "large_agent_clearance": "1.50",
+              "short_repair_nodes": "111",
+              "short_full_replan_nodes": "16",
+              "repair_us": "914.49",
+              "full_replan_us": "9452.82",
+              "repair_nodes": "556",
+              "full_replan_nodes": "15784",
+              "reused_path_points": "65",
+              "validated_segments": "65"
+            },
+            {
+              "raw_points": "89",
+              "processed_points": "28",
+              "raw_length": "88.00",
+              "processed_length": "73.50",
+              "corridor_samples": "79",
+              "accepted_shortcuts": "6",
+              "accepted_smooth_segments": "3",
+              "raw_query_us": "8976.35",
+              "processed_query_us": "9344.94",
+              "shortest_clearance": "0.50",
+              "large_agent_clearance": "1.50",
+              "short_repair_nodes": "111",
+              "short_full_replan_nodes": "16",
+              "repair_us": "848.78",
+              "full_replan_us": "9321.68",
+              "repair_nodes": "556",
+              "full_replan_nodes": "15784",
+              "reused_path_points": "65",
+              "validated_segments": "65"
+            },
+            {
+              "raw_points": "89",
+              "processed_points": "28",
+              "raw_length": "88.00",
+              "processed_length": "73.50",
+              "corridor_samples": "79",
+              "accepted_shortcuts": "6",
+              "accepted_smooth_segments": "3",
+              "raw_query_us": "8979.58",
+              "processed_query_us": "9449.61",
+              "shortest_clearance": "0.50",
+              "large_agent_clearance": "1.50",
+              "short_repair_nodes": "111",
+              "short_full_replan_nodes": "16",
+              "repair_us": "845.78",
+              "full_replan_us": "9312.82",
+              "repair_nodes": "556",
+              "full_replan_nodes": "15784",
+              "reused_path_points": "65",
+              "validated_segments": "65"
+            }
+          ]
+        },
+        "elapsed_ms": {
+          "reference": [
+            481.02317200391553,
+            443.2328900002176,
+            437.0216259994777,
+            452.4523590080207,
+            446.9849369925214,
+            448.60875900485553,
+            428.4594500059029,
+            425.29789499531034
+          ],
+          "candidate": [
+            466.7248569894582,
+            494.1143309988547,
+            460.11492700199597,
+            455.1803159993142,
+            465.3273680014536,
+            455.44532999338116,
+            439.4492099963827,
+            447.3818789992947
+          ],
+          "reference_control": [
+            455.8441160043003,
+            436.75615900428966,
+            447.1209280018229,
+            507.0101820019772,
+            443.06628800404724,
+            447.17012999171857,
+            423.3936149976216,
+            436.16965199180413
+          ]
+        },
+        "checked_metrics": 15,
+        "timing": {
+          "passed": true,
+          "reference_median_ms": 445.1089134963695,
+          "candidate_median_ms": 457.78012849768857,
+          "maximum_allowed_median_ms": 489.6198048460065,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 425.29789499531034,
+              "median_ms": 445.1089134963695,
+              "max_ms": 481.02317200391553,
+              "median_absolute_deviation_ms": 7.715366504271515
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 439.4492099963827,
+              "median_ms": 457.78012849768857,
+              "max_ms": 494.1143309988547,
+              "median_absolute_deviation_ms": 8.245983997767325
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 423.3936149976216,
+              "median_ms": 445.09360800293507,
+              "max_ms": 507.0101820019772,
+              "median_absolute_deviation_ms": 8.630702504888177
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 445.1089134963695,
+              "candidate_median_ms": 445.09360800293507,
+              "maximum_allowed_median_ms": 489.6198048460065,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 445.09360800293507,
+              "candidate_median_ms": 445.1089134963695,
+              "maximum_allowed_median_ms": 489.60296880322863,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed"
+        }
+      }
+    }
+  },
+  "rebuildable": [
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-observation-20261025\\corpus\\windows\\reference.exe",
+      "sha256": "8e99de44ba699f859dd6f48ce5071d2e75ee8ec4dcde50ee09e7f72387e4989b",
+      "bytes": 3533910
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-observation-20261025\\corpus\\windows\\candidate.exe",
+      "sha256": "ed7055eafb50a460a83a65d228265447f956010959339e2946d5a438e648c79c",
+      "bytes": 3535444
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-observation-20261025\\corpus\\windows\\client.obj",
+      "sha256": "b781271fd42c5305e3703069934030a385d3ed13a0f34bad3d28e801de6c4a8a",
+      "bytes": 55612
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-observation-20261025\\corpus\\linux\\reference",
+      "sha256": "98938b640914349e5c10d9882422c251744863eb486cdb993e86af174457ce41",
+      "bytes": 609240
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-observation-20261025\\corpus\\linux\\candidate",
+      "sha256": "2718ad09105092941fd2e3127a4df3c60a18c159ce6c3d70544a7c08ed1f3826",
+      "bytes": 609352
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-observation-20261025\\corpus\\linux\\client.o",
+      "sha256": "254685595301fbe88dca6d9881c7dad7584f697ced53b8e33962572411d8e724",
+      "bytes": 42352
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-observation-20261025\\reference\\windows\\rgn.dynamic-navigation-reference.exe",
+      "sha256": "8c68dc8af13e6f30f5810f30d49b5428a341494eca17e35cc15ee87406d24d86",
+      "bytes": 3320577
+    }
+  ],
+  "image_sha256": "3eb9639f2b3fe5b7a063f6f92531290883dfd6df132066776652493c18e483dc",
+  "contracts": {
+    "Intent": "Existing source path, observed position, goal and QueryOptions; this repair preserves the source destination",
+    "Candidate": "Private refreshed Path; published input remains const",
+    "Certificate": "Observed-to-join evaluation, validated suffix and existing post-processing",
+    "Admission": "Unchanged host/Engine admission; this function returns a candidate only",
+    "ExecutionAuthority": "Unchanged external controller/physics owner"
+  },
+  "limits": [
+    "Single-volume paths only; provider corridors/actions remain typed refusals",
+    "No new algorithm/default/budget/API/ABI or implicit retry",
+    "Lab observation fix is parked separately; three original Lab criteria are not yet closed",
+    "No global Ground/CBS/Studio qualification"
+  ],
+  "lab_control": {
+    "windows": {
+      "passed": 11,
+      "total": 13,
+      "refused": [
+        "rgn.lab-megalabyrinth",
+        "rgn.lab-narrow-tunnel"
+      ],
+      "arrivals": 12,
+      "summary_checks": {
+        "rgn.lab-aerial-slalom": {
+          "cardinal_reachability_oracle": true,
+          "clearance_meets_expectation": true,
+          "collision_free": true,
+          "deterministic_replay": true,
+          "dynamic_repairs_meet_expectation": true,
+          "failed_replans_within_limit": true,
+          "goal_reached": true,
+          "initial_path_found": true,
+          "initial_query_within_budget": true,
+          "navigation_volume_containment": true,
+          "obstacle_separation_meets_expectation": true,
+          "physics_finite": true,
+          "successful_replans_meet_expectation": true
+        },
+        "rgn.lab-bridge-and-underpass": {
+          "cardinal_reachability_oracle": true,
+          "clearance_meets_expectation": true,
+          "collision_free": true,
+          "deterministic_replay": true,
+          "dynamic_repairs_meet_expectation": true,
+          "failed_replans_within_limit": true,
+          "goal_reached": true,
+          "initial_path_found": true,
+          "initial_query_within_budget": true,
+          "navigation_volume_containment": true,
+          "obstacle_separation_meets_expectation": true,
+          "physics_finite": true,
+          "successful_replans_meet_expectation": true
+        },
+        "rgn.lab-dynamic-interception": {
+          "cardinal_reachability_oracle": true,
+          "clearance_meets_expectation": true,
+          "collision_free": true,
+          "deterministic_replay": true,
+          "dynamic_repairs_meet_expectation": true,
+          "failed_replans_within_limit": true,
+          "goal_reached": true,
+          "initial_path_found": true,
+          "initial_query_within_budget": true,
+          "navigation_volume_containment": true,
+          "obstacle_separation_meets_expectation": true,
+          "physics_finite": true,
+          "successful_replans_meet_expectation": true
+        },
+        "rgn.lab-large-agent": {
+          "cardinal_reachability_oracle": true,
+          "clearance_meets_expectation": true,
+          "collision_free": true,
+          "deterministic_replay": true,
+          "dynamic_repairs_meet_expectation": true,
+          "failed_replans_within_limit": true,
+          "goal_reached": true,
+          "initial_path_found": true,
+          "initial_query_within_budget": true,
+          "navigation_volume_containment": true,
+          "obstacle_separation_meets_expectation": true,
+          "physics_finite": true,
+          "successful_replans_meet_expectation": true
+        },
+        "rgn.lab-megalabyrinth": {
+          "cardinal_reachability_oracle": true,
+          "clearance_meets_expectation": false,
+          "collision_free": true,
+          "deterministic_replay": true,
+          "dynamic_repairs_meet_expectation": true,
+          "failed_replans_within_limit": true,
+          "goal_reached": true,
+          "initial_path_found": true,
+          "initial_query_within_budget": true,
+          "navigation_volume_containment": true,
+          "obstacle_separation_meets_expectation": true,
+          "physics_finite": true,
+          "successful_replans_meet_expectation": true
+        },
+        "rgn.lab-multilevel-platforms": {
+          "cardinal_reachability_oracle": true,
+          "clearance_meets_expectation": true,
+          "collision_free": true,
+          "deterministic_replay": true,
+          "dynamic_repairs_meet_expectation": true,
+          "failed_replans_within_limit": true,
+          "goal_reached": true,
+          "initial_path_found": true,
+          "initial_query_within_budget": true,
+          "navigation_volume_containment": true,
+          "obstacle_separation_meets_expectation": true,
+          "physics_finite": true,
+          "successful_replans_meet_expectation": true
+        },
+        "rgn.lab-narrow-tunnel": {
+          "cardinal_reachability_oracle": true,
+          "clearance_meets_expectation": false,
+          "collision_free": true,
+          "deterministic_replay": true,
+          "dynamic_repairs_meet_expectation": true,
+          "failed_replans_within_limit": true,
+          "goal_reached": true,
+          "initial_path_found": true,
+          "initial_query_within_budget": true,
+          "navigation_volume_containment": true,
+          "obstacle_separation_meets_expectation": true,
+          "physics_finite": true,
+          "successful_replans_meet_expectation": true
+        },
+        "rgn.lab-procedural-hills": {
+          "cardinal_reachability_oracle": true,
+          "clearance_meets_expectation": true,
+          "collision_free": true,
+          "deterministic_replay": true,
+          "dynamic_repairs_meet_expectation": true,
+          "failed_replans_within_limit": true,
+          "goal_reached": true,
+          "initial_path_found": true,
+          "initial_query_within_budget": true,
+          "navigation_volume_containment": true,
+          "obstacle_separation_meets_expectation": true,
+          "physics_finite": true,
+          "successful_replans_meet_expectation": true
+        },
+        "rgn.lab-rotated-ramp-course": {
+          "cardinal_reachability_oracle": true,
+          "clearance_meets_expectation": true,
+          "collision_free": true,
+          "deterministic_replay": true,
+          "dynamic_repairs_meet_expectation": true,
+          "failed_replans_within_limit": true,
+          "goal_reached": true,
+          "initial_path_found": true,
+          "initial_query_within_budget": true,
+          "navigation_volume_containment": true,
+          "obstacle_separation_meets_expectation": true,
+          "physics_finite": true,
+          "successful_replans_meet_expectation": true
+        },
+        "rgn.lab-subterranean-tunnel-network": {
+          "cardinal_reachability_oracle": true,
+          "clearance_meets_expectation": true,
+          "collision_free": true,
+          "deterministic_replay": true,
+          "dynamic_repairs_meet_expectation": true,
+          "failed_replans_within_limit": true,
+          "goal_reached": true,
+          "initial_path_found": true,
+          "initial_query_within_budget": true,
+          "navigation_volume_containment": true,
+          "obstacle_separation_meets_expectation": true,
+          "physics_finite": true,
+          "successful_replans_meet_expectation": true
+        },
+        "rgn.lab-urban-canyon": {
+          "cardinal_reachability_oracle": true,
+          "clearance_meets_expectation": true,
+          "collision_free": true,
+          "deterministic_replay": true,
+          "dynamic_repairs_meet_expectation": true,
+          "failed_replans_within_limit": true,
+          "goal_reached": true,
+          "initial_path_found": true,
+          "initial_query_within_budget": true,
+          "navigation_volume_containment": true,
+          "obstacle_separation_meets_expectation": true,
+          "physics_finite": true,
+          "successful_replans_meet_expectation": true
+        },
+        "rgn.lab-vertical-shaft-labyrinth": {
+          "cardinal_reachability_oracle": true,
+          "clearance_meets_expectation": true,
+          "collision_free": true,
+          "deterministic_replay": true,
+          "dynamic_repairs_meet_expectation": true,
+          "failed_replans_within_limit": true,
+          "goal_reached": true,
+          "initial_path_found": true,
+          "initial_query_within_budget": true,
+          "navigation_volume_containment": true,
+          "obstacle_separation_meets_expectation": true,
+          "physics_finite": true,
+          "successful_replans_meet_expectation": true
+        }
+      }
+    },
+    "linux": {
+      "passed": 11,
+      "total": 13,
+      "refused": [
+        "rgn.lab-megalabyrinth",
+        "rgn.lab-narrow-tunnel"
+      ],
+      "arrivals": 12,
+      "summary_checks": {
+        "rgn.lab-aerial-slalom": {
+          "cardinal_reachability_oracle": true,
+          "clearance_meets_expectation": true,
+          "collision_free": true,
+          "deterministic_replay": true,
+          "dynamic_repairs_meet_expectation": true,
+          "failed_replans_within_limit": true,
+          "goal_reached": true,
+          "initial_path_found": true,
+          "initial_query_within_budget": true,
+          "navigation_volume_containment": true,
+          "obstacle_separation_meets_expectation": true,
+          "physics_finite": true,
+          "successful_replans_meet_expectation": true
+        },
+        "rgn.lab-bridge-and-underpass": {
+          "cardinal_reachability_oracle": true,
+          "clearance_meets_expectation": true,
+          "collision_free": true,
+          "deterministic_replay": true,
+          "dynamic_repairs_meet_expectation": true,
+          "failed_replans_within_limit": true,
+          "goal_reached": true,
+          "initial_path_found": true,
+          "initial_query_within_budget": true,
+          "navigation_volume_containment": true,
+          "obstacle_separation_meets_expectation": true,
+          "physics_finite": true,
+          "successful_replans_meet_expectation": true
+        },
+        "rgn.lab-dynamic-interception": {
+          "cardinal_reachability_oracle": true,
+          "clearance_meets_expectation": true,
+          "collision_free": true,
+          "deterministic_replay": true,
+          "dynamic_repairs_meet_expectation": true,
+          "failed_replans_within_limit": true,
+          "goal_reached": true,
+          "initial_path_found": true,
+          "initial_query_within_budget": true,
+          "navigation_volume_containment": true,
+          "obstacle_separation_meets_expectation": true,
+          "physics_finite": true,
+          "successful_replans_meet_expectation": true
+        },
+        "rgn.lab-large-agent": {
+          "cardinal_reachability_oracle": true,
+          "clearance_meets_expectation": true,
+          "collision_free": true,
+          "deterministic_replay": true,
+          "dynamic_repairs_meet_expectation": true,
+          "failed_replans_within_limit": true,
+          "goal_reached": true,
+          "initial_path_found": true,
+          "initial_query_within_budget": true,
+          "navigation_volume_containment": true,
+          "obstacle_separation_meets_expectation": true,
+          "physics_finite": true,
+          "successful_replans_meet_expectation": true
+        },
+        "rgn.lab-megalabyrinth": {
+          "cardinal_reachability_oracle": true,
+          "clearance_meets_expectation": false,
+          "collision_free": true,
+          "deterministic_replay": true,
+          "dynamic_repairs_meet_expectation": true,
+          "failed_replans_within_limit": true,
+          "goal_reached": true,
+          "initial_path_found": true,
+          "initial_query_within_budget": true,
+          "navigation_volume_containment": true,
+          "obstacle_separation_meets_expectation": true,
+          "physics_finite": true,
+          "successful_replans_meet_expectation": true
+        },
+        "rgn.lab-multilevel-platforms": {
+          "cardinal_reachability_oracle": true,
+          "clearance_meets_expectation": true,
+          "collision_free": true,
+          "deterministic_replay": true,
+          "dynamic_repairs_meet_expectation": true,
+          "failed_replans_within_limit": true,
+          "goal_reached": true,
+          "initial_path_found": true,
+          "initial_query_within_budget": true,
+          "navigation_volume_containment": true,
+          "obstacle_separation_meets_expectation": true,
+          "physics_finite": true,
+          "successful_replans_meet_expectation": true
+        },
+        "rgn.lab-narrow-tunnel": {
+          "cardinal_reachability_oracle": true,
+          "clearance_meets_expectation": false,
+          "collision_free": true,
+          "deterministic_replay": true,
+          "dynamic_repairs_meet_expectation": true,
+          "failed_replans_within_limit": true,
+          "goal_reached": true,
+          "initial_path_found": true,
+          "initial_query_within_budget": true,
+          "navigation_volume_containment": true,
+          "obstacle_separation_meets_expectation": true,
+          "physics_finite": true,
+          "successful_replans_meet_expectation": true
+        },
+        "rgn.lab-procedural-hills": {
+          "cardinal_reachability_oracle": true,
+          "clearance_meets_expectation": true,
+          "collision_free": true,
+          "deterministic_replay": true,
+          "dynamic_repairs_meet_expectation": true,
+          "failed_replans_within_limit": true,
+          "goal_reached": true,
+          "initial_path_found": true,
+          "initial_query_within_budget": true,
+          "navigation_volume_containment": true,
+          "obstacle_separation_meets_expectation": true,
+          "physics_finite": true,
+          "successful_replans_meet_expectation": true
+        },
+        "rgn.lab-rotated-ramp-course": {
+          "cardinal_reachability_oracle": true,
+          "clearance_meets_expectation": true,
+          "collision_free": true,
+          "deterministic_replay": true,
+          "dynamic_repairs_meet_expectation": true,
+          "failed_replans_within_limit": true,
+          "goal_reached": true,
+          "initial_path_found": true,
+          "initial_query_within_budget": true,
+          "navigation_volume_containment": true,
+          "obstacle_separation_meets_expectation": true,
+          "physics_finite": true,
+          "successful_replans_meet_expectation": true
+        },
+        "rgn.lab-subterranean-tunnel-network": {
+          "cardinal_reachability_oracle": true,
+          "clearance_meets_expectation": true,
+          "collision_free": true,
+          "deterministic_replay": true,
+          "dynamic_repairs_meet_expectation": true,
+          "failed_replans_within_limit": true,
+          "goal_reached": true,
+          "initial_path_found": true,
+          "initial_query_within_budget": true,
+          "navigation_volume_containment": true,
+          "obstacle_separation_meets_expectation": true,
+          "physics_finite": true,
+          "successful_replans_meet_expectation": true
+        },
+        "rgn.lab-urban-canyon": {
+          "cardinal_reachability_oracle": true,
+          "clearance_meets_expectation": true,
+          "collision_free": true,
+          "deterministic_replay": true,
+          "dynamic_repairs_meet_expectation": true,
+          "failed_replans_within_limit": true,
+          "goal_reached": true,
+          "initial_path_found": true,
+          "initial_query_within_budget": true,
+          "navigation_volume_containment": true,
+          "obstacle_separation_meets_expectation": true,
+          "physics_finite": true,
+          "successful_replans_meet_expectation": true
+        },
+        "rgn.lab-vertical-shaft-labyrinth": {
+          "cardinal_reachability_oracle": true,
+          "clearance_meets_expectation": true,
+          "collision_free": true,
+          "deterministic_replay": true,
+          "dynamic_repairs_meet_expectation": true,
+          "failed_replans_within_limit": true,
+          "goal_reached": true,
+          "initial_path_found": true,
+          "initial_query_within_budget": true,
+          "navigation_volume_containment": true,
+          "obstacle_separation_meets_expectation": true,
+          "physics_finite": true,
+          "successful_replans_meet_expectation": true
+        }
+      }
+    }
+  }
+}

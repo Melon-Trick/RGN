@@ -19,9 +19,9 @@ partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
 Reprise technique : `build/lab-observation-20261025/NEXT.json`.
-Le correctif de rafraîchissement de route (but et jonction conservés) reste
-en cours dans cinq sources C++/Java non intégrées ; terminer sa qualification
-avant de reprendre le correctif des observations Lab, conservé séparément.
+Le [rafraîchissement de route](../test/benchmarks/reports/route-refresh-goal-20261025/README.md) est qualifié :
+168 variantes et ports C/Java par OS,Recast,mémoire,benchmarks ; Lab11/13.
+Reprendre maintenant le correctif des observations physiques Lab, conservé séparément.
 Clipping horizontal et comptage d'arêtes sont intégrés dans leurs périmètres qualifiés.
 Le correctif de hauteurs est intégré et poussé dans `ef55720e`. Le domaine
 d’identités de régions est maintenant [qualifié localement](../test/benchmarks/reports/ground-region-identity-20261025/README.md) :
@@ -31,9 +31,8 @@ qualifie 814/814 fichiers,843 recettes,zéro diagnostic/timeout sur d8a54269, av
 mêmes analyseur, règles et base. Les 65 anciens refus passent,749 passages conservés.
 Les cinq consommateurs SDK sont maintenant qualifiés dans leur [lot installé](../test/benchmarks/reports/sdk-consumer-qualification-20261025/README.md).
 Les six dernières sources optionnelles sont [qualifiées statiquement](../test/benchmarks/reports/lab-validation-20261025/README.md).
-Priorité suivante : diagnostiquer les trois refus Lab présents dès le premier
-rejeu (deux clearances et six replans refusés sous plafond cinq), sans relever
-les seuils. Réutiliser le CMake/Ninja du cache pour éviter le changement
+Priorité suivante : qualifier l'historique d'accélération du Lab sur les
+treize contrats ;les deux clearances restantes ne doivent pas être assouplies. Réutiliser le CMake/Ninja du cache pour éviter le changement
 d’alias du compilateur ; ne pas rejouer les campagnes Ground inchangées. Windows,
 headers système,Studio/Java et Vulkan complet restent hors de cette qualification.
 Les objets clients des anciens chemins `/tmp` retirés restent dans les miroirs
@@ -185,8 +184,9 @@ des builds consommateurs ne recompilent rien ; un package réutilisable par OS.
 Les [neuf fichiers Lab/benchmark](../test/benchmarks/reports/lab-validation-20261025/README.md) passent leurs douze recettes strictes ;
 les onze sources initialement hors base sont ainsi couvertes avec les consommateurs
 installés. 843 recettes précédentes conservées, neuf ajoutées ;1 781 empreintes
-revérifiées et quatre bibliothèques identiques. Les parcours donnent10/13 par OS :
-trois refus de critères Lab restent ouverts sous REG-002 malgré les douze arrivées.
+revérifiées et quatre bibliothèques identiques. Le rejeu initial donnait10/13 par OS ; le [rafraîchissement qualifié](../test/benchmarks/reports/route-refresh-goal-20261025/README.md)
+donne maintenant11/13,douze arrivées et deux clearances encore refusées.
+L'observation d'accélération du Lab reste à qualifier ; aucun passage global déduit.
 **Aucun nouveau scan global ni passage complet du Lab déduit** ; headers système
 et portées statiques Windows/Studio/Java/Vulkan complet restent ouverts. [Inventaire complet et limites](../test/benchmarks/reports/native-static-inventory-20261025/README.md).
 

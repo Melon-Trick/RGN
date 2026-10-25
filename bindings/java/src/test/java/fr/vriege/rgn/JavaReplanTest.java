@@ -26,6 +26,41 @@ final class JavaReplanTest {
         try (var volume = sdk.createVolume(
                         VolumeConfig.defaults(new Bounds3(new Vec3(-4, -4, -4), new Vec3(4, 4, 4)), .5F));
                 var wall = volume.occlusion()) {
+            for (var axis : List.of(new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(0, 0, 1))) {
+                for (float sign : new float[] {-1, 1}) {
+                    for (boolean singleton : new boolean[] {false, true}) {
+                        var start = new Vec3(-3 * sign * axis.x(), -3 * sign * axis.y(), -3 * sign * axis.z());
+                        var goal = new Vec3(3 * sign * axis.x(), 3 * sign * axis.y(), 3 * sign * axis.z());
+                        var current = new Vec3(goal.x() * .75F, goal.y() * .75F, goal.z() * .75F);
+                        var tail = new ArrayList<PathData.Point>();
+                        if (!singleton)
+                            tail.add(new PathData.Point(
+                                    start,
+                                    new VoxelCoordinate(0, 0, 0),
+                                    volume.id(),
+                                    Vec3.ZERO,
+                                    Vec3.ZERO,
+                                    0,
+                                    0,
+                                    0,
+                                    0));
+                        tail.add(new PathData.Point(
+                                goal, new VoxelCoordinate(0, 0, 0), volume.id(), Vec3.ZERO, Vec3.ZERO, 0, 0, 0, 0));
+                        try (var original = sdk.createPath(s -> s.points(tail));
+                                var repair = volume.repair(original, PathQuery.between(current, goal));
+                                var repaired = repair.path().orElseThrow()) {
+                            var refreshed = repaired.data().points();
+                            check(
+                                    repair.info().level() == ReplanLevel.LOCAL_AVOIDANCE
+                                            && repair.info().searchedNodes() == 0
+                                            && refreshed.getFirst().position().equals(current)
+                                            && refreshed.getLast().position().equals(goal),
+                                    "terminal repair preserves observed start and destination");
+                            check(original.data().points().equals(tail), "terminal repair leaves source unchanged");
+                        }
+                    }
+                }
+            }
             var positions = List.of(
                     new Vec3(-3.5F, -2, 0),
                     new Vec3(-1, -2, 0),

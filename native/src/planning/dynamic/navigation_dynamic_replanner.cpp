@@ -103,7 +103,16 @@ NavigationDynamicReplanner::repair(const Volume& volume,
         Path refreshed = currentPath;
         refreshed.points.erase(refreshed.points.begin(),
                                refreshed.points.begin() + static_cast<std::ptrdiff_t>(cursor));
-        refreshed.points.front().position = currentPosition;
+        // The proven connection ends at the retained join waypoint. Replacing that
+        // waypoint would discard the destination when it is the final point, or
+        // invent an unchecked chord to the next waypoint at a corner. Preserve the
+        // complete certified suffix and prepend the observed start instead; the
+        // existing post-processor may simplify it only after its normal checks.
+        if (refreshed.points.front().position != currentPosition) {
+            PathPoint observed = refreshed.points.front();
+            observed.position = currentPosition;
+            refreshed.points.insert(refreshed.points.begin(), observed);
+        }
         if (!NavigationPathPostProcessor::process(refreshed, volume, queryOptions)) {
             result.query = {PathStatus::noPath, {}, "validated path could not be refreshed"};
             return result;

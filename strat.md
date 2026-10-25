@@ -122,8 +122,9 @@ des builds consommateurs ne recompilent rien ; un package réutilisable par OS.
 Les [neuf fichiers Lab/benchmark](test/benchmarks/reports/lab-validation-20261025/README.md) passent leurs douze recettes strictes ;
 les onze sources initialement hors base sont ainsi couvertes avec les consommateurs
 installés. 843 recettes précédentes conservées, neuf ajoutées ;1 781 empreintes
-revérifiées et quatre bibliothèques identiques. Les parcours donnent10/13 par OS :
-trois refus de critères Lab restent ouverts sous REG-002 malgré les douze arrivées.
+revérifiées et quatre bibliothèques identiques. Le rejeu initial donnait10/13 par OS ; le [rafraîchissement qualifié](test/benchmarks/reports/route-refresh-goal-20261025/README.md)
+donne maintenant11/13,douze arrivées et deux clearances encore refusées.
+L'observation d'accélération du Lab reste à qualifier ; aucun passage global déduit.
 **Aucun nouveau scan global ni passage complet du Lab déduit** ; headers système
 et portées statiques Windows/Studio/Java/Vulkan complet restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 

@@ -49,6 +49,8 @@ struct NavigationReplanResult {
 /// Repair validates the unconsumed suffix, attempts a bounded collision-free rejoin and performs a
 /// full query only when local reuse cannot be proven safe. The executed prefix is immutable; reused
 /// points must still satisfy the current volume revision and QueryOptions.
+/// Local refresh retains the original terminal waypoint and the validated connection
+/// to the surviving suffix; ordinary post-processing may simplify only when safe.
 ///
 /// @par Resource and failure policy
 /// NavigationReplanSettings bounds validation and candidate work. Exhaustion is observable through

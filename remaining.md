@@ -42,8 +42,10 @@ qualifie 814/814 fichiers et 843 recettes, sans diagnostic/timeout. Les
 [cinq consommateurs installés](test/benchmarks/reports/sdk-consumer-qualification-20261025/README.md)
 sont qualifiés séparément ; les [six dernières sources optionnelles](test/benchmarks/reports/lab-validation-20261025/README.md)
 passent aussi avec les trois fichiers partagés, soit neuf fichiers/douze recettes.
-Les treize parcours donnent10/13 par OS ; trois critères Lab restent refusés
-sous REG-002 malgré les douze arrivées. Les autres portées de LINT-002 restent ouvertes.
+Le rafraîchissement natif conserve désormais le but et sa jonction :
+168 variantes, ports C/Java, Recast, mémoire et benchmarks qualifiés.
+[Preuves ciblées](test/benchmarks/reports/route-refresh-goal-20261025/README.md). Le Lab donne11/13 par OS,
+douze arrivées ; deux clearances restent refusées sous REG-002. Les autres portées de LINT-002 restent ouvertes.
 
 Les cases cochées désignent uniquement le périmètre prouvé et daté ; une
 validation manquante ne signifie pas une fonctionnalité absente. Aucun ancien
@@ -1133,10 +1135,10 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   publics inchangés, builds réutilisés sans recompilation. [Preuves et limites](test/benchmarks/reports/sdk-consumer-qualification-20261025/README.md).
   Lab/benchmark :neuf fichiers/douze recettes strictes passent ;843 recettes
   précédentes identiques et neuf ajoutées. Les onze sources hors base sont
-  couvertes dans ces configurations ;13 parcours par OS donnent10 passages
-  et trois refus de critères conservés sous REG-002. [Preuves et image](test/benchmarks/reports/lab-validation-20261025/README.md).
-  Prochaine action : diagnostiquer ces trois refus dans les propriétaires
-  partagés avant modification, puis reprendre les autres
+  couvertes dans ce lot daté ;le [correctif de rafraîchissement](test/benchmarks/reports/route-refresh-goal-20261025/README.md)
+  donne maintenant11/13 par OS,douze arrivées et deux clearances refusées sous REG-002. [Preuves et image](test/benchmarks/reports/lab-validation-20261025/README.md).
+  Prochaine action : qualifier l'observation d'accélération corrigée dans le Lab
+  et ses treize parcours, puis reprendre les autres
   conversions de détail et identités restantes ;
   les autres bornes et parités restent à auditer.
   Restent les autres conversions,

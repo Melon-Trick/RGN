@@ -6,6 +6,7 @@
 #include <rgn/ffi/world/volume_handles.h> // IWYU pragma: keep (opaque handle definition)
 #include <rgn/motion/trajectory/navigation_trajectory.h>
 #include <rgn/native_api.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/navigation_planner.h>
 #include <rgn/planning/dynamic/navigation_dynamic_replanner.h>
@@ -21,6 +22,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <optional>
 #include <ratio>
 #include <stdexcept>
 #include <vector>
@@ -34,23 +36,25 @@ void compare(RgnNavigationVolume& volume,
              const Path& original,
              NavigationReplanLevel level,
              bool partial = true,
-             std::ostream* evidence = nullptr) {
+             std::ostream* evidence = nullptr,
+             std::optional<Vec3> observedPosition = std::nullopt) {
     RgnNavigationPath path{original};
     RgnNavigationPathQuery query = RGN_NAVIGATION_PATH_QUERY_INIT;
-    query.start = plugin_detail::convert(original.points.front().position);
+    const Vec3 current = observedPosition.value_or(original.points.front().position);
+    query.start = plugin_detail::convert(current);
     query.goal = plugin_detail::convert(original.points.back().position);
     RgnReplanSettings config = RGN_REPLAN_SETTINGS_INIT;
     config.enable_partial_replan = partial ? 1 : 0;
     auto settings = replanSettings([&](auto& setup) {
         setup.maximumValidatedSegments(64).maximumRepairCandidates(16).enablePartialReplan(partial);
     });
-    const auto expected = NavigationDynamicReplanner{}.repair(*volume.value,
-                                                              original,
-                                                              original.points.front().position,
-                                                              original.points.back().position,
-                                                              {},
-                                                              settings);
+    const auto expected = NavigationDynamicReplanner{}.repair(
+        *volume.value, original, current, original.points.back().position, {}, settings);
     check(expected.level == level, "fixture escalation");
+    if (level == NavigationReplanLevel::localAvoidance)
+        check(!expected.query.path.empty() && expected.query.path.points.front().position == current
+                  && expected.query.path.points.back().position == original.points.back().position,
+              "local repair preserves the observed start and original destination");
     RgnNavigationReplan* result{};
     const auto started = std::chrono::steady_clock::now();
     check(rgn_navigation_volume_repair(&volume, &path, &query, &config, &result) == 0,
@@ -121,6 +125,23 @@ void run(std::ostream* evidence) {
                    {{3, -2, 0}, volume.value->id()},
                    {{3, 2, 0}, volume.value->id()}};
     path.volumeRevision = volume.value->revision();
+    for (const auto axis : {Vec3{1, 0, 0}, Vec3{0, 1, 0}, Vec3{0, 0, 1}}) {
+        for (const float sign : {-1.F, 1.F}) {
+            for (const bool singleton : {false, true}) {
+                Path tail;
+                if (!singleton)
+                    tail.points.push_back({axis * (-3.F * sign), volume.value->id()});
+                const Vec3 goal = axis * (3.F * sign);
+                tail.points.push_back({goal, volume.value->id()});
+                compare(volume,
+                        tail,
+                        NavigationReplanLevel::localAvoidance,
+                        true,
+                        nullptr,
+                        goal * 0.75F);
+            }
+        }
+    }
     compare(volume, path, NavigationReplanLevel::localAvoidance);
     Path semantic = path;
     semantic.discontinuities = {{17, 27, 1, 2}};

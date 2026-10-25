@@ -1,5 +1,8 @@
 #include <rgn/navigation/navigation.h>
 
+#include <algorithm>
+#include <array>
+#include <cstddef>
 #include <cstdlib>
 #include <iostream>
 #include <vector>
@@ -10,6 +13,120 @@ bool require(bool condition, const char* message) {
         std::cerr << message << '\n';
     return condition;
 }
+
+bool retainedSuffixContracts(const rgn::Volume& volume) {
+    using namespace rgn;
+    const std::array<Vec3, 3> axes{Vec3{1, 0, 0}, Vec3{0, 1, 0}, Vec3{0, 0, 1}};
+    bool ok = true;
+    for (const auto axis : axes) {
+        for (const float sign : {-1.F, 1.F}) {
+            for (const float radius : {0.F, 0.125F}) {
+                for (const bool shortcut : {false, true}) {
+                    QueryOptions options;
+                    options.traversal.agentRadius = radius;
+                    options.postProcessing.shortcutPath = shortcut;
+                    for (const bool singleton : {false, true}) {
+                        Path original;
+                        if (!singleton)
+                            original.points.push_back({axis * (-3.F * sign), volume.id()});
+                        const Vec3 goal = axis * (3.F * sign);
+                        original.points.push_back({goal, volume.id()});
+                        for (const float fraction : {0.5F, 0.75F, 1.F}) {
+                            const Vec3 current = goal * fraction;
+                            const auto repaired = NavigationDynamicReplanner{}.repair(
+                                volume, original, current, goal, options);
+                            ok &= require(
+                                repaired && repaired.level == NavigationReplanLevel::localAvoidance
+                                    && repaired.searchedNodes == 0 && !repaired.query.path.empty()
+                                    && repaired.query.path.points.front().position == current
+                                    && repaired.query.path.points.back().position == goal
+                                    && NavigationPathPostProcessor::validate(
+                                        repaired.query.path, volume, options),
+                                "local refresh must retain a pending terminal waypoint on every "
+                                "axis");
+                            ok &= require(original.points.back().position == goal
+                                              && original.points.size() == (singleton ? 1U : 2U),
+                                          "refresh must not mutate the published source route");
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return ok;
+}
+
+bool retainedJoinContracts() {
+    using namespace rgn;
+    const std::array<Vec3, 3> axes{Vec3{1, 0, 0}, Vec3{0, 1, 0}, Vec3{0, 0, 1}};
+    bool ok = true;
+    for (std::size_t plane = 0; plane < axes.size(); ++plane) {
+        for (const float sign : {-1.F, 1.F}) {
+            const auto point = [&](float x, float y, float z) {
+                return axes[plane] * (sign * x) + axes[(plane + 1) % axes.size()] * y
+                       + axes[(plane + 2) % axes.size()] * z;
+            };
+            const auto world = Volume::empty({{-6, -6, -6}, {6, 6, 6}}, {0.5F});
+            if (!world)
+                return false;
+            const Vec3 first = point(-1.5F, 1.F, -0.5F);
+            const Vec3 last = point(0.F, 2.5F, 0.5F);
+            world.volume->setOccupied(
+                {{std::min(first.x, last.x), std::min(first.y, last.y), std::min(first.z, last.z)},
+                 {std::max(first.x, last.x), std::max(first.y, last.y), std::max(first.z, last.z)}},
+                true);
+            Path path;
+            // Use voxel centres with clearance on both sides of the corner. A
+            // boundary-aligned zero-width route would not prove reuse for a body.
+            path.points = {{point(-5.25F, 0.25F, 0.25F), world.volume->id()},
+                           {point(1.25F, 0.25F, 0.25F), world.volume->id()},
+                           {point(1.25F, 3.25F, 0.25F), world.volume->id()}};
+            const Vec3 current = point(-1.25F, 0.25F, 0.25F);
+            const Vec3 goal = path.points.back().position;
+            for (const float radius : {0.F, 0.125F}) {
+                for (const bool shortcut : {false, true}) {
+                    QueryOptions options;
+                    options.traversal.agentRadius = radius;
+                    options.postProcessing.shortcutPath = shortcut;
+                    ok &= require(
+                        NavigationPathPostProcessor::evaluateSegment(
+                            *world.volume, current, path.points[1].position, options)
+                                .valid
+                            && NavigationPathPostProcessor::validate(path, *world.volume, options),
+                        "corner fixture must have a valid connection and suffix for the configured "
+                        "body");
+                    ok &= require(!NavigationPathPostProcessor::evaluateSegment(
+                                       *world.volume, current, goal, options)
+                                       .valid,
+                                  "corner fixture must forbid dropping the certified join point");
+                    const auto repaired = NavigationDynamicReplanner{}.repair(
+                        *world.volume, path, current, goal, options);
+                    if (!repaired || repaired.level != NavigationReplanLevel::localAvoidance) {
+                        std::cerr << "join diagnostic plane=" << plane << " sign=" << sign
+                                  << " radius=" << radius << " shortcut=" << shortcut
+                                  << " connection="
+                                  << NavigationPathPostProcessor::evaluateSegment(
+                                         *world.volume, current, path.points[1].position, options)
+                                         .valid
+                                  << " suffix="
+                                  << NavigationPathPostProcessor::validate(
+                                         path, *world.volume, options)
+                                  << " reason=" << repaired.query.message << '\n';
+                    }
+                    ok &= require(
+                        repaired && repaired.level == NavigationReplanLevel::localAvoidance
+                            && repaired.searchedNodes == 0 && !repaired.query.path.empty()
+                            && repaired.query.path.points.front().position == current
+                            && repaired.query.path.points.back().position == goal
+                            && NavigationPathPostProcessor::validate(
+                                repaired.query.path, *world.volume, options),
+                        "local refresh must retain the validated connection through a corner");
+                }
+            }
+        }
+    }
+    return ok;
+}
 } // namespace
 
 int main() {
@@ -19,6 +136,8 @@ int main() {
         Volume::empty({{-4.0F, -4.0F, -4.0F}, {4.0F, 4.0F, 4.0F}}, {0.5F, 0.0F, 16'384});
     if (!built)
         return EXIT_FAILURE;
+    ok &= retainedSuffixContracts(*built.volume);
+    ok &= retainedJoinContracts();
 
     QueryOptions options;
     options.search.maximumExpandedNodes = 50'000;

@@ -1,0 +1,1143 @@
+{
+  "removed": true,
+  "roots": [
+    "/tmp/rgn-replan-tail-red-9zai8p_w",
+    "/tmp/rgn-replan-tail-after-je0j_13r",
+    "/tmp/rgn-replan-tail-after-8v95099i",
+    "/tmp/rgn-replan-tail-strict-k7kxiijw",
+    "/tmp/rgn-replan-tail-strict-gr5xsusz",
+    "/tmp/rgn-replan-tail-corpus-l9fnohdt",
+    "/tmp/rgn-replan-tail-corpus-xk_h6gwf",
+    "/tmp/rgn-replan-tail-final-pw2_jmod",
+    "/tmp/rgn-replan-tail-memory-0e5tveqi",
+    "/tmp/rgn-lab-contracts-20261025-5b6utpc5",
+    "/tmp/rgn-replan-link-contract-hqr_5gnk"
+  ],
+  "bytes": 19775266,
+  "files": [
+    {
+      "path": "/tmp/rgn-replan-tail-red-9zai8p_w/bin/git",
+      "bytes": 531,
+      "sha256": "6cad1c8514fd8f0065bcd01fd9af7554b11e24db4d7b16d57f0927f41d787a31",
+      "archive": "evidence",
+      "member": "runs/red/linux/bin/git"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-red-9zai8p_w/feedback/20261025-125351-aa623bf5/build.log",
+      "bytes": 214,
+      "sha256": "4b8cd0056b5027c4a55ffc953baf40a590178cfad342a593f349a03b8c0253ad",
+      "archive": "evidence",
+      "member": "runs/red/linux/feedback/20261025-125351-aa623bf5/build.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-red-9zai8p_w/feedback/20261025-125351-aa623bf5/catalog.log",
+      "bytes": 463333,
+      "sha256": "5cb330694190287f911f9e58505822654fad6e8f159b7dd8d9e08288738544a2",
+      "archive": "evidence",
+      "member": "runs/red/linux/feedback/20261025-125351-aa623bf5/catalog.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-red-9zai8p_w/feedback/20261025-125351-aa623bf5/diff.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "archive": "evidence",
+      "member": "runs/red/linux/feedback/20261025-125351-aa623bf5/diff.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-red-9zai8p_w/feedback/20261025-125351-aa623bf5/regression.json",
+      "bytes": 11438,
+      "sha256": "b6db4af3ce8d3867544b93f2a4d838fd9ec80681548e97ae37acb60fb2cfadc6",
+      "archive": "evidence",
+      "member": "runs/red/linux/feedback/20261025-125351-aa623bf5/regression.json"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-red-9zai8p_w/feedback/20261025-125351-aa623bf5/revision.log",
+      "bytes": 41,
+      "sha256": "8620ab3bfe319dd021c7669fb16ee08ffa84b9d913516c61ac581f96f4bf286d",
+      "archive": "evidence",
+      "member": "runs/red/linux/feedback/20261025-125351-aa623bf5/revision.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-red-9zai8p_w/feedback/20261025-125351-aa623bf5/tests.log",
+      "bytes": 8675,
+      "sha256": "4328d69a57741ec3b0b073c84e3035343ff5142f04d462509f7b310f45a79c90",
+      "archive": "evidence",
+      "member": "runs/red/linux/feedback/20261025-125351-aa623bf5/tests.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-red-9zai8p_w/feedback/20261025-125351-aa623bf5/tests.xml",
+      "bytes": 8550,
+      "sha256": "b1aea52066617f28f8ad35c765e83ed8c93d5b165068b6ce712a7f7edd4cd915",
+      "archive": "evidence",
+      "member": "runs/red/linux/feedback/20261025-125351-aa623bf5/tests.xml"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-red-9zai8p_w/last-test.log",
+      "bytes": 8999,
+      "sha256": "e6b378aa69550d79fdaeb55db5e2af0cb778bd8df5f811f6b1e8635228f10aaa",
+      "archive": "evidence",
+      "member": "runs/red/linux/last-test.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-after-je0j_13r/bin/git",
+      "bytes": 531,
+      "sha256": "6cad1c8514fd8f0065bcd01fd9af7554b11e24db4d7b16d57f0927f41d787a31",
+      "archive": "evidence",
+      "member": "runs/after/linux/bin/git"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-after-je0j_13r/feedback/20261025-130148-42764aee/build.log",
+      "bytes": 1535,
+      "sha256": "de1559cd4d0abe17ebba55ea76c8fc1f1e68637e49d4c37808dc6901f4ced172",
+      "archive": "evidence",
+      "member": "runs/after/linux/feedback/20261025-130148-42764aee/build.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-after-je0j_13r/feedback/20261025-130148-42764aee/catalog.log",
+      "bytes": 463502,
+      "sha256": "c124e6682e72e9e267d8860ae09cde8d2c4cd65d72e72032964e54cfc6f2ab4a",
+      "archive": "evidence",
+      "member": "runs/after/linux/feedback/20261025-130148-42764aee/catalog.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-after-je0j_13r/feedback/20261025-130148-42764aee/diff.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "archive": "evidence",
+      "member": "runs/after/linux/feedback/20261025-130148-42764aee/diff.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-after-je0j_13r/feedback/20261025-130148-42764aee/regression.json",
+      "bytes": 12551,
+      "sha256": "5d4bf524a6d0faa11f69ca3851286a2a6e0986174445406783214abe92170b90",
+      "archive": "evidence",
+      "member": "runs/after/linux/feedback/20261025-130148-42764aee/regression.json"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-after-je0j_13r/feedback/20261025-130148-42764aee/revision.log",
+      "bytes": 41,
+      "sha256": "8620ab3bfe319dd021c7669fb16ee08ffa84b9d913516c61ac581f96f4bf286d",
+      "archive": "evidence",
+      "member": "runs/after/linux/feedback/20261025-130148-42764aee/revision.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-after-je0j_13r/feedback/20261025-130148-42764aee/tests.log",
+      "bytes": 2200,
+      "sha256": "ad64518fe0eb6bc5c8a56a980e9667e599ba3f7ec45bc5566b52fb86b1809e4f",
+      "archive": "evidence",
+      "member": "runs/after/linux/feedback/20261025-130148-42764aee/tests.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-after-je0j_13r/feedback/20261025-130148-42764aee/tests.xml",
+      "bytes": 2882,
+      "sha256": "0aa4639f481ee370ad1bd953565741cee380e794a08b8d99592d871469b2bae5",
+      "archive": "evidence",
+      "member": "runs/after/linux/feedback/20261025-130148-42764aee/tests.xml"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-after-je0j_13r/last-test.log",
+      "bytes": 7048,
+      "sha256": "55d9f5a639354a5fd5d930cc32267afbc36fcab4e6d226d75eb579f5abc57e65",
+      "archive": "retention-supplement",
+      "member": "rgn-replan-tail-after-je0j_13r/last-test.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-after-8v95099i/bin/git",
+      "bytes": 531,
+      "sha256": "6cad1c8514fd8f0065bcd01fd9af7554b11e24db4d7b16d57f0927f41d787a31",
+      "archive": "evidence",
+      "member": "runs/after/linux/bin/git"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-after-8v95099i/feedback/20261025-131251-4618831c/build.log",
+      "bytes": 214,
+      "sha256": "4b8cd0056b5027c4a55ffc953baf40a590178cfad342a593f349a03b8c0253ad",
+      "archive": "evidence",
+      "member": "runs/after/linux/feedback/20261025-131251-4618831c/build.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-after-8v95099i/feedback/20261025-131251-4618831c/catalog.log",
+      "bytes": 463502,
+      "sha256": "c124e6682e72e9e267d8860ae09cde8d2c4cd65d72e72032964e54cfc6f2ab4a",
+      "archive": "evidence",
+      "member": "runs/after/linux/feedback/20261025-131251-4618831c/catalog.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-after-8v95099i/feedback/20261025-131251-4618831c/diff.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "archive": "evidence",
+      "member": "runs/after/linux/feedback/20261025-131251-4618831c/diff.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-after-8v95099i/feedback/20261025-131251-4618831c/java-layout.init.gradle",
+      "bytes": 147,
+      "sha256": "979ff7fd918ab8a6c70d391c17b7d2609c66e64d25b0a8157cf549e35ddfd16a",
+      "archive": "evidence",
+      "member": "runs/after/linux/feedback/20261025-131251-4618831c/java-layout.init.gradle"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-after-8v95099i/feedback/20261025-131251-4618831c/java.log",
+      "bytes": 55370,
+      "sha256": "f41ba3650a763e097f67d2c42a30679e10cbe5f3ae37a66498989ccc6244c077",
+      "archive": "evidence",
+      "member": "runs/after/linux/feedback/20261025-131251-4618831c/java.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-after-8v95099i/feedback/20261025-131251-4618831c/regression.json",
+      "bytes": 13656,
+      "sha256": "7bf5356c9a7ae7713d91a4150fd47435ea3ac4ca2ee9eb8c660be620194e0438",
+      "archive": "evidence",
+      "member": "runs/after/linux/feedback/20261025-131251-4618831c/regression.json"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-after-8v95099i/feedback/20261025-131251-4618831c/revision.log",
+      "bytes": 41,
+      "sha256": "8620ab3bfe319dd021c7669fb16ee08ffa84b9d913516c61ac581f96f4bf286d",
+      "archive": "evidence",
+      "member": "runs/after/linux/feedback/20261025-131251-4618831c/revision.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-after-8v95099i/feedback/20261025-131251-4618831c/tests.log",
+      "bytes": 1289,
+      "sha256": "ee03f27a6d521a1730ba2c06f0fe4da7998e326e7f63e0f5c6991d867c1014dd",
+      "archive": "evidence",
+      "member": "runs/after/linux/feedback/20261025-131251-4618831c/tests.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-after-8v95099i/feedback/20261025-131251-4618831c/tests.xml",
+      "bytes": 2035,
+      "sha256": "126490b7e9db2e9a71273bd1be717bea5a10642f0e95fb24428a5e2bf28e3efb",
+      "archive": "evidence",
+      "member": "runs/after/linux/feedback/20261025-131251-4618831c/tests.xml"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-after-8v95099i/last-test.log",
+      "bytes": 6232,
+      "sha256": "1b235f1f621bc988a5ae6a9ebe8d308b903e923ff8a76c695c48c3c457e3a2bc",
+      "archive": "evidence",
+      "member": "runs/after/linux/last-test.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-strict-k7kxiijw/0.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "archive": "evidence",
+      "member": "runs/strict-initial/0.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-strict-k7kxiijw/1.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "archive": "evidence",
+      "member": "runs/strict-initial/1.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-strict-k7kxiijw/2.log",
+      "bytes": 754,
+      "sha256": "15dc8043857dc83de54d70fb0dea5986e2ce11567c35a1f816e4dd5f9866edda",
+      "archive": "evidence",
+      "member": "runs/strict-initial/2.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-strict-k7kxiijw/results.json",
+      "bytes": 1732,
+      "sha256": "881ce7a0b6cfa6ab776a7315dd88ac2c264dffaf4759e9a51b0a71058c2003fc",
+      "archive": "evidence",
+      "member": "runs/strict-initial/results.json"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-strict-gr5xsusz/0.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "archive": "evidence",
+      "member": "runs/strict/0.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-strict-gr5xsusz/1.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "archive": "evidence",
+      "member": "runs/strict/1.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-strict-gr5xsusz/2.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "archive": "evidence",
+      "member": "runs/strict/2.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-strict-gr5xsusz/results.json",
+      "bytes": 1731,
+      "sha256": "eadd4193744be72b73e6861e70a3e416df4c2a28f10fd1c465ef862409ce1b14",
+      "archive": "evidence",
+      "member": "runs/strict/results.json"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-l9fnohdt/client.o.d",
+      "bytes": 35808,
+      "sha256": "39dd469109daf5583b6efd51c8e55e4f87483dbac408f47b26c8c6c259913894",
+      "archive": "evidence",
+      "member": "runs/corpus-initial/linux/client.o.d"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-l9fnohdt/compile.log",
+      "bytes": 1500,
+      "sha256": "716c3f716578113bef855331757203840f0deab360a61bd1861896911bb06527",
+      "archive": "evidence",
+      "member": "runs/corpus-initial/linux/compile.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-l9fnohdt/dungeon.csv",
+      "bytes": 148498,
+      "sha256": "7e830a5a37dc33a22f974d0e578f7810a5bc3755bbb840bf3bfd68f620fa7bd1",
+      "archive": "evidence",
+      "member": "runs/corpus-initial/linux/dungeon.csv"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-l9fnohdt/report/build.log",
+      "bytes": 264,
+      "sha256": "ce05c8f8e1b3c83f404e0d403f5b32135c320029bba8af6eccc1e6e44c8a3fd4",
+      "archive": "evidence",
+      "member": "runs/corpus-initial/linux/report/build.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-l9fnohdt/report/catalog.log",
+      "bytes": 449474,
+      "sha256": "8b4c2e1fa2b1804abef22e24956625eedb6ca677d8d6d74155212ea609df478f",
+      "archive": "evidence",
+      "member": "runs/corpus-initial/linux/report/catalog.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-l9fnohdt/report/dungeon.log",
+      "bytes": 57,
+      "sha256": "7219f75fb61d14552b2b8993cd51e22a22b3da9056748f755b8b5707bf9fe539",
+      "archive": "evidence",
+      "member": "runs/corpus-initial/linux/report/dungeon.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-l9fnohdt/report/regression.json",
+      "bytes": 1865,
+      "sha256": "8c296a76f6adb92957fe42090646025ae4af683b18fa2f205946e14b5315f62e",
+      "archive": "evidence",
+      "member": "runs/corpus-initial/linux/report/regression.json"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-l9fnohdt/report/undulating.log",
+      "bytes": 60,
+      "sha256": "cc6d6b1a4e3cbfccc2df51ce58f3dd3bddba46ec25d5efc44e205e04c7c58af6",
+      "archive": "evidence",
+      "member": "runs/corpus-initial/linux/report/undulating.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-l9fnohdt/undulating.csv",
+      "bytes": 187171,
+      "sha256": "5b8e0a16f42af6c560ead9c74f09cb1763600e0743cbc95a618c79ac05986626",
+      "archive": "evidence",
+      "member": "runs/corpus-initial/linux/undulating.csv"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-xk_h6gwf/candidate",
+      "bytes": 609352,
+      "sha256": "2718ad09105092941fd2e3127a4df3c60a18c159ce6c3d70544a7c08ed1f3826",
+      "basis": "Closed generated corpus client/object; exact recipe/hash retained"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-xk_h6gwf/candidate-dungeon.csv",
+      "bytes": 31394,
+      "sha256": "5026cd29fceab767a66c1c8a281273c85fa1058ff7e70215c517e59225ee851f",
+      "archive": "evidence",
+      "member": "runs/corpus/linux/candidate-dungeon.csv"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-xk_h6gwf/candidate-dungeon.log",
+      "bytes": 99,
+      "sha256": "dab619a91f2e26ffdb910a43167002c158c510d3390e2feb7dbecb73f129c105",
+      "archive": "evidence",
+      "member": "runs/corpus/linux/candidate-dungeon.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-xk_h6gwf/candidate-undulating.csv",
+      "bytes": 38078,
+      "sha256": "a8e6748cb347414ead663d556d30cf251581d699183a106655f7f0b424c8b079",
+      "archive": "evidence",
+      "member": "runs/corpus/linux/candidate-undulating.csv"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-xk_h6gwf/candidate-undulating.log",
+      "bytes": 99,
+      "sha256": "27e2831d00782eb4b7beaf397dcaef1b5611eb6361e5539f5428690ea33da009",
+      "archive": "evidence",
+      "member": "runs/corpus/linux/candidate-undulating.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-xk_h6gwf/client.o",
+      "bytes": 42352,
+      "sha256": "254685595301fbe88dca6d9881c7dad7584f697ced53b8e33962572411d8e724",
+      "basis": "Closed generated corpus client/object; exact recipe/hash retained"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-xk_h6gwf/client.o.d",
+      "bytes": 35808,
+      "sha256": "4b88e9ed1e11850745bb775c48a01d5b5374d82789ca1432dea162a883088e70",
+      "archive": "evidence",
+      "member": "runs/corpus/linux/client.o.d"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-xk_h6gwf/compile.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "archive": "evidence",
+      "member": "runs/corpus/linux/compile.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-xk_h6gwf/dungeon.csv",
+      "bytes": 148408,
+      "sha256": "eaed6438d49f30399533a1087e5778adce033fdd6efb94f054a2c75345b25847",
+      "archive": "evidence",
+      "member": "runs/corpus/linux/dungeon.csv"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-xk_h6gwf/link-candidate.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "archive": "evidence",
+      "member": "runs/corpus/linux/link-candidate.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-xk_h6gwf/link-reference.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "archive": "evidence",
+      "member": "runs/corpus/linux/link-reference.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-xk_h6gwf/reference",
+      "bytes": 609240,
+      "sha256": "98938b640914349e5c10d9882422c251744863eb486cdb993e86af174457ce41",
+      "basis": "Closed generated corpus client/object; exact recipe/hash retained"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-xk_h6gwf/reference-dungeon.csv",
+      "bytes": 32758,
+      "sha256": "f5534b93c66b961a6c6d46ab97eb44d65750e4f4fd98fe1edf416bd702ce1ea0",
+      "archive": "evidence",
+      "member": "runs/corpus/linux/reference-dungeon.csv"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-xk_h6gwf/reference-dungeon.log",
+      "bytes": 100,
+      "sha256": "3efae72c19e87c3926f563c2b7cb7b9fbb12dd1e67bfd1506cd00640b16b1925",
+      "archive": "evidence",
+      "member": "runs/corpus/linux/reference-dungeon.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-xk_h6gwf/reference-undulating.csv",
+      "bytes": 40428,
+      "sha256": "a3b9fa02b3d7c85f27cfc43377b902d1fe11f92a1c533446c8800e098e858215",
+      "archive": "evidence",
+      "member": "runs/corpus/linux/reference-undulating.csv"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-xk_h6gwf/reference-undulating.log",
+      "bytes": 100,
+      "sha256": "530712d2b1f7cc44789f990377cee34c4a25288c072602e16f389110c6ca1791",
+      "archive": "evidence",
+      "member": "runs/corpus/linux/reference-undulating.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-xk_h6gwf/report/build.log",
+      "bytes": 63,
+      "sha256": "c2ed93ffd93c840755c0e91392ae593b1b52de9b7aaf6c208123feaceb1dde2e",
+      "archive": "evidence",
+      "member": "runs/corpus/linux/report/build.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-xk_h6gwf/report/catalog.log",
+      "bytes": 449474,
+      "sha256": "8b4c2e1fa2b1804abef22e24956625eedb6ca677d8d6d74155212ea609df478f",
+      "archive": "evidence",
+      "member": "runs/corpus/linux/report/catalog.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-xk_h6gwf/report/dungeon.log",
+      "bytes": 57,
+      "sha256": "7219f75fb61d14552b2b8993cd51e22a22b3da9056748f755b8b5707bf9fe539",
+      "archive": "evidence",
+      "member": "runs/corpus/linux/report/dungeon.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-xk_h6gwf/report/regression.json",
+      "bytes": 12496,
+      "sha256": "6f2cf46180793a2202d071c387a80f0cce0d21e93a87e9af3313d4de3f0a3c0f",
+      "archive": "evidence",
+      "member": "runs/corpus/linux/report/regression.json"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-xk_h6gwf/report/undulating.log",
+      "bytes": 60,
+      "sha256": "cc6d6b1a4e3cbfccc2df51ce58f3dd3bddba46ec25d5efc44e205e04c7c58af6",
+      "archive": "evidence",
+      "member": "runs/corpus/linux/report/undulating.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-corpus-xk_h6gwf/undulating.csv",
+      "bytes": 187030,
+      "sha256": "76348c6e87c914ee779d7610939f4b46938c9775cd213caf3a7a0faff37d2887",
+      "archive": "evidence",
+      "member": "runs/corpus/linux/undulating.csv"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-final-pw2_jmod/bin/git",
+      "bytes": 531,
+      "sha256": "6cad1c8514fd8f0065bcd01fd9af7554b11e24db4d7b16d57f0927f41d787a31",
+      "archive": "evidence",
+      "member": "runs/final/linux/bin/git"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-final-pw2_jmod/feedback/20261025-135742-b62f0f8d/build.log",
+      "bytes": 63,
+      "sha256": "c2ed93ffd93c840755c0e91392ae593b1b52de9b7aaf6c208123feaceb1dde2e",
+      "archive": "evidence",
+      "member": "runs/final/linux/feedback/20261025-135742-b62f0f8d/build.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-final-pw2_jmod/feedback/20261025-135742-b62f0f8d/catalog.log",
+      "bytes": 463502,
+      "sha256": "c124e6682e72e9e267d8860ae09cde8d2c4cd65d72e72032964e54cfc6f2ab4a",
+      "archive": "evidence",
+      "member": "runs/final/linux/feedback/20261025-135742-b62f0f8d/catalog.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-final-pw2_jmod/feedback/20261025-135742-b62f0f8d/diff.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "archive": "evidence",
+      "member": "runs/final/linux/feedback/20261025-135742-b62f0f8d/diff.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-final-pw2_jmod/feedback/20261025-135742-b62f0f8d/regression.json",
+      "bytes": 12450,
+      "sha256": "cf676684deddd48ecd60fe835f7bf9a23ab956dc5da883e69c36bea780ae9ed1",
+      "archive": "evidence",
+      "member": "runs/final/linux/feedback/20261025-135742-b62f0f8d/regression.json"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-final-pw2_jmod/feedback/20261025-135742-b62f0f8d/revision.log",
+      "bytes": 41,
+      "sha256": "d0eba96e99be34288fd7f0d66e36450dbd7291b561c0d16365dccc7687a8041e",
+      "archive": "evidence",
+      "member": "runs/final/linux/feedback/20261025-135742-b62f0f8d/revision.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-final-pw2_jmod/feedback/20261025-135742-b62f0f8d/tests.log",
+      "bytes": 1289,
+      "sha256": "144f6434299f854ec59ba9cbde6a1d3027c6f313830d457b1204defc4ea2a19b",
+      "archive": "evidence",
+      "member": "runs/final/linux/feedback/20261025-135742-b62f0f8d/tests.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-final-pw2_jmod/feedback/20261025-135742-b62f0f8d/tests.xml",
+      "bytes": 2036,
+      "sha256": "b80a1818aab6b19d5e3fa23cda379da1ffbda410d5f5367f394aa342e0bff0c6",
+      "archive": "evidence",
+      "member": "runs/final/linux/feedback/20261025-135742-b62f0f8d/tests.xml"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-final-pw2_jmod/location.json",
+      "bytes": 50,
+      "sha256": "02a6b8dad0fb7cf3ef109efec02d69d528f0aa8bdc7bb3c14a1659b2509c6253",
+      "archive": "evidence",
+      "member": "runs/final/linux/location.json"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-memory-0e5tveqi/dynamic-navigation-memcheck.log",
+      "bytes": 794,
+      "sha256": "9f146752e10b5a813a5794ca1a61fa85247994a2d24693dfc7524442c747195a",
+      "archive": "evidence",
+      "member": "runs/memory/dynamic-navigation-memcheck.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-memory-0e5tveqi/replan-api-memcheck.log",
+      "bytes": 786,
+      "sha256": "22803368ede86d19f4241b858b216cafa0887eff30ee32cc48a654c7e67107f5",
+      "archive": "evidence",
+      "member": "runs/memory/replan-api-memcheck.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-memory-0e5tveqi/report/dynamic-navigation.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "archive": "evidence",
+      "member": "runs/memory/report/dynamic-navigation.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-memory-0e5tveqi/report/regression.json",
+      "bytes": 1784,
+      "sha256": "b458b2df0e3f5cf33b18426372e17b0be226242df3d3b0296c56df7442dac4f7",
+      "archive": "evidence",
+      "member": "runs/memory/report/regression.json"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-memory-0e5tveqi/report/replan-api.log",
+      "bytes": 28,
+      "sha256": "3d7f584becc3d5fb3462478770dd1e91fbc33065f4b2f5e3d19a43830f6256fe",
+      "archive": "evidence",
+      "member": "runs/memory/report/replan-api.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-tail-memory-0e5tveqi/report/version.log",
+      "bytes": 16,
+      "sha256": "06bd4b41e0b515a43bbb6fa5d24e6596c4604fbc070ea04aa1dd8d2ad3035a53",
+      "archive": "evidence",
+      "member": "runs/memory/report/version.log"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.benchmark-avoidance-smoke",
+      "bytes": 3862,
+      "sha256": "903d2bc297877013cf4c0070315e0e3535fc78ead913c6ca4b4ce580ccb606fa",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.benchmark-avoidance-smoke"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-aerial-slalom/events.ndjson",
+      "bytes": 177,
+      "sha256": "f447234236f1ffed055da8b50f381b4c53a2a0d1d415053ca1e4002af875e5cd",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-aerial-slalom/events.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-aerial-slalom/frames.ndjson",
+      "bytes": 268977,
+      "sha256": "36b91c217c42050384ade5cd0c264a8767aea9292c4d0de712593cd012d18017",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-aerial-slalom/frames.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-aerial-slalom/geometry.ndjson",
+      "bytes": 675054,
+      "sha256": "19bcbcb8944df22b3aedb9f758fc153e4ba3871a5637085ece08f02814bc9565",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-aerial-slalom/geometry.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-aerial-slalom/scenario.json",
+      "bytes": 1696,
+      "sha256": "59f7f53a6e2925a8602266a1cb54b0acd0618cab278e86469504e72539e8c73f",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-aerial-slalom/scenario.json"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-aerial-slalom/summary.json",
+      "bytes": 1591,
+      "sha256": "0982dcfbf3ab44b7d51b54cd47851acdc6a1df817a4cd3a0c2913e853c756857",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-aerial-slalom/summary.json"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-bridge-and-underpass/events.ndjson",
+      "bytes": 175,
+      "sha256": "bba5eb0fa8ef31dfd40e2f78a610e9c35f6b5e24032118e4014814a1e20b9a10",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-bridge-and-underpass/events.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-bridge-and-underpass/frames.ndjson",
+      "bytes": 263437,
+      "sha256": "e0f4e012750defb27388641ef080a9ac138d53c7946b69c0f9762d948482438b",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-bridge-and-underpass/frames.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-bridge-and-underpass/geometry.ndjson",
+      "bytes": 751191,
+      "sha256": "a65d690bf64baa1dd56f387b228f0e5625d9802e671d1d7170e2b1a2b924581d",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-bridge-and-underpass/geometry.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-bridge-and-underpass/scenario.json",
+      "bytes": 1762,
+      "sha256": "7a2951fa4a403eef38d30f1dbedf872870ccedacd18e66c12a29d07504ff31e3",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-bridge-and-underpass/scenario.json"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-bridge-and-underpass/summary.json",
+      "bytes": 1594,
+      "sha256": "0e98eeab82519558bfcb545c4cc3648a863c8ec996d9f1a2e735ea4a41518443",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-bridge-and-underpass/summary.json"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-dynamic-interception/events.ndjson",
+      "bytes": 178,
+      "sha256": "b2882d165ac78e04c9f14473bd530fb293545345e5b825138b70759a546384c9",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-dynamic-interception/events.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-dynamic-interception/frames.ndjson",
+      "bytes": 255798,
+      "sha256": "fd771c921f3a7c91746b41a15707c8b993c46651db4bf2a82ff9497c0d2ec62f",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-dynamic-interception/frames.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-dynamic-interception/geometry.ndjson",
+      "bytes": 1000628,
+      "sha256": "94352f9c02d9f3d83752716fe9887c3b43d963160cc167e4fccd002f9ff9bcca",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-dynamic-interception/geometry.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-dynamic-interception/scenario.json",
+      "bytes": 1207,
+      "sha256": "a9f5803e4f5c9f0c675b7ba8f4cfed071a1f81cfdea7de4aef8c4a3dc89de140",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-dynamic-interception/scenario.json"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-dynamic-interception/summary.json",
+      "bytes": 1590,
+      "sha256": "7287d49e9121e41c6f3427cfb13ef0e1fe0e11f8ec50163b2241caf592b02f65",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-dynamic-interception/summary.json"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-large-agent/events.ndjson",
+      "bytes": 168,
+      "sha256": "c7319f43123b7a271a2c46ea67ce485744ef0c20ed6f4caf85b21380f04825f6",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-large-agent/events.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-large-agent/frames.ndjson",
+      "bytes": 183175,
+      "sha256": "270ad344fbb8e2898a786e24af461a22828fab4fec01d5baf4b2fb64e68777e5",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-large-agent/frames.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-large-agent/geometry.ndjson",
+      "bytes": 849169,
+      "sha256": "307720e20ddadaf9e7e4e3ce65c548a1e0afc1eb36329e5d28a09613cda39017",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-large-agent/geometry.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-large-agent/scenario.json",
+      "bytes": 1195,
+      "sha256": "10722ea5b3aa5e577f4b878ef729409973acfaa158363bf829e816ebae474b96",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-large-agent/scenario.json"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-large-agent/summary.json",
+      "bytes": 1542,
+      "sha256": "c8f99c841429ef76caec37435e2863c9144d66812536f2db65dc21a9a9f0ca5d",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-large-agent/summary.json"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-megalabyrinth/events.ndjson",
+      "bytes": 202,
+      "sha256": "364ca22e2a93132e576ec4c728064885007d0636744dd0e34df86e6f2a00338f",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-megalabyrinth/events.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-megalabyrinth/frames.ndjson",
+      "bytes": 354352,
+      "sha256": "699cf92ad4cb9d05a2c69f356f38ac91852dd95171a2d3b2bb392e7d0bc9ef12",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-megalabyrinth/frames.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-megalabyrinth/geometry.ndjson",
+      "bytes": 1455143,
+      "sha256": "f93ac5ce9c3fc5506297f5fa4a35cdd1fb97311e264dab81cefccc17d78f78cf",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-megalabyrinth/geometry.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-megalabyrinth/scenario.json",
+      "bytes": 2101,
+      "sha256": "444dd0b5d8f9e5657f7a98b4982b42ae572a3ba17154ca16941b272f9ca51c91",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-megalabyrinth/scenario.json"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-megalabyrinth/summary.json",
+      "bytes": 1640,
+      "sha256": "33d2bc2f71749ee5affbdcaced6efd12dbf4fdf90af967bb7a34f83ac1af039f",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-megalabyrinth/summary.json"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-multilevel-platforms/events.ndjson",
+      "bytes": 174,
+      "sha256": "ceb509b67ecfdb99939bc2dde19e3ddc108714aacb10bc50f4bb41a24c731039",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-multilevel-platforms/events.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-multilevel-platforms/frames.ndjson",
+      "bytes": 231206,
+      "sha256": "e60de7082d595a0a5d1a7c34687c4f53b3b6acf4296a65307d54fda85a09399c",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-multilevel-platforms/frames.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-multilevel-platforms/geometry.ndjson",
+      "bytes": 716738,
+      "sha256": "c8537e11ec2a2aa487b716dea72e5ff22631c12ee9553a050f2027d09df7e0cc",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-multilevel-platforms/geometry.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-multilevel-platforms/scenario.json",
+      "bytes": 2091,
+      "sha256": "1c127e7d7d0da71193620ce38afc1c23ffa7fbd2c76f2a767475fea28216bde7",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-multilevel-platforms/scenario.json"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-multilevel-platforms/summary.json",
+      "bytes": 1589,
+      "sha256": "3796888abd6fec4921fea5f2a600f404c5380e9f624d216415337c110add2e4c",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-multilevel-platforms/summary.json"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-narrow-tunnel/events.ndjson",
+      "bytes": 194,
+      "sha256": "aee2401cb46cde9e1c875b32d80aaf37df8440855a808161e823f0dc764ac08f",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-narrow-tunnel/events.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-narrow-tunnel/frames.ndjson",
+      "bytes": 292822,
+      "sha256": "3105e6d790fd08305bacaf2a7601a6c64f462ad0e9054b94a9627d3bda8e6fe9",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-narrow-tunnel/frames.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-narrow-tunnel/geometry.ndjson",
+      "bytes": 748144,
+      "sha256": "a5bc3cd998304800d1cb05144cc9edbae7c544285dc3e3d4910ac8a26e7e04f0",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-narrow-tunnel/geometry.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-narrow-tunnel/scenario.json",
+      "bytes": 1669,
+      "sha256": "0cafcde8d7b200cdf1f905e81bd9f30c6472f37143335c98cbe111cad8e66f21",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-narrow-tunnel/scenario.json"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-narrow-tunnel/summary.json",
+      "bytes": 1614,
+      "sha256": "cf7132cb7c8ffd02634d0835ff1c53e17a88bdec147d168f46adbf7cbc87a5d5",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-narrow-tunnel/summary.json"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-procedural-hills/events.ndjson",
+      "bytes": 180,
+      "sha256": "e9c35683ae1139a5422633aaf933ad0e0187d1784767a6c9d871e1cbce480592",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-procedural-hills/events.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-procedural-hills/frames.ndjson",
+      "bytes": 235274,
+      "sha256": "2b323cf74631662cd399af07233fe36139098ae9f8262aa87399b550beb3116a",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-procedural-hills/frames.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-procedural-hills/geometry.ndjson",
+      "bytes": 759623,
+      "sha256": "7ad8f624442b7e0ca00e6e3fe47b8160f45a9396a3ec9c5f20499d5d17300a5b",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-procedural-hills/geometry.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-procedural-hills/scenario.json",
+      "bytes": 1214,
+      "sha256": "2f8c74aa5be7e4040711545098192b98fc5238a75507fb5124c3b8bec6cc030d",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-procedural-hills/scenario.json"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-procedural-hills/summary.json",
+      "bytes": 1582,
+      "sha256": "dd2315e59ead741e3eebb90f12c21024a620bbc6fa817046ccef41c6295ab8cc",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-procedural-hills/summary.json"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-rotated-ramp-course/events.ndjson",
+      "bytes": 173,
+      "sha256": "f670ae0baa03ddc74ac6ab7b1d1e6dcd1ffaf37d436a77ad8c406f2316cc3ff7",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-rotated-ramp-course/events.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-rotated-ramp-course/frames.ndjson",
+      "bytes": 211715,
+      "sha256": "fbae0892a830a8124db0194ff8471ce19d305b275848ad1b5c3840f98a739ee2",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-rotated-ramp-course/frames.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-rotated-ramp-course/geometry.ndjson",
+      "bytes": 726937,
+      "sha256": "80044bacb997169dc86ac0b2cdaed872d09411864a7d68695f0287d45f9b9683",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-rotated-ramp-course/geometry.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-rotated-ramp-course/scenario.json",
+      "bytes": 1946,
+      "sha256": "06c652f8ba8b1ed10b2f1b555d996433e67216f31f0c778af600e14f8556f9bd",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-rotated-ramp-course/scenario.json"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-rotated-ramp-course/summary.json",
+      "bytes": 1593,
+      "sha256": "abd68a5907cd17900b4c8e3d6b716feb1c6b44c318166776d3ccb45075d9c89c",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-rotated-ramp-course/summary.json"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-subterranean-tunnel-network/events.ndjson",
+      "bytes": 174,
+      "sha256": "7778ccc7859673a18e90ce57dc457522f385361e2cd347089b223b95f14da4f9",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-subterranean-tunnel-network/events.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-subterranean-tunnel-network/frames.ndjson",
+      "bytes": 277846,
+      "sha256": "c4a384b3f1ddaff3a3819572f163ef168091ca0bb3c3e477d82e2a956f89d703",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-subterranean-tunnel-network/frames.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-subterranean-tunnel-network/geometry.ndjson",
+      "bytes": 1022323,
+      "sha256": "eeb34e9c6c672749abe708b01a5a0bc4a51cd003b6a227fd71ea91eb5606bfa3",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-subterranean-tunnel-network/geometry.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-subterranean-tunnel-network/scenario.json",
+      "bytes": 2286,
+      "sha256": "e5aed495382d56cc0adde14ddad959bc60cc3bf27698f74094f38a35f61fd3e8",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-subterranean-tunnel-network/scenario.json"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-subterranean-tunnel-network/summary.json",
+      "bytes": 1545,
+      "sha256": "40f6f33b1a783204c907aaa0886c53a94459811da4441d94d636a30695445ad9",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-subterranean-tunnel-network/summary.json"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-urban-canyon/events.ndjson",
+      "bytes": 164,
+      "sha256": "63c4c64fd419359ece815913744f5044ac607a86329ac2a82e889733e0d0fa69",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-urban-canyon/events.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-urban-canyon/frames.ndjson",
+      "bytes": 354031,
+      "sha256": "653f23cf3be7be310459a48ef53bf90fe26c788c55ef197900b5d19e0ec094b5",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-urban-canyon/frames.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-urban-canyon/geometry.ndjson",
+      "bytes": 1343599,
+      "sha256": "88675038010bc9d192a5642b6bb3d13e7006f46575e8d10916cd0f88a10392c7",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-urban-canyon/geometry.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-urban-canyon/scenario.json",
+      "bytes": 1921,
+      "sha256": "2d4fc16c5d00efba115ef2ab6522d0bcbcc9f8d478a7b50069e59e935e8d5823",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-urban-canyon/scenario.json"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-urban-canyon/summary.json",
+      "bytes": 1567,
+      "sha256": "1301f249533850d1ef8ed7abd7f4202851fdc43d356bab2062ba8cf0ee8db342",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-urban-canyon/summary.json"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-vertical-shaft-labyrinth/events.ndjson",
+      "bytes": 169,
+      "sha256": "d077e21087f54984f7fd0f5608c14e5bc6e9d5bbd4d5b057a1fb2bcc7fe548e7",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-vertical-shaft-labyrinth/events.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-vertical-shaft-labyrinth/frames.ndjson",
+      "bytes": 430779,
+      "sha256": "3aaebbe89d16782580099701659b79a37c462541ccda19da84e90165bfa69669",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-vertical-shaft-labyrinth/frames.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-vertical-shaft-labyrinth/geometry.ndjson",
+      "bytes": 749822,
+      "sha256": "7a0809b105ad01e478c25fcf8b148c74113ba098ad50237c8035e8fea2f7053d",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-vertical-shaft-labyrinth/geometry.ndjson"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-vertical-shaft-labyrinth/scenario.json",
+      "bytes": 2501,
+      "sha256": "0d23c6424283a60d44b1d5fa22a204abcf740a7378e99992cfac96fa495857bc",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-vertical-shaft-labyrinth/scenario.json"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/artifacts/rgn.lab-vertical-shaft-labyrinth/summary.json",
+      "bytes": 1589,
+      "sha256": "b900ee488c7d5b817490af2007aee6ad9c7f402b892d3196a596eb280d776cc1",
+      "archive": "lab-control",
+      "member": "contracts/linux/artifacts/rgn.lab-vertical-shaft-labyrinth/summary.json"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/catalog.json",
+      "bytes": 449474,
+      "sha256": "8b4c2e1fa2b1804abef22e24956625eedb6ca677d8d6d74155212ea609df478f",
+      "archive": "lab-control",
+      "member": "contracts/linux/catalog.json"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/results.json",
+      "bytes": 16665,
+      "sha256": "0efcf701e3de97f5ee20ba69ab03643781561b328a9e4f16aa1d31374f869e36",
+      "archive": "lab-control",
+      "member": "contracts/linux/results.json"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/rgn.benchmark-avoidance-smoke.log",
+      "bytes": 2698,
+      "sha256": "f5669abf597650e433649ed477d5cab3882735c6f69a26697c2d2050d8b632f4",
+      "archive": "lab-control",
+      "member": "contracts/linux/rgn.benchmark-avoidance-smoke.log"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/rgn.lab-aerial-slalom.log",
+      "bytes": 1331,
+      "sha256": "040232daea35d047994f9650ad817dbea928dc11897ab708859b75be1e98b325",
+      "archive": "lab-control",
+      "member": "contracts/linux/rgn.lab-aerial-slalom.log"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/rgn.lab-bridge-and-underpass.log",
+      "bytes": 1334,
+      "sha256": "0b2ac8f6f120741ff6d80b7f89acfc652365e723272a458eca6735bcde0e994a",
+      "archive": "lab-control",
+      "member": "contracts/linux/rgn.lab-bridge-and-underpass.log"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/rgn.lab-dynamic-interception.log",
+      "bytes": 1330,
+      "sha256": "1ae137caf22042abe70f8dc5bee325cb2b15b31a1df649065d71f58255d9feef",
+      "archive": "lab-control",
+      "member": "contracts/linux/rgn.lab-dynamic-interception.log"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/rgn.lab-large-agent.log",
+      "bytes": 1282,
+      "sha256": "5d1a024adb171bcf8d475d26631ee59a41b759c7faec69cb1dc56754bb8135e0",
+      "archive": "lab-control",
+      "member": "contracts/linux/rgn.lab-large-agent.log"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/rgn.lab-megalabyrinth.log",
+      "bytes": 1380,
+      "sha256": "30ef67932032d1ee4c11974a10cc32552d9454a87744e14f3e0731ee1be54f48",
+      "archive": "lab-control",
+      "member": "contracts/linux/rgn.lab-megalabyrinth.log"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/rgn.lab-multilevel-platforms.log",
+      "bytes": 1329,
+      "sha256": "e835b9a063d4f59e7d873de4acdd5219ce210648ec340c9f0b15a36bb46729bb",
+      "archive": "lab-control",
+      "member": "contracts/linux/rgn.lab-multilevel-platforms.log"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/rgn.lab-narrow-tunnel.log",
+      "bytes": 1354,
+      "sha256": "453d1dff513b0fb0b78d4eda1107658276c2a545a881ef3e9f17e6082ff78407",
+      "archive": "lab-control",
+      "member": "contracts/linux/rgn.lab-narrow-tunnel.log"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/rgn.lab-procedural-hills.log",
+      "bytes": 1322,
+      "sha256": "9011861bd31d2a000309f42466df500fc2e59c53254b2c4e48e40afa858bf014",
+      "archive": "lab-control",
+      "member": "contracts/linux/rgn.lab-procedural-hills.log"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/rgn.lab-rotated-ramp-course.log",
+      "bytes": 1333,
+      "sha256": "1eb40d4ec30a5a84343a6fa228a4e0bac4527514e56f8d6a68e5f8a0aaa917cf",
+      "archive": "lab-control",
+      "member": "contracts/linux/rgn.lab-rotated-ramp-course.log"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/rgn.lab-subterranean-tunnel-network.log",
+      "bytes": 1285,
+      "sha256": "3bb84237499a1fcaf0c211b237c3a10febb8c587c066bb0c7a6d9c0ec081b165",
+      "archive": "lab-control",
+      "member": "contracts/linux/rgn.lab-subterranean-tunnel-network.log"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/rgn.lab-urban-canyon.log",
+      "bytes": 1307,
+      "sha256": "265a9d26f32eb97c6e89c3e8adf9bd3c044a44ccaae0894a9478f782af06a755",
+      "archive": "lab-control",
+      "member": "contracts/linux/rgn.lab-urban-canyon.log"
+    },
+    {
+      "path": "/tmp/rgn-lab-contracts-20261025-5b6utpc5/rgn.lab-vertical-shaft-labyrinth.log",
+      "bytes": 1329,
+      "sha256": "e5e28a21e82d8d651d90f5e40d678513d477e7dc1fd4b814cccd0725a2b45fca",
+      "archive": "lab-control",
+      "member": "contracts/linux/rgn.lab-vertical-shaft-labyrinth.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-link-contract-hqr_5gnk/link-publication.log",
+      "bytes": 177,
+      "sha256": "193cbf946af08f21055346ed1226e0104b8a0122f0a8ddd2d89c6103c3d03863",
+      "archive": "evidence",
+      "member": "runs/link-contract/link-publication.log"
+    },
+    {
+      "path": "/tmp/rgn-replan-link-contract-hqr_5gnk/results.json",
+      "bytes": 1170,
+      "sha256": "33d2d9639fcb859498bd903b541d73c130f8fc4afc2a265af3e046bcdd317aef",
+      "archive": "evidence",
+      "member": "runs/link-contract/results.json"
+    }
+  ]
+}

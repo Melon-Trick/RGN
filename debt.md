@@ -1227,8 +1227,9 @@ des builds consommateurs ne recompilent rien ; un package réutilisable par OS.
 Les [neuf fichiers Lab/benchmark](test/benchmarks/reports/lab-validation-20261025/README.md) passent leurs douze recettes strictes ;
 les onze sources initialement hors base sont ainsi couvertes avec les consommateurs
 installés. 843 recettes précédentes conservées, neuf ajoutées ;1 781 empreintes
-revérifiées et quatre bibliothèques identiques. Les parcours donnent10/13 par OS :
-trois refus de critères Lab restent ouverts sous REG-002 malgré les douze arrivées.
+revérifiées et quatre bibliothèques identiques. Le rejeu initial donnait10/13 par OS ; le [rafraîchissement qualifié](test/benchmarks/reports/route-refresh-goal-20261025/README.md)
+donne maintenant11/13,douze arrivées et deux clearances encore refusées.
+L'observation d'accélération du Lab reste à qualifier ; aucun passage global déduit.
 **Aucun nouveau scan global ni passage complet du Lab déduit** ; headers système
 et portées statiques Windows/Studio/Java/Vulkan complet restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 
@@ -1352,13 +1353,13 @@ prototypes stricts, exports et portabilité ; pas de suppressions générales.
 <a id="reg-002"></a>
 ## REG-002 — Mesures et qualification multiplateforme
 
-Lab optionnel :13 commandes d’origine par OS,10 passages et trois refus présents
-dès le premier rejeu. Douze arrivées par OS ;clearances0,093317<0,2m et0<0,3m,
-six replans refusés pour maximum cinq. Ne pas convertir les arrivées en
-qualification des critères. Diagnostiquer les propriétaires de préparation/
-suivi/physique et la comptabilisation des refus, puis rejouer tout le catalogue
-sans relever ses seuils. Entrées/sorties natives et image comparée conservées.
-[Portée et preuves](test/benchmarks/reports/lab-validation-20261025/README.md).
+Lab optionnel :le correctif natif conserve but et jonction validée.
+[Rafraîchissement qualifié](test/benchmarks/reports/route-refresh-goal-20261025/README.md) : but/jonction conservés,168 variantes et ports C/Java par OS, Recast édité aller/retour, mémoire et21 benchmarks.
+Le catalogue complet donne11/13 par OS,contre10/13 initialement :douze
+arrivées et zéro replan refusé pour dynamic-interception. Deux clearances
+restent refusées ; qualifier ensuite l'historique d'accélération du Lab,
+sans relever les seuils. Les sorties initiales et le contrôle natif seul
+restent conservés dans leurs rapports.
 
 Coût multidomaine qualifié : borne pure partagée, sans cache ni allocation ;
 2 352 variantes par OS, 17 contrats puis quatre finaux et FFM/publication,
