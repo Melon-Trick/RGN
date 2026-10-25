@@ -92,4 +92,13 @@ avant publication. `verify.py` vérifie l'intégrité et les contrats de ces pre
 pas les builds. Les extraits bruts devenus redondants peuvent ensuite être retirés
 selon le [cycle de vie](../../../../docs/storage_lifecycle.md).
 
+Après vérification, les deux dossiers de corpus terminés du checkout sont
+retirés : **278 441 748 octets logiques**, 487 fichiers. Leur doublon WSL sous
+`/tmp` est aussi retiré : **147 516 104 octets**, 245 fichiers Linux, sans
+déduire de contraction du VHD. Chaque rapport correspond à son empreinte
+archivée ; seuls les clients compilés et leurs fichiers de dépendances
+reconstructibles sont supplémentaires. SDK courants et références conservés.
+Le vérificateur passe encore après retrait des dossiers bruts.
+[Reçu Windows](retirement-windows.json) · [Reçu Linux](retirement-linux.json).
+
 [Manifeste et empreintes](manifest.json) · [Preuves compactes](evidence.zip).
