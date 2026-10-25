@@ -37,7 +37,7 @@ natifs/FFM/publication, mémoire, Recast et benchmarks passant dans leur
 [périmètre conservé](test/benchmarks/reports/ground-region-identity-20261025/README.md). Le rouge original est conservé ;
 les grandes frontières sont prouvées dans le noyau privé, sans qualification
 universelle du provider ou de la physique. Aucune case globale close : reprendre
-l’inventaire strict configuré après qualification des [39 fixtures de la base](test/benchmarks/reports/stationary-fixture-20261025/README.md), puis ses onze sources hors base principale. Le relevé complet reste daté ; aucun nouveau scan global déduit.
+les onze sources hors base principale après le [nouveau relevé configuré](test/benchmarks/reports/native-static-refresh-20261025/README.md) :814/814 fichiers passent,843 recettes,zéro diagnostic/timeout. Les autres portées de LINT-002 restent ouvertes.
 
 Les cases cochées désignent uniquement le périmètre prouvé et daté ; une
 validation manquante ne signifie pas une fonctionnalité absente. Aucun ancien
@@ -1035,7 +1035,11 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   une recette stricte,quatre passages avant/après/refus conservés ;192 préparations
   GCC/Clang 480→192 allocations de fixture,transferts de lease,ASan/UBSan partiel et
   Memcheck 56 603 allocations/libérations propres. Quatre bibliothèques SDK identiques.
-  Les 39 fixtures de la base sont couvertes par leurs lots ciblés ;les 11 sources non configurées et portées
+  [Inventaire configuré courant](test/benchmarks/reports/native-static-refresh-20261025/README.md) :814/814 fichiers passent,
+  843 recettes,zéro diagnostic/timeout ;mêmes analyseur, règles, base et exceptions.
+  Les 65 anciens refus passent,749 passages conservés ;1 781 empreintes immuables,
+  quatre bibliothèques SDK identiques. Les autres portées restent ouvertes.
+  Les 39 fixtures de la base et les autres recettes configurées sont requalifiées ;les 11 sources non configurées et portées
   plateformes/headers système/Java/Studio restent ouvertes, sans nouveau scan global.
   [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
   Acquis :contour Ground,conversions/budgets/déclarations CBS,IndexedAdjacency,
@@ -1118,8 +1122,8 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   [Cinq catégories et limites](test/benchmarks/reports/ground-raster-encoding-20261024/README.md).
   Le lot figé est intégré ;la régression native/FFM de capacité exacte reste active.
   Noyau segment/plan privé qualifié seul :quatre contrats par OS,oracle12053cas,revue stricte et mémoire ([preuve](test/benchmarks/reports/binary32-plane-construction-20261024/README.md)). Ground horizontal intégré :36contrats par OS,FFM/publication,mémoire,208paires Recast et CPU qualifiés ;l'essai CPU initial refusé reste conservé ([qualification et limites](test/benchmarks/reports/ground-raster-integration-20261025/README.md)). Comptage d'arêtes de détail borné avant cast :67 600 comparaisons par OS,27 constructions par OS,anciens tests Java conservés,FFM,mémoire,corpus et21benchmarks qualifiés ([preuve ciblée](test/benchmarks/reports/ground-detail-sampling-20261025/README.md)). Recherche de hauteur partagée, conversions et rayon qualifiés :71 280 comparaisons par OS,36 contrats puis un contrôle final/FFM,mémoire,corpus et benchmarks ([périmètre et limites](test/benchmarks/reports/ground-detail-height-20261025/README.md)).
-  Prochaine action : actualiser l’inventaire strict configuré et qualifier les
-  onze sources hors base principale avec leurs propriétaires CMake, puis
+  Prochaine action : qualifier les onze sources hors base principale avec leurs
+  projets et recettes réels, puis
   reprendre les autres
   conversions de détail et identités restantes ;
   les autres bornes et parités restent à auditer.

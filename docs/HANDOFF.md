@@ -18,17 +18,17 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/stationary-fixture-20261025/NEXT.json`.
+Reprise technique : `build/native-lint-refresh-20261025/NEXT.json`.
 Clipping horizontal et comptage d'arêtes sont intégrés dans leurs périmètres qualifiés.
 Le correctif de hauteurs est intégré et poussé dans `ef55720e`. Le domaine
 d’identités de régions est maintenant [qualifié localement](../test/benchmarks/reports/ground-region-identity-20261025/README.md) :
 36 cas/36 contrats natifs par OS, FFM/publication, mémoire, Recast, routes et
-benchmarks passent. Le rouge d’origine reste conservé. L’[inventaire courant](../test/benchmarks/reports/native-static-inventory-20261025/README.md)
-est terminé :65 fichiers en refus à cette base. Les 21 sources de dépendances
-et les imports conditionnels Vulkan sont qualifiés ci-dessous. Le chargement
-Win32 est également corrigé dans son périmètre natif matériel. Actualiser
-l’inventaire strict configuré, puis qualifier ses onze sources hors base ; ne pas rejouer les
-campagnes de hauteur/régions inchangées.
+benchmarks passent. Le rouge d’origine reste conservé. L’[inventaire courant](../test/benchmarks/reports/native-static-refresh-20261025/README.md)
+qualifie 814/814 fichiers,843 recettes,zéro diagnostic/timeout sur d8a54269, avec
+mêmes analyseur, règles et base. Les 65 anciens refus passent,749 passages conservés.
+Reprendre les onze sources hors base principale avec leurs projets et recettes
+réels ; ne pas rejouer les campagnes de hauteur/régions inchangées. Windows,
+headers système,Studio/Java et Vulkan complet restent hors de cette qualification.
 Les objets clients des anciens chemins `/tmp` retirés restent dans les miroirs
 indiqués par les reçus ; restaurer seulement les fichiers nécessaires au rejeu.
 
@@ -106,7 +106,7 @@ quatre contrats par OS avant/après, seize objets et deux archives natives ident
 Memcheck et quatre mutants négatifs passants ; assertions conservées.
 [Contrat, annotations locales et limites](../test/benchmarks/reports/indexed-lifecycle-20261024/README.md).
 
-Relevé complet daté du 25 octobre (`c42ccf5b`) : **814 fichiers / 843 recettes**,
+Relevé initial daté du 25 octobre (`c42ccf5b`) : **814 fichiers / 843 recettes**,
 **749 passent / 65 échouent**, 206 diagnostics uniques, zéro timeout/source modifiée.
 Les 26 sources de production en refus à cette base sont couvertes par les lots
 [dépendances](../test/benchmarks/reports/production-dependencies-20261025/README.md),
@@ -161,7 +161,14 @@ préparations GCC/Clang 480→192 allocations des seuls vecteurs, transferts de 
 vérifiés, ASan/UBSan partiel et Memcheck 56 603 allocations/libérations propres. Quatre
 bibliothèques SDK identiques, copies fermées retirées. Les 39 fixtures et 26 sources de
 production de la base sont couvertes par leurs lots ciblés.
-**Les 39 fixtures de cette base sont couvertes par leurs lots ciblés**, sans nouveau scan global ;
+Le [nouvel inventaire configuré](../test/benchmarks/reports/native-static-refresh-20261025/README.md) qualifie la source d8a54269 :
+**814/814 fichiers passent,843 recettes couvertes,zéro diagnostic et zéro timeout**,
+avec mêmes analyseur, politique, base et exceptions de recettes que c42ccf5b. Les 65
+anciens refus passent et les 749 passages sont conservés ;1 781 empreintes immuables.
+Les quatre bibliothèques SDK sont identiques ; aucune nouvelle compilation/copie
+SDK ni qualification globale Windows/Studio/Java/physique déduite. Les onze sources
+hors base principale restent à qualifier avec leurs propriétaires CMake.
+**Le périmètre natif configuré passe sans diagnostic dans le nouveau relevé**, sans nouveau scan global ;
 les 11 sources non configurées, headers système et portées statiques
 Windows/Studio/Java restent ouverts. [Inventaire complet et limites](../test/benchmarks/reports/native-static-inventory-20261025/README.md).
 

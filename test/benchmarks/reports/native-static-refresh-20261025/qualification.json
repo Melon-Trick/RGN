@@ -1,0 +1,101 @@
+{
+  "date": "2026-10-25",
+  "head": "d8a542696181008e6662dc6c08a9c31977b890b3",
+  "inventory_complete": true,
+  "lint_passed": true,
+  "categories": [
+    "Complete configured source/recipe coverage",
+    "Immutable source/config/database and analyzer parity",
+    "Raw diagnostics and actual duplicate-recipe controls",
+    "Dated source reconciliation and explicit ownership gaps",
+    "Unchanged SDK and verified bounded artifact retirement"
+  ],
+  "total": 814,
+  "commands": 843,
+  "observed_recipes": 843,
+  "recipe_multiplicity": {
+    "1": 810,
+    "2": 1,
+    "5": 2,
+    "21": 1
+  },
+  "passed_files": 814,
+  "failed_files": 0,
+  "unique_diagnostics": 0,
+  "diagnostics_by_rule": {},
+  "timeouts": 0,
+  "source_changes": [],
+  "current_inputs_verified": 1781,
+  "same_analyzer": true,
+  "same_root_policy": true,
+  "same_raw_database": true,
+  "same_recipe_policies": true,
+  "common_scope": {
+    "files": 814,
+    "oldfail_nowpass": 65,
+    "oldfail_stillfail": 0,
+    "oldpass_stillpass": 749,
+    "oldpass_nowfail": 0
+  },
+  "historical_statuses": {
+    "different_platform_and_toolchain_not_requalified": 2,
+    "system_header_policy_not_requalified": 2,
+    "not_emitted_in_this_configured_scan": 17
+  },
+  "not_configured": [
+    "native/tests/cmake/sdk_consumer/main.cpp",
+    "native/tests/cmake/sdk_consumer/world.cpp",
+    "native/tests/consumer/c_api.c",
+    "native/tests/consumer/main.cpp",
+    "native/tests/consumer/plugin.c",
+    "test/benchmarks/src/avoidance_benchmarks.cpp",
+    "test/lab/src/lab_runner.cpp",
+    "test/lab/src/main.cpp",
+    "test/lab/src/obstacle_motion.cpp",
+    "test/lab/src/physics_world.cpp",
+    "test/lab/src/telemetry.cpp"
+  ],
+  "elapsed_seconds": 1356.244413137436,
+  "limits": [
+    "Configured Linux source scope only;not global Windows/Studio/Java qualification",
+    "Inherited numeric warning exceptions and system header policy preserved,not silently broadened",
+    "Eleven separately owned optional/SDK consumer sources remain unqualified",
+    "A static outcome is not navigation/physical/memory/performance/architecture qualification"
+  ],
+  "remaining": {
+    "checked": 120,
+    "open": 102,
+    "active_tickets": 11,
+    "closed_by_this_unit": 0
+  },
+  "controls_report": "controls/rgn-native-lint-refresh-controls-885wvjyr/qualification.json",
+  "failed_controls_reports": [
+    "controls/rgn-native-lint-refresh-controls-omnqm2sw/qualification.json"
+  ],
+  "archive": {
+    "files": 856,
+    "source_bytes": 2553256,
+    "archive_bytes": 345001
+  },
+  "evidence_sha256": "d3c7750237d6cbb7d076ad6ceaca2a451eb751a2235e7d2a998db3b9dfc6b7ca",
+  "retirement": {
+    "linux": {
+      "file": "retirement-linux.json.xz",
+      "sha256": "134cc33d65416fedc1e67a95af028201df56a82315bc0feafb0be75a68e8ccf6",
+      "bytes": 2013418,
+      "files": 840
+    },
+    "windows": {
+      "file": "retirement-windows.json.xz",
+      "sha256": "9254b37483f5e7a50495eb783d97d712034d9a60a8b6e09345a946405d313454",
+      "bytes": 4566674,
+      "files": 1696
+    }
+  },
+  "documentation_feedback": {
+    "file": "documentation-feedback.json",
+    "sha256": "14d015baad967f7cb6bb74596986c5c7ab5a76aebde1561fe9989170d0bc8d69",
+    "passed": true
+  },
+  "analyzer_identity_basis": "Identical complete --version output;original analyzer binary bytes were not fingerprinted"
+}

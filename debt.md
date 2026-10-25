@@ -1152,10 +1152,10 @@ zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce tic
 Le domaine d’identités des trois partitions est [qualifié localement](test/benchmarks/reports/ground-region-identity-20261025/README.md),
 avec le rouge conservé et la dépendance directe du header réparée. Le relevé
 courant ci-dessous fixe les prochains constats ; dépendances de production
-et 39 fixtures de la base sont couvertes par leurs lots ciblés. Actualiser
-l’inventaire configuré puis qualifier ses autres portées ; LINT-002 reste ouvert.
+et 39 fixtures de la base sont couvertes par leurs lots ciblés. Le nouveau
+relevé configuré passe sans diagnostic ; qualifier ses autres portées, LINT-002 reste ouvert.
 
-Relevé complet daté du 25 octobre (`c42ccf5b`) : **814 fichiers / 843 recettes**,
+Relevé initial daté du 25 octobre (`c42ccf5b`) : **814 fichiers / 843 recettes**,
 **749 passent / 65 échouent**, 206 diagnostics uniques, zéro timeout/source modifiée.
 Les 26 sources de production en refus à cette base sont couvertes par les lots
 [dépendances](test/benchmarks/reports/production-dependencies-20261025/README.md),
@@ -1210,7 +1210,14 @@ préparations GCC/Clang 480→192 allocations des seuls vecteurs, transferts de 
 vérifiés, ASan/UBSan partiel et Memcheck 56 603 allocations/libérations propres. Quatre
 bibliothèques SDK identiques, copies fermées retirées. Les 39 fixtures et 26 sources de
 production de la base sont couvertes par leurs lots ciblés.
-**Les 39 fixtures de cette base sont couvertes par leurs lots ciblés**, sans nouveau scan global ;
+Le [nouvel inventaire configuré](test/benchmarks/reports/native-static-refresh-20261025/README.md) qualifie la source d8a54269 :
+**814/814 fichiers passent,843 recettes couvertes,zéro diagnostic et zéro timeout**,
+avec mêmes analyseur, politique, base et exceptions de recettes que c42ccf5b. Les 65
+anciens refus passent et les 749 passages sont conservés ;1 781 empreintes immuables.
+Les quatre bibliothèques SDK sont identiques ; aucune nouvelle compilation/copie
+SDK ni qualification globale Windows/Studio/Java/physique déduite. Les onze sources
+hors base principale restent à qualifier avec leurs propriétaires CMake.
+**Le périmètre natif configuré passe sans diagnostic dans le nouveau relevé**, sans nouveau scan global ;
 les 11 sources non configurées, headers système et portées statiques
 Windows/Studio/Java restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 
