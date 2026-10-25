@@ -12,6 +12,14 @@ Les ABI hôtes 1.40/1.41 ajoutent leur création C/Java ; 1.42 ajoute les
 porte les 30 champs de politique déjà exposés par `RgnNavigationPathQuery` ;
 `slope_weight` et `action_weight` complètent la politique native. Une seule table
 sert à décoder les requêtes C et à encoder la capture destinée aux plugins.
+Le propriétaire est `engine/plugins/plugin_query_configuration.h` : projection
+privée de valeurs, sans reconstruction des propriétaires d'exécution/callbacks.
+L'identité wire nulle est refusée sans affecter ce champ. Les autres identités
+sont décalées de un vers les enums natives à type sous-jacent fixe ; une identité
+non nulle inconnue reste inconnue jusqu'au refus par `QueryOptions::valid()`.
+La conversion C++ définie ne constitue donc pas une admission métier. Les
+appelants conservent leur validation de préfixe/version et ne publient pas une
+configuration refusée ; la projection seule ne promet pas de rollback de sa sortie.
 
 Les pointeurs de politiques et d'observation ne sont pas des paramètres
 sérialisables. En l'absence de ports d'invocation, leur présence produit

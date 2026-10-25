@@ -1,15 +1,24 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/motion/agent/agent_profile.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/movement_prediction_mode.h>
 #include <rgn/motion/control/movement_preparation.h>
+#include <rgn/motion/control/navigation_motion_schedule.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/motion/trajectory/smoothing_mode.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
-#include <rgn/planning/core/navigation_path.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
 #include <rgn/world/geometry/trajectory_segment_query.h>
 
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <exception>
 #include <functional>
 #include <iostream>
 #include <memory>
@@ -213,6 +222,8 @@ void frozenInputsAndPreflight() {
     auto budget = std::make_shared<RetainedMemoryBudget>(65536);
     control.memoryBudget = budget;
     support->callback = [&] {
+        // Fixed int32 enum permits this unknown identity; frozen inputs must ignore it.
+        // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
         authorized[0] = static_cast<MovementPredictionMode>(99);
         control.memoryBudget = std::make_shared<RetainedMemoryBudget>(0);
         control.deadline = std::chrono::steady_clock::now();
@@ -226,6 +237,8 @@ void frozenInputsAndPreflight() {
     support->calls = 0;
     auto flag = std::make_shared<std::atomic_bool>(true);
     control.cancellationFlag = flag;
+    // Keep the unknown identity to verify cancellation before mode validation.
+    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
     const std::array invalidModes{static_cast<MovementPredictionMode>(99)};
     result = prepareMovementController(source, {}, invalidModes, schedule(), control);
     require(result.diagnostics().status == MovementPreparationStatus::cancelled && !support->calls,

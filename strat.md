@@ -64,7 +64,12 @@ par OS et bibliothèques de production identiques.
 Les [trois gardes d'arrondi](test/benchmarks/reports/rounding-fixtures-20261025/README.md) lèvent neuf autres diagnostics :
 propriété de pile explicite, déclaration inter-unités partagée, quatre sources
 strictes, 12 passages avant/après, huit objets et quatre bibliothèques identiques.
-**Restent les 13 autres fixtures de cette base**, sans nouveau scan global ;
+Les [identités enum inconnues](test/benchmarks/reports/enum-contracts-20261025/README.md) qualifient trois autres entrées :
+25 diagnostics dont quatre exceptions locales du checker étayées par la règle
+C++ et des contrôles négatifs ; cinq sources strictes, 43 passages natifs/C et
+FFM/publication passent. Deux archives natives identiques ; la DLL C Windows
+reliée de nouveau n'est pas déclarée identique. Valeurs invalides/refus conservés.
+**Restent les 10 autres fixtures de cette base**, sans nouveau scan global ;
 les 11 sources non configurées, headers système et portées statiques
 Windows/Studio/Java restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 

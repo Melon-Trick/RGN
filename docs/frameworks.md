@@ -3,6 +3,14 @@
 Point d'entrée pour trouver un contrat, un service partagé ou son adaptateur.
 Cette carte décrit les emplacements réels, pas une certification de conformité.
 Les règles permanentes sont dans [CODE_REVIEW.md](../CODE_REVIEW.md).
+Les valeurs de politique C/plugins partagent
+[`visitPathPolicy`](../native/internal/rgn/engine/plugins/plugin_query_configuration.h) :
+un seul mapping de champs et deux projections de valeurs, sous les contrats de
+[configuration des plugins](plugin_query_contract.md#configuration).
+Le décodeur refuse zéro et conserve les autres identités inconnues jusqu'à `QueryOptions::valid()` ;
+le port C (`ffi/queries/path_conversion.cpp`) refuse ensuite la requête.
+Permissions, callbacks et autorité d'exécution restent dans leurs adaptateurs,
+sans nouveau catalogue de modes ni état publié par ce helper de valeurs.
 Les ports-tests C partagent [le contrôle et le diagnostic littéral](../native/tests/c_api_test_check.h) :
 conditions évaluées par l’appelant,écriture synchrone sur un stream emprunté,
 sans dépendance aux algorithmes du SDK. Le [contrat C11/C++20](../native/tests/c_api_test_check_tests.c)

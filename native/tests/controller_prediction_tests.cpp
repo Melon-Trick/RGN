@@ -1,13 +1,19 @@
 #include "controller_prediction_tests.h"
 
+#include <rgn/motion/agent/agent_profile.h>
 #include <rgn/motion/constraints/kinematic_velocity_bounds.h>
 #include <rgn/motion/constraints/stationary_sphere_chord.h>
 #include <rgn/motion/control/command_application.h>
 #include <rgn/motion/control/controller_intent_access.h>
 #include <rgn/motion/control/kinematic_position.h>
 #include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/movement_prediction_mode.h>
 #include <rgn/motion/control/schedule/tracking_preview_workspace.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/motion/trajectory/smoothing_mode.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
@@ -320,6 +326,8 @@ bool controllerPredictionContracts() {
             return false;
         }
     MovementControllerSettings unknown;
+    // Unknown but representable int32 identity: this regression must keep testing refusal.
+    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
     unknown.prediction(static_cast<MovementPredictionMode>(-1));
     if (unknown.valid() || MovementController({}, unknown).valid()
         || movementPredictionSupportsDriven(MovementPredictionMode::brakingPrefix)

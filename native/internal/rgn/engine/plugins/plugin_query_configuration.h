@@ -62,8 +62,12 @@ void visitPathPolicy(Query& query, Policy& policy, Visitor&& visit) {
         } else if constexpr (std::is_enum_v<Output>) {
             if (input == 0)
                 valid = false;
-            else
+            else {
+                // Mapped policy enums have fixed underlying types. Preserve unknown wire
+                // identities until policy.valid() rejects the complete private projection.
+                // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
                 output = static_cast<Output>(input - 1);
+            }
         } else if constexpr (std::is_integral_v<Output>) {
             if (!std::in_range<Output>(input))
                 valid = false;
