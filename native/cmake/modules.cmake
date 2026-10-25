@@ -206,6 +206,7 @@ rgn_add_native_module(rgn_ground PRODUCT
 rgn_add_native_module(rgn_ground_detail NUMERICAL_KERNEL PRODUCT
     BOUNDARY ground
     FEATURE RGN_NATIVE_ENABLE_GROUND
+    DEPENDS foundation
     SOURCES ${RGN_NATIVE_GROUND_INTERNAL_SOURCES}
     SYSTEM_INCLUDES
         "${CMAKE_CURRENT_SOURCE_DIR}/internal/rgn/navigation/ground/build"

@@ -106,8 +106,16 @@ GroundDebugSnapshot GroundNavigationProvider::debugSnapshot() const {
                 }
                 queryLinkIndex = queryLink.next;
             }
-            snapshot.links.push_back({{link.pos[0], link.pos[2], link.pos[1]},
-                                      {link.pos[3], link.pos[5], link.pos[4]},
+            // Attached polygon vertices own the published action endpoints; pos retains the
+            // generation targets used by attachment. Keep unattached diagnostics at their target.
+            const float* start =
+                startAttached ? tile->verts + static_cast<std::size_t>(linkPolygon.verts[0]) * 3
+                              : link.pos;
+            const float* end =
+                endAttached ? tile->verts + static_cast<std::size_t>(linkPolygon.verts[1]) * 3
+                            : link.pos + 3;
+            snapshot.links.push_back({{start[0], start[2], start[1]},
+                                      {end[0], end[2], end[1]},
                                       link.rad,
                                       link.userId,
                                       (link.flags & RGN_GROUND_QUERY_OFFMESH_CON_BIDIR) != 0,

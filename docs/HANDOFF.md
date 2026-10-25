@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/ground-strict-support-20261025/NEXT.json`.
+Reprise technique : `build/ground-action-support-20261025/NEXT.json`.
 Le [rafraîchissement de route](../test/benchmarks/reports/route-refresh-goal-20261025/README.md) est qualifié :
 168 variantes et ports C/Java par OS,Recast,mémoire,benchmarks ; Lab11/13.
 La [continuation du plan admis](../test/benchmarks/reports/accepted-route-continuation-20261025/README.md)
@@ -56,9 +56,17 @@ Dix contrats natifs et dix ports/FFM/publication par OS, revue et mémoire passe
 les 29 captures plates restent identiques avec 20/20 admissions.21 gardes absolus
 et trois comparatifs fonctionnels passent ; garde interne streaming refusé,
 pics candidat382,254ms/contrôle564,932ms. Une case d'attribution close :121/101.
-Priorité suivante : endpoints des liens avant publication, avec régression minimisée ;
-ne pas déplacer leurs positions après publication, relancer le chronomètre jusqu'au
-vert ou rouvrir les optimums CBS. Les cordes et corps restent à qualifier.
+Les [endpoints d'action](../test/benchmarks/reports/ground-action-endpoints-20261025/README.md)
+sont maintenant réparés avant attachement/publication dans le même calcul Query.
+Deux fichiers remplacés supprimés ;2304contrôles,26contrats Ground et12ports/FFM
+par OS, revue/mémoire passent. Six audits historiques Linux :1536comparaisons,
+281073points, zéro refus de support ; trois corpus stricts Windows passent aussi.
+Les29captures et20admissions restent identiques ;60endpoints debug/actions concordent.
+21gardes absolus et trois comparatifs stricts/temps contrôlé passent ; maximum
+candidat streaming184,053ms sous320ms. Les anciens pics restent conservés,
+sans qualification d'horloge globale. Compteur inchangé121/101 : la parité générale
+reste ouverte. Priorité suivante : les six extras et45écarts d'actions, en séparant
+projection/connectivité/choix de route. Les cordes, corps et physiques restent distincts.
 Le refus physique perturbé et permission-roundtrip.json Studio restent distincts.
 Réutiliser le CMake/Ninja du cache pour éviter le changement
 d’alias du compilateur ; ne pas rejouer les campagnes Ground inchangées. Windows,

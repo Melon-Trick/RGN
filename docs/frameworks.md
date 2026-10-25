@@ -51,6 +51,13 @@ L’extracteur conserve les portails/échantillons obligatoires et refuse les so
 partielles ;aucun préfixe admis ni transfert d’autorité de mouvement. Le même
 contrat privé alimente le provider et ses transports,sans algorithme Java.
 [Qualification et limites](../test/benchmarks/reports/ground-straight-capacity-20261024/README.md).
+La canonisation d'un point détaillé appartient au
+[contrat Query `roundSurfacePoint`](../native/internal/rgn/navigation/ground/query/ground_query_mesh.h),
+partagé par l'attachement des actions et l'extraction du corridor. Le calcul reste
+unique, sans recherche d'étage ni tolérance spatiale ; le module numérique dépend
+explicitement des primitives pures Foundation. L'attachement vérifie ensuite son
+rayon avant publication. Les vues de liens attachés lisent les vertices publiés ;
+les diagnostics non attachés conservent leur cible de génération.
 Les anciens assembleurs privés de plusieurs maillages et leur copie sans consommateur
 sont retirés ;la fusion active des polygones pendant la construction reste dans
 le propriétaire géométrique partagé. Les identités de timers survivants sont conservées.

@@ -3,7 +3,6 @@
 #include <rgn/navigation/ground/ground_corridor_materialization.h>
 #include <rgn/navigation/ground/ground_navigation_provider.h>
 #include <rgn/navigation/ground/ground_surface_capacity.h>
-#include <rgn/navigation/ground/ground_surface_rounding.h>
 #include <rgn/navigation/ground/traversal/ground_traversal_envelope.h>
 #include <rgn/planning/core/navigation_path.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
@@ -26,6 +25,16 @@
 
 namespace rgn::ground::detail {
 namespace {
+
+bool roundSurfacePoint(const rgnGroundQueryNavMesh& mesh,
+                       rgnGroundQueryPolyRef reference,
+                       Vec3& point) {
+    float coordinates[]{point.x, point.z, point.y};
+    if (!mesh.roundSurfacePoint(reference, coordinates))
+        return false;
+    point = {coordinates[0], coordinates[2], coordinates[1]};
+    return true;
+}
 
 // Interior spacing may decimate samples, never the funnel's mandatory corners
 // or terminal point. Only an exactly identical anchor can share its predecessor.
@@ -110,7 +119,7 @@ PathResult materializeCorridor(const CorridorQuery& request,
                               PathStatus::noPath,
                               "ground surface projection failed at the path origin");
     Vec3 origin{surfaceStart[0], surfaceStart[2], surfaceStart[1]};
-    if (!ground::detail::roundSurfacePoint(request.mesh, startReference, origin))
+    if (!roundSurfacePoint(request.mesh, startReference, origin))
         return failExtraction(GroundPathExtractionFailure::surfaceProjection,
                               PathStatus::noPath,
                               "ground path origin is outside its detailed polygon");
@@ -258,7 +267,7 @@ PathResult materializeCorridor(const CorridorQuery& request,
                             overSurface ? probe[2] : projected[2],
                             nextHeight};
             }
-            if (!ground::detail::roundSurfacePoint(request.mesh, segmentReference, position))
+            if (!roundSurfacePoint(request.mesh, segmentReference, position))
                 return failExtraction(GroundPathExtractionFailure::surfaceProjection,
                                       PathStatus::noPath,
                                       "ground surface sample is outside its detailed polygon");

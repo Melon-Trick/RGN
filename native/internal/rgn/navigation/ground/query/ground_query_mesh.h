@@ -463,6 +463,14 @@ public:
 	///  @param[in]	ref		The polygon reference of the off-mesh connection.
 	/// @return The specified off-mesh connection, or null if the polygon reference is not valid.
 	const rgnGroundQueryOffMeshConnection* getOffMeshConnectionByRef(rgnGroundQueryPolyRef ref) const;
+
+    /// Canonicalize a finite Y-up point on its selected detailed Ground polygon.
+    /// Supported XZ is kept; height is recomputed there. Otherwise search only the existing
+    /// bounded adjacent-float neighborhood. No tolerance, floor search, allocation or callback.
+    /// Returns false without changing the point if the polygon/representation is unsupported.
+    /// For d detail triangles this takes O(d) time, O(1) auxiliary/retained space; the fixed
+    /// ULP search bound is included. Caller owns publication and any endpoint-radius admission.
+    [[nodiscard]] bool roundSurfacePoint(rgnGroundQueryPolyRef reference, float* coordinates) const;
 	
 	/// @}
 

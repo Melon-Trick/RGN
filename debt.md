@@ -395,24 +395,29 @@ décimées comme des échantillons intérieurs.48 variantes rouges/vertes,24 con
 Ground et13 ports/FFM/publication par OS ; les trois corpus Ground historiques
 passent par OS. Admissions linéaires18/20→20/20 sans modifier MotionPlan ;9416points
 et9396segments du corpus plat sont couverts en XY.64 contrôles d'oracle, trois
-unités strictes et2779343 allocations/libérations propres. Le support Recast
-strict, les corps/actions et la dynamique hôte restent à qualifier.
+unités strictes et2779343 allocations/libérations propres. Les corps, l'exécution
+des actions et la dynamique hôte restent à qualifier au-delà de ces parcours.
 
 L'[assemblage des portails continus](test/benchmarks/reports/continuous-portal-endpoints-20261025/README.md)
 retient les endpoints natifs avec leurs métadonnées, sans réinsérer le représentant
-théorique. Windows :269 refus→2 sur les mêmes corpus. Dernier audit complet Linux :
-**33/281 158 points refusés**, tous aux extrémités d'actions (6 départs/27 réceptions),
-zéro orphelin sur1 536comparaisons. Cinq audits stricts passent ; Undulating liens
-refuse encore16/17points par phase. Six extras et45écarts de nombre d'actions restent
-ouverts ; l'ancien49 n'est pas réécrit. Dix contrats natifs et dix ports/FFM/publication
-par OS, revue et3636allocations/libérations propres ;29captures plates identiques,
-20/20admissions conservées. La case d'attribution des jonctions est close dans ce
-corpus ; les actions, cordes, corps et dynamiques restent à qualifier.
-Prochaine action : vérifier l'attachement/publication des endpoints de liens,
-avec régression minimisée et variation des coordonnées. Deux témoins rationnels
-de réception sont hors des triangles retenus d'environ0,148/0,071mm vers5000m ;
-ne pas déplacer un endpoint après publication, élargir la tolérance ou substituer
-un build monolithique. L'ancien audit2110/281877 reste une preuve datée.
+théorique. La case d'attribution des jonctions est close dans son corpus ;
+les anciens refus269→2 Windows et33Linux restent dans cette preuve datée.
+
+La [réparation des endpoints d'action](test/benchmarks/reports/ground-action-endpoints-20261025/README.md)
+partage le calcul géométrique dans le noyau Query et l'applique avant rayon/publication.
+L'ancien helper et son en-tête sont supprimés ; les vues de liens reflètent les
+endpoints attachés. Régression à deux triangles :512refus→0 sur2304contrôles,
+26contrats Ground/12ports/FFM/publication par OS, revue5unités et677332allocations
+libérées sans erreur. Les objets restent identiques après réparation des imports.
+Dernier audit complet Linux : **0/281073 points refusés sur1536comparaisons**,
+six configurations strictes passantes ; trois corpus Windows stricts passent.
+Les29captures plates restent identiques avec20/20admissions ;60correspondances
+debug/actions exactes. Six extras et45écarts de nombre d'actions restent ouverts,
+ainsi que les cordes, corps et dynamiques ; la case générale n'est pas fermée.
+Prochaine action : caractériser ces extras/écarts sur les mêmes entrées, en séparant
+projection, connectivité et choix de route. Aucun endpoint déplacé après publication,
+aucune tolérance élargie ni substitution monolithique. L'ancien audit2110/281877
+reste une preuve datée.
 
 [Audit strict et images](test/fixtures/recast-v1.6.0/support-audit-20260914/README.md),
 [endpoints](test/benchmarks/reports/junction-endpoints-20260914/README.md),
@@ -1513,9 +1518,13 @@ Ni baseline ni workload modifié, aucun gain CPU/qualificatif global déduit.
 L'[assemblage des portails](test/benchmarks/reports/continuous-portal-endpoints-20261025/README.md)
 conserve aussi21gardes absolus et les trois comparatifs fonctionnels stricts/temps
 relatif. Le garde interne refuse cette fois les pics candidat382,254ms et contrôle
-564,932ms sous le même plafond320ms ; aucun gain CPU revendiqué. La prochaine action
-fonctionnelle appartient aux endpoints d'action sous STREAM-001 ; le refus
-d'horloge reste séparé et ne justifie pas des reprises jusqu'au vert.
+564,932ms sous le même plafond320ms ; aucun gain CPU revendiqué. La réparation
+[des endpoints d'action](test/benchmarks/reports/ground-action-endpoints-20261025/README.md)
+qualifie ensuite une série unique :21gardes absolus et trois comparatifs stricts/temps
+contrôlé passent, objets des20workloads identiques et17ELF conservés. Streaming
+atteint184,053ms au maximum candidat et194,603ms au contrôle, sous320ms inchangées.
+Ces passages ne requalifient pas les pics historiques. La suite fonctionnelle porte
+sur les extras/écarts d'actions ; l'horloge reste distincte, sans relance jusqu'au vert.
 
 Les lanceurs de formatage excluent les sources archivées dans les rapports :
 découverte Linux/Windows identique, seules six preuves retirées de la sélection.

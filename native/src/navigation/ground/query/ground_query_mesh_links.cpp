@@ -235,6 +235,10 @@ void rgnGroundQueryNavMesh::connectExtOffMeshLinks(rgnGroundQueryMeshTile* tile,
 		rgnGroundQueryPolyRef ref = findNearestPolyInTile(tile, p, halfExtents, nearestPt);
 		if (!ref)
 			continue;
+		// Attach only a representable point on the selected detailed polygon. Route extraction
+		// must later preserve this exact action endpoint, rather than repair its identity.
+		if (!roundSurfacePoint(ref, nearestPt))
+			continue;
 		// findNearestPoly may return too optimistic results, further check to make sure.
 		if (rgnGroundQuerySqr(nearestPt[0]-p[0])+rgnGroundQuerySqr(nearestPt[2]-p[2]) > rgnGroundQuerySqr(targetCon->rad))
 			continue;
@@ -334,6 +338,10 @@ void rgnGroundQueryNavMesh::baseOffMeshLinks(rgnGroundQueryMeshTile* tile)
 		float nearestPt[3]{};
 		rgnGroundQueryPolyRef ref = findNearestPolyInTile(tile, p, halfExtents, nearestPt);
 		if (!ref) continue;
+		// Apply the same surface contract to takeoff and landing, before the radius check and
+		// before either link/endpoint is published. A refusal follows the existing unattached path.
+		if (!roundSurfacePoint(ref, nearestPt))
+			continue;
 		// findNearestPoly may return too optimistic results, further check to make sure.
 		if (rgnGroundQuerySqr(nearestPt[0]-p[0])+rgnGroundQuerySqr(nearestPt[2]-p[2]) > rgnGroundQuerySqr(con->rad))
 			continue;

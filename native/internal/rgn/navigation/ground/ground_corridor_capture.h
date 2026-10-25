@@ -1,9 +1,9 @@
 #pragma once
 
+#include <rgn/navigation/ground/query/ground_query_mesh.h>
 #include <rgn/planning/core/navigation_corridor.h>
 
 #include <cstdint>
-#include <ground_query_mesh.h>
 #include <memory>
 #include <span>
 

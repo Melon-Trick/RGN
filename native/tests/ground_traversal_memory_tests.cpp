@@ -1,7 +1,12 @@
 #include <rgn/navigation/ground/build/ground_builder.h>
+#include <rgn/navigation/ground/ground_corridor_capture.h>
 #include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/navigation/ground/query/ground_query_allocation.h>
+#include <rgn/navigation/ground/query/ground_query_mesh.h>
 #include <rgn/navigation/ground/query/ground_query_mesh_builder.h>
+#include <rgn/navigation/ground/query/ground_query_status.h>
 #include <rgn/navigation/ground/traversal/ground_traversal_link_builder.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
 #include <array>
@@ -10,6 +15,8 @@
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
+
+#include "ground_path_support.h"
 
 namespace {
 using namespace rgn;
@@ -95,10 +102,127 @@ bool scenario(int scene) {
     }
     return ok;
 }
+
+struct AttachmentCase {
+    float scale;
+    float offset;
+    bool rotated;
+    int sample;
+};
+
+bool createAttachmentMesh(rgnGroundQueryNavMesh& mesh, AttachmentCase test) {
+    // Two disconnected triangles; projection onto the slanted edge may round outside it.
+    // This isolates the same attachment error as the retained Recast action endpoints.
+    unsigned short vertices[]{0, 0, 0, 0, 0, 32, 32, 0, 0, 48, 0, 0, 48, 0, 23, 80, 0, 0};
+    if (test.rotated)
+        for (std::size_t i = 0; i < 6; ++i)
+            std::swap(vertices[3 * i], vertices[3 * i + 2]);
+    constexpr unsigned short null = 0xffff;
+    const unsigned short polygons[]{0, 1, 2, null, null, null, 3, 4, 5, null, null, null};
+    const unsigned short flags[]{1, 1};
+    const unsigned char areas[]{0, 0};
+    const float cs = .3F * test.scale;
+    const float along = static_cast<float>(test.sample) / 4.F;
+    float endpoints[]{test.offset + 4 * cs,
+                      0,
+                      test.offset + 4 * cs,
+                      test.offset + (48 + along) * cs,
+                      0,
+                      test.offset + (23 - along * 23.F / 32.F) * cs + .5F * cs};
+    if (test.rotated) {
+        std::swap(endpoints[0], endpoints[2]);
+        std::swap(endpoints[3], endpoints[5]);
+    }
+    const float radius[]{.6F * test.scale};
+    const unsigned short linkFlags[]{1};
+    const unsigned char linkAreas[]{0}, directions[]{1};
+    const unsigned int identifiers[]{37};
+    rgnGroundQueryNavMeshCreateParams p{};
+    p.verts = vertices;
+    p.vertCount = 6;
+    p.polys = polygons;
+    p.polyFlags = flags;
+    p.polyAreas = areas;
+    p.polyCount = 2;
+    p.nvp = 3;
+    p.bmin[0] = p.bmin[2] = test.offset;
+    p.bmax[0] = p.bmax[2] = test.offset + 32 * test.scale;
+    p.bmax[1] = 2 * test.scale;
+    p.cs = cs;
+    p.ch = .2F * test.scale;
+    p.walkableHeight = 2 * test.scale;
+    p.walkableRadius = .25F * test.scale;
+    p.walkableClimb = .9F * test.scale;
+    p.offMeshConVerts = endpoints;
+    p.offMeshConRad = radius;
+    p.offMeshConFlags = linkFlags;
+    p.offMeshConAreas = linkAreas;
+    p.offMeshConDir = directions;
+    p.offMeshConUserID = identifiers;
+    p.offMeshConCount = 1;
+    p.buildBvTree = true;
+    unsigned char* data{};
+    int size{};
+    if (rgnGroundQueryCreateNavMeshData(&p, &data, &size) != RGN_GROUND_QUERY_NAVMESH_DATA_SUCCESS)
+        return false;
+    if (rgnGroundQueryStatusSucceed(mesh.init(data, size, RGN_GROUND_QUERY_TILE_FREE_DATA)))
+        return true;
+    rgnGroundQueryFree(data);
+    return false;
+}
+
+bool attachedEndpoints(AttachmentCase test) {
+    rgnGroundQueryNavMesh mesh;
+    if (!createAttachmentMesh(mesh, test))
+        return false;
+    const rgnGroundQueryNavMesh& immutable = mesh;
+    const auto* tile = immutable.getTile(0);
+    const auto base = mesh.getPolyRefBase(tile);
+    unsigned attached{};
+    for (auto i = tile->polys[2].firstLink; i != RGN_GROUND_QUERY_NULL_LINK;
+         i = tile->links[i].next)
+        if (tile->links[i].ref && tile->links[i].edge < 2)
+            ++attached;
+    if (attached != 2) {
+        std::cerr << "both fixture endpoints must attach\n";
+        return false;
+    }
+    const std::array references{base, base | rgnGroundQueryPolyRef{1}};
+    auto surface = ground::detail::captureCorridor(mesh, 1, .2F * test.scale, references);
+    if (!surface)
+        return false;
+    bool ok = true;
+    for (bool reverse : {false, true}) {
+        float from[3]{}, to[3]{};
+        if (rgnGroundQueryStatusFailed(mesh.getOffMeshConnectionPolyEndPoints(
+                base | (reverse ? 1U : 0U), base | 2U, from, to)))
+            return false;
+        Path path;
+        path.points = {{{from[0], from[2], from[1]}}, {{to[0], to[2], to[1]}}};
+        path.topology = {{0, 1, surface}};
+        if (ground_test::unsupportedPathPoints(path) != 0) {
+            std::cerr << "attached action endpoints must lie on their captured surface\n";
+            ok = false;
+        }
+    }
+    return ok;
+}
+
+bool attachmentContract() {
+    bool ok = true;
+    for (float scale : {.5F, 1.F, 2.F})
+        for (float offset : {0.F, 5000.F, -5000.F})
+            for (bool rotated : {false, true})
+                for (int sample = 1; sample <= 64; ++sample)
+                    ok &= attachedEndpoints({scale, offset, rotated, sample});
+    std::cout << "attachment_endpoint_checks=2304\n";
+    return ok;
+}
 } // namespace
 
 int main() {
     bool ok = true;
+    ok &= attachmentContract();
     for (int scene = 0; scene < 5; ++scene)
         ok &= scenario(scene);
     const rgnGroundQueryNavMeshCreateParams unusedMesh{};

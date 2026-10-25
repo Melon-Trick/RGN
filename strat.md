@@ -126,11 +126,14 @@ ports/Recast/mémoire qualifiés ;21 gardes absolus passent, mais comparaison st
 et contrôle de référence temporel restent refusés.
 L'[assemblage des portails](test/benchmarks/reports/continuous-portal-endpoints-20261025/README.md)
 conserve les endpoints des candidats natifs : zéro orphelin sur les six audits
-historiques,269 refus→2 sur les mêmes corpus Windows ;33refus d'action Linux restent
-classifiés et conservés. Traiter maintenant leur producteur avant publication,
-sans correction de position tardive ni nouvelle optimisation CBS. Les21gardes
-absolus passent mais le plafond interne streaming reste refusé ; aucune relance
-jusqu'au vert et aucune certification du corps à partir de ces seuls points.
+historiques,269 refus→2 sur les mêmes corpus Windows ; ses refus temporels sont
+conservés dans le rapport. Les [endpoints d'action](test/benchmarks/reports/ground-action-endpoints-20261025/README.md)
+partagent désormais le calcul Query avant attachement/publication :33refus→0,
+six audits complets/281073points, ports/revue/mémoire/21gardes et trois comparatifs
+passants. Deux fichiers remplacés retirés, aucun mode/override ou correction tardive.
+Poursuivre les six extras et45écarts d'actions, en séparant projection, connectivité
+et choix de route ; pas de nouvelle optimisation CBS ni qualification corporelle
+ou d'horloge globale à partir de ces seuls points.
 **Aucun nouveau scan global ni passage complet du Lab déduit** ; headers système
 et portées statiques Windows/Studio/Java/Vulkan complet restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 
