@@ -1,6 +1,12 @@
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/navigation/foundation/navigation_topology.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/world/topology/connectivity_snapshot.h>
+#include <rgn/world/topology/navigation_connectivity_graph.h>
 
 #include <algorithm>
+#include <cstddef>
+#include <exception>
 #include <iostream>
 #include <limits>
 #include <memory>
@@ -15,6 +21,19 @@ using connectivity_detail::SnapshotAccess;
 void require(bool value, const char* message) {
     if (!value)
         throw std::runtime_error(message);
+}
+// For n caller-owned fixture nodes, reserve once before graph admission. Both
+// this and repeated push_back have amortized O(n) construction and O(n) retained
+// storage; reserving removes capacity growth/copies, not an asymptotic cost.
+// Auxiliary storage is O(1) excluding the returned vector and its allocator.
+// Allocation/reclamation costs are excluded; IDs, bounds and order are unchanged.
+// These inputs are outside the graph's admission ledger, which is tested later.
+std::vector<NavigationConnectivityNode> fixtureNodes(std::size_t count, Aabb bounds) {
+    std::vector<NavigationConnectivityNode> nodes;
+    nodes.reserve(count);
+    for (std::size_t node = 0; node < count; ++node)
+        nodes.push_back({node + 1, bounds});
+    return nodes;
 }
 Snapshot capture(const NavigationConnectivityGraph& graph) {
     Snapshot result;
@@ -39,11 +58,9 @@ void rows(const Snapshot& snapshot) {
 void variants() {
     for (const std::size_t count : {0U, 1U, 2U, 17U, 127U}) {
         for (const float scale : {0.25F, 1.0F, 64.0F}) {
-            std::vector<NavigationConnectivityNode> nodes;
             std::vector<NavigationPortal> portals;
             const Aabb bounds{{-scale, -scale, -scale}, {scale, scale, scale}};
-            for (std::size_t node = 0; node < count; ++node)
-                nodes.push_back({node + 1, bounds});
+            auto nodes = fixtureNodes(count, bounds);
             for (std::size_t node = 1; node < count; ++node) {
                 portals.push_back({node, node + 1, {}, {}, scale, node});
                 portals.push_back({node, node + 1, {}, {}, scale, node + count});
@@ -115,9 +132,7 @@ void publication() {
     require(ledger->used() == 0, "last reader releases all ledger storage");
 }
 void sparseAdmission() {
-    std::vector<NavigationConnectivityNode> nodes;
-    for (std::size_t node = 0; node < 128; ++node)
-        nodes.push_back({node + 1, {{0, 0, 0}, {1, 1, 1}}});
+    const auto nodes = fixtureNodes(128, {{0, 0, 0}, {1, 1, 1}});
     auto ledger = std::make_shared<RetainedMemoryBudget>(12000);
     NavigationConnectivityGraph graph;
     require(SnapshotAccess::rebuild(graph, nodes, {}, ledger), "sparse graph admitted compactly");

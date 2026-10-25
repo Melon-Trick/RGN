@@ -94,7 +94,12 @@ header privé partagé, deux sources strictes, quatre passages avant/après ; 72
 et 153 frames physiques par run conservées hors durée CPU. Header isolé et refus
 de définition statique GCC/Clang passent ; quatre objets/quatre bibliothèques
 identiques. Copies fermées retirées ; SDK et builds réutilisés.
-**Restent les deux autres fixtures de cette base**, sans nouveau scan global ;
+La [préparation des entrées de connectivité](test/benchmarks/reports/connectivity-fixture-20261025/README.md) qualifie une fixture/onze diagnostics :
+helper commun avant admission, une source stricte et quatre passages avant/après/45
+variantes ; seize modèles GCC/Clang59→13allocations des seuls vecteurs de fixture.
+ASan/UBSan partiel et Memcheck6566allocations/libérations propres ; quatre bibliothèques
+SDK identiques, objets de fixture modifiés et copies fermées retirées.
+**Reste la dernière fixture stationnaire de cette base**, sans nouveau scan global ;
 les 11 sources non configurées, headers système et portées statiques
 Windows/Studio/Java restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 
