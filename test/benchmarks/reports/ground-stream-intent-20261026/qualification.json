@@ -1,0 +1,839 @@
+{
+  "reference_commit": "3eb65697ba32f5b70a4f18e42bca4650fedd36e4",
+  "archive_sha256": "efd051418c98f158bd64c969d8ea94d4337387dbdaf4c4e22cd2026b95b0835a",
+  "archive_bytes": 474294,
+  "raw_bytes": 5936395,
+  "sources": {
+    "native/src/engine/streaming/ground/ground_navigation_stream.cpp": {
+      "before": "3a5884178114ac67c5c8216707cd03fd675c2102d80d2c187140a9e2c0d14e73",
+      "after": "323b2a5f5e13f081234e9b047839de4c09014c0e7cf900feb933ae7ddc13926e",
+      "normalized": "323b2a5f5e13f081234e9b047839de4c09014c0e7cf900feb933ae7ddc13926e"
+    },
+    "native/include/rgn/engine/streaming/ground/ground_navigation_stream.h": {
+      "before": "297529c121893085ec738ea44d664cb2e2ba184e020c168f2d195e1e8c9e21ca",
+      "after": "3c4c2be2708a5e0239c1a57fad7c88bbbd3554f95fbeae7f8841724808d69175",
+      "normalized": "3c4c2be2708a5e0239c1a57fad7c88bbbd3554f95fbeae7f8841724808d69175"
+    },
+    "native/tests/ground_build_configuration_tests.cpp": {
+      "before": "398d1ed1a4e38b73d31c939cad54287e4eca77841336efa925286f8cf6932ae2",
+      "after": "2b1d41534c0091d16f3d298f5173b2cddd01d1438457ddaf0d8cb7d68416523b",
+      "normalized": "2b1d41534c0091d16f3d298f5173b2cddd01d1438457ddaf0d8cb7d68416523b"
+    }
+  },
+  "unchanged": {
+    "config/navigation.schema.json": "a3f83e89a2d6835fc08da670184449b723469656d5556d94c534524d4103cfe7",
+    "native/include/rgn/native_api.h": "0648af767bd363ce71f3375a22f4d17737a82bf3a50d66f506640ff68e4d82d7",
+    "native/include/rgn/configuration_defaults.h": "9147df440129fdf8c6a785c88cfcf2898c90db293fadd3d77c85344aab8787cc",
+    "tools/test/regression/profiles/native-common.json": "88e95f815b4c1cef18a9aec4cb19c4b94aa043b857d0d5b6739e476692d83069",
+    "test/benchmarks/baselines/native/ground-streaming.txt": "049e3fcae7db80d6cb6fa9d0e28276464bb5d2450c893bf97e4f2523ccc4c2d0"
+  },
+  "feedback": {
+    "red-windows": "red/windows/feedback/20261025-224126-945be5b2/regression.json",
+    "after-windows": "after/windows/feedback/20261025-224243-a46387cf/regression.json",
+    "after-linux": "after/linux/feedback/20261025-224245-43605096/regression.json",
+    "ports-windows": "ports/windows/feedback/20261025-224942-1299450f/regression.json",
+    "ports-linux": "ports/linux/feedback/20261025-224823-5626990e/regression.json",
+    "final-windows": "final/windows/feedback/20261025-230358-8f90a2ec/regression.json",
+    "final-linux": "final/linux/feedback/20261025-230400-c4cfe309/regression.json"
+  },
+  "compiled_products": [],
+  "live_products": {
+    "roots": [
+      "/tmp/rgn-stream-intent-after-37251n3v",
+      "/tmp/rgn-stream-intent-ports-cups5elj",
+      "/tmp/rgn-stream-intent-final-8jonr_1k",
+      "/tmp/rgn-stream-intent-strict-42ael_mi",
+      "/tmp/rgn-stream-intent-strict-rhtyqkys",
+      "/tmp/rgn-stream-intent-corpus-da_5n884",
+      "/tmp/rgn-stream-intent-memory-rq2kaozv",
+      "/tmp/rgn-stream-intent-memory-final-ly1uqqos",
+      "/tmp/rgn-stream-intent-memory-publication-is5vmt5q",
+      "/tmp/rgn-stream-intent-memory-configuration-final-a2uwlgr3",
+      "/tmp/rgn-stream-intent-bench-e0szadbp",
+      "/tmp/rgn-stream-intent-red-g5zgubi4"
+    ],
+    "files": [
+      {
+        "path": "/tmp/rgn-stream-intent-after-37251n3v/policy.json",
+        "bytes": 85333,
+        "sha256": "a00603f602fb2a5d12cb1bf5d003046589e423e480dce93d76223491e0f7bcbf",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-after-37251n3v/bin/git",
+        "bytes": 531,
+        "sha256": "6cad1c8514fd8f0065bcd01fd9af7554b11e24db4d7b16d57f0927f41d787a31",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-after-37251n3v/feedback/20261025-224245-43605096/tests.xml",
+        "bytes": 8628,
+        "sha256": "7180e479c13b34f3d58bb918634fdb20daeaf42b662c843df795cb583bf1ab3f",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-after-37251n3v/feedback/20261025-224245-43605096/regression.json",
+        "bytes": 14984,
+        "sha256": "a485a79d1b992c1c85c8af343471b2e5fca0e39815a6ef6fed5125e035b8276d",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-after-37251n3v/feedback/20261025-224245-43605096/revision.log",
+        "bytes": 41,
+        "sha256": "742d198b2e743ff7c38260f840fabdae2284f537b04f95dbde8b22450d98105a",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-after-37251n3v/feedback/20261025-224245-43605096/tests.log",
+        "bytes": 3517,
+        "sha256": "c65bba6b9034b3ba228e5e3f4caaa2883d0e9fdf33e272bef9f1e91845319577",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-after-37251n3v/feedback/20261025-224245-43605096/diff.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-after-37251n3v/feedback/20261025-224245-43605096/build.log",
+        "bytes": 8576,
+        "sha256": "0ab17f45f72d3dc8faacc7293b8580a7599158f422c5e59f84c5cca75a6abe57",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-after-37251n3v/feedback/20261025-224245-43605096/catalog.log",
+        "bytes": 465016,
+        "sha256": "da7b7970e095ea2a57bea817973d0b436ed2e560252e1119569bab01c4a49e13",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-ports-cups5elj/policy.json",
+        "bytes": 84119,
+        "sha256": "de71b5de317c7552f1f0c7d990490850a82b39aad5792278805d95e8ba2e47ec",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-ports-cups5elj/bin/git",
+        "bytes": 531,
+        "sha256": "6cad1c8514fd8f0065bcd01fd9af7554b11e24db4d7b16d57f0927f41d787a31",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-ports-cups5elj/feedback/20261025-224823-5626990e/tests.xml",
+        "bytes": 3717,
+        "sha256": "abe6c713dd552b46b76f725757ee7e8b23fd17d84eb5efd1f68d7be796779add",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-ports-cups5elj/feedback/20261025-224823-5626990e/regression.json",
+        "bytes": 13347,
+        "sha256": "038c56f9c13c585e402869ff8ce20893e0da41c164d56fb0161b20d2cb1d9468",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-ports-cups5elj/feedback/20261025-224823-5626990e/revision.log",
+        "bytes": 41,
+        "sha256": "742d198b2e743ff7c38260f840fabdae2284f537b04f95dbde8b22450d98105a",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-ports-cups5elj/feedback/20261025-224823-5626990e/tests.log",
+        "bytes": 1533,
+        "sha256": "038cb2287825b86a273a74c91676995fd7b08b185410bd8fa4ead2c17219fb1a",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-ports-cups5elj/feedback/20261025-224823-5626990e/diff.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-ports-cups5elj/feedback/20261025-224823-5626990e/build.log",
+        "bytes": 103,
+        "sha256": "9dd42263aaef61bb3df73394d6f5b00ac3ce9dfc89c3bcbea4eb751ef62243f9",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-ports-cups5elj/feedback/20261025-224823-5626990e/java-layout.init.gradle",
+        "bytes": 147,
+        "sha256": "979ff7fd918ab8a6c70d391c17b7d2609c66e64d25b0a8157cf549e35ddfd16a",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-ports-cups5elj/feedback/20261025-224823-5626990e/catalog.log",
+        "bytes": 465016,
+        "sha256": "da7b7970e095ea2a57bea817973d0b436ed2e560252e1119569bab01c4a49e13",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-ports-cups5elj/feedback/20261025-224823-5626990e/java.log",
+        "bytes": 55364,
+        "sha256": "cdef197b89b1ea7c5d5820775d3fbddf1411e29ba4ae80ca465e037c1b48ff9d",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-final-8jonr_1k/policy.json",
+        "bytes": 83855,
+        "sha256": "a2b7e62df679450467a30ac73c2329a5307a378d326e2906f5da663bf5c3db6d",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-final-8jonr_1k/bin/git",
+        "bytes": 531,
+        "sha256": "6cad1c8514fd8f0065bcd01fd9af7554b11e24db4d7b16d57f0927f41d787a31",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-final-8jonr_1k/feedback/20261025-230400-c4cfe309/tests.xml",
+        "bytes": 658,
+        "sha256": "3949b249bc8b3321c3cf52e58c7480d4058a8d8e753dee5b3e8554cbfda30f9a",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-final-8jonr_1k/feedback/20261025-230400-c4cfe309/regression.json",
+        "bytes": 11406,
+        "sha256": "6f5bdeffad7c347e70dedf7d6bd782ef618769fad5737834b3e595d8338e8d96",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-final-8jonr_1k/feedback/20261025-230400-c4cfe309/revision.log",
+        "bytes": 41,
+        "sha256": "742d198b2e743ff7c38260f840fabdae2284f537b04f95dbde8b22450d98105a",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-final-8jonr_1k/feedback/20261025-230400-c4cfe309/tests.log",
+        "bytes": 626,
+        "sha256": "f40b10ef42a4c480b0ad0e9a10a4500e1e502145e8fd5df150c52440a18ec1e5",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-final-8jonr_1k/feedback/20261025-230400-c4cfe309/diff.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-final-8jonr_1k/feedback/20261025-230400-c4cfe309/build.log",
+        "bytes": 238,
+        "sha256": "be808784253c55f408e78195f24f46116af2f230dd861c42fcbb6413a21c4564",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-final-8jonr_1k/feedback/20261025-230400-c4cfe309/catalog.log",
+        "bytes": 465016,
+        "sha256": "da7b7970e095ea2a57bea817973d0b436ed2e560252e1119569bab01c4a49e13",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-strict-42ael_mi/ground_build_configuration_tests.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-strict-42ael_mi/results.json",
+        "bytes": 1231,
+        "sha256": "490c0f04f21b4e3045bf02030f86df379f99a241fa4168eeb07a498fcf098393",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-strict-42ael_mi/ground_navigation_stream.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-strict-rhtyqkys/ground_build_configuration_tests.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-strict-rhtyqkys/results.json",
+        "bytes": 647,
+        "sha256": "9bfa3c048513d1d7a4f7b1e6f34fa47fb679d0ebba2c63570358a9c23995cee8",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-corpus-da_5n884/support_only",
+        "bytes": 9173768,
+        "sha256": "cd25075e01a3f2fab8bfee393d77507f0c113def66a49e667190484dce3680a4",
+        "compiled": true,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-memory-rq2kaozv/ground-build-configuration-memcheck.log",
+        "bytes": 803,
+        "sha256": "691bfbe40820e880f3a2663e220a90dfa99c4b2349f48d4725c5076cefd60866",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-memory-rq2kaozv/ground-build-ownership-memcheck.log",
+        "bytes": 6772,
+        "sha256": "665ff161dd97cfc57a73db8f462288ea2b74f9eb4c9a0a3ae2360b2ed413eac9",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-memory-rq2kaozv/report/regression.json",
+        "bytes": 1517,
+        "sha256": "0cec089a570320d95bcaf195e8b24f90f3d069c7865c94242173ba6f827f7df4",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-memory-rq2kaozv/report/version.log",
+        "bytes": 16,
+        "sha256": "06bd4b41e0b515a43bbb6fa5d24e6596c4604fbc070ea04aa1dd8d2ad3035a53",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-memory-rq2kaozv/report/ground-build-ownership.log",
+        "bytes": 88,
+        "sha256": "f1d7bfe0d2ca1f79b7e58acb213b64496942c57c7b8a9d27fad4bb5d70e58055",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-memory-rq2kaozv/report/ground-build-configuration.log",
+        "bytes": 161,
+        "sha256": "1d8a4c86dc0243f7653a582b5a27a8ef0337fbd4e2bc998b30132e55e29eb5c3",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-memory-final-ly1uqqos/ground-build-ownership-memcheck.log",
+        "bytes": 787,
+        "sha256": "6531ec45eef25cb18cf8800c007f9a8664c3c9c27de8e6b5cb792bcca4c6042f",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-memory-final-ly1uqqos/ground-publication-failure-memcheck.log",
+        "bytes": 5204,
+        "sha256": "6c4e6c43a5aa60abce04edc47f3c8a02cf38c323dc59c974ebcb05886a7598cd",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-memory-final-ly1uqqos/report/ground-publication-failure.log",
+        "bytes": 69,
+        "sha256": "16c64c5ae257b373cab8e462de2321f90751347a51002c87bef7cf85b6fa198e",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-memory-final-ly1uqqos/report/regression.json",
+        "bytes": 1582,
+        "sha256": "d0bd636a91f5922e97b65ef4d408f166807cc6cc716ee0b36917f55983feba2c",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-memory-final-ly1uqqos/report/version.log",
+        "bytes": 16,
+        "sha256": "06bd4b41e0b515a43bbb6fa5d24e6596c4604fbc070ea04aa1dd8d2ad3035a53",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-memory-final-ly1uqqos/report/ground-build-ownership.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-memory-publication-is5vmt5q/ground-publication-failure-memcheck.log",
+        "bytes": 803,
+        "sha256": "8c51d4163e3b8fe0c5690d40ca57d6179ca628f75626718ae14d967695939fa2",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-memory-publication-is5vmt5q/report/ground-publication-failure.log",
+        "bytes": 294,
+        "sha256": "004e985ef85bef81489b890bde80b22eb8465104fcb679c8a4214bdb50ddca3e",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-memory-publication-is5vmt5q/report/regression.json",
+        "bytes": 1216,
+        "sha256": "92efd5a148a762c65c37dd5e38b842564420cfeb3994d19c0819a6886f580ecf",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-memory-publication-is5vmt5q/report/version.log",
+        "bytes": 16,
+        "sha256": "06bd4b41e0b515a43bbb6fa5d24e6596c4604fbc070ea04aa1dd8d2ad3035a53",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-memory-configuration-final-a2uwlgr3/ground-build-configuration-memcheck.log",
+        "bytes": 803,
+        "sha256": "69bad122141fbe6029d61885cde5a22331364030f3095340d4b1b54aa0bb7807",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-memory-configuration-final-a2uwlgr3/report/regression.json",
+        "bytes": 1176,
+        "sha256": "4f76e879dc9ace62da54e4b084c0e2c3329050bdccdc513a48145751b0604fb3",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-memory-configuration-final-a2uwlgr3/report/version.log",
+        "bytes": 16,
+        "sha256": "06bd4b41e0b515a43bbb6fa5d24e6596c4604fbc070ea04aa1dd8d2ad3035a53",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-memory-configuration-final-a2uwlgr3/report/ground-build-configuration.log",
+        "bytes": 183,
+        "sha256": "4508280fa0f1ec92fa19ba86a55dd3c560e58bdef1e40caea2ab5df887142a82",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/build-report/regression.json",
+        "bytes": 20253,
+        "sha256": "65401ca4eb9fde0db04886573cb1930e1e0b6395b7bbb94a5cdaee776eafac03",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/build-report/build.log",
+        "bytes": 3826,
+        "sha256": "b2d0a54c6ee4aba5685e981e4d1d546b382554ccb760d8d6388bffcdac900503",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/contract-advanced-runtime.log",
+        "bytes": 114,
+        "sha256": "de7a68f660e342a69292ba6b93bb5ea307e5a5fcedee967738ecd38a50dbf06e",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/contract-ground-streaming.log",
+        "bytes": 358,
+        "sha256": "658d49ecb485859f596aac4692be19602ce35116bda7c9ee065655a7cd91ec8d",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/regression.json",
+        "bytes": 53878,
+        "sha256": "9158a9e725e31aa6d6db87f1540c685684f17746a6592513a8894dd90689e1be",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/metrics-ground-streaming-4-reference_control.log",
+        "bytes": 353,
+        "sha256": "7bb09721e370b68bb411cbc3e9168a0d96457a3bde004893eed057fdc3aadee2",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/metrics-ground-streaming-2-reference.log",
+        "bytes": 355,
+        "sha256": "bdaae5ca3dc82c82d6c3e8f64c55d9f98547dba98dd2ffe30d432271a7fc8ce8",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/contract-clearance.log",
+        "bytes": 329,
+        "sha256": "72c0e4cb34d435f47f6ca62eb88f40e44dee006d255ba435a56abf3d9f0f0eee",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/metrics-ground-streaming-1-reference.log",
+        "bytes": 355,
+        "sha256": "915e19b3eb451678999ac1382346bc74be13236e9141b411bbe72b690c926cca",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/contract-kinematic-pathfinding.log",
+        "bytes": 288,
+        "sha256": "b53303a246d00180c1492ff6aa4b2ba3631ed7cf5e5cbe8c0451c3610dfb84ba",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/contract-navigation-engine.log",
+        "bytes": 324,
+        "sha256": "b2491f74628c2ecabcc76a73d06a88aea68727909d632efaca8c90f0913b3262",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/contract-ground-navigation.log",
+        "bytes": 594,
+        "sha256": "ff19c8580cf8b2babfda5fc61574d9802fd5b73ee04b0c551331be247c9ddf6b",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/metrics-ground-streaming-8-reference.log",
+        "bytes": 355,
+        "sha256": "d928f0839747b0a9a5d494fe5e1cfffe8faea6e3e93d61d7e0adf64dcdff4a72",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/contract-avoidance.log",
+        "bytes": 226,
+        "sha256": "3e7f1e8d38ec7f1e1f46e57803398e7566ecd2562a4ccec77a70ba2c9a4cfd7b",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/contract-runtime-scalability.log",
+        "bytes": 161,
+        "sha256": "d75e083d39691599120090d4036b0f6171bf42055fe88027a3de651b4f352f3f",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/metrics-ground-streaming-8-reference_control.log",
+        "bytes": 354,
+        "sha256": "6d755a7c88977af359e18636a7d6d2001827de5b244fe400d62bfd996f1daf76",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/metrics-ground-streaming-6-candidate.log",
+        "bytes": 354,
+        "sha256": "a403418637af42ce2b8b802a1820fe16f36ed3b1a3dc3b7fd0f6c25c3692f7f5",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/metrics-ground-streaming-1-candidate.log",
+        "bytes": 355,
+        "sha256": "f579b461abbefd5577e5d443feea9dbe6f7806ddcff2cafcb7c235fc1cc526d4",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/metrics-ground-streaming-4-candidate.log",
+        "bytes": 352,
+        "sha256": "52652ce4f1c3eaf98a672cdd1bbd62f08d9f02f6832bc488b03dbdb56c6eabfe",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/metrics-ground-streaming-7-reference_control.log",
+        "bytes": 355,
+        "sha256": "ef232d7153e5e6534a148aeee0d2f89125e78d3013e7502bfeaa105df22f91d7",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/contract-multi-domain.log",
+        "bytes": 220,
+        "sha256": "380ee96ab2de479f1d2274c64f57514900e44a0c7c48a04261ead6fef3176e4a",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/contract-path-following.log",
+        "bytes": 211,
+        "sha256": "fffbd974cb17e23e0f68fb7fd2465bf6c6601d7dd32e25fec7c566c93a0d52d6",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/contract-navigation-pipeline.log",
+        "bytes": 419,
+        "sha256": "4aa00ce06b08ca9d2e8f97916c45f778613130b008f1c9c409a9a69917cd14c0",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/metrics-ground-streaming-5-candidate.log",
+        "bytes": 354,
+        "sha256": "b44a895afe9c4d1994813c76843f339bd0e71c1dd1a341928cd88949b734fff9",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/metrics-ground-streaming-4-reference.log",
+        "bytes": 353,
+        "sha256": "ce26bd290e7ad03aa0a522750743f9d5b1e1780337941261ec25f29b4bf496fd",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/contract-link-publication.log",
+        "bytes": 177,
+        "sha256": "397d52a5e7d4b0626665e4114834bf44de794d3a2f5f9962334cadd2baa5d70f",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/metrics-ground-streaming-2-reference_control.log",
+        "bytes": 355,
+        "sha256": "ecc699a96cb4854a852c1cb5e967b622adf3f9a27f75d76478a8a02ee9e43d0e",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/warmup-ground-streaming-1-reference.log",
+        "bytes": 352,
+        "sha256": "b7453a21ff7f59c4b034257748e2565ae56539a30e1cad18b523478ba24abdeb",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/metrics-ground-streaming-8-candidate.log",
+        "bytes": 354,
+        "sha256": "18a4d9244c96b2e3e11bba8f0bf26656a39e5aa97fab4cf32acf690553d2c51a",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/metrics-ground-streaming-3-reference.log",
+        "bytes": 354,
+        "sha256": "72efb00174e87d59994de83d0e01809e0a3b4a92dc237b2229d95f0216e9b9c5",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/metrics-ground-streaming-3-candidate.log",
+        "bytes": 354,
+        "sha256": "08fcc447c393c71ea97b87a1a27f7933adfcd7f8a5a233a5b560efe6fe409bb4",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/contract-trajectory-retarget.log",
+        "bytes": 110,
+        "sha256": "e92de3344ad33aa38f25324993e669cc8ef1aefe2cc6c18dc16cece1bbdbaaae",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/contract-world-state.log",
+        "bytes": 183,
+        "sha256": "e4c62b7a1ea3f31fc096d81fac4a6b226d868bec6210463edfbf01437c5617df",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/warmup-ground-streaming-1-candidate.log",
+        "bytes": 355,
+        "sha256": "14e4ffcaaa234483ffed61c5de5e6aa2c7dc432f3aa6524fc26e783595473fc9",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/metrics-ground-streaming-3-reference_control.log",
+        "bytes": 355,
+        "sha256": "99872551cc0712a3fd944c9216947b44774d10de5e2e3ad38afb8fc5882cce13",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/metrics-ground-streaming-6-reference_control.log",
+        "bytes": 355,
+        "sha256": "2cdb86f11f39cd07111aa27592536a9e29392777fb089d35a2eeb829ce793791",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/contract-volume-query.log",
+        "bytes": 372,
+        "sha256": "3eee36699dfb1c0ac8ff551755fda970b1a5cd3a88ac4d0ff0a97e20f961b2aa",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/metrics-ground-streaming-5-reference.log",
+        "bytes": 354,
+        "sha256": "611a4a5c7849e6cb8cdcc91512b316e162525c74f8cdc61ae4f0ee8801a0ea16",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/metrics-ground-streaming-2-candidate.log",
+        "bytes": 355,
+        "sha256": "5ac71c8dd713b7848807f2542e5460aab5d3bd3de3393b9f6fb121c2d4b299c8",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/contract-snapshot-cow.log",
+        "bytes": 316,
+        "sha256": "a8b36640da49dec1215ed031c128777f60d6672d4481d7e8d8c06709c2fd6e13",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/contract-ground-scenarios.log",
+        "bytes": 197,
+        "sha256": "98be3a6b8e7692d9a64cbffb96591beb68826ee5a9bbf544d7d5a65addbb34de",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/contract-registry-pipeline.log",
+        "bytes": 276,
+        "sha256": "9769384f9befe007a5865b3fd6de7891e09d7144c55752fd00d9c856f73e5544",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/contract-trajectory.log",
+        "bytes": 192,
+        "sha256": "cf0523013806989352f62039f4f696031c1c82c6046ee453be966a0c3d1a9866",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/metrics-ground-streaming-6-reference.log",
+        "bytes": 355,
+        "sha256": "3b60c856beb9a62e9ab24903f82ecb42b09561cb68b7f4393b7f1724d8326863",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/contract-production-runtime.log",
+        "bytes": 948,
+        "sha256": "bcff713bb68e2bd53373ef82dcdf9c84ba13a0309e32ba59c43fee192448f9b3",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/metrics-ground-streaming-7-reference.log",
+        "bytes": 355,
+        "sha256": "a023f5f8dbc42c02e102f0455066ae4b8652b9232ebbc0716a604d4b662ba89e",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/metrics-ground-streaming-1-reference_control.log",
+        "bytes": 354,
+        "sha256": "9ffc172d9568bf2fa534d003cd3e5235d1197618adcfeb6ac21921930163278c",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/metrics-ground-streaming-7-candidate.log",
+        "bytes": 355,
+        "sha256": "fa9b74f4ed84aaadeacbc8ab5c3508743e40a2effbb0d4daac80ad153291bd43",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/contract-surface-navigation.log",
+        "bytes": 261,
+        "sha256": "b069285c483c08115e747d3072b99650a55cc8e8414a2ff44a73d54d6de5816a",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/measure-report/metrics-ground-streaming-5-reference_control.log",
+        "bytes": 353,
+        "sha256": "cfa784103317b73d347f823dde84774f63af044414de353bd457155e0e8029df",
+        "compiled": false,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/candidate/rgn.ground-streaming-benchmark",
+        "bytes": 1348728,
+        "sha256": "aa5c6f7ae5254d6ea446b05813089525ee2f14cc3cc00eafb5da02fd55201051",
+        "compiled": true,
+        "retain": true
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-red-g5zgubi4/old-stream.o",
+        "bytes": 83104,
+        "sha256": "6a6046b0e4e9a8622138182ef0ebc9f6d51bc72924553c61891302ecef0a9d67",
+        "compiled": true,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-red-g5zgubi4/old-contract",
+        "bytes": 1400384,
+        "sha256": "5b1d199686d5017a5e68ec784fde80e2c7f9160f3fbc9d2a7a83b3c173d8bd1a",
+        "compiled": true,
+        "retain": false
+      },
+      {
+        "path": "/tmp/rgn-intent-probe-20261025",
+        "bytes": 1344848,
+        "sha256": "5c1be7cb5cffd60eb03f9dc1bcd6733b07819d1b5530349356ebab5aa6c22248",
+        "compiled": true,
+        "standalone": true,
+        "retain": false
+      }
+    ]
+  },
+  "image_sha256": "d855ae38d3e3a4beda19fa880de7abfc2b82bc1585fe98bc5f67fccd3c1849e3",
+  "prior_corpus_sha256": "4091754323be2820e42a00fcb1ac194c9ab8dab707737b0a43e37e920e58d706",
+  "qualification": "Only frozen streaming intent; raster-frame integration, body/host execution, global memory/clock and remaining tickets stay open.",
+  "retirement": {
+    "archive_sha256": "1facbc24415fb95837634219a1355780dac246a5745c3ba84612e0274bb2bc01",
+    "hosts": {
+      "windows": {
+        "files": 190,
+        "bytes": 5145354
+      },
+      "linux": {
+        "files": 108,
+        "bytes": 13891862
+      }
+    },
+    "retained": "/tmp/rgn-stream-intent-bench-e0szadbp/candidate/rgn.ground-streaming-benchmark; current SDKs/caches and prior active references. Logical bytes only."
+  }
+}

@@ -1,6 +1,6 @@
 # Diagnostics ouverts
 
-État du **24 octobre 2026**, avec les
+État du **26 octobre 2026**, avec les
 [résultats Studio limités](test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
 Ce document distingue défaut reproduit, limite contractuelle et validation
 manquante. Aucun ticket n'est clos par cette migration. Les anciennes
@@ -433,13 +433,21 @@ identiques par OS, trois partitions concordantes. La copie expérimentale align�
 rejoue 768 comparaisons : extras 6→2, actions 45→33, sans perte ni refus de support.
 Cette copie n'est pas intégrée : repère à stabiliser pendant les mises à jour
 partielles, captures par résolution/quota et publication à qualifier.
-Prochaine action : figer l'intention avant les callbacks, puis intégrer un repère
-possédé et retenu par le propriétaire de publication, avec ses préparations de
-capture et ses refus atomiques. Le témoin d'ownership natif confirme qu'un callback
-peut changer le budget appelé après la validation d'entrée ; ce défaut de
-composition relève aussi d'ARCH-001. Admission corporelle et monde autoritaire
-restent à vérifier ensuite ; les deux extras de projection et 33 différences
-d'actions ne sont pas déclarés corrigés.
+L'[intention streaming figée](test/benchmarks/reports/ground-stream-intent-20261026/README.md)
+corrige le prérequis d'ownership : le propriétaire conserve une valeur acceptée
+avant tout callback de géométrie, pour builds/refinement/fingerprint/publication.
+72 mutations et 24 grants/reprises explicites par OS, 24 contrats Ground puis un
+final, neuf ports et Gradle/FFM/publication passent. Les 1 536 comparaisons externes
+gardent leurs douze résumés ; deux unités strictes et la fixture finale sont propres.
+Memcheck : 440 231 allocations/libérations, zéro erreur/octet vivant avec protocole
+approprié aux fixtures new/delete ; erreurs d'outillage initiales conservées.
+Dix-neuf ELF et vingt objets de workload identiques, 21 gardes et le seul comparatif
+streaming passent ; maximum interne 213,995 ms sous 320 ms, sans gain CPU revendiqué.
+Prochaine action : intégrer un repère possédé et retenu par le propriétaire de
+publication, avec captures par résolution, mises à jour partielles, quotas et
+refus atomiques. Admission corporelle et monde autoritaire restent ensuite ouverts ;
+les deux extras de projection et 33 différences d'actions du prototype ne sont
+pas déclarés corrigés en production. ARCH-001/REG-002 restent partiels.
 
 [Audit strict et images](test/fixtures/recast-v1.6.0/support-audit-20260914/README.md),
 [endpoints](test/benchmarks/reports/junction-endpoints-20260914/README.md),
@@ -666,6 +674,12 @@ fige toute l’intention avant la capture géométrique. Conversions hors repré
 refusées sans allocation native, aires exactes64 bits sans réduire la plage publique ;
 les trois partitions partagent le même contrat de seuil. Les tableaux/comptes de
 région restent inchangés, sans nouveau mode/défaut. [Preuves et limites](test/benchmarks/reports/ground-build-configuration-20261024/README.md).
+Le propriétaire streaming [fige aussi son intention avant callbacks](test/benchmarks/reports/ground-stream-intent-20261026/README.md) :
+96 scénarios par OS vérifient politique, grant, génération retenue et nouvelle
+demande explicite, sans nouveau type ou chemin parallèle. Il reste à posséder un
+repère raster stable entre mises à jour partielles, avec captures par résolution,
+quotas et publication atomique ; la copie expérimentale reste hors production.
+Le diagnostic et la suite sont partagés avec STREAM-001, corps/physique restant ouverts.
 Les compteurs/index de spans et connexions sélectionnées sont contrôlés par un
 propriétaire partagé ; colonnes sans spans marchables canoniques, fin de dernière
 colonne et 255spans isolés conservés. Un lien non encodable refuse le candidat,

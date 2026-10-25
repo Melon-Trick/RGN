@@ -208,8 +208,13 @@ GroundNavigationStream::operator=(GroundNavigationStream&&) noexcept = default;
 GroundStreamingUpdate
 GroundNavigationStream::synchronize(const GeometryProvider& geometry,
                                     Aabb authoritativeBounds,
-                                    const GroundBuildSettings& buildSettings,
+                                    const GroundBuildSettings& requestedBuildSettings,
                                     const GroundStreamingSettings& streamingSettings) const {
+    // Own one scalar intent before any virtual geometry call. A host callback may edit the
+    // caller's policy, but partitioning, tile builds/refinement and publication must consume
+    // the accepted entry value together. The fixed-size copy is O(1) time/auxiliary space,
+    // without allocation/callback; geometry capture, building and owner reclamation are excluded.
+    const GroundBuildSettings buildSettings = requestedBuildSettings;
     const auto started = Clock::now();
     GroundStreamingUpdate update;
     if (!implementation_ || !authoritativeBounds.valid() || !buildSettings.valid()

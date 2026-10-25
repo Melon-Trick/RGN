@@ -1,3 +1,4 @@
+#include <rgn/engine/streaming/ground/ground_navigation_stream.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/navigation/ground/build/ground_build_configuration.h>
 #include <rgn/navigation/ground/build/ground_builder_mesh_detail_geometry.h>
@@ -8,6 +9,7 @@
 #include <rgn/world/geometry/triangle_soup.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -15,6 +17,7 @@
 #include <functional>
 #include <iostream>
 #include <limits>
+#include <span>
 #include <vector>
 
 #include "ground_builder.h"
@@ -198,19 +201,56 @@ void freeNative(void* memory) {
 
 class ObservedGeometry final : public rgn::GeometryProvider {
 public:
+    explicit ObservedGeometry(rgn::Vec3 translation = {})
+        : triangles{{{{0, 0, 0}, {32, 32, 0}, {0, 32, 0}},
+                     {{0, 0, 0}, {32, 0, 0}, {32, 32, 0}}}} {
+        for (auto& triangle : triangles) {
+            triangle.a = triangle.a + translation;
+            triangle.b = triangle.b + translation;
+            triangle.c = triangle.c + translation;
+        }
+    }
     mutable int captures{};
     bool empty{};
+    bool bulk{};
+    int mutation{};
+    std::size_t nextGrant{};
     rgn::GroundBuildSettings* mutate{};
-    void forEachTriangle(const std::function<void(const rgn::Triangle&)>& visitor) const override {
+    rgn::GroundStreamingSettings* mutateStreaming{};
+    std::array<rgn::Triangle, 2> triangles;
+    void captured() const {
         ++captures;
         if (mutate != nullptr) {
-            mutate->cellSize = 0;
-            mutate->agentRadius = std::numeric_limits<float>::max();
+            if (mutation == 0) {
+                mutate->cellSize = 0;
+                mutate->agentRadius = std::numeric_limits<float>::max();
+            } else if (mutation == 1) {
+                mutate->maximumCellCount = 1;
+            } else if (mutation == 2) {
+                mutate->cellSize = .5F;
+                mutate->agentRadius = 2;
+                mutate->minimumRegionSize = 9999;
+            } else {
+                mutate->maximumCellCount = nextGrant;
+            }
         }
-        if (!empty) {
-            visitor({{0, 0, 0}, {32, 32, 0}, {0, 32, 0}});
-            visitor({{0, 0, 0}, {32, 0, 0}, {32, 32, 0}});
+        if (mutateStreaming != nullptr) {
+            mutateStreaming->tileSize = 64;
+            mutateStreaming->coarseCellScale = 4;
+            mutateStreaming->maximumTiles = 1;
         }
+    }
+    void forEachTriangle(const std::function<void(const rgn::Triangle&)>& visitor) const override {
+        captured();
+        if (!empty)
+            for (const auto& triangle : triangles)
+                visitor(triangle);
+    }
+    std::span<const rgn::Triangle> contiguousTriangles() const noexcept override {
+        if (!bulk || empty)
+            return {};
+        captured();
+        return triangles;
     }
 };
 
@@ -457,6 +497,103 @@ bool frozenIntentContract() {
     }
     return ok;
 }
+
+bool frozenStreamIntentContract() {
+    using namespace rgn;
+    bool ok = true;
+    std::size_t checked{};
+    for (auto mode : {GroundRegionPartitioning::watershed,
+                      GroundRegionPartitioning::monotone,
+                      GroundRegionPartitioning::layers}) {
+        for (float coarseScale : {1.F, 1.5F}) {
+            for (float offset : {0.F, 5000.F}) {
+                const Vec3 translation{offset, offset, 0};
+                const Aabb bounds{translation + Vec3{0, 0, -1},
+                                  translation + Vec3{32, 32, 4}};
+                auto initial = baseSettings();
+                initial.regionPartitioning = mode;
+                GroundStreamingSettings policy;
+                policy.tileSize = 16;
+                policy.tileBorder = 2;
+                policy.coarseCellScale = coarseScale;
+                policy.asynchronousRefinement = false;
+                GroundNavigationStream reference;
+                ObservedGeometry ordinary(translation);
+                const auto baseline = reference.synchronize(ordinary, bounds, initial, policy);
+                const Vec3 from = translation + Vec3{8, 8, 0};
+                const Vec3 to = translation + Vec3{24, 24, 0};
+                const auto expected = reference.findPath(from, to);
+                ok &= require(baseline && expected, "stream intent baseline must be available");
+                for (bool bulk : {false, true}) {
+                    for (int mutation = 0; mutation < 3; ++mutation) {
+                        auto request = initial;
+                        auto streaming = policy;
+                        ObservedGeometry geometry(translation);
+                        geometry.bulk = bulk;
+                        geometry.mutation = mutation;
+                        geometry.mutate = &request;
+                        geometry.mutateStreaming = &streaming;
+                        GroundNavigationStream stream;
+                        const auto built = stream.synchronize(geometry, bounds, request, streaming);
+                        const auto actual = stream.findPath(from, to);
+                        ok &= require(built && stream.valid() && geometry.captures == 1
+                                          && stream.pendingRefinementCount() == 0
+                                          && stream.lastRefinementStatus()
+                                                 == GroundStreamingStatus::success,
+                                      "stream geometry callbacks must not change captured intent");
+                        ok &= require(actual.status == expected.status
+                                          && actual.path.length == expected.path.length
+                                          && actual.path.cost == expected.path.cost
+                                          && std::ranges::equal(
+                                              actual.path.points,
+                                              expected.path.points,
+                                              [](const auto& a, const auto& b) {
+                                                  return a.position == b.position;
+                                              })
+                                          && stream.field().polygonCount
+                                                 == reference.field().polygonCount,
+                                      "stream publication must retain its captured route and mesh");
+                        ok &= require(streaming.maximumTiles == 1
+                                          && (mutation != 0 || request.cellSize == 0),
+                                      "capturing intent must not restore the caller's changes");
+                        if (mutation == 0) {
+                            const auto revision = stream.revision();
+                            const auto refused =
+                                stream.synchronize(geometry, bounds, request, streaming);
+                            ok &= require(!refused && geometry.captures == 1
+                                              && stream.revision() == revision,
+                                          "next invalid request refuses before callback/publication");
+                        }
+                        ++checked;
+                    }
+                    // A callback may also raise a grant. It cannot renew the in-flight request;
+                    // the explicit next call can consume the changed caller policy normally.
+                    auto limited = initial;
+                    limited.maximumCellCount = 1;
+                    ObservedGeometry renewal(translation);
+                    renewal.bulk = bulk;
+                    renewal.mutation = 3;
+                    renewal.nextGrant = initial.maximumCellCount;
+                    renewal.mutate = &limited;
+                    const auto revision = reference.revision();
+                    const auto refused = reference.synchronize(renewal, bounds, limited, policy);
+                    ok &= require(refused.status == GroundStreamingStatus::budgetExceeded
+                                      && reference.revision() == revision
+                                      && reference.findPath(from, to).path.length
+                                             == expected.path.length
+                                      && renewal.captures == 1,
+                                  "callback cannot renew grant or replace the admitted generation");
+                    const auto requested = reference.synchronize(renewal, bounds, limited, policy);
+                    ok &= require(requested && renewal.captures == 2,
+                                  "changed grant is usable only by an explicit subsequent request");
+                }
+            }
+        }
+    }
+    std::cout << "stream_intent_cases=" << checked << '\n';
+    std::cout << "stream_grant_cases=24\n";
+    return ok;
+}
 } // namespace
 
 int main() {
@@ -466,6 +603,7 @@ int main() {
     ok &= gridContracts();
     ok &= publicRefusalContracts();
     ok &= frozenIntentContract();
+    ok &= frozenStreamIntentContract();
     ok &= largeRegionContract();
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

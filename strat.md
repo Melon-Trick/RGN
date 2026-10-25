@@ -1,6 +1,6 @@
 # Stratégie et décisions de développement
 
-Consolidation du **25 octobre 2026**. Ce document porte les décisions et objectifs,
+Consolidation du **26 octobre 2026**. Ce document porte les décisions et objectifs,
 pas un journal de livraison. [tickets.md](tickets.md) est l'état courant,
 [remaining.md](remaining.md) les actions, [debt.md](debt.md) les diagnostics.
 [Passation et commandes](docs/HANDOFF.md).
@@ -137,10 +137,13 @@ en XY ; quatre différences de composant et deux de projection confirmées, deux
 variantes avec écart de longueur entre OS conservées. Le [repère raster](test/benchmarks/reports/ground-raster-frame-20261025/README.md)
 est maintenant isolé par phase et par une géométrie de six triangles ; trois
 partitions et deux OS concordent. La copie alignée réduit extras 6→2/actions 45→33,
-sans intégration. Figer d'abord l'intention avant callbacks, puis préparer un repère
-retenu et ses captures par résolution sous quotas/publication atomique ; admission
-corporelle et monde autoritaire ensuite. Pas de nouvelle optimisation CBS ni
-qualification corporelle ou d'horloge globale déduite.
+sans intégration. L'[intention avant callbacks](test/benchmarks/reports/ground-stream-intent-20261026/README.md)
+est corrigée chez le propriétaire : 96 scénarios par OS, anciens contrats/ports,
+1 536 comparaisons inchangées, mémoire/revue et 21 gardes qualifiés. Un seul ELF
+change ; aucun gain CPU revendiqué. Préparer maintenant le repère retenu et ses
+captures par résolution sous quotas/publication atomique ; admission corporelle
+et monde autoritaire ensuite. Pas de nouvelle optimisation CBS ni qualification
+corporelle ou d'horloge globale déduite.
 **Aucun nouveau scan global ni passage complet du Lab déduit** ; headers système
 et portées statiques Windows/Studio/Java/Vulkan complet restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 

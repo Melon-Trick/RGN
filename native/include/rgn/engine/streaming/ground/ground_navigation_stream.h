@@ -97,6 +97,8 @@ public:
     GroundNavigationStream(GroundNavigationStream&&) noexcept;
     GroundNavigationStream& operator=(GroundNavigationStream&&) noexcept;
 
+    /// Captures build/streaming policy values before invoking geometry callbacks. Callback edits
+    /// to the caller's settings affect a later synchronization, never this candidate/publication.
     [[nodiscard]] GroundStreamingUpdate
     synchronize(const GeometryProvider& geometry,
                 Aabb authoritativeBounds,

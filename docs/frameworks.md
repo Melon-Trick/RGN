@@ -70,6 +70,12 @@ requête publiée consomment la même valeur. La primitive d’arrondi de grille
 reste partagée, avec refus de quota distinct du dépassement d’index/octet natif.
 Ports C/Java natifs, admission existante et autorité de mouvement conservées ; aucun
 second moteur, aucun tableau régional élargi. [Contrat et limites](../test/benchmarks/reports/ground-build-configuration-20261024/README.md).
+Le [propriétaire streaming Ground](../native/src/engine/streaming/ground/ground_navigation_stream.cpp)
+capture aussi la politique de build par valeur avant les callbacks de géométrie.
+La politique streaming est déjà possédée par `effectiveSettings` ; builds, refinement,
+fingerprint et publication consomment une même intention. Les mutations appelantes
+restent disponibles pour une nouvelle demande explicite, sans renouvellement du
+grant en cours. [Ownership et limites](../test/benchmarks/reports/ground-stream-intent-20261026/README.md).
 Le [catalogue et son générateur](../tools/config/generate_navigation_config.py)
 décrivent la borne angulaire ouverte et la capacité de polygonisation existantes ;
 le [record Java](../bindings/java/src/main/java/fr/vriege/rgn/navigation/ground/GroundNavigationConfig.java)

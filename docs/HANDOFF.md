@@ -76,11 +76,17 @@ Le [repère raster](../test/benchmarks/reports/ground-raster-frame-20261025/READ
 est isolé : 288 demandes réelles et 108 constructions à six triangles par OS,
 trois partitions concordantes. La copie expérimentale alignée réduit extras 6→2
 et actions 45→33 sur 768 comparaisons, sans perte ni refus de support.
-Priorité suivante : capturer l'intention avant callbacks (témoin budget muté
-confirmé), puis posséder un repère stable et préparer les captures par résolution,
-avec mises à jour partielles, quotas et publication atomique. La copie de test
-n'est pas intégrée. Admission corporelle et monde autoritaire restent distincts ;
-la couverture XY ne certifie pas la hauteur, le corps ou la physique.
+L'[intention streaming](../test/benchmarks/reports/ground-stream-intent-20261026/README.md)
+est maintenant figée avant callbacks : 72 mutations et 24 grants/reprises explicites
+passent par OS, 24 contrats Ground puis un final, neuf ports et FFM/publication.
+Les douze résumés externes sont identiques ; 440 231 allocations/libérations propres,
+revue stricte et 21 gardes passent. Seul l'ELF streaming change ; maximum interne
+213,995 ms sous 320 ms sur la série unique. Les incidents TEMP/cache Windows et
+interposition des fixtures Memcheck restent archivés ; aucun filtre d'erreur ajouté.
+Priorité suivante : posséder un repère stable et préparer les captures par résolution,
+avec mises à jour partielles, quotas et publication atomique. La copie de grille
+de test n'est pas intégrée. Admission corporelle et monde autoritaire restent
+distincts ; la couverture XY ne certifie pas la hauteur, le corps ou la physique.
 Le refus physique perturbé et permission-roundtrip.json Studio restent distincts.
 Réutiliser le CMake/Ninja du cache pour éviter le changement
 d’alias du compilateur ; ne pas rejouer les campagnes Ground inchangées. Windows,
