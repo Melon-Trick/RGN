@@ -1,3 +1,5 @@
+#include "reservation_wait_geometry_tests.h"
+
 #include <rgn/engine/navigation_engine.h>
 #include <rgn/engine/navigation_engine_settings.h>
 #include <rgn/engine/navigation_engine_types.h>
@@ -29,7 +31,6 @@
 #include <vector>
 
 using namespace rgn;
-void reservationWaitGeometryTests();
 namespace {
 void require(bool value, const char* message) {
     if (!value)

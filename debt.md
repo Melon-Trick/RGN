@@ -1152,7 +1152,7 @@ zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce tic
 Le domaine d’identités des trois partitions est [qualifié localement](test/benchmarks/reports/ground-region-identity-20261025/README.md),
 avec le rouge conservé et la dépendance directe du header réparée. Le relevé
 courant ci-dessous fixe les prochains constats ; dépendances de production
-et 36 fixtures sont qualifiées, reprendre les trois autres fixtures selon leurs
+et 37 fixtures sont qualifiées, reprendre les deux autres fixtures selon leurs
 contrats de données/cycle de vie. LINT-002 reste ouvert.
 
 Relevé complet daté du 25 octobre (`c42ccf5b`) : **814 fichiers / 843 recettes**,
@@ -1193,8 +1193,13 @@ Les [observateurs réentrants](test/benchmarks/reports/reentrant-fixture-2026102
 traits et callbacks de copie/destruction conservés, une source stricte, 36 passages
 avant/après et sorties identiques ; sondes GCC/Clang, neuf ASan/UBSan partiels et
 deux Memcheck propres passent. Deux objets/quatre bibliothèques identiques, copies
-fermées retirées ; déclaration partagée du test de réservation encore à traiter.
-**Restent les trois autres fixtures de cette base**, sans nouveau scan global ;
+fermées retirées.
+La [déclaration inter-unités de réservation](test/benchmarks/reports/reservation-declaration-20261025/README.md) qualifie une fixture/cinq diagnostics :
+header privé partagé, deux sources strictes, quatre passages avant/après ; 72 variantes
+et 153 frames physiques par run conservées hors durée CPU. Header isolé et refus
+de définition statique GCC/Clang passent ; quatre objets/quatre bibliothèques
+identiques. Copies fermées retirées ; SDK et builds réutilisés.
+**Restent les deux autres fixtures de cette base**, sans nouveau scan global ;
 les 11 sources non configurées, headers système et portées statiques
 Windows/Studio/Java restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 

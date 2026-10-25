@@ -37,7 +37,7 @@ natifs/FFM/publication, mémoire, Recast et benchmarks passant dans leur
 [périmètre conservé](test/benchmarks/reports/ground-region-identity-20261025/README.md). Le rouge original est conservé ;
 les grandes frontières sont prouvées dans le noyau privé, sans qualification
 universelle du provider ou de la physique. Aucune case globale close : reprendre
-les trois fixtures restantes après qualification des [observateurs réentrants](test/benchmarks/reports/reentrant-fixture-20261025/README.md). Le relevé complet reste daté ; aucun nouveau scan global déduit.
+les deux fixtures restantes après qualification de la [déclaration partagée de réservation](test/benchmarks/reports/reservation-declaration-20261025/README.md). Le relevé complet reste daté ; aucun nouveau scan global déduit.
 
 Les cases cochées désignent uniquement le périmètre prouvé et daté ; une
 validation manquante ne signifie pas une fonctionnalité absente. Aucun ancien
@@ -1002,7 +1002,7 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   [Chargement Win32](test/benchmarks/reports/vulkan-win32-symbol-20261025/README.md) qualifié nativement ; SDK complet Vulkan-ON et C/Java GPU hors portée.
   [Dépendances de 23 fixtures](test/benchmarks/reports/fixture-dependencies-20261025/README.md) :47 diagnostics levés,corps/assertions conservés,
   23 recettes strictes,39 contrats/FFM/publication par OS et bibliothèques identiques.
-  [Gardes d'arrondi et déclaration partagée](test/benchmarks/reports/rounding-fixtures-20261025/README.md) :trois autres fixtures/neuf diagnostics,
+  [Gardes d'arrondi et déclaration partagée](test/benchmarks/reports/rounding-fixtures-20261025/README.md) :deux autres fixtures/neuf diagnostics,
   quatre sources strictes,12 passages avant/après,huit objets/quatre bibliothèques identiques.
   [Identités enum inconnues](test/benchmarks/reports/enum-contracts-20261025/README.md) :trois autres entrées/25 diagnostics,
   dont quatre exceptions étayées du checker ; cinq sources strictes,43 passages
@@ -1014,7 +1014,7 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   [Arithmétique de deux fixtures](test/benchmarks/reports/numeric-fixtures-20261025/README.md) :douze diagnostics,
   deux sources strictes,seize passages avant/après et sorties complètes identiques ;
   contrôles GCC/Clang UBSan,débordement original reproduit,ASan/UBSan voxel partiel
-  et quatre bibliothèques identiques. Trois fixtures de la base restent ouvertes.
+  et quatre bibliothèques identiques. Deux fixtures de la base restent ouvertes.
   [Contrats des graphes de test](test/benchmarks/reports/graph-fixtures-20261025/README.md) :deux fixtures/34 diagnostics,
   deux sources strictes,huit passages avant/après et sorties identiques ;trois
   diagnostics intentionnels reproduits,refus du faux port GCC/Clang et deux
@@ -1022,8 +1022,12 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   [Observateurs réentrants](test/benchmarks/reports/reentrant-fixture-20261025/README.md) :une fixture/six diagnostics,
   une source stricte,36 passages avant/après,traits/callbacks GCC/Clang conservés ;
   neuf ASan/UBSan partiels et deux Memcheck propres. Deux objets/quatre bibliothèques
-  identiques ;déclaration inter-unités de réservation encore à partager.
-  Restent trois fixtures de cette base ;les 11 sources non configurées et portées
+  identiques ;déclaration partagée qualifiée ci-dessous.
+  [Déclaration inter-unités de réservation](test/benchmarks/reports/reservation-declaration-20261025/README.md) :une fixture/cinq diagnostics,
+  header privé partagé,deux sources strictes,quatre passages avant/après ;72 variantes
+  et 153 frames par run conservées hors durée CPU. Contrôles GCC/Clang du header
+  et du linkage passent ;quatre objets/quatre bibliothèques identiques.
+  Restent deux fixtures de cette base ;les 11 sources non configurées et portées
   plateformes/headers système/Java/Studio restent ouvertes, sans nouveau scan global.
   [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
   Acquis :contour Ground,conversions/budgets/déclarations CBS,IndexedAdjacency,
@@ -1106,7 +1110,7 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   [Cinq catégories et limites](test/benchmarks/reports/ground-raster-encoding-20261024/README.md).
   Le lot figé est intégré ;la régression native/FFM de capacité exacte reste active.
   Noyau segment/plan privé qualifié seul :quatre contrats par OS,oracle12053cas,revue stricte et mémoire ([preuve](test/benchmarks/reports/binary32-plane-construction-20261024/README.md)). Ground horizontal intégré :36contrats par OS,FFM/publication,mémoire,208paires Recast et CPU qualifiés ;l'essai CPU initial refusé reste conservé ([qualification et limites](test/benchmarks/reports/ground-raster-integration-20261025/README.md)). Comptage d'arêtes de détail borné avant cast :67 600 comparaisons par OS,27 constructions par OS,anciens tests Java conservés,FFM,mémoire,corpus et21benchmarks qualifiés ([preuve ciblée](test/benchmarks/reports/ground-detail-sampling-20261025/README.md)). Recherche de hauteur partagée, conversions et rayon qualifiés :71 280 comparaisons par OS,36 contrats puis un contrôle final/FFM,mémoire,corpus et benchmarks ([périmètre et limites](test/benchmarks/reports/ground-detail-height-20261025/README.md)).
-  Prochaine action : qualifier les trois fixtures restantes de la base, puis
+  Prochaine action : qualifier les deux fixtures restantes de la base, puis
   reprendre les autres
   conversions de détail et identités restantes ;
   les autres bornes et parités restent à auditer.

@@ -88,8 +88,13 @@ Les [observateurs réentrants](test/benchmarks/reports/reentrant-fixture-2026102
 traits et callbacks de copie/destruction conservés, une source stricte, 36 passages
 avant/après et sorties identiques ; sondes GCC/Clang, neuf ASan/UBSan partiels et
 deux Memcheck propres passent. Deux objets/quatre bibliothèques identiques, copies
-fermées retirées ; déclaration partagée du test de réservation encore à traiter.
-**Restent les trois autres fixtures de cette base**, sans nouveau scan global ;
+fermées retirées.
+La [déclaration inter-unités de réservation](test/benchmarks/reports/reservation-declaration-20261025/README.md) qualifie une fixture/cinq diagnostics :
+header privé partagé, deux sources strictes, quatre passages avant/après ; 72 variantes
+et 153 frames physiques par run conservées hors durée CPU. Header isolé et refus
+de définition statique GCC/Clang passent ; quatre objets/quatre bibliothèques
+identiques. Copies fermées retirées ; SDK et builds réutilisés.
+**Restent les deux autres fixtures de cette base**, sans nouveau scan global ;
 les 11 sources non configurées, headers système et portées statiques
 Windows/Studio/Java restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 
