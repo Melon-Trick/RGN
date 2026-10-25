@@ -1,18 +1,18 @@
-#include <rgn/planning/incremental/compute/batch_types.h>
-#include <rgn/planning/incremental/compute/vulkan_field.h>
-
-#include <cstdint>
-#include <exception>
-#include <memory>
-#include <optional>
-#include <ratio>
-#include <span>
-#include <string>
-#include <vector>
-
-#include "rgn/framework/memory/retained_memory_budget.h"
-#include "rgn/planning/incremental/navigation_compute_backend.h"
 #if defined(RGN_NATIVE_ENABLE_VULKAN) && RGN_NATIVE_ENABLE_VULKAN
+    #include <rgn/planning/incremental/compute/batch_types.h>
+    #include <rgn/planning/incremental/compute/vulkan_field.h>
+
+    #include <cstdint>
+    #include <exception>
+    #include <memory>
+    #include <optional>
+    #include <ratio>
+    #include <span>
+    #include <string>
+    #include <vector>
+
+    #include "rgn/framework/memory/retained_memory_budget.h"
+    #include "rgn/planning/incremental/navigation_compute_backend.h"
     #include <rgn/planning/incremental/compute_shader.h>
     #include <rgn/planning/incremental/vulkan_functions.h>
     #define VK_NO_PROTOTYPES

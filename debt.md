@@ -1157,9 +1157,13 @@ Le [lot de dépendances de production](test/benchmarks/reports/production-depend
 dans 21 sources : 12 imports retirés, 11 propriétaires explicites, revue stricte 21,
 42 objets/deux archives natives complètes identiques et 18 contrats/FFM/publication
 Windows/Linux. La DLL Windows reliée de nouveau n'est pas déclarée identique.
-Les 44 autres refus de cette base restent à qualifier : cinq sources de production
-(Vulkan conditionnel, puis branches/liaisons) et 39 fixtures. Aucun nouveau résultat
-global déduit ; les 11 sources non configurées,headers système et portées statiques
+Les [imports Vulkan conditionnels](test/benchmarks/reports/vulkan-include-boundary-20261025/README.md) lèvent 12 autres diagnostics :
+trois états Clang stricts passent sous Linux ; cinq états compilables et deux
+prétraitements activés gardent leurs identités, puis 50 contrats/FFM/publication passent.
+Le cast du chargement Vulkan Windows activé reste refusé avant/après sous GCC :
+le corriger ensuite sans supprimer le warning. Les 43 autres refus de la base
+(quatre sources de production et 39 fixtures) restent à qualifier. Aucun nouveau
+scan global ; les 11 sources non configurées, headers système et portées statiques
 Windows/Studio/Java restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 
 Qualifications locales conservées, dans leurs périmètres :

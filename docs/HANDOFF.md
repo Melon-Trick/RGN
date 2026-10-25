@@ -18,15 +18,16 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/production-dependencies-20261025/NEXT.json`.
+Reprise technique : `build/vulkan-include-boundary-20261025/NEXT.json`.
 Clipping horizontal et comptage d'arêtes sont intégrés dans leurs périmètres qualifiés.
 Le correctif de hauteurs est intégré et poussé dans `ef55720e`. Le domaine
 d’identités de régions est maintenant [qualifié localement](../test/benchmarks/reports/ground-region-identity-20261025/README.md) :
 36 cas/36 contrats natifs par OS, FFM/publication, mémoire, Recast, routes et
 benchmarks passent. Le rouge d’origine reste conservé. L’[inventaire courant](../test/benchmarks/reports/native-static-inventory-20261025/README.md)
 est terminé :65 fichiers en refus à cette base. Les 21 sources de dépendances
-sont maintenant qualifiées ci-dessous ; reprendre les cinq autres sources de
-production, puis les fixtures. Ne pas rejouer les campagnes de hauteur/régions inchangées.
+et les imports conditionnels Vulkan sont qualifiés ci-dessous. Corriger le cast
+du chargement Vulkan Windows activé, puis les quatre autres sources de production
+et les fixtures. Ne pas rejouer les campagnes de hauteur/régions inchangées.
 Les objets clients des anciens chemins `/tmp` retirés restent dans les miroirs
 indiqués par les reçus ; restaurer seulement les fichiers nécessaires au rejeu.
 
@@ -105,9 +106,13 @@ Le [lot de dépendances de production](../test/benchmarks/reports/production-dep
 dans 21 sources : 12 imports retirés, 11 propriétaires explicites, revue stricte 21,
 42 objets/deux archives natives complètes identiques et 18 contrats/FFM/publication
 Windows/Linux. La DLL Windows reliée de nouveau n'est pas déclarée identique.
-Les 44 autres refus de cette base restent à qualifier : cinq sources de production
-(Vulkan conditionnel, puis branches/liaisons) et 39 fixtures. Aucun nouveau résultat
-global déduit ; les 11 sources non configurées,headers système et portées statiques
+Les [imports Vulkan conditionnels](../test/benchmarks/reports/vulkan-include-boundary-20261025/README.md) lèvent 12 autres diagnostics :
+trois états Clang stricts passent sous Linux ; cinq états compilables et deux
+prétraitements activés gardent leurs identités, puis 50 contrats/FFM/publication passent.
+Le cast du chargement Vulkan Windows activé reste refusé avant/après sous GCC :
+le corriger ensuite sans supprimer le warning. Les 43 autres refus de la base
+(quatre sources de production et 39 fixtures) restent à qualifier. Aucun nouveau
+scan global ; les 11 sources non configurées, headers système et portées statiques
 Windows/Studio/Java restent ouverts. [Inventaire complet et limites](../test/benchmarks/reports/native-static-inventory-20261025/README.md).
 
 Qualifications locales conservées, dans leurs périmètres :
