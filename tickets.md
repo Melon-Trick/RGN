@@ -19,7 +19,9 @@ publication ; Linux conserve ses contrats et publication. Les timeouts initiaux
 restent dans les [preuves ciblées](test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
 ARCH-001 inclut le [cycle de vie du stockage](docs/storage_lifecycle.md) :
 nettoyage des produits remplacés, conservation vérifiée des preuves et rétention
-des sorties explicites. Le raccordement des autres wrappers et l'audit des
+des sorties explicites. Le [complément du 25 octobre](test/benchmarks/reports/storage-retention-20261025/README.md)
+réduit deux archives sans perdre leurs fichiers et retire huit doublons WSL.
+Le raccordement des autres wrappers et l'audit des
 writers restent ouverts ; aucun plafond disque global n'est qualifié.
 Priorité du22octobre : restructuration ARCH-001 du code de production avant
 toute nouvelle fonctionnalité ; PLAN-001 reprend ensuite dans son ordre convenu.

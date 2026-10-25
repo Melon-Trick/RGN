@@ -46,6 +46,10 @@ plugins ou applications hôtes. Le raccordement des autres wrappers de rapports
 local sous `build/retained-validation-20261024/`. Extraire uniquement l'archive
 nécessaire dans son ancien répertoire, puis retirer l'extraction après usage.
 Les gros ZIP restent locaux : ils ne sont pas recopiés dans Git.
+Les deux archives `support-forecast-generality` ont ensuite été remplacées,
+fichier pour fichier, par les TAR.XZ locaux indiqués dans le
+[complément du 25 octobre](../storage-retention-20261025/README.md).
+L'inventaire de ce rapport reste le reçu historique du nettoyage initial.
 
 [Mesures et empreintes](summary.json) · [Contrats d'archivage](archive-contracts.log) ·
 [Règles permanentes](../../../../docs/storage_lifecycle.md).

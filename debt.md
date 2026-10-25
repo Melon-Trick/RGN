@@ -603,6 +603,9 @@ Copies de binaires expérimentaux et rapports Studio bruts répétés identifié
 le runner courant réutilise déjà son arbre CMake après échec.
 Le nettoyage vérifié ramène le dépôt à 37,431 Go, dont 26,634 Go de `build/` ;
 765 lots archivés et références actives conservées, sans échec non résolu.
+[Complément du 25 octobre](test/benchmarks/reports/storage-retention-20261025/README.md) :
+recompression sans perte de deux archives et retrait de huit copies Recast
+WSL après comparaison complète ; SDK courants et références nécessaires conservés.
 [Mesures et limites](test/benchmarks/reports/storage-cleanup-20261024/README.md). Appliquer le
 [cycle de vie du stockage](docs/storage_lifecycle.md) : propriétaire, bilan
 d'espace et retrait des produits remplacés après conservation vérifiée des

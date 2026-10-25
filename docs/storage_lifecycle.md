@@ -37,6 +37,14 @@ pas conserver sans limite toutes ses reconstructions intermédiaires.
 Ne supprimer une référence de comparaison encore nécessaire qu'après son
 remplacement vérifié. Garder les worktrees détachés requis et leur enregistrement Git.
 
+Une nouvelle tentative utilise donc le même arbre configuré. Si un arbre doit
+réellement être remplacé pour corriger une incompatibilité, conserver d'abord
+le diagnostic et l'identité des entrées, puis retirer ses produits remplacés ;
+ne pas garder une copie complète de chaque tentative. La recompression sans
+perte des preuves reste possible après comparaison de chaque fichier : le
+[complément du 25 octobre](../test/benchmarks/reports/storage-retention-20261025/README.md)
+donne les remplacements de deux ZIP historiques et le retrait des copies WSL.
+
 ## Produit et application hôte
 
 La navigation ordinaire ne doit pas créer de fichiers de rapports, profils,

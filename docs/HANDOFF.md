@@ -26,7 +26,10 @@ terminés sont compactés sous `build/retained-validation-20261024/` ; leur
 couvre 765 répertoires, sans retrait non résolu. Le dépôt passe de 173,913 à 37,431 Go.
 Chaque archive terminée a été relue avant retrait des originaux. Pour un rejeu
 historique, extraire uniquement son archive dans le chemin source indiqué par
-l'inventaire ; ne pas recréer toutes les copies de SDK. Ce nettoyage ne valide
+l'inventaire ; les deux lots `support-forecast-generality` utilisent désormais
+les TAR.XZ locaux du [complément du 25 octobre](../test/benchmarks/reports/storage-retention-20261025/README.md),
+avec les mêmes chemins internes. Huit copies de corpus WSL ont également été
+retirées après comparaison. Ne pas recréer toutes les copies de SDK. Ce nettoyage ne valide
 ni un nouveau comportement ni l'ensemble des writers persistants du produit.
 
 Passation du **24 octobre 2026**. Le lot de migration a validé Clang 22 Release,
