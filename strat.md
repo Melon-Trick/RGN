@@ -79,7 +79,12 @@ division entière conservée et indexation élargie partagée ; deux sources str
 seize passages Windows/Linux avant/après et sorties complètes identiques. Contrôles
 GCC/Clang UBSan, débordement original reproduit, ASan/UBSan voxel partiel et quatre
 bibliothèques de production identiques ; aucune copie SDK supplémentaire.
-**Restent les six autres fixtures de cette base**, sans nouveau scan global ;
+Les [deux fixtures de graphes](test/benchmarks/reports/graph-fixtures-20261025/README.md) qualifient 34 diagnostics :
+imports directs et trois exceptions intentionnelles documentées, seeds et faux port
+conservés ; deux sources strictes, huit passages avant/après et sorties identiques,
+contrôles négatifs GCC/Clang et deux ASan/UBSan partiels passent. Quatre objets
+et quatre bibliothèques de production identiques ; copies fermées retirées.
+**Restent les quatre autres fixtures de cette base**, sans nouveau scan global ;
 les 11 sources non configurées, headers système et portées statiques
 Windows/Studio/Java restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 

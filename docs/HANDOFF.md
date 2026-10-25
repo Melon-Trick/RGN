@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/numeric-fixtures-20261025/NEXT.json`.
+Reprise technique : `build/graph-fixtures-20261025/NEXT.json`.
 Clipping horizontal et comptage d'arêtes sont intégrés dans leurs périmètres qualifiés.
 Le correctif de hauteurs est intégré et poussé dans `ef55720e`. Le domaine
 d’identités de régions est maintenant [qualifié localement](../test/benchmarks/reports/ground-region-identity-20261025/README.md) :
@@ -27,7 +27,7 @@ benchmarks passent. Le rouge d’origine reste conservé. L’[inventaire couran
 est terminé :65 fichiers en refus à cette base. Les 21 sources de dépendances
 et les imports conditionnels Vulkan sont qualifiés ci-dessous. Le chargement
 Win32 est également corrigé dans son périmètre natif matériel. Reprendre les
-six fixtures restantes de cette base ; ne pas rejouer les
+quatre fixtures restantes de cette base ; ne pas rejouer les
 campagnes de hauteur/régions inchangées.
 Les objets clients des anciens chemins `/tmp` retirés restent dans les miroirs
 indiqués par les reçus ; restaurer seulement les fichiers nécessaires au rejeu.
@@ -135,7 +135,12 @@ division entière conservée et indexation élargie partagée ; deux sources str
 seize passages Windows/Linux avant/après et sorties complètes identiques. Contrôles
 GCC/Clang UBSan, débordement original reproduit, ASan/UBSan voxel partiel et quatre
 bibliothèques de production identiques ; aucune copie SDK supplémentaire.
-**Restent les six autres fixtures de cette base**, sans nouveau scan global ;
+Les [deux fixtures de graphes](../test/benchmarks/reports/graph-fixtures-20261025/README.md) qualifient 34 diagnostics :
+imports directs et trois exceptions intentionnelles documentées, seeds et faux port
+conservés ; deux sources strictes, huit passages avant/après et sorties identiques,
+contrôles négatifs GCC/Clang et deux ASan/UBSan partiels passent. Quatre objets
+et quatre bibliothèques de production identiques ; copies fermées retirées.
+**Restent les quatre autres fixtures de cette base**, sans nouveau scan global ;
 les 11 sources non configurées, headers système et portées statiques
 Windows/Studio/Java restent ouverts. [Inventaire complet et limites](../test/benchmarks/reports/native-static-inventory-20261025/README.md).
 

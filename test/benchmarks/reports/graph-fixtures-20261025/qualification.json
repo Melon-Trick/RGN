@@ -1,0 +1,407 @@
+{
+  "base_revision": "890823b2",
+  "sources": {
+    "native/tests/deferred_visibility_tests.cpp": "cc67adfdd9d4b345798599ea71ae41beb705d08ec61bf9122eb061fc6d9955f7",
+    "native/tests/incremental_kernel_tests.cpp": "c43cb040afdbd0dd08f2f87f2b77fd8c7120725befcbfccb2c61f2663619819d"
+  },
+  "baseline_fixtures": 2,
+  "baseline_diagnostics": 34,
+  "categories": [
+    "Deterministic graph fixtures and direct dependency contracts",
+    "Root strict Clang analysis",
+    "Before/after Windows/Linux consumers and full retained output",
+    "Seed and malformed-port negative controls,partial fixture ASan/UBSan",
+    "Unchanged SDK/public configuration and bounded storage retirement"
+  ],
+  "feedback": [
+    {
+      "phase": "before",
+      "host": "linux",
+      "report": "runs/before/rgn-graph-before-development-xw8ypfgp/development/20261025-081938-d5e90857/regression.json"
+    },
+    {
+      "phase": "before",
+      "host": "windows",
+      "report": "runs/before/windows/20261025-081935-7ceee5e1/regression.json"
+    },
+    {
+      "phase": "after",
+      "host": "linux",
+      "report": "runs/after/rgn-graph-after-development-k_wb3a3i/development/20261025-082145-bb8c3fd7/regression.json"
+    },
+    {
+      "phase": "after",
+      "host": "windows",
+      "report": "runs/after/windows/20261025-082143-24e6b72a/regression.json"
+    }
+  ],
+  "objects": [
+    {
+      "host": "windows",
+      "source": "native/tests/incremental_kernel_tests.cpp",
+      "path": "build/Windows/editor/native/tests/CMakeFiles/rgn.incremental-kernel.dir/incremental_kernel_tests.cpp.obj",
+      "bytes": 108452,
+      "sha256": "b0bb87d93b202018596e2088b898d8b985575c965fb61cbeb7f16c2d5392cde4"
+    },
+    {
+      "host": "windows",
+      "source": "native/tests/deferred_visibility_tests.cpp",
+      "path": "build/Windows/editor/native/tests/CMakeFiles/rgn.deferred-visibility.dir/deferred_visibility_tests.cpp.obj",
+      "bytes": 90113,
+      "sha256": "ab9aa4e6feb29a58b5c480c048d69054d8bd44fbe8a79872b72b4d380ca208e7"
+    },
+    {
+      "host": "linux",
+      "source": "native/tests/incremental_kernel_tests.cpp",
+      "path": "build/Linux/editor-headless/native/tests/CMakeFiles/rgn.incremental-kernel.dir/incremental_kernel_tests.cpp.o",
+      "bytes": 121872,
+      "sha256": "6d060ecb78513e975cf7c1c8eeea7a0c134f0987cc739f5ac1a25c89a7aa6df9"
+    },
+    {
+      "host": "linux",
+      "source": "native/tests/deferred_visibility_tests.cpp",
+      "path": "build/Linux/editor-headless/native/tests/CMakeFiles/rgn.deferred-visibility.dir/deferred_visibility_tests.cpp.o",
+      "bytes": 94528,
+      "sha256": "9cf7eca17ab1a869571caa10065103e532fa7abb14818f19f28b4a13eec9aefd"
+    }
+  ],
+  "remaining_baseline_fixtures": 4,
+  "remaining": {
+    "checked": 120,
+    "open": 102,
+    "active_tickets": 11,
+    "closed_by_this_unit": 0
+  },
+  "strict_report": "runs/rgn-graph-strict-b0h2m5i7/qualification.json",
+  "controls_report": "runs/rgn-graph-controls-3d0bl4jq/qualification.json",
+  "archive_receipt": {
+    "files": 77,
+    "source_bytes": 2133277,
+    "archive_bytes": 197864
+  },
+  "evidence_sha256": "bd405423eed410d18fbafac9c17fb3916a1ce578d254069e2f1cb3de792ac967",
+  "members": {
+    "before.json": {
+      "bytes": 35148,
+      "sha256": "cfc32203054a7ed85fc81cdd2e0e4c662f00b9343c86b7bf4604cb1e29fb117f"
+    },
+    "changes.json": {
+      "bytes": 2527,
+      "sha256": "512207b48b6a128d510acca3021b097dbe8b1a12de825817400cd82d6c26bfbb"
+    },
+    "objects-after.json": {
+      "bytes": 1265,
+      "sha256": "ef1507cdabb2e050279b4e1d3a5cb83334bd6fea5038b6ce5699a27dc18f2d63"
+    },
+    "objects-before.json": {
+      "bytes": 1265,
+      "sha256": "ef1507cdabb2e050279b4e1d3a5cb83334bd6fea5038b6ce5699a27dc18f2d63"
+    },
+    "original-findings.json": {
+      "bytes": 10074,
+      "sha256": "8d0e38832b6dbad87760b6652781f1f351be9ae87fa592c6fca099f408ad2fed"
+    },
+    "original-logs/0603.txt": {
+      "bytes": 8132,
+      "sha256": "3d4c08763d3f353d643df373b9612eadcca258742583cdb6a721f090c851c64e"
+    },
+    "original-logs/0662.txt": {
+      "bytes": 4962,
+      "sha256": "74f20acfe15cc0bf8874f7963e2e169dea866e39b55d33e07b473d03c0f0219b"
+    },
+    "policy-v2.json": {
+      "bytes": 83715,
+      "sha256": "47c65bdea13cd62c342fb3bc5730fe13230ab8ca03412a525585953b0bd45308"
+    },
+    "runs/after/last-test.log": {
+      "bytes": 1891,
+      "sha256": "4b4dfc6c8156f2c5a315dff30e248eb6b900d5c185fa6b4d793b55f22edc0053"
+    },
+    "runs/after/rgn-graph-after-development-k_wb3a3i/bin/git": {
+      "bytes": 531,
+      "sha256": "6cad1c8514fd8f0065bcd01fd9af7554b11e24db4d7b16d57f0927f41d787a31"
+    },
+    "runs/after/rgn-graph-after-development-k_wb3a3i/development/20261025-082145-bb8c3fd7/build.log": {
+      "bytes": 390,
+      "sha256": "d34442d92a6ca47efcec301375ace05ac84cdd8a2e00e82548209e9d505fa6d4"
+    },
+    "runs/after/rgn-graph-after-development-k_wb3a3i/development/20261025-082145-bb8c3fd7/catalog.log": {
+      "bytes": 444355,
+      "sha256": "4a34771d36a69960127d8d29966f7d8f9458c47835018a52f0eeab8acc8c92da"
+    },
+    "runs/after/rgn-graph-after-development-k_wb3a3i/development/20261025-082145-bb8c3fd7/diff.log": {
+      "bytes": 134,
+      "sha256": "6f980a19c030bab045c1978edbbaa112c159e7998a90e4df6936960c3d8eab65"
+    },
+    "runs/after/rgn-graph-after-development-k_wb3a3i/development/20261025-082145-bb8c3fd7/regression.json": {
+      "bytes": 11457,
+      "sha256": "283ca65b7006dd50baa2314aba284e21727602bd3d621acfe904a0af9fadddf1"
+    },
+    "runs/after/rgn-graph-after-development-k_wb3a3i/development/20261025-082145-bb8c3fd7/revision.log": {
+      "bytes": 41,
+      "sha256": "e970692db7afa2790458e3b2133a024210a49ceb4165c30911b927a431942897"
+    },
+    "runs/after/rgn-graph-after-development-k_wb3a3i/development/20261025-082145-bb8c3fd7/tests.log": {
+      "bytes": 634,
+      "sha256": "43c79ae5d33460c886ffd03186958b2d0188a614f59ac847b397af480564d44a"
+    },
+    "runs/after/rgn-graph-after-development-k_wb3a3i/development/20261025-082145-bb8c3fd7/tests.xml": {
+      "bytes": 811,
+      "sha256": "3bdb123d8ea8493655f859f8d763a73f7cf91339cd0185d01006d20b52b741e0"
+    },
+    "runs/after/rgn-graph-after-development-k_wb3a3i/last-test.log": {
+      "bytes": 1825,
+      "sha256": "114fdb7d5daf0576401af3586c2e75b36b308afbfc3876e2a89fe2d941dda6c8"
+    },
+    "runs/after/windows/20261025-082143-24e6b72a/build.log": {
+      "bytes": 407,
+      "sha256": "23ac1edd0b59e290dad5e7a49c38a1818259d0c0e24df33c96c11e61334f77cc"
+    },
+    "runs/after/windows/20261025-082143-24e6b72a/catalog.log": {
+      "bytes": 459147,
+      "sha256": "c9eebb2903ff6a0551651d7e0623af6e38fc7a4a1cf29719d3a046ed7b20bfcd"
+    },
+    "runs/after/windows/20261025-082143-24e6b72a/diff.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "runs/after/windows/20261025-082143-24e6b72a/regression.json": {
+      "bytes": 14286,
+      "sha256": "698e28a7c178379793b0a7823be72da871237a79f9126a52d7f8ee2e691a1882"
+    },
+    "runs/after/windows/20261025-082143-24e6b72a/revision.log": {
+      "bytes": 41,
+      "sha256": "e970692db7afa2790458e3b2133a024210a49ceb4165c30911b927a431942897"
+    },
+    "runs/after/windows/20261025-082143-24e6b72a/tests.log": {
+      "bytes": 478,
+      "sha256": "e8a870fb77b8e782b0fddbaf5ef165fe8f1b3254272969bf09cf67bf0e229488"
+    },
+    "runs/after/windows/20261025-082143-24e6b72a/tests.xml": {
+      "bytes": 838,
+      "sha256": "208b7e3b32f85b25560659f38071add66d5b213e272ae665dce8cbfcd3104f55"
+    },
+    "runs/before/last-test.log": {
+      "bytes": 1891,
+      "sha256": "d5edfc0e17a4e5b1fb3a8624054fc4b80963ae1dad205fe46847fd06171e07ae"
+    },
+    "runs/before/rgn-graph-before-development-xw8ypfgp/bin/git": {
+      "bytes": 531,
+      "sha256": "6cad1c8514fd8f0065bcd01fd9af7554b11e24db4d7b16d57f0927f41d787a31"
+    },
+    "runs/before/rgn-graph-before-development-xw8ypfgp/development/20261025-081938-d5e90857/build.log": {
+      "bytes": 217,
+      "sha256": "1e3250fbc62c2530081fa0a95040e0ca81c19df7f986dae165cca6af512e2699"
+    },
+    "runs/before/rgn-graph-before-development-xw8ypfgp/development/20261025-081938-d5e90857/catalog.log": {
+      "bytes": 444355,
+      "sha256": "4a34771d36a69960127d8d29966f7d8f9458c47835018a52f0eeab8acc8c92da"
+    },
+    "runs/before/rgn-graph-before-development-xw8ypfgp/development/20261025-081938-d5e90857/diff.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "runs/before/rgn-graph-before-development-xw8ypfgp/development/20261025-081938-d5e90857/regression.json": {
+      "bytes": 11360,
+      "sha256": "52046ccd2fe080601d62e9f487675315999e6b130c9b0c5a44be9a829932e3eb"
+    },
+    "runs/before/rgn-graph-before-development-xw8ypfgp/development/20261025-081938-d5e90857/revision.log": {
+      "bytes": 41,
+      "sha256": "e970692db7afa2790458e3b2133a024210a49ceb4165c30911b927a431942897"
+    },
+    "runs/before/rgn-graph-before-development-xw8ypfgp/development/20261025-081938-d5e90857/tests.log": {
+      "bytes": 634,
+      "sha256": "0da5daecdb589da5d3fda88eb8c812a46eeda4bb2e19365bc6e393a428960b03"
+    },
+    "runs/before/rgn-graph-before-development-xw8ypfgp/development/20261025-081938-d5e90857/tests.xml": {
+      "bytes": 812,
+      "sha256": "916059d556f7826e739734ae68237e36d4e327ed3d66a0fc32a0a2d84a1bf68a"
+    },
+    "runs/before/rgn-graph-before-development-xw8ypfgp/last-test.log": {
+      "bytes": 1825,
+      "sha256": "631763ce70d08a20db0275a0c398f4c4f1f9d98ba04cbdc515d6696f32f25905"
+    },
+    "runs/before/windows/20261025-081935-7ceee5e1/build.log": {
+      "bytes": 226,
+      "sha256": "27adffc2853b2b386c775b00be2e4a403cb1051190d6f587a3a62ff0e985b4cc"
+    },
+    "runs/before/windows/20261025-081935-7ceee5e1/catalog.log": {
+      "bytes": 459147,
+      "sha256": "c9eebb2903ff6a0551651d7e0623af6e38fc7a4a1cf29719d3a046ed7b20bfcd"
+    },
+    "runs/before/windows/20261025-081935-7ceee5e1/diff.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "runs/before/windows/20261025-081935-7ceee5e1/regression.json": {
+      "bytes": 14190,
+      "sha256": "a3f20b2950d41b333a3fbd10632bb923665f1caf0ee6de64fe65b3c243c83619"
+    },
+    "runs/before/windows/20261025-081935-7ceee5e1/revision.log": {
+      "bytes": 41,
+      "sha256": "e970692db7afa2790458e3b2133a024210a49ceb4165c30911b927a431942897"
+    },
+    "runs/before/windows/20261025-081935-7ceee5e1/tests.log": {
+      "bytes": 478,
+      "sha256": "2aba83eee06833d5aaa69c484e8d840176fa9a2fd9fec5839234f0d4403c8b45"
+    },
+    "runs/before/windows/20261025-081935-7ceee5e1/tests.xml": {
+      "bytes": 838,
+      "sha256": "e08edd1ae4daf3e25ba4aa36374f6f712919b229fb592aa9bafff908337d13ad"
+    },
+    "runs/rgn-graph-controls-3d0bl4jq/accepted-port.cpp": {
+      "bytes": 12641,
+      "sha256": "095088eb1e79e113fe309ff25a0077135f53de78efef0fb1a2854e6b1be1cc90"
+    },
+    "runs/rgn-graph-controls-3d0bl4jq/clangpp-22-accepted-port.stderr.log": {
+      "bytes": 307,
+      "sha256": "ac9dee4fd52a21881864fa428c9a49d4788a04739a1b75a53a8e1f3acd4a0736"
+    },
+    "runs/rgn-graph-controls-3d0bl4jq/clangpp-22-accepted-port.stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "runs/rgn-graph-controls-3d0bl4jq/compile_commands.json": {
+      "bytes": 2095,
+      "sha256": "8fe649ab61bef302c8899de2dc278f74c25178464e30dac0c348259bfdab676f"
+    },
+    "runs/rgn-graph-controls-3d0bl4jq/deferred_visibility_tests-asan-compile.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "runs/rgn-graph-controls-3d0bl4jq/deferred_visibility_tests-asan-compile.stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "runs/rgn-graph-controls-3d0bl4jq/deferred_visibility_tests-asan.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "runs/rgn-graph-controls-3d0bl4jq/deferred_visibility_tests-asan.stdout.log": {
+      "bytes": 121,
+      "sha256": "7e84bbc5a7bf36f3c6ef994eaddf5b3ab95f7524d91706b02e1a194b58336926"
+    },
+    "runs/rgn-graph-controls-3d0bl4jq/deferred_visibility_tests.cpp": {
+      "bytes": 11647,
+      "sha256": "72734f1dae6e2dbe4784d0cd9fbb9fa4dffa74b06d9f81a9cf41a54682dc0fac"
+    },
+    "runs/rgn-graph-controls-3d0bl4jq/gpp-accepted-port.stderr.log": {
+      "bytes": 208,
+      "sha256": "fdd95581c58fbea83846c4ce4d52a37799e9825009ddc5acff026255fe884dc2"
+    },
+    "runs/rgn-graph-controls-3d0bl4jq/gpp-accepted-port.stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "runs/rgn-graph-controls-3d0bl4jq/incremental_kernel_tests-asan-compile.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "runs/rgn-graph-controls-3d0bl4jq/incremental_kernel_tests-asan-compile.stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "runs/rgn-graph-controls-3d0bl4jq/incremental_kernel_tests-asan.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "runs/rgn-graph-controls-3d0bl4jq/incremental_kernel_tests-asan.stdout.log": {
+      "bytes": 86,
+      "sha256": "5416bcfcbb5e12de3008e3ada5b02cd1f5c8c94788bd8b0549a6a9310fa7e59c"
+    },
+    "runs/rgn-graph-controls-3d0bl4jq/incremental_kernel_tests.cpp": {
+      "bytes": 12521,
+      "sha256": "ca66ce9c008db38468307ed3714f4648bdf49e0bfe493f82fdda53083051a20c"
+    },
+    "runs/rgn-graph-controls-3d0bl4jq/no-annotation-0.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "runs/rgn-graph-controls-3d0bl4jq/no-annotation-0.stdout.log": {
+      "bytes": 799,
+      "sha256": "68d5e6a35e7f06b02b65503fadf78fc07d08a957c1b3186c79fc72be59800d7f"
+    },
+    "runs/rgn-graph-controls-3d0bl4jq/no-annotation-1.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "runs/rgn-graph-controls-3d0bl4jq/no-annotation-1.stdout.log": {
+      "bytes": 300,
+      "sha256": "07fd6ac17c42018d535579b5f38ad15f44d8c398bf10faf64529526c4cf9af90"
+    },
+    "runs/rgn-graph-controls-3d0bl4jq/qualification.json": {
+      "bytes": 4282,
+      "sha256": "04c085ce14d561a968795797d0eeb0f21455cfb4d0665c6ae431d598203e3569"
+    },
+    "runs/rgn-graph-strict-b0h2m5i7/0.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "runs/rgn-graph-strict-b0h2m5i7/1.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "runs/rgn-graph-strict-b0h2m5i7/compile_commands.json": {
+      "bytes": 2259,
+      "sha256": "369a5cdbf0c78bad9d7da96a33a8f61ef09d7a56710be635f826b37a9197e126"
+    },
+    "runs/rgn-graph-strict-b0h2m5i7/qualification.json": {
+      "bytes": 1160,
+      "sha256": "3dcca8a8541a696f9fa371d7e1a33ecc894e86bf719030def79c2943d78455c7"
+    },
+    "scripts/controls.py": {
+      "bytes": 4258,
+      "sha256": "bfc31ac49fd0d4567f1a2c4fbf8bea97083b472b2433081d4a888eab3d7269c9"
+    },
+    "scripts/develop.py": {
+      "bytes": 2263,
+      "sha256": "703c7e7fa308a5e6e29109e164e2b538ab4f035716c85f2489026f9b005e9be2"
+    },
+    "scripts/objects.py": {
+      "bytes": 1045,
+      "sha256": "5c14672733a09d918458daf83c06d822046881377dad17ee976ffe20286eb7c4"
+    },
+    "scripts/package.py": {
+      "bytes": 3997,
+      "sha256": "e8d3895c2018da1d5faabab5160b360b9cbcec2a687f8b194df767941535ce27"
+    },
+    "scripts/prepare.py": {
+      "bytes": 2786,
+      "sha256": "b065b97a6f4eff4b473a9e58ab3e82c0fcfee82d6f4465391e6022b2ebe343f3"
+    },
+    "scripts/strict.py": {
+      "bytes": 1688,
+      "sha256": "3253e99f4337c04d16f4cc0a4e029fdb3d6b5a9aa229c2c119725919c50474ba"
+    },
+    "sources/after/native/tests/deferred_visibility_tests.cpp": {
+      "bytes": 11700,
+      "sha256": "cc67adfdd9d4b345798599ea71ae41beb705d08ec61bf9122eb061fc6d9955f7"
+    },
+    "sources/after/native/tests/incremental_kernel_tests.cpp": {
+      "bytes": 12945,
+      "sha256": "c43cb040afdbd0dd08f2f87f2b77fd8c7120725befcbfccb2c61f2663619819d"
+    },
+    "sources/before/native/tests/deferred_visibility_tests.cpp": {
+      "bytes": 10899,
+      "sha256": "b1a9bf1ba273a833bbd10dd24ec33d902a48490d1b3febb9b6e0a8f6809a3fd5"
+    },
+    "sources/before/native/tests/incremental_kernel_tests.cpp": {
+      "bytes": 12330,
+      "sha256": "8cd641a559b45fde2aa976d02b34aabef60a57ff84d3a6279815052a7ead46d4"
+    }
+  },
+  "retirement": {
+    "linux": {
+      "file": "retirement-linux.json.xz",
+      "sha256": "bddcb7e71afa538774debceeea5a1ef9f6e4796eeef10733f3bcff34e460e597",
+      "bytes": 5029907,
+      "files": 45
+    },
+    "windows": {
+      "file": "retirement-windows.json.xz",
+      "sha256": "4f973d97a11384a5c8d95a03785c4d20daaeb876ac6fdda8bab1189009ee2dc4",
+      "bytes": 4078784,
+      "files": 138
+    }
+  }
+}

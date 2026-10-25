@@ -1,14 +1,26 @@
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/motion/control/guidance/deferred_visibility_graph.h>
 #include <rgn/motion/control/guidance/deferred_visibility_search.h>
+#include <rgn/motion/control/navigation_stationary_ground.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_topology.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/incremental/navigation_compute_backend.h>
+#include <rgn/planning/incremental/navigation_incremental_routes.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
+#include <rgn/world/topology/navigation_connectivity_graph.h>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
-#include <cstdint>
+#include <exception>
 #include <iostream>
 #include <limits>
 #include <memory>
+#include <new>
 #include <random>
 #include <span>
 #include <stdexcept>
@@ -71,6 +83,8 @@ double optimum(const Nodes& vertices, const Oracle& oracle) {
 }
 void finiteGraphs() {
     auto vertices = nodes();
+    // This fixed seed defines the reproducible finite-graph regression corpus.
+    // NOLINTNEXTLINE(bugprone-random-generator-seed)
     std::mt19937 random(20102026);
     std::size_t variants{}, evaluated{};
     for (const auto algorithm : {IncrementalAlgorithm::reverseLpa, IncrementalAlgorithm::dStarLite})

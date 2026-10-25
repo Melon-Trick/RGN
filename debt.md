@@ -1152,7 +1152,7 @@ zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce tic
 Le domaine d’identités des trois partitions est [qualifié localement](test/benchmarks/reports/ground-region-identity-20261025/README.md),
 avec le rouge conservé et la dépendance directe du header réparée. Le relevé
 courant ci-dessous fixe les prochains constats ; dépendances de production
-et 33 fixtures sont qualifiées, reprendre les six autres fixtures selon leurs
+et 35 fixtures sont qualifiées, reprendre les quatre autres fixtures selon leurs
 contrats de données/cycle de vie. LINT-002 reste ouvert.
 
 Relevé complet daté du 25 octobre (`c42ccf5b`) : **814 fichiers / 843 recettes**,
@@ -1184,7 +1184,12 @@ division entière conservée et indexation élargie partagée ; deux sources str
 seize passages Windows/Linux avant/après et sorties complètes identiques. Contrôles
 GCC/Clang UBSan, débordement original reproduit, ASan/UBSan voxel partiel et quatre
 bibliothèques de production identiques ; aucune copie SDK supplémentaire.
-**Restent les six autres fixtures de cette base**, sans nouveau scan global ;
+Les [deux fixtures de graphes](test/benchmarks/reports/graph-fixtures-20261025/README.md) qualifient 34 diagnostics :
+imports directs et trois exceptions intentionnelles documentées, seeds et faux port
+conservés ; deux sources strictes, huit passages avant/après et sorties identiques,
+contrôles négatifs GCC/Clang et deux ASan/UBSan partiels passent. Quatre objets
+et quatre bibliothèques de production identiques ; copies fermées retirées.
+**Restent les quatre autres fixtures de cette base**, sans nouveau scan global ;
 les 11 sources non configurées, headers système et portées statiques
 Windows/Studio/Java restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 

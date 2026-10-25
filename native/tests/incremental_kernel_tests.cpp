@@ -1,6 +1,13 @@
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/planning/incremental/compute/batch_types.h>
+#include <rgn/planning/incremental/frontier_key.h>
 #include <rgn/planning/incremental/route_state_kernel.h>
 
+#include <algorithm>
 #include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <iostream>
 #include <limits>
@@ -112,6 +119,9 @@ struct ConversionOnlyEdge : Procedural {
             return {};
         }
     };
+    // Deliberately hide the valid base port with a conversion-only result:
+    // the negative concept assertion below must reject this malformed adapter.
+    // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
     Proxy edge(std::size_t) const noexcept {
         return {};
     }
@@ -165,6 +175,8 @@ Score oracle(const Data& data, std::size_t node, unsigned visited = 0) {
     return best;
 }
 void substitutionAndMutation() {
+    // Preserve the fixed topology/edit sequence used by the substitution oracle.
+    // NOLINTNEXTLINE(bugprone-random-generator-seed)
     std::mt19937 random(260620);
     for (std::size_t sample = 0; sample < 72; ++sample) {
         Data data;
