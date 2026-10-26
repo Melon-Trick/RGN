@@ -251,7 +251,7 @@ Les extractions de propriétaires identifiées et leur réconciliation finale
 sont achevées dans ces périmètres. ARCH-001/PLAN-001 restent ouverts pour
 leurs dettes globales et fonctionnelles ; aucune perfection universelle
 ou progression des neuf grands Ground annoncée. [Revue finale](../test/benchmarks/reports/architecture-migration-20261023/README.md).
-L’objectif général remaining reste suspendu ; aucune fonctionnalité ajoutée.
+L’objectif général remaining est repris à la demande utilisateur le 23 octobre ; les extractions qualifiées restent acquises, les dettes globales restent ouvertes.
 [Fitting, cinq catégories et limites](../test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md). [Contrat Ground et limites](../test/benchmarks/reports/ground-partition-owner-20261022/README.md).
 [Propriétaires des modèles et limites](../test/benchmarks/reports/motion-model-owners-20261022/README.md).
 
@@ -804,6 +804,10 @@ proposition privée après le callback et avant tangentes/certification ; source
 métadonnées, compte du callback et quotas bruts conservés. Aucun epsilon de soudure
 ni retrait de visite non adjacente ; une proposition stationnaire refuse.
 [Qualification des knots et limites](../test/benchmarks/reports/trajectory-knot-continuity-20261026/README.md).
+Le sampler partagé complet/position conserve tout intervalle d’arc positif ; il
+normalise les dérivées non nulles, avec hypot double hors de la plage ordinaire
+de norme carrée. Calcul pur O(1), localisation O(log A), aucune allocation ni
+nouvelle autorité. [Spans positifs et limites](../test/benchmarks/reports/trajectory-small-span-20261027/README.md).
 [Fitting qualifié et limites](../test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md).
 
 Le follower consomme les réglages typés de son propriétaire ; ses défauts

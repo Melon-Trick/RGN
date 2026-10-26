@@ -136,10 +136,94 @@ inline void ownershipAndRetarget() {
     for (int i = 0; i <= 128; ++i)
         compare(moved, moved.length() * (static_cast<float>(i) / 128));
 }
+inline void
+shortSpanCase(SmoothingMode mode, int exponent, unsigned axis, bool reverse, bool translated) {
+    const float scale = std::ldexp(1.F, exponent);
+    const Vec3 offset = translated ? Vec3{2048 * scale, 2048 * scale, 2048 * scale} : Vec3{};
+    Vec3 delta{};
+    if (axis == 0)
+        delta.x = scale;
+    else if (axis == 1)
+        delta.y = scale;
+    else
+        delta.z = scale;
+    const Vec3 start = offset + (reverse ? delta : Vec3{});
+    const Vec3 end = offset + (reverse ? Vec3{} : delta);
+    Path path;
+    path.points = {{start}, {end}};
+    NavigationTrajectorySettings fitting;
+    fitting.agentRadius = 0;
+    SmoothingSettings smoothing;
+    smoothing.mode = mode;
+    OpenConstraint constraint;
+    const auto built = NavigationTrajectory::build(path, constraint, fitting, smoothing);
+    require(built && built.trajectory->valid(), "representable short span refused");
+    const auto& trajectory = *built.trajectory;
+    for (float fraction : {0.F, .25F, .5F, .75F, 1.F}) {
+        const auto sample = trajectory.sampleNormalized(fraction);
+        require(sample.has_value(), "valid nonzero span lost its arc sample");
+        require(same(sample->position, start + (end - start) * fraction),
+                "short-span arc sampling changed its representable position");
+        require(sample->normalizedDistance == fraction,
+                "positive trajectory length lost normalized progress");
+        require(sample->tangent == delta / scale * (reverse ? -1.F : 1.F),
+                "short span lost its oriented unit tangent");
+        compare(trajectory, trajectory.length() * fraction);
+        require(trajectory.sampleSpan(0, fraction).has_value(),
+                "valid nonzero span lost its parametric sample");
+    }
+}
+inline void shortSpans() {
+    for (std::uint32_t mode = 0;
+         mode <= static_cast<std::uint32_t>(SmoothingMode::gradientDescentNaturalSpline);
+         ++mode)
+        for (int exponent : {0, -8, -12, -16, -20, -24, -30, -40, -60, -70})
+            for (unsigned axis = 0; axis < 3; ++axis)
+                for (bool reverse : {false, true})
+                    for (bool translated : {false, true})
+                        shortSpanCase(
+                            static_cast<SmoothingMode>(mode), exponent, axis, reverse, translated);
+}
+inline void shortCurvature(int exponent, unsigned turn) {
+    const float scale = std::ldexp(1.F, exponent);
+    const auto pose = [=](Vec3 value) {
+        for (unsigned i = 0; i < turn; ++i)
+            value = {value.z, value.x, value.y};
+        return value;
+    };
+    Path path;
+    path.points = {{Vec3{}}, {pose({scale, 0, 0})}, {pose({2 * scale, scale, 0})}};
+    OpenConstraint constraint;
+    NavigationTrajectorySettings fitting;
+    fitting.agentRadius = 0;
+    fitting.tangentScale = 1;
+    SmoothingSettings smoothing;
+    smoothing.mode = SmoothingMode::cubicHermite;
+    const auto built = NavigationTrajectory::build(path, constraint, fitting, smoothing);
+    require(static_cast<bool>(built), "short curved differential fixture refused");
+    const auto sample = built.trajectory->sampleSpan(0, .5F);
+    require(sample.has_value(), "short curved span lost its differential sample");
+    // First span: x=t, y=(t^3-t^2)/2. At t=1/2, v=(1,-1/8), a=(0,1/2).
+    // Independent analytic direction and curvature, not a second native sampler.
+    const double speed = std::sqrt(1.0 + 1.0 / 64);
+    const Vec3 direction =
+        pose({static_cast<float>(1 / speed), static_cast<float>(-.125 / speed), 0});
+    require((sample->tangent - direction).length() <= 8 * std::numeric_limits<float>::epsilon(),
+            "small nonzero derivative was replaced by its chord direction");
+    const double curvature = .5 / (speed * speed * speed);
+    require(std::abs(double(sample->curvature) * double(scale) - curvature)
+                <= 8 * double(std::numeric_limits<float>::epsilon()),
+            "short-span curvature was discarded by a fixed speed cutoff");
+    compare(*built.trajectory, built.trajectory->length() * .5F);
+}
 inline void verify() {
     NavigationTrajectory empty;
     boundaries(empty);
     pipelines();
     ownershipAndRetarget();
+    shortSpans();
+    for (int exponent : {0, -8, -12, -16, -20, -24, -30, -40, -60, -70})
+        for (unsigned turn = 0; turn < 3; ++turn)
+            shortCurvature(exponent, turn);
 }
 } // namespace trajectory_position_test

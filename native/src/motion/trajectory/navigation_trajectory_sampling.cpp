@@ -40,16 +40,53 @@ SampleLocation locateSample(std::span<const ArcSample> samples,
     const ArcSample& lower = samples[lowerIndex];
     const ArcSample& higher = samples[selectedUpper];
     const float span = higher.distance - lower.distance;
-    const float blend =
-        span > trajectoryEpsilon ? (selectedDistance - lower.distance) / span : 0.0F;
+    // A positive representable arc interval remains an interval at every scale.
+    // Only equal cumulative distances have no interpolation denominator.
+    const float blend = span > 0 ? (selectedDistance - lower.distance) / span : 0.0F;
     const std::size_t segmentIndex = std::min(higher.segment, segmentCount - 1);
     const float parameter = lower.segment == higher.segment
                                 ? std::lerp(lower.parameter, higher.parameter, blend)
                                 : higher.parameter * blend;
     return {segmentIndex, parameter, selectedDistance};
 }
+// Pure differential normalization, O(1) time/auxiliary storage, no allocation or
+// callbacks. Preserve ordinary float arithmetic; only a subnormal/overflowed
+// squared norm uses double hypot, whose exponent range covers finite float
+// components without squared-norm underflow. No geometric tolerance discards a
+// nonzero derivative. This repairs numerical range, not an asymptotic speedup;
+// fitting/certification, allocation and destruction costs are outside sampling.
+Vec3 sampleDirection(Vec3 value) noexcept {
+    const float squared = value.lengthSquared();
+    if (std::isnormal(squared))
+        return value / std::sqrt(squared);
+    if (!value.finite())
+        return value;
+    const double magnitude = std::hypot(double(value.x), double(value.y), double(value.z));
+    if (magnitude == 0)
+        return {};
+    return {static_cast<float>(double(value.x) / magnitude),
+            static_cast<float>(double(value.y) / magnitude),
+            static_cast<float>(double(value.z) / magnitude)};
+}
+float sampleCurvature(Vec3 velocity, Vec3 acceleration) noexcept {
+    const float speed = velocity.length();
+    // Retain the ordinary arithmetic path. The old cutoff now selects a numeric
+    // implementation only: a smaller nonzero derivative still has curvature.
+    if (speed > trajectoryEpsilon)
+        return cross(velocity, acceleration).length() / (speed * speed * speed);
+    const double magnitude = std::hypot(double(velocity.x), double(velocity.y), double(velocity.z));
+    if (magnitude == 0)
+        return 0;
+    const double x =
+        double(velocity.y) * double(acceleration.z) - double(velocity.z) * double(acceleration.y);
+    const double y =
+        double(velocity.z) * double(acceleration.x) - double(velocity.x) * double(acceleration.z);
+    const double z =
+        double(velocity.x) * double(acceleration.y) - double(velocity.y) * double(acceleration.x);
+    return static_cast<float>(std::hypot(x, y, z) / (magnitude * magnitude * magnitude));
+}
 // The compile-time choice controls returned fields, not the fitted algorithm.
-// Both reads keep derivative fallback, tangent normalization and the full sample
+// Both reads share derivative fallback, tangent normalization and the full sample
 // validity predicate. Full curvature is a nonnegative length divided by a positive
 // speed cube, or zero; nonfinite results are sanitized to zero. Substituting zero
 // for this unreturned field therefore preserves position-read presence exactly.
@@ -66,23 +103,19 @@ sampleFrame(const CurveSegment& segment,
     // One immutable span per synchronous sample. Keep the polynomial derivative
     // before tangent fallback/normalization; curvature uses its original magnitude.
     const Vec3 velocity = derivative(segment, parameter);
-    Vec3 tangent = velocity;
-    if (tangent.lengthSquared() <= trajectoryEpsilon)
-        tangent = segment.end - segment.start;
-    tangent = tangent.normalized();
+    Vec3 tangent = sampleDirection(velocity);
+    if (tangent == Vec3{})
+        tangent = sampleDirection(segment.end - segment.start);
     float curvature{};
     if constexpr (WithCurvature) {
         const Vec3 acceleration = secondDerivative(segment, parameter);
-        const float speed = velocity.length();
-        curvature = speed > trajectoryEpsilon
-                        ? cross(velocity, acceleration).length() / (speed * speed * speed)
-                        : 0.0F;
+        curvature = sampleCurvature(velocity, acceleration);
     }
     NavigationTrajectorySample result{evaluate(segment, parameter),
                                       tangent,
                                       tangent,
                                       selectedDistance,
-                                      length > trajectoryEpsilon ? selectedDistance / length : 0.0F,
+                                      length > 0 ? selectedDistance / length : 0.0F,
                                       std::isfinite(curvature) ? curvature : 0.0F,
                                       segmentIndex};
     if (!result.valid())

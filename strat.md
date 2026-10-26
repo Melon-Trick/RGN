@@ -610,6 +610,11 @@ le callback, avant tangentes et certificat, dans ce même propriétaire. Source 
 quotas bruts restent intacts ; aucune soudure par epsilon, visite non adjacente
 retirée ou nouvelle couche. Une proposition sans mouvement refuse explicitement.
 [Qualification ciblée et limites de continuité](test/benchmarks/reports/trajectory-knot-continuity-20261026/README.md).
+Le sampler commun conserve les intervalles d’arc positifs et les dérivées non
+nulles à petite échelle ; il partage les mêmes calculs de position et de direction,
+avec hypot double seulement hors de la plage ordinaire de norme carrée. Source,
+certificat et autorité restent immuables ; aucun epsilon métier ajouté.
+[Spans positifs, coût ciblé et limites](test/benchmarks/reports/trajectory-small-span-20261027/README.md).
 Le comparateur de cohorte sépare le garde d'identité des scènes et le contrat
 pur d'observation : CLI strict conservé, horloges/cohortes et réussites
 individuelles protégées, 27 tests Python passants. Toute comparaison entre

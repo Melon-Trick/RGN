@@ -18,15 +18,20 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/trajectory-continuity-audit-20261026/NEXT.json`.
+Reprise technique : `build/trajectory-small-span-20261027/NEXT.json`.
 Les [knots privés confondus](../test/benchmarks/reports/trajectory-knot-continuity-20261026/README.md)
 sont corrigés dans le propriétaire du fitting : source/callback/quota brut conservés,
 proposition stationnaire refusée. 864 variantes et six contrats ciblés par OS,
 deux unités strictes, mémoire et seul benchmark trajectory contrôlé passent.
 Audit 360 courbes : 216 échantillons manquants→0 ; 288 courbes sans doublon/
 122 256 champs flottants identiques au bit près. Continuité globale toujours ouverte :
-prochaine action, reproduire les spans très courts non nuls ; actions/providers
-et jerk physique restent à qualifier. Ne pas relancer les campagnes sans rapport.
+les [spans positifs très courts](../test/benchmarks/reports/trajectory-small-span-20261027/README.md)
+sont maintenant qualifiés jusqu’à 2⁻⁷⁰ : 1 440 variantes droites et 30 analytiques
+par OS, six contrats directs par OS ; 360 courbes/149 040 champs flottants restent
+bit à bit identiques. Revue, mémoire et seul benchmark trajectory passent.
+Prochaine action : curseur ordonné aux actions/croisements, puis jonctions entre
+providers. Cusps, limites du fitting hors campagne et jerk physique restent ouverts.
+Ne pas relancer les campagnes sans rapport.
 La [limite du certificat](../test/benchmarks/reports/ground-certificate-layout-20261026/README.md)
 est réparée sans relever le garde CMake : distances XY privées, arithmétique
 identique ; certificat et reconfiguration passent sur les deux OS. Prévision

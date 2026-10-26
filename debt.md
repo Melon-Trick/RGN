@@ -486,9 +486,14 @@ proposition entièrement stationnaire refusée. 864 variantes et six contrats ci
 par OS passent ; audit de 360 courbes : 216 échantillons manquants→0 et 288 courbes
 sans doublon/122 256 champs flottants bit à bit identiques. Deux unités strictes,
 Memcheck et le seul benchmark trajectory contrôlé passent. Les tangentes régulières
-mesurées ne prouvent ni C2 ni jerk ; spans très courts, cusps, transitions entre
-providers/actions et perturbations restent ouverts. Prochaine action : reproduire
-les limites numériques des spans non nuls avant de changer le sampler partagé.
+mesurées ne prouvent ni C2 ni jerk. Le sampler partagé conserve maintenant les
+spans positifs : 1 440 variantes droites et 30 analytiques par OS, six contrats
+directs par OS, 360 courbes/149 040 champs flottants bit à bit identiques ; revue,
+mémoire et seul benchmark trajectory contrôlé passent. [Preuves numériques](test/benchmarks/reports/trajectory-small-span-20261027/README.md).
+Sous-flux/débordements du fitting hors campagne, cusps, transitions entre
+providers/actions, perturbations et jerk physique restent ouverts. Prochaine
+action : auditer la progression ordonnée du curseur aux actions et croisements,
+puis les jonctions entre providers, sans confondre G1 et continuité dynamique.
 [Cinq catégories et limites](test/benchmarks/reports/trajectory-knot-continuity-20261026/README.md).
 
 Le composite Studio appartient à `coordination/cohorts`, derrière une transaction propriétaire, sans retour vers Runner/Application ni backend concret ; gardes transitifs et remplacements partagés de preview/filtre/pose qualifiés. Les nouveaux helpers respectent le seuil cognitif25 ; `readArrivalPlacement`33→20 est qualifié par le codec partagé ; `saveRunReport`129, `stepFrame`29 et inspecteur acteur156 restent hérités à décomposer sous ARCH-001/PLAN-001/LINT-002. Le156 est reproduit sur le parent ; aucune conformité globale. [Revue et filiation](test/benchmarks/reports/studio-cohort-policy-20261021/README.md). [Revue et suppressions ciblées](test/benchmarks/reports/studio-cohort-publication-20261021/README.md).

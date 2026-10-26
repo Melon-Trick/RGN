@@ -1,0 +1,155 @@
+{
+  "base": "5458edec",
+  "reports": {
+    "before": {
+      "path": "before/20261026-230956-d1d9e7a0/regression.json",
+      "passed": false,
+      "tests": [
+        "rgn.trajectory-position",
+        "rgn.trajectory-shape"
+      ]
+    },
+    "consumers-windows": {
+      "path": "consumers-windows/20261026-231123-e69b3ec2/regression.json",
+      "passed": true,
+      "tests": [
+        "rgn.ground-motion-corpus",
+        "rgn.ground-trajectory",
+        "rgn.motion-route",
+        "rgn.movement-controller",
+        "rgn.trajectory-position",
+        "rgn.trajectory-shape"
+      ]
+    },
+    "final-windows": {
+      "path": "final-windows/20261026-231206-ab89dc04/regression.json",
+      "passed": true,
+      "tests": [
+        "rgn.trajectory-position",
+        "rgn.trajectory-shape"
+      ]
+    },
+    "consumers-linux": {
+      "path": "consumers-linux/20261026-231208-db296055/regression.json",
+      "passed": true,
+      "tests": [
+        "rgn.ground-motion-corpus",
+        "rgn.ground-trajectory",
+        "rgn.motion-route",
+        "rgn.movement-controller",
+        "rgn.trajectory-position",
+        "rgn.trajectory-shape"
+      ]
+    }
+  },
+  "source_sha256": {
+    "native/src/motion/trajectory/navigation_trajectory_sampling.cpp": "f1139c1de75d0e61240e892c4976f43493b7758235f34dfd6c7f4baf8abfdb45",
+    "native/tests/trajectory_position_fixture.h": "a4cb28f7c8e216a613c79647065c1330df794773e518a4498e8132b76b8c59d3"
+  },
+  "archive_sha256": "3d4b5ca8bb70abe95999ff0a48b368ed0b52ba1239bd535077c0a87ff70a0202",
+  "straight_variants_per_os": 1440,
+  "analytic_variants_per_os": 30,
+  "before_missing_span_samples_windows": 4320,
+  "before_missing_arc_samples_windows": 4320,
+  "after_missing_samples_windows": 0,
+  "ordinary_bit_identical_curves_linux": 360,
+  "ordinary_bit_identical_float_fields_linux": 149040,
+  "strict": [
+    {
+      "source": "native/src/motion/trajectory/navigation_trajectory_sampling.cpp",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/src/motion/trajectory/navigation_trajectory_sampling.cpp",
+        "-p",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless",
+        "--config-file=/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/.clang-tidy",
+        "--extra-arg-before=--driver-mode=g++",
+        "--quiet"
+      ],
+      "exit_code": 0
+    },
+    {
+      "source": "native/tests/trajectory_position_tests.cpp",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/trajectory_position_tests.cpp",
+        "-p",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless",
+        "--config-file=/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/.clang-tidy",
+        "--extra-arg-before=--driver-mode=g++",
+        "--quiet"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "memory": {
+    "allocations": 57669,
+    "frees": 57669,
+    "cumulative_bytes": 7389280,
+    "errors": 0,
+    "in_use_bytes": 0
+  },
+  "timing": {
+    "passed": true,
+    "reference_median_ms": 66.9005245000065,
+    "candidate_median_ms": 66.94893950000136,
+    "maximum_allowed_median_ms": 73.59057695000715,
+    "maximum_median_regression_percent": 10,
+    "jitter_allowance_ms": 5,
+    "candidate_within_limit": true,
+    "distributions": {
+      "reference": {
+        "count": 8,
+        "min_ms": 65.085756000002,
+        "median_ms": 66.9005245000065,
+        "max_ms": 83.71766199999797,
+        "median_absolute_deviation_ms": 0.859694500000785
+      },
+      "candidate": {
+        "count": 8,
+        "min_ms": 66.09975099999588,
+        "median_ms": 66.94893950000136,
+        "max_ms": 69.08701399999018,
+        "median_absolute_deviation_ms": 0.643468500008737
+      },
+      "reference_control": {
+        "count": 8,
+        "min_ms": 65.27519200000143,
+        "median_ms": 66.1962805000087,
+        "max_ms": 75.50730199999123,
+        "median_absolute_deviation_ms": 0.4767884999949956
+      }
+    },
+    "reference_control": {
+      "passed": true,
+      "forward": {
+        "passed": true,
+        "reference_median_ms": 66.9005245000065,
+        "candidate_median_ms": 66.1962805000087,
+        "maximum_allowed_median_ms": 73.59057695000715,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5
+      },
+      "reverse": {
+        "passed": true,
+        "reference_median_ms": 66.1962805000087,
+        "candidate_median_ms": 66.9005245000065,
+        "maximum_allowed_median_ms": 72.81590855000957,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5
+      }
+    },
+    "verdict": "passed"
+  },
+  "limits": [
+    "Finite representable spans tested down to 2^-70; fitting underflow/overflow and unrepresentable coordinate deltas outside this campaign remain unqualified.",
+    "Only regular nonzero derivative samples; chord fallback at an exact zero derivative is retained and does not establish G1 at a cusp.",
+    "Existing nonfinite curvature sanitization remains; no universal C2, physical jerk, contact, provider/action-transition or execution qualification.",
+    "Six directly affected native contracts only; no fresh whole-project, Java, Studio, CBS or unrelated benchmark claim."
+  ],
+  "remaining": {
+    "checked": 123,
+    "open": 99,
+    "total": 222
+  }
+}
