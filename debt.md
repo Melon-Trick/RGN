@@ -479,6 +479,18 @@ diagnostic ; les corpus Recast versionnés permettent de poursuivre indépendamm
 <a id="kin-001"></a>
 ## KIN-001 — Continuité dynamique et certification corporelle
 
+Le fitting retire les positions consécutives exactement égales de sa proposition
+privée après le callback, avant tangentes/certification. Source, métadonnées,
+compte du callback et quota brut restent intacts ; visites non adjacentes conservées,
+proposition entièrement stationnaire refusée. 864 variantes et six contrats ciblés
+par OS passent ; audit de 360 courbes : 216 échantillons manquants→0 et 288 courbes
+sans doublon/122 256 champs flottants bit à bit identiques. Deux unités strictes,
+Memcheck et le seul benchmark trajectory contrôlé passent. Les tangentes régulières
+mesurées ne prouvent ni C2 ni jerk ; spans très courts, cusps, transitions entre
+providers/actions et perturbations restent ouverts. Prochaine action : reproduire
+les limites numériques des spans non nuls avant de changer le sampler partagé.
+[Cinq catégories et limites](test/benchmarks/reports/trajectory-knot-continuity-20261026/README.md).
+
 Le composite Studio appartient à `coordination/cohorts`, derrière une transaction propriétaire, sans retour vers Runner/Application ni backend concret ; gardes transitifs et remplacements partagés de preview/filtre/pose qualifiés. Les nouveaux helpers respectent le seuil cognitif25 ; `readArrivalPlacement`33→20 est qualifié par le codec partagé ; `saveRunReport`129, `stepFrame`29 et inspecteur acteur156 restent hérités à décomposer sous ARCH-001/PLAN-001/LINT-002. Le156 est reproduit sur le parent ; aucune conformité globale. [Revue et filiation](test/benchmarks/reports/studio-cohort-policy-20261021/README.md). [Revue et suppressions ciblées](test/benchmarks/reports/studio-cohort-publication-20261021/README.md).
 
 Le sélecteur emprunté des deux candidats partage le certificat géométrique ; aucun stockage ajouté, complexités ciblées 2/3/1. Fitting et bordure sont séparés dans le lot propriétaire actuel, sans nouvelle exception de seuil ; la revue globale reste ouverte. [Revue et qualification ciblées](test/benchmarks/reports/curve-repaired-certificate-20261020/README.md).

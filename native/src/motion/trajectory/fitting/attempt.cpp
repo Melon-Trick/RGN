@@ -10,6 +10,7 @@
 #include <rgn/planning/core/navigation_path.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -95,6 +96,24 @@ NavigationTrajectoryBuildResult NavigationTrajectory::Implementation::FittingAtt
         return {{},
                 NavigationTrajectoryBuildStatus::customSmoothingFailed,
                 "custom smoothing proposal rejected"};
+    // The authored Path and the smoothing callback retain every source point.
+    // Only the private geometric proposal is compacted, after that callback:
+    // adjacent equal positions describe no polynomial interval or motion event.
+    // Keep nonadjacent revisits and the exact final value (including signed zero).
+    // For P proposal knots this adds O(P) comparisons, O(1) auxiliary storage,
+    // and no allocation; vector capacity and the admitted O(P) scratch stay live.
+    // Source quotas/callback work were already charged and are never refunded.
+    // Downstream fitting/certification, callbacks and reclamation keep their own
+    // costs; removing empty spans is not a general asymptotic or CPU-gain claim.
+    const auto endpoint = points.back();
+    points.erase(std::unique(points.begin(), points.end()), points.end());
+    points.back() = endpoint;
+    if (points.size() < 2) {
+        geometricRefusalsOnly = false;
+        return {{},
+                NavigationTrajectoryBuildStatus::invalidPath,
+                "a trajectory requires nonzero fitting spans"};
+    }
     const auto boundaryRuns = !smoothing.strategy
                                       && smoothingCurve(smoothing.mode) != SmoothingCurve::polyline
                                       && smoothing.mode != SmoothingMode::cubicHermite

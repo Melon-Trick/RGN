@@ -799,6 +799,11 @@ conserve l’incumbent, les pins et les étapes ordonnées ; le
 porte validation, objectif, passage certifié, sélection et réparation pure.
 Les buffers restent locaux dans leur ordre de destruction original ; les vues
 restent synchrones. Les ports SmoothingStrategy/TrajectoryConstraint ne changent pas.
+Ce même propriétaire compacte les positions consécutives exactement égales de la
+proposition privée après le callback et avant tangentes/certification ; source,
+métadonnées, compte du callback et quotas bruts conservés. Aucun epsilon de soudure
+ni retrait de visite non adjacente ; une proposition stationnaire refuse.
+[Qualification des knots et limites](../test/benchmarks/reports/trajectory-knot-continuity-20261026/README.md).
 [Fitting qualifié et limites](../test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md).
 
 Le follower consomme les réglages typés de son propriétaire ; ses défauts

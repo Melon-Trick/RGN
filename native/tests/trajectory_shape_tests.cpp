@@ -1,12 +1,20 @@
+#include <rgn/motion/trajectory/smoothing_mode.h>
+#include <rgn/motion/trajectory/smoothing_settings.h>
+#include <rgn/motion/trajectory/smoothing_strategy.h>
 #include <rgn/navigation/navigation.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
 #include <rgn/world/geometry/trajectory_segment_query.h>
 
 #include <algorithm>
+#include <array>
+#include <bit>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
+#include <memory>
+#include <span>
 #include <string_view>
 #include <utility>
 
@@ -210,6 +218,149 @@ bool linearSamplingProperties() {
     return ok;
 }
 
+class OpenFittingConstraint final : public rgn::TrajectoryConstraint {
+public:
+    mutable std::size_t queries{};
+    rgn::TrajectoryConstraintStamp stamp() const override {
+        return {rgn::navigation_domains::volume, 31, 0};
+    }
+    bool contains(rgn::Vec3 point) const override {
+        ++queries;
+        return point.finite();
+    }
+    bool permitsSegment(rgn::Vec3 from, rgn::Vec3 to, float radius) const override {
+        return contains(from) && contains(to) && std::isfinite(radius) && radius >= 0;
+    }
+};
+bool coincidentFittingKnots() {
+    using namespace rgn;
+    const auto samePositionBits = [](Vec3 a, Vec3 b) {
+        return std::bit_cast<std::array<std::uint32_t, 3>>(a)
+               == std::bit_cast<std::array<std::uint32_t, 3>>(b);
+    };
+    bool ok = true;
+    std::size_t variants{};
+    float maximumJoinDelta{};
+    float maximumCurvatureJump{};
+    for (std::uint32_t id = 0;
+         id <= static_cast<std::uint32_t>(SmoothingMode::gradientDescentNaturalSpline);
+         ++id)
+        for (unsigned repeated = 0; repeated < 3; ++repeated)
+            for (float scale : {.5F, 1.F, 2.F})
+                for (unsigned turn = 0; turn < 4; ++turn)
+                    for (bool translated : {false, true}) {
+                        const auto pose = [&](Vec3 value) {
+                            for (unsigned i = 0; i < turn; ++i)
+                                value = {-value.y, value.x, value.z};
+                            return value * scale + (translated ? Vec3{5000, 5000, 5000} : Vec3{});
+                        };
+                        Path path;
+                        for (unsigned i = 0; i < 3; ++i) {
+                            PathPoint point;
+                            point.position = pose(i == 0   ? Vec3{}
+                                                  : i == 1 ? Vec3{1, 0, 0}
+                                                           : Vec3{2, 1, 0});
+                            point.recommendedSpeed = static_cast<float>(i + 1);
+                            path.points.push_back(point);
+                            if (i == repeated)
+                                path.points.push_back(point);
+                        }
+                        path.length = pathLength(path);
+                        NavigationTrajectorySettings fit;
+                        fit.agentRadius = 0;
+                        fit.maximumChordLength = .25F * scale;
+                        fit.maximumCurveDeviation = .005F * scale;
+                        SmoothingSettings smoothing;
+                        smoothing.mode = static_cast<SmoothingMode>(id);
+                        smoothing.maximumKnotOffset *= scale;
+                        smoothing.preferredClearance *= scale;
+                        OpenFittingConstraint support;
+                        auto built = NavigationTrajectory::build(path, support, fit, smoothing);
+                        if (!require(built && built.trajectory->valid(),
+                                     "coincident knots must prepare an executable curve"))
+                            return false;
+                        const auto& curve = *built.trajectory;
+                        if (!require(curve.sourcePath().points.size() == path.points.size(),
+                                     "private compaction must preserve authored knots"))
+                            return false;
+                        for (std::size_t i = 0; i < path.points.size(); ++i)
+                            ok &= require(samePositionBits(curve.sourcePath().points[i].position,
+                                                           path.points[i].position)
+                                              && curve.sourcePath().points[i].recommendedSpeed
+                                                     == path.points[i].recommendedSpeed,
+                                          "source positions and metadata must remain exact");
+                        for (std::size_t i = 0; i < curve.segmentCount(); ++i)
+                            for (float parameter : {0.F, .5F, 1.F})
+                                ok &= require(curve.sampleSpan(i, parameter).has_value(),
+                                              "every published fitting span must be sampleable");
+                        for (std::size_t i = 0; i + 1 < curve.segmentCount(); ++i) {
+                            const auto left = curve.sampleSpan(i, 1);
+                            const auto right = curve.sampleSpan(i + 1, 0);
+                            if (!left || !right)
+                                continue;
+                            const float delta = (left->tangent - right->tangent).length();
+                            maximumJoinDelta = std::max(maximumJoinDelta, delta);
+                            maximumCurvatureJump =
+                                std::max(maximumCurvatureJump,
+                                         std::abs(left->curvature - right->curvature) * scale);
+                            if (smoothingCurve(smoothing.mode) != SmoothingCurve::polyline)
+                                ok &= require(delta <= 8 * std::numeric_limits<float>::epsilon(),
+                                              "nondegenerate smooth joins retain tangent direction "
+                                              "within float roundoff");
+                        }
+                        ++variants;
+                    }
+    OpenFittingConstraint support;
+    Path path;
+    path.points = {{{0, 0, 0}}, {{1, 0, 0}}, {{1, 0, 0}}, {{2, 1, -0.F}}};
+    NavigationTrajectorySettings fit;
+    fit.agentRadius = 0;
+    fit.maximumChordLength = 10;
+    SmoothingSettings smoothing;
+    smoothing.mode = SmoothingMode::linear;
+    std::size_t calls{};
+    smoothing.strategy = std::make_shared<SmoothingStrategy>([&](const SmoothingContext& context,
+                                                                 std::span<Vec3> points) {
+        ++calls;
+        return context.source.size() == path.points.size() && points.size() == path.points.size()
+               && samePositionBits(points.front(), path.points.front().position)
+               && samePositionBits(points.back(), path.points.back().position);
+    });
+    auto custom = NavigationTrajectory::build(path, support, fit, smoothing);
+    ok &= require(custom && calls == 1 && custom.trajectory->segmentCount() == 2,
+                  "custom proposal keeps its raw input count before private compaction");
+    fit.maximumSamples = 3;
+    support.queries = 0;
+    const auto quota = NavigationTrajectory::build(path, support, fit, smoothing);
+    ok &= require(!quota && quota.status == NavigationTrajectoryBuildStatus::sampleBudgetExceeded
+                      && calls == 1 && support.queries == 0,
+                  "raw source quota must refuse before callbacks without deduplication credit");
+    fit.maximumSamples = NavigationTrajectorySettings{}.maximumSamples;
+    smoothing.strategy.reset();
+    path.points = {{{0, 0, 0}}, {{1, 0, 0}}, {{0, 0, 0}}, {{-1, 0, 0}}};
+    auto returning = NavigationTrajectory::build(path, support, fit, smoothing);
+    ok &= require(returning && returning.trajectory->segmentCount() == 3,
+                  "nonadjacent revisits must remain ordered spans");
+    path.points = {{{0, 0, 0}}, {{1, 0, 0}}, {{0, 0, 0}}};
+    smoothing.maximumKnotOffset = 2;
+    smoothing.strategy =
+        std::make_shared<SmoothingStrategy>([](const SmoothingContext&, std::span<Vec3> points) {
+            points[1] = points.front();
+            return true;
+        });
+    const auto collapsed = NavigationTrajectory::build(path, support, fit, smoothing);
+    ok &= require(!collapsed && collapsed.status == NavigationTrajectoryBuildStatus::invalidPath,
+                  "a legal callback cannot publish a wholly collapsed private proposal");
+    smoothing.strategy.reset();
+    path.points = {{{0, 0, 0}}, {{0, 0, 0}}, {{0, 0, 0}}};
+    auto stationary = NavigationTrajectory::build(path, support, fit, smoothing);
+    ok &= require(!stationary && stationary.status == NavigationTrajectoryBuildStatus::invalidPath,
+                  "a wholly stationary source cannot publish a zero-length trajectory");
+    std::cout << "coincident_fitting_variants=" << variants
+              << " max_join_delta=" << maximumJoinDelta
+              << " max_curvature_jump_times_scale=" << maximumCurvatureJump << '\n';
+    return ok;
+}
 } // namespace
 
 int main() {
@@ -218,6 +369,7 @@ int main() {
     ok &= retargetCache();
     ok &= shortenedTrajectory();
     ok &= linearSamplingProperties();
+    ok &= coincidentFittingKnots();
     ok &= rgn_test::trajectory_certificate::adaptiveCurveCertificate();
     ok &= rgn_test::trajectory_certificate::repairedCertificateVariants();
     ok &= rgn_test::trajectory_certificate::candidateStateContracts();

@@ -605,6 +605,11 @@ publication/exécution collective ou admission mémoire globale n'est qualifiée
 [Cinq catégories, rejet mémoire et limites](test/benchmarks/reports/curve-repaired-certificate-20261020/README.md).
 Le fitting et sa réparation sont désormais séparés et qualifiés dans le
 [lot propriétaire actuel](test/benchmarks/reports/trajectory-fitting-owners-20261022/README.md) ; la revue globale reste ouverte.
+La préparation privée compacte les positions consécutives exactement égales après
+le callback, avant tangentes et certificat, dans ce même propriétaire. Source et
+quotas bruts restent intacts ; aucune soudure par epsilon, visite non adjacente
+retirée ou nouvelle couche. Une proposition sans mouvement refuse explicitement.
+[Qualification ciblée et limites de continuité](test/benchmarks/reports/trajectory-knot-continuity-20261026/README.md).
 Le comparateur de cohorte sépare le garde d'identité des scènes et le contrat
 pur d'observation : CLI strict conservé, horloges/cohortes et réussites
 individuelles protégées, 27 tests Python passants. Toute comparaison entre

@@ -1,0 +1,164 @@
+{
+  "base": "623bb5bb",
+  "reports": {
+    "before": {
+      "path": "before/20261026-221615-43f7f0d6/regression.json",
+      "passed": false,
+      "selected_tests": [
+        "rgn.trajectory-shape"
+      ]
+    },
+    "after-windows": {
+      "path": "after-windows/20261026-221912-3c8424c7/regression.json",
+      "passed": true,
+      "selected_tests": [
+        "rgn.ground-motion-corpus",
+        "rgn.ground-trajectory",
+        "rgn.motion-route",
+        "rgn.movement-controller",
+        "rgn.trajectory-position",
+        "rgn.trajectory-shape"
+      ]
+    },
+    "after-linux": {
+      "path": "after-linux/20261026-221932-2e70c511/regression.json",
+      "passed": true,
+      "selected_tests": [
+        "rgn.ground-motion-corpus",
+        "rgn.ground-trajectory",
+        "rgn.motion-route",
+        "rgn.movement-controller",
+        "rgn.trajectory-position",
+        "rgn.trajectory-shape"
+      ]
+    },
+    "imports-windows": {
+      "path": "imports-windows/20261026-222920-0aefa545/regression.json",
+      "passed": true,
+      "selected_tests": [
+        "rgn.trajectory-shape"
+      ]
+    },
+    "imports-linux": {
+      "path": "imports-linux/20261026-222932-232bac98/regression.json",
+      "passed": true,
+      "selected_tests": [
+        "rgn.trajectory-shape"
+      ]
+    }
+  },
+  "cases_per_observer": 360,
+  "focused_variants_per_os": 864,
+  "source_sha256": {
+    "native/src/motion/trajectory/fitting/attempt.cpp": "af9403ae48abe1af045b566c7296b75e82c4bc412442c0ba3916604f9c4f942c",
+    "native/tests/trajectory_shape_tests.cpp": "f2b0cadf77ae86e5f6c400e8b5ee97cdabeeb6922814415012454fefa4fec25f"
+  },
+  "archive_sha256": "d17ff2ec1b92ee6c2f9dfd9df5b3c9458db9b4ba63886b5c358f06ef3e69e713",
+  "observations": {
+    "reference_missing_span_samples": 216,
+    "candidate_missing_span_samples": 0,
+    "regular_bit_identical_cases": 288,
+    "regular_bit_identical_float_fields": 122256,
+    "all_candidate_float_fields": 149040,
+    "method": "Single pre-fix fitting owner object linked before otherwise identical current SDK; same observer source, per-case binary comparison."
+  },
+  "strict": [
+    {
+      "source": "native/src/motion/trajectory/fitting/attempt.cpp",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/src/motion/trajectory/fitting/attempt.cpp",
+        "-p",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless",
+        "--config-file=/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/.clang-tidy",
+        "--extra-arg-before=--driver-mode=g++",
+        "--quiet"
+      ],
+      "exit_code": 0
+    },
+    {
+      "source": "native/tests/trajectory_shape_tests.cpp",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/trajectory_shape_tests.cpp",
+        "-p",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless",
+        "--config-file=/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/.clang-tidy",
+        "--extra-arg-before=--driver-mode=g++",
+        "--quiet"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "memory": {
+    "allocations": 49903,
+    "frees": 49903,
+    "bytes_cumulative": 20596910,
+    "errors": 0,
+    "leaks": 0
+  },
+  "benchmark": {
+    "passed": true,
+    "reference_median_ms": 86.69098649999984,
+    "candidate_median_ms": 83.77884350000019,
+    "maximum_allowed_median_ms": 95.36008514999983,
+    "maximum_median_regression_percent": 10,
+    "jitter_allowance_ms": 5,
+    "candidate_within_limit": true,
+    "distributions": {
+      "reference": {
+        "count": 8,
+        "min_ms": 80.9264900000013,
+        "median_ms": 86.69098649999984,
+        "max_ms": 95.76126699999854,
+        "median_absolute_deviation_ms": 3.725692999999808
+      },
+      "candidate": {
+        "count": 8,
+        "min_ms": 80.66452200000107,
+        "median_ms": 83.77884350000019,
+        "max_ms": 90.5486549999992,
+        "median_absolute_deviation_ms": 1.963214000000768
+      },
+      "reference_control": {
+        "count": 8,
+        "min_ms": 75.9943750000005,
+        "median_ms": 84.1611000000002,
+        "max_ms": 88.96134199999928,
+        "median_absolute_deviation_ms": 1.809687499999768
+      }
+    },
+    "reference_control": {
+      "passed": true,
+      "forward": {
+        "passed": true,
+        "reference_median_ms": 86.69098649999984,
+        "candidate_median_ms": 84.1611000000002,
+        "maximum_allowed_median_ms": 95.36008514999983,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5
+      },
+      "reverse": {
+        "passed": true,
+        "reference_median_ms": 84.1611000000002,
+        "candidate_median_ms": 86.69098649999984,
+        "maximum_allowed_median_ms": 92.57721000000024,
+        "maximum_median_regression_percent": 10,
+        "jitter_allowance_ms": 5
+      }
+    },
+    "verdict": "passed"
+  },
+  "limits": [
+    "Free-space synthetic fitting fixtures do not establish universal Ground or host-contact validity.",
+    "Polyline corners and reversal cusps do not establish direction continuity.",
+    "Natural spline curvature and physical jerk are not universally certified by tangent samples.",
+    "Finite numeric and degenerate-domain cases outside this campaign remain unqualified.",
+    "No C/Java/Studio or unrelated benchmark campaign rerun; existing mode identities, settings and source input quotas preserved."
+  ],
+  "remaining": {
+    "checked": 123,
+    "total": 222,
+    "open": 99
+  }
+}
