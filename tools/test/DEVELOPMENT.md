@@ -1,5 +1,13 @@
 # Boucle courte de développement
 
+Consigne utilisateur du 26 octobre : tester uniquement le composant modifié et
+ses régressions directes. Choisir les scopes explicites avec `--list-scopes` et
+vérifier leur sélection avec `--plan`. Le relink d'une bibliothèque partagée ne
+justifie pas une campagne native/Java/Studio ou des benchmarks sans rapport avec
+le changement. `auto` et `full` restent disponibles pour les campagnes complètes
+explicitement demandées ; ils ne sont pas le retour court de développement.
+Un passage ciblé ne qualifie que les contrats effectivement exécutés.
+
 Depuis la racine, avec Python et JDK 25, réutiliser un arbre CMake déjà configuré :
 
 ```sh
