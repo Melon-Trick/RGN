@@ -151,12 +151,22 @@ corps et 18 refus d'observation, zéro limite contre six auparavant ; les 24
 parcours projetés compatibles arrivent. Six audits/1 536 comparaisons par OS
 restent sans perte/hors-support/erreur ; 21 gardes et quatre comparatifs contrôlés
 passent, sans gain CPU général revendiqué. Profil frais conservé et inspecté.
-Le [diagnostic d'exécution des actions](test/benchmarks/reports/ground-action-diagnosis-20261026/README.md) réutilise le SDK Linux :
-43 routes avec 54 actions, 35 arrivées et 46 actions exécutées/acquittées.
-Huit refus conservés : six unions de plans streamés et deux contrôleurs monolithiques.
-Le garde d'incidence d'arête est isolé sur trois petites géométries ; aucune
-correction ou qualification physique déduite. Prochaine action : régression
-minimale des unions, puis contrôleur, sans nouvelle campagne générale inchangée.
+Le [certificat Ground par vue](test/benchmarks/reports/ground-view-incidence-20261026/README.md) est qualifié :
+144 variantes, garde malformée vérifié par sonde, 29 contrats et FFM/publication
+par OS ; revue stricte et trois contrôles mémoire passent. L'incidence reste
+propre à chaque vue, avec connexions géométriques exactes et frontières conservées.
+Les six plans streamés refusés sont réparés : 41/43 arrivées et 52/54 actions
+exécutées/acquittées par OS, contre 35 arrivées dans le diagnostic Linux initial.
+Les deux refus monolithiques avant action restent ouverts. 73 728 requêtes /
+221 184 champs sont identiques avant/après la preuve centrale anticipée ; mêmes
+résumés des parcours réels. Allocations 2 660 912→965 182, sans erreur/fuite ;
+ce n'est pas une mesure RSS. 21 gardes et trois comparatifs qualifiés, avec deux
+confirmations bornées après contrôle navigation-engine inconclusif. Trajectoire
+−15,6 %, phase Ground −28,5 % sur le benchmark conservé ; aucun gain CPU général.
+Profil frais 12 941 échantillons, zéro perdu, conservé et inspecté. L'audit du
+corridor Ground sélectionné est clos dans son contrat ; physique/actions,
+contrôleur et autres domaines restent ouverts. Prochaine action : isoler les deux
+refus monolithiques, puis continuité de l'action et monde autoritaire.
 **Aucun nouveau scan global ni passage complet du Lab déduit** ; headers système
 et portées statiques Windows/Studio/Java/Vulkan complet restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 

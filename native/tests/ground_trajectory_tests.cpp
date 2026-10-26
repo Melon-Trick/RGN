@@ -23,6 +23,7 @@
 #endif
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
@@ -30,6 +31,7 @@
 #include <iomanip>
 #include <iostream>
 #include <limits>
+#include <map>
 #include <memory>
 #include <ratio>
 #include <tuple>
@@ -614,6 +616,129 @@ bool adjacentSnapshotConnectors() {
     return ok;
 }
 
+bool independentViewEdgeIncidence() {
+    struct Facet {
+        std::size_t view;
+        std::array<Vec3, 3> vertices;
+    };
+    // Exact native detail fans captured from independent selected Recast snapshots.
+    const std::vector<std::vector<Facet>> fans{{{5,
+                                                 {Vec3{5058.146F, 5058.11133F, -1.05478024F},
+                                                  Vec3{5059.70605F, 5058.05176F, -0.654779911F},
+                                                  Vec3{5058.76318F, 5061.35156F, -2.65478015F}}},
+                                                {5,
+                                                 {Vec3{5058.146F, 5058.11133F, -1.05478024F},
+                                                  Vec3{5060.30566F, 5055.65137F, 0.745220184F},
+                                                  Vec3{5059.70605F, 5058.05176F, -0.654779911F}}},
+                                                {4,
+                                                 {Vec3{5058.146F, 5058.11133F, -1.05478024F},
+                                                  Vec3{5060.30615F, 5055.65137F, 0.745220184F},
+                                                  Vec3{5059.70605F, 5058.05176F, -0.654779911F}}}},
+                                               {{3,
+                                                 {Vec3{5061.02588F, 5008.37158F, -0.454780102F},
+                                                  Vec3{5062.10596F, 5007.05176F, -0.0547800064F},
+                                                  Vec3{5062.10596F, 5008.25146F, -0.0547800064F}}},
+                                                {2,
+                                                 {Vec3{5061.05566F, 5005.85156F, 0.545219898F},
+                                                  Vec3{5062.10596F, 5007.05176F, -0.0547800064F},
+                                                  Vec3{5062.10596F, 5008.25146F, -0.0547800064F}}}},
+                                               {{4,
+                                                 {Vec3{5021.30566F, 5066.75146F, 2.14522028F},
+                                                  Vec3{5024.60596F, 5068.85156F, 0.14522028F},
+                                                  Vec3{5021.30566F, 5067.65137F, 1.34522009F}}},
+                                                {3,
+                                                 {Vec3{5021.30566F, 5067.65137F, 1.34522009F},
+                                                  Vec3{5025.20557F, 5067.35156F, 0.145219803F},
+                                                  Vec3{5024.60596F, 5068.85156F, 0.14522028F}}},
+                                                {4,
+                                                 {Vec3{5021.30566F, 5067.65137F, 1.34522009F},
+                                                  Vec3{5024.60596F, 5068.85156F, 0.14522028F},
+                                                  Vec3{5022.20605F, 5068.45166F, 0.945219994F}}}}};
+    bool ok = true;
+    std::size_t variants{};
+    for (const auto& fan : fans)
+        for (const float scale : {.5F, 1.0F, 2.0F})
+            for (int turn = 0; turn < 4; ++turn)
+                for (const bool reverse : {false, true})
+                    for (const bool local : {false, true}) {
+                        const auto transform = [&](Vec3 p) {
+                            if (local)
+                                p -= Vec3{5000, 5000, 0};
+                            for (int i = 0; i < turn; ++i)
+                                p = {-p.y, p.x, p.z};
+                            return p * scale;
+                        };
+                        std::map<std::size_t, std::shared_ptr<NavigationCorridorSnapshot>>
+                            snapshots;
+                        auto collapsed = corridor();
+                        const auto append = [&](NavigationCorridorSnapshot& data,
+                                                const Facet& facet) {
+                            const auto firstVertex = data.vertices.size();
+                            const auto firstTriangle = data.triangles.size();
+                            for (const auto p : facet.vertices)
+                                data.vertices.push_back(transform(p));
+                            data.triangles.push_back(
+                                {firstVertex, firstVertex + 1, firstVertex + 2});
+                            data.cells.push_back({data.cells.size() + 1,
+                                                  firstVertex,
+                                                  3,
+                                                  3,
+                                                  firstTriangle,
+                                                  1,
+                                                  false});
+                        };
+                        for (const auto& facet : fan) {
+                            auto& snapshot = snapshots[facet.view];
+                            if (!snapshot) {
+                                snapshot = corridor();
+                                snapshot->source = facet.view + 1;
+                            }
+                            append(*snapshot, facet);
+                            append(*collapsed, facet);
+                        }
+                        std::vector<NavigationCorridorView> views;
+                        for (const auto& [id, snapshot] : snapshots) {
+                            static_cast<void>(id);
+                            views.emplace_back(snapshot);
+                            ok &= require(
+                                GroundTrajectoryConstraint(snapshot, .1F * scale, fan.size())
+                                    .valid(),
+                                "each native selected view is independently manifold");
+                        }
+                        if (reverse)
+                            std::reverse(views.begin(), views.end());
+                        GroundTrajectoryConstraint joined(views, .1F * scale, fan.size());
+                        ok &= require(
+                            joined.valid(),
+                            "independent selected views must retain their own edge incidence");
+                        for (const auto& facet : fan) {
+                            const auto a = transform(facet.vertices[0]);
+                            const auto b = transform(facet.vertices[1]);
+                            const auto c = transform(facet.vertices[2]);
+                            const auto first = a * .5F + b * .25F + c * .25F;
+                            const auto last = a * .25F + b * .5F + c * .25F;
+                            ok &= require(joined.permitsSegment(first, last, 0),
+                                          "independent union must preserve each selected face's "
+                                          "supported interior");
+                        }
+                        ok &= require(
+                            !GroundTrajectoryConstraint(collapsed, .1F * scale, fan.size()).valid(),
+                            "a non-manifold input view must remain refused, even when unions are "
+                            "supported");
+                        auto masked = views;
+                        masked.emplace_back(collapsed);
+                        ok &= require(
+                            !GroundTrajectoryConstraint(masked, .1F * scale, 2 * fan.size()).valid(),
+                            "valid overlapping views must never hide a malformed selected input");
+                        ok &= require(
+                            !GroundTrajectoryConstraint(views, .1F * scale, fan.size() - 1).valid(),
+                            "all input faces still consume the shared triangle quota");
+                        ++variants;
+                    }
+    std::cout << "independent_view_incidence_variants=" << variants << '\n';
+    return ok;
+}
+
 bool multiSnapshotUnion() {
     auto left = corridor();
     auto right = corridor();
@@ -939,6 +1064,7 @@ int main(int argc, char** argv) {
     ok &= argc != 3 || static_cast<bool>(roomEvidence);
     ok &= boundaryComfort(argc == 3 ? &roomEvidence : nullptr);
     ok &= multiSnapshotUnion();
+    ok &= independentViewEdgeIncidence();
     ok &= adjacentSnapshotConnectors();
     ok &= capturedLinearProgress();
     {

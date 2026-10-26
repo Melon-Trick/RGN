@@ -606,6 +606,12 @@ adjacents exposent une corde ; ils ne prouvent aucune connexion. Le certificat
 `GroundTrajectoryConstraint` vérifie cette corde contre l'union sélectionnée,
 y compris en mode linéaire. Une union refusée ne publie pas deux feuilles omettant
 le connecteur. Points, snapshots, gabarits baked et quotas restent conservés.
+Le certificat valide chaque vue avant déduplication et conserve son incidence
+locale ; il partage uniquement les connexions prouvées par arête 3D opposée
+ou recouvrement coplanaire. La propriété des arêtes reste attachée aux vues retenues.
+Une face couvrant toute la corde termine la preuve centrale sans préparer le BFS ;
+les vérifications de rayon/frontière restent communes et obligatoires.
+[Audit, complexités et mesures](../test/benchmarks/reports/ground-view-incidence-20261026/README.md).
 Une courbe refusée peut conserver la feuille complète et sa contrainte valide,
 avec statut `fittingFailed` explicite et certification ordinaire des pas.
 Le propriétaire NavigationPathFollower reconnaît la progression observée sur le

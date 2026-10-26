@@ -1,0 +1,171 @@
+{
+  "removed_logical_bytes": 270764450,
+  "targets": [
+    {
+      "path": "/tmp/rgn-view-incidence-actions-ef7wc4xo",
+      "status": "removed",
+      "bytes": 9255386,
+      "binaries": [
+        {
+          "path": "/tmp/rgn-view-incidence-actions-ef7wc4xo/observer",
+          "bytes": 9199120,
+          "sha256": "cd3fe3b0e2484bdbc4dee30d37bb8860c30cb21986ee874ff78889589a38b561"
+        }
+      ]
+    },
+    {
+      "path": "/tmp/rgn-view-incidence-actions-opt-9vn15afo",
+      "status": "removed",
+      "bytes": 9255434,
+      "binaries": [
+        {
+          "path": "/tmp/rgn-view-incidence-actions-opt-9vn15afo/observer",
+          "bytes": 9199120,
+          "sha256": "3c322989b0224ef9ea395bddb3779a177dcd1b9cc56b63a3503b1f813ed97e99"
+        }
+      ]
+    },
+    {
+      "path": "/tmp/rgn-view-incidence-confirmation-o_ce7ks0",
+      "status": "removed",
+      "bytes": 57114,
+      "binaries": []
+    },
+    {
+      "path": "/tmp/rgn-view-incidence-format-fw3vhhqp",
+      "status": "removed",
+      "bytes": 563625,
+      "binaries": []
+    },
+    {
+      "path": "/tmp/rgn-view-incidence-guard-k588q85b",
+      "status": "removed",
+      "bytes": 563355,
+      "binaries": []
+    },
+    {
+      "path": "/tmp/rgn-view-incidence-guard-probe-bij7azqh",
+      "status": "removed",
+      "bytes": 324,
+      "binaries": []
+    },
+    {
+      "path": "/tmp/rgn-view-incidence-guard-probe-final",
+      "status": "removed",
+      "bytes": 2997162,
+      "binaries": [
+        {
+          "path": "/tmp/rgn-view-incidence-guard-probe-final/probe.o",
+          "bytes": 75800,
+          "sha256": "5cdbd6fd026b8bd67e6267e5d27d055aab65404cd4380f1cdda85fbcf478e211"
+        },
+        {
+          "path": "/tmp/rgn-view-incidence-guard-probe-final/probe",
+          "bytes": 2908984,
+          "sha256": "d85fd4b98b3153ff4539d5d5a643f639702a572918362e97e5e067be6f70d677"
+        }
+      ]
+    },
+    {
+      "path": "/tmp/rgn-view-incidence-memory-cpfs0z92",
+      "status": "removed",
+      "bytes": 6077,
+      "binaries": []
+    },
+    {
+      "path": "/tmp/rgn-view-incidence-memory-e0vmy8g6",
+      "status": "removed",
+      "bytes": 6074,
+      "binaries": []
+    },
+    {
+      "path": "/tmp/rgn-view-incidence-memory-vv8kxg14",
+      "status": "removed",
+      "bytes": 6117,
+      "binaries": []
+    },
+    {
+      "path": "/tmp/rgn-view-incidence-nav-confirmation-g_zf5p4i",
+      "status": "removed",
+      "bytes": 79167,
+      "binaries": []
+    },
+    {
+      "path": "/tmp/rgn-view-incidence-ports-cioc5s_b",
+      "status": "removed",
+      "bytes": 642824,
+      "binaries": []
+    },
+    {
+      "path": "/tmp/rgn-view-incidence-ports-jxsrntra",
+      "status": "removed",
+      "bytes": 643134,
+      "binaries": []
+    },
+    {
+      "path": "/tmp/rgn-view-incidence-profile-cv7e45lz",
+      "status": "removed",
+      "bytes": 165764277,
+      "binaries": []
+    },
+    {
+      "path": "/tmp/rgn-view-incidence-query-equivalence-q06a0yxu",
+      "status": "removed",
+      "bytes": 2508623,
+      "binaries": [
+        {
+          "path": "/tmp/rgn-view-incidence-query-equivalence-q06a0yxu/before",
+          "bytes": 368560,
+          "sha256": "f8a78e0b28536c5a166c48bb1b33cf9759646b1e2d9eab21cb0ca71fed5c7f30"
+        },
+        {
+          "path": "/tmp/rgn-view-incidence-query-equivalence-q06a0yxu/after",
+          "bytes": 368560,
+          "sha256": "d76785b43ea2e98c2ff21362c80ed28a3ca969291f5028726dd8d5187045fc92"
+        }
+      ]
+    },
+    {
+      "path": "/tmp/rgn-view-incidence-routes-fx2yhke6",
+      "status": "removed",
+      "bytes": 18445860,
+      "binaries": [
+        {
+          "path": "/tmp/rgn-view-incidence-routes-fx2yhke6/observer",
+          "bytes": 9211120,
+          "sha256": "1f867dc60dc5318cccc2c0ddf6a7777dcdb33d7613bffb3056181e29517dd6a8"
+        }
+      ]
+    },
+    {
+      "path": "/tmp/rgn-view-incidence-routes-opt-pqx2ankz",
+      "status": "removed",
+      "bytes": 18446796,
+      "binaries": [
+        {
+          "path": "/tmp/rgn-view-incidence-routes-opt-pqx2ankz/observer",
+          "bytes": 9211120,
+          "sha256": "549779c7306cd85c8ca1dedf2193f38cb76077bd6aa694a6a548494fa4c5fd3d"
+        }
+      ]
+    },
+    {
+      "path": "/tmp/rgn-view-incidence-strict-cgl0izlv",
+      "status": "removed",
+      "bytes": 1210,
+      "binaries": []
+    },
+    {
+      "path": "/tmp/rgn-view-incidence-strict-hp_982y2",
+      "status": "removed",
+      "bytes": 1210,
+      "binaries": []
+    },
+    {
+      "path": "/tmp/rgn-view-incidence-trajectory-profile-_p5mv241",
+      "status": "removed",
+      "bytes": 41520681,
+      "binaries": []
+    }
+  ]
+}

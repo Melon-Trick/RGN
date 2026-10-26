@@ -98,12 +98,23 @@ double heightError(const SurfaceTriangle& triangle, Vec3 point) noexcept {
            - triangle.slopeY * delta(point.y, origin.y);
 }
 
+bool coplanar(const SurfaceTriangle& a, const SurfaceTriangle& b) noexcept {
+    return std::ranges::all_of(b.vertices, [&](Vec3 point) { return heightError(a, point) == 0.0; })
+           && std::ranges::all_of(a.vertices,
+                                  [&](Vec3 point) { return heightError(b, point) == 0.0; });
+}
+
 bool sharesSurface(const SurfaceTriangle& a, const SurfaceTriangle& b) noexcept {
-    if (a.sourceView == b.sourceView
-        || !std::ranges::all_of(b.vertices,
-                                [&](Vec3 point) { return heightError(a, point) == 0.0; })
-        || !std::ranges::all_of(a.vertices,
-                                [&](Vec3 point) { return heightError(b, point) == 0.0; }))
+    if (a.sourceView == b.sourceView)
+        return false;
+    // Independent views may represent different detail planes meeting at one real edge.
+    // Only opposite orientations join here; same-side incidence is not an adjacency proof.
+    for (std::size_t i = 0; i < a.vertices.size(); ++i)
+        for (std::size_t j = 0; j < b.vertices.size(); ++j)
+            if (a.vertices[i] == b.vertices[(j + 1) % b.vertices.size()]
+                && a.vertices[(i + 1) % a.vertices.size()] == b.vertices[j])
+                return true;
+    if (!coplanar(a, b))
         return false;
     // Strict separating-axis tests certify positive-area coplanar overlap. Mere proximity of
     // height envelopes is insufficient: both actual surface planes must agree above.
@@ -168,31 +179,54 @@ double edgeDistanceSquared(Point2 a, Point2 b, Point2 c, Point2 d) noexcept {
                      pointEdgeDistanceSquared(d, a, b)});
 }
 
+auto edgeCoordinates(const BoundaryEdge& edge) noexcept {
+    return std::pair(coordinates(edge.start), coordinates(edge.end));
+}
+
+void appendEdges(std::span<const SurfaceTriangle> triangles, std::vector<BoundaryEdge>& edges) {
+    for (std::size_t index = 0; index < triangles.size(); ++index) {
+        const auto& triangle = triangles[index];
+        for (std::size_t side = 0; side < triangle.vertices.size(); ++side) {
+            BoundaryEdge edge{triangle.vertices[side],
+                              triangle.vertices[(side + 1) % triangle.vertices.size()]};
+            edge.triangle = index;
+            edge.side = side;
+            edge.reversed = coordinates(edge.end) < coordinates(edge.start);
+            if (edge.reversed)
+                std::swap(edge.start, edge.end);
+            edges.push_back(edge);
+        }
+    }
+}
+
 } // namespace
 
 struct GroundTrajectoryConstraint::Implementation {
     std::vector<NavigationCorridorView> views;
     std::vector<SurfaceTriangle> triangles;
     std::vector<BoundaryEdge> boundary;
-    std::vector<std::size_t> overlapOffsets;
-    std::vector<std::size_t> overlaps;
+    std::vector<std::size_t> sharedSurfaceOffsets;
+    std::vector<std::size_t> sharedSurfacePairs;
     std::uint64_t policyRevision{};
     double maximumDeviation{};
     double heightErrorScale{1.0};
 
-    std::span<const std::size_t> overlapNeighbors(std::size_t triangle) const noexcept {
-        if (overlapOffsets.empty())
+    std::span<const std::size_t> sharedSurfaceNeighbors(std::size_t triangle) const noexcept {
+        if (sharedSurfaceOffsets.empty())
             return {};
-        return std::span{overlaps}.subspan(overlapOffsets[triangle],
-                                           overlapOffsets[triangle + 1] - overlapOffsets[triangle]);
+        return std::span{sharedSurfacePairs}.subspan(sharedSurfaceOffsets[triangle],
+                                                     sharedSurfaceOffsets[triangle + 1]
+                                                         - sharedSurfaceOffsets[triangle]);
     }
 
     void appendBoundary(const BoundaryEdge& edge) {
         std::vector<std::pair<double, double>> covered;
         const Vec3 a = edge.reversed ? edge.end : edge.start;
         const Vec3 b = edge.reversed ? edge.start : edge.end;
-        for (const auto index : overlapNeighbors(edge.triangle)) {
+        for (const auto index : sharedSurfaceNeighbors(edge.triangle)) {
             const auto& triangle = triangles[index];
+            if (!coplanar(triangles[edge.triangle], triangle))
+                continue;
             // Keep the outer union boundary when both faces lie on the same side of this edge.
             if (!std::ranges::any_of(triangle.vertices,
                                      [&](Vec3 point) { return signedAreaXY(a, b, point) < 0; }))
@@ -252,10 +286,21 @@ struct GroundTrajectoryConstraint::Implementation {
             const double startError = heightError(triangle, start);
             const double endError = heightError(triangle, end);
             if (covered && clip(margin - startError, margin - endError, first, last)
-                && clip(margin + startError, margin + endError, first, last))
+                && clip(margin + startError, margin + endError, first, last)) {
+                // A single face already proves the same [0,1] coverage accepted by the BFS
+                // below. For T triangles and P adjacency pairs, a hit at face k needs O(k)
+                // clipping work instead of always O(T); worst-case O(T+P) stays unchanged.
+                // The interval vector still reserves O(T) scratch; this case avoids the two
+                // additional visited/pending allocations and graph initialization. Nothing is
+                // retained, and radius/boundary checks still run in classifySegment(). Costs
+                // of allocation, callbacks and reclamation are separate. Profile and measured
+                // limits: test/benchmarks/reports/ground-view-incidence-20261026/README.md.
+                if (first == 0.0 && last >= 1.0)
+                    return true;
                 intervals.emplace_back(first, last);
-            else
+            } else {
                 intervals.emplace_back(1.0, 0.0);
+            }
         }
         std::vector<bool> visited(triangles.size(), false);
         std::vector<std::size_t> pending;
@@ -285,7 +330,7 @@ struct GroundTrajectoryConstraint::Implementation {
             };
             for (const auto neighbor : triangles[index].neighbors)
                 visit(neighbor);
-            for (const auto neighbor : overlapNeighbors(index))
+            for (const auto neighbor : sharedSurfaceNeighbors(index))
                 visit(neighbor);
         }
         return false;
@@ -377,6 +422,27 @@ GroundTrajectoryConstraint::GroundTrajectoryConstraint(
         }
     }
     if (views.size() > 1) {
+        // A union combines independent selected meshes, not one newly welded manifold.
+        // Validate each input before deduplication can hide an invalid incidence. For T input
+        // triangles, both edge sorts are O(T log T), scans O(T); reuse the same O(T) edge
+        // capacity, with O(1) scan state and no additional retained topology. This adds a
+        // constant-factor validation pass, not an asymptotic optimization. Allocation, pair
+        // construction, callbacks and destruction retain their separate documented costs.
+        appendEdges(data->triangles, edges);
+        const auto sourceEdge = [&](const BoundaryEdge& edge) {
+            return std::pair(data->triangles[edge.triangle].sourceView, edgeCoordinates(edge));
+        };
+        std::ranges::sort(edges, {}, sourceEdge);
+        for (std::size_t first = 0; first < edges.size();) {
+            std::size_t last = first + 1;
+            while (last < edges.size() && sourceEdge(edges[first]) == sourceEdge(edges[last]))
+                ++last;
+            if (last - first > 2
+                || (last - first == 2 && edges[first].reversed == edges[first + 1].reversed))
+                return;
+            first = last;
+        }
+        edges.clear();
         const auto geometryKey = [](const SurfaceTriangle& triangle) {
             return std::tuple(coordinates(triangle.vertices[0]),
                               coordinates(triangle.vertices[1]),
@@ -420,49 +486,57 @@ GroundTrajectoryConstraint::GroundTrajectoryConstraint(
                     pairs.emplace_back(a, b);
             }
         }
-        data->overlapOffsets.resize(retained + 1);
+        data->sharedSurfaceOffsets.resize(retained + 1);
         for (const auto& [a, b] : pairs) {
-            ++data->overlapOffsets[a + 1];
-            ++data->overlapOffsets[b + 1];
+            ++data->sharedSurfaceOffsets[a + 1];
+            ++data->sharedSurfaceOffsets[b + 1];
         }
-        for (std::size_t index = 1; index < data->overlapOffsets.size(); ++index)
-            data->overlapOffsets[index] += data->overlapOffsets[index - 1];
-        data->overlaps.resize(data->overlapOffsets.back());
-        auto positions = data->overlapOffsets;
+        for (std::size_t index = 1; index < data->sharedSurfaceOffsets.size(); ++index)
+            data->sharedSurfaceOffsets[index] += data->sharedSurfaceOffsets[index - 1];
+        data->sharedSurfacePairs.resize(data->sharedSurfaceOffsets.back());
+        auto positions = data->sharedSurfaceOffsets;
         for (const auto& [a, b] : pairs) {
-            data->overlaps[positions[a]++] = b;
-            data->overlaps[positions[b]++] = a;
+            data->sharedSurfacePairs[positions[a]++] = b;
+            data->sharedSurfacePairs[positions[b]++] = a;
         }
     }
-    for (std::size_t triangleIndex = 0; triangleIndex < data->triangles.size(); ++triangleIndex) {
-        const auto& triangle = data->triangles[triangleIndex];
-        for (std::size_t i = 0; i < triangle.vertices.size(); ++i) {
-            BoundaryEdge edge{triangle.vertices[i], triangle.vertices[(i + 1) % 3]};
-            edge.triangle = triangleIndex;
-            edge.side = i;
-            edge.reversed = coordinates(edge.end) < coordinates(edge.start);
-            if (edge.reversed)
-                std::swap(edge.start, edge.end);
-            edges.push_back(edge);
-        }
-    }
-    const auto key = [](const BoundaryEdge& edge) {
-        return std::pair(coordinates(edge.start), coordinates(edge.end));
-    };
-    std::ranges::sort(edges, {}, key);
+    appendEdges(data->triangles, edges);
+    std::ranges::sort(edges, {}, [&](const BoundaryEdge& edge) {
+        return std::pair(edgeCoordinates(edge), data->triangles[edge.triangle].sourceView);
+    });
     for (std::size_t first = 0; first < edges.size();) {
         std::size_t last = first + 1;
-        while (last < edges.size() && key(edges[first]) == key(edges[last]))
+        while (last < edges.size() && edgeCoordinates(edges[first]) == edgeCoordinates(edges[last]))
             ++last;
-        if (last - first == 1) {
-            data->appendBoundary(edges[first]);
-        } else if (last - first != 2 || edges[first].reversed == edges[first + 1].reversed)
-            return;
-        else {
+        if (last - first == 2 && edges[first].reversed != edges[first + 1].reversed) {
             const auto& a = edges[first];
             const auto& b = edges[first + 1];
             data->triangles[a.triangle].neighbors[a.side] = b.triangle;
             data->triangles[b.triangle].neighbors[b.side] = a.triangle;
+        } else {
+            // Equal coordinates across independent views do not weld their edge ownership.
+            // Preserve local opposite halfedges; cross-view adjacency was proved separately
+            // under the unchanged pair-work cap. Keep unmatched boundaries conservatively,
+            // including non-coplanar superpositions. No point is moved or surface enlarged.
+            for (std::size_t viewFirst = first; viewFirst < last;) {
+                std::size_t viewLast = viewFirst + 1;
+                const auto view = data->triangles[edges[viewFirst].triangle].sourceView;
+                while (viewLast < last
+                       && data->triangles[edges[viewLast].triangle].sourceView == view)
+                    ++viewLast;
+                if (viewLast - viewFirst == 1) {
+                    data->appendBoundary(edges[viewFirst]);
+                } else if (viewLast - viewFirst == 2
+                           && edges[viewFirst].reversed != edges[viewFirst + 1].reversed) {
+                    const auto& a = edges[viewFirst];
+                    const auto& b = edges[viewFirst + 1];
+                    data->triangles[a.triangle].neighbors[a.side] = b.triangle;
+                    data->triangles[b.triangle].neighbors[b.side] = a.triangle;
+                } else {
+                    return;
+                }
+                viewFirst = viewLast;
+            }
         }
         first = last;
     }
