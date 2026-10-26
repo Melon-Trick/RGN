@@ -476,6 +476,98 @@ bool boundaryComfort(std::ostream* evidence) {
     return ok;
 }
 
+
+bool adjacentSnapshotConnectors() {
+    bool ok = true;
+    std::size_t variants{};
+    for (const float scale : {0.125F, 1.0F, 16.0F})
+        for (const bool rotated : {false, true})
+            for (const bool reverse : {false, true})
+                for (const bool linear : {false, true}) {
+                    const auto map = [&](Vec3 point) {
+                        point = point * scale;
+                        return rotated ? Vec3{-point.y - 32, point.x - 16, point.z + 4}
+                                       : point;
+                    };
+                    const auto surface = [&](bool left, bool gap) {
+                        auto data = corridor();
+                        data->source = left ? 1 : 2;
+                        data->bakedAgentRadius = .3F * scale;
+                        data->bakedAgentHeight = 2 * scale;
+                        addQuad(*data, left ? 0 : (gap ? 4.05F : 3.75F), 0,
+                                left ? (gap ? 3.95F : 4.25F) : 8, 4);
+                        for (auto& vertex : data->vertices)
+                            vertex = map(vertex);
+                        return data;
+                    };
+                    const auto path = [&](bool gap) {
+                        Path value;
+                        value.points = {{{1, 2, 0}}, {{3.9F, 2, 0}},
+                                        {{4.1F, 2, 0}}, {{7, 2, 0}}};
+                        for (auto& point : value.points)
+                            point.position = map(point.position);
+                        if (reverse)
+                            std::reverse(value.points.begin(), value.points.end());
+                        value.topology = {{0, 1, surface(!reverse, gap)},
+                                          {2, 3, surface(reverse, gap)}};
+                        return value;
+                    };
+                    MotionPlanSettings settings;
+                    settings.smoothing.mode = linear ? SmoothingMode::linear
+                                                     : SmoothingMode::cubicHermite;
+                    settings.fitting.maximumCurveDeviation = .01F * scale;
+                    settings.fitting.maximumChordLength = .25F * scale;
+                    const auto source = path(false);
+                    const auto direct = MotionPlan::buildGround(source, .3F * scale,
+                                                                1.8F * scale, settings);
+                    const auto accepted = linear ? MotionPlanStatus::discrete
+                                                 : MotionPlanStatus::certifiedGround;
+                    ok &= require(direct.status() == accepted && direct.constraint()
+                                      && direct.constraint()->permitsSegment(
+                                          source.points[1].position, source.points[2].position,
+                                          settings.fitting.agentRadius),
+                                  "adjacent point indices require a certified union connector");
+                    MultiDomainPathResult route;
+                    route.query = {PathStatus::success, source, {}};
+                    route.segments = {{1, navigation_domains::ground, 0, 3}};
+                    const auto composed = MotionPlan::buildRoute(route, .3F * scale,
+                                                                 1.8F * scale, settings);
+                    ok &= require(composed.status() == accepted && composed.segmentCount() == 1
+                                      && composed.path().points.size() == source.points.size()
+                                      && composed.path().points[1].position == source.points[1].position
+                                      && composed.path().points[2].position == source.points[2].position,
+                                  "composition must retain both connector endpoints in one plan");
+                    route.query.path = path(true);
+                    const auto missing = MotionPlan::buildGround(route.query.path, .3F * scale,
+                                                                 1.8F * scale, settings);
+                    ok &= require(missing.status() == MotionPlanStatus::invalidCorridor
+                                      && MotionPlan::buildRoute(route, .3F * scale,
+                                                                1.8F * scale, settings).segmentCount() == 0,
+                                  "a real gap must never fall back to independent leaves");
+                    route.query.path = source;
+                    route.query.path.topology[1].firstPathPoint = 3;
+                    ok &= require(MotionPlan::buildGround(route.query.path, .3F * scale,
+                                                          1.8F * scale, settings).status()
+                                      == MotionPlanStatus::invalidCorridor,
+                                  "an uncovered intermediate waypoint remains invalid");
+                    ok &= require(MotionPlan::buildGround(source, .4F * scale, 1.8F * scale,
+                                                          settings).status()
+                                      == MotionPlanStatus::incompatibleBody,
+                                  "a connector certificate never enlarges the baked body");
+                    auto exhausted = settings;
+                    exhausted.maximumCorridorTriangles = 3;
+                    ok &= require(MotionPlan::buildRoute(
+                                      MultiDomainPathResult{{PathStatus::success, source, {}},
+                                                            {{1, navigation_domains::ground, 0, 3}},
+                                                            {}, 0},
+                                      .3F * scale, 1.8F * scale, exhausted).segmentCount() == 0,
+                                  "union quota refusal must not publish disconnected leaves");
+                    ++variants;
+                }
+    std::cout << "adjacent_snapshot_variants=" << variants << '\n';
+    return ok;
+}
+
 bool multiSnapshotUnion() {
     auto left = corridor();
     auto right = corridor();
@@ -801,6 +893,7 @@ int main(int argc, char** argv) {
     ok &= argc != 3 || static_cast<bool>(roomEvidence);
     ok &= boundaryComfort(argc == 3 ? &roomEvidence : nullptr);
     ok &= multiSnapshotUnion();
+    ok &= adjacentSnapshotConnectors();
     {
         // Captured from the seventh leg of a native editor loop. Both endpoints are
         // inside the corridor; opposite evaluations of its shared edge must agree.

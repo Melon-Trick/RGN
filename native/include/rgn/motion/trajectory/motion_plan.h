@@ -85,6 +85,10 @@ public:
                      float agentRadius,
                      const MotionPlanSettings& settings,
                      std::shared_ptr<RetainedMemoryBudget> constructionBudget);
+    /// Ordered selected surfaces may share a waypoint or expose one adjacent-point connector.
+    /// Each connector must pass the selected surface union's swept-chord certificate, including
+    /// extra clearance, before either curved or linear execution. Missing intermediate coverage,
+    /// disconnected surfaces, incompatible bodies and exhausted union quotas remain refusals.
     [[nodiscard]] static MotionPlan buildGround(Path path,
                                                 float agentRadius,
                                                 float agentHeight,
@@ -94,7 +98,8 @@ public:
     /// its own status. Cancellation/deadlines are checked between bounded segment fits.
     /// Consecutive views within one provider are coalesced only after their surface union is
     /// certified. Storage seams then do not reset look-ahead or arrival braking. Physical actions
-    /// and provider boundaries stay explicit; failed union fits retain the original local leaves.
+    /// and provider boundaries stay explicit; failed union fits retain the original local leaves
+    /// only at a shared waypoint. An exposed connector never falls back to independent leaves.
     /// Optional admission counts each shared plan/leaf owner, its private path arrays, curves,
     /// samples and action guides once. Corridor snapshots share one lease with admitted routes
     /// and caches, independent of their lifetime. Excludes retained constraint

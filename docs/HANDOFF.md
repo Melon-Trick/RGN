@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/ground-raster-owner-20261026/NEXT.json`.
+Reprise technique : `build/ground-projected-journeys-20261026/NEXT.json`.
 Le [rafraîchissement de route](../test/benchmarks/reports/route-refresh-goal-20261025/README.md) est qualifié :
 168 variantes et ports C/Java par OS,Recast,mémoire,benchmarks ; Lab11/13.
 La [continuation du plan admis](../test/benchmarks/reports/accepted-route-continuation-20261025/README.md)
@@ -80,8 +80,16 @@ Le premier essai temporel est refusé. Le profil motive la préparation dense O(
 et l'union exacte ; 21 gardes et huit triplets finaux passent, timer interne max
 174,576 ms sous 320 ms. Workload total +6,1 % sous +10 % inchangés ; aucun gain
 CPU général ni qualification physique/bit à bit déduit. **122/222 validées**.
-Prochaine action : admission de l'intention projetée et des corps, puis différences
-d'actions ; préserver les refus et les parcours physiques encore ouverts.
+Les [connecteurs sélectionnés](../test/benchmarks/reports/ground-surface-connectors-20261026/README.md) sont certifiés par l'union
+existante avant admission :24variantes, six contrats puis15natifs/ports/FFM et
+publication par OS, revue stricte/mémoire et21gardes/trois comparatifs passent.
+Arrivées courbes6→15,12/12 depuis départ projeté ; neuf refus hors support conservés.
+Le rejeu étendu64cas par OS garde24arrivées,16refus corporels,18refus d'observation
+et **six limites linéaires non passantes**.54actions attachées sur37différences,
+sans preuve de leur exécution. Références /tmp disparues puis restaurées aux SHA
+connus ; clients acceptés maintenant retenus explicitement dans le workspace.
+Prochaine action : support des cordes brutes/suivi linéaire au curseur68, distance
+résolue13,1317m ; préserver refus et limites16384pas, puis actions/monde autoritaire.
 Le refus physique perturbé et permission-roundtrip.json Studio restent distincts.
 Réutiliser le CMake/Ninja du cache pour éviter le changement
 d’alias du compilateur ; ne pas rejouer les campagnes Ground inchangées. Windows,

@@ -34,11 +34,13 @@ std::optional<std::vector<ExecutionSpan>> providerExecutionSpans(const Path& pat
     };
 
     // One streamed provider may return several immutable build snapshots. Their explicit path
-    // intervals must cover the route and share exactly one waypoint at each seamless boundary.
-    // Never merge their reference namespaces or infer a connection from geometric proximity.
+    // Intervals share a waypoint or expose one chord for union certification by MotionPlan.
+    // Do not infer support here, merge source namespaces or discard a connector endpoint.
     std::size_t previousEnd{};
+    if (path.topology.front().firstPathPoint != 0)
+        return std::nullopt;
     for (const auto& topology : path.topology) {
-        if (topology.firstPathPoint != previousEnd
+        if (!orderedSurfaceBoundary(previousEnd, topology.firstPathPoint)
             || topology.firstPathPoint >= topology.lastPathPoint
             || topology.lastPathPoint >= path.points.size() || !topology.geometry.valid()
             || topology.geometry.snapshot->domain != original.domain)

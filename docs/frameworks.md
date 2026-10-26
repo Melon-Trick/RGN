@@ -600,6 +600,14 @@ une sortie Vec3 intermédiaire. Le lease de source reste présent jusqu'à son a
 par MotionPlan ; budgets de propriétaire et coûts de destruction restent distincts
 d'un plafond RSS. Ce helper interne n'ajoute aucun mode public ni ABI.
 
+Le [layout de route](../native/internal/rgn/motion/trajectory/motion_route_layout.h)
+partage la règle pure d'ordre des plages Ground avec MotionPlan. Deux indices
+adjacents exposent une corde ; ils ne prouvent aucune connexion. Le certificat
+`GroundTrajectoryConstraint` vérifie cette corde contre l'union sélectionnée,
+y compris en mode linéaire. Une union refusée ne publie pas deux feuilles omettant
+le connecteur. Points, snapshots, gabarits baked et quotas restent conservés.
+[Qualification et stagnations restantes](../test/benchmarks/reports/ground-surface-connectors-20261026/README.md).
+
 Le port privé [`MotionPlanSupportAccess`](../native/internal/rgn/motion/trajectory/motion_plan_support.h)
 retient le propriétaire réel de la contrainte déjà présente dans un plan ; les
 wrappers à un segment suivent la même sémantique que `constraint()`. Il ne crée

@@ -199,7 +199,9 @@ MotionPlan MotionPlan::buildGround(Path path,
         const auto& view = span.geometry;
         if (!view.snapshot || view.snapshot->domain != navigation_domains::ground)
             return result;
-        if (span.firstPathPoint != previousEnd || span.firstPathPoint > span.lastPathPoint
+        if ((views.empty() ? span.firstPathPoint != 0
+                           : !motion_detail::orderedSurfaceBoundary(previousEnd, span.firstPathPoint))
+            || span.firstPathPoint > span.lastPathPoint
             || span.lastPathPoint >= source.points.size() || !view.valid()) {
             data->status = MotionPlanStatus::invalidCorridor;
             return result;
@@ -225,6 +227,23 @@ MotionPlan MotionPlan::buildGround(Path path,
     if (!constraint->valid()) {
         data->status = MotionPlanStatus::invalidCorridor;
         return result;
+    }
+    // Separate provider projections may retain two distinct seam points. Their indices do not
+    // establish support: certify each exposed chord against the SAME selected immutable union,
+    // including extra clearance, even in linear mode. Never snap points or expand a surface.
+    // For G such boundaries, T input triangles and P accepted union pairs this adds O(G*(T+P))
+    // work, reusing the constraint's O(T+P) query scratch; O(1) retained/auxiliary bookkeeping.
+    // Union construction/allocation/reclamation and later fitting keep their existing costs.
+    for (std::size_t index = 1; index < source.topology.size(); ++index) {
+        const auto last = source.topology[index - 1].lastPathPoint;
+        const auto first = source.topology[index].firstPathPoint;
+        if (first != last
+            && !constraint->permitsSegment(source.points[last].position,
+                                           source.points[first].position,
+                                           settings.fitting.agentRadius)) {
+            data->status = MotionPlanStatus::invalidCorridor;
+            return result;
+        }
     }
     // Body clearance/headroom was already baked. fitting.agentRadius is EXTRA inset for
     // the center curve, not a second erosion by the physical body radius.
@@ -443,6 +462,7 @@ MotionPlan MotionPlan::buildRoute(const MultiDomainPathResult& route,
             if (interrupted())
                 return {};
             std::size_t last = first;
+            bool hasConnector{};
             while (last + 1 < layout->size()) {
                 const auto& current = (*layout)[last];
                 const auto& next = (*layout)[last + 1];
@@ -450,17 +470,24 @@ MotionPlan MotionPlan::buildRoute(const MultiDomainPathResult& route,
                     || current.departure->action.valid() || current.departure->providerLink
                     || current.departure->constraint.motion
                            != NavigationTransitionMotion::unconstrained
-                    || current.range.lastPathPoint != next.range.firstPathPoint)
+                    || !motion_detail::orderedSurfaceBoundary(current.range.lastPathPoint,
+                                                               next.range.firstPathPoint))
                     break;
+                hasConnector |= current.range.lastPathPoint != next.range.firstPathPoint;
                 ++last;
             }
             auto combined = buildRange(first, last);
             if (combined.status() == MotionPlanStatus::budgetExceeded)
                 return combined;
-            if (first == last || combined.status() == MotionPlanStatus::certifiedGround) {
+            if (first == last || combined.status() == MotionPlanStatus::certifiedGround
+                || (hasConnector && combined.status() == MotionPlanStatus::discrete)) {
                 if (!appendRange(first, last, std::move(combined)))
                     return {};
             } else {
+                // Independent leaves would omit the exposed chord. A failed union cannot
+                // authorize that transfer, even when each local surface is executable alone.
+                if (hasConnector)
+                    return {};
                 // A storage seam is not a stopping point if its entire union is certified.
                 // Otherwise preserve the original leaves/support: never relax geometry or budgets.
                 // One combined attempt per maximal run avoids quadratic repeated suffix fitting.

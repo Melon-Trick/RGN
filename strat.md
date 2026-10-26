@@ -142,9 +142,18 @@ corrigés, même paire projetée restante en marche/liens ; actions 45→37, zé
 ou hors-support, trois points d'écart entre OS conservés. Le profil motive le cache
 dense O(T) et l'union exacte après un premier refus temporel. 21 gardes/huit triplets
 passent ; maximum interne 174,576 ms sous 320, workload +6,1 % sous +10 % inchangés.
-Prochaine action : admission de l'intention projetée et des corps, puis différences
-d'actions et monde autoritaire. Pas de nouvelle optimisation CBS ni qualification
-corporelle, bit à bit ou d'horloge globale déduite.
+Les [connecteurs d'union sélectionnée](test/benchmarks/reports/ground-surface-connectors-20261026/README.md) sont maintenant certifiés
+avant admission, sans fusion des points ni repli omettant la corde. 24 variantes,
+six contrats puis 15 natifs/ports/FFM/publication par OS, revue et mémoire passent.
+Sur 24 parcours courbes, arrivées6→15 dont12/12 depuis départ projeté ; neuf refus
+hors support conservés. Les 37 différences gardent54actions attachées. Le rejeu
+étendu64cas par OS conserve24arrivées/16refus de corps/18refus d'observation et
+**six limites linéaires atteintes**, non passantes.21gardes et trois comparatifs
+contrôlés passent ; références exactes restaurées par empreinte, clients courants
+retenus explicitement dans le workspace. Prochaine action : corde brute/support
+et suivi linéaire au curseur68, puis exécution des différences d'actions. Monde
+autoritaire, physique et horloge globale restent ouverts ; aucun gain CPU général
+ni accord bit à bit déduit.
 **Aucun nouveau scan global ni passage complet du Lab déduit** ; headers système
 et portées statiques Windows/Studio/Java/Vulkan complet restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 
