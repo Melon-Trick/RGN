@@ -50,9 +50,14 @@
       "path": "build\\ground-controller-refusal-20261026\\valley-reference.exe",
       "bytes": 727043,
       "sha256": "5942a9906f52da494577ba4e45180258f95ea4a10171185ef5d47ed7b062a32c"
+    },
+    {
+      "path": "build\\ground-controller-refusal-20261026\\observer.exe",
+      "bytes": 10225948,
+      "sha256": "d349836fef3ca0c4be81889bb8acb1b5c353a10ddce0a1f3e68fb1ebad6a6078"
     }
   ],
-  "removed_logical_bytes": 35175363,
-  "retained": "observer.exe original failure until installed Linux SDK qualification is complete; native build trees and benchmark references preserved.",
+  "removed_logical_bytes": 45401311,
+  "retained": "Original failure inputs/source/output archived; no transient controller probe executables retained. Configured build trees and active benchmark references preserved.",
   "free_bytes_after": 167277158400
 }

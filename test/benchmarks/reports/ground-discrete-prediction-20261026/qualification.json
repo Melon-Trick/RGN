@@ -67,7 +67,49 @@
     "total": 222,
     "open": 99
   },
-  "linux": "Installed SDK targeted five-contract build still running; not qualified. Current-object reduced leaf Memcheck passes separately.",
+  "linux": {
+    "passed": true,
+    "report": "final-linux/20261026-214921-5a0fd7fe/regression.json",
+    "selected_tests": [
+      "rgn.action-lifecycle",
+      "rgn.ground-trajectory",
+      "rgn.intent-controller-capture",
+      "rgn.motion-route",
+      "rgn.movement-controller"
+    ],
+    "elapsed_seconds": 1100.112866476,
+    "actions_report": "actions-linux-final/result.json",
+    "journeys": [
+      {
+        "provider": "monolithic",
+        "query": 31,
+        "phase": 0,
+        "original_actions": 1,
+        "planned_actions": 1,
+        "plan_status": 7,
+        "steps": 4641,
+        "executions": 1,
+        "acknowledged": 1,
+        "state": 5,
+        "distance": 0.242924288
+      },
+      {
+        "provider": "monolithic",
+        "query": 31,
+        "phase": 1,
+        "original_actions": 1,
+        "planned_actions": 1,
+        "plan_status": 7,
+        "steps": 4641,
+        "executions": 1,
+        "acknowledged": 1,
+        "state": 5,
+        "distance": 0.242924288
+      }
+    ],
+    "sdk_sha256": "f73eea850dc0e4e27e7e93b369bfff8c82fe680b578e85c04d2d57e9680cf73d",
+    "scope": "Configured Linux SDK; five native contracts and two Engine journeys, not installation/publication or whole-project qualification."
+  },
   "scope": "MovementController retained discrete support; Ground XY helper extraction tracked separately",
   "source_sha256": {
     "native/src/motion/control/movement_prediction.cpp": "7e864a6c534b5e75806995fff43a26b296e2f5e3bffb64d0af25c02557e39b88",
@@ -75,7 +117,7 @@
     "native/tests/controller_prediction_tests.cpp": "0f419e3c9ecd0ead233b7cdf030f81d9083016f385f46777e35659d4bb2d21bd",
     "native/tests/include/rgn/test/ground_discrete_prediction_fixture.h": "3ba16f0b8c0275bdcacc8298cf3918a698dc9286ccf08aab80631ee7b27d43f4"
   },
-  "archive_sha256": "0b25c65577e87a2ae64d8a54d8c4646e3cdd87398914a87d2d47eb5f946192f9",
+  "archive_sha256": "9b29a5ae5d4d4184646f3f97c82cea9a10439259cf48143418801636e86d70e2",
   "strict": [
     {
       "source": "native/src/motion/trajectory/ground_trajectory_constraint.cpp",

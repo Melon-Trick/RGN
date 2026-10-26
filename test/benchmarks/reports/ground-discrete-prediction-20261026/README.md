@@ -1,11 +1,12 @@
 # Prévision du suivi discret Ground
 
-Base `ce372c9f` ; KIN-001/STREAM-001/REG-002/ARCH-001. Sous Windows, les deux
-refus monolithiques établis avant action sont corrigés : **2/2 arrivées**, une
+Base `ce372c9f` ; KIN-001/STREAM-001/REG-002/ARCH-001. Sous Windows et Linux, les deux
+refus monolithiques établis avant action sont corrigés : **2/2 arrivées par OS**, une
 action exécutée/acquittée par parcours, avant et après édition d’Undulating.
 Chaque parcours passe d’un refus au 1 395e appel à une arrivée en **4 641 appels**,
 à 0,243 m de l’endpoint résolu, sous la tolérance conservée de 0,25 m.
-Ce rejeu ciblé ne requalifie pas les 43 anciens parcours sur le nouveau SDK.
+Les deux OS donnent les mêmes résumés de ces parcours. Ce rejeu ciblé ne
+requalifie pas les 43 anciens parcours sur le nouveau SDK.
 
 ## Cause commune et architecture
 
@@ -35,12 +36,12 @@ Ce correctif utilise un budget auparavant ignoré ; aucun gain CPU n’est reven
 1. **Rouge puis vert.** Réduction à une cellule, 19 sommets, 22 triangles et
    31 points. L’ancien suivi refuse après 15 appels depuis l’observation capturée ;
    le prototype rejoint l’endpoint. Le test permanent échoue avant intégration.
-2. **Variations et budgets.** 48 variantes passent sous Windows : deux stratégies,
+2. **Variations et budgets.** 48 variantes passent par OS : deux stratégies,
    trois échelles, quatre rotations et deux positions d’origine. Chaque pas vérifie
    le même support et les limites vitesse/accélération/freinage/jerk. Les commandes
    et le progrès de la fenêtre réutilisée concordent avec la prévision ordinaire.
    Quatre contrôles d’horizons 0/1 gardent les commandes et le refus réactifs.
-3. **Consommateurs directs.** Le contrat historique `movement-controller` passe,
+3. **Consommateurs directs.** Cinq contrats natifs passent par OS. Le contrat historique `movement-controller` passe,
    avec ses courbes, refus et rollbacks ; `motion-route`, `action-lifecycle` et
    `intent-controller-capture` passent. Le certificat Ground passe dans le lot
    d’extraction associé. Aucune campagne Java/Studio/CBS ou benchmarks sans rapport.
@@ -58,6 +59,7 @@ Ce correctif utilise un budget auparavant ignoré ; aucun gain CPU n’est reven
 ![Observations et arrivées ciblées](qualification.png)
 
 Orange : observations avant refus ; bleu : observations corrigées, même échelle.
+La figure représente les observations Windows, identiques sur ce rejeu Linux.
 La hauteur est un diagnostic visuel calculé sur les triangles natifs via le helper
 `tools/visualization`, pas un nouvel oracle de certification. Les barres décomptent
 les deux parcours ciblés, sans confondre durée et vitesse de calcul.
@@ -68,9 +70,12 @@ les deux parcours ciblés, sans confondre durée et vitesse de calcul.
 `qualification.json` fixe leurs identités. `verify.py` contrôle l’archive et les
 résultats retenus ; `--check-source` ajoute les empreintes du code courant.
 
-La construction des cinq contrats du SDK Linux est **en attente**. Les délais de
-180 et 600 secondes se produisent dans la reconfiguration, avant compilation ;
-ils ne sont pas des passages. Une trace diagnostique partielle a identifié le
+La construction finale des cinq contrats du SDK Linux **passe** : build
+1 086,73 s, tests 10,33 s, total 1 100,11 s. Il s’agit de l’arbre configuré
+courant, sans qualification d’installation ou de publication. Les deux parcours
+Engine Linux sont ensuite rejoués et passent, comme sous Windows. Les délais
+initiaux de 180 et 600 secondes se produisaient dans la reconfiguration, avant
+compilation ; ils ne sont pas transformés en passages. Une trace diagnostique partielle a identifié le
 coût des métadonnées/résolution des includes, puis a été arrêtée avant son cap.
 Son brut temporaire a disparu à l’arrêt de WSL : aucune qualification ou trace
 reproductible complète n’en est déduite. Les rapports suivants sont copiés avant

@@ -21,10 +21,10 @@ lancements de profil invalides restent dans les [preuves](../test/benchmarks/rep
 Reprise technique : `build/ground-controller-refusal-20261026/NEXT.json`.
 La [limite du certificat](../test/benchmarks/reports/ground-certificate-layout-20261026/README.md)
 est réparée sans relever le garde CMake : distances XY privées, arithmétique
-identique ; certificat Windows passant. Reconfiguration Linux lente, non qualifiée ; les rapports finaux sont surveillés
-et copiés avant arrêt de WSL. Prévision discrète qualifiée sous Windows :
-48 variantes, quatre contrôles 0/1, trois consommateurs directs et deux parcours
-corrigés ; revue stricte propre et sonde mémoire Linux sans erreur/fuite.
+identique ; certificat et reconfiguration passent sur les deux OS. Prévision
+discrète : 48 variantes et quatre contrôles 0/1 par OS, cinq contrats ciblés et
+deux parcours avec action acquittée par OS ; revue stricte propre et mémoire
+sans erreur/fuite. Les timeouts initiaux restent conservés sans devenir passants.
 Le [rafraîchissement de route](../test/benchmarks/reports/route-refresh-goal-20261025/README.md) est qualifié :
 168 variantes et ports C/Java par OS,Recast,mémoire,benchmarks ; Lab11/13.
 La [continuation du plan admis](../test/benchmarks/reports/accepted-route-continuation-20261025/README.md)
@@ -101,7 +101,7 @@ par OS ; revue stricte et trois contrôles mémoire passent. L'incidence reste
 propre à chaque vue, avec connexions géométriques exactes et frontières conservées.
 Les six plans streamés refusés sont réparés : 41/43 arrivées et 52/54 actions
 exécutées/acquittées par OS, contre 35 arrivées dans le diagnostic Linux initial.
-Les deux refus monolithiques sont corrigés sous Windows par la [prévision discrète](../test/benchmarks/reports/ground-discrete-prediction-20261026/README.md) : 2/2 arrivées avec action exécutée/acquittée, 48 variantes et quatre contrôles 0/1 ; qualification SDK Linux ciblée en cours, non déduite. 73 728 requêtes /
+Les deux refus monolithiques sont corrigés sur les deux OS par la [prévision discrète](../test/benchmarks/reports/ground-discrete-prediction-20261026/README.md) : 2/2 arrivées avec action exécutée/acquittée, 48 variantes et quatre contrôles 0/1 ; cinq contrats SDK Linux et les deux parcours ciblés passent aussi. 73 728 requêtes /
 221 184 champs sont identiques avant/après la preuve centrale anticipée ; mêmes
 résumés des parcours réels. Allocations 2 660 912→965 182, sans erreur/fuite ;
 ce n'est pas une mesure RSS. 21 gardes et trois comparatifs qualifiés, avec deux
@@ -109,8 +109,7 @@ confirmations bornées après contrôle navigation-engine inconclusif. Trajectoi
 −15,6 %, phase Ground −28,5 % sur le benchmark conservé ; aucun gain CPU général.
 Profil frais 12 941 échantillons, zéro perdu, conservé et inspecté. L'audit du
 corridor Ground sélectionné est clos dans son contrat ; physique/actions,
-contrôleur et autres domaines restent ouverts. Prochaine action : terminer la qualification Linux ciblée, puis continuité
-de l’action et monde autoritaire.
+contrôleur et autres domaines restent ouverts. Prochaine action : continuité des spans, de l’action et monde autoritaire.
 **123/222 validées, 99 ouvertes ; aucun ticket global clos.**
 Le refus physique perturbé et permission-roundtrip.json Studio restent distincts.
 Réutiliser le CMake/Ninja du cache pour éviter le changement

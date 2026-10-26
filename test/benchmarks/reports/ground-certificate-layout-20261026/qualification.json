@@ -3,7 +3,11 @@
   "windows_ground_passed": true,
   "windows_report": "after/20261026-213341-6767ac87/regression.json",
   "windows_initial_ground_passed": "before-path/20261026-212358-f1ab403a/regression.json",
-  "linux": "Reconfiguration pending; 180s and 600s timeouts are not passes.",
+  "linux": {
+    "passed": true,
+    "report": "../ground-discrete-prediction-20261026/evidence.zip!final-linux/20261026-214921-5a0fd7fe/regression.json",
+    "scope": "Ground certificate contract and fresh CMake guards; source unchanged from extraction."
+  },
   "source_sha256": {
     "native/src/motion/trajectory/ground_trajectory_constraint.cpp": "f28b0c841896d0406a65ce845e2523e8a7d0d117f2c935fa6c1d669be0f0ef25",
     "native/src/motion/trajectory/ground_surface_distance.h": "271518dc51e89c53a03958be2c0825ed5d33183cae926ae4bd1fc6b606370d57"

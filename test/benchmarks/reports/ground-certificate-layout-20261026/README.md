@@ -16,11 +16,8 @@ pour le lot suivant reste volontairement rouge dans le reÃ§u Windows combinÃ�
 ce rÃ©sultat n'est pas un passage global. Aucun ticket ou point de remaining
 n'est clos par cette extraction.
 
-Windows : le certificat et le contrôleur corrigé passent dans le retour ciblé
-`after/20261026-213341-6767ac87` (deux contrats, 16,11 s de tests).
-Le rouge du contrôleur antérieur reste dans `before-path`. La validation Linux
-est suivie séparément ; aucun passage Linux ne découle de ce résultat Windows.
-
-La reconfiguration Linux dépasse 180 puis 600 secondes dans les métadonnées
-WSL (`p9_client_rpc`), avant compilation. Elle est profilée dans le lot suivant ;
-ces timeouts ne sont pas des passages et ne déclenchent aucune copie de SDK.
+Le certificat Ground et la reconfiguration CMake passent sur les deux OS. Le
+[lot du contrôleur](../ground-discrete-prediction-20261026/README.md) conserve le
+reçu Linux final des cinq contrats ciblés ; le test Ground en fait partie.
+Les timeouts Linux initiaux 180/600 s restent non passants. La reprise finale
+dans le même arbre termine en 1 100,11 s, dont 10,33 s de tests ; aucun SDK copié.
