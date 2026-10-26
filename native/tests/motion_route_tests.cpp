@@ -147,6 +147,51 @@ std::shared_ptr<const NavigationCorridorSnapshot> quad(float x, std::uint64_t so
     return result;
 }
 
+
+bool coalescedFittingFailure() {
+    MultiDomainPathResult route;
+    route.query.status = PathStatus::success;
+    route.query.path.points = {{{1, 2, 0}}, {{3.5F, 2, 0}}, {{4.5F, 2, 0}}, {{6, 2, 0}}};
+    route.query.path.topology = {{0, 1, quad(0, 1)}, {2, 3, quad(3, 2)}};
+    route.segments = {{1, navigation_domains::ground, 0, 3}};
+    std::size_t proposals{};
+    MotionPlanSettings settings;
+    settings.smoothing.strategy = std::make_shared<const SmoothingStrategy>(
+        [&proposals](const SmoothingContext&, std::span<Vec3>) { ++proposals; return false; });
+    const auto direct = MotionPlan::buildGround(route.query.path, .3F, 1.8F, settings);
+    bool ok = require(direct.status() == MotionPlanStatus::fittingFailed && direct.constraint()
+                          && !direct.trajectory(),
+                      "a rejected curve keeps discrete selected-union evidence");
+    proposals = 0;
+    const auto composed = MotionPlan::buildRoute(route, .3F, 1.8F, settings);
+    ok &= require(composed.status() == MotionPlanStatus::fittingFailed
+                      && composed.segmentCount() == 1 && composed.constraint()
+                      && !composed.trajectory() && composed.fittingStatus() == direct.fittingStatus()
+                      && composed.path().points.size() == route.query.path.points.size()
+                      && composed.path().topology.size() == 2 && proposals == 1,
+                  "composition must retain one complete discrete fallback, never omit its connector");
+    proposals = 0;
+    auto exhausted = settings;
+    exhausted.maximumCorridorTriangles = 3;
+    ok &= require(MotionPlan::buildRoute(route, .3F, 1.8F, exhausted).segmentCount() == 0
+                      && proposals == 0,
+                  "invalid union quota must refuse before proposing a curve");
+    ok &= require(MotionPlan::buildRoute(route, .4F, 1.8F, settings).segmentCount() == 0
+                      && proposals == 0,
+                  "failed fitting cannot enlarge the baked body");
+    auto gap = route;
+    gap.query.path.topology.back().geometry = NavigationCorridorView{quad(4.25F, 2)};
+    ok &= require(MotionPlan::buildRoute(gap, .3F, 1.8F, settings).segmentCount() == 0
+                      && proposals == 0,
+                  "fallback must not bridge disconnected surface snapshots");
+    auto ledger = std::make_shared<RetainedMemoryBudget>(1);
+    const auto refused = MotionPlan::buildRoute(route, .3F, 1.8F, settings, {}, {}, ledger);
+    ok &= require(refused.status() == MotionPlanStatus::budgetExceeded
+                      && refused.segmentCount() == 0 && ledger->used() == 0 && proposals == 0,
+                  "fallback never bypasses retained admission or spends new curve credits");
+    return ok;
+}
+
 enum class LedgerEdit {
     unchanged,
     release,
@@ -385,6 +430,7 @@ bool constrainedHostRefusalContracts() {
 int main() {
     using namespace rgn;
     bool ok = require(fittingOwnerLifetimes(), "fitting strategy and ledger release ordering");
+    ok &= coalescedFittingFailure();
     ok &= ledgerCallbackContracts();
     ok &= constrainedMemoryContracts();
     ok &= require(!motion_detail::MotionPlanSupportAccess::retain(MotionPlan{}),

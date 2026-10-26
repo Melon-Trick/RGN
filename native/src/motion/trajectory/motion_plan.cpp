@@ -480,7 +480,13 @@ MotionPlan MotionPlan::buildRoute(const MultiDomainPathResult& route,
             if (combined.status() == MotionPlanStatus::budgetExceeded)
                 return combined;
             if (first == last || combined.status() == MotionPlanStatus::certifiedGround
-                || (hasConnector && combined.status() == MotionPlanStatus::discrete)) {
+                || (hasConnector
+                    && (combined.status() == MotionPlanStatus::discrete
+                        || (combined.status() == MotionPlanStatus::fittingFailed
+                            && combined.constraint())))) {
+                // A rejected curve may still retain the complete validated surface union.
+                // Preserve its explicit fittingFailed status and ordinary per-step support
+                // checks as one leaf; never replace it with disconnected local fallbacks.
                 if (!appendRange(first, last, std::move(combined)))
                     return {};
             } else {

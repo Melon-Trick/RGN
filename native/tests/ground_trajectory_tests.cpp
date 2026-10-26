@@ -1,4 +1,6 @@
 #include <rgn/motion/control/movement_controller.h>
+#include <rgn/engine/navigation_engine_settings.h>
+#include <rgn/test/ground_linear_fixture.h>
 #include <rgn/motion/following/navigation_path_follower.h>
 #include <rgn/motion/trajectory/ground_trajectory_constraint.h>
 #include <rgn/motion/trajectory/motion_plan.h>
@@ -477,6 +479,50 @@ bool boundaryComfort(std::ostream* evidence) {
 }
 
 
+
+bool capturedLinearProgress() {
+    const auto path = test::capturedGroundLinearPath();
+    NavigationAgentSettings owner;
+    owner.body.radius = 0;
+    owner.body.height = 2;
+    owner.tracking.motionPlan.smoothing.mode = SmoothingMode::linear;
+    const auto plan = MotionPlan::buildGround(path, 0, 2, owner.tracking.motionPlan);
+    if (!require(plan.status() == MotionPlanStatus::discrete && plan.constraint(),
+                 "captured linear corridor must retain its complete support"))
+        return false;
+    for (std::size_t i = 1; i < path.points.size(); ++i)
+        if (!require(plan.constraint()->permitsSegment(path.points[i - 1].position,
+                                                       path.points[i].position, plan.clearanceRadius()),
+                     "every captured source chord must be supported before testing tracking"))
+            return false;
+    MovementController controller(owner.profile(), owner.tracking);
+    if (!require(controller.setMotionPlan(plan), "captured linear plan admission"))
+        return false;
+    MovementState state;
+    state.position = path.points.front().position;
+    constexpr float dt = .03125F;
+    constexpr std::size_t maximumFrames = 16384;
+    for (std::size_t frame = 0; frame < maximumFrames; ++frame) {
+        const auto command = controller.update(state, dt);
+        if (!require(command.valid, "captured linear movement remains certified"))
+            return false;
+        if (command.reachedPathEnd) {
+            std::cout << "captured_linear_steps=" << frame << '\n';
+            return true;
+        }
+        const auto next = state.position + command.desiredVelocity * dt;
+        if (!require(plan.constraint()->permitsSegment(state.position, next, plan.clearanceRadius()),
+                     "linear progress must never waive retained swept support"))
+            return false;
+        state.position = next;
+        state.velocity = command.desiredVelocity;
+        state.acceleration = command.desiredAcceleration;
+        state.forward = command.desiredForward;
+        state.up = command.desiredUp;
+    }
+    return require(false, "supported linear route must arrive within its retained fixture budget");
+}
+
 bool adjacentSnapshotConnectors() {
     bool ok = true;
     std::size_t variants{};
@@ -894,6 +940,7 @@ int main(int argc, char** argv) {
     ok &= boundaryComfort(argc == 3 ? &roomEvidence : nullptr);
     ok &= multiSnapshotUnion();
     ok &= adjacentSnapshotConnectors();
+    ok &= capturedLinearProgress();
     {
         // Captured from the seventh leg of a native editor loop. Both endpoints are
         // inside the corridor; opposite evaluations of its shared edge must agree.

@@ -606,7 +606,12 @@ adjacents exposent une corde ; ils ne prouvent aucune connexion. Le certificat
 `GroundTrajectoryConstraint` vérifie cette corde contre l'union sélectionnée,
 y compris en mode linéaire. Une union refusée ne publie pas deux feuilles omettant
 le connecteur. Points, snapshots, gabarits baked et quotas restent conservés.
-[Qualification et stagnations restantes](../test/benchmarks/reports/ground-surface-connectors-20261026/README.md).
+Une courbe refusée peut conserver la feuille complète et sa contrainte valide,
+avec statut `fittingFailed` explicite et certification ordinaire des pas.
+Le propriétaire NavigationPathFollower reconnaît la progression observée sur le
+rayon sortant avec tolérance/fenêtre publiques, sans traverser un changement
+d'espace entrant ou sortant ni remplacer le certificat de support.
+[Qualification de progression et limites](../test/benchmarks/reports/ground-linear-progress-20261026/README.md).
 
 Le port privé [`MotionPlanSupportAccess`](../native/internal/rgn/motion/trajectory/motion_plan_support.h)
 retient le propriétaire réel de la contrainte déjà présente dans un plan ; les

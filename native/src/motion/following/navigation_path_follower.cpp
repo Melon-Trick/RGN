@@ -15,6 +15,10 @@
 namespace rgn {
 namespace {
 
+bool sameRouteSpace(const PathPoint& first, const PathPoint& second) noexcept {
+    return first.volume == second.volume && first.referenceFrame == second.referenceFrame;
+}
+
 // Neumaier compensated summation, also used for negative consumed lengths. Keep the two
 // roundoff-sensitive subtractions ordered (no associative/fast-math reassociation).
 // https://doi.org/10.1002/zamm.19740540106
@@ -23,6 +27,35 @@ void accumulateLength(double value, double& sum, double& correction) noexcept {
     correction +=
         std::abs(sum) >= std::abs(value) ? (sum - updated) + value : (value - updated) + sum;
     sum = updated;
+}
+
+// A look-ahead may carry the observed body beyond a waypoint without entering its arrival
+// radius. An incoming near-zero seam can then point opposite to the outgoing route. Recognize
+// progress only on that outgoing ray, within the user's lateral tolerance and look-ahead window.
+// This is an ordered progress predicate, NOT a support certificate: the caller still checks its
+// ordinary next-waypoint shortcut. Finite binary32 inputs are widened before subtraction;
+// squared differences/products fit binary64, including subnormal-length outgoing legs.
+// O(1) time/storage; no oracle, allocation or retained state and no CPU improvement claimed.
+bool passedOutgoingLeg(Vec3 position, Vec3 waypoint, Vec3 end,
+                       float tolerance, float lookAhead) noexcept {
+    const double dx = static_cast<double>(end.x) - static_cast<double>(waypoint.x);
+    const double dy = static_cast<double>(end.y) - static_cast<double>(waypoint.y);
+    const double dz = static_cast<double>(end.z) - static_cast<double>(waypoint.z);
+    const double px = static_cast<double>(position.x) - static_cast<double>(waypoint.x);
+    const double py = static_cast<double>(position.y) - static_cast<double>(waypoint.y);
+    const double pz = static_cast<double>(position.z) - static_cast<double>(waypoint.z);
+    const double squared = dx * dx + dy * dy + dz * dz;
+    const double projection = px * dx + py * dy + pz * dz;
+    const double window = static_cast<double>(lookAhead);
+    if (!(squared > 0) || !(projection > 0)
+        || px * px + py * py + pz * pz > window * window)
+        return false;
+    const double fraction = projection / squared;
+    const double ox = px - fraction * dx;
+    const double oy = py - fraction * dy;
+    const double oz = pz - fraction * dz;
+    const double lateral = static_cast<double>(tolerance);
+    return ox * ox + oy * oy + oz * oz <= lateral * lateral;
 }
 
 } // namespace
@@ -110,6 +143,10 @@ NavigationDesiredMotion NavigationPathFollower::follow(Vec3 position,
         return result;
 
     bool retainedCorner = false;
+    // Monotone scan through equal-position knots: across N inspected route points this adds
+    // O(N) work and O(1) local storage, not one suffix scan per duplicate. Frame/volume boundaries
+    // stop the scan. Existing provider queries, visibility repair and reclamation are separate.
+    std::size_t outgoing = cursor_ + 1;
     while (cursor_ + 1 < path().points.size()) {
         const Vec3 waypoint = path().points[cursor_].position;
         const bool reached = distance(position, waypoint) <= settings_.waypointTolerance;
@@ -119,6 +156,21 @@ NavigationDesiredMotion NavigationPathFollower::follow(Vec3 position,
             passed = segment.lengthSquared() > 0.0F
                      && dot(position - path().points[cursor_ - 1].position, segment)
                             >= segment.lengthSquared();
+        }
+        if (!reached && !passed) {
+            const auto& current = path().points[cursor_];
+            // Outgoing progress does not authorize an incoming namespace transfer.
+            if (cursor_ == 0 || sameRouteSpace(path().points[cursor_ - 1], current)) {
+                outgoing = std::max(outgoing, cursor_ + 1);
+                while (outgoing + 1 < path().points.size()
+                       && path().points[outgoing].position == waypoint
+                       && sameRouteSpace(path().points[outgoing], current))
+                    ++outgoing;
+                const auto& next = path().points[outgoing];
+                passed = sameRouteSpace(next, current)
+                         && passedOutgoingLeg(position, waypoint, next.position,
+                                              settings_.waypointTolerance, settings_.lookAheadDistance);
+            }
         }
         if (!reached && !passed)
             break;
@@ -189,8 +241,7 @@ NavigationDesiredMotion NavigationPathFollower::follow(Vec3 position,
         // Sample the active route leg, not a disconnected chord from an avoidance
         // displacement toward its upcoming waypoint. Preserve the ordered cursor
         // and never bridge a volume or reference-frame transition.
-        if (previous.volume == current.volume
-            && previous.referenceFrame == current.referenceFrame) {
+        if (sameRouteSpace(previous, current)) {
             const auto segment = current.position - previous.position;
             const auto squared = segment.lengthSquared();
             const float fraction =
