@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/ground-linear-following-20261026/NEXT.json`.
+Reprise technique : `build/ground-action-journeys-20261026/NEXT.json`.
 Le [rafraîchissement de route](../test/benchmarks/reports/route-refresh-goal-20261025/README.md) est qualifié :
 168 variantes et ports C/Java par OS,Recast,mémoire,benchmarks ; Lab11/13.
 La [continuation du plan admis](../test/benchmarks/reports/accepted-route-continuation-20261025/README.md)
@@ -89,9 +89,12 @@ corps et 18 refus d'observation, zéro limite contre six auparavant ; les 24
 parcours projetés compatibles arrivent. Six audits/1 536 comparaisons par OS
 restent sans perte/hors-support/erreur ; 21 gardes et quatre comparatifs contrôlés
 passent, sans gain CPU général revendiqué. Profil frais conservé et inspecté.
-Les 37 différences d'actions gardent 54 actions attachées ; leur exécution,
-le monde autoritaire et la physique restent ouverts. Prochaine action : qualifier
-ces actions dans leur pipeline existant, sans nouvelle campagne inchangée.
+Le [diagnostic d'exécution des actions](../test/benchmarks/reports/ground-action-diagnosis-20261026/README.md) réutilise le SDK Linux :
+43 routes avec 54 actions, 35 arrivées et 46 actions exécutées/acquittées.
+Huit refus conservés : six unions de plans streamés et deux contrôleurs monolithiques.
+Le garde d'incidence d'arête est isolé sur trois petites géométries ; aucune
+correction ou qualification physique déduite. Prochaine action : régression
+minimale des unions, puis contrôleur, sans nouvelle campagne générale inchangée.
 Le refus physique perturbé et permission-roundtrip.json Studio restent distincts.
 Réutiliser le CMake/Ninja du cache pour éviter le changement
 d’alias du compilateur ; ne pas rejouer les campagnes Ground inchangées. Windows,

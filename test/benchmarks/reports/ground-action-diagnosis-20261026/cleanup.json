@@ -1,0 +1,84 @@
+{
+  "scope": "Owned diagnostic scratch only; main SDK,raw profile and20benchmarkreferences preserved; logical bytes, no VHD contraction claim",
+  "confirmed_removed": true,
+  "windows_removed_logical_bytes": 296710.0,
+  "windows_targets": [
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-action-journeys-20261026\\guard-baseline",
+      "bytes": 34798
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-action-journeys-20261026\\journeys-baseline",
+      "bytes": 35785
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-action-journeys-20261026\\layout-baseline",
+      "bytes": 33993
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-action-journeys-20261026\\linux",
+      "bytes": 42414
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-action-journeys-20261026\\registration-initial",
+      "bytes": 35200
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-action-journeys-20261026\\union-baseline",
+      "bytes": 34937
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-action-journeys-20261026\\cleanup_linux.py",
+      "bytes": 1086
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-action-journeys-20261026\\constraint_probe.cpp",
+      "bytes": 27131
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-action-journeys-20261026\\edge-fans.json",
+      "bytes": 3564
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-action-journeys-20261026\\observer-baseline.cpp",
+      "bytes": 20648
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-action-journeys-20261026\\observer.cpp",
+      "bytes": 24402
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-action-journeys-20261026\\omitted-binaries.json",
+      "bytes": 2
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-action-journeys-20261026\\POLICY.json",
+      "bytes": 374
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-action-journeys-20261026\\probe-compile-initial.json",
+      "bytes": 140
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-action-journeys-20261026\\run.py",
+      "bytes": 2236
+    }
+  ],
+  "linux": {
+    "path": "/tmp/rgn-action-journeys-zkq85hz7",
+    "bytes": 9309217,
+    "status": "removed",
+    "binaries": [
+      {
+        "path": "/tmp/rgn-action-journeys-zkq85hz7/observer",
+        "bytes": 9189784,
+        "sha256": "bccae0e7b40da005da9e9fa0d0dd28b9542ff9fd923ae6b4fd6a010aefb0521b"
+      },
+      {
+        "path": "/tmp/rgn-action-journeys-zkq85hz7/constraint_probe.o",
+        "bytes": 77480,
+        "sha256": "06e2dfeeeb8c6fa78c76426e769ff6a60b75fe5ab3f5c495ca5695393dc62b1c"
+      }
+    ]
+  }
+}

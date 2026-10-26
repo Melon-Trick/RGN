@@ -151,9 +151,12 @@ corps et 18 refus d'observation, zéro limite contre six auparavant ; les 24
 parcours projetés compatibles arrivent. Six audits/1 536 comparaisons par OS
 restent sans perte/hors-support/erreur ; 21 gardes et quatre comparatifs contrôlés
 passent, sans gain CPU général revendiqué. Profil frais conservé et inspecté.
-Les 37 différences d'actions gardent 54 actions attachées ; leur exécution,
-le monde autoritaire et la physique restent ouverts. Prochaine action : qualifier
-ces actions dans leur pipeline existant, sans nouvelle campagne inchangée.
+Le [diagnostic d'exécution des actions](test/benchmarks/reports/ground-action-diagnosis-20261026/README.md) réutilise le SDK Linux :
+43 routes avec 54 actions, 35 arrivées et 46 actions exécutées/acquittées.
+Huit refus conservés : six unions de plans streamés et deux contrôleurs monolithiques.
+Le garde d'incidence d'arête est isolé sur trois petites géométries ; aucune
+correction ou qualification physique déduite. Prochaine action : régression
+minimale des unions, puis contrôleur, sans nouvelle campagne générale inchangée.
 **Aucun nouveau scan global ni passage complet du Lab déduit** ; headers système
 et portées statiques Windows/Studio/Java/Vulkan complet restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 
