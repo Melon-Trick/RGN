@@ -498,6 +498,112 @@ bool frozenIntentContract() {
     return ok;
 }
 
+bool streamBoundsIdentityContract() {
+    using namespace rgn;
+    const auto sameRoute = [](const PathResult& a, const PathResult& b) {
+        return a && b && a.status == b.status && a.path.length == b.path.length
+               && std::ranges::equal(a.path.points, b.path.points, [](const auto& x, const auto& y) {
+                      return x.position == y.position;
+                  });
+    };
+    bool ok = true;
+    std::size_t changedCases{}, partialCases{};
+    for (const auto mode : {GroundRegionPartitioning::watershed,
+                            GroundRegionPartitioning::monotone,
+                            GroundRegionPartitioning::layers}) {
+        for (float scale : {1.F, 1.5F}) {
+            for (float offset : {0.F, -64.F}) {
+                for (bool bulk : {false, true}) {
+                    const Vec3 translation{offset, offset, 0};
+                    ObservedGeometry geometry(translation);
+                    geometry.bulk = bulk;
+                    auto settings = baseSettings();
+                    settings.cellSize = .5F;
+                    settings.cellHeight = .2F;
+                    settings.regionPartitioning = mode;
+                    GroundStreamingSettings policy;
+                    policy.tileSize = 16;
+                    policy.tileBorder = 2;
+                    policy.coarseCellScale = scale;
+                    policy.asynchronousRefinement = false;
+                    const Aabb original{translation + Vec3{0, 0, -1},
+                                        translation + Vec3{32, 32, 4}};
+                    const Vec3 from = translation + Vec3{4, 4, 0};
+                    const Vec3 to = translation + Vec3{12, 12, 0};
+                    for (int change = 0; change < 3; ++change) {
+                        Aabb changed = original;
+                        if (change != 1)
+                            changed.min.z -= .075F;
+                        if (change != 0)
+                            changed.max.z += .375F;
+                        GroundNavigationStream stream, fresh;
+                        const auto initial = stream.synchronize(geometry, original, settings, policy);
+                        const auto previous = stream.findPath(from, to);
+                        const auto expected = fresh.synchronize(geometry, changed, settings, policy);
+                        ok &= require(initial && expected && previous && fresh.findPath(from, to),
+                                      "bounds identity baseline must be available");
+                        auto limited = settings;
+                        limited.maximumCellCount = 1;
+                        const auto revision = stream.revision();
+                        const auto refused = stream.synchronize(geometry, changed, limited, policy);
+                        ok &= require(refused.status == GroundStreamingStatus::budgetExceeded
+                                          && stream.revision() == revision
+                                          && sameRoute(previous, stream.findPath(from, to)),
+                                      "bounds change refusal must retain the admitted generation");
+                        const auto rebuilt = stream.synchronize(geometry, changed, settings, policy);
+                        ok &= require(rebuilt && rebuilt.rebuiltTileCount == initial.rebuiltTileCount
+                                          && rebuilt.unchangedTileCount == 0
+                                          && rebuilt.revision > revision,
+                                      "changed raster bounds must invalidate cached tile identity");
+                        ok &= require(stream.bounds().min == fresh.bounds().min
+                                          && stream.bounds().max == fresh.bounds().max
+                                          && sameRoute(stream.findPath(from, to), fresh.findPath(from, to))
+                                          && sameRoute(stream.findPath(to, from), fresh.findPath(to, from)),
+                                      "changed bounds must match a freshly built stream in both directions");
+                        if (change != 1)
+                            ok &= require(!sameRoute(previous, fresh.findPath(from, to)),
+                                          "lower-bound fixture must actually change raster projection");
+                        const auto admitted = stream.revision();
+                        const auto warm = stream.synchronize(geometry, changed, settings, policy);
+                        ok &= require(warm && warm.rebuiltTileCount == 0
+                                          && warm.unchangedTileCount == rebuilt.rebuiltTileCount
+                                          && stream.revision() == admitted
+                                          && warm.publicationNanoseconds == 0,
+                                      "identical bounds must preserve the warm graph and revision");
+                        ++changedCases;
+                    }
+                    GroundNavigationStream partial, local;
+                    const Vec3 farFrom = translation + Vec3{20, 20, 0};
+                    const Vec3 farTo = translation + Vec3{28, 28, 0};
+                    const auto initial = partial.synchronize(geometry, original, settings, policy);
+                    const auto previousFar = partial.findPath(farFrom, farTo);
+                    Aabb patch = original;
+                    patch.max.x -= 16;
+                    patch.max.y -= 16;
+                    patch.min.z -= .075F;
+                    const auto expected = local.synchronize(geometry, patch, settings, policy);
+                    const auto replaced = partial.synchronize(geometry, patch, settings, policy);
+                    ok &= require(initial && expected && replaced && replaced.rebuiltTileCount == 1
+                                      && replaced.removedTileCount == 0
+                                      && replaced.activeTileCount == initial.activeTileCount
+                                      && sameRoute(partial.findPath(from, to), local.findPath(from, to))
+                                      && sameRoute(previousFar, partial.findPath(farFrom, farTo)),
+                                  "partial bounds change must replace only the authoritative tile");
+                    const auto revision = partial.revision();
+                    const auto warm = partial.synchronize(geometry, patch, settings, policy);
+                    ok &= require(warm && warm.rebuiltTileCount == 0 && warm.unchangedTileCount == 1
+                                      && partial.revision() == revision,
+                                  "partial warm bounds must preserve unrelated retained tiles");
+                    ++partialCases;
+                }
+            }
+        }
+    }
+    std::cout << "stream_bounds_cases=" << changedCases << '\n';
+    std::cout << "stream_partial_bounds_cases=" << partialCases << '\n';
+    return ok;
+}
+
 bool frozenStreamIntentContract() {
     using namespace rgn;
     bool ok = true;
@@ -604,6 +710,7 @@ int main() {
     ok &= publicRefusalContracts();
     ok &= frozenIntentContract();
     ok &= frozenStreamIntentContract();
+    ok &= streamBoundsIdentityContract();
     ok &= largeRegionContract();
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

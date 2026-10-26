@@ -138,9 +138,11 @@ variantes avec écart de longueur entre OS conservées. Le [repère raster](test
 est maintenant isolé par phase et par une géométrie de six triangles ; trois
 partitions et deux OS concordent. La copie alignée réduit extras 6→2/actions 45→33,
 sans intégration. L'[intention avant callbacks](test/benchmarks/reports/ground-stream-intent-20261026/README.md)
-est corrigée chez le propriétaire : 96 scénarios par OS, anciens contrats/ports,
-1 536 comparaisons inchangées, mémoire/revue et 21 gardes qualifiés. Un seul ELF
-change ; aucun gain CPU revendiqué. Préparer maintenant le repère retenu et ses
+reste figée ; l'[identité des bornes](test/benchmarks/reports/ground-stream-bounds-20261026/README.md)
+est corrigée : 72 variantes et 24 mises à jour partielles par OS, quotas et cache
+stable. 24 contrats Ground et neuf ports/FFM/publication par OS, 1 536 comparaisons
+inchangées, mémoire/revue et 21 gardes/comparaison contrôlée passent. Un seul ELF
+change, maximum interne 174,647 ms sous 320 ; aucun gain CPU déduit. Préparer le repère retenu et ses
 captures par résolution sous quotas/publication atomique ; admission corporelle
 et monde autoritaire ensuite. Pas de nouvelle optimisation CBS ni qualification
 corporelle ou d'horloge globale déduite.

@@ -76,6 +76,10 @@ La politique streaming est déjà possédée par `effectiveSettings` ; builds, r
 fingerprint et publication consomment une même intention. Les mutations appelantes
 restent disponibles pour une nouvelle demande explicite, sans renouvellement du
 grant en cours. [Ownership et limites](../test/benchmarks/reports/ground-stream-intent-20261026/README.md).
+L'identité privée des tuiles inclut leurs six coordonnées de construction ; une
+modification de plage verticale invalide le raster concerné sans remplacer les
+tuiles étrangères à une mise à jour partielle. La transaction et les refus restent
+chez ce propriétaire. [Cache et limites](../test/benchmarks/reports/ground-stream-bounds-20261026/README.md).
 Le [catalogue et son générateur](../tools/config/generate_navigation_config.py)
 décrivent la borne angulaire ouverte et la capacité de polygonisation existantes ;
 le [record Java](../bindings/java/src/main/java/fr/vriege/rgn/navigation/ground/GroundNavigationConfig.java)

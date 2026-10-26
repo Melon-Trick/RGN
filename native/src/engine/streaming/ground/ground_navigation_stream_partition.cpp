@@ -255,6 +255,17 @@ PartitionResult partition(const GeometryProvider& geometry,
         mix(hash, tile.fingerprintExclusive);
         mix(hash, tile.fingerprintAdditive);
         mix(hash, static_cast<std::uint64_t>(tile.triangles.size()));
+        // Build bounds are raster input too: equal triangles/policy with another vertical
+        // origin can produce different quantized surfaces, and the upper bound changes the
+        // published field. Include all six coordinates before the owner compares identities.
+        // This adds O(1) time per captured tile, O(1) auxiliary space and no retained storage
+        // or callbacks; triangle capture/build/publication and hash-collision handling remain
+        // unchanged. Identical bounds still reuse the existing graph without publication.
+        for (const Vec3 point : {tile.buildBounds.min, tile.buildBounds.max}) {
+            mix(hash, point.x);
+            mix(hash, point.y);
+            mix(hash, point.z);
+        }
         tile.fingerprint = hash;
     }
     result.status = GroundStreamingStatus::success;

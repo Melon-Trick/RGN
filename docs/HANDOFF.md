@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/ground-stream-intent-20261025/NEXT.json`.
+Reprise technique : `build/ground-stream-bounds-20261026/NEXT.json`.
 Le [rafraîchissement de route](../test/benchmarks/reports/route-refresh-goal-20261025/README.md) est qualifié :
 168 variantes et ports C/Java par OS,Recast,mémoire,benchmarks ; Lab11/13.
 La [continuation du plan admis](../test/benchmarks/reports/accepted-route-continuation-20261025/README.md)
@@ -77,12 +77,12 @@ est isolé : 288 demandes réelles et 108 constructions à six triangles par OS,
 trois partitions concordantes. La copie expérimentale alignée réduit extras 6→2
 et actions 45→33 sur 768 comparaisons, sans perte ni refus de support.
 L'[intention streaming](../test/benchmarks/reports/ground-stream-intent-20261026/README.md)
-est maintenant figée avant callbacks : 72 mutations et 24 grants/reprises explicites
-passent par OS, 24 contrats Ground puis un final, neuf ports et FFM/publication.
-Les douze résumés externes sont identiques ; 440 231 allocations/libérations propres,
-revue stricte et 21 gardes passent. Seul l'ELF streaming change ; maximum interne
-213,995 ms sous 320 ms sur la série unique. Les incidents TEMP/cache Windows et
-interposition des fixtures Memcheck restent archivés ; aucun filtre d'erreur ajouté.
+reste figée avant callbacks. L'[identité des bornes](../test/benchmarks/reports/ground-stream-bounds-20261026/README.md)
+est maintenant complète : 72 variantes de bornes et 24 mises à jour partielles par
+OS, refus atomiques et répétitions sans publication ; 24 contrats Ground, neuf
+ports et FFM/publication par OS passent. Les douze résumés externes sont identiques,
+revue/mémoire propres ; 21 gardes et comparaison contrôlée passent, maximum interne
+174,647 ms sous 320 ms. Seul l'ELF streaming change ; aucun gain CPU revendiqué.
 Priorité suivante : posséder un repère stable et préparer les captures par résolution,
 avec mises à jour partielles, quotas et publication atomique. La copie de grille
 de test n'est pas intégrée. Admission corporelle et monde autoritaire restent

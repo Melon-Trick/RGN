@@ -99,6 +99,8 @@ public:
 
     /// Captures build/streaming policy values before invoking geometry callbacks. Callback edits
     /// to the caller's settings affect a later synchronization, never this candidate/publication.
+    /// Tile reuse also requires identical build bounds, including the vertical raster range;
+    /// a changed authoritative range invalidates affected captures, not unrelated retained tiles.
     [[nodiscard]] GroundStreamingUpdate
     synchronize(const GeometryProvider& geometry,
                 Aabb authoritativeBounds,

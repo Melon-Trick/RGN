@@ -1,0 +1,1174 @@
+{
+  "windows_removed_bytes": 12424063,
+  "windows_files": [
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\after\\linux\\policy.json",
+      "bytes": 85333,
+      "sha256": "2d4305838b35964e09ef8655c049923950232da5a40643b7ee60065b7738cf06"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\after\\linux\\bin\\git",
+      "bytes": 531,
+      "sha256": "6cad1c8514fd8f0065bcd01fd9af7554b11e24db4d7b16d57f0927f41d787a31"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\after\\linux\\feedback\\20261025-235753-ca8b5f9a\\build.log",
+      "bytes": 8576,
+      "sha256": "64db935d3234502585d11b12085dfda641bac7244582c0538956fbeacd611229"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\after\\linux\\feedback\\20261025-235753-ca8b5f9a\\catalog.log",
+      "bytes": 465016,
+      "sha256": "da7b7970e095ea2a57bea817973d0b436ed2e560252e1119569bab01c4a49e13"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\after\\linux\\feedback\\20261025-235753-ca8b5f9a\\diff.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\after\\linux\\feedback\\20261025-235753-ca8b5f9a\\regression.json",
+      "bytes": 14997,
+      "sha256": "313918dfc657261ecf6c7764a8a3d40ea427246623a74e726e6a8302655482b9"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\after\\linux\\feedback\\20261025-235753-ca8b5f9a\\revision.log",
+      "bytes": 41,
+      "sha256": "91b04539599d7f98c113c2c22696b6b880072052fb134cdb544aa282b3d95193"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\after\\linux\\feedback\\20261025-235753-ca8b5f9a\\tests.log",
+      "bytes": 3517,
+      "sha256": "b0cffda929cf4f9e905c687ab85024492fc7e69d5cd6b04b14204d2ff8a42358"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\after\\linux\\feedback\\20261025-235753-ca8b5f9a\\tests.xml",
+      "bytes": 8705,
+      "sha256": "f42fa2274ae155e487f9a680deabe421a42e02aca49f6f07e938b7cd368be2b7"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\after\\windows\\policy.json",
+      "bytes": 88240,
+      "sha256": "99f74be0d4ff78fbb366616da50ed1fff99dd40bfad35bd510a976045ffc26db"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\after\\windows\\feedback\\20261025-235734-1c8230ec\\build.log",
+      "bytes": 8788,
+      "sha256": "4daca9da2ae0d044ac9654263f892cf536c39545c5a1419e32ca3ff8e36408ff"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\after\\windows\\feedback\\20261025-235734-1c8230ec\\catalog.log",
+      "bytes": 478850,
+      "sha256": "bb369949b5e93cfec6e59926fc45b7ab1d72550b3f9e0a7277dcaa1eae8cdf5a"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\after\\windows\\feedback\\20261025-235734-1c8230ec\\diff.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\after\\windows\\feedback\\20261025-235734-1c8230ec\\regression.json",
+      "bytes": 18172,
+      "sha256": "48bb7df2879199f970059d9ec26bb083c14e8bcc2498a65490caccbe590b4f56"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\after\\windows\\feedback\\20261025-235734-1c8230ec\\revision.log",
+      "bytes": 41,
+      "sha256": "91b04539599d7f98c113c2c22696b6b880072052fb134cdb544aa282b3d95193"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\after\\windows\\feedback\\20261025-235734-1c8230ec\\tests.log",
+      "bytes": 3377,
+      "sha256": "7bc82aaa34473a4f30f03c0b605080fb7304cf70743649cbe7bf4729fb3f8001"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\after\\windows\\feedback\\20261025-235734-1c8230ec\\tests.xml",
+      "bytes": 8891,
+      "sha256": "850af03f7276db78fc54d44e20e8e10da7e93f43941cf3f03ad0d616f2e0bca1"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-build\\build.log",
+      "bytes": 3826,
+      "sha256": "f473b1b1c12b5efc6ee1752a542781c68cb7146b8786ce1464b8f12d02f43e1a"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-build\\regression.json",
+      "bytes": 20273,
+      "sha256": "346430a99b56eb07bbd383b0949de18a13dc70a1c91c6b70ff6f356820857911"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\contract-advanced-runtime.log",
+      "bytes": 114,
+      "sha256": "2743fed6eb870615cc66d8446184a2494c83985b596fe88faa705f61ebca87cd"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\contract-avoidance.log",
+      "bytes": 226,
+      "sha256": "bc738be131198de348122a74f7f33afd464a45094c2f31253158333978fe98fe"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\contract-clearance.log",
+      "bytes": 328,
+      "sha256": "9231505a0acd86c9bb95e95ae85edd0ec327dfdeea494bd79e60315e4be68790"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\contract-ground-navigation.log",
+      "bytes": 594,
+      "sha256": "8e8c120914f26eb96d4252afc22e91748f9f6555172e7844ffa5f35c760e47a9"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\contract-ground-scenarios.log",
+      "bytes": 196,
+      "sha256": "55b68261137725c2c95d0c4561e3f44aba1b0db3c554785eaf110b7286943089"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\contract-ground-streaming.log",
+      "bytes": 357,
+      "sha256": "4d07615f20a394739cacf1accaf94f4ea775433aadcb3994c85177a2ab98a125"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\contract-kinematic-pathfinding.log",
+      "bytes": 288,
+      "sha256": "e79adc4124cc700254e8b69f5f03a83417538528795a46a96310150c6c187dab"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\contract-link-publication.log",
+      "bytes": 177,
+      "sha256": "309dae904c261146d43e339dce23b8786f2e8bcb5f39514408cd22bd3587b1a8"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\contract-multi-domain.log",
+      "bytes": 219,
+      "sha256": "af7b9cae1cf41a746d37110b2a268582350005383fbd13cc1f737bacc50b4f66"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\contract-navigation-engine.log",
+      "bytes": 324,
+      "sha256": "d7466a4a4199a722017d1f9835adecfd58374e05e9a951059e39ef0fe7544119"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\contract-navigation-pipeline.log",
+      "bytes": 419,
+      "sha256": "a030d32b470d915477963448a408419befb83d9afb9dbe518ba908fe5b5608b3"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\contract-path-following.log",
+      "bytes": 211,
+      "sha256": "ea358fdc3b515766e8f18f7d895cd46eda9c5ead386d75fd035f729a6e20f0c1"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\contract-production-runtime.log",
+      "bytes": 952,
+      "sha256": "b39fa9983a290bcf6321c7384a936fa43252b3af2b3c1c886d46d317b69ccc84"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\contract-registry-pipeline.log",
+      "bytes": 276,
+      "sha256": "08140ed89f245d2d5e9f53e16d5683232b25a18e4b6bd19e6ec9443dbdd0bb83"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\contract-runtime-scalability.log",
+      "bytes": 159,
+      "sha256": "8a663ab18cbb734c397a27917ff3a2b5c1f5d04abd2fb94eda7c0ee4bb3c4b9f"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\contract-snapshot-cow.log",
+      "bytes": 316,
+      "sha256": "3884cd1b565d28e92b5abbe0a63ebaa36654604dd4115ed45a946cb73d6cf108"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\contract-surface-navigation.log",
+      "bytes": 259,
+      "sha256": "e7352c17bae191ac1bb52d0522e27dbe7ae0d0efd64772d7fc1fa86ef3f68ebe"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\contract-trajectory-retarget.log",
+      "bytes": 110,
+      "sha256": "65dc3f90f423887f52739df5547aaa4de538644ddc68e01f981af95cec6d8077"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\contract-trajectory.log",
+      "bytes": 192,
+      "sha256": "85aae839b2efcb9b9f662826f98e3edd5d8d9446cb6b7f962f912fd4037b7dde"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\contract-volume-query.log",
+      "bytes": 372,
+      "sha256": "c68295ad79b485ca2898a237cdaf4d620f9720c18c0944f08e40a6c52e5fec97"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\contract-world-state.log",
+      "bytes": 183,
+      "sha256": "15a0433709af2d0760209f8f060df7c723690ce2c5473a92fa069b473d75d999"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\metrics-ground-streaming-1-candidate.log",
+      "bytes": 355,
+      "sha256": "9992225977f99854d1816b3827ba7bf33e7352f4e558e3bc9cab7770d15b1986"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\metrics-ground-streaming-1-reference_control.log",
+      "bytes": 353,
+      "sha256": "473c7338557f91294a13694e6ab4f982bb33ec6272b7dc2041f36eb2faed57d7"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\metrics-ground-streaming-1-reference.log",
+      "bytes": 355,
+      "sha256": "75af050dfea00839ac55018b4997a3fb2dd259472a8eae122aa60051990ed2ad"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\metrics-ground-streaming-2-candidate.log",
+      "bytes": 354,
+      "sha256": "fc2abbedb3301c63f1bc973bbe999d50cc38f7a4b76b6c3966ced5c60fbf340d"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\metrics-ground-streaming-2-reference_control.log",
+      "bytes": 355,
+      "sha256": "09b87289697a65b5baa7e81a7ebfdd1e4b3dc58b8d7b5c06e4158c551edcef42"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\metrics-ground-streaming-2-reference.log",
+      "bytes": 353,
+      "sha256": "99504864d877b4ca6b1941dc6034b1a67fdebca236d5c03e267f5e3bb51ca830"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\metrics-ground-streaming-3-candidate.log",
+      "bytes": 355,
+      "sha256": "7ee8c955a7157767cf81ce853c49bd978fe88baf0e6f5e363208d15d6008436f"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\metrics-ground-streaming-3-reference_control.log",
+      "bytes": 354,
+      "sha256": "b30ef1076a42412d3395384b87ab8e211be4b14f6db7a2b6004567f5abb50b58"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\metrics-ground-streaming-3-reference.log",
+      "bytes": 354,
+      "sha256": "4ee99d7bed59cbae220284b2b4c56b339d4093044af6bd9b28234a851d83f173"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\metrics-ground-streaming-4-candidate.log",
+      "bytes": 355,
+      "sha256": "2f5258b0e8844c2f76d38a44e5ecef2d16442f8c0139df194f80d8b052fdd82c"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\metrics-ground-streaming-4-reference_control.log",
+      "bytes": 354,
+      "sha256": "358efb77f13d10e7d248d5d2453a2422436a3f0dde84ee920689650772651764"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\metrics-ground-streaming-4-reference.log",
+      "bytes": 354,
+      "sha256": "b30f4353c2ac69687bad463cd676a7008c156182ed168d825146eb1d16fa0122"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\metrics-ground-streaming-5-candidate.log",
+      "bytes": 354,
+      "sha256": "b67269bfba5860644a1490bb89bf2e73fa88af7c41d0492b6a5c74415cc7e0a0"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\metrics-ground-streaming-5-reference_control.log",
+      "bytes": 354,
+      "sha256": "05d4e5ca7702b2365327c11582c9171d630865641cd461dd700978b2435595b8"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\metrics-ground-streaming-5-reference.log",
+      "bytes": 354,
+      "sha256": "0fab379c1624a34b40cdcfbb7b66438adb2410f0c205c25360c7d6a94a67c700"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\metrics-ground-streaming-6-candidate.log",
+      "bytes": 352,
+      "sha256": "c595e0f107a92cd98934df238567cf84e6a45435ef430fe9e04820311097b9f5"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\metrics-ground-streaming-6-reference_control.log",
+      "bytes": 355,
+      "sha256": "213ee6d03fabfcced66e8e67b976a51caf90ba81196dac7b055da876b9d5ef97"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\metrics-ground-streaming-6-reference.log",
+      "bytes": 355,
+      "sha256": "2601d406f3e6c40991e8b88c3595e00dbf317b0409e60510a32e15931782e921"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\metrics-ground-streaming-7-candidate.log",
+      "bytes": 355,
+      "sha256": "ec2bdfd99776ad60ea647d0f04b0169b9c1e4321536ff5f276047606b1675e04"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\metrics-ground-streaming-7-reference_control.log",
+      "bytes": 355,
+      "sha256": "535f5ed61861b9f74963157fe636b2c1baca8f8c8a090bc41579cd1ae78e47de"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\metrics-ground-streaming-7-reference.log",
+      "bytes": 355,
+      "sha256": "9e499fefd89699814bc92970d6c67e2620662caff446924969dd9efc473e9ec9"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\metrics-ground-streaming-8-candidate.log",
+      "bytes": 354,
+      "sha256": "f58e729c8d969dbb59aa1dba02086d614975fb1bc3a135523bfe82c9eae74309"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\metrics-ground-streaming-8-reference_control.log",
+      "bytes": 353,
+      "sha256": "b907e811ef2ddb2631efad213bf86db8df5d6ec2031994a3a07d6391beb04a91"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\metrics-ground-streaming-8-reference.log",
+      "bytes": 355,
+      "sha256": "e7fb35824947cdc0503da122692dc4c6fafcfe54b262d7f38eb2f1f3fb4f46d4"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\regression.json",
+      "bytes": 53956,
+      "sha256": "969147c74a860f902a6e42c9dbbf72f410260e470b232cf9aeada2795bf2accc"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\warmup-ground-streaming-1-candidate.log",
+      "bytes": 353,
+      "sha256": "b68965b8de474865a86ac363ab492702e4f0b2c12a353c741be70141a91fa5e3"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench-measure\\warmup-ground-streaming-1-reference.log",
+      "bytes": 354,
+      "sha256": "38970565e01681af3184a38e3fdde690b5ff27dcfdf961fd1895d36af64e28d1"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\corpus\\classification.json",
+      "bytes": 11835,
+      "sha256": "2fe214bfa425c4df21ca35867f1b6987aec8051bb115c782ae8e0e76f5c843c5"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\corpus\\dungeon-links-support.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\corpus\\dungeon-links-support.stdout",
+      "bytes": 761,
+      "sha256": "5f44ae30eef10565f2e05518c7e48005b82ad9d154ed22a4820ef4de1b702921"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\corpus\\dungeon-walk-support.stderr",
+      "bytes": 2762,
+      "sha256": "8ce3c68f3098e544b89e16f15e559049d6724ee73765d26c9b4c2982c07a8101"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\corpus\\dungeon-walk-support.stdout",
+      "bytes": 763,
+      "sha256": "965045314483c9796a9f82e1d1e199cbaafa29ced7ab97c67863f45b2cb9eb12"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\corpus\\nav_test-links-support.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\corpus\\nav_test-links-support.stdout",
+      "bytes": 760,
+      "sha256": "a11c1a9ee2d5b21b635897cdd08957580b49bcaa97eeb11a9b7cbeaeea80ee4e"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\corpus\\nav_test-walk-support.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\corpus\\nav_test-walk-support.stdout",
+      "bytes": 762,
+      "sha256": "f19268b134a554c5433ff530b181855f204266980b532ab841086c634cc82f98"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\corpus\\support_only",
+      "bytes": 9173768,
+      "sha256": "12f66c9cf837b099dd10da0c038547cfb2e7147d14a6334aed8fd5ec9b115392"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\corpus\\support_only-compile.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\corpus\\support_only.cpp",
+      "bytes": 17026,
+      "sha256": "dce20d5d5ddbcd022448a48635b2cdda7463ac46d615d71dea0e97afa9167433"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\corpus\\undulating-links-support.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\corpus\\undulating-links-support.stdout",
+      "bytes": 772,
+      "sha256": "c3c77e2fd3c94abaaae9e9a40af1c1b47c54509625a4149605dab5d33025ffd3"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\corpus\\undulating-walk-support.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\corpus\\undulating-walk-support.stdout",
+      "bytes": 770,
+      "sha256": "098c12688d032b17149daec50dde0bedb6ccd7d0c3592cf102d245602fdd1b92"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\memory-configuration-final\\ground-build-configuration-memcheck.log",
+      "bytes": 803,
+      "sha256": "4ce7f49c114a05360e08cee1086b9dfd7461f1e0d96c23393cbc203ad24aef99"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\memory-configuration-final\\report\\ground-build-configuration.log",
+      "bytes": 237,
+      "sha256": "9a24a364464be184e7c840ab502e05f721357732acf66fad259c09d6c2d5b0bf"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\memory-configuration-final\\report\\regression.json",
+      "bytes": 1185,
+      "sha256": "635bcdd3b674ca49fcf83355adda949ef075d97996222be747ca7ab96c506419"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\memory-configuration-final\\report\\version.log",
+      "bytes": 16,
+      "sha256": "06bd4b41e0b515a43bbb6fa5d24e6596c4604fbc070ea04aa1dd8d2ad3035a53"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\ports\\linux\\policy.json",
+      "bytes": 84119,
+      "sha256": "4a483f390c1b4baaec66eed58e19201bf1b6702a4a56c7a3cc3407afc491d487"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\ports\\linux\\bin\\git",
+      "bytes": 531,
+      "sha256": "6cad1c8514fd8f0065bcd01fd9af7554b11e24db4d7b16d57f0927f41d787a31"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\ports\\linux\\feedback\\20261026-000247-13f02c22\\build.log",
+      "bytes": 103,
+      "sha256": "9dd42263aaef61bb3df73394d6f5b00ac3ce9dfc89c3bcbea4eb751ef62243f9"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\ports\\linux\\feedback\\20261026-000247-13f02c22\\catalog.log",
+      "bytes": 465016,
+      "sha256": "da7b7970e095ea2a57bea817973d0b436ed2e560252e1119569bab01c4a49e13"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\ports\\linux\\feedback\\20261026-000247-13f02c22\\diff.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\ports\\linux\\feedback\\20261026-000247-13f02c22\\java-layout.init.gradle",
+      "bytes": 147,
+      "sha256": "979ff7fd918ab8a6c70d391c17b7d2609c66e64d25b0a8157cf549e35ddfd16a"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\ports\\linux\\feedback\\20261026-000247-13f02c22\\java.log",
+      "bytes": 55364,
+      "sha256": "95e00ebdf731e133e785ea1580085de7aff0443ffdc4a8b289885245c7e1f602"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\ports\\linux\\feedback\\20261026-000247-13f02c22\\regression.json",
+      "bytes": 13354,
+      "sha256": "aeae60cb0e967eff58de587d522ba4bea86fca93d758da87f1a5b7cbf3670482"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\ports\\linux\\feedback\\20261026-000247-13f02c22\\revision.log",
+      "bytes": 41,
+      "sha256": "91b04539599d7f98c113c2c22696b6b880072052fb134cdb544aa282b3d95193"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\ports\\linux\\feedback\\20261026-000247-13f02c22\\tests.log",
+      "bytes": 1533,
+      "sha256": "6e19467126c2b59ce3ec91a9df9ca52c23c7e18fa259171222e3eee3d18972d9"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\ports\\linux\\feedback\\20261026-000247-13f02c22\\tests.xml",
+      "bytes": 3718,
+      "sha256": "f06078d73ff185892f4c42e32de9350881d3f9c3e700913cb1c990073f178304"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\ports\\windows\\policy.json",
+      "bytes": 86992,
+      "sha256": "e9334173fbc03ce8c7438104d3e486cae7535d04585eccd189716a1ccc8ac229"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\ports\\windows\\feedback\\20261025-235957-712f5910\\build.log",
+      "bytes": 109,
+      "sha256": "eac2e4f54eca39c9a64556fa03934d433d8f499d5577c72ee4623390000a74e4"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\ports\\windows\\feedback\\20261025-235957-712f5910\\catalog.log",
+      "bytes": 478850,
+      "sha256": "bb369949b5e93cfec6e59926fc45b7ab1d72550b3f9e0a7277dcaa1eae8cdf5a"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\ports\\windows\\feedback\\20261025-235957-712f5910\\diff.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\ports\\windows\\feedback\\20261025-235957-712f5910\\java-layout.init.gradle",
+      "bytes": 151,
+      "sha256": "d9fb151dc4b4568fbe90f062d36cdb5818ef14880f4b107b8a7fda058458edf2"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\ports\\windows\\feedback\\20261025-235957-712f5910\\java.log",
+      "bytes": 55870,
+      "sha256": "1ef0223fdd400a10a0eb0ec3ee565ca2495dfbc0ff48634e96a543e599229b39"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\ports\\windows\\feedback\\20261025-235957-712f5910\\regression.json",
+      "bytes": 16583,
+      "sha256": "74b3650c60b251f23a8833fad760abad4ea273485ebcb845c5c58adba5873303"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\ports\\windows\\feedback\\20261025-235957-712f5910\\revision.log",
+      "bytes": 41,
+      "sha256": "91b04539599d7f98c113c2c22696b6b880072052fb134cdb544aa282b3d95193"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\ports\\windows\\feedback\\20261025-235957-712f5910\\tests.log",
+      "bytes": 1393,
+      "sha256": "9fb1c90f0c667f6690203f7c65659de5fe3c7a133bd50061f6164340450707a2"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\ports\\windows\\feedback\\20261025-235957-712f5910\\tests.xml",
+      "bytes": 3821,
+      "sha256": "67a824badc573fccd65ea2a21792db7a5a57d19a2c16b9952956c3e22842e992"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\red\\windows\\policy.json",
+      "bytes": 86718,
+      "sha256": "df5dca9c0ad8b0b858d841e3f62bea6cd8dcc0eac8c817d22c99416c027deef9"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\red\\windows\\feedback\\20261025-235655-f61ed094\\build.log",
+      "bytes": 247,
+      "sha256": "88ad7b045984f7e139280ab2b2c244e82eb708a06acf0a06d61c505c66072e18"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\red\\windows\\feedback\\20261025-235655-f61ed094\\catalog.log",
+      "bytes": 478850,
+      "sha256": "bb369949b5e93cfec6e59926fc45b7ab1d72550b3f9e0a7277dcaa1eae8cdf5a"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\red\\windows\\feedback\\20261025-235655-f61ed094\\diff.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\red\\windows\\feedback\\20261025-235655-f61ed094\\regression.json",
+      "bytes": 14527,
+      "sha256": "e2d1b2c0d1a1c2a308a8e1c723a5cd5fe3c9ef217353be439d5efa8d2fc36f48"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\red\\windows\\feedback\\20261025-235655-f61ed094\\revision.log",
+      "bytes": 41,
+      "sha256": "91b04539599d7f98c113c2c22696b6b880072052fb134cdb544aa282b3d95193"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\red\\windows\\feedback\\20261025-235655-f61ed094\\tests.log",
+      "bytes": 15781,
+      "sha256": "e0f7b5e9fd03c1c888004693e5aed77aefd65fbf7635d061d75ce49e3caf99b9"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\red\\windows\\feedback\\20261025-235655-f61ed094\\tests.xml",
+      "bytes": 15913,
+      "sha256": "79abf5ec665b81313d2d66b9069c1e31840eac42721faa5044cc07ddf4157f4d"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\strict\\ground_build_configuration_tests.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\strict\\ground_navigation_stream_partition.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\strict\\results.json",
+      "bytes": 1251,
+      "sha256": "df781dc153d8bab35fb9936749c949c215f1317effaf002b19a93cae4353c973"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench_build.py",
+      "bytes": 2776,
+      "sha256": "73c1751bb97301917b8f894eede3696bc2b92ab308c4e7fb02b2bf64e2e83871"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\bench_measure.py",
+      "bytes": 2917,
+      "sha256": "64eaab6d8b7a3da674886a1868974556602b0587cc77dd8efd66b410af27e146"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\cleanup_linux.py",
+      "bytes": 3117,
+      "sha256": "0f99391f4397fab2e667ceba78bfc415a9a1ad9a9696fbe8b75dc8fb5e38abab"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\corpus.py",
+      "bytes": 3673,
+      "sha256": "a9d82c8b3eddc95ffde824263ba4ef4e93bd362122c61d65ecabd42be029bcaa"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\feedback.py",
+      "bytes": 2507,
+      "sha256": "36d75051f7b6e59f2de9094f74100f6be831aaf643bfa8023df6a76c46297b8a"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\freeze.py",
+      "bytes": 6404,
+      "sha256": "d8e0984a92673449d7ba7d4f034d817bbbd69f7f318353a8f52cd89a1692aa60"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\memory_configuration.py",
+      "bytes": 1508,
+      "sha256": "dc0ddeda3543708ffbf0e7db4344b7a9eebf22f4162bdfc653f9cfce9f87a734"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\prior-bench.json",
+      "bytes": 20253,
+      "sha256": "65401ca4eb9fde0db04886573cb1930e1e0b6395b7bbb94a5cdaee776eafac03"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\strict.py",
+      "bytes": 1013,
+      "sha256": "1787d8fe55ae48260686173e5b479d39d3d7c8a7fa2fa99708af5cde60aed504"
+    }
+  ],
+  "linux": {
+    "scope": "Only completed streaming-bound scratch and replaced streaming reference",
+    "retained_benchmark": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/candidate/rgn.ground-streaming-benchmark",
+    "removed": [
+      {
+        "path": "/tmp/rgn-stream-bounds-after-taxjk0gm",
+        "bytes": 586716,
+        "files": [
+          {
+            "path": "/tmp/rgn-stream-bounds-after-taxjk0gm/bin/git",
+            "bytes": 531,
+            "sha256": "6cad1c8514fd8f0065bcd01fd9af7554b11e24db4d7b16d57f0927f41d787a31"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-after-taxjk0gm/feedback/20261025-235753-ca8b5f9a/build.log",
+            "bytes": 8576,
+            "sha256": "64db935d3234502585d11b12085dfda641bac7244582c0538956fbeacd611229"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-after-taxjk0gm/feedback/20261025-235753-ca8b5f9a/catalog.log",
+            "bytes": 465016,
+            "sha256": "da7b7970e095ea2a57bea817973d0b436ed2e560252e1119569bab01c4a49e13"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-after-taxjk0gm/feedback/20261025-235753-ca8b5f9a/diff.log",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-after-taxjk0gm/feedback/20261025-235753-ca8b5f9a/regression.json",
+            "bytes": 14997,
+            "sha256": "313918dfc657261ecf6c7764a8a3d40ea427246623a74e726e6a8302655482b9"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-after-taxjk0gm/feedback/20261025-235753-ca8b5f9a/revision.log",
+            "bytes": 41,
+            "sha256": "91b04539599d7f98c113c2c22696b6b880072052fb134cdb544aa282b3d95193"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-after-taxjk0gm/feedback/20261025-235753-ca8b5f9a/tests.log",
+            "bytes": 3517,
+            "sha256": "b0cffda929cf4f9e905c687ab85024492fc7e69d5cd6b04b14204d2ff8a42358"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-after-taxjk0gm/feedback/20261025-235753-ca8b5f9a/tests.xml",
+            "bytes": 8705,
+            "sha256": "f42fa2274ae155e487f9a680deabe421a42e02aca49f6f07e938b7cd368be2b7"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-after-taxjk0gm/policy.json",
+            "bytes": 85333,
+            "sha256": "2d4305838b35964e09ef8655c049923950232da5a40643b7ee60065b7738cf06"
+          }
+        ]
+      },
+      {
+        "path": "/tmp/rgn-stream-bounds-ports-a1gwijnq",
+        "bytes": 623926,
+        "files": [
+          {
+            "path": "/tmp/rgn-stream-bounds-ports-a1gwijnq/bin/git",
+            "bytes": 531,
+            "sha256": "6cad1c8514fd8f0065bcd01fd9af7554b11e24db4d7b16d57f0927f41d787a31"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-ports-a1gwijnq/feedback/20261026-000247-13f02c22/build.log",
+            "bytes": 103,
+            "sha256": "9dd42263aaef61bb3df73394d6f5b00ac3ce9dfc89c3bcbea4eb751ef62243f9"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-ports-a1gwijnq/feedback/20261026-000247-13f02c22/catalog.log",
+            "bytes": 465016,
+            "sha256": "da7b7970e095ea2a57bea817973d0b436ed2e560252e1119569bab01c4a49e13"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-ports-a1gwijnq/feedback/20261026-000247-13f02c22/diff.log",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-ports-a1gwijnq/feedback/20261026-000247-13f02c22/java-layout.init.gradle",
+            "bytes": 147,
+            "sha256": "979ff7fd918ab8a6c70d391c17b7d2609c66e64d25b0a8157cf549e35ddfd16a"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-ports-a1gwijnq/feedback/20261026-000247-13f02c22/java.log",
+            "bytes": 55364,
+            "sha256": "95e00ebdf731e133e785ea1580085de7aff0443ffdc4a8b289885245c7e1f602"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-ports-a1gwijnq/feedback/20261026-000247-13f02c22/regression.json",
+            "bytes": 13354,
+            "sha256": "aeae60cb0e967eff58de587d522ba4bea86fca93d758da87f1a5b7cbf3670482"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-ports-a1gwijnq/feedback/20261026-000247-13f02c22/revision.log",
+            "bytes": 41,
+            "sha256": "91b04539599d7f98c113c2c22696b6b880072052fb134cdb544aa282b3d95193"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-ports-a1gwijnq/feedback/20261026-000247-13f02c22/tests.log",
+            "bytes": 1533,
+            "sha256": "6e19467126c2b59ce3ec91a9df9ca52c23c7e18fa259171222e3eee3d18972d9"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-ports-a1gwijnq/feedback/20261026-000247-13f02c22/tests.xml",
+            "bytes": 3718,
+            "sha256": "f06078d73ff185892f4c42e32de9350881d3f9c3e700913cb1c990073f178304"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-ports-a1gwijnq/policy.json",
+            "bytes": 84119,
+            "sha256": "4a483f390c1b4baaec66eed58e19201bf1b6702a4a56c7a3cc3407afc491d487"
+          }
+        ]
+      },
+      {
+        "path": "/tmp/rgn-stream-bounds-strict-i1jbmq7m",
+        "bytes": 1251,
+        "files": [
+          {
+            "path": "/tmp/rgn-stream-bounds-strict-i1jbmq7m/ground_build_configuration_tests.log",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-strict-i1jbmq7m/ground_navigation_stream_partition.log",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-strict-i1jbmq7m/results.json",
+            "bytes": 1251,
+            "sha256": "df781dc153d8bab35fb9936749c949c215f1317effaf002b19a93cae4353c973"
+          }
+        ]
+      },
+      {
+        "path": "/tmp/rgn-stream-bounds-corpus-dk6a_9ge",
+        "bytes": 9209979,
+        "files": [
+          {
+            "path": "/tmp/rgn-stream-bounds-corpus-dk6a_9ge/classification.json",
+            "bytes": 11835,
+            "sha256": "2fe214bfa425c4df21ca35867f1b6987aec8051bb115c782ae8e0e76f5c843c5"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-corpus-dk6a_9ge/dungeon-links-support.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-corpus-dk6a_9ge/dungeon-links-support.stdout",
+            "bytes": 761,
+            "sha256": "5f44ae30eef10565f2e05518c7e48005b82ad9d154ed22a4820ef4de1b702921"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-corpus-dk6a_9ge/dungeon-walk-support.stderr",
+            "bytes": 2762,
+            "sha256": "8ce3c68f3098e544b89e16f15e559049d6724ee73765d26c9b4c2982c07a8101"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-corpus-dk6a_9ge/dungeon-walk-support.stdout",
+            "bytes": 763,
+            "sha256": "965045314483c9796a9f82e1d1e199cbaafa29ced7ab97c67863f45b2cb9eb12"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-corpus-dk6a_9ge/nav_test-links-support.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-corpus-dk6a_9ge/nav_test-links-support.stdout",
+            "bytes": 760,
+            "sha256": "a11c1a9ee2d5b21b635897cdd08957580b49bcaa97eeb11a9b7cbeaeea80ee4e"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-corpus-dk6a_9ge/nav_test-walk-support.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-corpus-dk6a_9ge/nav_test-walk-support.stdout",
+            "bytes": 762,
+            "sha256": "f19268b134a554c5433ff530b181855f204266980b532ab841086c634cc82f98"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-corpus-dk6a_9ge/support_only",
+            "bytes": 9173768,
+            "sha256": "12f66c9cf837b099dd10da0c038547cfb2e7147d14a6334aed8fd5ec9b115392"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-corpus-dk6a_9ge/support_only-compile.log",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-corpus-dk6a_9ge/support_only.cpp",
+            "bytes": 17026,
+            "sha256": "dce20d5d5ddbcd022448a48635b2cdda7463ac46d615d71dea0e97afa9167433"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-corpus-dk6a_9ge/undulating-links-support.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-corpus-dk6a_9ge/undulating-links-support.stdout",
+            "bytes": 772,
+            "sha256": "c3c77e2fd3c94abaaae9e9a40af1c1b47c54509625a4149605dab5d33025ffd3"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-corpus-dk6a_9ge/undulating-walk-support.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-corpus-dk6a_9ge/undulating-walk-support.stdout",
+            "bytes": 770,
+            "sha256": "098c12688d032b17149daec50dde0bedb6ccd7d0c3592cf102d245602fdd1b92"
+          }
+        ]
+      },
+      {
+        "path": "/tmp/rgn-stream-bounds-memory-configuration-final-0dznrahj",
+        "bytes": 2241,
+        "files": [
+          {
+            "path": "/tmp/rgn-stream-bounds-memory-configuration-final-0dznrahj/ground-build-configuration-memcheck.log",
+            "bytes": 803,
+            "sha256": "4ce7f49c114a05360e08cee1086b9dfd7461f1e0d96c23393cbc203ad24aef99"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-memory-configuration-final-0dznrahj/report/ground-build-configuration.log",
+            "bytes": 237,
+            "sha256": "9a24a364464be184e7c840ab502e05f721357732acf66fad259c09d6c2d5b0bf"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-memory-configuration-final-0dznrahj/report/regression.json",
+            "bytes": 1185,
+            "sha256": "635bcdd3b674ca49fcf83355adda949ef075d97996222be747ca7ab96c506419"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-memory-configuration-final-0dznrahj/report/version.log",
+            "bytes": 16,
+            "sha256": "06bd4b41e0b515a43bbb6fa5d24e6596c4604fbc070ea04aa1dd8d2ad3035a53"
+          }
+        ]
+      },
+      {
+        "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/build-report",
+        "bytes": 24099,
+        "files": [
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/build-report/build.log",
+            "bytes": 3826,
+            "sha256": "f473b1b1c12b5efc6ee1752a542781c68cb7146b8786ce1464b8f12d02f43e1a"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/build-report/regression.json",
+            "bytes": 20273,
+            "sha256": "346430a99b56eb07bbd383b0949de18a13dc70a1c91c6b70ff6f356820857911"
+          }
+        ]
+      },
+      {
+        "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report",
+        "bytes": 69437,
+        "files": [
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/contract-advanced-runtime.log",
+            "bytes": 114,
+            "sha256": "2743fed6eb870615cc66d8446184a2494c83985b596fe88faa705f61ebca87cd"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/contract-avoidance.log",
+            "bytes": 226,
+            "sha256": "bc738be131198de348122a74f7f33afd464a45094c2f31253158333978fe98fe"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/contract-clearance.log",
+            "bytes": 328,
+            "sha256": "9231505a0acd86c9bb95e95ae85edd0ec327dfdeea494bd79e60315e4be68790"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/contract-ground-navigation.log",
+            "bytes": 594,
+            "sha256": "8e8c120914f26eb96d4252afc22e91748f9f6555172e7844ffa5f35c760e47a9"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/contract-ground-scenarios.log",
+            "bytes": 196,
+            "sha256": "55b68261137725c2c95d0c4561e3f44aba1b0db3c554785eaf110b7286943089"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/contract-ground-streaming.log",
+            "bytes": 357,
+            "sha256": "4d07615f20a394739cacf1accaf94f4ea775433aadcb3994c85177a2ab98a125"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/contract-kinematic-pathfinding.log",
+            "bytes": 288,
+            "sha256": "e79adc4124cc700254e8b69f5f03a83417538528795a46a96310150c6c187dab"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/contract-link-publication.log",
+            "bytes": 177,
+            "sha256": "309dae904c261146d43e339dce23b8786f2e8bcb5f39514408cd22bd3587b1a8"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/contract-multi-domain.log",
+            "bytes": 219,
+            "sha256": "af7b9cae1cf41a746d37110b2a268582350005383fbd13cc1f737bacc50b4f66"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/contract-navigation-engine.log",
+            "bytes": 324,
+            "sha256": "d7466a4a4199a722017d1f9835adecfd58374e05e9a951059e39ef0fe7544119"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/contract-navigation-pipeline.log",
+            "bytes": 419,
+            "sha256": "a030d32b470d915477963448a408419befb83d9afb9dbe518ba908fe5b5608b3"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/contract-path-following.log",
+            "bytes": 211,
+            "sha256": "ea358fdc3b515766e8f18f7d895cd46eda9c5ead386d75fd035f729a6e20f0c1"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/contract-production-runtime.log",
+            "bytes": 952,
+            "sha256": "b39fa9983a290bcf6321c7384a936fa43252b3af2b3c1c886d46d317b69ccc84"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/contract-registry-pipeline.log",
+            "bytes": 276,
+            "sha256": "08140ed89f245d2d5e9f53e16d5683232b25a18e4b6bd19e6ec9443dbdd0bb83"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/contract-runtime-scalability.log",
+            "bytes": 159,
+            "sha256": "8a663ab18cbb734c397a27917ff3a2b5c1f5d04abd2fb94eda7c0ee4bb3c4b9f"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/contract-snapshot-cow.log",
+            "bytes": 316,
+            "sha256": "3884cd1b565d28e92b5abbe0a63ebaa36654604dd4115ed45a946cb73d6cf108"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/contract-surface-navigation.log",
+            "bytes": 259,
+            "sha256": "e7352c17bae191ac1bb52d0522e27dbe7ae0d0efd64772d7fc1fa86ef3f68ebe"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/contract-trajectory-retarget.log",
+            "bytes": 110,
+            "sha256": "65dc3f90f423887f52739df5547aaa4de538644ddc68e01f981af95cec6d8077"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/contract-trajectory.log",
+            "bytes": 192,
+            "sha256": "85aae839b2efcb9b9f662826f98e3edd5d8d9446cb6b7f962f912fd4037b7dde"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/contract-volume-query.log",
+            "bytes": 372,
+            "sha256": "c68295ad79b485ca2898a237cdaf4d620f9720c18c0944f08e40a6c52e5fec97"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/contract-world-state.log",
+            "bytes": 183,
+            "sha256": "15a0433709af2d0760209f8f060df7c723690ce2c5473a92fa069b473d75d999"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/metrics-ground-streaming-1-candidate.log",
+            "bytes": 355,
+            "sha256": "9992225977f99854d1816b3827ba7bf33e7352f4e558e3bc9cab7770d15b1986"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/metrics-ground-streaming-1-reference.log",
+            "bytes": 355,
+            "sha256": "75af050dfea00839ac55018b4997a3fb2dd259472a8eae122aa60051990ed2ad"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/metrics-ground-streaming-1-reference_control.log",
+            "bytes": 353,
+            "sha256": "473c7338557f91294a13694e6ab4f982bb33ec6272b7dc2041f36eb2faed57d7"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/metrics-ground-streaming-2-candidate.log",
+            "bytes": 354,
+            "sha256": "fc2abbedb3301c63f1bc973bbe999d50cc38f7a4b76b6c3966ced5c60fbf340d"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/metrics-ground-streaming-2-reference.log",
+            "bytes": 353,
+            "sha256": "99504864d877b4ca6b1941dc6034b1a67fdebca236d5c03e267f5e3bb51ca830"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/metrics-ground-streaming-2-reference_control.log",
+            "bytes": 355,
+            "sha256": "09b87289697a65b5baa7e81a7ebfdd1e4b3dc58b8d7b5c06e4158c551edcef42"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/metrics-ground-streaming-3-candidate.log",
+            "bytes": 355,
+            "sha256": "7ee8c955a7157767cf81ce853c49bd978fe88baf0e6f5e363208d15d6008436f"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/metrics-ground-streaming-3-reference.log",
+            "bytes": 354,
+            "sha256": "4ee99d7bed59cbae220284b2b4c56b339d4093044af6bd9b28234a851d83f173"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/metrics-ground-streaming-3-reference_control.log",
+            "bytes": 354,
+            "sha256": "b30ef1076a42412d3395384b87ab8e211be4b14f6db7a2b6004567f5abb50b58"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/metrics-ground-streaming-4-candidate.log",
+            "bytes": 355,
+            "sha256": "2f5258b0e8844c2f76d38a44e5ecef2d16442f8c0139df194f80d8b052fdd82c"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/metrics-ground-streaming-4-reference.log",
+            "bytes": 354,
+            "sha256": "b30f4353c2ac69687bad463cd676a7008c156182ed168d825146eb1d16fa0122"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/metrics-ground-streaming-4-reference_control.log",
+            "bytes": 354,
+            "sha256": "358efb77f13d10e7d248d5d2453a2422436a3f0dde84ee920689650772651764"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/metrics-ground-streaming-5-candidate.log",
+            "bytes": 354,
+            "sha256": "b67269bfba5860644a1490bb89bf2e73fa88af7c41d0492b6a5c74415cc7e0a0"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/metrics-ground-streaming-5-reference.log",
+            "bytes": 354,
+            "sha256": "0fab379c1624a34b40cdcfbb7b66438adb2410f0c205c25360c7d6a94a67c700"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/metrics-ground-streaming-5-reference_control.log",
+            "bytes": 354,
+            "sha256": "05d4e5ca7702b2365327c11582c9171d630865641cd461dd700978b2435595b8"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/metrics-ground-streaming-6-candidate.log",
+            "bytes": 352,
+            "sha256": "c595e0f107a92cd98934df238567cf84e6a45435ef430fe9e04820311097b9f5"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/metrics-ground-streaming-6-reference.log",
+            "bytes": 355,
+            "sha256": "2601d406f3e6c40991e8b88c3595e00dbf317b0409e60510a32e15931782e921"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/metrics-ground-streaming-6-reference_control.log",
+            "bytes": 355,
+            "sha256": "213ee6d03fabfcced66e8e67b976a51caf90ba81196dac7b055da876b9d5ef97"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/metrics-ground-streaming-7-candidate.log",
+            "bytes": 355,
+            "sha256": "ec2bdfd99776ad60ea647d0f04b0169b9c1e4321536ff5f276047606b1675e04"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/metrics-ground-streaming-7-reference.log",
+            "bytes": 355,
+            "sha256": "9e499fefd89699814bc92970d6c67e2620662caff446924969dd9efc473e9ec9"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/metrics-ground-streaming-7-reference_control.log",
+            "bytes": 355,
+            "sha256": "535f5ed61861b9f74963157fe636b2c1baca8f8c8a090bc41579cd1ae78e47de"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/metrics-ground-streaming-8-candidate.log",
+            "bytes": 354,
+            "sha256": "f58e729c8d969dbb59aa1dba02086d614975fb1bc3a135523bfe82c9eae74309"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/metrics-ground-streaming-8-reference.log",
+            "bytes": 355,
+            "sha256": "e7fb35824947cdc0503da122692dc4c6fafcfe54b262d7f38eb2f1f3fb4f46d4"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/metrics-ground-streaming-8-reference_control.log",
+            "bytes": 353,
+            "sha256": "b907e811ef2ddb2631efad213bf86db8df5d6ec2031994a3a07d6391beb04a91"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/regression.json",
+            "bytes": 53956,
+            "sha256": "969147c74a860f902a6e42c9dbbf72f410260e470b232cf9aeada2795bf2accc"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/warmup-ground-streaming-1-candidate.log",
+            "bytes": 353,
+            "sha256": "b68965b8de474865a86ac363ab492702e4f0b2c12a353c741be70141a91fa5e3"
+          },
+          {
+            "path": "/tmp/rgn-stream-bounds-bench-l0ryj2ds/measure-report/warmup-ground-streaming-1-reference.log",
+            "bytes": 354,
+            "sha256": "38970565e01681af3184a38e3fdde690b5ff27dcfdf961fd1895d36af64e28d1"
+          }
+        ]
+      },
+      {
+        "path": "/tmp/rgn-stream-intent-bench-e0szadbp/candidate/rgn.ground-streaming-benchmark",
+        "bytes": 1348728,
+        "files": [
+          {
+            "path": "/tmp/rgn-stream-intent-bench-e0szadbp/candidate/rgn.ground-streaming-benchmark",
+            "bytes": 1348728,
+            "sha256": "aa5c6f7ae5254d6ea446b05813089525ee2f14cc3cc00eafb5da02fd55201051"
+          }
+        ]
+      }
+    ],
+    "removed_bytes": 11866377,
+    "confirmed_removed": true
+  },
+  "sdk_and_caches_preserved": true,
+  "retained_next": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-stream-bounds-20261026\\NEXT.json",
+  "confirmed_removed": true
+}

@@ -434,15 +434,15 @@ rejoue 768 comparaisons : extras 6→2, actions 45→33, sans perte ni refus de 
 Cette copie n'est pas intégrée : repère à stabiliser pendant les mises à jour
 partielles, captures par résolution/quota et publication à qualifier.
 L'[intention streaming figée](test/benchmarks/reports/ground-stream-intent-20261026/README.md)
-corrige le prérequis d'ownership : le propriétaire conserve une valeur acceptée
-avant tout callback de géométrie, pour builds/refinement/fingerprint/publication.
-72 mutations et 24 grants/reprises explicites par OS, 24 contrats Ground puis un
-final, neuf ports et Gradle/FFM/publication passent. Les 1 536 comparaisons externes
-gardent leurs douze résumés ; deux unités strictes et la fixture finale sont propres.
-Memcheck : 440 231 allocations/libérations, zéro erreur/octet vivant avec protocole
-approprié aux fixtures new/delete ; erreurs d'outillage initiales conservées.
-Dix-neuf ELF et vingt objets de workload identiques, 21 gardes et le seul comparatif
-streaming passent ; maximum interne 213,995 ms sous 320 ms, sans gain CPU revendiqué.
+conserve la valeur acceptée avant callbacks pour toute la publication. L'[identité
+des bornes raster](test/benchmarks/reports/ground-stream-bounds-20261026/README.md)
+corrige un autre prérequis : même géométrie/configuration ne suffit pas si la plage
+de construction change. 72 variantes et 24 remplacements partiels par OS passent,
+avec refus au quota sans publication et répétitions stables. 24 contrats Ground,
+neuf ports/FFM/publication par OS, revue et Memcheck passent : 572 871 allocations
+libérées, zéro erreur/octet vivant. Les 1 536 comparaisons externes gardent leurs
+douze résumés ; 19 ELF/20 objets de workload identiques, 21 gardes et comparaison
+streaming passent. Maximum interne 174,647 ms sous 320 ; aucun gain CPU déduit.
 Prochaine action : intégrer un repère possédé et retenu par le propriétaire de
 publication, avec captures par résolution, mises à jour partielles, quotas et
 refus atomiques. Admission corporelle et monde autoritaire restent ensuite ouverts ;
