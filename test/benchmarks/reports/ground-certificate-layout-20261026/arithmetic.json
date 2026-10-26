@@ -1,0 +1,10 @@
+{
+  "base": "f9b72856",
+  "function_bodies_identical_without_whitespace": {
+    "xy": true,
+    "pointEdgeDistanceSquared": true,
+    "edgeDistanceSquared": true
+  },
+  "source_lines": 579,
+  "limit_unchanged": 600
+}

@@ -18,7 +18,11 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/ground-view-incidence-20261026/NEXT.json`.
+Reprise technique : `build/ground-controller-refusal-20261026/NEXT.json`.
+La [limite du certificat](../test/benchmarks/reports/ground-certificate-layout-20261026/README.md)
+est réparée sans relever le garde CMake : distances XY privées, arithmétique
+identique ; certificat Windows passant. Reconfiguration Linux lente en cours de
+profilage, non qualifiée. Correctif de prévision discrète en validation ciblée.
 Le [rafraîchissement de route](../test/benchmarks/reports/route-refresh-goal-20261025/README.md) est qualifié :
 168 variantes et ports C/Java par OS,Recast,mémoire,benchmarks ; Lab11/13.
 La [continuation du plan admis](../test/benchmarks/reports/accepted-route-continuation-20261025/README.md)

@@ -609,6 +609,9 @@ le connecteur. Points, snapshots, gabarits baked et quotas restent conservés.
 Le certificat valide chaque vue avant déduplication et conserve son incidence
 locale ; il partage uniquement les connexions prouvées par arête 3D opposée
 ou recouvrement coplanaire. La propriété des arêtes reste attachée aux vues retenues.
+Les distances XY de frontière appartiennent au helper privé pur
+[`ground_surface_distance.h`](../native/src/motion/trajectory/ground_surface_distance.h) ;
+le certificat conserve seul ses vues, incidence, clipping et décisions de support.
 Une face couvrant toute la corde termine la preuve centrale sans préparer le BFS ;
 les vérifications de rayon/frontière restent communes et obligatoires.
 [Audit, complexités et mesures](../test/benchmarks/reports/ground-view-incidence-20261026/README.md).

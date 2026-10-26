@@ -20,8 +20,13 @@
 #include <utility>
 #include <vector>
 
+#include "ground_surface_distance.h"
+
 namespace rgn {
 namespace {
+using motion_detail::ground_surface::edgeDistanceSquared;
+using motion_detail::ground_surface::Point2;
+using motion_detail::ground_surface::xy;
 
 struct SurfaceTriangle {
     std::array<Vec3, 3> vertices;
@@ -42,15 +47,6 @@ struct BoundaryEdge {
     double first{};
     double last{1};
 };
-
-struct Point2 {
-    double x;
-    double y;
-};
-
-Point2 xy(Vec3 point) noexcept {
-    return {static_cast<double>(point.x), static_cast<double>(point.y)};
-}
 
 Point2 boundaryPoint(const BoundaryEdge& edge, double fraction) noexcept {
     const auto start = xy(edge.start);
@@ -147,36 +143,6 @@ bool sharesSurface(const SurfaceTriangle& a, const SurfaceTriangle& b) noexcept 
         }
     }
     return false;
-}
-
-double pointEdgeDistanceSquared(Point2 point, Point2 a, Point2 b) noexcept {
-    const double dx = b.x - a.x;
-    const double dy = b.y - a.y;
-    const double px = point.x - a.x;
-    const double py = point.y - a.y;
-    const double lengthSquared = dx * dx + dy * dy;
-    const double t =
-        lengthSquared > 0.0 ? std::clamp((px * dx + py * dy) / lengthSquared, 0.0, 1.0) : 0.0;
-    return (px - t * dx) * (px - t * dx) + (py - t * dy) * (py - t * dy);
-}
-
-double edgeDistanceSquared(Point2 a, Point2 b, Point2 c, Point2 d) noexcept {
-    // Opposite-side intersection, including endpoints; collinear disjoint edges are handled by
-    // endpoint distances. No division by near-parallel cross products is needed.
-    const auto orientation = [](Point2 start, Point2 end, Point2 point) {
-        return (end.x - start.x) * (point.y - start.y) - (end.y - start.y) * (point.x - start.x);
-    };
-    const double abC = orientation(a, b, c);
-    const double abD = orientation(a, b, d);
-    const double cdA = orientation(c, d, a);
-    const double cdB = orientation(c, d, b);
-    if (((abC < 0.0 && abD > 0.0) || (abC > 0.0 && abD < 0.0))
-        && ((cdA < 0.0 && cdB > 0.0) || (cdA > 0.0 && cdB < 0.0)))
-        return 0.0;
-    return std::min({pointEdgeDistanceSquared(a, c, d),
-                     pointEdgeDistanceSquared(b, c, d),
-                     pointEdgeDistanceSquared(c, a, b),
-                     pointEdgeDistanceSquared(d, a, b)});
 }
 
 auto edgeCoordinates(const BoundaryEdge& edge) noexcept {
