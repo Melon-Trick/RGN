@@ -617,6 +617,11 @@ les vérifications de rayon/frontière restent communes et obligatoires.
 [Audit, complexités et mesures](../test/benchmarks/reports/ground-view-incidence-20261026/README.md).
 Une courbe refusée peut conserver la feuille complète et sa contrainte valide,
 avec statut `fittingFailed` explicite et certification ordinaire des pas.
+Le propriétaire `MovementController::permitsPrediction` applique la stratégie
+configurée aux courbes et plans discrets munis de support retenu. Une prévision
+discrète refusée ne peut pas être rejouée comme une anticipation de courbe ;
+les checkpoints et le freinage certifié restent les propriétaires existants.
+[Qualification ciblée et limites](../test/benchmarks/reports/ground-discrete-prediction-20261026/README.md).
 Le propriétaire NavigationPathFollower reconnaît la progression observée sur le
 rayon sortant avec tolérance/fenêtre publiques, sans traverser un changement
 d'espace entrant ou sortant ni remplacer le certificat de support.

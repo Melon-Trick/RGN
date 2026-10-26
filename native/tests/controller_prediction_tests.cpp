@@ -9,11 +9,15 @@
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/movement_prediction_mode.h>
 #include <rgn/motion/control/schedule/tracking_preview_workspace.h>
+#include <rgn/motion/models/navigation_support_state.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/motion/trajectory/smoothing_mode.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_corridor.h>
+#include <rgn/planning/core/navigation_path.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/test/ground_discrete_prediction_fixture.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
@@ -25,6 +29,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string_view>
+#include <utility>
 namespace {
 using namespace rgn;
 // Two fixed spheres and four knots retain the original Ground overshoot while
@@ -315,6 +320,101 @@ bool speculativeFailureRollback(MovementPredictionMode mode) {
     initial.position = fixture.start;
     return sameCommand(controller.update(initial, 1.F / 60), fresh.update(initial, 1.F / 60));
 }
+// The same configured forecast must cover retained discrete support. A rejected
+// nominal prefix cannot be retried unchanged as an unverified curve recovery.
+bool discreteGroundPrediction(
+    float scale, unsigned turn, bool recenter, MovementPredictionMode mode, std::size_t horizon) {
+    const auto vector = [&](Vec3 value) {
+        for (unsigned i = 0; i < turn; ++i)
+            value = {-value.y, value.x, value.z};
+        return value * scale;
+    };
+    const auto position = [&](Vec3 value) {
+        return vector(recenter ? value - Vec3{5056, 5064, 0} : value);
+    };
+    auto path = rgn::test::capturedGroundDiscretePredictionPath();
+    auto snapshot =
+        std::make_shared<NavigationCorridorSnapshot>(*path.topology.front().geometry.snapshot);
+    for (auto& vertex : snapshot->vertices)
+        vertex = position(vertex);
+    snapshot->bakedAgentRadius *= scale;
+    snapshot->bakedAgentHeight *= scale;
+    snapshot->bakedVerticalResolution *= scale;
+    path.topology.front().geometry.snapshot = std::move(snapshot);
+    for (auto& point : path.points) {
+        point.position = position(point.position);
+        point.recommendedSpeed *= scale;
+    }
+    path.length = pathLength(path);
+    NavigationAgentProfile profile;
+    profile.radius = 0;
+    profile.height = 2 * scale;
+    profile.maximumSpeed = 4 * scale;
+    profile.maximumAcceleration = 12 * scale;
+    profile.maximumDeceleration = 16 * scale;
+    profile.maximumJerk = 96 * scale;
+    MovementControllerSettings settings;
+    settings.prediction(mode).predictionSteps(horizon);
+    settings.waypointTolerance *= scale;
+    settings.lookAheadDistance *= scale;
+    settings.slowdownDistance *= scale;
+    settings.progress.minimumProgressDistance *= scale;
+    settings.motionPlan.maximumSurfaceDeviation *= scale;
+    settings.motionPlan.smoothing.mode = SmoothingMode::linear;
+    const auto plan =
+        MotionPlan::buildGround(path, profile.radius, profile.height, settings.motionPlan);
+    MovementController controller(profile, settings), rolling(profile, settings);
+    if (plan.status() != MotionPlanStatus::discrete || !controller.setMotionPlan(plan, false)
+        || controller.hasTrajectory() || !plan.constraint() || !rolling.setMotionPlan(plan, false))
+        return false;
+    constexpr float dt = 1.F / 32;
+    MovementState initial;
+    initial.position = path.points.front().position;
+    initial.forward = vector({1, 0, 0}).normalized();
+    if (!controller.update(initial, dt).valid || !rolling.update(initial, dt).valid)
+        return false;
+    motion_detail::TrackingPreviewWorkspace preview(rolling, dt);
+    // Consume the first ordered waypoint, then supply a later host observation.
+    // Positions, velocities and accelerations are independent physical observations.
+    MovementState state;
+    state.position = position({5054.11963F, 5065.46582F, -1.89897943F});
+    state.velocity = vector({-.151923746F, -.653329849F, -.218003005F});
+    state.acceleration = vector({-.643254757F, -2.74221992F, .5434618F});
+    state.forward = initial.forward;
+    state.support = NavigationSupportState::supported;
+    for (std::size_t step = 0; step < 1024; ++step) {
+        auto raw = snapshotMotionController(controller);
+        if (!raw)
+            return false;
+        const auto reactive = motion_detail::ControllerIntentAccess::step(*raw, state, dt);
+        if (horizon <= 1 && !reactive.valid)
+            return step > 0
+                   && !controller.update(state, dt).valid; // Preserve the reactive refusal.
+        const auto command = controller.update(state, dt);
+        if (!command.valid || !sameCommand(command, preview.update(state))
+            || !sameProgress(controller, rolling)
+            || (horizon <= 1 && !sameCommand(command, reactive))
+            || !plan.constraint()->permitsSegment(
+                state.position,
+                integrateKinematicPosition(state.position, command.desiredVelocity, dt),
+                plan.clearanceRadius())
+            || !motion_detail::permitsKinematicVelocity(command.desiredVelocity,
+                                                        state.velocity,
+                                                        state.acceleration,
+                                                        profile.maximumSpeed,
+                                                        profile.maximumAcceleration,
+                                                        profile.maximumDeceleration,
+                                                        profile.maximumJerk,
+                                                        dt))
+            return false;
+        motion_detail::applyCommand(state, command, dt);
+        if (command.reachedPathEnd && state.velocity == Vec3{} && state.acceleration == Vec3{})
+            return horizon > 1
+                   && distance(state.position, path.points.back().position)
+                          <= settings.waypointTolerance;
+    }
+    return false;
+}
 } // namespace
 bool controllerPredictionContracts() {
     for (const auto mode :
@@ -325,6 +425,21 @@ bool controllerPredictionContracts() {
                       << static_cast<int>(mode) << '\n';
             return false;
         }
+    for (const auto mode :
+         {MovementPredictionMode::tracking, MovementPredictionMode::brakingPrefix}) {
+        for (const auto horizon : std::array<std::size_t, 2>{0, 1})
+            if (!discreteGroundPrediction(1, 0, false, mode, horizon))
+                return false;
+        for (float scale : {.5F, 1.F, 2.F})
+            for (unsigned turn = 0; turn < 4; ++turn)
+                for (bool recenter : {false, true})
+                    if (!discreteGroundPrediction(scale, turn, recenter, mode, 32)) {
+                        std::cerr << "Discrete prediction failed: scale=" << scale
+                                  << " turn=" << turn << " recenter=" << recenter
+                                  << " mode=" << static_cast<int>(mode) << '\n';
+                        return false;
+                    }
+    }
     MovementControllerSettings unknown;
     // Unknown but representable int32 identity: this regression must keep testing refusal.
     // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)

@@ -457,7 +457,7 @@ par OS ; revue stricte et trois contrôles mémoire passent. L'incidence reste
 propre à chaque vue, avec connexions géométriques exactes et frontières conservées.
 Les six plans streamés refusés sont réparés : 41/43 arrivées et 52/54 actions
 exécutées/acquittées par OS, contre 35 arrivées dans le diagnostic Linux initial.
-Les deux refus monolithiques avant action restent ouverts. 73 728 requêtes /
+Les deux refus monolithiques sont corrigés sous Windows par la [prévision discrète](test/benchmarks/reports/ground-discrete-prediction-20261026/README.md) : 2/2 arrivées avec action exécutée/acquittée, 48 variantes et quatre contrôles 0/1 ; qualification SDK Linux ciblée en cours, non déduite. 73 728 requêtes /
 221 184 champs sont identiques avant/après la preuve centrale anticipée ; mêmes
 résumés des parcours réels. Allocations 2 660 912→965 182, sans erreur/fuite ;
 ce n'est pas une mesure RSS. 21 gardes et trois comparatifs qualifiés, avec deux
@@ -465,8 +465,8 @@ confirmations bornées après contrôle navigation-engine inconclusif. Trajectoi
 −15,6 %, phase Ground −28,5 % sur le benchmark conservé ; aucun gain CPU général.
 Profil frais 12 941 échantillons, zéro perdu, conservé et inspecté. L'audit du
 corridor Ground sélectionné est clos dans son contrat ; physique/actions,
-contrôleur et autres domaines restent ouverts. Prochaine action : isoler les deux
-refus monolithiques, puis continuité de l'action et monde autoritaire.
+contrôleur et autres domaines restent ouverts. Prochaine action : terminer la qualification Linux ciblée, puis continuité
+de l’action et monde autoritaire.
 ARCH-001/REG-002 restent partiels.
 
 [Audit strict et images](test/fixtures/recast-v1.6.0/support-audit-20260914/README.md),

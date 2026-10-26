@@ -142,15 +142,16 @@ public:
     /// Proximity alone cannot consume a loop or a returning span's untraversed prefix.
     /// After shortening, arc progress is bounded by the new length; endpoint distance
     /// keeps steering active until the host observation satisfies arrival tolerance.
-    /// For retained fitted plans, forecast the certified candidate followed by the configured
+    /// For plans with retained support, forecast the certified candidate followed by the configured
     /// continuation, up to maximumPredictionSteps total at this deltaTime, without advancing
     /// live progress. Tracking preserves the reactive continuation; brakingPrefix checks a finite
     /// support-braking continuation for nominal and recovery candidates. The chosen identity
     /// stays fixed for this controller; no implicit mode selection or horizon increase occurs.
     /// A predicted refusal enables the existing curvature anticipation before ordinary certified
     /// braking recovery. The coasting chord alone does not bound the tracker through later turns.
-    /// All fitted smoothing modes share this finite preview; zero prediction, discrete fallback
-    /// and caller-selected braking keep reactive behavior. No horizon is enlarged implicitly.
+    /// Fitted and discrete plans share this finite preview. Curvature anticipation applies only
+    /// to fitted plans; a refused discrete prefix proceeds to certified braking recovery.
+    /// Zero prediction and caller-selected braking keep reactive behavior; the horizon is unchanged.
     /// Horizon exhaustion is not a complete stopping certificate or a guarantee of future progress.
     /// The preview does not simulate host avoidance, contacts or traversal actions, nor refund
     /// cooperative checks or host callback effects. Arrival still requires ordered arc progress.

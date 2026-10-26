@@ -36,8 +36,12 @@ bool MovementController::permitsPrediction(const MovementState& state,
         return false;
     if (recovery && !selected->certifyRecoveries)
         return true;
-    if (!settings_.maximumPredictionSteps || braking_ || !motionPlan_ || !motionPlan_->constraint()
-        || !hasTrajectory())
+    // A retained discrete corridor has the same physical step contract as a curve.
+    // Geometric support of the current chord cannot certify the filtered next steps.
+    // Reuse the selected prefix strategy and its existing N-step work limit: O(N)
+    // step calls, O(1) checkpoint storage, no route copy or retained allocation.
+    // Per-step geometry, callbacks, allocations and reclamation retain their own costs.
+    if (!settings_.maximumPredictionSteps || braking_ || !motionPlan_ || !motionPlan_->constraint())
         return true;
     motion_detail::ControllerStepTransaction transaction(*this);
     const prediction_detail::Context context{
@@ -72,7 +76,10 @@ MovementController::updateWithPreview(const MovementState& state,
                 transaction.commit();
                 return result;
             }
-            anticipate = true;
+            // Curvature anticipation changes fitted tracking only. Repeating a
+            // discrete command here would bypass the failed prefix through the
+            // recovery policy, without changing the proposed physical motion.
+            anticipate = hasTrajectory();
         } else {
             // Preserve the existing reactive recovery when no candidate exists.
             // In particular zero prediction, discrete/unconstrained paths and
