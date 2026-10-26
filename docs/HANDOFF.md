@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/ground-stream-bounds-20261026/NEXT.json`.
+Reprise technique : `build/ground-raster-owner-20261026/NEXT.json`.
 Le [rafraîchissement de route](../test/benchmarks/reports/route-refresh-goal-20261025/README.md) est qualifié :
 168 variantes et ports C/Java par OS,Recast,mémoire,benchmarks ; Lab11/13.
 La [continuation du plan admis](../test/benchmarks/reports/accepted-route-continuation-20261025/README.md)
@@ -65,28 +65,23 @@ Les29captures et20admissions restent identiques ;60endpoints debug/actions conco
 21gardes absolus et trois comparatifs stricts/temps contrôlé passent ; maximum
 candidat streaming184,053ms sous320ms. Les anciens pics restent conservés,
 sans qualification d'horloge globale.
-La [comparaison des routes](../test/benchmarks/reports/ground-route-comparison-20261025/README.md)
-qualifie la case de comparaison : **122 validées / 100 ouvertes**, total 222.
-Les 51 écarts sont capturés par OS ; 68 actions concordent avec les liens attachés,
-16 772/16 774 cordes sont couvertes en XY. Le graphe/Dijkstra confirme quatre
-différences de composant même aux endpoints streamés ; les deux extras après
-édition changent de projection, avec endpoints streamés joignables dans le mono.
-Deux variantes gardent 6,6833 mm de différence de longueur entre OS.
-Le [repère raster](../test/benchmarks/reports/ground-raster-frame-20261025/README.md)
-est isolé : 288 demandes réelles et 108 constructions à six triangles par OS,
-trois partitions concordantes. La copie expérimentale alignée réduit extras 6→2
-et actions 45→33 sur 768 comparaisons, sans perte ni refus de support.
-L'[intention streaming](../test/benchmarks/reports/ground-stream-intent-20261026/README.md)
-reste figée avant callbacks. L'[identité des bornes](../test/benchmarks/reports/ground-stream-bounds-20261026/README.md)
-est maintenant complète : 72 variantes de bornes et 24 mises à jour partielles par
-OS, refus atomiques et répétitions sans publication ; 24 contrats Ground, neuf
-ports et FFM/publication par OS passent. Les douze résumés externes sont identiques,
-revue/mémoire propres ; 21 gardes et comparaison contrôlée passent, maximum interne
-174,647 ms sous 320 ms. Seul l'ELF streaming change ; aucun gain CPU revendiqué.
-Priorité suivante : posséder un repère stable et préparer les captures par résolution,
-avec mises à jour partielles, quotas et publication atomique. La copie de grille
-de test n'est pas intégrée. Admission corporelle et monde autoritaire restent
-distincts ; la couverture XY ne certifie pas la hauteur, le corps ou la physique.
+Le [repère planaire retenu et les captures par résolution](../test/benchmarks/reports/ground-raster-owner-20261026/README.md)
+sont intégrés : Ground prépare les valeurs sous son contrat léger, le stream
+retient l'origine seulement après publication réussie, même vide. 48 variantes,
+135 préparations par OS et 8 100 cas numériques passent ; quotas exacts, refus,
+patchs et cache sont vérifiés. Les régressions d'intention et de bornes restent
+passantes ; 24 contrats Ground puis 14 natifs/ports/FFM/publication par OS, revue
+stricte et mémoire sont qualifiés. 843 739 allocations/libérations, zéro erreur/fuite.
+Les six audits par OS gardent zéro perte/hors-support/erreur : extras 6→4, les
+quatre initiaux Dungeon marche sont corrigés ; même paire projetée après édition
+en marche/liens, joignable dans le mono aux endpoints streamés. Actions 45→37,
+trois points d'écart entre OS conservés. Projection/corps restent ouverts.
+Le premier essai temporel est refusé. Le profil motive la préparation dense O(T)
+et l'union exacte ; 21 gardes et huit triplets finaux passent, timer interne max
+174,576 ms sous 320 ms. Workload total +6,1 % sous +10 % inchangés ; aucun gain
+CPU général ni qualification physique/bit à bit déduit. **122/222 validées**.
+Prochaine action : admission de l'intention projetée et des corps, puis différences
+d'actions ; préserver les refus et les parcours physiques encore ouverts.
 Le refus physique perturbé et permission-roundtrip.json Studio restent distincts.
 Réutiliser le CMake/Ninja du cache pour éviter le changement
 d’alias du compilateur ; ne pas rejouer les campagnes Ground inchangées. Windows,

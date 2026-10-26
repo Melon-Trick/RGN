@@ -429,25 +429,23 @@ L'union XY de toutes les plages ne certifie ni hauteur, étage, corps ni exécut
 L'[origine raster est isolée](test/benchmarks/reports/ground-raster-frame-20261025/README.md)
 sur les quatre extras initiaux : mêmes géométrie et grille, 0,15 m de phase Y change
 la joignabilité ; 288 demandes/Dijkstra et 108 constructions à six triangles
-identiques par OS, trois partitions concordantes. La copie expérimentale alignée
-rejoue 768 comparaisons : extras 6→2, actions 45→33, sans perte ni refus de support.
-Cette copie n'est pas intégrée : repère à stabiliser pendant les mises à jour
-partielles, captures par résolution/quota et publication à qualifier.
-L'[intention streaming figée](test/benchmarks/reports/ground-stream-intent-20261026/README.md)
-conserve la valeur acceptée avant callbacks pour toute la publication. L'[identité
-des bornes raster](test/benchmarks/reports/ground-stream-bounds-20261026/README.md)
-corrige un autre prérequis : même géométrie/configuration ne suffit pas si la plage
-de construction change. 72 variantes et 24 remplacements partiels par OS passent,
-avec refus au quota sans publication et répétitions stables. 24 contrats Ground,
-neuf ports/FFM/publication par OS, revue et Memcheck passent : 572 871 allocations
-libérées, zéro erreur/octet vivant. Les 1 536 comparaisons externes gardent leurs
-douze résumés ; 19 ELF/20 objets de workload identiques, 21 gardes et comparaison
-streaming passent. Maximum interne 174,647 ms sous 320 ; aucun gain CPU déduit.
-Prochaine action : intégrer un repère possédé et retenu par le propriétaire de
-publication, avec captures par résolution, mises à jour partielles, quotas et
-refus atomiques. Admission corporelle et monde autoritaire restent ensuite ouverts ;
-les deux extras de projection et 33 différences d'actions du prototype ne sont
-pas déclarés corrigés en production. ARCH-001/REG-002 restent partiels.
+identiques par OS, trois partitions concordantes. Le [repère planaire retenu](test/benchmarks/reports/ground-raster-owner-20261026/README.md)
+est maintenant intégré avec captures propres à chaque résolution et union exacte.
+Ground possède le calcul pur ; le stream retient l'origine au premier commit
+réussi, même vide, jamais sur refus. Les régressions d'intention/bornes restent
+passantes ; 48 variantes, 135 préparations par OS et 8 100 cas numériques, 24
+contrats Ground puis 14 natifs/ports/FFM/publication par OS, revue et mémoire passent.
+843 739 allocations libérées, zéro erreur/octet vivant. Extras 6→4 : quatre
+initiaux corrigés, même paire projetée après édition en marche et avec liens ;
+les endpoints streamés sont joignables dans le mono. Actions 45→37, zéro perte
+ou hors-support sur 1 536 comparaisons par OS ; trois points de différence entre
+OS conservés. Le profil du premier surcoût refusé motive le cache dense O(T) et
+l'union exacte. 19 ELF/20 objets identiques, 21 gardes et huit triplets passent ;
+maximum interne 174,576 ms sous 320, surcoût total +6,1 % sous +10 % inchangés.
+Prochaine action : admission de l'intention projetée et des corps, puis les
+différences d'actions. Monde autoritaire, physique et horloge globale restent
+ouverts ; aucun nouveau gain CPU général ni accord bit à bit déduit.
+ARCH-001/REG-002 restent partiels.
 
 [Audit strict et images](test/fixtures/recast-v1.6.0/support-audit-20260914/README.md),
 [endpoints](test/benchmarks/reports/junction-endpoints-20260914/README.md),
@@ -676,9 +674,10 @@ les trois partitions partagent le même contrat de seuil. Les tableaux/comptes d
 région restent inchangés, sans nouveau mode/défaut. [Preuves et limites](test/benchmarks/reports/ground-build-configuration-20261024/README.md).
 Le propriétaire streaming [fige aussi son intention avant callbacks](test/benchmarks/reports/ground-stream-intent-20261026/README.md) :
 96 scénarios par OS vérifient politique, grant, génération retenue et nouvelle
-demande explicite, sans nouveau type ou chemin parallèle. Il reste à posséder un
-repère raster stable entre mises à jour partielles, avec captures par résolution,
-quotas et publication atomique ; la copie expérimentale reste hors production.
+demande explicite, sans nouveau moteur ou chemin parallèle. Le [repère planaire](test/benchmarks/reports/ground-raster-owner-20261026/README.md)
+est désormais possédé au commit, avec préparation pure Ground, captures par
+résolution/quotas et patches stables ; Z reste explicite. Layouts denses mémorisés
+et union exacte corrigent le surcoût initial mesuré sans relâcher les gardes.
 Le diagnostic et la suite sont partagés avec STREAM-001, corps/physique restant ouverts.
 Les compteurs/index de spans et connexions sélectionnées sont contrôlés par un
 propriétaire partagé ; colonnes sans spans marchables canoniques, fin de dernière

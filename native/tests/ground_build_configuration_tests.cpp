@@ -1,6 +1,8 @@
 #include <rgn/engine/streaming/ground/ground_navigation_stream.h>
+#include <rgn/engine/streaming/ground/ground_navigation_stream_partition.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/navigation/ground/build/ground_build_configuration.h>
+#include <rgn/navigation/ground/build/ground_raster_frame.h>
 #include <rgn/navigation/ground/build/ground_builder_mesh_detail_geometry.h>
 #include <rgn/navigation/ground/ground_navigation_provider.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
@@ -18,6 +20,7 @@
 #include <iostream>
 #include <limits>
 #include <span>
+#include <tuple>
 #include <vector>
 
 #include "ground_builder.h"
@@ -498,6 +501,231 @@ bool frozenIntentContract() {
     return ok;
 }
 
+bool rasterPreparationContract() {
+    using namespace rgn;
+    using namespace rgn::ground::build_detail;
+    bool ok = true;
+    std::size_t checked{};
+    for (float offset : {-65.F, 0.F, 5000.F})
+        for (float cell : {.3F, .45F, .6F})
+            for (float border : {0.F, 1.1F, 3.F})
+                for (int coordinate = -2; coordinate <= 2; ++coordinate) {
+                    auto settings = baseSettings();
+                    settings.cellSize = cell;
+                    const float minimum = offset + static_cast<float>(coordinate) * 16.25F;
+                    const Aabb raw{{minimum - border, minimum - border, -1.075F},
+                                   {minimum + 16.25F + border, minimum + 16.25F + border, 4.375F}};
+                    const RasterFrame frame{offset + .125F, offset + .075F};
+                    const auto prepared = prepareRasterBounds(raw, frame, settings);
+                    ok &= require(prepared.status == GroundBuildStatus::success
+                                      && prepared.bounds.contains(raw.min)
+                                      && prepared.bounds.contains(raw.max)
+                                      && prepared.bounds.min.z == raw.min.z
+                                      && prepared.bounds.max.z == raw.max.z,
+                                  "raster enclosure must preserve coverage and explicit vertical range");
+                    const double width = std::ceil(static_cast<double>(prepared.bounds.size().x)
+                                                   / static_cast<double>(cell));
+                    const double depth = std::ceil(static_cast<double>(prepared.bounds.size().y)
+                                                   / static_cast<double>(cell));
+                    settings.maximumCellCount = static_cast<std::size_t>(width * depth);
+                    ok &= require(prepareRasterBounds(raw, frame, settings).status == GroundBuildStatus::success,
+                                  "exact enclosed cell grant must be sufficient");
+                    --settings.maximumCellCount;
+                    ok &= require(prepareRasterBounds(raw, frame, settings).status == GroundBuildStatus::budgetExceeded,
+                                  "outward enclosure must consume the existing cell grant");
+                    ++checked;
+                }
+    auto settings = baseSettings();
+    settings.cellSize = .3F;
+    ok &= require(prepareRasterBounds({{1e8F, 1e8F, -1}, {1e8F + 16, 1e8F + 16, 4}}, {}, settings).status
+                      == GroundBuildStatus::invalidInput,
+                  "unrepresentable raster precision must refuse without changing resolution");
+    ok &= require(prepareRasterBounds({{0, 0, -1}, {.6F, 12, 4}}, {}, settings).status
+                      == GroundBuildStatus::emptySurface,
+                  "a raw two-cell grid must stay empty rather than acquire padding walkability");
+    {
+        ObservedGeometry geometry;
+        GroundNavigationStream stream;
+        GroundStreamingSettings policy;
+        policy.tileSize = 16;
+        policy.tileBorder = 2;
+        policy.coarseCellScale = 1;
+        auto emptySettings = baseSettings();
+        emptySettings.cellSize = 10;
+        emptySettings.maximumTriangles = 1;
+        const Aabb bounds{{0, 0, -1}, {32, 32, 4}};
+        const auto refused = stream.synchronize(geometry, bounds, emptySettings, policy);
+        ok &= require(refused.status == GroundStreamingStatus::budgetExceeded && stream.revision() == 0,
+                      "structurally empty tiles must still obey their source triangle quota");
+        emptySettings.maximumTriangles = 2;
+        const auto accepted = stream.synchronize(geometry, bounds, emptySettings, policy);
+        ok &= require(accepted && accepted.activeTileCount == 0,
+                      "empty tile admission is allowed only with the requested source grant");
+    }
+    for (bool bulk : {false, true}) {
+        ObservedGeometry geometry;
+        geometry.bulk = bulk;
+        geometry.triangles[1] = {{17.6F, 7, 0}, {17.62F, 7, 0}, {17.6F, 7.02F, 0}};
+        auto coarse = settings;
+        coarse.cellSize *= 1.5F;
+        GroundStreamingSettings policy;
+        policy.tileSize = 16.25F;
+        policy.tileBorder = 1.1F;
+        policy.maximumInputTriangles = 2;
+        const Aabb authority{{.125F, .075F, -1}, {31.875F, 31.875F, 4}};
+        const RasterFrame frame{authority.min.x, authority.min.y};
+        const auto captured = engine::ground_streaming_detail::partition(geometry, authority, policy,
+                                                                         settings, coarse, frame);
+        if (!captured || !captured.tiles.contains({0, 0}))
+            return require(false, "resolution union fixture must capture its target tile");
+        const auto& tile = captured.tiles.at({0, 0});
+        ok &= require(tile.triangles.size() == 2 && tile.detailedTriangleCount == 1
+                          && !geometry.triangles[1].bounds().intersects(tile.detailed.bounds)
+                          && geometry.triangles[1].bounds().intersects(tile.initial.bounds),
+                      "shared capture must include coarse-only geometry without a fine reference");
+        geometry.triangles[1].a.z += .05F;
+        const auto edited = engine::ground_streaming_detail::partition(geometry, authority, policy,
+                                                                       settings, coarse, frame);
+        ok &= require(edited && edited.tiles.at({0, 0}).fingerprint == tile.fingerprint,
+                      "coarse-only edits must not invalidate a detailed tile");
+        policy.maximumTriangleReferences = captured.triangleReferenceCount;
+        ok &= require(static_cast<bool>(engine::ground_streaming_detail::partition(
+                          geometry, authority, policy, settings, coarse, frame)),
+                      "broad-phase halo must not consume uncaptured triangle references");
+        --policy.maximumTriangleReferences;
+        ok &= require(engine::ground_streaming_detail::partition(geometry, authority, policy,
+                         settings, coarse, frame).status == GroundStreamingStatus::budgetExceeded,
+                      "capture union must refuse an insufficient reference grant");
+    }
+    {
+        ObservedGeometry geometry;
+        geometry.triangles[1] = {{-1.35F, 17.58F, 0}, {-1.34F, 17.58F, 0}, {-1.35F, 17.59F, 0}};
+        auto coarse = settings;
+        coarse.cellSize *= 1.5F;
+        GroundStreamingSettings policy;
+        policy.tileSize = 16.25F;
+        policy.tileBorder = 1.1F;
+        const auto captured = engine::ground_streaming_detail::partition(
+            geometry, {{-16, -16, -1}, {48, 48, 4}}, policy, settings, coarse, {.125F, .075F});
+        ok &= require(captured && captured.tiles.at({0, 0}).triangles.size() == 1,
+                      "capture union must not retain a triangle outside both resolutions");
+    }
+    std::cout << "stream_raster_preparation_cases=" << checked << '\n';
+    return ok;
+}
+
+bool planarStreamFrameContract() {
+    using namespace rgn;
+    const auto vertices = [](const GroundNavigationStream& stream) {
+        std::vector<Vec3> points;
+        for (const auto& polygon : stream.debugSnapshot().polygons)
+            for (std::size_t i = 0; i < polygon.vertexCount; ++i)
+                points.push_back(polygon.vertices[i]);
+        std::ranges::sort(points, [](Vec3 a, Vec3 b) {
+            return std::tie(a.x, a.y, a.z) < std::tie(b.x, b.y, b.z);
+        });
+        return points;
+    };
+    const auto onFrame = [&](const GroundNavigationStream& stream, Vec3 origin, float step) {
+        const auto points = vertices(stream);
+        return !points.empty() && std::ranges::all_of(points, [&](Vec3 point) {
+            const auto onAxis = [&](float value, float base) {
+                const double index = (static_cast<double>(value) - static_cast<double>(base))
+                                     / static_cast<double>(step);
+                // Reconstruction/cancellation error scales with world coordinates, not
+                // only the small relative index. A native -64.275 sample was exactly
+                // the nearest global float yet failed the old quotient-only oracle.
+                // This is floating arithmetic error, not a spatial admission margin.
+                const double error = 16 * static_cast<double>(std::numeric_limits<float>::epsilon())
+                                     * std::max({1.0, std::abs(index),
+                                                 std::abs(static_cast<double>(base)
+                                                          / static_cast<double>(step))});
+                return std::abs(index - std::round(index)) <= error;
+            };
+            return onAxis(point.x, origin.x) && onAxis(point.y, origin.y);
+        });
+    };
+    bool ok = true;
+    std::size_t checked{};
+    for (auto mode : {GroundRegionPartitioning::watershed,
+                      GroundRegionPartitioning::monotone,
+                      GroundRegionPartitioning::layers}) {
+        for (float scale : {1.F, 1.5F, 2.F, 1e9F}) {
+            for (float offset : {0.F, -65.F}) {
+                for (bool bulk : {false, true}) {
+                    const Vec3 translation{offset, offset, 0};
+                    ObservedGeometry geometry(translation);
+                    geometry.bulk = bulk;
+                    auto build = baseSettings();
+                    build.cellSize = .3F;
+                    build.cellHeight = .2F;
+                    build.regionPartitioning = mode;
+                    GroundStreamingSettings policy;
+                    policy.tileSize = 16.25F;
+                    policy.tileBorder = 1.1F;
+                    policy.coarseCellScale = scale;
+                    policy.asynchronousRefinement = false;
+                    policy.maximumTiles = 4;
+                    policy.maximumInputTriangles = 2;
+                    policy.maximumTriangleReferences = 8;
+                    const Aabb bounds{translation + Vec3{.125F, .075F, -1},
+                                      translation + Vec3{31.875F, 31.875F, 4}};
+                    GroundNavigationStream stream, refusedFirst;
+                    auto limited = build;
+                    limited.maximumCellCount = 1;
+                    Aabb anotherOrigin = bounds;
+                    anotherOrigin.min.x += .1F;
+                    anotherOrigin.min.y += .1F;
+                    const auto refused = refusedFirst.synchronize(geometry, anotherOrigin, limited, policy);
+                    const auto cold = stream.synchronize(geometry, bounds, build, policy);
+                    const auto accepted = refusedFirst.synchronize(geometry, bounds, build, policy);
+                    if (!cold || !accepted || refused.status != GroundStreamingStatus::budgetExceeded
+                        || vertices(stream) != vertices(refusedFirst))
+                        std::cerr << "frame baseline mode=" << static_cast<int>(mode)
+                                  << " scale=" << scale << " offset=" << offset << " bulk=" << bulk
+                                  << " cold=" << static_cast<int>(cold.status)
+                                  << " accepted=" << static_cast<int>(accepted.status)
+                                  << " refused=" << static_cast<int>(refused.status) << '\n';
+                    ok &= require(cold && accepted && refused.status == GroundStreamingStatus::budgetExceeded
+                                      && vertices(stream) == vertices(refusedFirst),
+                                  "first raster refusal must not retain a frame or generation");
+                    ok &= require(onFrame(stream, bounds.min, build.cellSize)
+                                      && stream.lastRefinementStatus() == GroundStreamingStatus::success
+                                      && stream.state().coarseTileCount == 0,
+                                  "all stream resolutions must refine onto the accepted planar frame");
+                    GroundNavigationStream emptyFirst;
+                    geometry.empty = true;
+                    const auto empty = emptyFirst.synchronize(geometry, bounds, build, policy);
+                    geometry.empty = false;
+                    const auto populated = emptyFirst.synchronize(geometry, anotherOrigin, build, policy);
+                    ok &= require(empty && empty.activeTileCount == 0 && populated
+                                      && onFrame(emptyFirst, bounds.min, build.cellSize),
+                                  "a successful empty publication must retain its accepted planar frame");
+                    Aabb patch = bounds;
+                    patch.min.x += .1F;
+                    patch.min.y += .1F;
+                    patch.max.x = translation.x + 16;
+                    patch.max.y = translation.y + 16;
+                    geometry.triangles.front().a.z += .05F;
+                    const auto changed = stream.synchronize(geometry, patch, build, policy);
+                    ok &= require(changed && changed.rebuiltTileCount == 1
+                                      && changed.activeTileCount == cold.activeTileCount
+                                      && onFrame(stream, bounds.min, build.cellSize),
+                                  "partial capture must retain the original planar raster frame");
+                    const auto revision = stream.revision();
+                    const auto warm = stream.synchronize(geometry, patch, build, policy);
+                    ok &= require(warm && warm.rebuiltTileCount == 0 && warm.unchangedTileCount == 1
+                                      && stream.revision() == revision,
+                                  "a retained planar frame must preserve a warm partial snapshot");
+                    ++checked;
+                }
+            }
+        }
+    }
+    std::cout << "stream_planar_frame_cases=" << checked << '\n';
+    return ok;
+}
+
 bool streamBoundsIdentityContract() {
     using namespace rgn;
     const auto sameRoute = [](const PathResult& a, const PathResult& b) {
@@ -711,6 +939,8 @@ int main() {
     ok &= frozenIntentContract();
     ok &= frozenStreamIntentContract();
     ok &= streamBoundsIdentityContract();
+    ok &= planarStreamFrameContract();
+    ok &= rasterPreparationContract();
     ok &= largeRegionContract();
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

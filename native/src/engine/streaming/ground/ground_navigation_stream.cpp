@@ -250,9 +250,16 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
     std::scoped_lock synchronizationLock(implementation_->synchronizationMutex);
     if (implementation_->refinement.joinable())
         implementation_->refinement.join();
+    const bool needsRefinement = effectiveSettings.coarseCellScale > 1.0F;
+    const GroundBuildSettings initialSettings =
+        needsRefinement ? coarseSettings(buildSettings, effectiveSettings.coarseCellScale)
+                        : buildSettings;
+    const auto rasterFrame = implementation_->rasterFrame.value_or(
+        engine::ground_streaming_detail::RasterFrame{authoritativeBounds.min.x,
+                                                     authoritativeBounds.min.y});
     const auto partitionStarted = Clock::now();
     auto partitioned = engine::ground_streaming_detail::partition(
-        geometry, authoritativeBounds, effectiveSettings);
+        geometry, authoritativeBounds, effectiveSettings, buildSettings, initialSettings, rasterFrame);
     update.partitionNanoseconds = elapsed(partitionStarted);
     update.inputTriangleCount = partitioned.inputTriangleCount;
     if (partitioned.status != GroundStreamingStatus::success) {
@@ -303,10 +310,6 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
         }
     }
 
-    const bool needsRefinement = effectiveSettings.coarseCellScale > 1.0F;
-    const GroundBuildSettings initialSettings =
-        needsRefinement ? coarseSettings(buildSettings, effectiveSettings.coarseCellScale)
-                        : buildSettings;
     struct BuiltTile {
         TileInput input;
         std::shared_ptr<GroundNavigationProvider> provider;
@@ -391,7 +394,6 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
             }
             Implementation::TileRecord record{item.input.coordinate,
                                               item.input.coreBounds,
-                                              item.input.buildBounds,
                                               item.input.fingerprint,
                                               settingsHash,
                                               providerId,
@@ -410,6 +412,7 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
         implementation_->portalTransitions.swap(candidatePortals);
         implementation_->detailedSettings = buildSettings;
         implementation_->streamingSettings = effectiveSettings;
+        implementation_->rasterFrame = rasterFrame;
         implementation_->publishedRevision.store(revision, std::memory_order_release);
         implementation_->pendingRefinements.store(refinements.size(), std::memory_order_release);
         implementation_->recomputeSummary();

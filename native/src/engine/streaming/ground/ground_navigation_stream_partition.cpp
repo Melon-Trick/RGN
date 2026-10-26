@@ -2,6 +2,7 @@
 #include <rgn/engine/streaming/ground/ground_navigation_stream_partition.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/navigation/ground/build/ground_raster_frame.h>
 #include <rgn/world/geometry/geometry_provider.h>
 
 #include <algorithm>
@@ -10,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -42,28 +44,8 @@ std::uint64_t triangleFingerprint(const Triangle& triangle) noexcept {
     return hash;
 }
 
-struct TriangleBounds {
-    Vec3 minimum;
-    Vec3 maximum;
-};
-
-TriangleBounds triangleBounds(const Triangle& triangle) noexcept {
-    return {{std::min({triangle.a.x, triangle.b.x, triangle.c.x}),
-             std::min({triangle.a.y, triangle.b.y, triangle.c.y}),
-             std::min({triangle.a.z, triangle.b.z, triangle.c.z})},
-            {std::max({triangle.a.x, triangle.b.x, triangle.c.x}),
-             std::max({triangle.a.y, triangle.b.y, triangle.c.y}),
-             std::max({triangle.a.z, triangle.b.z, triangle.c.z})}};
-}
-
-bool intersects(TriangleBounds triangle, Aabb bounds) noexcept {
-    return triangle.minimum.x <= bounds.max.x && triangle.maximum.x >= bounds.min.x
-           && triangle.minimum.y <= bounds.max.y && triangle.maximum.y >= bounds.min.y
-           && triangle.minimum.z <= bounds.max.z && triangle.maximum.z >= bounds.min.z;
-}
-
-bool coordinate(float value, double inverseTileSize, std::int32_t& output) noexcept {
-    const double result = std::floor(static_cast<double>(value) * inverseTileSize);
+bool coordinate(double value, double inverseTileSize, std::int32_t& output) noexcept {
+    const double result = std::floor(value * inverseTileSize);
     if (!std::isfinite(result)
         || result < static_cast<double>(std::numeric_limits<std::int32_t>::min())
         || result > static_cast<double>(std::numeric_limits<std::int32_t>::max()))
@@ -91,14 +73,35 @@ Aabb expanded(Aabb bounds, float border) noexcept {
 
 PartitionResult partition(const GeometryProvider& geometry,
                           Aabb authoritativeBounds,
-                          const GroundStreamingSettings& settings) {
+                          const GroundStreamingSettings& settings,
+                          const GroundBuildSettings& detailedSettings,
+                          const GroundBuildSettings& initialSettings,
+                          RasterFrame frame) {
     PartitionResult result;
-    if (!authoritativeBounds.valid() || !settings.valid()) {
+    if (!authoritativeBounds.valid() || !settings.valid()
+        || !std::isfinite(frame.x) || !std::isfinite(frame.y)) {
         result.message = "invalid Ground streaming partition input";
         return result;
     }
 
     const double inverseTileSize = 1.0 / static_cast<double>(settings.tileSize);
+    // One outward cell plus binary32 endpoint rounding needs at most two cell steps.
+    // A resolution larger than the nominal padded tile has no three-cell interior
+    // under prepareRasterBounds' spacing contract, so it cannot demand unbounded capture.
+    // The halo is only broad phase: exact union-AABB filtering precedes reference
+    // accounting. The original raw overlap lower bound below still rejects enormous
+    // rectangles before scanning. With n triangles, c candidates, r retained references
+    // and T dense index slots (active tiles when sparse), work is O(n+c), storage O(r+T).
+    // Candidate rectangles are bounded before their constant-size tile halo; callbacks,
+    // hashing payload coordinates, builds and reclamation are excluded. This describes
+    // the shared broad phase, not an asymptotic improvement over the original partition.
+    const double nominalSpan = static_cast<double>(settings.tileSize)
+                               + 2.0 * static_cast<double>(settings.tileBorder);
+    const double largestCell = std::max(static_cast<double>(detailedSettings.cellSize),
+                                        static_cast<double>(initialSettings.cellSize));
+    const double capturePadding = static_cast<double>(settings.tileBorder)
+                                  + ground::build_detail::maximumRasterEnclosureCellSteps
+                                        * std::min(largestCell, nominalSpan);
     std::int32_t authoritativeFirstX{};
     std::int32_t authoritativeLastX{};
     std::int32_t authoritativeFirstY{};
@@ -144,22 +147,28 @@ PartitionResult partition(const GeometryProvider& geometry,
             triangleBudgetExceeded = true;
             return;
         }
-        const TriangleBounds bounds = triangleBounds(triangle);
-        if (!intersects(bounds, authoritativeBounds))
+        const Aabb bounds = triangle.bounds();
+        if (!bounds.intersects(authoritativeBounds))
             return;
 
-        const float minimumX = bounds.minimum.x - settings.tileBorder;
-        const float maximumX = bounds.maximum.x + settings.tileBorder;
-        const float minimumY = bounds.minimum.y - settings.tileBorder;
-        const float maximumY = bounds.maximum.y + settings.tileBorder;
+        const auto firstCoordinate = [&](float value, double padding, std::int32_t& output,
+                                          float minimum) {
+            return coordinate(std::max(static_cast<double>(value) - padding,
+                                        static_cast<double>(minimum)), inverseTileSize, output);
+        };
+        const auto lastCoordinate = [&](float value, double padding, std::int32_t& output,
+                                         float maximum) {
+            return coordinate(std::min(static_cast<double>(value) + padding,
+                                        static_cast<double>(maximum)), inverseTileSize, output);
+        };
         std::int32_t firstX{};
         std::int32_t lastX{};
         std::int32_t firstY{};
         std::int32_t lastY{};
-        if (!coordinate(minimumX, inverseTileSize, firstX)
-            || !coordinate(maximumX, inverseTileSize, lastX)
-            || !coordinate(minimumY, inverseTileSize, firstY)
-            || !coordinate(maximumY, inverseTileSize, lastY)) {
+        if (!firstCoordinate(bounds.min.x, settings.tileBorder, firstX, authoritativeBounds.min.x)
+            || !lastCoordinate(bounds.max.x, settings.tileBorder, lastX, authoritativeBounds.max.x)
+            || !firstCoordinate(bounds.min.y, settings.tileBorder, firstY, authoritativeBounds.min.y)
+            || !lastCoordinate(bounds.max.y, settings.tileBorder, lastY, authoritativeBounds.max.y)) {
             invalidCoordinate = true;
             return;
         }
@@ -169,10 +178,10 @@ PartitionResult partition(const GeometryProvider& geometry,
         lastY = std::min(lastY, authoritativeLastY);
         if (firstX > lastX || firstY > lastY)
             return;
-        const auto xCount = static_cast<std::uint64_t>(static_cast<std::int64_t>(lastX)
+        auto xCount = static_cast<std::uint64_t>(static_cast<std::int64_t>(lastX)
                                                        - static_cast<std::int64_t>(firstX))
                             + 1U;
-        const auto yCount = static_cast<std::uint64_t>(static_cast<std::int64_t>(lastY)
+        auto yCount = static_cast<std::uint64_t>(static_cast<std::int64_t>(lastY)
                                                        - static_cast<std::int64_t>(firstY))
                             + 1U;
         if (xCount > settings.maximumTriangleReferences
@@ -181,13 +190,22 @@ PartitionResult partition(const GeometryProvider& geometry,
             referenceBudgetExceeded = true;
             return;
         }
+        if (!firstCoordinate(bounds.min.x, capturePadding, firstX, authoritativeBounds.min.x)
+            || !lastCoordinate(bounds.max.x, capturePadding, lastX, authoritativeBounds.max.x)
+            || !firstCoordinate(bounds.min.y, capturePadding, firstY, authoritativeBounds.min.y)
+            || !lastCoordinate(bounds.max.y, capturePadding, lastY, authoritativeBounds.max.y)) {
+            invalidCoordinate = true;
+            return;
+        }
+        firstX = std::max(firstX, authoritativeFirstX);
+        lastX = std::min(lastX, authoritativeLastX);
+        firstY = std::max(firstY, authoritativeFirstY);
+        lastY = std::min(lastY, authoritativeLastY);
+        xCount = static_cast<std::uint64_t>(static_cast<std::int64_t>(lastX) - firstX + 1);
+        yCount = static_cast<std::uint64_t>(static_cast<std::int64_t>(lastY) - firstY + 1);
         const std::uint64_t triangleHash = triangleFingerprint(triangle);
         for (std::uint64_t xOffset = 0; xOffset < xCount; ++xOffset) {
             for (std::uint64_t yOffset = 0; yOffset < yCount; ++yOffset) {
-                if (++result.triangleReferenceCount > settings.maximumTriangleReferences) {
-                    referenceBudgetExceeded = true;
-                    return;
-                }
                 const TileCoordinate tileCoordinate{
                     static_cast<std::int32_t>(static_cast<std::int64_t>(firstX)
                                               + static_cast<std::int64_t>(xOffset)),
@@ -195,6 +213,7 @@ PartitionResult partition(const GeometryProvider& geometry,
                                               + static_cast<std::int64_t>(yOffset))};
                 TileInput* tilePointer{};
                 bool inserted{};
+                std::optional<TileInput> candidate;
                 if (denseIndexAvailable) {
                     const auto denseX = static_cast<std::uint64_t>(
                         static_cast<std::int64_t>(tileCoordinate.x) - authoritativeFirstX);
@@ -205,24 +224,61 @@ PartitionResult partition(const GeometryProvider& geometry,
                     inserted = tile.triangles.empty();
                     tilePointer = &tile;
                 } else {
-                    auto [iterator, wasInserted] = result.tiles.try_emplace(tileCoordinate);
-                    inserted = wasInserted;
-                    tilePointer = &iterator->second;
+                    const auto existing = result.tiles.find(tileCoordinate);
+                    inserted = existing == result.tiles.end();
+                    if (inserted)
+                        tilePointer = &candidate.emplace();
+                    else
+                        tilePointer = &existing->second;
                 }
                 TileInput& tile = *tilePointer;
-                if (inserted) {
-                    if (++activeTileCount > settings.maximumTiles) {
-                        tileBudgetExceeded = true;
-                        return;
-                    }
+                // Layout is immutable for this captured attempt, even while a dense slot
+                // has no triangle. Prepare at most once per dense index slot T, rather
+                // than once per rejected broad-phase candidate c: O(T) preparations,
+                // still O(n+c) traversal. Sparse misses remain O(c), avoiding storage for
+                // empty world ranges. Two booleans per slot/input (plus ABI padding), no
+                // allocation per dense candidate; geometry payload/storage, callbacks,
+                // builders and reclamation are excluded. The optional sparse candidate
+                // also avoids constructing a whole unused TileInput on the dense path.
+                // Profile and measured regression: ground-raster-owner-20261026 report.
+                if (!tile.layoutPrepared) {
                     tile.coordinate = tileCoordinate;
                     tile.coreBounds =
                         coreBounds(tileCoordinate, authoritativeBounds, settings.tileSize);
-                    tile.buildBounds = expanded(tile.coreBounds, settings.tileBorder);
+                    const auto raw = expanded(tile.coreBounds, settings.tileBorder);
+                    tile.detailed = ground::build_detail::prepareRasterBounds(raw, frame, detailedSettings);
+                    tile.initial = initialSettings.cellSize == detailedSettings.cellSize
+                                       ? tile.detailed : ground::build_detail::prepareRasterBounds(raw, frame, initialSettings);
+                    tile.detailedCoversInitial = tile.detailed.bounds.contains(tile.initial.bounds.min)
+                                                 && tile.detailed.bounds.contains(tile.initial.bounds.max);
+                    tile.layoutPrepared = true;
+                }
+                // Exact union, not its bounding rectangle: opposite padding corners
+                // can be outside both resolutions. Reuse the fine membership for its
+                // hash; if fine covers initial, one overlap test also proves admission.
+                // O(1) per candidate, O(1) extra state per slot, no payload/route change
+                // except removing references neither provider could consume. This is
+                // a constant-factor reduction, not a new asymptotic traversal bound.
+                const bool detailedReference = bounds.intersects(tile.detailed.bounds);
+                if (!detailedReference
+                    && (tile.detailedCoversInitial || !bounds.intersects(tile.initial.bounds)))
+                    continue;
+                if (++result.triangleReferenceCount > settings.maximumTriangleReferences) {
+                    referenceBudgetExceeded = true;
+                    return;
+                }
+                if (inserted && ++activeTileCount > settings.maximumTiles) {
+                    tileBudgetExceeded = true;
+                    return;
                 }
                 tile.triangles.push_back(triangle);
-                tile.fingerprintExclusive ^= triangleHash;
-                tile.fingerprintAdditive += triangleHash;
+                if (detailedReference) {
+                    tile.fingerprintExclusive ^= triangleHash;
+                    tile.fingerprintAdditive += triangleHash;
+                    ++tile.detailedTriangleCount;
+                }
+                if (inserted && !denseIndexAvailable)
+                    result.tiles.emplace(tileCoordinate, std::move(*candidate));
             }
         }
     });
@@ -254,14 +310,15 @@ PartitionResult partition(const GeometryProvider& geometry,
         mix(hash, static_cast<std::uint64_t>(static_cast<std::uint32_t>(coordinateValue.y)));
         mix(hash, tile.fingerprintExclusive);
         mix(hash, tile.fingerprintAdditive);
-        mix(hash, static_cast<std::uint64_t>(tile.triangles.size()));
+        mix(hash, static_cast<std::uint64_t>(tile.detailedTriangleCount));
+        mix(hash, static_cast<std::uint64_t>(tile.detailed.status));
         // Build bounds are raster input too: equal triangles/policy with another vertical
         // origin can produce different quantized surfaces, and the upper bound changes the
         // published field. Include all six coordinates before the owner compares identities.
         // This adds O(1) time per captured tile, O(1) auxiliary space and no retained storage
         // or callbacks; triangle capture/build/publication and hash-collision handling remain
         // unchanged. Identical bounds still reuse the existing graph without publication.
-        for (const Vec3 point : {tile.buildBounds.min, tile.buildBounds.max}) {
+        for (const Vec3 point : {tile.detailed.bounds.min, tile.detailed.bounds.max}) {
             mix(hash, point.x);
             mix(hash, point.y);
             mix(hash, point.z);

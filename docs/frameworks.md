@@ -80,6 +80,13 @@ L'identité privée des tuiles inclut leurs six coordonnées de construction ; u
 modification de plage verticale invalide le raster concerné sans remplacer les
 tuiles étrangères à une mise à jour partielle. La transaction et les refus restent
 chez ce propriétaire. [Cache et limites](../test/benchmarks/reports/ground-stream-bounds-20261026/README.md).
+La [préparation du repère raster](../native/internal/rgn/navigation/ground/build/ground_raster_frame.h)
+appartient à Ground : contrat pur léger, enclosure XY par résolution et refus
+de représentation/quota ; son implémentation réutilise la préparation de grille
+existante. Le stream retient le repère au commit, garde Z explicite et capture
+l'union exacte fine/grossière. Les layouts denses sont mémorisés même avant leur
+premier triangle ; l'adaptateur emprunté conserve la capacité contiguë prouvée.
+Pas de nouveau moteur, réglage ni autorité de mouvement. [Qualification et limites](../test/benchmarks/reports/ground-raster-owner-20261026/README.md).
 Le [catalogue et son générateur](../tools/config/generate_navigation_config.py)
 décrivent la borne angulaire ouverte et la capacité de polygonisation existantes ;
 le [record Java](../bindings/java/src/main/java/fr/vriege/rgn/navigation/ground/GroundNavigationConfig.java)

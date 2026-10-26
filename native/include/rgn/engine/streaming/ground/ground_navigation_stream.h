@@ -101,6 +101,9 @@ public:
     /// to the caller's settings affect a later synchronization, never this candidate/publication.
     /// Tile reuse also requires identical build bounds, including the vertical raster range;
     /// a changed authoritative range invalidates affected captures, not unrelated retained tiles.
+    /// The first successful publication fixes a planar raster origin at authoritativeBounds.min.
+    /// Later partial captures and each resolution retain that origin; vertical bounds stay explicit.
+    /// Outward cell enclosure consumes the existing tile/reference/cell quotas without raising them.
     [[nodiscard]] GroundStreamingUpdate
     synchronize(const GeometryProvider& geometry,
                 Aabb authoritativeBounds,

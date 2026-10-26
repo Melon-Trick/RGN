@@ -133,19 +133,18 @@ six audits complets/281073points, ports/revue/mémoire/21gardes et trois compara
 passants. Deux fichiers remplacés retirés, aucun mode/override ou correction tardive.
 La [comparaison des 51 écarts par OS](test/benchmarks/reports/ground-route-comparison-20261025/README.md)
 qualifie la case dédiée : actions attachées cohérentes et 33 546 cordes couvertes
-en XY ; quatre différences de composant et deux de projection confirmées, deux
-variantes avec écart de longueur entre OS conservées. Le [repère raster](test/benchmarks/reports/ground-raster-frame-20261025/README.md)
-est maintenant isolé par phase et par une géométrie de six triangles ; trois
-partitions et deux OS concordent. La copie alignée réduit extras 6→2/actions 45→33,
-sans intégration. L'[intention avant callbacks](test/benchmarks/reports/ground-stream-intent-20261026/README.md)
-reste figée ; l'[identité des bornes](test/benchmarks/reports/ground-stream-bounds-20261026/README.md)
-est corrigée : 72 variantes et 24 mises à jour partielles par OS, quotas et cache
-stable. 24 contrats Ground et neuf ports/FFM/publication par OS, 1 536 comparaisons
-inchangées, mémoire/revue et 21 gardes/comparaison contrôlée passent. Un seul ELF
-change, maximum interne 174,647 ms sous 320 ; aucun gain CPU déduit. Préparer le repère retenu et ses
-captures par résolution sous quotas/publication atomique ; admission corporelle
-et monde autoritaire ensuite. Pas de nouvelle optimisation CBS ni qualification
-corporelle ou d'horloge globale déduite.
+en XY ; ses contre-exemples restent datés. Le [repère planaire retenu](test/benchmarks/reports/ground-raster-owner-20261026/README.md)
+est intégré derrière le propriétaire pur Ground et la publication existante,
+avec captures par résolution et quotas exacts. 48 variantes/135 préparations par
+OS, 8 100 cas numériques, 24 contrats puis 14 natifs/ports/FFM par OS passent,
+ainsi que revue et mémoire. Sur les six audits par OS : extras 6→4, quatre initiaux
+corrigés, même paire projetée restante en marche/liens ; actions 45→37, zéro perte
+ou hors-support, trois points d'écart entre OS conservés. Le profil motive le cache
+dense O(T) et l'union exacte après un premier refus temporel. 21 gardes/huit triplets
+passent ; maximum interne 174,576 ms sous 320, workload +6,1 % sous +10 % inchangés.
+Prochaine action : admission de l'intention projetée et des corps, puis différences
+d'actions et monde autoritaire. Pas de nouvelle optimisation CBS ni qualification
+corporelle, bit à bit ou d'horloge globale déduite.
 **Aucun nouveau scan global ni passage complet du Lab déduit** ; headers système
 et portées statiques Windows/Studio/Java/Vulkan complet restent ouverts. [Inventaire complet et limites](test/benchmarks/reports/native-static-inventory-20261025/README.md).
 

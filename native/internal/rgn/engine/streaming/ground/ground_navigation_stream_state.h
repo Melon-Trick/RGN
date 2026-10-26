@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <thread>
 #include <unordered_map>
 #include <vector>
@@ -30,7 +31,6 @@ struct GroundNavigationStream::Implementation {
     struct TileRecord {
         engine::ground_streaming_detail::TileCoordinate coordinate;
         Aabb coreBounds{};
-        Aabb buildBounds{};
         std::uint64_t geometryFingerprint{};
         std::uint64_t settingsFingerprint{};
         NavProviderId providerId{};
@@ -77,6 +77,8 @@ struct GroundNavigationStream::Implementation {
     Aabb streamBounds{};
     GroundBuildSettings detailedSettings{};
     GroundStreamingSettings streamingSettings{};
+    // Read under synchronizationMutex; first write is part of successful graph publication.
+    std::optional<engine::ground_streaming_detail::RasterFrame> rasterFrame;
     std::jthread refinement;
     std::atomic<std::uint64_t> publishedRevision{0U};
     std::atomic<std::size_t> pendingRefinements{0U};
