@@ -1,0 +1,9 @@
+{
+  "archive_sha256": "7240d82b3a876b0daa935c9a53160803369ac6646b611694f00a731476247aec",
+  "manifest_sha256": "77f032cb20866ade0dc438545c2af78dea1b09f8bba5041e267b8c50ed8d0e0f",
+  "removed_bytes": 10368729,
+  "removed_files": 186,
+  "free_bytes_after_cleanup": 176299601920,
+  "wsl": "No owned rgn-tracking*, rgn-approach* or rgn-lookahead-config* scratch or source/build/test/static process remained at closing inventory. /tmp free: 839110586368 bytes.",
+  "retained": "Configured SDKs, earlier references and verified report archive intact. NEXT.json and cleanup.py only remain in owner."
+}

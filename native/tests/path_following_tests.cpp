@@ -1,8 +1,10 @@
 #include <rgn/navigation/navigation.h>
+#include <rgn/motion/following/tracking_intent.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdlib>
 #include <iostream>
 #include <limits>
@@ -73,6 +75,7 @@ bool suffixDistances() {
 
 class CornerRail final : public rgn::TrajectoryConstraint {
 public:
+    mutable std::size_t checks{};
     rgn::TrajectoryConstraintStamp stamp() const override {
         return {};
     }
@@ -81,10 +84,89 @@ public:
                && ((p.y == 0 && p.x >= 0 && p.x <= 1) || (p.x == 1 && p.y >= 0 && p.y <= 1));
     }
     bool permitsSegment(rgn::Vec3 a, rgn::Vec3 b, float radius) const override {
+        ++checks;
         return radius == 0 && contains(a) && contains(b)
                && ((a.y == 0 && b.y == 0) || (a.x == 1 && b.x == 1));
     }
 };
+
+bool sameMotion(const rgn::NavigationDesiredMotion& a, const rgn::NavigationDesiredMotion& b) {
+    return a.velocity == b.velocity && a.direction == b.direction
+           && a.facingDirection == b.facingDirection && a.acceleration == b.acceleration
+           && a.target == b.target && a.speed == b.speed && a.speedLimit == b.speedLimit
+           && a.remainingDistance == b.remainingDistance && a.pathPointIndex == b.pathPointIndex
+           && a.reachedPathEnd == b.reachedPathEnd && a.hasFacingDirection == b.hasFacingDirection
+           && a.valid == b.valid;
+}
+struct TrackingPreparationCase {
+    bool shared;
+    bool constrained;
+    float reach;
+    float slowdown;
+    float speed;
+    float position;
+    std::size_t refinements;
+};
+bool preparedIntentCase(const TrackingPreparationCase& fixture) {
+    using namespace rgn;
+    Path path;
+    path.points = {{{0, 0, 0}}, {{1, 0, 0}}, {{1, 1, 0}}};
+    const NavigationPathFollowerSettings settings{.025F, fixture.reach, fixture.speed, 8,
+                                                  fixture.slowdown};
+    NavigationPathFollower legacy(settings), prepared(settings);
+    const auto source = std::make_shared<const Path>(path);
+    if (fixture.shared ? (!legacy.setSharedPath(source) || !prepared.setSharedPath(source))
+                       : (!legacy.setPath(path) || !prepared.setPath(path)))
+        return false;
+    CornerRail first, second;
+    const auto* publicSupport = fixture.constrained ? &first : nullptr;
+    const auto* preparedSupport = fixture.constrained ? &second : nullptr;
+    constexpr float dt = 1.F / 32;
+    static_cast<void>(legacy.follow({}, {}, dt, publicSupport, 0, fixture.refinements, true));
+    static_cast<void>(motion_detail::PathTrackingProducer::follow(
+        prepared, {}, {}, dt, preparedSupport, 0, fixture.refinements, true));
+    const Vec3 position{fixture.position, 0, 0}, velocity{.125F, 0, 0};
+    const auto old = legacy.follow(position, velocity, dt, publicSupport, 0, fixture.refinements, true);
+    const auto intent = motion_detail::PathTrackingProducer::follow(
+        prepared, position, velocity, dt, preparedSupport, 0, fixture.refinements, true);
+    const bool finiteCap = fixture.constrained && intent.motion.valid && !intent.motion.reachedPathEnd;
+    const auto cap = intent.approachSpeedLimit(distance(position, intent.motion.target));
+    bool ok = require(sameMotion(old, intent.motion) && legacy.cursor() == prepared.cursor()
+                          && legacy.remainingDistance(position) == prepared.remainingDistance(position)
+                          && first.checks == second.checks,
+                      "prepared tracking retains the public geometry, cursor and oracle count");
+    ok &= require(finiteCap ? (std::isfinite(cap) && cap >= 0 && cap <= intent.motion.speedLimit)
+                           : (std::isinf(cap) && cap > 0),
+                  "only the owning constrained producer materializes an additional cap");
+    const auto invalid = motion_detail::PathTrackingProducer::follow(
+        prepared, position, velocity, 0, preparedSupport, 0, fixture.refinements, true);
+    ok &= require(!invalid.motion.valid && std::isinf(invalid.approachSpeedLimit(0))
+                      && invalid.approachSpeedLimit(0) > 0,
+                  "a refused preparation cannot return a stale approach bound");
+    return ok;
+}
+bool preparedIntentVariants(bool shared, bool constrained, unsigned& count) {
+    for (float reach : {.125F, .5F, 2.F})
+        for (float slowdown : {.25F, 2.F})
+            for (float speed : {.125F, 2.F})
+                for (float position : {0.F, .5F, .875F, 1.F})
+                    for (std::size_t refinements : {0U, 24U}) {
+                        if (!preparedIntentCase({shared, constrained, reach, slowdown, speed, position,
+                                                  refinements}))
+                            return false;
+                        ++count;
+                    }
+    return true;
+}
+bool preparedIntentContracts() {
+    unsigned count{};
+    for (bool shared : {false, true})
+        for (bool constrained : {false, true})
+            if (!preparedIntentVariants(shared, constrained, count))
+                return false;
+    std::cout << "prepared_tracking_intent_variants=" << count << '\n';
+    return true;
+}
 
 bool retainedCorner() {
     using namespace rgn;
@@ -360,6 +442,7 @@ int main() {
     bool ok = true;
     ok &= suffixDistances();
     ok &= retainedCorner();
+    ok &= preparedIntentContracts();
     ok &= finalRegionConsumesOnlyTerminalSuffix();
     ok &= displacedRouteRejoin();
     ok &= rejoinSpendsLookAhead();

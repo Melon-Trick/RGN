@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/physical-lookahead-20261027/NEXT.json`.
+Reprise technique : `build/tracking-approach-contract-20261027/NEXT.json`.
 Les [knots privés confondus](../test/benchmarks/reports/trajectory-knot-continuity-20261026/README.md)
 sont corrigés dans le propriétaire du fitting : source/callback/quota brut conservés,
 proposition stationnaire refusée. 864 variantes et six contrats ciblés par OS,
@@ -59,8 +59,13 @@ arrêt/reprise par OS, quatre familles, trois échelles et deux sens/repères/
 portées/vitesses/cadences. Réparation couplée partagée dans les contraintes,
 ancien helper métrique supprimé ; 216 variantes numériques, cinq consommateurs
 directs/quatre familles par OS, cinq revues, mémoire et deux comparatifs passent.
-Les 64/64 trajectoires brutes restent valides. Prochaine action : enveloppes sans
-arrêt superflu aux cibles discrètes mobiles, en préservant les corners nécessaires.
+Les 64/64 trajectoires brutes restent valides. La [préparation du suivi](../test/benchmarks/reports/tracking-approach-contract-20261027/README.md)
+possède désormais sa règle d'approche, à comportement conservé : 384 variantes,
+deux contrats directs par OS, 64 parcours/17 922 commandes/512 observations
+identiques avant/après par OS, deux revues, mémoire et deux comparatifs passent.
+Le ralentissement excessif reste ouvert. Prochaine action : extraire le producteur
+courbe encore dans le contrôleur derrière ce même contrat privé, puis corriger
+l'approche des cibles mobiles en préservant les corners nécessaires.
 La configuration Linux a exigé une reprise avec les outils du cache ; anciens
 timeouts conservés, aucune nouvelle copie de SDK ni plafond CTest relevé.
 Cusps, fitting hors campagne, jerk, actions/mutations et lifecycle entre providers

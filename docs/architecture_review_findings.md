@@ -244,7 +244,14 @@ Engine n'est revendiquée. [Preuves](../test/benchmarks/reports/formation-observ
   propositions privées et prédicat strict identique. Callback statique emprunté,
   garde des entrées, première acceptation et borne de 729 candidats qualifiés ;
   pas d'allocation/autorité supplémentaire. [Contrats et limites de portée](../test/benchmarks/reports/physical-lookahead-20261027/README.md).
-  Les transitions d'action gardent leur propriétaire et leurs obligations séparées.
+  La [proposition de suivi](../test/benchmarks/reports/tracking-approach-contract-20261027/README.md) fournit maintenant la règle d'approche
+  depuis son producteur, sans choix de représentation dans le consommateur ;
+  contrat privé pur, mêmes curseur/oracle/commandes sur les deux OS. Le producteur
+  courbe `followTrajectory` demeure dans le contrôleur et reçoit tout son profil :
+  extraction vers `motion/following` derrière le même contrat encore requise sous
+  ARCH-001/KIN-001 avant changement des enveloppes. Ralentissement excessif et
+  conformité globale restent ouverts. Les transitions d'action gardent leur
+  propriétaire et leurs obligations séparées.
 - **Intentions physiques d'avoidance** : port optionnel séparé de l'observation
   physique, cache natif par plan/état/profil/stamp/révision et quotas de prévision
   distincts de ceux du solveur réactif. Les refus conservés pour cadencer les retries

@@ -638,9 +638,12 @@ couplé de contraintes remplace l'ancien helper métrique, sous la même borne
 de 729 candidats et le certificat strict inchangé. 216 variantes numériques,
 cinq consommateurs directs/quatre familles par OS, cinq revues, mémoire et deux
 comparatifs passent ; 64/64 trajectoires brutes restent valides. Actions/mutations,
-lifecycle multi-providers et jerk continu restent ouverts. Prochaine action :
-éviter les arrêts superflus aux cibles discrètes mobiles tout en conservant les
-corners nécessaires, dans le propriétaire du suivi. 125/222 cases cochées,
+lifecycle multi-providers et jerk continu restent ouverts. La [règle d'approche
+du producteur](test/benchmarks/reports/tracking-approach-contract-20261027/README.md) est extraite à comportement conservé : 384 variantes,
+deux contrats directs et 64 parcours/17 922 commandes identiques avant/après
+par OS ; revue/mémoire et deux comparatifs passent. Prochaine action : extraire
+le producteur courbe encore dans le contrôleur derrière ce contrat commun, puis
+éviter les arrêts superflus aux cibles mobiles en conservant les corners nécessaires. 125/222 cases cochées,
 97 ouvertes ; aucun ticket global clos. [Contrat du curseur](test/benchmarks/reports/crossed-journeys-20261027/README.md).
 Les [preuves de la fenêtre large](test/benchmarks/reports/ordered-trajectory-window-20261027/README.md)
 et leurs essais rejetés restent datés, sans les transformer en qualification globale.

@@ -491,9 +491,9 @@ spans positifs : 1 440 variantes droites et 30 analytiques par OS, six contrats
 directs par OS, 360 courbes/149 040 champs flottants bit à bit identiques ; revue,
 mémoire et seul benchmark trajectory contrôlé passent. [Preuves numériques](test/benchmarks/reports/trajectory-small-span-20261027/README.md).
 Sous-flux/débordements du fitting hors campagne, cusps, transitions entre
-providers/actions, perturbations et jerk physique restent ouverts. Prochaine
-action : qualifier le look-ahead physique à faible vitesse, arrêt/reprise et
-changements de segment, puis les jonctions entre providers, sans confondre G1 et
+providers/actions, perturbations et jerk physique restent ouverts. Le look-ahead
+de span retenu stable est qualifié ci-dessous ; poursuivre les enveloppes dans
+leurs propriétaires, puis les jonctions entre providers, sans confondre G1 et
 continuité dynamique. Le contrat natif du curseur est [qualifié](test/benchmarks/reports/crossed-journeys-20261027/README.md) :
 256 parcours croisés/retours proches complets par OS, horizon par défaut,
 correction hôte explicite et quatre modes sans fallback ajusté silencieux. La
@@ -525,8 +525,15 @@ cinq consommateurs directs/quatre familles par OS, cinq revues, mémoire et deux
 comparatifs concernés passent. Les timeouts ne sont pas transformés en passages.
 La case locale du look-ahead est close au contrat du contrôleur ; les actions,
 mutations et transitions multi-providers restent aux propriétaires/cases dédiés.
-Prochaine action : enveloppes et absence d'arrêts superflus aux cibles discrètes
-mobiles, sans supprimer le freinage aux corners indispensables. Jerk continu ouvert.
+La [préparation du suivi](test/benchmarks/reports/tracking-approach-contract-20261027/README.md) possède maintenant sa règle d'approche privée,
+sans choix de représentation dans le consommateur : 384 variantes et deux contrats
+directs par OS, 64 parcours/17 922 commandes/512 observations identiques avant/après
+par OS, revue/mémoire et deux comparatifs passent. Aucun comportement modifié :
+le témoin de ralentissement 0,5 contre 2 m/s reste ouvert. Prochaine action
+ARCH-001/KIN-001 : extraire le producteur courbe encore dans le contrôleur vers
+`motion/following`, derrière ce contrat commun avec paramètres restreints ; puis
+distinguer la cible mobile du waypoint nécessaire, sans supprimer le freinage
+aux corners indispensables. Jerk continu ouvert.
 125/222 cochés, 97 ouverts ; aucun des 11 tickets globaux n'est clos.
 L'admission commune du follower refuse désormais les liens/portails non découpés
 avant toute mutation : 192 variantes, port C et incumbent préservé. 48 paires
@@ -727,6 +734,15 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
+
+Suivi physique : [contrat privé du producteur](test/benchmarks/reports/tracking-approach-contract-20261027/README.md) qualifié à comportement
+conservé, sans nouveau type public ni autorité. Le contrôleur consomme la règle
+d'approche fournie avec la proposition ; source/oracle/curseur et publication
+restent chez leurs propriétaires. **Écart identifié encore ouvert** :
+`followTrajectory` produit la géométrie courbe dans `movement_controller.cpp`
+et reçoit tout son profil ; l'extraire vers `motion/following` derrière le même
+contrat et des paramètres restreints avant correction des enveloppes KIN-001.
+Deux contrats ciblés par OS et preuves avant/après, sans conformité globale.
 
 Identités de régions : le [diagnostic rouge](test/benchmarks/reports/ground-region-identity-diagnosis-20261025/README.md)
 reste conservé ; le domaine partagé refuse maintenant watershed avant filtrage

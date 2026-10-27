@@ -325,6 +325,7 @@ rgn_native_test(rgn.pathfinding pathfinding_tests.cpp)
 target_include_directories(rgn.pathfinding PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 rgn_native_test(rgn.registry-pipeline registry_pipeline_tests.cpp)
 rgn_native_test(rgn.path-following path_following_tests.cpp)
+target_include_directories(rgn.path-following PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 rgn_native_test(rgn.dynamic-navigation dynamic_navigation_tests.cpp)
 rgn_native_test(rgn.semantic-navigation semantic_navigation_tests.cpp)
 rgn_kernel_test(rgn.multi-domain multi_domain_tests.cpp

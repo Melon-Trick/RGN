@@ -16,6 +16,7 @@ python tools/test/development.py --scope bindings
 python tools/test/development.py --scope framework
 python tools/test/development.py --scope binary32-plane
 python tools/test/development.py --scope controller-lookahead
+python tools/test/development.py --scope path-tracking
 python tools/test/development.py --scope ground-build
 python tools/test/development.py --scope float-lattice
 python tools/test/development.py --scope incremental
@@ -51,6 +52,11 @@ source conservée et arrivée au repos sont vérifiés, sans fallback de fitting
 Les quatre familles (linéaire, Hermite, Catmull et naturelle) ont chacune leur
 cas CTest de 96 parcours, avec le même plafond de 180 secondes par cas.
 Ce contrat ne qualifie pas les actions, mutations du monde ou contacts hôtes.
+
+Le scope `path-tracking` cible uniquement le follower et son consommateur contrôleur.
+Il vérifie la préparation géométrique, les bornes d'approche produites au même
+endroit et les régressions directes de suivi ; aucune campagne Studio/Java ou
+de benchmark sans lien n'est déclenchée.
 
 Le scope `compute-core` construit les deux consommateurs natifs du calcul batch
 et vérifie le contrat CPU ainsi que les cartes Recast dungeon/undulating, sans

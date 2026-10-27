@@ -9,6 +9,7 @@
 #include <rgn/motion/following/navigation_path_follower.h>
 #include <rgn/motion/following/navigation_progress_monitor.h>
 #include <rgn/motion/following/steering_visibility.h>
+#include <rgn/motion/following/tracking_intent.h>
 #include <rgn/motion/following/trajectory_projection.h>
 #include <rgn/motion/models/navigation_support_state.h>
 #include <rgn/motion/trajectory/motion_plan.h>
@@ -342,38 +343,32 @@ MovementCommand MovementController::makeIntent(const MovementState& state,
     if (!valid() || !state.valid() || !std::isfinite(deltaTime) || deltaTime <= 0.0F)
         return result;
 
-    NavigationDesiredMotion pathMotion;
+    motion_detail::TrackingIntent tracking;
     const bool independentBrake = purpose == StepIntent::supportBrake;
     if (independentBrake) {
-        pathMotion = supportBrakeIntent(state,
-                                        trajectory(),
-                                        trajectoryCursor_,
-                                        follower_,
-                                        progressMonitor_.snapshot().pathPointIndex);
+        tracking.motion = supportBrakeIntent(state,
+                                             trajectory(),
+                                             trajectoryCursor_,
+                                             follower_,
+                                             progressMonitor_.snapshot().pathPointIndex);
     } else if (braking_) {
-        pathMotion.target = state.position;
-        pathMotion.direction = state.forward;
-        pathMotion.valid = true;
+        tracking.motion.target = state.position;
+        tracking.motion.direction = state.forward;
+        tracking.motion.valid = true;
     } else {
-        pathMotion = hasTrajectory()
-                         ? followTrajectory(*trajectory(),
-                                            motionPlan_ ? motionPlan_->constraint() : nullptr,
-                                            trajectoryCursor_,
-                                            agent_,
-                                            settings_,
-                                            finalDestination_,
-                                            state.position,
-                                            state.velocity,
-                                            deltaTime,
-                                            anticipate)
-                         : follower_.follow(state.position,
-                                            state.velocity,
-                                            deltaTime,
-                                            motionPlan_ ? motionPlan_->constraint() : nullptr,
-                                            motionPlan_ ? motionPlan_->clearanceRadius() : 0.0F,
-                                            settings_.motionPlan.maximumSteeringRefinements,
-                                            finalDestination_);
+        tracking =
+            hasTrajectory()
+                ? motion_detail::TrackingIntent{followTrajectory(
+                      *trajectory(), motionPlan_ ? motionPlan_->constraint() : nullptr,
+                      trajectoryCursor_, agent_, settings_, finalDestination_, state.position,
+                      state.velocity, deltaTime, anticipate)}
+                : motion_detail::PathTrackingProducer::follow(
+                      follower_, state.position, state.velocity, deltaTime,
+                      motionPlan_ ? motionPlan_->constraint() : nullptr,
+                      motionPlan_ ? motionPlan_->clearanceRadius() : 0.0F,
+                      settings_.motionPlan.maximumSteeringRefinements, finalDestination_);
     }
+    const auto& pathMotion = tracking.motion;
     if (!pathMotion.valid)
         return result;
 
@@ -401,16 +396,10 @@ MovementCommand MovementController::makeIntent(const MovementState& state,
                              : pathMotion.speedLimit
                                    * motion_detail::arrivalSpeedScale(pathMotion.remainingDistance,
                                                                       settings_.slowdownDistance);
-        // A discrete fallback may retain an indispensable corner. A fitted curve
-        // already supplies a curvature speed cap; its moving look-ahead is not a stop.
-        // The finite-time arrival law also applies to indispensable corners.
-        // Actual acceleration and jerk remain bounded below.
-        if (!hasTrajectory()) {
-            requestedSpeed = std::min(
-                requestedSpeed,
-                pathMotion.speedLimit
-                    * motion_detail::arrivalSpeedScale(targetDistance, settings_.slowdownDistance));
-        }
+        // Additional geometric limits belong to the selected tracking producer.
+        // The consumer composes the bound without guessing its policy from the
+        // curve representation. Physical dynamics/certification remain below.
+        requestedSpeed = std::min(requestedSpeed, tracking.approachSpeedLimit(targetDistance));
         requestedSpeed = std::min(requestedSpeed, targetDistance / deltaTime);
     }
     Vec3 requestedVelocity = requestedDirection * requestedSpeed;
