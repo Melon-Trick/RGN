@@ -1,0 +1,62 @@
+{
+  "base": "4fb16ce7",
+  "scope": "Certified ordinary blocked curve prefix only. No feature/default/budget/ABI-field change. Adjacent links query-budget refusal remains explicit.",
+  "archive_sha256": "531987f9251ca9e3fa182bd88ab6d655fe0f0ca1384ace2ab39a1440ee5d0b17",
+  "source_sha256": {
+    "native/include/rgn/motion/trajectory/navigation_trajectory.h": "ee1655c68876e8a83c2a57cb614d363de4db94e6c9348ed2762a699d855e803e",
+    "native/internal/rgn/motion/trajectory/arc_location.h": "f1c87469f3d9052882f6e9947748495635cb7c44947709d1a526b155f49518dc",
+    "native/internal/rgn/motion/trajectory/prefix_capture.h": "462671ad85dab0b75c295dbdecac5a48176908593f51633c9ab22635632167de",
+    "native/src/motion/trajectory/curve_prefix_capture.cpp": "88fb1e89414701990afe48b111b2a7cef5a953f07960da35e3240bd3aa695d3c",
+    "native/src/motion/trajectory/navigation_trajectory_sampling.cpp": "17f3f6efe494a59c80829520840ee4b3463b8fc0cf4029f0119952d6c5b26639",
+    "native/internal/rgn/motion/trajectory/navigation_trajectory_state.h": "00902698e71159a0b0f48f590498320511b40364967bd0f6aaa0e80390c0973c",
+    "native/internal/rgn/motion/following/trajectory_projection.h": "8daf1b880543bffb322079279f05ef354b95a49b7f6354ae7b639f9d83e87332",
+    "native/src/motion/following/trajectory_tracking.cpp": "80e8254dfcb90f209bb748d137df6ab03b2ea8730e79c46bbadf2f4e7dd4234c",
+    "native/internal/rgn/motion/following/trajectory_tracking.h": "914c12a55a71e2f06ecf5bee99713145e11e51f0c7aa580f3e185954a3628653",
+    "native/internal/rgn/framework/math/detail/binary64_interval.h": "e216f69fb9a00bd1f2b2f7cd096e3180ed67f6164b6b083cbe017a292df27a1a",
+    "native/internal/rgn/framework/math/normal_float_neighbor.h": "b1bbfa120dd20e73db83cd0d7cf70f686487afc204d4bd54f02de3dfaa3a9db2",
+    "native/src/navigation/foundation/navigation_types.cpp": "2ce2294293a1d4cd4cf53c0ba5db3c704b5f907283de6c1ca61d80a5a02b32fd",
+    "native/src/motion/control/movement_controller.cpp": "d0dc574e0ef4f740229a98f4d9425082472a41797854c0b12701f20122677d54",
+    "native/internal/rgn/motion/control/controller_step_transaction.h": "907f7c124df082986fff566540cda92d85947d34c676ee77868ed46ed84afc0f",
+    "native/tests/trajectory_prefix_tests.cpp": "b3b436ab42977683688cec0118cf2489e5a12e879b48f82e125771f5ab04b3ac",
+    "native/tests/controller_prefix_tests.cpp": "d8ddadae75d1df6dd14d57232a66b92eec1de083c9e7029a67e7ed87a7f3653b",
+    "native/cmake/sources.cmake": "cea0f73bcad98caa905081ee7f41fc7dcef426419faf08404054debdba6010a4",
+    "native/tests/CMakeLists.txt": "ea2ade4a2c55dd5f09aa85b794eb9855e18ebcd8a905f476bc26900a048d19b9",
+    "tools/test/development.json": "e4d717a5bf3289dc3ec93ce54c09f6627314f26fc9b72e2d012dc4a20613484c"
+  },
+  "per_os": {
+    "hull_variants": 96,
+    "positive_body_journeys": 144,
+    "original_input_arrivals_before": 0,
+    "original_input_arrivals_after": 12,
+    "strict_contracts_passed": 14,
+    "strict_contracts_failed": 1,
+    "strict_contracts_total": 15,
+    "final_fast_contracts_passed": 3
+  },
+  "remaining": {
+    "checked": 126,
+    "open": 96,
+    "total": 222
+  },
+  "runtime_retained_bytes_added": 0,
+  "benchmarks": {
+    "controlled_passes": [
+      "navigation-engine",
+      "avoidance"
+    ],
+    "identical_elf": [
+      "path-following"
+    ]
+  },
+  "profile": {
+    "journeys": 12,
+    "program_instructions": 411848591,
+    "prefix_inclusive_instructions": 3347337
+  },
+  "original_failure_report": "../reserved-corpus-20261027/README.md",
+  "limits": [
+    "Sufficient geometric proof only; failed proof retains nearest projection.",
+    "Requires IEEE binary32/binary64, nearest arithmetic, gradual subnormals and the recorded compiler flags.",
+    "No global collision, arrival/progress, exact CBS or Java/Studio qualification."
+  ]
+}

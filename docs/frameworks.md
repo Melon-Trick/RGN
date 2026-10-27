@@ -660,9 +660,19 @@ d'espace entrant ou sortant ni remplacer le certificat de support.
 Sa préparation commune refuse les discontinuités et portails non découpés avant
 mutation ; `MovementController::setPath` et le port C partagent cette admission.
 Les propriétaires de composition/exécution gardent seuls les actions et transferts.
-Le garde ne résout pas la projection courbe ambiguë dans une fenêtre couvrant
-plusieurs branches : six arrivées prématurées sur seize réglages valides restent
-conservées. [Admission et limites du curseur](../test/benchmarks/reports/ordered-cursor-admission-20261027/README.md).
+Le kernel partagé `trajectory_projection.h` conserve la première branche
+strictement ordonnée et distingue observation physique et target virtuel.
+Les six anciennes arrivées prématurées sont corrigées dans le
+[suivi ordonné](../test/benchmarks/reports/ordered-trajectory-window-20261027/README.md).
+Le calcul pur [`PrefixCapture`](../native/internal/rgn/motion/trajectory/prefix_capture.h)
+certifie ensuite un préfixe bloquant complet dans la tolérance de waypoint ;
+son [implémentation](../native/src/motion/trajectory/curve_prefix_capture.cpp) compose
+les intervalles numériques partagés, sans état ni autorité de publication.
+Le [localisateur d'arc](../native/internal/rgn/motion/trajectory/arc_location.h)
+partage exactement les mêmes ties et paramètres entre sampling et certificat.
+`TrajectoryTrackingProducer` reste le producteur géométrique ; la transaction
+existante possède admission/rollback et le contrôleur possède l'exécution.
+[Contrats et limites](../test/benchmarks/reports/curve-prefix-capture-20261027/README.md).
 
 Le port privé [`MotionPlanSupportAccess`](../native/internal/rgn/motion/trajectory/motion_plan_support.h)
 retient le propriétaire réel de la contrainte déjà présente dans un plan ; les

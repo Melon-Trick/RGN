@@ -119,9 +119,19 @@ prévision physique. Aucun mode ne reçoit une tolérance ou un quota différent
 La projection géométrique sur la courbe affine chaque intervalle échantillonné
 par une proposition sur sa corde, puis compare un point de la courbe réelle.
 Elle reste dans la fenêtre ordonnée et ne dépend pas du rayon d'arrivée : un
-rayon nul ne sélectionne pas un autre algorithme de suivi. Cela évite les sauts
-de phase qui décalent l'anticipation des virages et le freinage terminal. La
-tolérance ne définit que l'acceptation finale, avec la progression ordonnée.
+rayon final nul ne sélectionne pas un autre algorithme de suivi. La tolérance
+de waypoint garde un rôle distinct : devant une branche transverse/retournante,
+la position courante du corps peut couvrir le préfixe ajusté si sa courbe entière est
+certifiée dans la boule de ce rayon autour du corps observé. Les contrôles de
+Bézier restreints sont enfermés avec une borne d'erreur d'évaluation binary32 ;
+les seuls endpoints proches ne suffisent pas. Un échec conserve la projection
+ordinaire, sans consommation partielle ni allocation/état retenu supplémentaire.
+La position peut être observée ou simulée dans la prévision privée, dont le
+checkpoint restaure le curseur. Un target virtuel de preview utilise
+uniquement l'ancienne projection de branche. Les actions restent dans leurs
+feuilles distinctes. Cette preuve géométrique ne remplace ni le corps balayé,
+ni les dérivées réellement produites, ni l'arrivée physique au repos.
+[Contrat de préfixe et limites](../test/benchmarks/reports/curve-prefix-capture-20261027/README.md).
 
 Cette prévision locale ne garantit pas une arrivée sur toute route : elle ne
 simule ni les futures décisions d'avoidance de l'hôte, ni les contacts, ni les

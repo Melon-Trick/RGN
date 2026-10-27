@@ -1,6 +1,12 @@
 {
   "version": 1,
   "scopes": {
+    "trajectory-prefix": {
+      "targets": ["rgn.trajectory-prefix", "rgn.controller-prefix", "rgn.trajectory-position"],
+      "tests": ["trajectory-prefix", "controller-prefix", "trajectory-position"],
+      "java": false,
+      "python": false
+    },
     "discrete-frontier": {
       "targets": ["rgn.controller-frontier"],
       "tests": ["controller-frontier"],

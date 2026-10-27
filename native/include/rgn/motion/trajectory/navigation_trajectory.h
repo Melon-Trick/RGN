@@ -15,6 +15,7 @@ namespace rgn {
 
 namespace trajectory_detail {
 struct PositionSampling;
+struct PrefixCapture;
 }
 
 class Volume;
@@ -151,6 +152,7 @@ public:
 
 private:
     friend struct trajectory_detail::PositionSampling;
+    friend struct trajectory_detail::PrefixCapture;
     // Coarse repair candidates share one geometric-refusal permission. Baseline
     // recursion cannot spend the optional refinement work before its incumbent wins.
     static NavigationTrajectoryBuildResult

@@ -112,6 +112,7 @@ set(RGN_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/navigation_moving_formation_admission.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/navigation_engine_moving_formation.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/trajectory/navigation_trajectory_sampling.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/trajectory/curve_prefix_capture.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/coordination/formation/alternatives.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/session/navigation_service_formation.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/session/navigation_service_moving_formation.cpp"

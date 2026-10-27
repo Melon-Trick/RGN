@@ -64,6 +64,12 @@ Les quatre familles (linéaire, Hermite, Catmull et naturelle) ont chacune leur
 cas CTest de 96 parcours, avec le même plafond de 180 secondes par cas.
 Ce contrat ne qualifie pas les actions, mutations du monde ou contacts hôtes.
 
+Le scope `trajectory-prefix` cible le certificat de préfixe ajusté, ses refus
+numériques/topologiques et les parcours du contrôleur sur un petit repli,
+avec la lecture de position partagée. Il ne construit ni carte ni Studio/Java.
+Composer `--scope path-tracking --scope discrete-frontier --scope controller-lookahead`
+pour les consommateurs directs lors d'une modification du guidage commun.
+
 Le scope `path-tracking` cible uniquement le follower et son consommateur contrôleur.
 Il vérifie la préparation géométrique, les bornes d'approche produites au même
 endroit et les régressions directes de suivi ; aucune campagne Studio/Java ou

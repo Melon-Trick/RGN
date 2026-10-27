@@ -76,7 +76,8 @@ TrackingIntent followGeometry(const NavigationTrajectory& trajectory,
     // Continuous geometric progress is independent of destination acceptance policy.
     // Sample-phase jumps otherwise disturb curvature anticipation and terminal braking.
     // Intermediate link endpoints still retain their waypoint approach contract below.
-    const auto projected = projectTrajectory(trajectory, position, cursor, searchEnd, searchStep);
+    const auto projected = projectObservedTrajectory(
+        trajectory, position, cursor, searchEnd, searchStep, settings.waypointTolerance);
     if (!projected)
         return tracking;
     cursor = std::max(cursor, *projected);

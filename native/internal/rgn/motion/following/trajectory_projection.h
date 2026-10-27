@@ -2,6 +2,7 @@
 #include <rgn/motion/following/steering_visibility.h>
 #include <rgn/motion/trajectory/navigation_trajectory.h>
 #include <rgn/motion/trajectory/position_sampling.h>
+#include <rgn/motion/trajectory/prefix_capture.h>
 
 #include <algorithm>
 #include <cmath>
@@ -96,7 +97,12 @@ private:
 // Keep all rounded minima inside this one branch: a local distance minimum
 // caused by a bend or lateral displacement is not itself a branch boundary.
 // Same walk bounds/O(1) storage, no controller or certificate mutation.
-inline std::optional<float> projectTrajectory(
+// A blocked arc is the first transverse/returning chord, never a later branch.
+struct ProjectionResult {
+    float distance;
+    std::optional<float> blocked;
+};
+inline std::optional<ProjectionResult> projectTrajectoryBranch(
     const NavigationTrajectory& trajectory, Vec3 position, float start, float end, float step) {
     TrajectoryArcWalk walk(trajectory, start, end, step);
     if (!walk.valid())
@@ -117,7 +123,7 @@ inline std::optional<float> projectTrajectory(
         const double norm = squaredSteeringLength(chord);
         if (norm > 0) {
             if (branch.alignment(chord) <= 0)
-                return closest;
+                return ProjectionResult{closest, next->distance};
             consider(*next);
             const double fraction = projectedSteeringOffset(position, chord) / norm;
             if (fraction > 0 && fraction < 1) {
@@ -131,9 +137,38 @@ inline std::optional<float> projectTrajectory(
         }
         previous = *next;
     }
-    return walk.valid() ? std::optional<float>{closest} : std::nullopt;
+    return walk.valid() ? std::optional<ProjectionResult>{{closest, std::nullopt}} : std::nullopt;
 }
 
+// Virtual preview targets use nearest-branch geometry only. They are not
+// observations and cannot certify that a physical body consumed nearby knots.
+inline std::optional<float> projectTrajectory(
+    const NavigationTrajectory& curve, Vec3 position, float start, float end, float step) {
+    const auto projection = projectTrajectoryBranch(curve, position, start, end, step);
+    return projection ? std::optional<float>{projection->distance} : std::nullopt;
+}
+// An actual observation may cover a small returning prefix within the user's
+// waypoint tolerance. Require the whole blocked fitted prefix: endpoints or a
+// partially covered prefix cannot grant progress through an uncovered excursion.
+// Failure preserves the original nearest-branch result, with no additional work
+// credits, retained state, collision permission or final-arrival authority.
+inline std::optional<float> projectObservedTrajectory(const NavigationTrajectory& curve,
+                                                      Vec3 position,
+                                                      float start,
+                                                      float end,
+                                                      float step,
+                                                      float radius) {
+    const auto projection = projectTrajectoryBranch(curve, position, start, end, step);
+    if (!projection)
+        return {};
+    if (projection->blocked) {
+        const auto covered = trajectory_detail::PrefixCapture::cover(
+            curve, position, projection->distance, *projection->blocked, end, radius);
+        if (covered)
+            return covered;
+    }
+    return projection->distance;
+}
 // Projection and preview must agree on which local branch is still unconsumed.
 // A long carrot can point forward yet lie on a later crossing/returning leg: its
 // nearest point on the current branch is then interior, drawing the body away
