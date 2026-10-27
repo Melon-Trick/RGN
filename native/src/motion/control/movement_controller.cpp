@@ -1,5 +1,7 @@
 #include <rgn/motion/agent/agent_profile.h>
 #include <rgn/motion/constraints/float_lattice.h>
+#include <rgn/motion/control/arrival/terminal_response.h>
+#include <rgn/motion/control/controller_intent.h>
 #include <rgn/motion/control/kinematic_position.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/movement_prediction_mode.h>
@@ -93,6 +95,111 @@ Vec3 stabilizedUp(Vec3 forward, Vec3 preferredUp) noexcept {
 }
 
 using motion_detail::roundingAccelerationReserve;
+
+struct IntentDirection {
+    Vec3 movement;
+    Vec3 facing;
+};
+/// Validated observation/profile and geometric preference in, directions out.
+/// Pure O(1) time/auxiliary storage, no retained state, query or allocation.
+/// Physical shaping/certification and source lifetime stay with their owners.
+IntentDirection prepareIntentDirection(const NavigationAgentProfile& agent,
+                                       const MovementState& state,
+                                       const NavigationDesiredMotion& pathMotion,
+                                       float deltaTime,
+                                       bool retained) {
+    Vec3 requestedDirection = pathMotion.direction;
+    // The follower exposes a filtered preview. Apply dynamics once, from the
+    // geometric target and route speed, using the host's observed acceleration.
+    if (retained && !pathMotion.reachedPathEnd)
+        requestedDirection = (pathMotion.target - state.position).normalized(0);
+    if (requestedDirection.lengthSquared() < 1.0e-8F)
+        requestedDirection = state.forward.normalized();
+    Vec3 requestedFacing = pathMotion.facingDirection;
+    if (requestedFacing.lengthSquared() < 1.0e-8F)
+        requestedFacing = requestedDirection;
+    if (agent.moveOnlyInFacingDirection || pathMotion.hasFacingDirection)
+        requestedFacing = rotateTowards(
+            state.forward, requestedFacing, state.up, agent.maximumTurnRateRadians * deltaTime);
+    if (agent.moveOnlyInFacingDirection)
+        requestedDirection = requestedFacing;
+
+    return {requestedDirection, requestedFacing};
+}
+/// Compose already-produced geometric bounds with the owning user slowdown.
+/// O(1) arithmetic/storage, no geometry scan, callback or retained allocation.
+/// This is a preference, never an actual-derivative or support certificate.
+float trackingSpeedPreference(const motion_detail::TrackingIntent& tracking,
+                              Vec3 position,
+                              float deltaTime,
+                              float slowdownDistance,
+                              bool retained) {
+    const auto& pathMotion = tracking.motion;
+    float requestedSpeed = pathMotion.speed;
+    if (retained) {
+        const float targetDistance = distance(position, pathMotion.target);
+        requestedSpeed = pathMotion.reachedPathEnd
+                             ? 0.F
+                             : pathMotion.speedLimit
+                                   * motion_detail::arrivalSpeedScale(pathMotion.remainingDistance,
+                                                                      slowdownDistance);
+        // Additional geometric limits belong to the selected tracking producer.
+        // The consumer composes the bound without guessing its policy from the
+        // curve representation. Physical dynamics/certification remain below.
+        requestedSpeed = std::min(requestedSpeed, tracking.approachSpeedLimit());
+        requestedSpeed = std::min(requestedSpeed, targetDistance / deltaTime);
+    }
+    return requestedSpeed;
+}
+/// Compose a terminal proposal with the existing exact-rest/representability
+/// mechanisms. Borrowed inputs only; no publication, callbacks or retained state.
+/// O(1) time/auxiliary storage (including the existing bounded ULP lift); later
+/// dynamics, prediction, oracle, allocation and reclamation keep their own costs.
+Vec3 terminalVelocityPreference(const NavigationAgentProfile& agent,
+                                const MovementState& state,
+                                const motion_detail::ControllerIntent& candidate,
+                                Vec3 shapedVelocity,
+                                float deltaTime,
+                                float roundingAcceleration) {
+    const auto& terminal = candidate.terminal;
+    const auto& intent = candidate.motion;
+    // Geometry, not the consumer's representation guess, authorizes the
+    // final response. Facing-constrained translation retains its existing
+    // shaping contract; a Cartesian proposal must not bypass that policy.
+    // Rest anywhere in the accepted final region remains a valid arrival.
+    if (terminal && !agent.moveOnlyInFacingDirection
+        && !(intent.reachedPathEnd && shapedVelocity == Vec3{})) {
+        const auto response = motion_detail::TerminalResponse::propose(
+            state,
+            *terminal,
+            {intent.reachedPathEnd ? agent.maximumSpeed
+                                   : std::min(agent.maximumSpeed, intent.desiredSpeed),
+             std::min(agent.maximumAcceleration, agent.maximumDeceleration) - roundingAcceleration,
+             agent.maximumJerk - roundingAcceleration / deltaTime},
+            deltaTime);
+        // Exact zero remains owned by the existing capture, including the
+        // following acceleration-release step. A proposed zero velocity
+        // alone is not evidence that the body can remain at rest.
+        if (response && *response != Vec3{}) {
+            auto velocity = *response;
+            // A real-valued response may settle below a world-coordinate
+            // ULP while a final ordered displacement is still required.
+            // Reuse the intent's existing representability mechanism and
+            // original route/body/chord ceiling, never a metric epsilon.
+            // Lift only progress toward an unaccepted endpoint; physical
+            // braking inside the final region keeps its ordinary response.
+            // Actual derivatives and swept support are certified below.
+            if (!intent.reachedPathEnd && dot(*response, *terminal - state.position) > 0)
+                velocity = representableProgressVelocity(
+                    state.position,
+                    *response,
+                    std::min(candidate.speedLimit, distance(state.position, *terminal) / deltaTime),
+                    deltaTime);
+            return velocity;
+        }
+    }
+    return shapedVelocity;
+}
 
 bool certifyRoundedStep(const MotionPlan& plan,
                         const NavigationAgentProfile& agent,
@@ -205,15 +312,16 @@ bool MovementController::valid() const noexcept {
 
 MovementCommand
 MovementController::followIntent(const MovementState& state, float deltaTime, bool anticipate) {
-    return makeIntent(state, deltaTime, anticipate, StepIntent::tracking);
+    return makeIntent(state, deltaTime, anticipate, StepIntent::tracking).motion;
 }
-MovementCommand MovementController::makeIntent(const MovementState& state,
-                                               float deltaTime,
-                                               bool anticipate,
-                                               StepIntent purpose) {
-    MovementCommand result;
+motion_detail::ControllerIntent MovementController::makeIntent(const MovementState& state,
+                                                               float deltaTime,
+                                                               bool anticipate,
+                                                               StepIntent purpose) {
+    motion_detail::ControllerIntent candidate;
+    auto& result = candidate.motion;
     if (!valid() || !state.valid() || !std::isfinite(deltaTime) || deltaTime <= 0.0F)
-        return result;
+        return candidate;
 
     motion_detail::TrackingIntent tracking;
     const bool independentBrake = purpose == StepIntent::supportBrake;
@@ -259,38 +367,17 @@ MovementCommand MovementController::makeIntent(const MovementState& state,
     }
     const auto& pathMotion = tracking.motion;
     if (!pathMotion.valid)
-        return result;
+        return candidate;
+    if (purpose == StepIntent::tracking && !braking_)
+        candidate.terminal = tracking.terminal;
+    candidate.speedLimit = std::min(agent_.maximumSpeed, pathMotion.speedLimit);
 
-    Vec3 requestedDirection = pathMotion.direction;
-    // The follower exposes a filtered preview. Apply dynamics once, from the
-    // geometric target and route speed, using the host's observed acceleration.
-    if (motionPlan_ && motionPlan_->constraint() && !pathMotion.reachedPathEnd)
-        requestedDirection = (pathMotion.target - state.position).normalized(0);
-    if (requestedDirection.lengthSquared() < 1.0e-8F)
-        requestedDirection = state.forward.normalized();
-    Vec3 requestedFacing = pathMotion.facingDirection;
-    if (requestedFacing.lengthSquared() < 1.0e-8F)
-        requestedFacing = requestedDirection;
-    if (agent_.moveOnlyInFacingDirection || pathMotion.hasFacingDirection)
-        requestedFacing = rotateTowards(
-            state.forward, requestedFacing, state.up, agent_.maximumTurnRateRadians * deltaTime);
-    if (agent_.moveOnlyInFacingDirection)
-        requestedDirection = requestedFacing;
-
-    float requestedSpeed = pathMotion.speed;
-    if (motionPlan_ && motionPlan_->constraint()) {
-        const float targetDistance = distance(state.position, pathMotion.target);
-        requestedSpeed = pathMotion.reachedPathEnd
-                             ? 0.F
-                             : pathMotion.speedLimit
-                                   * motion_detail::arrivalSpeedScale(pathMotion.remainingDistance,
-                                                                      settings_.slowdownDistance);
-        // Additional geometric limits belong to the selected tracking producer.
-        // The consumer composes the bound without guessing its policy from the
-        // curve representation. Physical dynamics/certification remain below.
-        requestedSpeed = std::min(requestedSpeed, tracking.approachSpeedLimit());
-        requestedSpeed = std::min(requestedSpeed, targetDistance / deltaTime);
-    }
+    const bool retained = motionPlan_ && motionPlan_->constraint();
+    const auto direction = prepareIntentDirection(agent_, state, pathMotion, deltaTime, retained);
+    const auto requestedDirection = direction.movement;
+    const auto requestedFacing = direction.facing;
+    float requestedSpeed = trackingSpeedPreference(
+        tracking, state.position, deltaTime, settings_.slowdownDistance, retained);
     Vec3 requestedVelocity = requestedDirection * requestedSpeed;
     if (motionPlan_ && motionPlan_->constraint() && !pathMotion.reachedPathEnd && !braking_
         && !independentBrake) {
@@ -314,7 +401,7 @@ MovementCommand MovementController::makeIntent(const MovementState& state,
     result.reachedPathEnd = pathMotion.reachedPathEnd;
     result.valid =
         requestedVelocity.finite() && result.desiredForward.finite() && result.desiredUp.finite();
-    return result;
+    return candidate;
 }
 
 MovementCommand MovementController::updateStep(const MovementState& state,
@@ -330,7 +417,8 @@ MovementCommand MovementController::applyStep(const MovementState& state,
                                               float deltaTime,
                                               bool anticipate,
                                               StepIntent purpose) {
-    const auto intent = makeIntent(state, deltaTime, anticipate, purpose);
+    const auto candidate = makeIntent(state, deltaTime, anticipate, purpose);
+    const auto& intent = candidate.motion;
     if (!intent.valid)
         return {};
     auto result = intent;
@@ -346,7 +434,8 @@ MovementCommand MovementController::applyStep(const MovementState& state,
             roundingAcceleration,
             braking_ || (motionPlan_ && motionPlan_->constraint()),
             stopping);
-        result.desiredVelocity = shaped.desiredVelocity;
+        result.desiredVelocity = terminalVelocityPreference(
+            agent_, state, candidate, shaped.desiredVelocity, deltaTime, roundingAcceleration);
         result.desiredAcceleration = shaped.desiredAcceleration;
         result.desiredJerk = shaped.desiredJerk;
     };

@@ -25,9 +25,22 @@ struct TrackingApproach {
 struct TrackingIntent {
     NavigationDesiredMotion motion{};
     std::optional<TrackingApproach> approach;
+    /// Ordered, visible final endpoint, never a moving preview or intermediate
+    /// boundary. Authorizes a terminal proposal, not execution or certification.
+    std::optional<Vec3> terminal;
 
     TrackingIntent() = default;
     explicit TrackingIntent(const NavigationDesiredMotion& geometry) noexcept : motion(geometry) {}
+
+    /// Record only the producer's selected final endpoint; clear stale metadata
+    /// for invalid, intermediate or preview proposals. O(1) arithmetic/storage,
+    /// no query/allocation or authority; visibility/order remain producer facts.
+    void setTerminal(Vec3 endpoint, bool finalDestination, bool capture, bool endpointSelected) {
+        terminal =
+            motion.valid && finalDestination && capture && endpointSelected && endpoint.finite()
+                ? std::optional<Vec3>{endpoint}
+                : std::nullopt;
+    }
 
     /// O(1) composition, with no norm, scan, oracle, allocation or retained state.
     /// Boundary preparation belongs to the geometric producer, never this value.

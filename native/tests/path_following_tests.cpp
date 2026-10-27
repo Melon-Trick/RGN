@@ -302,6 +302,10 @@ bool curvePreparationCase(const rgn::NavigationTrajectory& curve,
                       "curve preparation owns ordered geometry and bounds retargeted progress");
     ok &= require(!result.approach && std::isinf(result.approachSpeedLimit()),
                   "curve preparation supplies no extra discrete approach rule");
+    ok &= require(finalDestination || !result.terminal,
+                  "an intermediate curve boundary cannot authorize final-state control");
+    ok &= require(!finalDestination || !result.motion.reachedPathEnd || result.terminal.has_value(),
+                  "an ordered final region carries its terminal position");
     support.allowed = false;
     const float previous = cursor;
     const auto refused = TrajectoryTrackingProducer::follow(curve,
@@ -314,7 +318,8 @@ bool curvePreparationCase(const rgn::NavigationTrajectory& curve,
                                                             {},
                                                             1.F / 32,
                                                             anticipate);
-    ok &= require(!refused.motion.valid && !refused.approach && cursor == previous,
+    ok &= require(!refused.motion.valid && !refused.approach && !refused.terminal
+                      && cursor == previous,
                   "unsupported curve origin refuses without consuming progress or stale metadata");
     return ok;
 }
@@ -378,6 +383,37 @@ bool retainedCorner() {
     ok &=
         require(follower.setPath(path) && !follower.follow({1, 0, 0}, {}, 1.F / 60, &support).valid,
                 "an unusable outgoing corner must refuse motion, not wait forever at itself");
+    return ok;
+}
+bool terminalProducerContracts() {
+    using namespace rgn;
+    NavigationPathFollowerSettings settings;
+    settings.lookAheadDistance = 2;
+    NavigationPathFollower follower(settings);
+    Path path;
+    path.points = {{{0, 0, 0}}, {{10, 0, 0}}, {{20, 0, 0}}};
+    if (!follower.setPath(path))
+        return false;
+    TrackingSpace support;
+    const auto prepare = [&](Vec3 position, bool finalDestination) {
+        return motion_detail::PathTrackingProducer::follow(
+            follower, position, {}, 1.F / 60, &support, 0, 8, finalDestination);
+    };
+    bool ok = require(!prepare({}, true).terminal,
+                      "a moving look-ahead cannot request a physical terminal response");
+    ok &= require(!prepare({19, 0, 0}, false).terminal,
+                  "an intermediate span endpoint retains its own action/provider contract");
+    const auto endpoint = prepare({19, 0, 0}, true);
+    ok &= require(endpoint.terminal == Vec3{20, 0, 0},
+                  "an ordered visible final endpoint carries the actual goal position");
+    support.allowed = false;
+    ok &= require(!prepare({19, 0, 0}, true).terminal,
+                  "a refused origin cannot retain a previous terminal permission");
+    support.allowed = true;
+    path.points = {{{0, 0, 0}}, {{2, 0, 0}}, {{2, 2, 0}}, {{0, 0, 0}}};
+    ok &= require(follower.setPath(path) && !prepare({}, true).terminal,
+                  "endpoint proximity cannot authorize skipping a returning ordered prefix");
+    std::cout << "terminal_producer_contracts=5\n";
     return ok;
 }
 bool finalRegionConsumesOnlyTerminalSuffix() {
@@ -638,6 +674,7 @@ int main() {
     ok &= retainedCorner();
     ok &= preparedIntentContracts();
     ok &= curvePreparationContracts();
+    ok &= terminalProducerContracts();
     ok &= straightApproachContracts();
     ok &= fixedApproachFrontiers();
     ok &= finalRegionConsumesOnlyTerminalSuffix();

@@ -74,6 +74,16 @@ Pour l’intégrateur cinématique ordinaire :
    nominale est déjà invalide, le déclencheur rectiligne antérieur reste utilisé
    pour décider cette tentative de récupération.
 
+Avant la certification, le producteur de suivi peut autoriser une préférence vers
+l'état final de position/vitesse/accélération. Il sélectionne uniquement un
+endpoint final ordonné et visible, jamais chaque waypoint ni une cible mobile.
+Le calcul discret partagé est O(1), sans allocation : sa durée dérivée des limites
+utilisateur n'est ni un quota ni un horizon certifié. Les saturations gardent le
+statut de préférence ; les mêmes dérivées réelles, position arrondie, balayages et
+prévisions restent obligatoires. La capture existante possède le repos exact,
+y compris la libération d'accélération suivante ; le suivi piloté garde son modèle.
+[Régressions et limites](../test/benchmarks/reports/terminal-response-20261027/README.md).
+
 Un arrêt explicite, terminal ou de support garde les mêmes limites physiques.
 Sa cible à la pose courante n'est pas un objectif de navigation : une réparation
 arrondie peut devoir avancer pour respecter l'élan, le jerk et le support. Le

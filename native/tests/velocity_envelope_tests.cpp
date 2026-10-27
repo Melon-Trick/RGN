@@ -1,10 +1,12 @@
 #include <rgn/motion/constraints/kinematic_velocity_bounds.h>
 #include <rgn/motion/constraints/velocity_projection.h>
+#include <rgn/motion/control/arrival/terminal_response.h>
 #include <rgn/motion/control/velocity_envelope.h>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <exception>
 #include <iostream>
 #include <limits>
@@ -22,6 +24,92 @@ double magnitude(Vec3 value) {
 void require(bool value, const char* message) {
     if (!value)
         throw std::runtime_error(message);
+}
+// Independent reachability-Gramian oracle, rather than the production closed
+// form. The three rows impose terminal acceleration, velocity and position on
+// the semi-implicit discrete integrator; solve the 3x3 system in long double.
+long double gramianFirstJerk(unsigned count,
+                             long double h,
+                             long double displacement,
+                             long double velocity,
+                             long double acceleration) {
+    using Row = std::array<long double, 3>;
+    const auto column = [h](long double m) -> Row {
+        return {h, m * h * h, m * (m + 1) * h * h * h / 2};
+    };
+    std::array<std::array<long double, 4>, 3> system{};
+    for (unsigned k = 1; k <= count; ++k) {
+        const auto g = column(static_cast<long double>(k));
+        for (std::size_t i = 0; i < 3; ++i)
+            for (std::size_t j = 0; j < 3; ++j)
+                system[i][j] += g[i] * g[j];
+    }
+    const auto n = static_cast<long double>(count);
+    system[0][3] = -acceleration;
+    system[1][3] = -velocity - n * h * acceleration;
+    system[2][3] = displacement - n * h * velocity - n * (n + 1) * h * h * acceleration / 2;
+    for (std::size_t i = 0; i < 3; ++i) {
+        const auto pivot = system[i][i];
+        require(pivot != 0, "three controls make the discrete integrator reachable");
+        for (std::size_t j = i; j < 4; ++j)
+            system[i][j] /= pivot;
+        for (std::size_t row = 0; row < 3; ++row)
+            if (row != i) {
+                const auto factor = system[row][i];
+                for (std::size_t j = i; j < 4; ++j)
+                    system[row][j] -= factor * system[i][j];
+            }
+    }
+    const auto first = column(n);
+    return first[0] * system[0][3] + first[1] * system[1][3] + first[2] * system[2][3];
+}
+void terminalResponseContracts() {
+    using namespace motion_detail;
+    unsigned count{};
+    for (unsigned n : {3U, 4U, 7U, 32U, 127U})
+        for (float step : {1.F / 64, 1.F / 60, 1.F / 32, 1.F / 16})
+            for (float origin : {0.F, 5000.F, -5000.F}) {
+                MovementState state;
+                state.position = {origin, origin, origin};
+                state.velocity = {.25F, -.125F, .0625F};
+                state.acceleration = {-.125F, .25F, -.5F};
+                const auto goal = state.position + Vec3{.5F, -.25F, .125F};
+                const auto actual =
+                    terminal_response_detail::firstJerk(state, goal, double(n), double(step));
+                const std::array velocities{state.velocity.x, state.velocity.y, state.velocity.z};
+                const std::array accelerations{
+                    state.acceleration.x, state.acceleration.y, state.acceleration.z};
+                const std::array displacements{.5F, -.25F, .125F};
+                const std::array outputs{actual.x, actual.y, actual.z};
+                for (std::size_t axis = 0; axis < outputs.size(); ++axis) {
+                    const auto expected =
+                        gramianFirstJerk(n,
+                                         static_cast<long double>(step),
+                                         static_cast<long double>(displacements[axis]),
+                                         static_cast<long double>(velocities[axis]),
+                                         static_cast<long double>(accelerations[axis]));
+                    const auto error = std::abs(static_cast<long double>(outputs[axis]) - expected);
+                    // Oracle arithmetic tolerance only, never a physical-limit margin.
+                    require(
+                        error
+                            <= 8.L * static_cast<long double>(std::numeric_limits<float>::epsilon())
+                                   * std::max(1.L, std::abs(expected)),
+                        "closed form matches independent discrete reachability solution");
+                    ++count;
+                }
+            }
+    const TerminalResponseLimits limits{8, 16, 32};
+    const MovementState rest;
+    require(TerminalResponse::propose(rest, {}, limits, 1.F / 32) == Vec3{},
+            "a rest state at its endpoint stays exactly at rest");
+    require(!TerminalResponse::propose(rest, {}, limits, 0)
+                && !TerminalResponse::propose(rest, {}, {0, 16, 32}, 1.F / 32)
+                && !TerminalResponse::propose(rest, {}, {8, 0, 32}, 1.F / 32)
+                && !TerminalResponse::propose(rest, {}, {8, 16, 0}, 1.F / 32)
+                && !TerminalResponse::propose(
+                    rest, {std::numeric_limits<float>::infinity(), 0, 0}, limits, 1.F / 32),
+            "invalid or immobile limits never invent a terminal response");
+    std::cout << "terminal_gramian_comparisons=" << count << '\n';
 }
 struct TangentContinuationCase {
     float space;
@@ -206,6 +294,7 @@ void replay(MovementState observed) {
 } // namespace
 int main() {
     try {
+        terminalResponseContracts();
         projectionContracts();
         tangentContinuations();
         latticeContracts();

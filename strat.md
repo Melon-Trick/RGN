@@ -655,13 +655,10 @@ hors tailles C++ dans ce lot daté. Le [contrat d'arrêt](test/benchmarks/report
 corrige les six maintiens restants : 24/24 arrivées Ground et 8/8 Recast par OS,
 deux politiques, 216 variantes d'arrêt et sept contrats directs par OS. Revue,
 mémoire, profil ciblé et deux comparatifs passent ; troisième ELF identique.
-64 parcours/512 observations Linux entièrement identiques. Le [diagnostic V8/A16/D16/J32](test/benchmarks/reports/high-speed-arrival-diagnostic-20261027/README.md) reste refusé à2 048 pas :0/18 arrivées par OS malgré des commandes sous limites,
-avec entrées/sorties répétées de région terminale. Plafond dérivé de la distance
-exclu (6/18). Prochaine action : traiter la cible de position/vitesse/accélération
-dans le propriétaire commun, puis auditer les enveloppes et reprendre actions/mutations. Les [six conversions exactes](test/benchmarks/reports/kinematic-widening-20261027/README.md) sont explicites ; le scan spécialisé de la fixture passe, deux contrats directs par OS
+64 parcours/512 observations Linux entièrement identiques. La [réponse terminale à état complet](test/benchmarks/reports/terminal-response-20261027/README.md) qualifie les enveloppes natives : 18/18 arrivées rapides au repos au plafond original, 216 variantes permanentes et dix contrats directs par OS. Les 64 parcours historiques et huit Recast par OS terminent ; extractions sans changement du flux, limites/budgets/ABI conservés. Actions/mutations, contacts, jonctions et jerk continu restent ouverts. Prochaine action : requalifier les refus du corpus réservé historique et distinguer support initial/transitions/observation avant modification. Les [six conversions exactes](test/benchmarks/reports/kinematic-widening-20261027/README.md) sont explicites ; le scan spécialisé de la fixture passe, deux contrats directs par OS
 et SDK identiques au bit près. Les autres dettes cognitives restent ouvertes.
-Aucune qualification globale de progression ou physique hôte ; 125/222 cases cochées,
-97 ouvertes ; aucun ticket global clos. [Contrat du curseur](test/benchmarks/reports/crossed-journeys-20261027/README.md).
+Aucune qualification globale de progression ou physique hôte ; 126/222 cases cochées,
+96 ouvertes ; aucun ticket global clos. [Contrat du curseur](test/benchmarks/reports/crossed-journeys-20261027/README.md).
 Les [preuves de la fenêtre large](test/benchmarks/reports/ordered-trajectory-window-20261027/README.md)
 et leurs essais rejetés restent datés, sans les transformer en qualification globale.
 [Admission initiale et refus conservés](test/benchmarks/reports/ordered-cursor-admission-20261027/README.md).

@@ -1,0 +1,38 @@
+{
+  "base": "1313b41d",
+  "scope": "Ordinary native terminal response and its direct consumers; no global qualification",
+  "archive_sha256": "38ab8a8bded61b3bc34943c82867bc1b5c01aa97319304508db8a280eeb09261",
+  "source_sha256": {
+    "native/include/rgn/motion/control/movement_controller.h": "74839857aff78b513d5904310221b2b4dc371469fd25b1de4cbb68a069877c80",
+    "native/internal/rgn/motion/control/arrival/terminal_response.h": "e9e8471da190bf4ff87011b77b926f6ecb02583fe7e39923c086b700c58faec7",
+    "native/internal/rgn/motion/control/controller_intent.h": "b3f91aaf6f09bb91ae92806f0722c3fa2585549c1d0fbbfaf2f75b5a5668a998",
+    "native/internal/rgn/motion/following/tracking_intent.h": "9e5af4d2169fac264450e5b7bc56f7a5ff897ce0796448469687aa11555ecb0e",
+    "native/src/motion/control/movement_controller.cpp": "d0dc574e0ef4f740229a98f4d9425082472a41797854c0b12701f20122677d54",
+    "native/src/motion/following/navigation_path_follower.cpp": "47906dce65249c71a76892d15ebe439b1a543b764fb179f99055d096a561ae67",
+    "native/src/motion/following/trajectory_tracking.cpp": "4584901872d6dbd80e5d49b11fa5fed03df60d49339b918b726b35ee8ee3d238",
+    "native/tests/controller_recovery_tests.cpp": "4d94281d75ae7e648bd616dec57597eeba7fe4f9577301dc54dd4cc2546a3856",
+    "native/tests/velocity_envelope_tests.cpp": "eb54802ad7e05ecd2d854a24cc6e42fbbe5ae498058bc781ffee370716de1c86",
+    "native/tests/path_following_tests.cpp": "e8bf9dfdc71dff15ef850da5c332ae0abeb4a85c4a2438f3aab07f5f1da76a6f"
+  },
+  "original_step_cap": 2048,
+  "original_arrivals_per_os": 0,
+  "corrected_arrivals_per_os": 18,
+  "permanent_journeys_per_os": 216,
+  "gramian_scalar_comparisons": 180,
+  "direct_contracts_per_os": 10,
+  "historical_journeys_per_os": 64,
+  "historical_commands_per_os": 12566,
+  "public_observations": 512,
+  "recast_journeys_per_os": 8,
+  "remaining": {
+    "checked": 126,
+    "open": 96,
+    "total": 222
+  },
+  "limitations": [
+    "Receding saturated proposal is neither globally optimal nor a proof of universal arrival.",
+    "Stable support and compatible observations; contacts, actions/mutations and arbitrary host physics stay separate.",
+    "No global native/Java/Studio/GPU campaign; unchanged public modes/configuration/ABI.",
+    "The first Windows binary transport is invalid; audited binary mode owns byte comparisons."
+  ]
+}

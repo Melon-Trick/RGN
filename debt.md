@@ -551,15 +551,10 @@ zéro erreur/fuite. Callgrind inspecté : 13 670 831 instructions sur les 216 ca
 51,01 % inclusives dans la réparation ; aucune mesure de gain CPU global.
 Deux comparatifs passent, troisième ELF inchangé ; 64 parcours/12 142 commandes
 et 512 observations Linux entièrement identiques, tailles 368/760 inchangées.
-Le [diagnostic V8/A16/D16/J32](test/benchmarks/reports/high-speed-arrival-diagnostic-20261027/README.md) est maintenant requalifié au quota original : refus à2 048 pas par OS,
-0/18 arrivées directes par OS malgré toutes les commandes valides sous V8/A16/J32.
-La région terminale est atteinte puis quittée répétitivement ; aucun CBS,
-ordonnanceur, action ou obstacle n'est nécessaire. Le simple plafond de vitesse
-dérivé de la distance est exclu (6/18). Prochaine action : réponse terminale
-vers l'état de position/vitesse/accélération dans le propriétaire cinématique
-partagé, puis audit de clôture des enveloppes natives. Actions/mutations, contacts et
-jerk continu restent hors de cette qualification ; aucun budget/tolérance relevé.
-125/222 cochés, 97 ouverts ; aucun des 11 tickets globaux n'est clos.
+La [réponse terminale à état complet](test/benchmarks/reports/terminal-response-20261027/README.md) qualifie les enveloppes natives : 18/18 arrivées rapides au repos au plafond original, 216 variantes permanentes et dix contrats directs par OS. Les 64 parcours historiques et huit Recast par OS terminent ; extractions sans changement du flux, limites/budgets/ABI conservés. Actions/mutations, contacts, jonctions et jerk continu restent ouverts.
+126/222 cochés, 96 ouverts ; aucun des 11 tickets globaux clos.
+Prochaine action KIN-001 : requalifier les refus réservés historiques avant tout correctif,
+en séparant support initial, transitions et observation physique.
 L'admission commune du follower refuse désormais les liens/portails non découpés
 avant toute mutation : 192 variantes, port C et incumbent préservé. 48 paires
 de curseurs discrets et 36 parcours courbes par OS, six contrats directs par OS,
@@ -772,6 +767,12 @@ prévision/support séparés. Les 64 parcours et 512 observations Linux restent
 identiques hors tailles ; 96 variantes/deux rollbacks, quatre contrats directs
 par OS et trois unités strictes configurées passent. **Qualité ouverte** : noyau
 hérité cognitif 105→113 à décomposer par progrès/cible, ancienne fixture à 59.
+La [réponse terminale](test/benchmarks/reports/terminal-response-20261027/README.md)
+sépare direction, vitesse géométrique et préférence physique : nouveau calcul pur
+O(1), sans allocation/grant/autorité. makeIntent 31→sous25 et nouvel applyStep
+à40 corrigé avant intégration ; certificat hérité26, follower113 et fixture59
+restent ouverts. Six unités strictes et flux complets identiques après extraction
+par OS ; aucune qualification architecturale globale déduite.
 Le nouveau helper passe le seuil 25 dans le scan spécialisé du follower. Les
 [six conversions exactes](test/benchmarks/reports/kinematic-widening-20261027/README.md) du header cinématique sont désormais explicites : le même scan spécialisé
 de `controller_frontier_tests.cpp` passe, sans diagnostic désactivé. Deux contrats
@@ -1545,9 +1546,7 @@ sur demi-espaces par OS ; sept contrats directs et trois revues strictes passent
 Les anciens 2/4, 18/24 et 4 641 pas restent datés. Pas de corpus global,
 Studio/Java supplémentaire ou qualification générale de physique hôte.
 Deux consommateurs modifiés comparés, troisième ELF identique ; mémoire et
-profil ciblés conservés. Le [rejeu V8/A16/D16/J32](test/benchmarks/reports/high-speed-arrival-diagnostic-20261027/README.md) reste en refus au budget original :0/18 arrivées par OS, bornes respectées,
-oscillations terminales mesurées. Prochaine action KIN-001 : traiter l'état
-terminal complet, puis revoir enveloppes et cas d'actions/mutations.
+profil ciblés conservés. La [réponse terminale à état complet](test/benchmarks/reports/terminal-response-20261027/README.md) qualifie les enveloppes natives : 18/18 arrivées rapides au repos au plafond original, 216 variantes permanentes et dix contrats directs par OS. Les 64 parcours historiques et huit Recast par OS terminent ; extractions sans changement du flux, limites/budgets/ABI conservés. Actions/mutations, contacts, jonctions et jerk continu restent ouverts. Prochaine action : corpus réservé historique et actions/mutations, sans campagne globale.
 
 Lab optionnel :le correctif natif conserve but et jonction validée.
 [Rafraîchissement qualifié](test/benchmarks/reports/route-refresh-goal-20261025/README.md) : but/jonction conservés,168 variantes et ports C/Java par OS, Recast édité aller/retour, mémoire et21 benchmarks.

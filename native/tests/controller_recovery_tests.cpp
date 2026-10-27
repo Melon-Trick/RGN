@@ -6,6 +6,7 @@
 #include <rgn/motion/control/controller_intent_access.h>
 #include <rgn/motion/control/kinematic_position.h>
 #include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/movement_prediction_mode.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
 #include <rgn/motion/following/navigation_progress_monitor.h>
 #include <rgn/motion/trajectory/motion_plan.h>
@@ -177,6 +178,87 @@ bool brakingLatticeVariants() {
                         ++count;
                     }
     std::cout << "braking_lattice_variants=" << count << '\n';
+    return true;
+}
+
+Vec3 terminalAxis(unsigned axis, float amount) {
+    return axis == 0 ? Vec3{amount, 0, 0} : axis == 1 ? Vec3{0, amount, 0} : Vec3{0, 0, amount};
+}
+bool terminalStateCase(float scale,
+                       unsigned axis,
+                       float sign,
+                       float dt,
+                       bool retained,
+                       MovementPredictionMode prediction) {
+    NavigationAgentProfile profile;
+    profile.domains = {navigation_domains::volume};
+    profile.radius = .4F * scale;
+    profile.maximumSpeed = 8 * scale;
+    profile.maximumAcceleration = profile.maximumDeceleration = 16 * scale;
+    profile.maximumJerk = 32 * scale;
+    MovementControllerSettings settings;
+    settings.lookAheadDistance = settings.slowdownDistance = 2 * scale;
+    settings.waypointTolerance = settings.arrivalTolerance = .2F * scale;
+    settings.predictionMode = prediction;
+    settings.motionPlan.smoothing.mode = SmoothingMode::linear;
+    const Vec3 start = Vec3{8, -12, 4} * scale;
+    const Vec3 goal = start + terminalAxis(axis, 12 * sign * scale);
+    Path path;
+    // Collinear intermediate waypoints must not acquire a terminal response.
+    path.points = {{start},
+                   {start + terminalAxis(axis, 4 * sign * scale)},
+                   {start + terminalAxis(axis, 8 * sign * scale)},
+                   {goal}};
+    auto support = std::make_shared<HalfSpaceSupport>(Vec3{}, std::numeric_limits<float>::max());
+    MovementController controller(profile, settings);
+    const bool admitted = retained ? controller.setMotionPlan(MotionPlan::buildConstrained(
+                                         path, support, profile.radius, settings.motionPlan))
+                                   : controller.setPath(path);
+    if (!admitted)
+        return false;
+    MovementState state;
+    state.position = start;
+    state.forward = terminalAxis(axis, sign);
+    for (unsigned tick = 0; tick < 2048; ++tick) {
+        const auto command = controller.update(state, dt);
+        const auto acceleration = (command.desiredVelocity - state.velocity) / dt;
+        const auto jerk = (acceleration - state.acceleration) / dt;
+        const auto norm = [](Vec3 v) { return std::hypot(double(v.x), double(v.y), double(v.z)); };
+        if (!command.valid || norm(command.desiredVelocity) > double(profile.maximumSpeed)
+            || norm(acceleration) > double(profile.maximumAcceleration)
+            || norm(jerk) > double(profile.maximumJerk)
+            || command.desiredAcceleration != acceleration || command.desiredJerk != jerk
+            || (!command.reachedPathEnd && command.desiredVelocity == Vec3{}))
+            return false;
+        motion_detail::applyCommand(state, command, dt);
+        if (command.reachedPathEnd && state.velocity == Vec3{} && state.acceleration == Vec3{})
+            return distance(state.position, goal) <= settings.arrivalTolerance;
+    }
+    return false;
+}
+bool terminalStateDirections(float scale, unsigned axis, unsigned& count) {
+    for (float sign : {-1.F, 1.F})
+        for (float dt : {1.F / 64, 1.F / 32, 1.F / 16})
+            for (bool retained : {false, true})
+                for (auto prediction :
+                     {MovementPredictionMode::tracking, MovementPredictionMode::brakingPrefix}) {
+                    if (!terminalStateCase(scale, axis, sign, dt, retained, prediction)) {
+                        std::cerr << "Terminal state journey failed: " << scale << ' ' << axis
+                                  << ' ' << sign << ' ' << dt << ' ' << retained << ' '
+                                  << static_cast<unsigned>(prediction) << '\n';
+                        return false;
+                    }
+                    ++count;
+                }
+    return true;
+}
+bool terminalStateJourneys() {
+    unsigned count{};
+    for (float scale : {.5F, 1.F, 2.F})
+        for (unsigned axis = 0; axis < 3; ++axis)
+            if (!terminalStateDirections(scale, axis, count))
+                return false;
+    std::cout << "terminal_state_journeys=" << count << '\n';
     return true;
 }
 
@@ -726,12 +808,14 @@ bool orderedCrossedJourneys() {
     std::cout << "ordered_crossed_journeys=" << count << '\n';
     return true;
 }
-} // namespace
-bool controllerRecoveryContracts() {
-    if (!brakingLatticeVariants())
-        return false;
-    if (!orderedLoopStarts() || !orderedLoopJourneys() || !orderedCrossedJourneys())
-        return false;
+void noTargetBrakeVariants(Vec3 normal, Vec3 tangent) {
+    for (float sign : {-1.F, 1.F})
+        for (float scale : {.5F, 1.F, 2.F})
+            for (bool accelerating : {false, true})
+                for (auto mode : {SmoothingMode::linear, SmoothingMode::cubicHermite})
+                    noTargetBrake(normal * sign, tangent, scale, accelerating, mode);
+}
+bool supportRecoveryVariants() {
     constexpr std::array normals{Vec3{1, 0, 0}, Vec3{0, 1, 0}, Vec3{0, 0, 1}};
     constexpr std::array tangents{Vec3{0, 1, 0}, Vec3{0, 0, 1}, Vec3{1, 0, 0}};
     for (std::size_t axis = 0; axis < normals.size(); ++axis)
@@ -744,15 +828,20 @@ bool controllerRecoveryContracts() {
                 }
     try {
         for (std::size_t axis = 0; axis < normals.size(); ++axis)
-            for (float sign : {-1.F, 1.F})
-                for (float scale : {.5F, 1.F, 2.F})
-                    for (bool accelerating : {false, true})
-                        for (auto mode : {SmoothingMode::linear, SmoothingMode::cubicHermite})
-                            noTargetBrake(
-                                normals[axis] * sign, tangents[axis], scale, accelerating, mode);
+            noTargetBrakeVariants(normals[axis], tangents[axis]);
     } catch (const std::exception& e) {
         std::cerr << "Independent braking recovery failed: " << e.what() << '\n';
         return false;
     }
     return true;
+}
+} // namespace
+bool controllerRecoveryContracts() {
+    if (!terminalStateJourneys())
+        return false;
+    if (!brakingLatticeVariants())
+        return false;
+    if (!orderedLoopStarts() || !orderedLoopJourneys() || !orderedCrossedJourneys())
+        return false;
+    return supportRecoveryVariants();
 }

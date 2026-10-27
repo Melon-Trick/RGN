@@ -18,6 +18,7 @@ class ControllerIntentAccess;
 class TrackingPreviewWorkspace;
 class ControllerTrackingState;
 struct ControllerPreparationAccess;
+struct ControllerIntent;
 } // namespace motion_detail
 
 struct NavigationMotionSchedule;
@@ -195,7 +196,7 @@ private:
     };
     [[nodiscard]] MovementCommand
     followIntent(const MovementState&, float deltaTime, bool anticipate);
-    [[nodiscard]] MovementCommand
+    [[nodiscard]] motion_detail::ControllerIntent
     makeIntent(const MovementState&, float deltaTime, bool anticipate, StepIntent);
     void recordIntent(const MovementState&, const MovementCommand&, float deltaTime);
     [[nodiscard]] bool anticipationRequired(const MovementState&, float deltaTime) const;

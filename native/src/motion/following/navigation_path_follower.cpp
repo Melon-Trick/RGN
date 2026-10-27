@@ -365,6 +365,7 @@ NavigationPathFollower::prepareTracking(Vec3 position,
         result.pathPointIndex = cursor_;
         result.reachedPathEnd = true;
         result.valid = true;
+        tracking.setTerminal(endpoint, finalDestination, captureApproach, true);
         return tracking;
     }
 
@@ -484,12 +485,12 @@ NavigationPathFollower::prepareTracking(Vec3 position,
     result.target = target;
     result.pathPointIndex = targetIndex;
     result.valid = result.velocity.finite() && result.facingDirection.finite();
+    const bool endpointSelected = targetIndex + 1 == path().points.size() && target == endpoint;
+    tracking.setTerminal(endpoint, finalDestination, captureApproach, endpointSelected);
     if (captureApproach && constraint && result.valid) {
-        const bool frontier =
-            retainedCorner || selected->topologyFrontier
-            || (targetIndex + 1 == path().points.size() && target == path().points.back().position)
-            || selected->previewDistance < settings_.lookAheadDistance
-            || (rejoin && target == rejoin->position);
+        const bool frontier = retainedCorner || selected->topologyFrontier || endpointSelected
+                              || selected->previewDistance < settings_.lookAheadDistance
+                              || (rejoin && target == rejoin->position);
         tracking.approach = approachBoundary(
             path(), cursor_, position, targetDistance, settings_.slowdownDistance, frontier);
         const auto pending =
