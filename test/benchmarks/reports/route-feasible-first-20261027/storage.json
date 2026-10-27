@@ -1,0 +1,1610 @@
+{
+  "owner": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\route-guidance-20261027",
+  "maximum_generated_bytes": 40000000,
+  "before_bytes": 18927713,
+  "after_bytes": 678,
+  "retired_logical_bytes": 18927035,
+  "free_bytes_after": 167328014336,
+  "linux": {
+    "remaining_owned_scratch": [],
+    "free_bytes": 839101038592,
+    "vhd_contraction_claimed": false
+  },
+  "retired_inventory": [
+    {
+      "path": "after-linux-sdk.json",
+      "bytes": 45106
+    },
+    {
+      "path": "after-windows-sdk.json",
+      "bytes": 45964
+    },
+    {
+      "path": "arch-native-compile.stderr",
+      "bytes": 0
+    },
+    {
+      "path": "arch-native-compile.stdout",
+      "bytes": 0
+    },
+    {
+      "path": "arch-native-geometry.stderr",
+      "bytes": 67
+    },
+    {
+      "path": "arch-native-geometry.stdout",
+      "bytes": 2131
+    },
+    {
+      "path": "arch-native-result.json",
+      "bytes": 1356
+    },
+    {
+      "path": "arch-owner.cpp",
+      "bytes": 15447
+    },
+    {
+      "path": "arch-owner.png",
+      "bytes": 71688
+    },
+    {
+      "path": "arch-probe-owner.cpp",
+      "bytes": 15447
+    },
+    {
+      "path": "arch-visual.csv",
+      "bytes": 225
+    },
+    {
+      "path": "arch-visual.json",
+      "bytes": 483
+    },
+    {
+      "path": "architecture-before-fix.cpp",
+      "bytes": 16775
+    },
+    {
+      "path": "arch_aux.py",
+      "bytes": 2083
+    },
+    {
+      "path": "arch_benchmark.py",
+      "bytes": 4318
+    },
+    {
+      "path": "arch_final_linux.py",
+      "bytes": 1677
+    },
+    {
+      "path": "arch_hot.py",
+      "bytes": 2358
+    },
+    {
+      "path": "arch_linux.py",
+      "bytes": 1445
+    },
+    {
+      "path": "arch_native_geometry.py",
+      "bytes": 1212
+    },
+    {
+      "path": "arch_render.py",
+      "bytes": 746
+    },
+    {
+      "path": "audit.py",
+      "bytes": 1471
+    },
+    {
+      "path": "before-benchmark.zip",
+      "bytes": 2562523
+    },
+    {
+      "path": "before-bidirectional.cpp",
+      "bytes": 13809
+    },
+    {
+      "path": "before-compile.stderr",
+      "bytes": 0
+    },
+    {
+      "path": "before-compile.stdout",
+      "bytes": 0
+    },
+    {
+      "path": "before-link.stderr",
+      "bytes": 0
+    },
+    {
+      "path": "before-link.stdout",
+      "bytes": 0
+    },
+    {
+      "path": "before-linux-sdk.json",
+      "bytes": 45106
+    },
+    {
+      "path": "before-native-bidirectional.cpp",
+      "bytes": 12910
+    },
+    {
+      "path": "before-native-cost-tests.cpp",
+      "bytes": 13336
+    },
+    {
+      "path": "before-result.json",
+      "bytes": 2581
+    },
+    {
+      "path": "before-run.stderr",
+      "bytes": 837
+    },
+    {
+      "path": "before-run.stdout",
+      "bytes": 2131
+    },
+    {
+      "path": "before-windows-sdk.json",
+      "bytes": 45964
+    },
+    {
+      "path": "benchmark.py",
+      "bytes": 4313
+    },
+    {
+      "path": "bidirectional.cpp",
+      "bytes": 13608
+    },
+    {
+      "path": "bidirectional.o",
+      "bytes": 63202
+    },
+    {
+      "path": "development.json",
+      "bytes": 88028
+    },
+    {
+      "path": "extracted-owner-compile.stderr",
+      "bytes": 0
+    },
+    {
+      "path": "extracted-owner-compile.stdout",
+      "bytes": 0
+    },
+    {
+      "path": "extracted-owner-link.stderr",
+      "bytes": 0
+    },
+    {
+      "path": "extracted-owner-link.stdout",
+      "bytes": 0
+    },
+    {
+      "path": "extracted-owner-result.json",
+      "bytes": 2581
+    },
+    {
+      "path": "extracted-owner-run.stderr",
+      "bytes": 67
+    },
+    {
+      "path": "extracted-owner-run.stdout",
+      "bytes": 2131
+    },
+    {
+      "path": "extract_owner.py",
+      "bytes": 8961
+    },
+    {
+      "path": "feasible-first-geometric-bidirectional.cpp",
+      "bytes": 13733
+    },
+    {
+      "path": "feasible-first-geometric-compile.stderr",
+      "bytes": 0
+    },
+    {
+      "path": "feasible-first-geometric-compile.stdout",
+      "bytes": 0
+    },
+    {
+      "path": "feasible-first-geometric-link.stderr",
+      "bytes": 0
+    },
+    {
+      "path": "feasible-first-geometric-link.stdout",
+      "bytes": 0
+    },
+    {
+      "path": "feasible-first-geometric-result.json",
+      "bytes": 2581
+    },
+    {
+      "path": "feasible-first-geometric-run.stderr",
+      "bytes": 3938
+    },
+    {
+      "path": "feasible-first-geometric-run.stdout",
+      "bytes": 6784
+    },
+    {
+      "path": "fixture-before-oracle-extraction.cpp",
+      "bytes": 17477
+    },
+    {
+      "path": "freeze_functional.py",
+      "bytes": 3106
+    },
+    {
+      "path": "functional-after-linux-sdk.json",
+      "bytes": 45106
+    },
+    {
+      "path": "functional-after-windows-sdk.json",
+      "bytes": 45964
+    },
+    {
+      "path": "functional-before-linux-sdk.json",
+      "bytes": 45106
+    },
+    {
+      "path": "functional-before-windows-sdk.json",
+      "bytes": 45964
+    },
+    {
+      "path": "functional-development.json",
+      "bytes": 88507
+    },
+    {
+      "path": "functional-linux-complete.log",
+      "bytes": 14383
+    },
+    {
+      "path": "functional-linux-consumption.json",
+      "bytes": 415
+    },
+    {
+      "path": "functional-linux-objects.json",
+      "bytes": 146
+    },
+    {
+      "path": "functional-storage-linux.json",
+      "bytes": 101
+    },
+    {
+      "path": "functional-visual.csv",
+      "bytes": 355
+    },
+    {
+      "path": "functional-visual.json",
+      "bytes": 477
+    },
+    {
+      "path": "functional-windows-complete.log",
+      "bytes": 14649
+    },
+    {
+      "path": "functional-windows-consumption.json",
+      "bytes": 415
+    },
+    {
+      "path": "functional-windows-objects.json",
+      "bytes": 148
+    },
+    {
+      "path": "functional.png",
+      "bytes": 96080
+    },
+    {
+      "path": "functional_audit.py",
+      "bytes": 1529
+    },
+    {
+      "path": "functional_final_linux.py",
+      "bytes": 1579
+    },
+    {
+      "path": "functional_hot.py",
+      "bytes": 2364
+    },
+    {
+      "path": "functional_linux.py",
+      "bytes": 1957
+    },
+    {
+      "path": "functional_memory.py",
+      "bytes": 2123
+    },
+    {
+      "path": "functional_render.py",
+      "bytes": 746
+    },
+    {
+      "path": "geometry-only.cpp",
+      "bytes": 18682
+    },
+    {
+      "path": "geometry-only.exe",
+      "bytes": 10265399
+    },
+    {
+      "path": "geometry-template.py",
+      "bytes": 1209
+    },
+    {
+      "path": "linux-objects.json",
+      "bytes": 146
+    },
+    {
+      "path": "NEXT.json",
+      "bytes": 1630
+    },
+    {
+      "path": "pending-multi-domain-cost-tests.cpp",
+      "bytes": 17355
+    },
+    {
+      "path": "probe.py",
+      "bytes": 1636
+    },
+    {
+      "path": "pure-dijkstra-bidirectional.cpp",
+      "bytes": 13608
+    },
+    {
+      "path": "pure-dijkstra-compile.stderr",
+      "bytes": 0
+    },
+    {
+      "path": "pure-dijkstra-compile.stdout",
+      "bytes": 0
+    },
+    {
+      "path": "pure-dijkstra-link.stderr",
+      "bytes": 0
+    },
+    {
+      "path": "pure-dijkstra-link.stdout",
+      "bytes": 0
+    },
+    {
+      "path": "pure-dijkstra-result.json",
+      "bytes": 2582
+    },
+    {
+      "path": "pure-dijkstra-run.stderr",
+      "bytes": 257
+    },
+    {
+      "path": "pure-dijkstra-run.stdout",
+      "bytes": 1764
+    },
+    {
+      "path": "real-cost-bidirectional.cpp",
+      "bytes": 13416
+    },
+    {
+      "path": "real-cost-compile.stderr",
+      "bytes": 0
+    },
+    {
+      "path": "real-cost-compile.stdout",
+      "bytes": 0
+    },
+    {
+      "path": "real-cost-link.stderr",
+      "bytes": 0
+    },
+    {
+      "path": "real-cost-link.stdout",
+      "bytes": 0
+    },
+    {
+      "path": "real-cost-result.json",
+      "bytes": 2582
+    },
+    {
+      "path": "real-cost-run.stderr",
+      "bytes": 838
+    },
+    {
+      "path": "real-cost-run.stdout",
+      "bytes": 2131
+    },
+    {
+      "path": "reference-before-link-fix.py",
+      "bytes": 2240
+    },
+    {
+      "path": "reference.py",
+      "bytes": 2334
+    },
+    {
+      "path": "retire_functional.py",
+      "bytes": 2544
+    },
+    {
+      "path": "storage-plan.json",
+      "bytes": 386
+    },
+    {
+      "path": "storage_linux.py",
+      "bytes": 462
+    },
+    {
+      "path": "windows-objects.json",
+      "bytes": 148
+    },
+    {
+      "path": "arch-benchmark/absolute-ground-streaming-candidate.log",
+      "bytes": 357
+    },
+    {
+      "path": "arch-benchmark/absolute-ground-streaming-reference.log",
+      "bytes": 358
+    },
+    {
+      "path": "arch-benchmark/absolute-multi-domain-candidate.log",
+      "bytes": 219
+    },
+    {
+      "path": "arch-benchmark/absolute-multi-domain-reference.log",
+      "bytes": 220
+    },
+    {
+      "path": "arch-benchmark/absolute-navigation-engine-candidate.log",
+      "bytes": 324
+    },
+    {
+      "path": "arch-benchmark/absolute-navigation-engine-reference.log",
+      "bytes": 323
+    },
+    {
+      "path": "arch-benchmark/compile-ground-streaming.log",
+      "bytes": 0
+    },
+    {
+      "path": "arch-benchmark/compile-multi-domain.log",
+      "bytes": 0
+    },
+    {
+      "path": "arch-benchmark/compile-navigation-engine.log",
+      "bytes": 0
+    },
+    {
+      "path": "arch-benchmark/link-ground-streaming.log",
+      "bytes": 0
+    },
+    {
+      "path": "arch-benchmark/link-multi-domain.log",
+      "bytes": 0
+    },
+    {
+      "path": "arch-benchmark/link-navigation-engine.log",
+      "bytes": 0
+    },
+    {
+      "path": "arch-benchmark/metrics-ground-streaming-1-candidate.log",
+      "bytes": 354
+    },
+    {
+      "path": "arch-benchmark/metrics-ground-streaming-1-reference.log",
+      "bytes": 355
+    },
+    {
+      "path": "arch-benchmark/metrics-ground-streaming-1-reference_control.log",
+      "bytes": 354
+    },
+    {
+      "path": "arch-benchmark/metrics-ground-streaming-2-candidate.log",
+      "bytes": 354
+    },
+    {
+      "path": "arch-benchmark/metrics-ground-streaming-2-reference.log",
+      "bytes": 355
+    },
+    {
+      "path": "arch-benchmark/metrics-ground-streaming-2-reference_control.log",
+      "bytes": 355
+    },
+    {
+      "path": "arch-benchmark/metrics-ground-streaming-3-candidate.log",
+      "bytes": 353
+    },
+    {
+      "path": "arch-benchmark/metrics-ground-streaming-3-reference.log",
+      "bytes": 354
+    },
+    {
+      "path": "arch-benchmark/metrics-ground-streaming-3-reference_control.log",
+      "bytes": 354
+    },
+    {
+      "path": "arch-benchmark/metrics-ground-streaming-4-candidate.log",
+      "bytes": 355
+    },
+    {
+      "path": "arch-benchmark/metrics-ground-streaming-4-reference.log",
+      "bytes": 355
+    },
+    {
+      "path": "arch-benchmark/metrics-ground-streaming-4-reference_control.log",
+      "bytes": 355
+    },
+    {
+      "path": "arch-benchmark/metrics-ground-streaming-5-candidate.log",
+      "bytes": 354
+    },
+    {
+      "path": "arch-benchmark/metrics-ground-streaming-5-reference.log",
+      "bytes": 354
+    },
+    {
+      "path": "arch-benchmark/metrics-ground-streaming-5-reference_control.log",
+      "bytes": 355
+    },
+    {
+      "path": "arch-benchmark/metrics-ground-streaming-6-candidate.log",
+      "bytes": 353
+    },
+    {
+      "path": "arch-benchmark/metrics-ground-streaming-6-reference.log",
+      "bytes": 355
+    },
+    {
+      "path": "arch-benchmark/metrics-ground-streaming-6-reference_control.log",
+      "bytes": 355
+    },
+    {
+      "path": "arch-benchmark/metrics-ground-streaming-7-candidate.log",
+      "bytes": 351
+    },
+    {
+      "path": "arch-benchmark/metrics-ground-streaming-7-reference.log",
+      "bytes": 354
+    },
+    {
+      "path": "arch-benchmark/metrics-ground-streaming-7-reference_control.log",
+      "bytes": 354
+    },
+    {
+      "path": "arch-benchmark/metrics-ground-streaming-8-candidate.log",
+      "bytes": 349
+    },
+    {
+      "path": "arch-benchmark/metrics-ground-streaming-8-reference.log",
+      "bytes": 353
+    },
+    {
+      "path": "arch-benchmark/metrics-ground-streaming-8-reference_control.log",
+      "bytes": 353
+    },
+    {
+      "path": "arch-benchmark/metrics-multi-domain-1-candidate.log",
+      "bytes": 217
+    },
+    {
+      "path": "arch-benchmark/metrics-multi-domain-1-reference.log",
+      "bytes": 217
+    },
+    {
+      "path": "arch-benchmark/metrics-multi-domain-1-reference_control.log",
+      "bytes": 217
+    },
+    {
+      "path": "arch-benchmark/metrics-multi-domain-2-candidate.log",
+      "bytes": 217
+    },
+    {
+      "path": "arch-benchmark/metrics-multi-domain-2-reference.log",
+      "bytes": 217
+    },
+    {
+      "path": "arch-benchmark/metrics-multi-domain-2-reference_control.log",
+      "bytes": 217
+    },
+    {
+      "path": "arch-benchmark/metrics-multi-domain-3-candidate.log",
+      "bytes": 217
+    },
+    {
+      "path": "arch-benchmark/metrics-multi-domain-3-reference.log",
+      "bytes": 217
+    },
+    {
+      "path": "arch-benchmark/metrics-multi-domain-3-reference_control.log",
+      "bytes": 217
+    },
+    {
+      "path": "arch-benchmark/metrics-multi-domain-4-candidate.log",
+      "bytes": 217
+    },
+    {
+      "path": "arch-benchmark/metrics-multi-domain-4-reference.log",
+      "bytes": 217
+    },
+    {
+      "path": "arch-benchmark/metrics-multi-domain-4-reference_control.log",
+      "bytes": 217
+    },
+    {
+      "path": "arch-benchmark/metrics-multi-domain-5-candidate.log",
+      "bytes": 217
+    },
+    {
+      "path": "arch-benchmark/metrics-multi-domain-5-reference.log",
+      "bytes": 216
+    },
+    {
+      "path": "arch-benchmark/metrics-multi-domain-5-reference_control.log",
+      "bytes": 217
+    },
+    {
+      "path": "arch-benchmark/metrics-multi-domain-6-candidate.log",
+      "bytes": 217
+    },
+    {
+      "path": "arch-benchmark/metrics-multi-domain-6-reference.log",
+      "bytes": 217
+    },
+    {
+      "path": "arch-benchmark/metrics-multi-domain-6-reference_control.log",
+      "bytes": 216
+    },
+    {
+      "path": "arch-benchmark/metrics-multi-domain-7-candidate.log",
+      "bytes": 217
+    },
+    {
+      "path": "arch-benchmark/metrics-multi-domain-7-reference.log",
+      "bytes": 217
+    },
+    {
+      "path": "arch-benchmark/metrics-multi-domain-7-reference_control.log",
+      "bytes": 217
+    },
+    {
+      "path": "arch-benchmark/metrics-multi-domain-8-candidate.log",
+      "bytes": 216
+    },
+    {
+      "path": "arch-benchmark/metrics-multi-domain-8-reference.log",
+      "bytes": 216
+    },
+    {
+      "path": "arch-benchmark/metrics-multi-domain-8-reference_control.log",
+      "bytes": 216
+    },
+    {
+      "path": "arch-benchmark/metrics-navigation-engine-1-candidate.log",
+      "bytes": 320
+    },
+    {
+      "path": "arch-benchmark/metrics-navigation-engine-1-reference.log",
+      "bytes": 320
+    },
+    {
+      "path": "arch-benchmark/metrics-navigation-engine-1-reference_control.log",
+      "bytes": 320
+    },
+    {
+      "path": "arch-benchmark/metrics-navigation-engine-2-candidate.log",
+      "bytes": 320
+    },
+    {
+      "path": "arch-benchmark/metrics-navigation-engine-2-reference.log",
+      "bytes": 320
+    },
+    {
+      "path": "arch-benchmark/metrics-navigation-engine-2-reference_control.log",
+      "bytes": 319
+    },
+    {
+      "path": "arch-benchmark/metrics-navigation-engine-3-candidate.log",
+      "bytes": 319
+    },
+    {
+      "path": "arch-benchmark/metrics-navigation-engine-3-reference.log",
+      "bytes": 320
+    },
+    {
+      "path": "arch-benchmark/metrics-navigation-engine-3-reference_control.log",
+      "bytes": 319
+    },
+    {
+      "path": "arch-benchmark/metrics-navigation-engine-4-candidate.log",
+      "bytes": 320
+    },
+    {
+      "path": "arch-benchmark/metrics-navigation-engine-4-reference.log",
+      "bytes": 320
+    },
+    {
+      "path": "arch-benchmark/metrics-navigation-engine-4-reference_control.log",
+      "bytes": 318
+    },
+    {
+      "path": "arch-benchmark/metrics-navigation-engine-5-candidate.log",
+      "bytes": 320
+    },
+    {
+      "path": "arch-benchmark/metrics-navigation-engine-5-reference.log",
+      "bytes": 320
+    },
+    {
+      "path": "arch-benchmark/metrics-navigation-engine-5-reference_control.log",
+      "bytes": 321
+    },
+    {
+      "path": "arch-benchmark/metrics-navigation-engine-6-candidate.log",
+      "bytes": 319
+    },
+    {
+      "path": "arch-benchmark/metrics-navigation-engine-6-reference.log",
+      "bytes": 320
+    },
+    {
+      "path": "arch-benchmark/metrics-navigation-engine-6-reference_control.log",
+      "bytes": 320
+    },
+    {
+      "path": "arch-benchmark/metrics-navigation-engine-7-candidate.log",
+      "bytes": 320
+    },
+    {
+      "path": "arch-benchmark/metrics-navigation-engine-7-reference.log",
+      "bytes": 320
+    },
+    {
+      "path": "arch-benchmark/metrics-navigation-engine-7-reference_control.log",
+      "bytes": 318
+    },
+    {
+      "path": "arch-benchmark/metrics-navigation-engine-8-candidate.log",
+      "bytes": 320
+    },
+    {
+      "path": "arch-benchmark/metrics-navigation-engine-8-reference.log",
+      "bytes": 321
+    },
+    {
+      "path": "arch-benchmark/metrics-navigation-engine-8-reference_control.log",
+      "bytes": 319
+    },
+    {
+      "path": "arch-benchmark/regression.json",
+      "bytes": 85179
+    },
+    {
+      "path": "arch-benchmark/warmup-ground-streaming-1-candidate.log",
+      "bytes": 355
+    },
+    {
+      "path": "arch-benchmark/warmup-ground-streaming-1-reference.log",
+      "bytes": 355
+    },
+    {
+      "path": "arch-benchmark/warmup-multi-domain-1-candidate.log",
+      "bytes": 217
+    },
+    {
+      "path": "arch-benchmark/warmup-multi-domain-1-reference.log",
+      "bytes": 217
+    },
+    {
+      "path": "arch-benchmark/warmup-navigation-engine-1-candidate.log",
+      "bytes": 318
+    },
+    {
+      "path": "arch-benchmark/warmup-navigation-engine-1-reference.log",
+      "bytes": 318
+    },
+    {
+      "path": "arch-final-linux/cognitive.stderr",
+      "bytes": 0
+    },
+    {
+      "path": "arch-final-linux/cognitive.stdout",
+      "bytes": 0
+    },
+    {
+      "path": "arch-final-linux/development.stderr",
+      "bytes": 156
+    },
+    {
+      "path": "arch-final-linux/development.stdout",
+      "bytes": 313
+    },
+    {
+      "path": "arch-final-linux/result.json",
+      "bytes": 1512
+    },
+    {
+      "path": "arch-final-linux/strict.stderr",
+      "bytes": 0
+    },
+    {
+      "path": "arch-final-linux/strict.stdout",
+      "bytes": 0
+    },
+    {
+      "path": "arch-hot/compile-old-owner.log",
+      "bytes": 0
+    },
+    {
+      "path": "arch-hot/compile-workload.log",
+      "bytes": 0
+    },
+    {
+      "path": "arch-hot/link-candidate.log",
+      "bytes": 0
+    },
+    {
+      "path": "arch-hot/link-reference.log",
+      "bytes": 0
+    },
+    {
+      "path": "arch-hot/metrics-route-attempt-1-candidate.log",
+      "bytes": 37
+    },
+    {
+      "path": "arch-hot/metrics-route-attempt-1-reference.log",
+      "bytes": 37
+    },
+    {
+      "path": "arch-hot/metrics-route-attempt-1-reference_control.log",
+      "bytes": 37
+    },
+    {
+      "path": "arch-hot/metrics-route-attempt-2-candidate.log",
+      "bytes": 37
+    },
+    {
+      "path": "arch-hot/metrics-route-attempt-2-reference.log",
+      "bytes": 37
+    },
+    {
+      "path": "arch-hot/metrics-route-attempt-2-reference_control.log",
+      "bytes": 37
+    },
+    {
+      "path": "arch-hot/metrics-route-attempt-3-candidate.log",
+      "bytes": 37
+    },
+    {
+      "path": "arch-hot/metrics-route-attempt-3-reference.log",
+      "bytes": 37
+    },
+    {
+      "path": "arch-hot/metrics-route-attempt-3-reference_control.log",
+      "bytes": 37
+    },
+    {
+      "path": "arch-hot/metrics-route-attempt-4-candidate.log",
+      "bytes": 37
+    },
+    {
+      "path": "arch-hot/metrics-route-attempt-4-reference.log",
+      "bytes": 37
+    },
+    {
+      "path": "arch-hot/metrics-route-attempt-4-reference_control.log",
+      "bytes": 37
+    },
+    {
+      "path": "arch-hot/metrics-route-attempt-5-candidate.log",
+      "bytes": 37
+    },
+    {
+      "path": "arch-hot/metrics-route-attempt-5-reference.log",
+      "bytes": 37
+    },
+    {
+      "path": "arch-hot/metrics-route-attempt-5-reference_control.log",
+      "bytes": 37
+    },
+    {
+      "path": "arch-hot/metrics-route-attempt-6-candidate.log",
+      "bytes": 37
+    },
+    {
+      "path": "arch-hot/metrics-route-attempt-6-reference.log",
+      "bytes": 37
+    },
+    {
+      "path": "arch-hot/metrics-route-attempt-6-reference_control.log",
+      "bytes": 37
+    },
+    {
+      "path": "arch-hot/metrics-route-attempt-7-candidate.log",
+      "bytes": 37
+    },
+    {
+      "path": "arch-hot/metrics-route-attempt-7-reference.log",
+      "bytes": 37
+    },
+    {
+      "path": "arch-hot/metrics-route-attempt-7-reference_control.log",
+      "bytes": 37
+    },
+    {
+      "path": "arch-hot/metrics-route-attempt-8-candidate.log",
+      "bytes": 37
+    },
+    {
+      "path": "arch-hot/metrics-route-attempt-8-reference.log",
+      "bytes": 37
+    },
+    {
+      "path": "arch-hot/metrics-route-attempt-8-reference_control.log",
+      "bytes": 37
+    },
+    {
+      "path": "arch-hot/regression.json",
+      "bytes": 14509
+    },
+    {
+      "path": "arch-hot/warmup-route-attempt-1-candidate.log",
+      "bytes": 37
+    },
+    {
+      "path": "arch-hot/warmup-route-attempt-1-reference.log",
+      "bytes": 37
+    },
+    {
+      "path": "arch-hot/workload.cpp",
+      "bytes": 294
+    },
+    {
+      "path": "arch-linux/cognitive.stderr",
+      "bytes": 0
+    },
+    {
+      "path": "arch-linux/cognitive.stdout",
+      "bytes": 0
+    },
+    {
+      "path": "arch-linux/development.stderr",
+      "bytes": 156
+    },
+    {
+      "path": "arch-linux/development.stdout",
+      "bytes": 313
+    },
+    {
+      "path": "arch-linux/result.json",
+      "bytes": 1315
+    },
+    {
+      "path": "arch-linux/strict.stderr",
+      "bytes": 0
+    },
+    {
+      "path": "arch-linux/strict.stdout",
+      "bytes": 0
+    },
+    {
+      "path": "arch-memory/annotate.stderr",
+      "bytes": 0
+    },
+    {
+      "path": "arch-memory/annotate.stdout",
+      "bytes": 118779
+    },
+    {
+      "path": "arch-memory/callgrind.out.gz",
+      "bytes": 43299
+    },
+    {
+      "path": "arch-memory/callgrind.stderr",
+      "bytes": 445
+    },
+    {
+      "path": "arch-memory/callgrind.stdout",
+      "bytes": 37
+    },
+    {
+      "path": "arch-memory/compile.stderr",
+      "bytes": 0
+    },
+    {
+      "path": "arch-memory/compile.stdout",
+      "bytes": 0
+    },
+    {
+      "path": "arch-memory/memcheck.stderr",
+      "bytes": 639
+    },
+    {
+      "path": "arch-memory/memcheck.stdout",
+      "bytes": 37
+    },
+    {
+      "path": "arch-memory/memory.cpp",
+      "bytes": 302
+    },
+    {
+      "path": "arch-memory/original-cognitive.stderr",
+      "bytes": 0
+    },
+    {
+      "path": "arch-memory/original-cognitive.stdout",
+      "bytes": 20283
+    },
+    {
+      "path": "arch-memory/result.json",
+      "bytes": 1895
+    },
+    {
+      "path": "functional-final-linux/cognitive.stderr",
+      "bytes": 0
+    },
+    {
+      "path": "functional-final-linux/cognitive.stdout",
+      "bytes": 0
+    },
+    {
+      "path": "functional-final-linux/development.stderr",
+      "bytes": 133
+    },
+    {
+      "path": "functional-final-linux/development.stdout",
+      "bytes": 320
+    },
+    {
+      "path": "functional-final-linux/result.json",
+      "bytes": 1470
+    },
+    {
+      "path": "functional-final-linux/strict.stderr",
+      "bytes": 0
+    },
+    {
+      "path": "functional-final-linux/strict.stdout",
+      "bytes": 0
+    },
+    {
+      "path": "functional-hot/compile-old-owner.log",
+      "bytes": 0
+    },
+    {
+      "path": "functional-hot/compile-workload.log",
+      "bytes": 0
+    },
+    {
+      "path": "functional-hot/link-candidate.log",
+      "bytes": 0
+    },
+    {
+      "path": "functional-hot/link-reference.log",
+      "bytes": 0
+    },
+    {
+      "path": "functional-hot/metrics-route-attempt-1-candidate.log",
+      "bytes": 37
+    },
+    {
+      "path": "functional-hot/metrics-route-attempt-1-reference.log",
+      "bytes": 37
+    },
+    {
+      "path": "functional-hot/metrics-route-attempt-1-reference_control.log",
+      "bytes": 37
+    },
+    {
+      "path": "functional-hot/metrics-route-attempt-2-candidate.log",
+      "bytes": 37
+    },
+    {
+      "path": "functional-hot/metrics-route-attempt-2-reference.log",
+      "bytes": 37
+    },
+    {
+      "path": "functional-hot/metrics-route-attempt-2-reference_control.log",
+      "bytes": 37
+    },
+    {
+      "path": "functional-hot/metrics-route-attempt-3-candidate.log",
+      "bytes": 37
+    },
+    {
+      "path": "functional-hot/metrics-route-attempt-3-reference.log",
+      "bytes": 37
+    },
+    {
+      "path": "functional-hot/metrics-route-attempt-3-reference_control.log",
+      "bytes": 37
+    },
+    {
+      "path": "functional-hot/metrics-route-attempt-4-candidate.log",
+      "bytes": 37
+    },
+    {
+      "path": "functional-hot/metrics-route-attempt-4-reference.log",
+      "bytes": 37
+    },
+    {
+      "path": "functional-hot/metrics-route-attempt-4-reference_control.log",
+      "bytes": 37
+    },
+    {
+      "path": "functional-hot/metrics-route-attempt-5-candidate.log",
+      "bytes": 37
+    },
+    {
+      "path": "functional-hot/metrics-route-attempt-5-reference.log",
+      "bytes": 37
+    },
+    {
+      "path": "functional-hot/metrics-route-attempt-5-reference_control.log",
+      "bytes": 37
+    },
+    {
+      "path": "functional-hot/metrics-route-attempt-6-candidate.log",
+      "bytes": 37
+    },
+    {
+      "path": "functional-hot/metrics-route-attempt-6-reference.log",
+      "bytes": 37
+    },
+    {
+      "path": "functional-hot/metrics-route-attempt-6-reference_control.log",
+      "bytes": 37
+    },
+    {
+      "path": "functional-hot/metrics-route-attempt-7-candidate.log",
+      "bytes": 37
+    },
+    {
+      "path": "functional-hot/metrics-route-attempt-7-reference.log",
+      "bytes": 37
+    },
+    {
+      "path": "functional-hot/metrics-route-attempt-7-reference_control.log",
+      "bytes": 37
+    },
+    {
+      "path": "functional-hot/metrics-route-attempt-8-candidate.log",
+      "bytes": 37
+    },
+    {
+      "path": "functional-hot/metrics-route-attempt-8-reference.log",
+      "bytes": 37
+    },
+    {
+      "path": "functional-hot/metrics-route-attempt-8-reference_control.log",
+      "bytes": 37
+    },
+    {
+      "path": "functional-hot/regression.json",
+      "bytes": 14521
+    },
+    {
+      "path": "functional-hot/warmup-route-attempt-1-candidate.log",
+      "bytes": 37
+    },
+    {
+      "path": "functional-hot/warmup-route-attempt-1-reference.log",
+      "bytes": 37
+    },
+    {
+      "path": "functional-hot/workload.cpp",
+      "bytes": 294
+    },
+    {
+      "path": "functional-linux/cognitive.stderr",
+      "bytes": 0
+    },
+    {
+      "path": "functional-linux/cognitive.stdout",
+      "bytes": 0
+    },
+    {
+      "path": "functional-linux/development.stderr",
+      "bytes": 289
+    },
+    {
+      "path": "functional-linux/development.stdout",
+      "bytes": 329
+    },
+    {
+      "path": "functional-linux/fixture-cognitive.stderr",
+      "bytes": 0
+    },
+    {
+      "path": "functional-linux/fixture-cognitive.stdout",
+      "bytes": 5827
+    },
+    {
+      "path": "functional-linux/fixture-strict.stderr",
+      "bytes": 0
+    },
+    {
+      "path": "functional-linux/fixture-strict.stdout",
+      "bytes": 0
+    },
+    {
+      "path": "functional-linux/result.json",
+      "bytes": 2124
+    },
+    {
+      "path": "functional-linux/strict.stderr",
+      "bytes": 0
+    },
+    {
+      "path": "functional-linux/strict.stdout",
+      "bytes": 0
+    },
+    {
+      "path": "functional-memory/annotate.stderr",
+      "bytes": 0
+    },
+    {
+      "path": "functional-memory/annotate.stdout",
+      "bytes": 120810
+    },
+    {
+      "path": "functional-memory/callgrind.out.gz",
+      "bytes": 44470
+    },
+    {
+      "path": "functional-memory/callgrind.stderr",
+      "bytes": 447
+    },
+    {
+      "path": "functional-memory/callgrind.stdout",
+      "bytes": 123
+    },
+    {
+      "path": "functional-memory/compile.stderr",
+      "bytes": 0
+    },
+    {
+      "path": "functional-memory/compile.stdout",
+      "bytes": 0
+    },
+    {
+      "path": "functional-memory/memcheck.stderr",
+      "bytes": 641
+    },
+    {
+      "path": "functional-memory/memcheck.stdout",
+      "bytes": 123
+    },
+    {
+      "path": "functional-memory/memory.cpp",
+      "bytes": 323
+    },
+    {
+      "path": "functional-memory/original-fixture-cognitive.stderr",
+      "bytes": 0
+    },
+    {
+      "path": "functional-memory/original-fixture-cognitive.stdout",
+      "bytes": 6399
+    },
+    {
+      "path": "functional-memory/result.json",
+      "bytes": 1908
+    },
+    {
+      "path": "reference-link-refused/multi-domain-compile.log",
+      "bytes": 0
+    },
+    {
+      "path": "reference-link-refused/multi-domain-link.log",
+      "bytes": 1165
+    },
+    {
+      "path": "reference-link-refused/stages.json",
+      "bytes": 1209
+    },
+    {
+      "path": "reference-logs/allocation-probe-compile.log",
+      "bytes": 0
+    },
+    {
+      "path": "reference-logs/ground-streaming-compile.log",
+      "bytes": 0
+    },
+    {
+      "path": "reference-logs/ground-streaming-link.log",
+      "bytes": 0
+    },
+    {
+      "path": "reference-logs/metadata.json",
+      "bytes": 5399
+    },
+    {
+      "path": "reference-logs/multi-domain-compile.log",
+      "bytes": 0
+    },
+    {
+      "path": "reference-logs/multi-domain-link.log",
+      "bytes": 0
+    },
+    {
+      "path": "reference-logs/navigation-engine-compile.log",
+      "bytes": 0
+    },
+    {
+      "path": "reference-logs/navigation-engine-link.log",
+      "bytes": 0
+    },
+    {
+      "path": "reference-logs/stages.json",
+      "bytes": 4571
+    },
+    {
+      "path": "arch-final-linux/development/20261027-220526-4b07c3a9/build.log",
+      "bytes": 478
+    },
+    {
+      "path": "arch-final-linux/development/20261027-220526-4b07c3a9/catalog.log",
+      "bytes": 472307
+    },
+    {
+      "path": "arch-final-linux/development/20261027-220526-4b07c3a9/diff.log",
+      "bytes": 156
+    },
+    {
+      "path": "arch-final-linux/development/20261027-220526-4b07c3a9/regression.json",
+      "bytes": 11858
+    },
+    {
+      "path": "arch-final-linux/development/20261027-220526-4b07c3a9/revision.log",
+      "bytes": 41
+    },
+    {
+      "path": "arch-final-linux/development/20261027-220526-4b07c3a9/tests.log",
+      "bytes": 858
+    },
+    {
+      "path": "arch-final-linux/development/20261027-220526-4b07c3a9/tests.xml",
+      "bytes": 1969
+    },
+    {
+      "path": "arch-final-windows/20261027-220508-a0cc102e/build.log",
+      "bytes": 503
+    },
+    {
+      "path": "arch-final-windows/20261027-220508-a0cc102e/catalog.log",
+      "bytes": 485827
+    },
+    {
+      "path": "arch-final-windows/20261027-220508-a0cc102e/diff.log",
+      "bytes": 156
+    },
+    {
+      "path": "arch-final-windows/20261027-220508-a0cc102e/regression.json",
+      "bytes": 14962
+    },
+    {
+      "path": "arch-final-windows/20261027-220508-a0cc102e/revision.log",
+      "bytes": 41
+    },
+    {
+      "path": "arch-final-windows/20261027-220508-a0cc102e/tests.log",
+      "bytes": 718
+    },
+    {
+      "path": "arch-final-windows/20261027-220508-a0cc102e/tests.xml",
+      "bytes": 2026
+    },
+    {
+      "path": "arch-linux/development/20261027-215945-fdef600a/diff.log",
+      "bytes": 544
+    },
+    {
+      "path": "arch-linux/development/20261027-215945-fdef600a/regression.json",
+      "bytes": 1447
+    },
+    {
+      "path": "arch-linux/development/20261027-220112-abf65fd6/build.log",
+      "bytes": 598
+    },
+    {
+      "path": "arch-linux/development/20261027-220112-abf65fd6/catalog.log",
+      "bytes": 472307
+    },
+    {
+      "path": "arch-linux/development/20261027-220112-abf65fd6/diff.log",
+      "bytes": 156
+    },
+    {
+      "path": "arch-linux/development/20261027-220112-abf65fd6/regression.json",
+      "bytes": 11854
+    },
+    {
+      "path": "arch-linux/development/20261027-220112-abf65fd6/revision.log",
+      "bytes": 41
+    },
+    {
+      "path": "arch-linux/development/20261027-220112-abf65fd6/tests.log",
+      "bytes": 858
+    },
+    {
+      "path": "arch-linux/development/20261027-220112-abf65fd6/tests.xml",
+      "bytes": 1970
+    },
+    {
+      "path": "arch-windows/20261027-215935-2bb9ea6f/diff.log",
+      "bytes": 544
+    },
+    {
+      "path": "arch-windows/20261027-215935-2bb9ea6f/regression.json",
+      "bytes": 1572
+    },
+    {
+      "path": "arch-windows/20261027-220100-060f7256/build.log",
+      "bytes": 626
+    },
+    {
+      "path": "arch-windows/20261027-220100-060f7256/catalog.log",
+      "bytes": 485827
+    },
+    {
+      "path": "arch-windows/20261027-220100-060f7256/diff.log",
+      "bytes": 156
+    },
+    {
+      "path": "arch-windows/20261027-220100-060f7256/regression.json",
+      "bytes": 14955
+    },
+    {
+      "path": "arch-windows/20261027-220100-060f7256/revision.log",
+      "bytes": 41
+    },
+    {
+      "path": "arch-windows/20261027-220100-060f7256/tests.log",
+      "bytes": 718
+    },
+    {
+      "path": "arch-windows/20261027-220100-060f7256/tests.xml",
+      "bytes": 2027
+    },
+    {
+      "path": "functional-final-linux/development/20261027-224825-dfb7965a/build.log",
+      "bytes": 211
+    },
+    {
+      "path": "functional-final-linux/development/20261027-224825-dfb7965a/catalog.log",
+      "bytes": 472307
+    },
+    {
+      "path": "functional-final-linux/development/20261027-224825-dfb7965a/diff.log",
+      "bytes": 133
+    },
+    {
+      "path": "functional-final-linux/development/20261027-224825-dfb7965a/regression.json",
+      "bytes": 11336
+    },
+    {
+      "path": "functional-final-linux/development/20261027-224825-dfb7965a/revision.log",
+      "bytes": 41
+    },
+    {
+      "path": "functional-final-linux/development/20261027-224825-dfb7965a/tests.log",
+      "bytes": 418
+    },
+    {
+      "path": "functional-final-linux/development/20261027-224825-dfb7965a/tests.xml",
+      "bytes": 481
+    },
+    {
+      "path": "functional-final-windows/20261027-224816-1d4fbd48/build.log",
+      "bytes": 220
+    },
+    {
+      "path": "functional-final-windows/20261027-224816-1d4fbd48/catalog.log",
+      "bytes": 485827
+    },
+    {
+      "path": "functional-final-windows/20261027-224816-1d4fbd48/diff.log",
+      "bytes": 133
+    },
+    {
+      "path": "functional-final-windows/20261027-224816-1d4fbd48/regression.json",
+      "bytes": 14428
+    },
+    {
+      "path": "functional-final-windows/20261027-224816-1d4fbd48/revision.log",
+      "bytes": 41
+    },
+    {
+      "path": "functional-final-windows/20261027-224816-1d4fbd48/tests.log",
+      "bytes": 278
+    },
+    {
+      "path": "functional-final-windows/20261027-224816-1d4fbd48/tests.xml",
+      "bytes": 500
+    },
+    {
+      "path": "functional-linux/development/20261027-223357-5144a742/build.log",
+      "bytes": 644
+    },
+    {
+      "path": "functional-linux/development/20261027-223357-5144a742/catalog.log",
+      "bytes": 472307
+    },
+    {
+      "path": "functional-linux/development/20261027-223357-5144a742/diff.log",
+      "bytes": 289
+    },
+    {
+      "path": "functional-linux/development/20261027-223357-5144a742/regression.json",
+      "bytes": 12479
+    },
+    {
+      "path": "functional-linux/development/20261027-223357-5144a742/revision.log",
+      "bytes": 41
+    },
+    {
+      "path": "functional-linux/development/20261027-223357-5144a742/tests.log",
+      "bytes": 1327
+    },
+    {
+      "path": "functional-linux/development/20261027-223357-5144a742/tests.xml",
+      "bytes": 6163
+    },
+    {
+      "path": "functional-red/20261027-223003-7691f5cc/build.log",
+      "bytes": 220
+    },
+    {
+      "path": "functional-red/20261027-223003-7691f5cc/catalog.log",
+      "bytes": 485827
+    },
+    {
+      "path": "functional-red/20261027-223003-7691f5cc/diff.log",
+      "bytes": 133
+    },
+    {
+      "path": "functional-red/20261027-223003-7691f5cc/regression.json",
+      "bytes": 14588
+    },
+    {
+      "path": "functional-red/20261027-223003-7691f5cc/revision.log",
+      "bytes": 41
+    },
+    {
+      "path": "functional-red/20261027-223003-7691f5cc/tests.log",
+      "bytes": 453
+    },
+    {
+      "path": "functional-red/20261027-223003-7691f5cc/tests.xml",
+      "bytes": 491
+    },
+    {
+      "path": "functional-windows/20261027-223342-e63cb008/build.log",
+      "bytes": 568
+    },
+    {
+      "path": "functional-windows/20261027-223342-e63cb008/catalog.log",
+      "bytes": 485827
+    },
+    {
+      "path": "functional-windows/20261027-223342-e63cb008/diff.log",
+      "bytes": 289
+    },
+    {
+      "path": "functional-windows/20261027-223342-e63cb008/regression.json",
+      "bytes": 15599
+    },
+    {
+      "path": "functional-windows/20261027-223342-e63cb008/revision.log",
+      "bytes": 41
+    },
+    {
+      "path": "functional-windows/20261027-223342-e63cb008/tests.log",
+      "bytes": 1187
+    },
+    {
+      "path": "functional-windows/20261027-223342-e63cb008/tests.xml",
+      "bytes": 6303
+    }
+  ],
+  "kept_configured_sdk_trees": true,
+  "retired_comparison_reference_after_completed_hot_gate": true,
+  "vhd_contraction_claimed": false
+}

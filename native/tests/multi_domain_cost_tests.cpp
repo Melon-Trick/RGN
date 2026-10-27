@@ -9,6 +9,7 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <cstdlib>
 #include <exception>
 #include <iostream>
@@ -45,15 +46,18 @@ void require(bool value, const char* message) {
 }
 class Provider final : public INavigationProvider {
 public:
-    explicit Provider(std::size_t index) : index_(index) {}
+    explicit Provider(std::size_t index,
+                      NavDomain domain = navigation_domains::ground,
+                      Vec3 shift = {})
+        : index_(index), domain_(domain), shift_(shift) {}
     NavDomain domain() const noexcept override {
-        return navigation_domains::ground;
+        return domain_;
     }
     bool valid() const noexcept override {
         return true;
     }
     Aabb bounds() const noexcept override {
-        const auto p = position(index_, 1);
+        const auto p = position(index_, 1) + shift_;
         return {p - Vec3{.5F, .5F, .5F}, p + Vec3{.5F, .5F, .5F}};
     }
     PathResult findPath(Vec3 from, Vec3 to, const QueryOptions& options) const override {
@@ -77,11 +81,72 @@ public:
 
 private:
     std::size_t index_;
+    NavDomain domain_;
+    Vec3 shift_;
 };
 struct Edge {
     std::size_t from{}, to{}, entry{}, exit{};
     float toll{};
 };
+constexpr std::size_t oracleStateCount = providerCount * ports;
+using OracleCosts = std::array<std::array<double, oracleStateCount>, oracleStateCount>;
+// Pure independent all-pairs cost oracle; preserve the original float edge
+// expression and double Floyd-Warshall iteration order.
+OracleCosts oracleCosts(const std::vector<Edge>& edges, unsigned mode) {
+    // Independent all-pairs Floyd-Warshall over explicit provider/port states.
+    OracleCosts costs{};
+    for (auto& row : costs)
+        row.fill(std::numeric_limits<double>::infinity());
+    for (std::size_t i = 0; i < oracleStateCount; ++i)
+        costs[i][i] = 0;
+    for (const auto& edge : edges)
+        for (std::size_t port = 0; port < ports; ++port) {
+            const auto a = edge.from * ports + port, b = edge.to * ports + edge.exit;
+            const auto start = position(edge.from, port), entry = position(edge.from, edge.entry),
+                       exit = position(edge.to, edge.exit);
+            costs[a][b] = std::min(costs[a][b],
+                                   static_cast<double>(localCost(start, entry, mode)
+                                                       + distance(entry, exit) + edge.toll));
+        }
+    for (std::size_t k = 0; k < oracleStateCount; ++k)
+        for (std::size_t i = 0; i < oracleStateCount; ++i)
+            for (std::size_t j = 0; j < oracleStateCount; ++j)
+                costs[i][j] = std::min(costs[i][j], costs[i][k] + costs[k][j]);
+    return costs;
+}
+std::size_t
+compareOracleMode(const MultiDomainPlanner& planner, const OracleCosts& costs, unsigned mode) {
+    std::size_t compared{};
+    auto policy = std::make_shared<NavigationQueryCallbacks>();
+    policy->traversalCost(
+        [mode](const QueryPolicyContext& c) { return localCost(c.from, c.to, mode); });
+    QueryOptions options;
+    options.search.allowPartial = false;
+    options.customPolicy(policy);
+    for (std::size_t from = 0; from < providerCount; ++from)
+        for (std::size_t to = 0; to < providerCount; ++to) {
+            double expected = std::numeric_limits<double>::infinity();
+            for (std::size_t port = 0; port < ports; ++port)
+                expected = std::min(expected,
+                                    costs[from * ports + 1][to * ports + port]
+                                        + static_cast<double>(
+                                            localCost(position(to, port), position(to, 1), mode)));
+            auto result = planner.findPath(position(from, 1), position(to, 1), options);
+            require(std::isfinite(expected) == static_cast<bool>(result),
+                    "directed reachability differs from independent oracle");
+            if (result) {
+                require(std::abs(static_cast<double>(result.query.path.cost) - expected)
+                            < 1.e-4 * std::max(1., expected),
+                        "directed path cost differs from Floyd-Warshall");
+                require(result.query.path.points.front().position == position(from, 1)
+                            && result.query.path.points.back().position == position(to, 1),
+                        "route endpoint extraction");
+                require(result.highLevelExpansions <= 1024, "shared quota exceeded");
+            }
+            ++compared;
+        }
+    return compared;
+}
 void oracleChecks() {
     MultiDomainPlanner planner;
     planner.disableAutomaticTransitions();
@@ -113,57 +178,10 @@ void oracleChecks() {
             edges.push_back(edge);
         }
     transaction.commit();
-    constexpr auto count = providerCount * ports;
     std::size_t compared{};
     for (unsigned mode = 0; mode < 4; ++mode) {
-        // Independent all-pairs Floyd-Warshall over explicit provider/port states.
-        std::array<std::array<double, count>, count> costs{};
-        for (auto& row : costs)
-            row.fill(std::numeric_limits<double>::infinity());
-        for (std::size_t i = 0; i < count; ++i)
-            costs[i][i] = 0;
-        for (const auto& edge : edges)
-            for (std::size_t port = 0; port < ports; ++port) {
-                const auto a = edge.from * ports + port, b = edge.to * ports + edge.exit;
-                const auto start = position(edge.from, port),
-                           entry = position(edge.from, edge.entry),
-                           exit = position(edge.to, edge.exit);
-                costs[a][b] = std::min(costs[a][b],
-                                       static_cast<double>(localCost(start, entry, mode)
-                                                           + distance(entry, exit) + edge.toll));
-            }
-        for (std::size_t k = 0; k < count; ++k)
-            for (std::size_t i = 0; i < count; ++i)
-                for (std::size_t j = 0; j < count; ++j)
-                    costs[i][j] = std::min(costs[i][j], costs[i][k] + costs[k][j]);
-        auto policy = std::make_shared<NavigationQueryCallbacks>();
-        policy->traversalCost(
-            [mode](const QueryPolicyContext& c) { return localCost(c.from, c.to, mode); });
-        QueryOptions options;
-        options.search.allowPartial = false;
-        options.customPolicy(policy);
-        for (std::size_t from = 0; from < providerCount; ++from)
-            for (std::size_t to = 0; to < providerCount; ++to) {
-                double expected = std::numeric_limits<double>::infinity();
-                for (std::size_t port = 0; port < ports; ++port)
-                    expected = std::min(expected,
-                                        costs[from * ports + 1][to * ports + port]
-                                            + static_cast<double>(localCost(
-                                                position(to, port), position(to, 1), mode)));
-                auto result = planner.findPath(position(from, 1), position(to, 1), options);
-                require(std::isfinite(expected) == static_cast<bool>(result),
-                        "directed reachability differs from independent oracle");
-                if (result) {
-                    require(std::abs(static_cast<double>(result.query.path.cost) - expected)
-                                < 1.e-4 * std::max(1., expected),
-                            "directed path cost differs from Floyd-Warshall");
-                    require(result.query.path.points.front().position == position(from, 1)
-                                && result.query.path.points.back().position == position(to, 1),
-                            "route endpoint extraction");
-                    require(result.highLevelExpansions <= 1024, "shared quota exceeded");
-                }
-                ++compared;
-            }
+        const auto costs = oracleCosts(edges, mode);
+        compared += compareOracleMode(planner, costs, mode);
     }
     std::cout << "directed_cost_oracle_comparisons=" << compared << '\n';
 }
@@ -275,12 +293,77 @@ void boundedSearch() {
     require(planner.findPath(start, goal, options).query.status == PathStatus::timedOut,
             "deadline before reverse preparation");
 }
+void feasibleFirstCase(
+    NavDomain domain, std::size_t quota, float multiplier, bool reversedRegistration, Vec3 shift) {
+    // A unique directed chain fits in the user's total quota. An early proof
+    // restart repeats its discovered prefix before either front can meet.
+    const std::size_t count = quota * 13 / 16;
+    MultiDomainPlanner planner;
+    planner.disableAutomaticTransitions();
+    auto transaction = planner.beginGraphTransaction();
+    std::vector<NavProviderId> ids(count);
+    for (std::size_t n = 0; n < count; ++n) {
+        const auto index = reversedRegistration ? count - n - 1 : n;
+        const auto id = planner.registerProvider(std::make_shared<Provider>(index, domain, shift));
+        require(id.has_value(), "feasible-first provider registration");
+        ids[index] = *id;
+    }
+    double expected = double(count) * .5 * double(multiplier);
+    for (std::size_t n = 1; n < count; ++n) {
+        NavDomainTransition edge;
+        edge.fromProvider = ids[n - 1];
+        edge.toProvider = ids[n];
+        edge.entry = position(n - 1, 2) + shift;
+        edge.exit = position(n, 0) + shift;
+        expected += double(distance(edge.entry, edge.exit));
+        require(planner.addTransition(edge).has_value(), "feasible-first directed link");
+    }
+    transaction.commit();
+    auto policy = std::make_shared<NavigationQueryCallbacks>();
+    policy->traversalCost(
+        [multiplier](const QueryPolicyContext& c) { return c.defaultValue * multiplier; });
+    QueryOptions options;
+    options.search.allowPartial = false;
+    options.customPolicy(policy);
+    MultiDomainSettings settings;
+    settings.maximumHighLevelExpansions = quota;
+    const Vec3 start = position(0, 0) + shift, goal = position(count - 1, 2) + shift;
+    const auto result = planner.findPath(start, goal, options, settings);
+    require(result.query.status == PathStatus::success,
+            "feasible-first chain lost within total quota");
+    require(result.query.path.points.front().position == start
+                && result.query.path.points.back().position == goal
+                && std::abs(double(result.query.path.cost) - expected)
+                       < 1.e-4 * std::max(1., expected),
+            "feasible-first unique-chain route or cost changed");
+    require(result.highLevelExpansions <= quota, "feasible-first work exceeded the shared quota");
+    settings.maximumHighLevelExpansions = count - 2;
+    const auto refused = planner.findPath(start, goal, options, settings);
+    require(refused.query.status == PathStatus::budgetExceeded && refused.query.path.empty()
+                && refused.highLevelExpansions == settings.maximumHighLevelExpansions,
+            "feasible-first short quota silently renewed work or emitted a partial path");
+    require(planner.findPath(goal, start, options).query.status == PathStatus::noPath,
+            "feasible-first invented reversed transitions");
+}
+void feasibleFirstCases() {
+    for (auto domain :
+         {navigation_domains::ground, navigation_domains::volume, navigation_domains::surface})
+        for (std::size_t quota : {32U, 64U, 128U})
+            for (float multiplier : {0.F, .125F, 8.F})
+                for (bool reversed : {false, true})
+                    for (float offset : {-32.F, 32.F})
+                        feasibleFirstCase(
+                            domain, quota, multiplier, reversed, {offset, -offset, offset});
+    std::cout << "feasible_first_chains=108 successful=108 short_quota_refusals=108 "
+                 "reverse_no_path=108\n";
+}
 } // namespace
 int main() {
     try {
         oracleChecks();
         guidedIncumbent();
         boundedSearch();
+        feasibleFirstCases();
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return EXIT_FAILURE;

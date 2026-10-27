@@ -38,8 +38,8 @@ namespace {
 // Reverse provider lookup/traversal costs O(T log(N+1) + E); heap operations
 // cost O((N+E) log(N+E+1)). Oracle queries, their allocations and
 // output-path materialization/reclamation have separate provider contracts.
-// This extraction preserves every predicate, priority and arithmetic expression;
-// it claims no asymptotic or measured speedup.
+// No asymptotic improvement is claimed. The feasibility/proof schedule below
+// preserves the shared quota, cost expressions and source/quality contracts.
 class BidirectionalAttempt final {
 public:
     BidirectionalAttempt(const MultiDomainGraph& graph,
@@ -110,12 +110,10 @@ private:
         }
     }
     void prepareGuidance() {
-        guidanceBudget_ =
-            nodes_.size() > settings_.maximumHighLevelExpansions / 2
-                ? std::max<std::size_t>(
-                      1, std::min<std::size_t>(256, settings_.maximumHighLevelExpansions / 4))
-                : 0;
-        guidance_ = guidanceBudget_ != 0;
+        // Two fronts can settle up to 2N labels. Keep the existing feasibility
+        // stage when that worst case exceeds the caller's total quota B. This
+        // cardinality test is structural; it grants no separate/default budget.
+        guidance_ = nodes_.size() > settings_.maximumHighLevelExpansions / 2;
         guideDistances_.resize(guidance_ ? nodes_.size() : 0, 0.F);
     }
     void seedForward() {
@@ -172,9 +170,19 @@ private:
                    || queue.top().pathCost > records[queue.top().node].cost))
             queue.pop();
     }
+    // Search for the first complete upper bound before restarting labels for
+    // proof. An arbitrary quarter/256 cut repeated a discovered prefix before
+    // either front could meet, losing feasible routes inside the same total B.
+    // The enclosing loop still charges EVERY settlement to B, including reopened
+    // labels. Once an incumbent exists, spend the remaining quota on Dijkstra;
+    // keep its lower-bound stop, directions, refusals and publication guards.
+    // This changes scheduling, not asymptotic complexity or quality contracts:
+    // N/E storage and heap bounds above are unchanged; no extra allocation,
+    // callback grant, retry or work refund. A quota-limited incumbent remains
+    // feasible rather than globally optimal. Measurements and bounded limits:
+    // test/benchmarks/reports/route-feasible-first-20261027/README.md.
     void finishGuidanceIfNeeded() {
-        if (guidance_
-            && (meeting_ != invalidIndex || expansions_ >= guidanceBudget_ || forward_.empty())) {
+        if (guidance_ && (meeting_ != invalidIndex || forward_.empty())) {
             guidance_ = false;
             forward_ = Queue{QueueGreater{}, foundation_detail::BudgetVector<QueueEntry>{memory_}};
             for (std::size_t n = 0; n < nodes_.size(); ++n) {
@@ -306,7 +314,6 @@ private:
     Queue forward_, reverse_;
     Records fromStart_, toGoal_;
     foundation_detail::BudgetVector<std::size_t> incoming_, nextOrientation_, byProvider_;
-    std::size_t guidanceBudget_{};
     bool guidance_{};
     foundation_detail::BudgetVector<float> guideDistances_;
     std::size_t expansions_{}, forwardSettled_{}, reverseSettled_{};
