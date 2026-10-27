@@ -48,6 +48,23 @@ Un appel public composite peut couvrir plusieurs étapes ; le SDK n'exige pas ci
 appels pour une navigation. La publication interne et l'acquittement du moteur
 physique externe gardent leurs contrats distincts.
 
+### Pose observée et ancre projetée
+
+`navigate` prépare une route dont le provider peut projeter les extrémités ;
+il ne déplace pas le corps de l'application. `update` doit recevoir sa pose
+physique réelle. Une première ancre valide ne certifie pas le raccordement
+depuis la position demandée, ni la faisabilité de la première commande depuis
+sa vitesse et son accélération. Une navigation acceptée peut donc conserver
+un refus physique explicite au premier pas.
+
+Pour placer un nouvel agent, l'hôte choisit une pose supportée sous son contrat
+physique. Pour un corps déjà présent, il confirme une vraie relocalisation ou
+conserve l'observation et son refus ; remplacer seulement la position transmise
+par le premier point du chemin falsifierait cette observation. Aucun snap,
+retry ou renouvellement de quota n'est implicite. Les [comparaisons ciblées
+des poses initiales](../test/benchmarks/reports/initial-pose-contract-20261028/README.md)
+séparent les observations brutes des parcours démarrant explicitement à l'ancre.
+
 La [matrice de composition](extensibility_audit.md#qualification-des-compositions)
 sépare les points d'entrée disponibles des parcours réellement qualifiés. Le
 [premier témoin C++](../test/benchmarks/reports/ground-composition-journey-20261022/README.md)

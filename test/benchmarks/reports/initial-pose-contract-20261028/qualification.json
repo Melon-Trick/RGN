@@ -1,0 +1,21 @@
+{
+  "base": "8fce9c17",
+  "platform": "Linux",
+  "global_qualification": false,
+  "first_step_counts": {
+    "raw_valid": 60,
+    "raw_refused": 36,
+    "projected_valid": 96
+  },
+  "projected_full_journeys": 36,
+  "host_relocation_authorized": false,
+  "archive_sha256": "d32df758a3e8f3c4d0dbbd71724d72e6f364f17c6ebe00809537525e5f9a09c4",
+  "source_sha256": {
+    "native/tests/coordination_path_support.h": "ebc6f565713af40aa227d7202951c1fa56e6d4473adb7f11c0254f5fde79961b",
+    "native/tests/ground_corpus_tests.cpp": "c50ad140a1c58673fd61f042893aa30bf6d40a73b0ce0433dbdd268b33fd8eaf",
+    "native/include/rgn/engine/navigation_engine.h": "94ffe9d8ae21624219cd06e33d49c7bccdbe192994f273431109dc98494765e3",
+    "docs/sdk_development.md": "cff0d361197b6d72b69a5ad0a0594d300bbe579878d9a16fbaa9174b707a4179"
+  },
+  "sdk_path": "build/Linux/editor-headless/native/librgn_native.a",
+  "sdk_sha256": "228cb7c693a26421bf26851477b6b53f9c8312922da44d54796d3a7bf735736e"
+}

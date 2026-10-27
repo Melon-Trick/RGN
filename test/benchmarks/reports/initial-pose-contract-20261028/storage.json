@@ -1,0 +1,17 @@
+{
+  "owner": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\initial-pose-20261028",
+  "maximum_generated_bytes": 32000000,
+  "closed_owner_before_bytes": 160006,
+  "after_bytes": 565,
+  "retired_owner_bytes": 159441,
+  "linux": {
+    "remaining_owned_scratch": [],
+    "free_bytes": 839100735488,
+    "vhd_contraction_claimed": false
+  },
+  "linked_linux_diagnostics_retired_in_runner": true,
+  "configured_sdks_preserved": true,
+  "runtime_writers_added": false,
+  "free_bytes_after": 167258914816,
+  "vhd_contraction_claimed": false
+}
