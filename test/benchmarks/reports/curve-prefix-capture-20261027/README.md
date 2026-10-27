@@ -53,7 +53,8 @@ Undulating links reste rouge : après huit requêtes monolithiques contrôlées
 la politique identité épuise le budget de recherche. Le diagnostic
 sans Engine/contrôleur/mouvement reproduit le même refus : source streaming,
 phase 0, cas 2, status 4, « multi-domain expansion budget exhausted » ; la requête
-sans callback réussit (17 expansions). Ce refus distinct n'est pas supprimé ou
+sans callback réussit (`expandedNodes=17`, polygones de corridor Ground,
+pas expansions du graphe multidomaine). Ce refus distinct n'est pas supprimé ou
 transformé en succès. Les anciens départs physiques refusés restent conservés.
 Les bilans complets sont identiques sur les deux OS : Dungeon 30 arrivées/2
 refus initiaux, walk 14/18, links 6/4 avant le refus de requête. Les sorties

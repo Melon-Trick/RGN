@@ -1,0 +1,43 @@
+{
+  "base": "8063632d",
+  "scope": "Behavior-preserving extraction of the bidirectional attempt owner only; hidden guidance cap and original query refusal remain. No new mode or settings.",
+  "source_sha256": {
+    "native/src/planning/multi_domain/bidirectional_route_search.cpp": "233cb91cad7dc360e1b538555b0991bc5131436105aeef67d1d75a147e4eeba6",
+    "native/internal/rgn/planning/multi_domain/route_search_support.h": "8c9547f230a413d2adaf79b44cba8ba2d30b11cf2b2bf1aead3d3ca325c5ef6c",
+    "native/internal/rgn/planning/multi_domain/provider_query_read_set.h": "878726332fb9dda299f0ed6208ebd5c3dfae15b8f9cef4328707203335ffe65e",
+    "native/include/rgn/planning/multi_domain/multi_domain_planner.h": "7c245b609080fa33eb5c22481bd649d9b68e46c69baa0670a3af88984aa29839",
+    "native/tests/multi_domain_cost_tests.cpp": "99b2ca8d28563f1ecd8bfdd6a98fcdc4bb73c2b27dff76a06bd2862da5c97c9e",
+    "native/tests/multi_domain_pruning_tests.cpp": "059d06731d50d0f9eeaf9cb998b198946ec3a15a9b5c7a2fb8a558cf820f39e7",
+    "native/tests/multi_domain_tests.cpp": "48a3ea4422293031c568cf6306c3b2a3aa61babac6abaac059afdeb0ee08d592",
+    "native/tests/multi_domain_publication_tests.cpp": "192bd26417d341f9a6c250c71e670bd18982502451f2254b34008161aa47fdf6"
+  },
+  "archive_sha256": "716f40b64a910c37ccd41e68ef32447e8f97a885c3041d8310d35de607948fc1",
+  "tests_per_os": {
+    "selected": 4,
+    "passed": 4
+  },
+  "directed_oracle_comparisons": 576,
+  "pruning_variants": 2352,
+  "cognitive_before": 128,
+  "cognitive_threshold_after": 25,
+  "sdk_member_count": 429,
+  "changed_members_per_os": 1,
+  "memory": {
+    "allocations": 36716,
+    "allocated_bytes": 16787813,
+    "errors": 0,
+    "leaked_bytes": 0
+  },
+  "profile_instructions": 52849291,
+  "controlled_benchmarks": [
+    "multi-domain",
+    "ground-streaming",
+    "navigation-engine",
+    "route-attempt actual branch"
+  ],
+  "remaining": {
+    "checked": 126,
+    "open": 96,
+    "total": 222
+  }
+}
