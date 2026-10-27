@@ -8,6 +8,17 @@ le changement. `auto` et `full` restent disponibles pour les campagnes complète
 explicitement demandées ; ils ne sont pas le retour court de développement.
 Un passage ciblé ne qualifie que les contrats effectivement exécutés.
 
+Avec des scopes explicites, répéter `--path <chemin-relatif>` pour limiter aussi
+l'inventaire Git et `diff --check` aux fichiers/répertoires du composant travaillé,
+y compris ses nouveaux headers et régressions. Exemple :
+`--scope path-tracking --path native/src/motion/following --path native/tests/path_following_tests.cpp`.
+Les chemins sont littéraux, sans glob ni sortie du dépôt. Le rapport marque
+`change_inventory=declared-paths` et retient la liste déclarée ; il ne qualifie
+pas les modifications hors de cette liste. Cette option ne sélectionne aucun
+test : les scopes et leurs gardes restent obligatoires. Sans `--path`, l'inventaire
+global reste inchangé ; `auto` exige cet inventaire global. Le timeout s'applique
+aussi aux commandes Git préparatoires, sans retry ni cache persistant ajouté.
+
 Depuis la racine, avec Python et JDK 25, réutiliser un arbre CMake déjà configuré :
 
 ```sh

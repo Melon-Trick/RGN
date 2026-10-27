@@ -1536,6 +1536,8 @@ prototypes stricts, exports et portabilité ; pas de suppressions générales.
 <a id="reg-002"></a>
 ## REG-002 — Mesures et qualification multiplateforme
 
+Inventaire Git ciblé optionnel : `--path` avec scopes explicites, mêmes filtres littéraux pour inventaire/diff, timeouts avant build et provenance de sous-ensemble. 28 tests du runner par OS ; retours Git réels 0,409 s Windows/0,679 s Linux sur quatre chemins déclarés, sans build ni campagne de navigation. [Contrat et limites](test/benchmarks/reports/scoped-inventory-20261027/README.md).
+
 Rejeu Recast ciblé courant : [8/8 arrivées par OS](test/benchmarks/reports/braking-response-lattice-20261027/README.md),
 même paire dans les deux sens/mondes et politiques. Avant : 6/8, deux maintiens
 après acquittement de `brakingPrefix` à 18,4449329 m. Après : 832/5 082 pas en

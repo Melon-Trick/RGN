@@ -286,6 +286,9 @@ rôles du [mandat de composition](../CODE_REVIEW.md#composition-par-cinq-contrat
 sont réalisés par les propriétaires de cette carte, sans framework parallèle ;
 les limites de composition encore ouvertes restent suivies. `tools/test/development_scopes.py`
 porte uniquement sélection/composition ; `development.py` garde l'exécution.
+`development_inventory.py` possède le contrat Git global ou à chemins déclarés :
+pathspecs littéraux partagés, inventaire sans cache et timeout ; aucun choix de
+test dans ce port. [Qualification ciblée](../test/benchmarks/reports/scoped-inventory-20261027/README.md).
 La [transaction collective Studio](studio_stationary_cohort.md) réutilise le port
 de cycle de vie `retireRestedArrivalRetarget` : détachement après publication,
 audit de transfert et token RAII retenant les anciens propriétaires. Ce port

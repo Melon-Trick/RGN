@@ -1359,6 +1359,8 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
 
 ## 7. Algorithmes et performances mesurées
 
+Inventaire Git ciblé optionnel : `--path` avec scopes explicites, mêmes filtres littéraux pour inventaire/diff, timeouts avant build et provenance de sous-ensemble. 28 tests du runner par OS ; retours Git réels 0,409 s Windows/0,679 s Linux sur quatre chemins déclarés, sans build ni campagne de navigation. [Contrat et limites](test/benchmarks/reports/scoped-inventory-20261027/README.md).
+
 La boucle de développement garde les sorties/cache de projet Gradle avec
 chaque build natif ; l’override utilisateur et le cache de dépendances de l’hôte
 sont conservés. Ce correctif d’amorçage ne qualifie pas les performances natives.

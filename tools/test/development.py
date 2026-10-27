@@ -13,10 +13,10 @@ import time
 import uuid
 
 from development_scopes import compose_scopes, format_catalog, scope_catalog
+from development_inventory import ROOT, changed_files, declared_paths, diff_command
 from regression.cmake import cache, read_cache
 from regression.core import Report, check_catalogs, check_junit, digest
 
-ROOT = Path(__file__).resolve().parents[2]
 POLICY = Path(__file__).with_name("development.json")
 
 
@@ -42,14 +42,6 @@ def load_policy(path):
     if not {"docs", "tools", "bindings", "full"} <= policy["scopes"].keys():
         raise ValueError("Missing automatic scopes")
     return policy
-
-
-def changed_files(base, source=ROOT):
-    def git(*args):
-        return subprocess.check_output(["git", "-C", str(source), *args]).decode("utf-8").split("\0")
-    # --no-renames retains both old and new paths, including deleted public headers.
-    return sorted(set(filter(None, git("diff", "--name-only", "--no-renames", "-z", base, "--") +
-                             git("ls-files", "--others", "--exclude-standard", "-z"))))
 
 
 def select_tests(catalog, suffixes):
@@ -158,6 +150,8 @@ def main():
                         help="List scopes, optionally filtering names/targets/tests; no Git/build/test needed")
     parser.add_argument("--policy", type=Path, default=POLICY)
     parser.add_argument("--base", default="HEAD", help="Git revision compared with working tree, including untracked files")
+    parser.add_argument("--path", action="append",
+                        help="Limit Git inventory/diff checks to a literal repo-relative path; repeat; requires explicit scopes")
     parser.add_argument("--build", type=Path, default=ROOT / ("build/Windows/native-dev" if os.name == "nt" else "build/native-dev"))
     parser.add_argument("--configuration", help="Existing build type; defaults to Debug for multi-config generators")
     parser.add_argument("--jobs", type=int, default=min(os.cpu_count() or 2, 4))
@@ -182,10 +176,11 @@ def main():
             parser.error(f"No scopes match: {args.list_scopes}")
         print(format_catalog(catalog))
         return 0
-    changes = changed_files(args.base)
     try:
+        paths = declared_paths(args.path, args.scope)
+        changes = changed_files(args.base, paths=paths, timeout=args.timeout)
         names, scope = compose_scopes(policy, args.scope, changes)
-    except ValueError as error:
+    except (ValueError, OSError, subprocess.SubprocessError) as error:
         parser.error(str(error))
     name = "+".join(names)
     if args.publication and not scope["java"]:
@@ -194,6 +189,8 @@ def main():
     metadata = {"kind": "development-feedback", "scope": name, "scopes": names,
                 "requested_scope": requested[0] if len(requested) == 1 else requested,
                 "changed_files": changes, "policy_sha256": digest(args.policy), "selection": scope,
+                "change_inventory": "repository" if paths is None else "declared-paths",
+                "declared_paths": paths,
                 "performance_gate": False, "publication": args.publication}
     if args.plan:
         print(json.dumps(metadata, indent=2))
@@ -203,7 +200,7 @@ def main():
     report = Report(args.output / stamp, **metadata)
     print(f"Scope: {name}; report: {report.path}", flush=True)
     try:
-        report.run("diff", ["git", "-C", ROOT, "diff", "--check", args.base, "--"], args.timeout)
+        report.run("diff", diff_command(args.base, paths=paths), args.timeout)
         report.data["head"] = report.run("revision", ["git", "-C", ROOT, "rev-parse", "HEAD"], args.timeout).strip()
         if scope["targets"] is None or scope["targets"]:
             native_steps(args, scope, report)

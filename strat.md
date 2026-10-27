@@ -1271,6 +1271,8 @@ corridor ; une violation durable remonte au replanificateur.
 
 ## Critères de qualification
 
+Inventaire Git ciblé optionnel : `--path` avec scopes explicites, mêmes filtres littéraux pour inventaire/diff, timeouts avant build et provenance de sous-ensemble. 28 tests du runner par OS ; retours Git réels 0,409 s Windows/0,679 s Linux sur quatre chemins déclarés, sans build ni campagne de navigation. [Contrat et limites](test/benchmarks/reports/scoped-inventory-20261027/README.md).
+
 La boucle Java de développement conserve les sorties et verrous de projet
 avec le build natif de l’hôte ; les caches de dépendances restent partagés sur
 cet hôte, le choix utilisateur explicite est conservé. Les commandes Gradle
