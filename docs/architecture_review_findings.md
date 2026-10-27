@@ -239,10 +239,12 @@ Engine n'est revendiquée. [Preuves](../test/benchmarks/reports/formation-observ
   certification communes. Compléter la documentation de durée de vie, réentrance,
   annulation et publication du contrat, sans fabriquer une interface par helper.
 - **Physique/actions** : garde cinématique et quantification du stockage séparées.
-  Le helper numérique `visitMetricFloatLattice` proposé réutilise le prédicat strict,
-  dans le package contraintes ; il ne relâche pas l'enveloppe. Garde des entrées et
-  borne d'itérations demandées avant intégration. Les transitions d'action ne sont
-  pas artificiellement transformées en stratégies.
+  Le constructeur `visitKinematicVelocityLattice` remplace le helper métrique
+  indépendant, dans le noyau de contraintes existant : bornes de tranches communes,
+  propositions privées et prédicat strict identique. Callback statique emprunté,
+  garde des entrées, première acceptation et borne de 729 candidats qualifiés ;
+  pas d'allocation/autorité supplémentaire. [Contrats et limites de portée](../test/benchmarks/reports/physical-lookahead-20261027/README.md).
+  Les transitions d'action gardent leur propriétaire et leurs obligations séparées.
 - **Intentions physiques d'avoidance** : port optionnel séparé de l'observation
   physique, cache natif par plan/état/profil/stamp/révision et quotas de prévision
   distincts de ceux du solveur réactif. Les refus conservés pour cadencer les retries

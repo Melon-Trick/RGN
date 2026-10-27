@@ -1,0 +1,292 @@
+#include <rgn/motion/agent/agent_profile.h>
+#include <rgn/motion/control/command_application.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/motion/trajectory/smoothing_mode.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdlib>
+#include <exception>
+#include <iostream>
+#include <memory>
+#include <optional>
+#include <stdexcept>
+#include <string_view>
+#include <utility>
+
+namespace {
+using namespace rgn;
+
+void require(bool condition, const char* message) {
+    if (!condition)
+        throw std::runtime_error(message);
+}
+double magnitude(Vec3 value) {
+    return std::hypot(double(value.x), double(value.y), double(value.z));
+}
+struct Frame {
+    float scale;
+    bool vertical;
+
+    Vec3 world(Vec3 value) const {
+        if (vertical)
+            value = {-value.z, value.x, -value.y};
+        return (value + Vec3{16, -8, 4}) * scale;
+    }
+    Vec3 local(Vec3 value) const {
+        value = value / scale - Vec3{16, -8, 4};
+        return vertical ? Vec3{value.y, -value.z, -value.x} : value;
+    }
+};
+
+using Interval = std::pair<double, double>;
+std::optional<Interval> clipAxis(double from, double to, double low, double high, Interval span) {
+    if (low > high)
+        return std::nullopt;
+    const double delta = to - from;
+    if (delta == 0)
+        return from >= low && from <= high ? std::optional{span} : std::nullopt;
+    const double first = (low - from) / delta;
+    const double last = (high - from) / delta;
+    span.first = std::max(span.first, std::min(first, last));
+    span.second = std::min(span.second, std::max(first, last));
+    return span.first <= span.second ? std::optional{span} : std::nullopt;
+}
+std::optional<Interval> clipBox(Vec3 from, Vec3 to, const Aabb& box, double radius) {
+    auto span = clipAxis(double(from.x), double(to.x), double(box.min.x) + radius, double(box.max.x) - radius, {0, 1});
+    if (span)
+        span = clipAxis(double(from.y), double(to.y), double(box.min.y) + radius, double(box.max.y) - radius, *span);
+    if (span)
+        span = clipAxis(double(from.z), double(to.z), double(box.min.z) + radius, double(box.max.z) - radius, *span);
+    return span;
+}
+void insertInterval(std::array<Interval, 3>& intervals, std::size_t& count, Interval value) {
+    auto index = count;
+    while (index > 0 && value < intervals[index - 1]) {
+        intervals[index] = intervals[index - 1];
+        --index;
+    }
+    intervals[index] = value;
+    ++count;
+}
+
+// Independent fixture oracle: clip the entire swept chord against eroded prisms,
+// then require gap-free interval coverage. Endpoint-only checks would accept the
+// diagonal shortcuts deliberately rejected by oracleGuards(). No sampled sweep.
+class BentCorridor final : public TrajectoryConstraint {
+public:
+    explicit BentCorridor(Frame frame) : frame_(frame) {}
+    TrajectoryConstraintStamp stamp() const override {
+        return {navigation_domains::volume, 91, 0};
+    }
+    bool contains(Vec3 point) const override {
+        return permitsSegment(point, point, 0);
+    }
+    bool permitsSegment(Vec3 from, Vec3 to, float radius) const override {
+        if (!from.finite() || !to.finite() || !std::isfinite(radius) || radius < 0)
+            return false;
+        constexpr std::array boxes{
+            Aabb{{-.75F, -.75F, -.75F}, {4.75F, .75F, .75F}},
+            Aabb{{3.25F, -.75F, -.75F}, {4.75F, 4.75F, .75F}},
+            Aabb{{3.25F, 3.25F, -.75F}, {8.75F, 4.75F, .75F}}};
+        std::array<Interval, boxes.size()> intervals{};
+        std::size_t count{};
+        for (const auto& box : boxes)
+            if (const auto span = clipBox(frame_.local(from), frame_.local(to), box,
+                                           double(radius) / double(frame_.scale)))
+                insertInterval(intervals, count, *span);
+        double covered{};
+        for (std::size_t i = 0; i < count; ++i) {
+            if (intervals[i].first > covered)
+                return false;
+            covered = std::max(covered, intervals[i].second);
+            if (covered >= 1)
+                return true;
+        }
+        return false;
+    }
+
+private:
+    Frame frame_;
+};
+void oracleGuards(const Frame& frame) {
+    const BentCorridor support(frame);
+    const float radius = .125F * frame.scale;
+    require(support.permitsSegment(frame.world({0, 0, 0}), frame.world({4, 0, 0}), radius),
+            "oracle accepts a complete supported chord");
+    require(support.contains(frame.world({0, 0, 0})) && support.contains(frame.world({8, 4, 0}))
+                && !support.permitsSegment(frame.world({0, 0, 0}), frame.world({8, 4, 0}), radius),
+            "endpoint membership never certifies a shortcut across the missing interior");
+    require(support.contains(frame.world({0, .7F, 0}))
+                && !support.permitsSegment(frame.world({0, .7F, 0}), frame.world({1, .7F, 0}), radius),
+            "swept support accounts for the complete positive body radius");
+}
+struct Fixture {
+    SmoothingMode mode;
+    Frame frame;
+    float reach;
+    float speed;
+    float dt;
+    bool reversed;
+};
+NavigationAgentProfile profileFor(const Fixture& fixture) {
+    NavigationAgentProfile profile;
+    profile.radius = .125F * fixture.frame.scale;
+    profile.height = .25F * fixture.frame.scale;
+    profile.maximumSpeed = fixture.speed * fixture.frame.scale;
+    profile.maximumAcceleration = 8 * fixture.frame.scale;
+    profile.maximumDeceleration = 12 * fixture.frame.scale;
+    profile.maximumJerk = 64 * fixture.frame.scale;
+    return profile;
+}
+MovementControllerSettings settingsFor(const Fixture& fixture) {
+    MovementControllerSettings settings;
+    settings.waypointTolerance = .025F * fixture.frame.scale;
+    settings.arrivalTolerance = 0;
+    settings.lookAheadDistance = fixture.reach * fixture.frame.scale;
+    settings.slowdownDistance *= fixture.frame.scale;
+    settings.progress.minimumProgressDistance *= fixture.frame.scale;
+    settings.motionPlan.fitting.maximumChordLength = .25F * fixture.frame.scale;
+    settings.motionPlan.fitting.maximumCurveDeviation = .005F * fixture.frame.scale;
+    settings.motionPlan.smoothing.mode = fixture.mode;
+    return settings;
+}
+void certify(const MovementState& state, const MovementCommand& command,
+             const NavigationAgentProfile& profile, float dt) {
+    require(command.valid, "every observed frame needs a certified command; no retry on refusal");
+    const auto acceleration = (command.desiredVelocity - state.velocity) / dt;
+    const auto jerk = (acceleration - state.acceleration) / dt;
+    require(command.desiredAcceleration == acceleration && command.desiredJerk == jerk,
+            "exported derivatives equal the actual binary32 velocity differences");
+    require(magnitude(command.desiredVelocity) <= double(profile.maximumSpeed)
+                && magnitude(acceleration) <= double(std::min(profile.maximumAcceleration,
+                                                             profile.maximumDeceleration))
+                && magnitude(jerk) <= double(profile.maximumJerk),
+            "independent physical oracle never adds an epsilon to user limits");
+}
+struct StopCycle {
+    unsigned completed{};
+    unsigned held{};
+
+    void observe(MovementController& controller, const MovementState& state,
+                 const MovementCommand& command) {
+        if (!controller.isBraking())
+            return;
+        require(!command.reachedPathEnd, "an explicit braking/holding request is never arrival");
+        if (state.velocity == Vec3{} && state.acceleration == Vec3{}) {
+            if (++held == 8) {
+                ++completed;
+                held = 0;
+                controller.braking(false);
+            }
+        } else {
+            require(held == 0, "a resting body stays at rest until the caller resumes");
+        }
+    }
+};
+void journey(const Fixture& fixture) {
+    auto support = std::make_shared<BentCorridor>(fixture.frame);
+    Path path;
+    for (Vec3 point : {Vec3{0, 0, 0}, Vec3{4, 0, 0}, Vec3{4, 4, 0}, Vec3{8, 4, 0}})
+        path.points.push_back({fixture.frame.world(point)});
+    if (fixture.reversed)
+        std::reverse(path.points.begin(), path.points.end());
+    const auto profile = profileFor(fixture);
+    const auto settings = settingsFor(fixture);
+    const auto plan = MotionPlan::buildConstrained(path, support, profile.radius, settings.motionPlan);
+    MovementController controller(profile, settings);
+    require(plan.constraint() && controller.setMotionPlan(plan), "retained corridor plan is admitted");
+    require(fixture.mode == SmoothingMode::linear || plan.trajectory(),
+            "the selected curve must be fitted; no hidden discrete fallback");
+    const auto* retained = controller.motionPlan();
+    const auto* curve = controller.trajectory();
+    MovementState state;
+    state.position = path.points.front().position;
+    StopCycle stops;
+    float travelled{};
+    // Bound the fixture by the same 512 seconds as the original 16384 x 1/32
+    // reproduction; the finer cadence gets proportionate steps, not more time.
+    const auto maximumSteps = static_cast<std::size_t>(512 / fixture.dt);
+    for (std::size_t step = 0; step < maximumSteps; ++step) {
+        const float nextStop = (stops.completed == 0 ? 2.F : 6.F) * fixture.frame.scale;
+        if (!controller.isBraking() && stops.completed < 2 && travelled >= nextStop)
+            controller.braking(true);
+        const auto command = controller.update(state, fixture.dt);
+        certify(state, command, profile, fixture.dt);
+        const auto before = state.position;
+        motion_detail::applyCommand(state, command, fixture.dt);
+        require(support->permitsSegment(before, state.position, plan.clearanceRadius()),
+                "every applied chord stays inside the radius-eroded retained corridor");
+        require(controller.motionPlan() == retained && controller.trajectory() == curve,
+                "braking and resuming retain the admitted source/curve owner");
+        travelled += distance(before, state.position);
+        stops.observe(controller, state, command);
+        // reachedPathEnd reports geometric intent; physical terminal braking may
+        // still need more observations. Require both before declaring success.
+        if (command.reachedPathEnd && state.velocity == Vec3{} && state.acceleration == Vec3{}) {
+            require(stops.completed == 2
+                        && distance(state.position, path.points.back().position) <= settings.waypointTolerance,
+                    "arrival follows both stop/resume cycles and reaches the true endpoint at rest");
+            return;
+        }
+    }
+    require(false, "the finite physical journey must finish within its retained duration bound");
+}
+void trackingVariants(SmoothingMode mode, Frame frame, bool reversed, std::size_t& count) {
+    for (float reach : {.25F, 8.F})
+        for (float speed : {.125F, 2.F})
+            for (float dt : {1.F / 32, 1.F / 64}) {
+                try {
+                    journey({mode, frame, reach, speed, dt, reversed});
+                } catch (...) {
+                    std::cerr << "Look-ahead: mode=" << static_cast<unsigned>(mode)
+                              << " scale=" << frame.scale << " vertical=" << frame.vertical
+                              << " reversed=" << reversed << " reach=" << reach
+                              << " speed=" << speed << " dt=" << dt << '\n';
+                    throw;
+                }
+                ++count;
+            }
+}
+void variants(SmoothingMode mode, std::size_t& count) {
+    for (float scale : {.25F, 1.F, 4.F})
+        for (bool vertical : {false, true})
+            for (bool reversed : {false, true})
+                trackingVariants(mode, {scale, vertical}, reversed, count);
+}
+SmoothingMode selectedMode(std::string_view name) {
+    constexpr std::array modes{
+        std::pair{"linear", SmoothingMode::linear},
+        std::pair{"hermite", SmoothingMode::cubicHermite},
+        std::pair{"catmull", SmoothingMode::centripetalCatmullRom},
+        std::pair{"natural", SmoothingMode::naturalCubicSpline}};
+    for (const auto& [key, mode] : modes)
+        if (name == key)
+            return mode;
+    throw std::runtime_error("unknown look-ahead fixture family");
+}
+} // namespace
+int main(int argc, char** argv) {
+    try {
+        require(argc <= 2, "one optional fixture family is expected");
+        const auto mode = selectedMode(argc == 2 ? argv[1] : "linear");
+        for (float scale : {.25F, 1.F, 4.F})
+            for (bool vertical : {false, true})
+                oracleGuards({scale, vertical});
+        std::size_t count{};
+        variants(mode, count);
+        std::cout << "physical_lookahead_journeys=" << count << " stop_resume_cycles=" << count * 2
+                  << " oracle_guard_frames=6 mode=" << static_cast<unsigned>(mode) << '\n';
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return EXIT_FAILURE;
+    }
+    return EXIT_SUCCESS;
+}

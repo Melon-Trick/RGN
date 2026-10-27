@@ -1,7 +1,6 @@
 #pragma once
 #include <rgn/navigation/foundation/navigation_types.h>
 
-#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -66,35 +65,6 @@ bool visitFloatLattice(Vec3 origin, Certificate&& certificate) {
         }
         firstX = false;
     }
-    return false;
-}
-/// Search an equally spaced physical neighborhood after the per-component ULP lattice.
-/// Different component exponents can otherwise miss a nearby strict certificate: one large
-/// component ULP may span hundreds of smaller component ULPs. The original predicate decides
-/// every candidate; the numerical repair never enlarges a physical constraint.
-template <FloatLatticeCertificate Certificate>
-bool visitMetricFloatLattice(Vec3 origin, int extent, Certificate&& certificate) {
-    if (extent < 0 || extent > (std::numeric_limits<int>::max() - 1) / 2 || !std::isfinite(origin.x)
-        || !std::isfinite(origin.y) || !std::isfinite(origin.z))
-        return false;
-    const auto spacing = [](float value) {
-        return std::max(
-            std::abs(std::nextafter(value, std::numeric_limits<float>::infinity()) - value),
-            std::abs(value - std::nextafter(value, -std::numeric_limits<float>::infinity())));
-    };
-    const float quantum = std::max({spacing(origin.x), spacing(origin.y), spacing(origin.z)});
-    if (!std::isfinite(quantum) || quantum <= 0)
-        return false;
-    const auto offset = [](int index) { return (index % 2 ? -1 : 1) * ((index + 1) / 2); };
-    for (int x = 0; x <= 2 * extent; ++x)
-        for (int y = 0; y <= 2 * extent; ++y)
-            for (int z = 0; z <= 2 * extent; ++z) {
-                const Vec3 shift{static_cast<float>(offset(x)),
-                                 static_cast<float>(offset(y)),
-                                 static_cast<float>(offset(z))};
-                if (certificate(origin + shift * quantum))
-                    return true;
-            }
     return false;
 }
 } // namespace rgn::motion_detail

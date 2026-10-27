@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/lookahead-lifecycle-20261027/NEXT.json`.
+Reprise technique : `build/physical-lookahead-20261027/NEXT.json`.
 Les [knots privés confondus](../test/benchmarks/reports/trajectory-knot-continuity-20261026/README.md)
 sont corrigés dans le propriétaire du fitting : source/callback/quota brut conservés,
 proposition stationnaire refusée. 864 variantes et six contrats ciblés par OS,
@@ -53,10 +53,19 @@ est réparée sans relever les limites ni le budget : 108 variantes permanentes,
 directs par OS ; cinq revues, mémoire et deux comparatifs concernés passent.
 Les sept alertes de l'ancienne sonde restent datées ; la requalification
 contrôlée à dab696a8 passe de 59/64 à 64/64 arrivées cinématiquement valides
-par OS, sans certificat de monde retenu. Prochaine action : matrice permanente
-de look-ahead physique avec sens/repères/échelles, puis actions/mutations.
-Cusps, fitting hors campagne, jerk et lifecycle entre providers restent ouverts ;
-124/222 cochés, 98 ouverts et 11 tickets globaux ouverts. Aucun passage global déduit.
+par OS, sans certificat de monde retenu. Le [look-ahead physique](../test/benchmarks/reports/physical-lookahead-20261027/README.md)
+est qualifié au contrat de span retenu stable : 384 parcours et 768 cycles
+arrêt/reprise par OS, quatre familles, trois échelles et deux sens/repères/
+portées/vitesses/cadences. Réparation couplée partagée dans les contraintes,
+ancien helper métrique supprimé ; 216 variantes numériques, cinq consommateurs
+directs/quatre familles par OS, cinq revues, mémoire et deux comparatifs passent.
+Les 64/64 trajectoires brutes restent valides. Prochaine action : enveloppes sans
+arrêt superflu aux cibles discrètes mobiles, en préservant les corners nécessaires.
+La configuration Linux a exigé une reprise avec les outils du cache ; anciens
+timeouts conservés, aucune nouvelle copie de SDK ni plafond CTest relevé.
+Cusps, fitting hors campagne, jerk, actions/mutations et lifecycle entre providers
+restent ouverts ; 125/222 cochés, 97 ouverts et 11 tickets globaux ouverts.
+Aucun passage global déduit.
 Ne pas relancer les campagnes sans rapport.
 La [limite du certificat](../test/benchmarks/reports/ground-certificate-layout-20261026/README.md)
 est réparée sans relever le garde CMake : distances XY privées, arithmétique

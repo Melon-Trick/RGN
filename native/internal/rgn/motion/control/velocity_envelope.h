@@ -100,7 +100,10 @@ inline bool enforceVelocityEnvelope(const NavigationAgentProfile& agent,
         }
         if (!certified) {
             certified =
-                visitMetricFloatLattice(braking, physicalStepRepairExtent, [&](Vec3 candidate) {
+                visitKinematicVelocityLattice<physicalStepRepairExtent>(
+                    braking, state.velocity, state.acceleration,
+                    agent.maximumSpeed, agent.maximumAcceleration, agent.maximumDeceleration,
+                    agent.maximumJerk, dt, [&](Vec3 candidate) {
                     if (!permitted(candidate))
                         return false;
                     selected = candidate;

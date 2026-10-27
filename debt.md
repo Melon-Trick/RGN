@@ -514,9 +514,20 @@ qualifiés sous leur borne de 600 pas. Les sept anciennes alertes combinées res
 datées ; une requalification contrôlée à la base dab696a8 constate maintenant
 59/64→64/64 arrivées cinématiquement valides par OS pour la sonde brute, sans
 certificat de monde retenu. Aucune qualification de collisions hôtes déduite.
-La case look-ahead reste ouverte : prochaine action, matrice permanente des
-parcours physiques avec sens/repères/échelles, puis actions/mutations.
-Comptage inchangé : 124/222 cochés, 98 ouverts ; aucun ticket global clos.
+Le [look-ahead de span retenu stable](test/benchmarks/reports/physical-lookahead-20261027/README.md)
+est maintenant qualifié : 384 parcours complets et 768 cycles arrêt/reprise par
+OS, quatre familles, trois échelles et deux sens/repères/portées/vitesses/cadences.
+Une seconde capture révèle le défaut des décalages indépendants de composantes :
+le constructeur commun intersecte maintenant les tranches des sphères, puis
+exige le même certificat. Ancien helper métrique retiré, 729 candidats maximum
+inchangés ; 216 variantes numériques et 64/64 trajectoires brutes par OS,
+cinq consommateurs directs/quatre familles par OS, cinq revues, mémoire et deux
+comparatifs concernés passent. Les timeouts ne sont pas transformés en passages.
+La case locale du look-ahead est close au contrat du contrôleur ; les actions,
+mutations et transitions multi-providers restent aux propriétaires/cases dédiés.
+Prochaine action : enveloppes et absence d'arrêts superflus aux cibles discrètes
+mobiles, sans supprimer le freinage aux corners indispensables. Jerk continu ouvert.
+125/222 cochés, 97 ouverts ; aucun des 11 tickets globaux n'est clos.
 L'admission commune du follower refuse désormais les liens/portails non découpés
 avant toute mutation : 192 variantes, port C et incumbent préservé. 48 paires
 de curseurs discrets et 36 parcours courbes par OS, six contrats directs par OS,

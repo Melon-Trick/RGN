@@ -418,6 +418,15 @@ Une ancre de freinage non certifiable sélectionne un objectif de repos projeté
 sans arrêt instantané, relèvement des limites ou budget supplémentaire.
 Ce calcul pur ne publie rien ; admission, source/observation et autorité
 restent aux propriétaires. [Preuves ciblées et limites](../test/benchmarks/reports/velocity-lens-20261027/README.md).
+Le constructeur `visitKinematicVelocityLattice` appartient au certificat partagé
+`motion/constraints/kinematic_velocity_bounds.h` : tranches de sphères avec deux
+coordonnées fixées, puis bornes/milieu arrondis et callback strict emprunté.
+Même rayon/limites, somme du centre de jerk en double pour la proposition ;
+ni intervalle vide ni épuisement ne prouve l'impossibilité. O(n²+nE) hors
+callbacks, O(n) mémoire auxiliaire et aucune retenue ; E=4/n=9 conserve la borne
+de 729 candidats du helper métrique remplacé, avec 108 octets de lignes.
+Le prédicat physique existant reste identique, sans allocation ou publication
+ajoutée. [Contrat, consommateurs et qualification ciblée](../test/benchmarks/reports/physical-lookahead-20261027/README.md).
 
 La [construction segment/plan binaire32](../native/internal/rgn/framework/math/binary32_plane_intersection.h)
 appartient également à `framework/math`. Son admission vérifie l'environnement

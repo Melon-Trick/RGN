@@ -631,9 +631,17 @@ certificat strict. [Qualification ciblée](test/benchmarks/reports/velocity-lens
 108 variantes permanentes, 16 parcours avec deux arrêts/reprises chacun et
 cinq contrats directs par OS ; cinq revues, mémoire et deux comparatifs passent.
 Ancienne sonde brute contrôlée : 59/64→64/64 arrivées cinématiquement valides
-par OS, sans qualification du monde. La matrice permanente des parcours physiques
-(sens/repères/échelles), lifecycle multi-providers et autres cas restent ouverts.
-124/222 cases cochées, 98 ouvertes ; aucun ticket global clos. [Contrat, variations et limites](test/benchmarks/reports/crossed-journeys-20261027/README.md).
+par OS, sans qualification du monde. Le [look-ahead physique de span retenu stable](test/benchmarks/reports/physical-lookahead-20261027/README.md)
+est qualifié par 384 parcours/768 cycles arrêt-reprise par OS : quatre familles,
+trois échelles, deux sens/repères/portées/vitesses/cadences. Le constructeur
+couplé de contraintes remplace l'ancien helper métrique, sous la même borne
+de 729 candidats et le certificat strict inchangé. 216 variantes numériques,
+cinq consommateurs directs/quatre familles par OS, cinq revues, mémoire et deux
+comparatifs passent ; 64/64 trajectoires brutes restent valides. Actions/mutations,
+lifecycle multi-providers et jerk continu restent ouverts. Prochaine action :
+éviter les arrêts superflus aux cibles discrètes mobiles tout en conservant les
+corners nécessaires, dans le propriétaire du suivi. 125/222 cases cochées,
+97 ouvertes ; aucun ticket global clos. [Contrat du curseur](test/benchmarks/reports/crossed-journeys-20261027/README.md).
 Les [preuves de la fenêtre large](test/benchmarks/reports/ordered-trajectory-window-20261027/README.md)
 et leurs essais rejetés restent datés, sans les transformer en qualification globale.
 [Admission initiale et refus conservés](test/benchmarks/reports/ordered-cursor-admission-20261027/README.md).

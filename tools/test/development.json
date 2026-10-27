@@ -1,6 +1,12 @@
 {
   "version": 1,
   "scopes": {
+    "controller-lookahead": {
+      "targets": ["rgn.controller-lookahead"],
+      "tests": ["controller-lookahead", "controller-lookahead.hermite", "controller-lookahead.catmull", "controller-lookahead.natural"],
+      "java": false,
+      "python": false
+    },
     "lab-scenario-file": {
       "targets": ["rgn.lab-scenario-file"],
       "tests": ["lab-scenario-file"],

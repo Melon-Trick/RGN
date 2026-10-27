@@ -1,4 +1,4 @@
-#include <rgn/motion/constraints/float_lattice.h>
+#include <rgn/motion/constraints/kinematic_velocity_bounds.h>
 #include <rgn/motion/constraints/velocity_projection.h>
 #include <rgn/motion/control/velocity_envelope.h>
 
@@ -36,14 +36,12 @@ struct TangentContinuationCase {
         return value * (factor * sign);
     }
 };
-void tangentContinuation(const TangentContinuationCase& fixture) {
+void tangentContinuation(const TangentContinuationCase& fixture, MovementState state) {
     // Captured after two valid low-speed commands in a retained bent corridor.
     // The ideal decay rounds to an unchanged velocity; releasing its acceleration
     // would exceed jerk. This does not prove that another continuation is absent.
-    MovementState state;
-    state.velocity = fixture.frame({.12498756498098373F, -.0017626374028623104F, 0}, fixture.space);
-    state.acceleration = fixture.frame({1.9998099803924561F, -.027571745216846466F, 0},
-                                       fixture.space * fixture.rate);
+    state.velocity = fixture.frame(state.velocity, fixture.space);
+    state.acceleration = fixture.frame(state.acceleration, fixture.space * fixture.rate);
     NavigationAgentProfile profile;
     profile.maximumSpeed = .125F * fixture.space;
     profile.maximumAcceleration = 8 * fixture.space * fixture.rate;
@@ -75,16 +73,25 @@ void tangentContinuation(const TangentContinuationCase& fixture) {
     }
     require(false, "the bounded continuation reaches exact rest");
 }
+void tangentFrameVariants(MovementState state, float space, float rate, unsigned& count) {
+    for (unsigned plane = 0; plane < 3; ++plane)
+        for (float sign : {-1.F, 1.F})
+            for (bool coast : {false, true}) {
+                tangentContinuation({space, rate, plane, sign, coast}, state);
+                ++count;
+            }
+}
 void tangentContinuations() {
+    const std::array captures{
+        MovementState{.velocity = {.12498756498098373F, -.0017626374028623104F, 0},
+                      .acceleration = {1.9998099803924561F, -.027571745216846466F, 0}},
+        MovementState{.velocity = Vec3{0, -.031237825751304626F, -.00087217445252463222F} * 4,
+                      .acceleration = Vec3{0, -.49980250000953674F, -.014052733778953552F} * 4}};
     unsigned count{};
-    for (float space : {.0625F, 1.F, 16.F})
-        for (float rate : {.5F, 1.F, 2.F})
-            for (unsigned plane = 0; plane < 3; ++plane)
-                for (float sign : {-1.F, 1.F})
-                    for (bool coast : {false, true}) {
-                        tangentContinuation({space, rate, plane, sign, coast});
-                        ++count;
-                    }
+    for (const auto& capture : captures)
+        for (float space : {.0625F, 1.F, 16.F})
+            for (float rate : {.5F, 1.F, 2.F})
+                tangentFrameVariants(capture, space, rate, count);
     std::cout << "tangent_continuation_variants=" << count << '\n';
 }
 void projectionContracts() {
@@ -122,6 +129,40 @@ void projectionContracts() {
     require(projectVelocity({1.5F, 0, 0}, balls, planes, unknown).status
                 == VelocityProjectionStatus::invalidInput,
             "unknown algorithm cannot silently accept an already feasible velocity");
+}
+void latticeContracts() {
+    unsigned visits{};
+    const auto reject = [&](Vec3 candidate) {
+        require(candidate.finite(), "the bounded constructor emits finite candidates only");
+        ++visits;
+        return false;
+    };
+    const auto infinity = std::numeric_limits<float>::infinity();
+    for (float x : {infinity, -infinity, std::numeric_limits<float>::quiet_NaN()})
+        require(!motion_detail::visitKinematicVelocityLattice<4>(
+                    {x, 0, 0}, {}, {}, 1, 1, 1, 1, 1, reject),
+                "non-finite origins never invoke the certificate");
+    require(!motion_detail::visitKinematicVelocityLattice<4>({}, {}, {}, 1, 1, 1, 1, 0, reject)
+                && !motion_detail::visitKinematicVelocityLattice<4>({}, {}, {}, 1, 1, 1, -1, 1, reject)
+                && !motion_detail::visitKinematicVelocityLattice<4>({}, {infinity, 0, 0}, {},
+                                                                  1, 1, 1, 1, 1, reject)
+                && visits == 0,
+            "invalid physical inputs never invoke the certificate");
+    require(!motion_detail::visitKinematicVelocityLattice<4>({}, {}, {}, 1, 1, 1, 1, 1, reject)
+                && visits == 729,
+            "coupled construction keeps the previous 729-candidate maximum");
+    visits = 0;
+    for (float x : {std::numeric_limits<float>::max(), -std::numeric_limits<float>::max()}) {
+        require(!motion_detail::visitKinematicVelocityLattice<4>(
+                    {x, 0, 0}, {}, {}, 1, 1, 1, 1, 1, reject) && visits <= 729,
+                "extreme finite preferences remain bounded without non-finite candidates");
+        visits = 0;
+    }
+    const bool accepted = motion_detail::visitKinematicVelocityLattice<4>(
+        {}, {}, {}, 1, 1, 1, 1, 1, [&](Vec3) { ++visits; return true; });
+    require(accepted && visits == 1,
+            "the first certificate success terminates the borrowed visit");
+    std::cout << "conditional_lattice_maximum_candidates=729\n";
 }
 void replay(MovementState observed) {
     NavigationAgentProfile profile;
@@ -167,24 +208,7 @@ int main() {
     try {
         projectionContracts();
         tangentContinuations();
-        unsigned visits = 0;
-        const auto reject = [&](Vec3) {
-            ++visits;
-            return false;
-        };
-        const auto infinity = std::numeric_limits<float>::infinity();
-        const auto largest = std::numeric_limits<float>::max();
-        for (float x :
-             {infinity, -infinity, largest, -largest, std::numeric_limits<float>::quiet_NaN()})
-            require(!motion_detail::visitMetricFloatLattice({x, 0, 0}, 4, reject),
-                    "non-finite metric neighborhoods are rejected");
-        require(!motion_detail::visitMetricFloatLattice({}, -1, reject)
-                    && !motion_detail::visitMetricFloatLattice(
-                        {}, std::numeric_limits<int>::max(), reject)
-                    && visits == 0,
-                "invalid lattice inputs never invoke the certificate");
-        require(!motion_detail::visitMetricFloatLattice({1, 1, 1}, 4, reject) && visits == 729,
-                "metric repair has a fixed candidate bound");
+        latticeContracts();
         // Native Recast reverse-route observations at speed/jerk sphere tangency.
         MovementState first;
         first.velocity = {-.20536868274211884F, 2.9890716075897217F, -.15250170230865479F};

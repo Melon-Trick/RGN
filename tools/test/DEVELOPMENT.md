@@ -15,6 +15,7 @@ python tools/test/development.py --scope actions
 python tools/test/development.py --scope bindings
 python tools/test/development.py --scope framework
 python tools/test/development.py --scope binary32-plane
+python tools/test/development.py --scope controller-lookahead
 python tools/test/development.py --scope ground-build
 python tools/test/development.py --scope float-lattice
 python tools/test/development.py --scope incremental
@@ -42,6 +43,14 @@ Le scope `binary32-plane` vérifie la construction numérique privée et son ora
 rationnel, puis rejoue les contrats framework, arrondi affine et position
 cinématique. Ces cibles kernel ne lient aucun provider Ground ni Engine ;
 ce scope ne qualifie pas le raccordement de la rasterisation.
+
+Le scope `controller-lookahead` construit uniquement la matrice native de parcours
+physiques retenus : virages serrés, faibles vitesses, deux arrêts/reprises,
+sens/repères/échelles et deux cadences. Support balayé avec rayon, dérivées réelles,
+source conservée et arrivée au repos sont vérifiés, sans fallback de fitting.
+Les quatre familles (linéaire, Hermite, Catmull et naturelle) ont chacune leur
+cas CTest de 96 parcours, avec le même plafond de 180 secondes par cas.
+Ce contrat ne qualifie pas les actions, mutations du monde ou contacts hôtes.
 
 Le scope `compute-core` construit les deux consommateurs natifs du calcul batch
 et vérifie le contrat CPU ainsi que les cartes Recast dungeon/undulating, sans
