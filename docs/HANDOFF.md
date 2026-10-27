@@ -77,7 +77,7 @@ action exécutée/acquittée une fois. Le contrôleur seul reproduisait le bloca
 avec les 72 points et leurs métadonnées ; il termine en 1 997 commandes.
 96 variantes et deux rollbacks, quatre contrats directs par OS ; 64 parcours/
 12 142 commandes et 512 observations Linux identiques hors tailles 360/752→368/760.
-24 variantes Ground : 18 arrivées et six maintiens préexistants de `brakingPrefix`,
+24 variantes Ground : [18 arrivées et six maintiens](../test/benchmarks/reports/frontier-arrival-guard-20261027/README.md) préexistants de `brakingPrefix`,
 dès le départ à grandes coordonnées ; 192 commandes Linux avant/après identiques.
 Prochaine action : réduire ce premier préfixe de freinage sans rejouer le corpus.
 Noyau cognitif 105→113, fixture héritée 59 et contrôle cognitif spécialisé de la

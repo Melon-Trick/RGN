@@ -654,7 +654,7 @@ La [frontière retenue](test/benchmarks/reports/retained-approach-frontier-20261
 hors tailles C++ ; trois comparatifs et mémoire ciblés passent. Prochaine action :
 réduire les six maintiens préexistants de `brakingPrefix` à grandes coordonnées
 (192 commandes Linux avant/après identiques), puis actions/mutations et jerk.
-Aucune qualification globale de progression ; 18 arrivées et six maintiens
+Aucune qualification globale de progression ; [18 arrivées et six maintiens](test/benchmarks/reports/frontier-arrival-guard-20261027/README.md)
 explicités dans les 24 variantes Ground. 125/222 cases cochées,
 97 ouvertes ; aucun ticket global clos. [Contrat du curseur](test/benchmarks/reports/crossed-journeys-20261027/README.md).
 Les [preuves de la fenêtre large](test/benchmarks/reports/ordered-trajectory-window-20261027/README.md)

@@ -539,7 +539,7 @@ corrige ensuite la perte d'approche lors de l'avance du curseur : 96 variantes,
 deux rollbacks et quatre contrats directs par OS ; **4/4 arrivées Recast par OS**,
 832/5 082 pas avec une action exécutée/acquittée. La feuille isolée atteint le
 repos en 1 997 commandes ; l'ancienne immobilisation à 15,0156965 m est conservée.
-24 variantes Ground : 18 arrivées et six maintiens explicites de `brakingPrefix`
+24 variantes Ground : [18 arrivées et six maintiens](test/benchmarks/reports/frontier-arrival-guard-20261027/README.md) explicites de `brakingPrefix`
 au départ à grandes coordonnées, déjà présents avant le correctif : 192 commandes
 Linux identiques. Prochaine action : réduire ce préfixe de freinage, sans changer
 les budgets ni la politique. Les 64 parcours/12 142 commandes et 512 observations

@@ -121,8 +121,12 @@ référence depuis le commit et les headers correspondants. `qualification.json`
 le bilan de rétention. Vérifier sans rebuild ni nouvelle mesure :
 
 ```sh
-python test/benchmarks/reports/retained-approach-frontier-20261027/verify.py --check-source
+python test/benchmarks/reports/retained-approach-frontier-20261027/verify.py
 ```
+
+Les sources de cette qualification sont figées à `acfe04b3` ; `--check-source`
+s'applique à ce commit. Le [garde des arrivées recentrées](../frontier-arrival-guard-20261027/README.md)
+qualifie ensuite les assertions renforcées du seul nouveau contrat.
 
 Le nettoyage retire uniquement le scratch propriétaire après vérification de
 chaque entrée de l'archive. Les builds courants et les autres références restent
