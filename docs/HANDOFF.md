@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/braking-prefix-rounding-20261027/NEXT.json`.
+Reprise technique : `build/high-speed-preview-20261027/NEXT.json`.
 Les [knots privés confondus](../test/benchmarks/reports/trajectory-knot-continuity-20261026/README.md)
 sont corrigés dans le propriétaire du fitting : source/callback/quota brut conservés,
 proposition stationnaire refusée. 864 variantes et six contrats ciblés par OS,
@@ -85,8 +85,10 @@ sur demi-espaces/rayons/repères, sept contrats directs par OS, trois unités st
 mémoire et profil ciblés passent ; deux comparatifs passent, troisième ELF identique.
 64 parcours/512 observations Linux entièrement identiques, tailles 368/760 stables.
 Les [six conversions exactes](../test/benchmarks/reports/kinematic-widening-20261027/README.md) sont explicites ; le scan spécialisé de la fixture passe, deux contrats directs
-par OS et SDK identiques au bit près. Prochaine action : requalifier le diagnostic
-V8/A16/D16/J32 et auditer les critères de clôture des enveloppes natives.
+par OS et SDK identiques au bit près. Le [diagnostic V8/A16/D16/J32](../test/benchmarks/reports/high-speed-arrival-diagnostic-20261027/README.md) reste refusé à2 048 pas par OS :0/18 arrivées directes par OS, toutes les
+commandes sous limites, entrées/sorties répétées de région terminale. Le plafond
+fondé sur la seule distance reste exclu (6/18). Prochaine action : traiter l'état
+terminal complet dans le propriétaire cinématique, puis auditer la clôture native.
 Aucun quota/tolérance relevé. Noyau cognitif 105→113 et fixture héritée 59 restent
 ouverts sous ARCH-001 ; les trois revues strictes
 configurées passent. Aucun diagnostic spécialisé masqué.

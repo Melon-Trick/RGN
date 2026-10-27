@@ -1,0 +1,23 @@
+{
+  "owner": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\high-speed-preview-20261027",
+  "removed_files": 51,
+  "removed_bytes": 2492956,
+  "retained_reference": {
+    "bytes": 935482,
+    "sha256": "9f80d6d27e51386c529729a9078763626d9817907d4ad422008dee5b2eaaf1ad",
+    "retained": true,
+    "reason": "Open functional comparison reference"
+  },
+  "superseded_handoff": {
+    "cleanup.py": {
+      "bytes": 2845,
+      "sha256": "b299fcf4140d8b0ec624404d3749193f66060e26aeb53a7d1a494bf2a10d6571"
+    },
+    "NEXT.json": {
+      "bytes": 1895,
+      "sha256": "3d3bf83d6673a1703e4e2886f5f0c82230ddb3434704095ac884711a5bf49054"
+    }
+  },
+  "retained_archive_bytes": 371499,
+  "free_bytes_after": 174689173504
+}

@@ -551,8 +551,13 @@ zéro erreur/fuite. Callgrind inspecté : 13 670 831 instructions sur les 216 ca
 51,01 % inclusives dans la réparation ; aucune mesure de gain CPU global.
 Deux comparatifs passent, troisième ELF inchangé ; 64 parcours/12 142 commandes
 et 512 observations Linux entièrement identiques, tailles 368/760 inchangées.
-Prochaine action : requalifier le diagnostic V8/A16/D16/J32 conservé plus haut,
-puis auditer la clôture des enveloppes natives. Actions/mutations, contacts et
+Le [diagnostic V8/A16/D16/J32](test/benchmarks/reports/high-speed-arrival-diagnostic-20261027/README.md) est maintenant requalifié au quota original : refus à2 048 pas par OS,
+0/18 arrivées directes par OS malgré toutes les commandes valides sous V8/A16/J32.
+La région terminale est atteinte puis quittée répétitivement ; aucun CBS,
+ordonnanceur, action ou obstacle n'est nécessaire. Le simple plafond de vitesse
+dérivé de la distance est exclu (6/18). Prochaine action : réponse terminale
+vers l'état de position/vitesse/accélération dans le propriétaire cinématique
+partagé, puis audit de clôture des enveloppes natives. Actions/mutations, contacts et
 jerk continu restent hors de cette qualification ; aucun budget/tolérance relevé.
 125/222 cochés, 97 ouverts ; aucun des 11 tickets globaux n'est clos.
 L'admission commune du follower refuse désormais les liens/portails non découpés
@@ -1540,8 +1545,9 @@ sur demi-espaces par OS ; sept contrats directs et trois revues strictes passent
 Les anciens 2/4, 18/24 et 4 641 pas restent datés. Pas de corpus global,
 Studio/Java supplémentaire ou qualification générale de physique hôte.
 Deux consommateurs modifiés comparés, troisième ELF identique ; mémoire et
-profil ciblés conservés. Prochaine action KIN-001 : profil V8/A16/D16/J32, puis
-revue du périmètre natif des enveloppes et des cas d'actions/mutations.
+profil ciblés conservés. Le [rejeu V8/A16/D16/J32](test/benchmarks/reports/high-speed-arrival-diagnostic-20261027/README.md) reste en refus au budget original :0/18 arrivées par OS, bornes respectées,
+oscillations terminales mesurées. Prochaine action KIN-001 : traiter l'état
+terminal complet, puis revoir enveloppes et cas d'actions/mutations.
 
 Lab optionnel :le correctif natif conserve but et jonction validée.
 [Rafraîchissement qualifié](test/benchmarks/reports/route-refresh-goal-20261025/README.md) : but/jonction conservés,168 variantes et ports C/Java par OS, Recast édité aller/retour, mémoire et21 benchmarks.

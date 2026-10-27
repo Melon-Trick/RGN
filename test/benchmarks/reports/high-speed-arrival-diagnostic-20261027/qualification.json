@@ -1,0 +1,32 @@
+{
+  "base": "31139521",
+  "scope": "Open single-controller arrival diagnostic, no behavioral fix",
+  "archive_sha256": "58f966d358d0a6d7fed54a3d1af163805cd8af416ee63f5b2ce9ca231f3d130e",
+  "source_sha256": {
+    "native/src/motion/control/movement_controller.cpp": "eb30700c0c332f07fe372a089d86d7682e44ff9c6d1b08a6e110c0ff03a2a4b0",
+    "native/internal/rgn/motion/control/velocity_intent.h": "39c0d3f07bdbe03ae883ff31f1131647fb1f0d9abd465299898558a1f78ec24a",
+    "native/internal/rgn/motion/following/arrival_speed.h": "c7c015b1bad4a661d8bdcd6ffbbbe3b8fc9757de29fc48266080f71557345515",
+    "native/src/motion/following/navigation_path_follower.cpp": "85ea9cbb00165ebaebc9ae8f47301106ae981acfebea8ce3e7fa3f8ad5df6069"
+  },
+  "variants_per_os": 18,
+  "arrivals_per_os": 0,
+  "original_budget_steps": 2048,
+  "rejected_distance_gradient_prototype_arrivals": 6,
+  "remaining": {
+    "checked": 125,
+    "open": 97,
+    "total": 222
+  },
+  "retained_reference": {
+    "path": "build\\high-speed-preview-20261027\\matrix.exe",
+    "bytes": 935482,
+    "sha256": "9f80d6d27e51386c529729a9078763626d9817907d4ad422008dee5b2eaaf1ad",
+    "retained": true,
+    "reason": "Open functional comparison reference"
+  },
+  "limitations": [
+    "Finite campaign, not a proof of an infinite cycle or infeasibility.",
+    "Open support, ordinary semi-implicit integrator, compatible observations.",
+    "No actions, contacts, arbitrary world changes or global qualification."
+  ]
+}
