@@ -2,13 +2,16 @@
 
 #include <rgn/motion/agent/agent_profile.h>
 #include <rgn/motion/constraints/kinematic_velocity_bounds.h>
+#include <rgn/motion/control/command_application.h>
 #include <rgn/motion/control/controller_intent_access.h>
 #include <rgn/motion/control/kinematic_position.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
 #include <rgn/motion/following/navigation_progress_monitor.h>
 #include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/motion/trajectory/navigation_trajectory.h>
 #include <rgn/motion/trajectory/smoothing_mode.h>
+#include <rgn/motion/trajectory/smoothing_settings.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
@@ -22,6 +25,7 @@
 #include <iostream>
 #include <memory>
 #include <stdexcept>
+#include <utility>
 
 namespace {
 using namespace rgn;
@@ -301,8 +305,150 @@ void noTargetBrake(Vec3 along,
                      && !resumed.reachedPathEnd && !controller.isBraking(),
                  "tracking resumes as soon as a visible route target returns");
 }
+bool orderedLoopStart(
+    SmoothingMode mode, float scale, float reach, unsigned turn, bool translated) {
+    const auto pose = [=](Vec3 p) {
+        for (unsigned i = 0; i < turn; ++i)
+            p = {-p.y, p.x, p.z};
+        return p * scale + (translated ? Vec3{64, -32, 8} : Vec3{});
+    };
+    Path path;
+    for (auto p : {Vec3{}, Vec3{2, 0, 0}, Vec3{2, 2, 0}, Vec3{0, 2, 0}, Vec3{}})
+        path.points.push_back({pose(p)});
+    HalfSpaceSupport space({0, 0, 1}, 1024);
+    NavigationTrajectorySettings fitting;
+    fitting.agentRadius = 0;
+    fitting.maximumChordLength = .25F * scale;
+    fitting.maximumCurveDeviation = .005F * scale;
+    SmoothingSettings smoothing;
+    smoothing.mode = mode;
+    auto built = NavigationTrajectory::build(path, space, fitting, smoothing);
+    MovementControllerSettings settings;
+    settings.waypointTolerance = .025F * scale;
+    settings.arrivalTolerance = 0;
+    settings.lookAheadDistance = reach;
+    MovementController controller({}, settings);
+    if (!built || !controller.setTrajectory(std::move(*built.trajectory)))
+        return false;
+    MovementState observed;
+    observed.position = pose({0, .01F, 0});
+    for (unsigned repeat = 0; repeat < 8; ++repeat) {
+        const auto command = controller.update(observed, .03125F);
+        if (!command.valid || command.reachedPathEnd || command.remainingDistance < 4 * scale
+            || dot(command.target - pose({}), pose({2, 0, 0}) - pose({})) <= 0) {
+            std::cerr << "Ordered loop start: mode=" << static_cast<unsigned>(mode)
+                      << " scale=" << scale << " look_ahead=" << reach << " turn=" << turn
+                      << " translated=" << translated << " repeat=" << repeat << '\n';
+            return false;
+        }
+    }
+    return true;
+}
+bool orderedLoopStarts() {
+    std::size_t cases{};
+    for (auto mode : {SmoothingMode::linear,
+                      SmoothingMode::cubicHermite,
+                      SmoothingMode::centripetalCatmullRom,
+                      SmoothingMode::naturalCubicSpline})
+        for (float scale : {.125F, .5F, 1.F, 4.F})
+            for (float reach : {.25F, .5F, 2.F, 8.F})
+                for (unsigned turn = 0; turn < 4; ++turn)
+                    for (bool translated : {false, true}) {
+                        if (!orderedLoopStart(mode, scale, reach, turn, translated))
+                            return false;
+                        ++cases;
+                    }
+    std::cout << "ordered_loop_start_variants=" << cases << '\n';
+    return true;
+}
+bool orderedLoopJourney(
+    SmoothingMode mode, float scale, float reach, bool forecast, Vec3 goalOffset = {}) {
+    Path path;
+    path.points = {{{0, 0, 0}},
+                   {{2 * scale, 0, 0}},
+                   {{2 * scale, 2 * scale, 0}},
+                   {{0, 2 * scale, 0}},
+                   {{0, 0, 0}}};
+    path.points.back().position = goalOffset * scale;
+    NavigationAgentProfile profile;
+    profile.radius = .125F * scale;
+    MovementControllerSettings settings;
+    settings.waypointTolerance = .025F * scale;
+    settings.arrivalTolerance = 0;
+    settings.lookAheadDistance = reach;
+    // Separate the step/ordered-progress contract from forecast work; four
+    // additional journeys below retain the ordinary default forecast horizon.
+    if (!forecast)
+        settings.maximumPredictionSteps = 0;
+    settings.motionPlan.fitting.maximumChordLength = .25F * scale;
+    settings.motionPlan.fitting.maximumCurveDeviation = .005F * scale;
+    settings.motionPlan.smoothing.mode = mode;
+    const auto support = std::make_shared<HalfSpaceSupport>(Vec3{0, 0, 1}, 1024);
+    const auto plan =
+        MotionPlan::buildConstrained(path, support, profile.radius, settings.motionPlan);
+    MovementController controller(profile, settings);
+    if (!plan.constraint() || !controller.setMotionPlan(plan))
+        return false;
+    MovementState state;
+    state.position = {0, .01F * scale, 0};
+    float maximumDistance{};
+    constexpr float dt = 1.F / 32;
+    for (std::size_t step = 0; step < 4096; ++step) {
+        const auto command = controller.update(state, dt);
+        if (!command.valid
+            || !motion_detail::permitsKinematicVelocity(command.desiredVelocity,
+                                                        state.velocity,
+                                                        state.acceleration,
+                                                        profile.maximumSpeed,
+                                                        profile.maximumAcceleration,
+                                                        profile.maximumDeceleration,
+                                                        profile.maximumJerk,
+                                                        dt))
+            return false;
+        const auto next = integrateKinematicPosition(state.position, command.desiredVelocity, dt);
+        if (!support->permitsSegment(state.position, next, plan.clearanceRadius()))
+            return false;
+        motion_detail::applyCommand(state, command, dt);
+        maximumDistance = std::max(maximumDistance, state.position.length());
+        if (command.reachedPathEnd && state.velocity == Vec3{} && state.acceleration == Vec3{})
+            return maximumDistance > scale
+                   && distance(state.position, path.points.back().position)
+                          <= settings.waypointTolerance;
+    }
+    return false;
+}
+bool orderedLoopJourneys() {
+    std::size_t count{};
+    for (auto mode : {SmoothingMode::linear,
+                      SmoothingMode::cubicHermite,
+                      SmoothingMode::centripetalCatmullRom,
+                      SmoothingMode::naturalCubicSpline}) {
+        for (float scale : {.125F, .5F, 1.F, 4.F})
+            for (float reach : {.25F, .5F, 2.F, 8.F}) {
+                if (!orderedLoopJourney(mode, scale, reach, false)) {
+                    std::cerr << "Ordered loop journey: mode=" << static_cast<unsigned>(mode)
+                              << " scale=" << scale << " reach=" << reach << '\n';
+                    return false;
+                }
+                ++count;
+            }
+        for (float tail : {-.01F, .01F})
+            for (float scale : {.125F, .5F, 1.F, 4.F}) {
+                if (!orderedLoopJourney(mode, scale, 8, false, {tail, .005F, 0}))
+                    return false;
+                ++count;
+            }
+        if (!orderedLoopJourney(mode, 1, 8, true))
+            return false;
+        ++count;
+    }
+    std::cout << "ordered_loop_journeys=" << count << '\n';
+    return true;
+}
 } // namespace
 bool controllerRecoveryContracts() {
+    if (!orderedLoopStarts() || !orderedLoopJourneys())
+        return false;
     constexpr std::array normals{Vec3{1, 0, 0}, Vec3{0, 1, 0}, Vec3{0, 0, 1}};
     constexpr std::array tangents{Vec3{0, 1, 0}, Vec3{0, 0, 1}, Vec3{1, 0, 0}};
     for (std::size_t axis = 0; axis < normals.size(); ++axis)

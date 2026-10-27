@@ -197,16 +197,17 @@ NavigationDesiredMotion followTrajectory(const NavigationTrajectory& trajectory,
     // A successful retarget may shorten the arc below the old cursor. Keep the
     // projection interval ordered before converting its sample count to size_t.
     cursor = std::clamp(cursor, 0.0F, length);
-    const float searchStart = std::max(0.0F, cursor - settings.lookAheadDistance);
     const float searchEnd = std::min(
         length, cursor + settings.lookAheadDistance * 2.0F + currentVelocity.length() * deltaTime);
     const float searchStep = std::max(0.025F, settings.lookAheadDistance / 24.0F);
     // Continuous geometric progress is independent of destination acceptance policy.
     // Sample-phase jumps otherwise disturb curvature anticipation and terminal braking.
     // Intermediate link endpoints still retain their waypoint approach contract below.
-    cursor = std::max(cursor,
-                      motion_detail::projectTrajectory(
-                          trajectory, position, searchStart, searchEnd, searchStep, cursor));
+    const auto projected =
+        motion_detail::projectTrajectory(trajectory, position, cursor, searchEnd, searchStep);
+    if (!projected)
+        return result;
+    cursor = std::max(cursor, *projected);
     const auto endpoint = trajectory.sample(length);
     if (!endpoint)
         return result;
@@ -226,12 +227,20 @@ NavigationDesiredMotion followTrajectory(const NavigationTrajectory& trajectory,
         return result;
     }
 
+    const auto preview =
+        motion_detail::trajectoryPreviewLimit(trajectory,
+                                              cursor,
+                                              std::min(length, cursor + settings.lookAheadDistance),
+                                              searchStep,
+                                              settings.waypointTolerance);
+    if (!preview)
+        return result;
     const auto target = motion_detail::visibleSteeringTarget(
         constraint,
         position,
         trajectory.clearanceRadius(),
         cursor,
-        std::min(length, cursor + settings.lookAheadDistance),
+        *preview,
         settings.motionPlan.maximumSteeringRefinements,
         [&](float distanceAlong) { return trajectory.sample(distanceAlong); });
     if (!target)

@@ -142,6 +142,10 @@ public:
     /// Geometric progress uses continuous projection for every arrival policy; the final
     /// acceptance radius does not select a different tracking or anticipation algorithm.
     /// Proximity alone cannot consume a loop or a returning span's untraversed prefix.
+    /// Projection keeps the first forward local branch, including fitted-span boundaries.
+    /// Look-ahead remains an upper bound. A returning target or a long arc returning
+    /// within the user's waypoint radius uses a forward differential preview instead;
+    /// final arrival tolerance and ordinary retained-support visibility stay independent.
     /// After shortening, arc progress is bounded by the new length; endpoint distance
     /// keeps steering active until the host observation satisfies arrival tolerance.
     /// For plans with retained support, forecast the certified candidate followed by the configured

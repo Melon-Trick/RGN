@@ -85,6 +85,8 @@ public:
     /// the same volume/frame. The connector consumes the look-ahead allowance
     /// before ordered preview. Its certified origin may reconnect as the final
     /// refinement, without rewinding or adding oracle queries.
+    /// Look-ahead is an upper bound. Ordered preview stops before folding behind
+    /// the active route direction; this does not consume the intervening prefix.
     [[nodiscard]] NavigationDesiredMotion
     follow(Vec3 position,
            Vec3 currentVelocity,

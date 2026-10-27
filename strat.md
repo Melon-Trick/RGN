@@ -618,10 +618,16 @@ certificat et autorité restent immuables ; aucun epsilon métier ajouté.
 L'admission continue du follower refuse les frontières sémantiques non découpées
 avant de toucher son source/curseur ; contrôleur C++ et port C partagent ce garde.
 Le plan et Engine gardent l'ordre des actions et leur acquittement hôte. Les
-croisements dans une fenêtre couvrant plusieurs branches restent un défaut de
-projection/prévisualisation à traiter dans leurs propriétaires existants : aucune
-réduction silencieuse du look-ahead utilisateur ni exception de fixture.
-[Admission et six refus de la garantie ordonnée](test/benchmarks/reports/ordered-cursor-admission-20261027/README.md).
+croisements dans une fenêtre couvrant plusieurs branches utilisent maintenant
+la projection de la première branche avant et une prévisualisation différentielle
+seulement si la cible revient ou se confond localement. La tolérance waypoint
+publique identifie cette proximité ; les S ordinaires conservent leur portée.
+O((Q+S) log A) lectures, O(1) mémoire, sans nouvelle couche ou réglage caché.
+Six arrivées prématurées sur seize deviennent zéro ; 512 départs et 100 parcours
+retenus par OS, huit contrats directs par OS, revue/mémoire et deux comparatifs
+ciblés passent. Les parcours croisés perturbés complets, jonctions entre providers
+et physique globale restent ouverts. [Qualification bornée et essais rejetés](test/benchmarks/reports/ordered-trajectory-window-20261027/README.md).
+[Admission initiale et refus conservés](test/benchmarks/reports/ordered-cursor-admission-20261027/README.md).
 Le comparateur de cohorte sépare le garde d'identité des scènes et le contrat
 pur d'observation : CLI strict conservé, horloges/cohortes et réussites
 individuelles protégées, 27 tests Python passants. Toute comparaison entre

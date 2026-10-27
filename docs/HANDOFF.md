@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/ordered-cursor-20261027/NEXT.json`.
+Reprise technique : `build/ordered-trajectory-window-20261027/NEXT.json`.
 Les [knots privés confondus](../test/benchmarks/reports/trajectory-knot-continuity-20261026/README.md)
 sont corrigés dans le propriétaire du fitting : source/callback/quota brut conservés,
 proposition stationnaire refusée. 864 variantes et six contrats ciblés par OS,
@@ -33,12 +33,18 @@ L'[admission continue](../test/benchmarks/reports/ordered-cursor-admission-20261
 refuse les liens/portails non découpés sans remplacer le mouvement courant :
 192 variantes, port C, 48 paires de followers et 36 parcours courbes par OS ; six
 contrats directs par OS, revue/mémoire passent. 13 056 commandes ordinaires restent
-bit à bit identiques. Fenêtre large : **6/16 arrivées prématurées dès la première
-observation**, défaut conservé. Prochaine action : projection/prévisualisation
-ordonnée dans leurs propriétaires existants, avant les jonctions entre providers.
-Le seul benchmark path-following passe ses contrats absolus ; temps comparé
-inconclusif, contrôle du même binaire instable. Cusps, limites du fitting hors
-campagne et jerk physique restent ouverts.
+bit à bit identiques dans ce lot d'admission. La [projection/prévisualisation
+ordonnée](../test/benchmarks/reports/ordered-trajectory-window-20261027/README.md)
+corrige ensuite la fenêtre large : **6/16→0/16 arrivées prématurées**, 512 départs
+et 100 parcours retenus complets par OS ; huit contrats directs par OS, trois
+unités strictes et Memcheck passent. Deux anciens parcours Undulating Linux
+restent à 4 641 pas, une action exécutée/acquittée chacun. Les deux seuls
+benchmarks concernés passent leurs comparatifs contrôlés ; l'ancien inconclusif
+reste conservé. Profil ciblé conservé et inspecté, aucun gain CPU global déduit.
+Prochaine action : parcours croisés perturbés complets puis jonctions entre
+providers. Les sept alertes d'enveloppe d'une ancienne sonde brute ne sont pas
+des passages du candidat final. Cusps, limites du fitting hors campagne et jerk
+physique restent ouverts ; la ligne générale du curseur n'est pas close.
 Ne pas relancer les campagnes sans rapport.
 La [limite du certificat](../test/benchmarks/reports/ground-certificate-layout-20261026/README.md)
 est réparée sans relever le garde CMake : distances XY privées, arithmétique

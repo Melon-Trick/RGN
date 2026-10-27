@@ -268,8 +268,18 @@ NavigationDesiredMotion NavigationPathFollower::follow(Vec3 position,
         if (lookAheadDistance > 1.0e-6F) {
             Vec3 segmentStart = rejoin ? rejoin->position : position;
             float remainingLookAhead = std::max(0.F, lookAheadDistance - originDistance);
+            motion_detail::OrderedSteeringDirection preview(
+                cursor_ > 0 ? motion_detail::SteeringLeg{path().points[cursor_ - 1].position,
+                                                         path().points[cursor_].position}
+                            : motion_detail::SteeringLeg{});
             for (; targetIndex < path().points.size(); ++targetIndex) {
                 const Vec3 segmentEnd = path().points[targetIndex].position;
+                if (preview.alignment({segmentStart, segmentEnd}) < 0) {
+                    target = segmentStart;
+                    if (targetIndex > cursor_)
+                        --targetIndex;
+                    break;
+                }
                 const float segmentLength = distance(segmentStart, segmentEnd);
                 if (segmentLength > 1.0e-6F && remainingLookAhead <= segmentLength) {
                     target = segmentStart
