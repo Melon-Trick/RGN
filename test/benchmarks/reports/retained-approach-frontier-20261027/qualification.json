@@ -1,0 +1,229 @@
+{
+  "base": "86f21f60",
+  "scope": "Retained discrete approach frontier; four direct CTests and four affected Recast journeys per OS. Not global navigation/architecture qualification.",
+  "reports": {
+    "windows": "final-windows/20261027-142253-047bab12/regression.json",
+    "linux": "final-linux/development/20261027-142349-7c2ea7be/regression.json"
+  },
+  "source_sha256": {
+    "native/include/rgn/motion/following/navigation_path_follower.h": "d7b20fa8a7b09eca6e7c5fef37348c3165b2b0ebdea781b2dec7171aa5263c74",
+    "native/internal/rgn/motion/control/controller_step_transaction.h": "907f7c124df082986fff566540cda92d85947d34c676ee77868ed46ed84afc0f",
+    "native/internal/rgn/motion/following/tracking_intent.h": "83ffe891e128ef0dcf7c64b5d6fc429998aa284e1cac9fbf9414de4af9453b50",
+    "native/src/motion/following/navigation_path_follower.cpp": "85ea9cbb00165ebaebc9ae8f47301106ae981acfebea8ce3e7fa3f8ad5df6069",
+    "native/tests/CMakeLists.txt": "c900caf9a5a9ddc8f5289d36ddde57e62d1223864ec2a472b0cebf361da44d95",
+    "native/tests/controller_frontier_tests.cpp": "c874e875d3894ad502fe21ee87d9b4c3298c76322298f7645e02a63fbf0e01fb",
+    "native/tests/include/rgn/test/ground_frontier_fixture.h": "703bd10061430acba29219820c59acfafdeeb3f154d872cb6f620167ae03c147",
+    "tools/test/development.json": "93b03a54e82844fc4ebd4979a26128a265be916106e389c934ba48784cbd70fe",
+    "tools/test/DEVELOPMENT.md": "99af76bbd7c1951d72683fe7f6202280c4521cb1d8a41dd4d241e903e9af3a74",
+    "tools/visualization/render_tracking_speed.py": "21e6c09a985d829f6d97e000a2b9496c8e482bc3e7763ee8f2c62c86c55f1f8b"
+  },
+  "comparison": {
+    "scope": "64 complete journeys and 512 public follower queries. All serialized fields after sizeof header bit-identical on Linux.",
+    "before_sizes": [
+      360,
+      752
+    ],
+    "after_sizes": [
+      368,
+      760
+    ],
+    "unchanged_payload_sha256": "454514590e1f71d21c348f686eeec24067b9553eb5104cf3b2bfdb87e7f91e4d",
+    "command_bytes": 1366896,
+    "complete_journeys": 64,
+    "public_queries": 512,
+    "frames": 12142
+  },
+  "preparation_variants_per_os": 96,
+  "rollback_cases_per_os": 2,
+  "ground_variants_per_os": {
+    "arrivals": 18,
+    "braking_prefix_holds": 6,
+    "tracking_arrivals": 12,
+    "before_after_identical_braking_commands_linux": 192
+  },
+  "strict_units": 3,
+  "cognitive_inherited_prepareTracking": 113,
+  "cognitive_fixture": "incomplete; compiler diagnostics retained, not suppressed",
+  "memory": {
+    "scope": "Preparation and rollback only",
+    "allocations": 880,
+    "allocated_bytes": 384560,
+    "errors": 0,
+    "leaked_bytes": 0
+  },
+  "benchmarks": {
+    "navigation-engine": {
+      "passed": true,
+      "reference_median_ms": 30.951702999914232,
+      "candidate_median_ms": 31.068870500007506,
+      "maximum_allowed_median_ms": 35.95170299991423,
+      "maximum_median_regression_percent": 10,
+      "jitter_allowance_ms": 5,
+      "candidate_within_limit": true,
+      "distributions": {
+        "reference": {
+          "count": 8,
+          "min_ms": 30.623195999851305,
+          "median_ms": 30.951702999914232,
+          "max_ms": 31.213590999868757,
+          "median_absolute_deviation_ms": 0.1290960000233099
+        },
+        "candidate": {
+          "count": 8,
+          "min_ms": 30.573757000183832,
+          "median_ms": 31.068870500007506,
+          "max_ms": 39.372813999989376,
+          "median_absolute_deviation_ms": 0.4858434999732708
+        },
+        "reference_control": {
+          "count": 8,
+          "min_ms": 30.16533300001356,
+          "median_ms": 30.575131999967198,
+          "max_ms": 31.152038999834986,
+          "median_absolute_deviation_ms": 0.3002875000674976
+        }
+      },
+      "reference_control": {
+        "passed": true,
+        "forward": {
+          "passed": true,
+          "reference_median_ms": 30.951702999914232,
+          "candidate_median_ms": 30.575131999967198,
+          "maximum_allowed_median_ms": 35.95170299991423,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5
+        },
+        "reverse": {
+          "passed": true,
+          "reference_median_ms": 30.575131999967198,
+          "candidate_median_ms": 30.951702999914232,
+          "maximum_allowed_median_ms": 35.5751319999672,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5
+        }
+      },
+      "verdict": "passed"
+    },
+    "avoidance": {
+      "passed": true,
+      "reference_median_ms": 56.770636999999624,
+      "candidate_median_ms": 56.88812000005328,
+      "maximum_allowed_median_ms": 62.447700699999594,
+      "maximum_median_regression_percent": 10,
+      "jitter_allowance_ms": 5,
+      "candidate_within_limit": true,
+      "distributions": {
+        "reference": {
+          "count": 8,
+          "min_ms": 56.00750799999332,
+          "median_ms": 56.770636999999624,
+          "max_ms": 58.12359500009734,
+          "median_absolute_deviation_ms": 0.7630669999798556
+        },
+        "candidate": {
+          "count": 8,
+          "min_ms": 55.360632999963855,
+          "median_ms": 56.88812000005328,
+          "max_ms": 71.23424700012038,
+          "median_absolute_deviation_ms": 1.34303049992468
+        },
+        "reference_control": {
+          "count": 8,
+          "min_ms": 55.520189000162645,
+          "median_ms": 57.156867999992755,
+          "max_ms": 59.56567499993071,
+          "median_absolute_deviation_ms": 0.6083175001094787
+        }
+      },
+      "reference_control": {
+        "passed": true,
+        "forward": {
+          "passed": true,
+          "reference_median_ms": 56.770636999999624,
+          "candidate_median_ms": 57.156867999992755,
+          "maximum_allowed_median_ms": 62.447700699999594,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5
+        },
+        "reverse": {
+          "passed": true,
+          "reference_median_ms": 57.156867999992755,
+          "candidate_median_ms": 56.770636999999624,
+          "maximum_allowed_median_ms": 62.87255479999204,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5
+        }
+      },
+      "verdict": "passed"
+    },
+    "path-following": {
+      "passed": true,
+      "reference_median_ms": 83.45947049997449,
+      "candidate_median_ms": 84.73145450011543,
+      "maximum_allowed_median_ms": 91.80541754997195,
+      "maximum_median_regression_percent": 10,
+      "jitter_allowance_ms": 5,
+      "candidate_within_limit": true,
+      "distributions": {
+        "reference": {
+          "count": 8,
+          "min_ms": 81.63576299989472,
+          "median_ms": 83.45947049997449,
+          "max_ms": 87.16755200020998,
+          "median_absolute_deviation_ms": 1.572828500002288
+        },
+        "candidate": {
+          "count": 8,
+          "min_ms": 81.03306699990753,
+          "median_ms": 84.73145450011543,
+          "max_ms": 90.42883999995865,
+          "median_absolute_deviation_ms": 3.068289999987428
+        },
+        "reference_control": {
+          "count": 8,
+          "min_ms": 82.2710500001449,
+          "median_ms": 85.40306000008968,
+          "max_ms": 88.02498000000014,
+          "median_absolute_deviation_ms": 1.8256390000033207
+        }
+      },
+      "reference_control": {
+        "passed": true,
+        "forward": {
+          "passed": true,
+          "reference_median_ms": 83.45947049997449,
+          "candidate_median_ms": 85.40306000008968,
+          "maximum_allowed_median_ms": 91.80541754997195,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5
+        },
+        "reverse": {
+          "passed": true,
+          "reference_median_ms": 85.40306000008968,
+          "candidate_median_ms": 83.45947049997449,
+          "maximum_allowed_median_ms": 93.94336600009866,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5
+        }
+      },
+      "verdict": "passed"
+    }
+  },
+  "remaining": {
+    "checked": 125,
+    "open": 97,
+    "total": 222,
+    "global_tickets_open": 11
+  },
+  "archive_sha256": "4238261187202c3c36ffdf0904c47970e7f99da5f0bc3d3f2e73b749c80422a5",
+  "retention": {
+    "owner": "build/recast-stall-kernel-20261027",
+    "file_count": 351,
+    "logical_bytes": 10365185,
+    "archive_bytes": 2493587,
+    "manifest_sha256": "600e9607b4d0cb63aad60228bc4d79aef5e2cb634428cd0bfa3814ee62bd50f6",
+    "retired_binary_count": 8,
+    "retired_binary_bytes": 32717892,
+    "free_bytes_before_cleanup": 175585492992
+  }
+}

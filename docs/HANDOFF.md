@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/discrete-approach-boundary-20261027/NEXT.json`.
+Reprise technique : `build/recast-stall-kernel-20261027/NEXT.json`.
 Les [knots privés confondus](../test/benchmarks/reports/trajectory-knot-continuity-20261026/README.md)
 sont corrigés dans le propriétaire du fitting : source/callback/quota brut conservés,
 proposition stationnaire refusée. 864 variantes et six contrats ciblés par OS,
@@ -71,13 +71,19 @@ aucune nouvelle autorité/ABI. L'[approche ancrée](../test/benchmarks/reports/d
 discrets par OS ; trois contrats directs, quatre revues, mémoire et trois
 comparatifs passent. Croisière 0,5→2 m/s, 398→145 pas sur la droite 6 m ;
 512 observations publiques et 32 parcours ajustés identiques par OS.
-**Rejeu Recast ouvert** : 2/4 arrivées, deux immobilisations après acquittement
-à 15,0156965 m, mêmes faits avec objets parents. Le pas sans mouvement à 2 958
-est l'entrée normale en action. Pose/feuille du segment 1 conservées dans
-l'archive : observation au repos [5044,43799 ; 5025,71436 ; −3,61193967],
-suivi discret et marge 0. Prochaine action : réduire ce redémarrage après action
-sans refaire le corpus global ni prendre les anciens 4 641 pas pour une
-qualification courante. Noyau cognitif 99→105 et ancienne fixture 59 restent ouverts.
+La [frontière d'approche retenue](../test/benchmarks/reports/retained-approach-frontier-20261027/README.md)
+répare les deux immobilisations : **4/4 arrivées Recast par OS**, 832/5 082 pas,
+action exécutée/acquittée une fois. Le contrôleur seul reproduisait le blocage
+avec les 72 points et leurs métadonnées ; il termine en 1 997 commandes.
+96 variantes et deux rollbacks, quatre contrats directs par OS ; 64 parcours/
+12 142 commandes et 512 observations Linux identiques hors tailles 360/752→368/760.
+24 variantes Ground : 18 arrivées et six maintiens préexistants de `brakingPrefix`,
+dès le départ à grandes coordonnées ; 192 commandes Linux avant/après identiques.
+Prochaine action : réduire ce premier préfixe de freinage sans rejouer le corpus.
+Noyau cognitif 105→113, fixture héritée 59 et contrôle cognitif spécialisé de la
+nouvelle fixture incomplet (six diagnostics d'élargissement dans le header
+cinématique existant) restent ouverts sous ARCH-001 ; les trois revues strictes
+configurées passent. Aucun diagnostic spécialisé masqué.
 La configuration Linux a exigé une reprise avec les outils du cache ; anciens
 timeouts conservés, aucune nouvelle copie de SDK ni plafond CTest relevé.
 Cusps, fitting hors campagne, jerk, actions/mutations et lifecycle entre providers

@@ -1,6 +1,12 @@
 {
   "version": 1,
   "scopes": {
+    "discrete-frontier": {
+      "targets": ["rgn.controller-frontier"],
+      "tests": ["controller-frontier"],
+      "java": false,
+      "python": false
+    },
     "path-tracking": {
       "targets": ["rgn.path-following", "rgn.movement-controller"],
       "tests": ["path-following", "movement-controller"],

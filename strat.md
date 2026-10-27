@@ -648,9 +648,14 @@ revue/mémoire et comparatifs ciblés. L'[approche ancrée](test/benchmarks/repo
 maintenant la cible mobile : 216 variantes/deux frontières, 576 nouveaux parcours
 physiques/96 anciens discrets par OS ; trois contrats directs, quatre revues,
 mémoire et trois comparatifs passent. Croisière 0,5→2 m/s, 398→145 pas sur 6 m.
-Prochaine action : isoler l'immobilisation Recast après action depuis sa capture ;
-2/4 arrivées dans le rejeu ciblé, même résultat avec objets parents. Aucun passage
-global des enveloppes/actions/jerk déduit. 125/222 cases cochées,
+La [frontière retenue](test/benchmarks/reports/retained-approach-frontier-20261027/README.md) corrige ces deux blocages :
+4/4 arrivées Recast par OS à 832/5 082 pas, quatre contrats directs par OS,
+96 variantes et deux rollbacks. 64 parcours/512 observations Linux identiques
+hors tailles C++ ; trois comparatifs et mémoire ciblés passent. Prochaine action :
+réduire les six maintiens préexistants de `brakingPrefix` à grandes coordonnées
+(192 commandes Linux avant/après identiques), puis actions/mutations et jerk.
+Aucune qualification globale de progression ; 18 arrivées et six maintiens
+explicités dans les 24 variantes Ground. 125/222 cases cochées,
 97 ouvertes ; aucun ticket global clos. [Contrat du curseur](test/benchmarks/reports/crossed-journeys-20261027/README.md).
 Les [preuves de la fenêtre large](test/benchmarks/reports/ordered-trajectory-window-20261027/README.md)
 et leurs essais rejetés restent datés, sans les transformer en qualification globale.

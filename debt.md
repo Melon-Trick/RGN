@@ -534,16 +534,18 @@ discrets par OS ; trois contrats directs, quatre revues strictes, mémoire et
 trois comparatifs passent. Droite 6 m : 0,5→2 m/s en croisière, 398→145 pas.
 Même géométrie/curseur/oracle public sur 512 observations et 32 parcours ajustés
 identiques par OS ; aucun appel oracle, état retenu ou réglage ajouté.
-**Rejeu externe ouvert** : paire Recast concernée, deux sens et deux mondes,
-2/4 arrivées ; deux immobilisations après acquittement, sans erreur de certificat
-annoncée. Même résultat avec trois objets de suivi parents (diagnostic causal,
-pas SDK parent global). Le pas 2 958 sans mouvement est l'entrée normale en
-action ; ensuite commandes valides nulles, segment 1, à 15,0156965 m du but.
-Pose/feuille conservées : position [5044,43799 ; 5025,71436 ; −3,61193967],
-vitesse/accélération nulles, suivi discret, marge 0. Prochaine action : isoler
-ce redémarrage après acquittement depuis la capture, sans relancer le corpus
-entier. L'ancien résultat à 4 641 appels reste daté, aucune nouvelle arrivée
-déduite. Enveloppes globales, actions/mutations et jerk continu restent ouverts.
+La [frontière retenue](test/benchmarks/reports/retained-approach-frontier-20261027/README.md)
+corrige ensuite la perte d'approche lors de l'avance du curseur : 96 variantes,
+deux rollbacks et quatre contrats directs par OS ; **4/4 arrivées Recast par OS**,
+832/5 082 pas avec une action exécutée/acquittée. La feuille isolée atteint le
+repos en 1 997 commandes ; l'ancienne immobilisation à 15,0156965 m est conservée.
+24 variantes Ground : 18 arrivées et six maintiens explicites de `brakingPrefix`
+au départ à grandes coordonnées, déjà présents avant le correctif : 192 commandes
+Linux identiques. Prochaine action : réduire ce préfixe de freinage, sans changer
+les budgets ni la politique. Les 64 parcours/12 142 commandes et 512 observations
+Linux restent identiques, hors tailles C++ 360/752→368/760. Trois revues strictes,
+mémoire de préparation/rollback et trois comparatifs ciblés passent ; aucun gain
+CPU global annoncé. Enveloppes globales, actions/mutations et jerk continu ouverts.
 125/222 cochés, 97 ouverts ; aucun des 11 tickets globaux n'est clos.
 L'admission commune du follower refuse désormais les liens/portails non découpés
 avant toute mutation : 192 variantes, port C et incumbent préservé. 48 paires
@@ -746,19 +748,24 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 ## ARCH-001 — Revue transversale et parité
 
 Suivi physique : les [producteurs](test/benchmarks/reports/curve-tracking-owner-20261027/README.md)
-ont leur contrat privé et leur propriétaire. L'[approche ancrée](test/benchmarks/reports/discrete-approach-boundary-20261027/README.md) est une
-valeur préparée avec la géométrie, sans inférence du contrôleur ni seconde passe
-d'oracle. Projection publique et préparation privée partagent un noyau unique ;
-seule cette dernière construit les métadonnées. Aucune nouvelle autorité, mode
-ou donnée retenue ; signatures publiques et tailles 360/752 conservées, méthode
-privée ajoutée. O(K) de géométrie jusqu'à l'horizon utilisateur, O(1) de mémoire,
-sans allocation/callback. **Qualité ouverte** : ancien noyau cognitif 99→105
-avec six points de composition des métadonnées, à décomposer par progrès/cible ;
-les nouveaux helpers sont sous 25. Fixture `semanticBoundaryRefusals` à 59
-héritée, sans suppression. Quatre unités strictes passent, sans conformité globale.
-L'immobilisation Recast après action est suivie sous KIN-001/REG-002 ; la capture
-qui traitait l'entrée en action comme un refus est invalide et conservée comme
-diagnostic d'outillage, pas comme régression produit.
+gardent leurs contrats privés. La [frontière d'approche retenue](test/benchmarks/reports/retained-approach-frontier-20261027/README.md)
+conserve un index de virage dans le follower, avec restauration/copie par le
+checkpoint existant ; aucune nouvelle autorité, mode, allocation ou requête
+oracle. Le hint ne certifie jamais une ancienne visibilité. Projection publique
+et préparation privée partagent le même noyau ; transports C/Java inchangés,
+tailles C++ 368/760 (+8 octets chacune, consommateurs C++ à reconstruire).
+O(D+1) pour D knots confondus avant la frontière, O(1) mémoire ; coûts de
+prévision/support séparés. Les 64 parcours et 512 observations Linux restent
+identiques hors tailles ; 96 variantes/deux rollbacks, quatre contrats directs
+par OS et trois unités strictes configurées passent. **Qualité ouverte** : noyau
+hérité cognitif 105→113 à décomposer par progrès/cible, ancienne fixture à 59.
+Le nouveau helper passe le seuil 25 dans le scan spécialisé du follower ; celui
+de la nouvelle fixture reste incomplet sur six diagnostics d'élargissement
+float→double du header cinématique existant. Aucun diagnostic supprimé ou scan
+global propre déduit. Les deux blocages Recast sont corrigés ; six maintiens
+préexistants de `brakingPrefix` à grandes coordonnées restent sous KIN-001.
+La capture qui traitait l'entrée normale en action comme un refus reste un
+diagnostic d'outillage invalide conservé.
 
 Identités de régions : le [diagnostic rouge](test/benchmarks/reports/ground-region-identity-diagnosis-20261025/README.md)
 reste conservé ; le domaine partagé refuse maintenant watershed avant filtrage
@@ -1508,12 +1515,14 @@ prototypes stricts, exports et portabilité ; pas de suppressions générales.
 <a id="reg-002"></a>
 ## REG-002 — Mesures et qualification multiplateforme
 
-Rejeu Recast ciblé courant : deux sens de la paire concernée, monde initial/édité,
-2/4 arrivées ; deux immobilisations après acquittement également reproduites avec
-les objets de suivi parents, sans qualification d'un SDK parent complet. Capture
-de pose/feuille retenue ; le pas sans mouvement d'entrée en action est normal.
-[Preuves et limites](test/benchmarks/reports/discrete-approach-boundary-20261027/README.md).
-L'ancien relevé à 4 641 pas reste daté, pas une qualification courante.
+Rejeu Recast ciblé courant : [4/4 arrivées par OS](test/benchmarks/reports/retained-approach-frontier-20261027/README.md),
+deux sens du même couple, monde initial/édité, 832/5 082 pas. Feuille isolée
+capturée avec ses métadonnées, 96 variantes/deux rollbacks et quatre contrats
+directs par OS ; pas de corpus global, Studio ou Java supplémentaire. 24 variantes
+Ground : 18 arrivées, six maintiens préexistants du préfixe de freinage explicités,
+192 commandes Linux identiques avant/après. Les anciens 2/4 et 4 641 pas restent
+datés. Trois comparatifs directs et mémoire passent ; prochaine action KIN-001 :
+réduire le premier préfixe à grandes coordonnées, sans conclure à une impossibilité.
 
 Lab optionnel :le correctif natif conserve but et jonction validée.
 [Rafraîchissement qualifié](test/benchmarks/reports/route-refresh-goal-20261025/README.md) : but/jonction conservés,168 variantes et ports C/Java par OS, Recast édité aller/retour, mémoire et21 benchmarks.

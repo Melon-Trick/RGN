@@ -43,6 +43,42 @@ bool forwardCollinear(Vec3 start, Vec3 corner, Vec3 end) noexcept {
            && ay * bz == az * by;
 }
 
+/// A visibility-retained bend keeps its approach envelope until observation
+/// passes its incoming end plane, leaves the user's slowdown horizon or changes
+/// route space. Proximity/cursor advancement alone cannot erase that envelope:
+/// an immediately faster outgoing target can demand an unsafe filtered turn.
+/// This state records a preparation fact, never an old visibility permission.
+/// Every candidate/physical step still uses the current borrowed support.
+/// With D coincident knots before this one retained bend: O(D+1) time and O(1)
+/// auxiliary storage, no allocation or oracle. One source index is retained;
+/// controller checkpoints restore it alongside the ordinary cursor. Releasing
+/// this hint neither consumes a waypoint nor declares arrival. Callback,
+/// physical preview and source reclamation costs are excluded; no CPU gain or
+/// asymptotic improvement is claimed. Source ownership remains with the caller.
+std::optional<motion_detail::TrackingApproach> pendingJointApproach(const Path& path,
+                                                                    std::size_t jointIndex,
+                                                                    Vec3 position,
+                                                                    float slowdown) noexcept {
+    if (jointIndex == 0 || jointIndex + 1 >= path.points.size())
+        return {};
+    const auto& joint = path.points[jointIndex];
+    if (!sameRouteSpace(joint, path.points[jointIndex + 1]))
+        return {};
+    auto incoming = jointIndex;
+    while (incoming > 0 && path.points[incoming - 1].position == joint.position
+           && sameRouteSpace(path.points[incoming - 1], joint))
+        --incoming;
+    if (incoming == 0 || !sameRouteSpace(path.points[incoming - 1], joint))
+        return {};
+    const motion_detail::SteeringLeg leg{path.points[incoming - 1].position, joint.position};
+    if (motion_detail::projectedSteeringOffset(position, leg)
+        >= motion_detail::squaredSteeringLength(leg))
+        return {};
+    const float gap = distance(position, joint.position);
+    return gap < slowdown ? std::optional<motion_detail::TrackingApproach>{{gap, slowdown}}
+                          : std::nullopt;
+}
+
 /// Anchor approach to the first unconsumed source bend, metadata boundary or
 /// endpoint, never to a clear moving preview alone. A visible shortcut does not
 /// prove that current momentum can round its bend: cursor consumption retains
@@ -184,6 +220,7 @@ bool NavigationPathFollower::preparePath(const Path& path) {
     suffixDistance_ = length;
     suffixCorrection_ = correction;
     cursor_ = 0;
+    approachCorner_ = 0;
     return true;
 }
 
@@ -193,6 +230,7 @@ void NavigationPathFollower::clear() noexcept {
     suffixDistance_ = 0;
     suffixCorrection_ = 0;
     cursor_ = 0;
+    approachCorner_ = 0;
 }
 
 float NavigationPathFollower::remainingDistance(Vec3 position) const noexcept {
@@ -295,6 +333,8 @@ NavigationPathFollower::prepareTracking(Vec3 position,
             }
             if (!visible) {
                 retainedCorner = true;
+                if (captureApproach)
+                    approachCorner_ = cursor_;
                 break;
             }
         }
@@ -319,6 +359,7 @@ NavigationPathFollower::prepareTracking(Vec3 position,
     if (terminalSuffix && distance(position, endpoint) <= arrivalRadius) {
         cursor_ = path().points.size() - 1;
         suffixDistance_ = suffixCorrection_ = 0;
+        approachCorner_ = 0;
         result.target = endpoint;
         result.remainingDistance = distance(position, endpoint);
         result.pathPointIndex = cursor_;
@@ -451,6 +492,12 @@ NavigationPathFollower::prepareTracking(Vec3 position,
             || (rejoin && target == rejoin->position);
         tracking.approach = approachBoundary(
             path(), cursor_, position, targetDistance, settings_.slowdownDistance, frontier);
+        const auto pending =
+            pendingJointApproach(path(), approachCorner_, position, settings_.slowdownDistance);
+        if (!pending)
+            approachCorner_ = 0;
+        else if (!tracking.approach || pending->distance < tracking.approach->distance)
+            tracking.approach = pending;
     }
     return tracking;
 }

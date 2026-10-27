@@ -44,8 +44,10 @@ struct TrackingIntent {
 /// Use a private follower or the controller's tracking transaction; this port
 /// neither publishes an independent tracking state nor advances a physical body.
 /// No callback is added or retained. Public follow() and this preparation share
-/// one geometric kernel; only this port requests boundary metadata. No extra
-/// retained state or allocation. Geometry/cursor/oracle behavior stays identical.
+/// one geometric kernel; only this port requests boundary metadata. The follower
+/// retains one source index for a support-retained approach, restored by the same
+/// controller transaction. No allocation or extra support query. This hint never
+/// carries an old visibility permission; public geometry/cursor behavior is unchanged.
 class PathTrackingProducer final {
 public:
     [[nodiscard]] static TrackingIntent follow(NavigationPathFollower& follower,

@@ -14,19 +14,21 @@ public:
     explicit ControllerTrackingState(const MovementController& controller) noexcept
         : suffixDistance_(controller.follower_.suffixDistance_),
           suffixCorrection_(controller.follower_.suffixCorrection_),
-          cursor_(controller.follower_.cursor_), trajectoryCursor_(controller.trajectoryCursor_),
-          progress_(controller.progressMonitor_) {}
+          cursor_(controller.follower_.cursor_),
+          approachCorner_(controller.follower_.approachCorner_),
+          trajectoryCursor_(controller.trajectoryCursor_), progress_(controller.progressMonitor_) {}
     void restore(MovementController& controller) const noexcept {
         controller.follower_.suffixDistance_ = suffixDistance_;
         controller.follower_.suffixCorrection_ = suffixCorrection_;
         controller.follower_.cursor_ = cursor_;
+        controller.follower_.approachCorner_ = approachCorner_;
         controller.trajectoryCursor_ = trajectoryCursor_;
         controller.progressMonitor_ = progress_;
     }
 
 private:
     double suffixDistance_, suffixCorrection_;
-    std::size_t cursor_;
+    std::size_t cursor_, approachCorner_;
     float trajectoryCursor_;
     NavigationProgressMonitor progress_;
 };

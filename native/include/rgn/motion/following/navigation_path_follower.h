@@ -123,6 +123,10 @@ private:
     double suffixDistance_{};
     double suffixCorrection_{};
     std::size_t cursor_{};
+    // Private producer hint: a support-retained bend can still be ahead of the
+    // body after proximity advances cursor_. Zero denotes no retained approach;
+    // the first knot has no incoming leg. This is never a support certificate.
+    std::size_t approachCorner_{};
 };
 
 } // namespace rgn

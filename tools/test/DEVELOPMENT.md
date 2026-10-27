@@ -58,6 +58,13 @@ Il vérifie la préparation géométrique, les bornes d'approche produites au m�
 endroit et les régressions directes de suivi ; aucune campagne Studio/Java ou
 de benchmark sans lien n'est déclenchée.
 
+Le scope `discrete-frontier` isole le passage d'un virage retenu par le support :
+borne d'approche après avance du curseur, copie/remplacement et rollback du
+contrôleur, puis feuille Ground capturée avec ses métadonnées d'origine.
+Il varie échelle, orientation, translation, doublons et politiques de prévision.
+Ce retour ciblé ne reconstruit pas les cartes et ne qualifie pas les actions ;
+composer `--scope path-tracking` rejoue les deux consommateurs historiques.
+
 Le scope `compute-core` construit les deux consommateurs natifs du calcul batch
 et vérifie le contrat CPU ainsi que les cartes Recast dungeon/undulating, sans
 construire Studio. Ces trois contrats sont communs aux builds avec ou sans
