@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/ordered-trajectory-window-20261027/NEXT.json`.
+Reprise technique : `build/crossed-journeys-20261027/NEXT.json`.
 Les [knots privés confondus](../test/benchmarks/reports/trajectory-knot-continuity-20261026/README.md)
 sont corrigés dans le propriétaire du fitting : source/callback/quota brut conservés,
 proposition stationnaire refusée. 864 variantes et six contrats ciblés par OS,
@@ -41,10 +41,16 @@ unités strictes et Memcheck passent. Deux anciens parcours Undulating Linux
 restent à 4 641 pas, une action exécutée/acquittée chacun. Les deux seuls
 benchmarks concernés passent leurs comparatifs contrôlés ; l'ancien inconclusif
 reste conservé. Profil ciblé conservé et inspecté, aucun gain CPU global déduit.
-Prochaine action : parcours croisés perturbés complets puis jonctions entre
-providers. Les sept alertes d'enveloppe d'une ancienne sonde brute ne sont pas
-des passages du candidat final. Cusps, limites du fitting hors campagne et jerk
-physique restent ouverts ; la ligne générale du curseur n'est pas close.
+Le [contrat natif du curseur](../test/benchmarks/reports/crossed-journeys-20261027/README.md)
+est maintenant qualifié : 256 parcours croisés/retours proches complets par OS,
+quatre modes, sens/échelles/portées/repères et observation corrigée, horizon par
+défaut. La nouvelle stagnation passe de 4 096 pas sans arrivée au repos au pas
+951 ; quatre contrats directs par OS, deux unités strictes, mémoire et seul
+comparatif navigation-engine passent. Le kernel de projection reste partagé,
+les frontières d'action sont préservées. Prochaine action : look-ahead physique,
+faible vitesse, arrêt/reprise et changements de segment. Sept alertes d'une
+ancienne sonde brute, cusps, fitting hors campagne, jerk et lifecycle entre
+providers restent ouverts dans leurs périmètres ; aucun passage global déduit.
 Ne pas relancer les campagnes sans rapport.
 La [limite du certificat](../test/benchmarks/reports/ground-certificate-layout-20261026/README.md)
 est réparée sans relever le garde CMake : distances XY privées, arithmétique
@@ -137,7 +143,7 @@ confirmations bornées après contrôle navigation-engine inconclusif. Trajectoi
 Profil frais 12 941 échantillons, zéro perdu, conservé et inspecté. L'audit du
 corridor Ground sélectionné est clos dans son contrat ; physique/actions,
 contrôleur et autres domaines restent ouverts. Prochaine action : continuité des spans, de l’action et monde autoritaire.
-**123/222 validées, 99 ouvertes ; aucun ticket global clos.**
+**124/222 validées, 98 ouvertes ; aucun ticket global clos.**
 Le refus physique perturbé et permission-roundtrip.json Studio restent distincts.
 Réutiliser le CMake/Ninja du cache pour éviter le changement
 d’alias du compilateur ; ne pas rejouer les campagnes Ground inchangées. Windows,

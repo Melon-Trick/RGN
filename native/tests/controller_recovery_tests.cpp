@@ -26,6 +26,7 @@
 #include <memory>
 #include <stdexcept>
 #include <utility>
+#include <vector>
 
 namespace {
 using namespace rgn;
@@ -445,9 +446,138 @@ bool orderedLoopJourneys() {
     std::cout << "ordered_loop_journeys=" << count << '\n';
     return true;
 }
+// Full command-driven journeys complement the sampled-observation crossing
+// contracts. An authoritative pose correction is an explicit test host action;
+// subsequent native commands still obey the original dynamics/support checks.
+struct CrossedJourneyCase {
+    SmoothingMode mode;
+    bool returning;
+    bool reversed;
+    float scale;
+    float reach;
+    bool perturbed;
+    bool vertical;
+
+    Vec3 world(Vec3 point) const {
+        point = point * scale;
+        return vertical ? Vec3{point.z, point.x, point.y} + Vec3{64, -32, 8} : point;
+    }
+    Vec3 local(Vec3 point) const {
+        if (vertical) {
+            point = point - Vec3{64, -32, 8};
+            point = {point.y, point.z, point.x};
+        }
+        return point / scale;
+    }
+    Path path() const {
+        Path result;
+        result.points =
+            returning ? std::vector<PathPoint>{{{-2, 0, 0}},
+                                               {{2, 0, 0}},
+                                               {{2, .25F, 0}},
+                                               {{-2, .25F, 0}},
+                                               {{-2, 2, 0}}}
+                      : std::vector<PathPoint>{
+                            {{-2, -2, 0}}, {{2, 2, 0}}, {{-2, 2, 0}}, {{2, -2, 0}}, {{4, -2, 0}}};
+        if (reversed)
+            std::reverse(result.points.begin(), result.points.end());
+        for (auto& point : result.points)
+            point.position = world(point.position);
+        return result;
+    }
+};
+bool crossedJourney(const CrossedJourneyCase& fixture) {
+    const auto path = fixture.path();
+    NavigationAgentProfile profile;
+    profile.radius = .125F * fixture.scale;
+    MovementControllerSettings settings;
+    settings.waypointTolerance = .025F * fixture.scale;
+    settings.arrivalTolerance = 0;
+    settings.lookAheadDistance = fixture.reach * fixture.scale;
+    settings.motionPlan.fitting.maximumChordLength = .25F * fixture.scale;
+    settings.motionPlan.fitting.maximumCurveDeviation = .005F * fixture.scale;
+    settings.motionPlan.smoothing.mode = fixture.mode;
+    const auto support = std::make_shared<HalfSpaceSupport>(Vec3{0, 0, 1}, 1024);
+    const auto plan =
+        MotionPlan::buildConstrained(path, support, profile.radius, settings.motionPlan);
+    MovementController controller(profile, settings);
+    if (!plan.constraint() || !controller.setMotionPlan(plan)
+        || (fixture.mode != SmoothingMode::linear && !plan.trajectory()))
+        return false; // A requested fitted mode must not pass via discrete fallback.
+    MovementState state;
+    state.position = path.points.front().position;
+    const auto initial = fixture.local(state.position);
+    float maximumX = initial.x, maximumY = initial.y;
+    bool corrected = false;
+    constexpr float dt = 1.F / 32;
+    for (std::size_t step = 0; step < 4096; ++step) {
+        auto local = fixture.local(state.position);
+        if (fixture.perturbed && !corrected && distance(local, initial) > 1) {
+            // More than half the returning-leg separation: the other branch is
+            // now nearer, but the host observation grants no prefix consumption.
+            local.y += .1875F;
+            state.position = fixture.world(local);
+            corrected = true;
+        }
+        const auto command = controller.update(state, dt);
+        if (!command.valid
+            || !motion_detail::permitsKinematicVelocity(command.desiredVelocity,
+                                                        state.velocity,
+                                                        state.acceleration,
+                                                        profile.maximumSpeed,
+                                                        profile.maximumAcceleration,
+                                                        profile.maximumDeceleration,
+                                                        profile.maximumJerk,
+                                                        dt))
+            return false;
+        const auto next = integrateKinematicPosition(state.position, command.desiredVelocity, dt);
+        if (!support->permitsSegment(state.position, next, plan.clearanceRadius()))
+            return false;
+        motion_detail::applyCommand(state, command, dt);
+        local = fixture.local(state.position);
+        maximumX = std::max(maximumX, local.x);
+        maximumY = std::max(maximumY, local.y);
+        if (command.reachedPathEnd && state.velocity == Vec3{} && state.acceleration == Vec3{})
+            return distance(state.position, path.points.back().position)
+                       <= settings.waypointTolerance
+                   && (fixture.returning ? maximumX > 1 : maximumY > 1)
+                   && (!fixture.perturbed || corrected);
+    }
+    return false;
+}
+bool crossedJourneyVariants(SmoothingMode mode, bool returning, bool reversed, std::size_t& count) {
+    for (float scale : {.5F, 4.F})
+        for (float reach : {.25F, 8.F})
+            for (bool perturbed : {false, true})
+                for (bool vertical : {false, true}) {
+                    if (!crossedJourney(
+                            {mode, returning, reversed, scale, reach, perturbed, vertical})) {
+                        std::cerr << "Crossed journey: mode=" << static_cast<unsigned>(mode)
+                                  << " returning=" << returning << " reversed=" << reversed
+                                  << " scale=" << scale << " reach=" << reach
+                                  << " perturbed=" << perturbed << " vertical=" << vertical << '\n';
+                        return false;
+                    }
+                    ++count;
+                }
+    return true;
+}
+bool orderedCrossedJourneys() {
+    std::size_t count{};
+    for (auto mode : {SmoothingMode::linear,
+                      SmoothingMode::cubicHermite,
+                      SmoothingMode::centripetalCatmullRom,
+                      SmoothingMode::naturalCubicSpline})
+        for (bool returning : {false, true})
+            for (bool reversed : {false, true})
+                if (!crossedJourneyVariants(mode, returning, reversed, count))
+                    return false;
+    std::cout << "ordered_crossed_journeys=" << count << '\n';
+    return true;
+}
 } // namespace
 bool controllerRecoveryContracts() {
-    if (!orderedLoopStarts() || !orderedLoopJourneys())
+    if (!orderedLoopStarts() || !orderedLoopJourneys() || !orderedCrossedJourneys())
         return false;
     constexpr std::array normals{Vec3{1, 0, 0}, Vec3{0, 1, 0}, Vec3{0, 0, 1}};
     constexpr std::array tangents{Vec3{0, 1, 0}, Vec3{0, 0, 1}, Vec3{1, 0, 0}};

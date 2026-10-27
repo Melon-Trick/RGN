@@ -492,16 +492,20 @@ directs par OS, 360 courbes/149 040 champs flottants bit à bit identiques ; rev
 mémoire et seul benchmark trajectory contrôlé passent. [Preuves numériques](test/benchmarks/reports/trajectory-small-span-20261027/README.md).
 Sous-flux/débordements du fitting hors campagne, cusps, transitions entre
 providers/actions, perturbations et jerk physique restent ouverts. Prochaine
-action : qualifier les parcours croisés perturbés complets puis les jonctions
-entre providers, sans confondre G1 et continuité dynamique. La [projection et
-prévisualisation ordonnées](test/benchmarks/reports/ordered-trajectory-window-20261027/README.md)
-corrigent les six arrivées prématurées sur seize : zéro sur les deux OS, 512
-départs et 100 parcours retenus complets par OS. Même tolérance waypoint choisie
-par l'utilisateur, aucun défaut/budget changé. Huit contrats directs par OS,
-trois unités strictes, Memcheck, deux parcours Undulating Linux avec action et
-les deux seuls benchmarks concernés passent ; profil ciblé inspecté. Les sept
-alertes combinées d'une sonde brute initiale restent conservées et ne qualifient
-pas la physique du candidat final. La garantie générale du curseur reste ouverte.
+action : qualifier le look-ahead physique à faible vitesse, arrêt/reprise et
+changements de segment, puis les jonctions entre providers, sans confondre G1 et
+continuité dynamique. Le contrat natif du curseur est [qualifié](test/benchmarks/reports/crossed-journeys-20261027/README.md) :
+256 parcours croisés/retours proches complets par OS, horizon par défaut,
+correction hôte explicite et quatre modes sans fallback ajusté silencieux. La
+nouvelle stagnation passe de 4 096 pas sans arrivée au repos au pas 951. Même
+tolérance waypoint publique ; quatre contrats directs C++/C par OS, frontières
+d'action, deux unités strictes, mémoire et seul comparatif navigation-engine
+passent. Les 512 départs/100 boucles et preuves datées de la [fenêtre large](test/benchmarks/reports/ordered-trajectory-window-20261027/README.md)
+restent conservés. Le profil précédent reste daté ; aucune nouvelle qualification
+Java/Studio ou physique hôte arbitraire. La case locale du curseur est close,
+KIN-001/ARCH-001/PLAN-001 et les autres cases de physique/lifecycle restent ouverts.
+Les sept alertes combinées d'une ancienne sonde brute sont conservées, sans
+qualification physique ni assimilation aux parcours retenus actuels.
 L'admission commune du follower refuse désormais les liens/portails non découpés
 avant toute mutation : 192 variantes, port C et incumbent préservé. 48 paires
 de curseurs discrets et 36 parcours courbes par OS, six contrats directs par OS,

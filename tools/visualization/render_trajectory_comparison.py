@@ -18,6 +18,7 @@ def main():
     parser.add_argument("--configuration", required=True)
     parser.add_argument("--builtin-label", default="Arrondi intégré")
     parser.add_argument("--host-label", default="Algorithme hôte")
+    parser.add_argument("--endpoint-label", default="Points fixes : départ / arrivée")
     parser.add_argument("--title", default="Lissage natif · endpoints conservés")
     parser.add_argument("--upper-y", type=float, help="Optional upper bound of the body centre")
     args = parser.parse_args()
@@ -49,7 +50,7 @@ def main():
         if not np.isfinite(args.upper_y):
             raise ValueError("Expected a finite centre bound")
         top.axhline(args.upper_y, color="#6c7680", linestyle=":", label="Limite du centre")
-    top.scatter(endpoints[:, 0], endpoints[:, 1], color="#273b4d", s=35, label="Points fixes : départ / arrivée")
+    top.scatter(endpoints[:, 0], endpoints[:, 1], color="#273b4d", s=35, label=args.endpoint_label)
     space.scatter(*endpoints.T, color="#273b4d", s=35)
     for axis in (top, space):
         axis.set_xlabel("X (m)")

@@ -618,15 +618,17 @@ certificat et autorité restent immuables ; aucun epsilon métier ajouté.
 L'admission continue du follower refuse les frontières sémantiques non découpées
 avant de toucher son source/curseur ; contrôleur C++ et port C partagent ce garde.
 Le plan et Engine gardent l'ordre des actions et leur acquittement hôte. Les
-croisements dans une fenêtre couvrant plusieurs branches utilisent maintenant
-la projection de la première branche avant et une prévisualisation différentielle
-seulement si la cible revient ou se confond localement. La tolérance waypoint
-publique identifie cette proximité ; les S ordinaires conservent leur portée.
+croisements et retours proches partagent maintenant le même kernel de projection
+de la branche courante, y compris pour décider la portée de prévisualisation.
+Une continuation projetée près de son extrémité garde sa portée ; une cible
+revenant dans son intérieur est bornée, sous la tolérance waypoint publique.
 O((Q+S) log A) lectures, O(1) mémoire, sans nouvelle couche ou réglage caché.
-Six arrivées prématurées sur seize deviennent zéro ; 512 départs et 100 parcours
-retenus par OS, huit contrats directs par OS, revue/mémoire et deux comparatifs
-ciblés passent. Les parcours croisés perturbés complets, jonctions entre providers
-et physique globale restent ouverts. [Qualification bornée et essais rejetés](test/benchmarks/reports/ordered-trajectory-window-20261027/README.md).
+256 parcours complets par OS, observations corrigées, quatre contrats directs
+C++/C par OS, revue/mémoire et seul comparatif navigation-engine qualifient la
+case native du curseur. Les arrêts/reprises physiques, lifecycle multi-providers
+et autres cas restent séparés et ouverts. [Contrat, variations et limites](test/benchmarks/reports/crossed-journeys-20261027/README.md).
+Les [preuves de la fenêtre large](test/benchmarks/reports/ordered-trajectory-window-20261027/README.md)
+et leurs essais rejetés restent datés, sans les transformer en qualification globale.
 [Admission initiale et refus conservés](test/benchmarks/reports/ordered-cursor-admission-20261027/README.md).
 Le comparateur de cohorte sépare le garde d'identité des scènes et le contrat
 pur d'observation : CLI strict conservé, horloges/cohortes et réussites
