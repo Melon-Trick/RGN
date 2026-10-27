@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/scoped-inventory-20261027/NEXT.json`.
+Reprise technique : `build/reserved-corpus-20261027/NEXT.json`.
 Pour le retour court, fournir les `--path` du composant avec ses scopes explicites ;
 aucun test sélectionné par ces chemins. [Runner ciblé et limites](../test/benchmarks/reports/scoped-inventory-20261027/README.md).
 Les [knots privés confondus](../test/benchmarks/reports/trajectory-knot-continuity-20261026/README.md)
@@ -87,7 +87,7 @@ sur demi-espaces/rayons/repères, sept contrats directs par OS, trois unités st
 mémoire et profil ciblés passent ; deux comparatifs passent, troisième ELF identique.
 64 parcours/512 observations Linux entièrement identiques, tailles 368/760 stables.
 Les [six conversions exactes](../test/benchmarks/reports/kinematic-widening-20261027/README.md) sont explicites ; le scan spécialisé de la fixture passe, deux contrats directs
-par OS et SDK identiques au bit près. La [réponse terminale à état complet](../test/benchmarks/reports/terminal-response-20261027/README.md) qualifie les enveloppes natives : 18/18 arrivées rapides au repos au plafond original, 216 variantes permanentes et dix contrats directs par OS. Les 64 parcours historiques et huit Recast par OS terminent ; extractions sans changement du flux, limites/budgets/ABI conservés. Actions/mutations, contacts, jonctions et jerk continu restent ouverts. Prochaine action : requalifier les refus réservés historiques, sans modifier les budgets ni les exceptions de monde. Direction, vitesse géométrique et réponse terminale sont séparées ; makeIntent sous 25.
+par OS et SDK identiques au bit près. La [réponse terminale à état complet](../test/benchmarks/reports/terminal-response-20261027/README.md) qualifie les enveloppes natives : 18/18 arrivées rapides au repos au plafond original, 216 variantes permanentes et dix contrats directs par OS. Les 64 parcours historiques et huit Recast par OS terminent ; extractions sans changement du flux, limites/budgets/ABI conservés. Actions/mutations, contacts, jonctions et jerk continu restent ouverts. [Requalification réservée](../test/benchmarks/reports/reserved-corpus-20261027/README.md) : Dungeon passe, deux contrats Undulating restent rouges par OS ; prévision et replan épuisées à 16 384 pas. Six points en espace ouvert reproduisent 12/12 blocages par OS, sans dépassement physique. Deux essais privés sont rejetés sur Dungeon, même après 12/12 arrivées synthétiques. Corriger le contrat commun de préfixe/guidage et sa récupération observée avant intégration ; aucun budget relevé. Direction, vitesse géométrique et réponse terminale sont séparées ; makeIntent sous 25.
 Follower hérité 113, certificat arrondi 26 et fixture 59 restent ouverts sous
 ARCH-001 ; six unités strictes passent, diagnostic cognitif conservé.
 La configuration Linux a exigé une reprise avec les outils du cache ; anciens

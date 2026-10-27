@@ -85,8 +85,14 @@ inline void verifyReservationExecution(rgn::NavigationEngine& engine,
                       << " goal=" << goal.x << ',' << goal.y << ',' << goal.z << '\n';
             return;
         }
-        throw std::runtime_error("external reserved replan lost a feasible trajectory: "
-                                 + std::to_string(static_cast<int>(replan.status)));
+        // A budget-exhausted baseline proves neither feasibility nor infeasibility.
+        // Preserve the refusal/assertion, but retain both outcomes to distinguish a
+        // lost successful forecast from two inconclusive bounded forecasts.
+        throw std::runtime_error(
+            "external reserved replan refused: baseline_status="
+            + std::to_string(static_cast<int>(baselinePreview.status))
+            + " baseline_steps=" + std::to_string(baselinePreview.steps)
+            + " replan_status=" + std::to_string(static_cast<int>(replan.status)));
     }
     if (requireArrival) {
         const std::array goals{goal};

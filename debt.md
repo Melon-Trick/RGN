@@ -553,8 +553,11 @@ Deux comparatifs passent, troisième ELF inchangé ; 64 parcours/12 142 commande
 et 512 observations Linux entièrement identiques, tailles 368/760 inchangées.
 La [réponse terminale à état complet](test/benchmarks/reports/terminal-response-20261027/README.md) qualifie les enveloppes natives : 18/18 arrivées rapides au repos au plafond original, 216 variantes permanentes et dix contrats directs par OS. Les 64 parcours historiques et huit Recast par OS terminent ; extractions sans changement du flux, limites/budgets/ABI conservés. Actions/mutations, contacts, jonctions et jerk continu restent ouverts.
 126/222 cochés, 96 ouverts ; aucun des 11 tickets globaux clos.
-Prochaine action KIN-001 : requalifier les refus réservés historiques avant tout correctif,
-en séparant support initial, transitions et observation physique.
+[Requalification réservée](test/benchmarks/reports/reserved-corpus-20261027/README.md) : Dungeon passe, deux contrats Undulating restent rouges par OS ; prévision et replan épuisées à 16 384 pas. Six points en espace ouvert reproduisent 12/12 blocages par OS, sans dépassement physique. Deux essais privés sont rejetés sur Dungeon, même après 12/12 arrivées synthétiques. Corriger le contrat commun de préfixe/guidage et sa récupération observée avant intégration ; aucun budget relevé.
+Collecte courante partielle : 64 suivis sélectionnés, 42 arrivées du helper,
+20 refus initiaux et deux budgets ; les 96 observations anciennes ne sont pas
+rejouées à l’identique. Le seul changement du test précise les statuts de refus ;
+les SDK restent identiques. Support/actions/mutations restent ouverts.
 L'admission commune du follower refuse désormais les liens/portails non découpés
 avant toute mutation : 192 variantes, port C et incumbent préservé. 48 paires
 de curseurs discrets et 36 parcours courbes par OS, six contrats directs par OS,
