@@ -50,12 +50,16 @@ public:
     /// Constructs an empty follower with owned settings.
     explicit NavigationPathFollower(NavigationPathFollowerSettings settings = {});
 
+    /// Installs a continuous path. Provider-local discontinuities and portal
+    /// traversals require route composition and are rejected without changing
+    /// the current source or cursor; this follower never executes their actions.
     [[nodiscard]] bool setPath(Path path);
     /// Retains an immutable source without copying its arrays. The source must remain immutable
     /// through every alias. Validation and length preparation are O(point count), with O(1)
     /// private storage and no allocation; cursor/state never belongs to the shared source.
     /// Non-finite segment lengths or a total not representable as float are rejected.
-    /// Failure preserves the current source and cursor. clear() releases the shared owner.
+    /// Semantic boundaries are rejected as in setPath. Failure preserves the current
+    /// source and cursor. clear() releases the shared owner.
     [[nodiscard]] bool setSharedPath(std::shared_ptr<const Path> path);
     void clear() noexcept;
     [[nodiscard]] bool hasPath() const noexcept {

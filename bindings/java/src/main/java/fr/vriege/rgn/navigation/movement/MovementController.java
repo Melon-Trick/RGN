@@ -139,6 +139,8 @@ public final class MovementController extends NativeResource {
      * <p>Use this lower-cost mode when a host locomotion system performs its own interpolation. For
      * curvature-aware continuous following, use {@link #setTrajectory(NavigationPath,
      * NavigationVolume, TrajectoryConfig)}.</p>
+     * <p>Unsplit provider links and portal traversals require route execution and are rejected.
+     * Rejection preserves this controller's current movement and retained source.</p>
      *
      * @param path open path created by the same SDK instance
      * @throws NullPointerException if {@code path} is null

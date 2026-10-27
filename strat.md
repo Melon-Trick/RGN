@@ -615,6 +615,13 @@ nulles à petite échelle ; il partage les mêmes calculs de position et de dire
 avec hypot double seulement hors de la plage ordinaire de norme carrée. Source,
 certificat et autorité restent immuables ; aucun epsilon métier ajouté.
 [Spans positifs, coût ciblé et limites](test/benchmarks/reports/trajectory-small-span-20261027/README.md).
+L'admission continue du follower refuse les frontières sémantiques non découpées
+avant de toucher son source/curseur ; contrôleur C++ et port C partagent ce garde.
+Le plan et Engine gardent l'ordre des actions et leur acquittement hôte. Les
+croisements dans une fenêtre couvrant plusieurs branches restent un défaut de
+projection/prévisualisation à traiter dans leurs propriétaires existants : aucune
+réduction silencieuse du look-ahead utilisateur ni exception de fixture.
+[Admission et six refus de la garantie ordonnée](test/benchmarks/reports/ordered-cursor-admission-20261027/README.md).
 Le comparateur de cohorte sépare le garde d'identité des scènes et le contrat
 pur d'observation : CLI strict conservé, horloges/cohortes et réussites
 individuelles protégées, 27 tests Python passants. Toute comparaison entre

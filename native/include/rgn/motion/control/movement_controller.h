@@ -102,6 +102,8 @@ public:
         return settings_.predictionMode;
     }
     [[nodiscard]] bool valid() const noexcept;
+    /// Installs continuous movement only; unsplit discontinuities/portal traversals
+    /// refuse transactionally. Use the route execution owner for semantic actions.
     [[nodiscard]] bool setPath(Path path);
     [[nodiscard]] bool setTrajectory(NavigationTrajectory trajectory);
     /// Installs one executable span transactionally; known invalid corridors/body mismatches

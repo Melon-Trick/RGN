@@ -1,6 +1,8 @@
 #include <rgn/motion/control/kinematic_position.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
 #include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/motion/trajectory/smoothing_mode.h>
+#include <rgn/motion/trajectory/smoothing_settings.h>
 #include <rgn/navigation/navigation.h>
 #include <rgn/planning/core/navigation_path.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
@@ -387,9 +389,75 @@ bool translatedMotion() {
     return true;
 }
 
+class CrossingSpace final : public rgn::TrajectoryConstraint {
+public:
+    rgn::TrajectoryConstraintStamp stamp() const override {
+        return {};
+    }
+    bool contains(rgn::Vec3 p) const override {
+        return p.finite();
+    }
+    bool permitsSegment(rgn::Vec3 a, rgn::Vec3 b, float) const override {
+        return a.finite() && b.finite();
+    }
+};
+bool curvedCrossing(rgn::SmoothingMode mode, float scale, unsigned turn) {
+    using namespace rgn;
+    Path path;
+    path.points = {{{-2, -2, 0}}, {{2, 2, 0}}, {{-2, 2, 0}}, {{2, -2, 0}}, {{4, -2, 0}}};
+    for (auto& point : path.points) {
+        for (unsigned i = 0; i < turn; ++i)
+            point.position = {-point.position.y, point.position.x, point.position.z};
+        point.position = point.position * scale + Vec3{64, -32, 8};
+    }
+    CrossingSpace space;
+    NavigationTrajectorySettings fitting;
+    fitting.agentRadius = 0;
+    SmoothingSettings smoothing;
+    smoothing.mode = mode;
+    auto built = NavigationTrajectory::build(path, space, fitting, smoothing);
+    MovementControllerSettings settings;
+    settings.waypointTolerance = .015625F * scale;
+    settings.lookAheadDistance = .0625F * scale;
+    settings.arrivalTolerance = 0;
+    MovementController controller({}, settings);
+    if (!built || !controller.setTrajectory(std::move(*built.trajectory)))
+        return false;
+    const auto* curve = controller.trajectory();
+    std::size_t previous{};
+    for (unsigned i = 0; i <= 512; ++i) {
+        const auto sample = curve->sample(curve->length() * (static_cast<float>(i) / 512));
+        if (!sample)
+            return false;
+        MovementState state;
+        state.position = sample->position;
+        const auto command = controller.update(state, .05F);
+        if (!command.valid || command.pathPointIndex < previous
+            || (command.reachedPathEnd && i != 512))
+            return false;
+        previous = command.pathPointIndex;
+        if (i == 512 && !command.reachedPathEnd)
+            return false;
+    }
+    return true;
+}
+bool curvedCrossings() {
+    bool ok = true;
+    for (auto mode : {rgn::SmoothingMode::cubicHermite,
+                      rgn::SmoothingMode::centripetalCatmullRom,
+                      rgn::SmoothingMode::naturalCubicSpline})
+        for (float scale : {.5F, 1.F, 4.F})
+            for (unsigned turn = 0; turn < 4; ++turn)
+                ok &= curvedCrossing(mode, scale, turn);
+    std::cout << "curved_crossing_variants=36\n";
+    return ok;
+}
 } // namespace
 
 int main() {
+    if (!require(curvedCrossings(),
+                 "curved crossings retain ordered progress without early arrival"))
+        return EXIT_FAILURE;
     if (!controllerPredictionContracts())
         return EXIT_FAILURE;
     if (!controllerSnapshotContracts())

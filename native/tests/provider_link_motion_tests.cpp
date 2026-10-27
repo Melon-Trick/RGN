@@ -7,6 +7,7 @@
 #endif
 #include <rgn/ffi/engine/engine_handles.h> // IWYU pragma: keep (opaque handle definition)
 #include <rgn/ffi/motion/motion_handles.h> // IWYU pragma: keep (opaque handle definition)
+#include <rgn/ffi/queries/path_handle.h>   // IWYU pragma: keep (opaque handle definition)
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/models/navigation_support_state.h>
 #include <rgn/motion/trajectory/motion_plan.h>
@@ -703,6 +704,22 @@ int main() {
     MovementController controller;
     ok &= require(!controller.setMotionPlan(MotionPlan::buildGround(fixture(), 0.3F, 1.8F)),
                   "a standalone controller must reject an unsplit link path");
+    const auto continuous = plan.segment(0);
+    if (!continuous || !controller.setMotionPlan(*continuous))
+        return EXIT_FAILURE;
+    const auto* incumbent = controller.motionPlan();
+    ok &= require(!controller.setPath(fixture()) && controller.motionPlan() == incumbent,
+                  "raw setPath cannot bypass the action split or replace its incumbent plan");
+    RgnMovementController raw;
+    raw.value = std::make_unique<MovementController>();
+    if (!raw.value->setMotionPlan(*continuous))
+        return EXIT_FAILURE;
+    const auto* nativeIncumbent = raw.value->motionPlan();
+    const RgnNavigationPath rawPath{fixture()};
+    ok &=
+        require(rgn_movement_controller_set_path(&raw, &rawPath) == RGN_NAVIGATION_INVALID_ARGUMENT
+                    && raw.value->motionPlan() == nativeIncumbent,
+                "C raw path admission preserves the native action refusal and incumbent");
     ok &= require(executes(true, true, false),
                   "service must execute both local links and resume each floor");
     ok &= loopBeforeAction();

@@ -1,0 +1,280 @@
+{
+  "base": "ab2ed6dc",
+  "reports": {
+    "before": {
+      "path": "before/20261026-234644-e60c1a17/regression.json",
+      "passed": false,
+      "selected_tests": [
+        "rgn.path-following",
+        "rgn.provider-link-motion"
+      ]
+    },
+    "after-windows": {
+      "path": "after-windows/20261026-234941-bf113619/regression.json",
+      "passed": true,
+      "selected_tests": [
+        "rgn.engine-action-execution",
+        "rgn.ground-motion-corpus",
+        "rgn.motion-route",
+        "rgn.movement-controller",
+        "rgn.path-following",
+        "rgn.provider-link-motion"
+      ]
+    },
+    "after-linux": {
+      "path": "after-linux/20261026-235406-225040fb/regression.json",
+      "passed": true,
+      "selected_tests": [
+        "rgn.engine-action-execution",
+        "rgn.ground-motion-corpus",
+        "rgn.motion-route",
+        "rgn.movement-controller",
+        "rgn.path-following",
+        "rgn.provider-link-motion"
+      ]
+    },
+    "final-windows": {
+      "path": "final-windows/20261026-235429-6be2362d/regression.json",
+      "passed": true,
+      "selected_tests": [
+        "rgn.movement-controller",
+        "rgn.path-following",
+        "rgn.provider-link-motion"
+      ]
+    },
+    "imports-windows": {
+      "path": "imports-windows/20261026-235920-645566ef/regression.json",
+      "passed": true,
+      "selected_tests": [
+        "rgn.movement-controller"
+      ]
+    },
+    "final-linux": {
+      "path": "final-linux/20261026-235926-21e58c47/regression.json",
+      "passed": true,
+      "selected_tests": [
+        "rgn.movement-controller"
+      ]
+    }
+  },
+  "source_sha256": {
+    "native/src/motion/following/navigation_path_follower.cpp": "081f26a122c38a89f0097c79b7972fcbac78c53499622fd717f103eec0e387c9",
+    "native/include/rgn/motion/following/navigation_path_follower.h": "8cd4a1b64a3e6d3e1032ed45ccb56eceb7c1c8d51fda7fcbec26a87f31ff074c",
+    "native/include/rgn/motion/control/movement_controller.h": "af221a4749e90b5d2188f6d1d37c60dce3be464d392a8684efd11653a63d84f1",
+    "native/include/rgn/native_api.h": "7fd417f9b51c1bf7c92a144f59e56b1b9c54c8e5aec0520a83af25644bc64118",
+    "native/tests/path_following_tests.cpp": "bf6c497e33846aa6c6c8a9afe65823883c875a0c3838d5c39342de0673bcce4b",
+    "native/tests/provider_link_motion_tests.cpp": "e6b15f7828226655ad0dc9dd7b7bd7948a9f06aa435eae28f8105a49391316e7",
+    "native/tests/movement_controller_tests.cpp": "446efcf992f704c62424b89f011f4bfa3fbf153d5f1bc27bb5439fefb2eab849",
+    "bindings/java/src/main/java/fr/vriege/rgn/navigation/movement/MovementController.java": "65e4e6a734ee677b29edc65c3ce66cb574dae0c2f4736cec348311c45d7d4c14"
+  },
+  "archive_sha256": "c83969a3cc2ce9accd08eaf2c515bb5c5f39c4e4946c16712c7a4b867619d4ca",
+  "boundary_variants_per_os": 192,
+  "boundary_setter_refusals_per_os": 384,
+  "discrete_crossing_pairs_per_os": 48,
+  "curved_crossings_per_os": 36,
+  "observer": {
+    "inputs": [
+      {
+        "name": "reference",
+        "command": [
+          "/usr/bin/g++",
+          "-O3",
+          "-DNDEBUG",
+          "-std=c++20",
+          "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ordered-cursor-20261027/ordinary_observer.cpp",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ordered-cursor-20261027/follower-before.o",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless/native/librgn_native.a",
+          "-ldl",
+          "-o",
+          "/tmp/rgn-cursor-observers-jnt5bql5/reference"
+        ],
+        "sdk_sha256": "8f474bbc40137c95c907fab2ffc49844383c552e2e3ee528d9c212ae08dcf8e6"
+      },
+      {
+        "name": "candidate",
+        "command": [
+          "/usr/bin/g++",
+          "-O3",
+          "-DNDEBUG",
+          "-std=c++20",
+          "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ordered-cursor-20261027/ordinary_observer.cpp",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless/native/librgn_native.a",
+          "-ldl",
+          "-o",
+          "/tmp/rgn-cursor-observers-jnt5bql5/candidate"
+        ],
+        "sdk_sha256": "8f474bbc40137c95c907fab2ffc49844383c552e2e3ee528d9c212ae08dcf8e6"
+      },
+      {
+        "name": "wide-window",
+        "command": [
+          "/usr/bin/g++",
+          "-O3",
+          "-DNDEBUG",
+          "-std=c++20",
+          "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/include",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ordered-cursor-20261027/wide_window_observer.cpp",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless/native/librgn_native.a",
+          "-ldl",
+          "-o",
+          "/tmp/rgn-cursor-observers-jnt5bql5/wide-window"
+        ],
+        "sdk_sha256": "8f474bbc40137c95c907fab2ffc49844383c552e2e3ee528d9c212ae08dcf8e6"
+      }
+    ],
+    "ordinary_cases": 96,
+    "ordinary_records": 13056,
+    "float_fields": 235008,
+    "ordinary_bit_identical": true,
+    "binary_bytes": 1190016,
+    "wide_window_cases": 16,
+    "wide_window_premature": 6,
+    "old_owner_sha256": "95477ac2abb48b095a8f0081bdb96aa56b685e05d0668d0f34a431300432ee33"
+  },
+  "strict": [
+    {
+      "source": "native/src/motion/following/navigation_path_follower.cpp",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/src/motion/following/navigation_path_follower.cpp",
+        "-p",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless",
+        "--config-file=/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/.clang-tidy",
+        "--extra-arg-before=--driver-mode=g++",
+        "--quiet"
+      ],
+      "exit_code": 0
+    },
+    {
+      "source": "native/tests/path_following_tests.cpp",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/path_following_tests.cpp",
+        "-p",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless",
+        "--config-file=/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/.clang-tidy",
+        "--extra-arg-before=--driver-mode=g++",
+        "--quiet"
+      ],
+      "exit_code": 0
+    },
+    {
+      "source": "native/tests/provider_link_motion_tests.cpp",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/provider_link_motion_tests.cpp",
+        "-p",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless",
+        "--config-file=/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/.clang-tidy",
+        "--extra-arg-before=--driver-mode=g++",
+        "--quiet"
+      ],
+      "exit_code": 0
+    },
+    {
+      "source": "native/tests/movement_controller_tests.cpp",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/movement_controller_tests.cpp",
+        "-p",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless",
+        "--config-file=/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/.clang-tidy",
+        "--extra-arg-before=--driver-mode=g++",
+        "--quiet"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "memory": {
+    "path-following": {
+      "allocations": 2108,
+      "frees": 2108,
+      "cumulative_bytes": 2038872,
+      "in_use_bytes": 0,
+      "errors": 0
+    },
+    "provider-link-motion": {
+      "allocations": 60518,
+      "frees": 60518,
+      "cumulative_bytes": 5389890,
+      "in_use_bytes": 0,
+      "errors": 0
+    }
+  },
+  "benchmark": {
+    "absolute_contracts_passed": true,
+    "comparison_passed": false,
+    "timing": {
+      "passed": false,
+      "reference_median_ms": 92.2030055000036,
+      "candidate_median_ms": 97.21577949999016,
+      "maximum_allowed_median_ms": 101.42330605000397,
+      "maximum_median_regression_percent": 10,
+      "jitter_allowance_ms": 5,
+      "candidate_within_limit": true,
+      "distributions": {
+        "reference": {
+          "count": 8,
+          "min_ms": 84.98341400000697,
+          "median_ms": 92.2030055000036,
+          "max_ms": 109.3261740000031,
+          "median_absolute_deviation_ms": 4.856434499998841
+        },
+        "candidate": {
+          "count": 8,
+          "min_ms": 88.65691799999809,
+          "median_ms": 97.21577949999016,
+          "max_ms": 126.63153799999805,
+          "median_absolute_deviation_ms": 5.595494499992526
+        },
+        "reference_control": {
+          "count": 8,
+          "min_ms": 87.68266500000266,
+          "median_ms": 102.49754299999836,
+          "max_ms": 131.34804399999211,
+          "median_absolute_deviation_ms": 12.357014499997376
+        }
+      },
+      "reference_control": {
+        "passed": false,
+        "forward": {
+          "passed": false,
+          "reference_median_ms": 92.2030055000036,
+          "candidate_median_ms": 102.49754299999836,
+          "maximum_allowed_median_ms": 101.42330605000397,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5
+        },
+        "reverse": {
+          "passed": true,
+          "reference_median_ms": 102.49754299999836,
+          "candidate_median_ms": 92.2030055000036,
+          "maximum_allowed_median_ms": 112.74729729999821,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5
+        }
+      },
+      "verdict": "inconclusive"
+    }
+  },
+  "known_open": {
+    "wide_window_cases": 16,
+    "premature_first_observation_arrivals": 6,
+    "qualified": false,
+    "next": "Shared ordered projection/preview in existing owners; preserve user look-ahead settings. This admission guard does not solve it."
+  },
+  "limits": [
+    "Finite authoritative-observation sequences; not host contact/avoidance or physical feasibility qualification.",
+    "Wide-window looping progress explicitly fails six of sixteen valid configurations.",
+    "Comparative wall time inconclusive due unstable same-binary reference; no performance pass or CPU gain.",
+    "C transport refusal tested; Java changes are documentation only with unchanged native-call/retained-source order; no fresh FFM, Studio or whole-project campaign."
+  ],
+  "remaining": {
+    "checked": 123,
+    "open": 99,
+    "total": 222
+  },
+  "source_hash_format": "Canonical LF; evidence.zip retains actual source bytes."
+}

@@ -492,8 +492,20 @@ directs par OS, 360 courbes/149 040 champs flottants bit à bit identiques ; rev
 mémoire et seul benchmark trajectory contrôlé passent. [Preuves numériques](test/benchmarks/reports/trajectory-small-span-20261027/README.md).
 Sous-flux/débordements du fitting hors campagne, cusps, transitions entre
 providers/actions, perturbations et jerk physique restent ouverts. Prochaine
-action : auditer la progression ordonnée du curseur aux actions et croisements,
-puis les jonctions entre providers, sans confondre G1 et continuité dynamique.
+action : corriger la projection/prévisualisation ambiguë des boucles avant les
+jonctions entre providers, sans confondre G1 et continuité dynamique. La sonde
+native de fenêtre large donne six arrivées prématurées sur seize réglages valides,
+dès la première observation proche du départ ; refus conservé, aucun look-ahead
+ou défaut changé pour le masquer. Le contrôle Nav2 de distance de recherche
+confirme la classe d'ambiguïté, pas un correctif RGN.
+L'admission commune du follower refuse désormais les liens/portails non découpés
+avant toute mutation : 192 variantes, port C et incumbent préservé. 48 paires
+de curseurs discrets et 36 parcours courbes par OS, six contrats directs par OS,
+quatre unités strictes et deux Memcheck passent ; 13 056 commandes ordinaires/
+235 008 champs flottants restent bit à bit identiques. Le seul benchmark
+path-following garde zéro allocation et ses contrats absolus, mais son contrôle
+de référence varie de 92,20 à 102,50 ms : temps comparé inconclusif sous REG-002.
+[Admission, preuves ciblées et défaut ouvert](test/benchmarks/reports/ordered-cursor-admission-20261027/README.md).
 [Cinq catégories et limites](test/benchmarks/reports/trajectory-knot-continuity-20261026/README.md).
 
 Le composite Studio appartient à `coordination/cohorts`, derrière une transaction propriétaire, sans retour vers Runner/Application ni backend concret ; gardes transitifs et remplacements partagés de preview/filtre/pose qualifiés. Les nouveaux helpers respectent le seuil cognitif25 ; `readArrivalPlacement`33→20 est qualifié par le codec partagé ; `saveRunReport`129, `stepFrame`29 et inspecteur acteur156 restent hérités à décomposer sous ARCH-001/PLAN-001/LINT-002. Le156 est reproduit sur le parent ; aucune conformité globale. [Revue et filiation](test/benchmarks/reports/studio-cohort-policy-20261021/README.md). [Revue et suppressions ciblées](test/benchmarks/reports/studio-cohort-publication-20261021/README.md).

@@ -8,6 +8,7 @@
 #include <limits>
 #include <memory>
 #include <utility>
+#include <vector>
 
 namespace {
 bool require(bool condition, const char* message) {
@@ -248,6 +249,110 @@ bool rejoinSpendsLookAhead() {
             }
     return ok;
 }
+bool semanticBoundaryRefusals() {
+    using namespace rgn;
+    bool ok = true;
+    std::size_t variants{};
+    for (float scale : {.5F, 1.F, 4.F})
+        for (unsigned turn = 0; turn < 4; ++turn)
+            for (bool translated : {false, true})
+                for (bool shared : {false, true}) {
+                    const auto pose = [=](Vec3 point) {
+                        for (unsigned i = 0; i < turn; ++i)
+                            point = {-point.y, point.x, point.z};
+                        return point * scale + (translated ? Vec3{64, -32, 8} : Vec3{});
+                    };
+                    Path path;
+                    path.points = {{pose({})}, {pose({2, 0, 0})}};
+                    auto source = std::make_shared<const Path>(path);
+                    NavigationPathFollower follower;
+                    if (!(shared ? follower.setSharedPath(source) : follower.setPath(path)))
+                        return false;
+                    static_cast<void>(follower.follow(path.points.front().position, {}, .1F));
+                    const auto cursor = follower.cursor();
+                    const auto remaining = follower.remainingDistance(path.points.front().position);
+                    for (unsigned marker = 0; marker < 4; ++marker) {
+                        auto rejected = path;
+                        if (marker == 0 || marker == 2)
+                            rejected.discontinuities.push_back({17, 2, 0, 1});
+                        if (marker == 1 || marker == 2)
+                            rejected.portalTraversals.push_back(
+                                {{1, 2, path.points[0].position, path.points[1].position}, 0});
+                        if (marker == 3)
+                            rejected.discontinuities.push_back({});
+                        ok &= require(
+                            !follower.setPath(rejected)
+                                && !follower.setSharedPath(std::make_shared<const Path>(rejected))
+                                && follower.cursor() == cursor
+                                && follower.remainingDistance(path.points.front().position)
+                                       == remaining
+                                && follower.path().discontinuities.empty()
+                                && follower.path().portalTraversals.empty()
+                                && (!shared || &follower.path() == source.get()),
+                            "raw following rejects semantic boundaries without replacing its "
+                            "source or cursor");
+                        ++variants;
+                    }
+                }
+    std::cout << "semantic_boundary_variants=" << variants << '\n';
+    return ok;
+}
+bool orderedCrossingCase(float scale, unsigned turn, bool translated, bool returning) {
+    using namespace rgn;
+    const auto pose = [=](Vec3 point) {
+        for (unsigned i = 0; i < turn; ++i)
+            point = {-point.y, point.x, point.z};
+        return point * scale + (translated ? Vec3{64, -32, 8} : Vec3{});
+    };
+    Path path;
+    path.points = returning
+                      ? std::vector<PathPoint>{{{-2, 0, 0}},
+                                               {{2, 0, 0}},
+                                               {{2, .25F, 0}},
+                                               {{-2, .25F, 0}},
+                                               {{-2, 2, 0}}}
+                      : std::vector<PathPoint>{
+                            {{-2, -2, 0}}, {{2, 2, 0}}, {{-2, 2, 0}}, {{2, -2, 0}}, {{4, -2, 0}}};
+    for (auto& point : path.points)
+        point.position = pose(point.position);
+    NavigationPathFollowerSettings settings;
+    settings.waypointTolerance = .015625F * scale;
+    settings.lookAheadDistance = .0625F * scale;
+    NavigationPathFollower owned(settings), shared(settings);
+    if (!owned.setPath(path) || !shared.setSharedPath(std::make_shared<const Path>(path)))
+        return false;
+    std::size_t cursor{};
+    bool ok = true;
+    for (std::size_t leg = 1; leg < path.points.size(); ++leg)
+        for (unsigned part = 0; part <= 16; ++part) {
+            const auto position = lerp(path.points[leg - 1].position,
+                                       path.points[leg].position,
+                                       static_cast<float>(part) / 16);
+            for (unsigned repeat = 0; repeat < 2; ++repeat) {
+                const auto a = owned.follow(position, {}, .05F);
+                const auto b = shared.follow(position, {}, .05F);
+                const bool last = leg + 1 == path.points.size() && part == 16;
+                ok &= require(
+                    a.valid && b.valid && owned.cursor() >= cursor && owned.cursor() <= leg + 1
+                        && owned.cursor() == shared.cursor() && a.target == b.target
+                        && a.remainingDistance == b.remainingDistance && a.reachedPathEnd == last
+                        && b.reachedPathEnd == last,
+                    "crossings and nearby returning legs preserve ordered independent cursors");
+                cursor = owned.cursor();
+            }
+        }
+    return ok;
+}
+bool orderedCrossings() {
+    bool ok = true;
+    for (float scale : {.5F, 1.F, 4.F})
+        for (unsigned turn = 0; turn < 4; ++turn)
+            for (bool translated : {false, true})
+                for (bool returning : {false, true})
+                    ok &= orderedCrossingCase(scale, turn, translated, returning);
+    std::cout << "ordered_crossing_pairs=48\n";
+    return ok;
+}
 } // namespace
 
 int main() {
@@ -258,6 +363,8 @@ int main() {
     ok &= finalRegionConsumesOnlyTerminalSuffix();
     ok &= displacedRouteRejoin();
     ok &= rejoinSpendsLookAhead();
+    ok &= semanticBoundaryRefusals();
+    ok &= orderedCrossings();
     Path path;
     path.points = {
         {{0.0F, 0.0F, 0.0F}}, {{2.0F, 0.0F, 0.0F}}, {{2.0F, 2.0F, 0.0F}}, {{4.0F, 2.0F, 0.0F}}};

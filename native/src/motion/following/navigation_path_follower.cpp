@@ -36,8 +36,8 @@ void accumulateLength(double value, double& sum, double& correction) noexcept {
 // ordinary next-waypoint shortcut. Finite binary32 inputs are widened before subtraction;
 // squared differences/products fit binary64, including subnormal-length outgoing legs.
 // O(1) time/storage; no oracle, allocation or retained state and no CPU improvement claimed.
-bool passedOutgoingLeg(Vec3 position, Vec3 waypoint, Vec3 end,
-                       float tolerance, float lookAhead) noexcept {
+bool passedOutgoingLeg(
+    Vec3 position, Vec3 waypoint, Vec3 end, float tolerance, float lookAhead) noexcept {
     const double dx = static_cast<double>(end.x) - static_cast<double>(waypoint.x);
     const double dy = static_cast<double>(end.y) - static_cast<double>(waypoint.y);
     const double dz = static_cast<double>(end.z) - static_cast<double>(waypoint.z);
@@ -47,8 +47,7 @@ bool passedOutgoingLeg(Vec3 position, Vec3 waypoint, Vec3 end,
     const double squared = dx * dx + dy * dy + dz * dz;
     const double projection = px * dx + py * dy + pz * dz;
     const double window = static_cast<double>(lookAhead);
-    if (!(squared > 0) || !(projection > 0)
-        || px * px + py * py + pz * pz > window * window)
+    if (!(squared > 0) || !(projection > 0) || px * px + py * py + pz * pz > window * window)
         return false;
     const double fraction = projection / squared;
     const double ox = px - fraction * dx;
@@ -89,7 +88,11 @@ bool NavigationPathFollower::setSharedPath(std::shared_ptr<const Path> path) {
 }
 
 bool NavigationPathFollower::preparePath(const Path& path) {
-    if (!settings_.valid() || path.points.empty())
+    // This owner advances continuous movement only. Route composition must split
+    // semantic boundaries before admission; proximity/look-ahead cannot execute
+    // an action or acknowledge a provider transfer. Refuse before changing state.
+    if (!settings_.valid() || path.points.empty() || !path.discontinuities.empty()
+        || !path.portalTraversals.empty())
         return false;
     for (const PathPoint& point : path.points)
         if (!point.position.finite() || !point.direction.finite() || !point.facingDirection.finite()
@@ -168,8 +171,11 @@ NavigationDesiredMotion NavigationPathFollower::follow(Vec3 position,
                     ++outgoing;
                 const auto& next = path().points[outgoing];
                 passed = sameRouteSpace(next, current)
-                         && passedOutgoingLeg(position, waypoint, next.position,
-                                              settings_.waypointTolerance, settings_.lookAheadDistance);
+                         && passedOutgoingLeg(position,
+                                              waypoint,
+                                              next.position,
+                                              settings_.waypointTolerance,
+                                              settings_.lookAheadDistance);
             }
         }
         if (!reached && !passed)

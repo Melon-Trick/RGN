@@ -2002,6 +2002,8 @@ rgn_movement_controller_create(const RgnNavigationAgentProfile* agent,
                                RgnMovementController** output_controller);
 RGN_NATIVE_API void RGN_NATIVE_CALL
 rgn_movement_controller_destroy(RgnMovementController* controller);
+/** Installs continuous movement only. Unsplit provider links/portal traversals return
+ * INVALID_ARGUMENT without replacing current movement; use route execution for actions. */
 RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL
 rgn_movement_controller_set_path(RgnMovementController* controller, const RgnNavigationPath* path);
 RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL

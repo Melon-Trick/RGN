@@ -626,6 +626,12 @@ Le propriétaire NavigationPathFollower reconnaît la progression observée sur 
 rayon sortant avec tolérance/fenêtre publiques, sans traverser un changement
 d'espace entrant ou sortant ni remplacer le certificat de support.
 [Qualification de progression et limites](../test/benchmarks/reports/ground-linear-progress-20261026/README.md).
+Sa préparation commune refuse les discontinuités et portails non découpés avant
+mutation ; `MovementController::setPath` et le port C partagent cette admission.
+Les propriétaires de composition/exécution gardent seuls les actions et transferts.
+Le garde ne résout pas la projection courbe ambiguë dans une fenêtre couvrant
+plusieurs branches : six arrivées prématurées sur seize réglages valides restent
+conservées. [Admission et limites du curseur](../test/benchmarks/reports/ordered-cursor-admission-20261027/README.md).
 
 Le port privé [`MotionPlanSupportAccess`](../native/internal/rgn/motion/trajectory/motion_plan_support.h)
 retient le propriétaire réel de la contrainte déjà présente dans un plan ; les
