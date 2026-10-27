@@ -625,8 +625,15 @@ revenant dans son intérieur est bornée, sous la tolérance waypoint publique.
 O((Q+S) log A) lectures, O(1) mémoire, sans nouvelle couche ou réglage caché.
 256 parcours complets par OS, observations corrigées, quatre contrats directs
 C++/C par OS, revue/mémoire et seul comparatif navigation-engine qualifient la
-case native du curseur. Les arrêts/reprises physiques, lifecycle multi-providers
-et autres cas restent séparés et ouverts. [Contrat, variations et limites](test/benchmarks/reports/crossed-journeys-20261027/README.md).
+case native du curseur. La préparation numérique commune conserve maintenant les intersections minces
+avec un seul inset borné géométriquement ; même projecteur, même budget et même
+certificat strict. [Qualification ciblée](test/benchmarks/reports/velocity-lens-20261027/README.md) :
+108 variantes permanentes, 16 parcours avec deux arrêts/reprises chacun et
+cinq contrats directs par OS ; cinq revues, mémoire et deux comparatifs passent.
+Ancienne sonde brute contrôlée : 59/64→64/64 arrivées cinématiquement valides
+par OS, sans qualification du monde. La matrice permanente des parcours physiques
+(sens/repères/échelles), lifecycle multi-providers et autres cas restent ouverts.
+124/222 cases cochées, 98 ouvertes ; aucun ticket global clos. [Contrat, variations et limites](test/benchmarks/reports/crossed-journeys-20261027/README.md).
 Les [preuves de la fenêtre large](test/benchmarks/reports/ordered-trajectory-window-20261027/README.md)
 et leurs essais rejetés restent datés, sans les transformer en qualification globale.
 [Admission initiale et refus conservés](test/benchmarks/reports/ordered-cursor-admission-20261027/README.md).

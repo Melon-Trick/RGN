@@ -504,8 +504,19 @@ passent. Les 512 départs/100 boucles et preuves datées de la [fenêtre large](
 restent conservés. Le profil précédent reste daté ; aucune nouvelle qualification
 Java/Studio ou physique hôte arbitraire. La case locale du curseur est close,
 KIN-001/ARCH-001/PLAN-001 et les autres cases de physique/lifecycle restent ouverts.
-Les sept alertes combinées d'une ancienne sonde brute sont conservées, sans
-qualification physique ni assimilation aux parcours retenus actuels.
+La [préparation numérique de vitesse](test/benchmarks/reports/velocity-lens-20261027/README.md) est réparée :
+inset appliqué une fois, borné par l'intersection ; objectif de repos seulement
+si l'ancre de freinage arrondie refuse le certificat inchangé. 108 variantes
+permanentes et 16 parcours en S avec deux arrêts/reprises chacun par OS passent,
+ainsi que cinq contrats directs par OS, cinq unités strictes, Memcheck et les
+deux seuls comparatifs concernés. Les 18 anciens parcours de bordure restent
+qualifiés sous leur borne de 600 pas. Les sept anciennes alertes combinées restent
+datées ; une requalification contrôlée à la base dab696a8 constate maintenant
+59/64→64/64 arrivées cinématiquement valides par OS pour la sonde brute, sans
+certificat de monde retenu. Aucune qualification de collisions hôtes déduite.
+La case look-ahead reste ouverte : prochaine action, matrice permanente des
+parcours physiques avec sens/repères/échelles, puis actions/mutations.
+Comptage inchangé : 124/222 cochés, 98 ouverts ; aucun ticket global clos.
 L'admission commune du follower refuse désormais les liens/portails non découpés
 avant toute mutation : 192 variantes, port C et incumbent préservé. 48 paires
 de curseurs discrets et 36 parcours courbes par OS, six contrats directs par OS,

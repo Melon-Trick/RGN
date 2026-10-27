@@ -74,10 +74,29 @@ bool boundaryRecovery(Vec3 normal, Vec3 tangent, float scale) {
         return false;
     constexpr float dt = 1.F / 60;
     auto raw = snapshotMotionController(controller);
-    // This observed state has a safe braking command but cannot turn under the
-    // same jerk limit without crossing the wall. Ordinary tracking must refuse.
-    if (!raw || motion_detail::ControllerIntentAccess::step(*raw, state, dt).valid)
+    if (!raw)
         return false;
+    // This capture originally needed the independent braking fallback. A more
+    // capable interchangeable projection may now find a safe direct step: test
+    // its physical certificate instead of requiring one implementation to fail.
+    const auto direct = motion_detail::ControllerIntentAccess::step(*raw, state, dt);
+    if (direct.valid) {
+        const auto next = integrateKinematicPosition(state.position, direct.desiredVelocity, dt);
+        const auto acceleration = (direct.desiredVelocity - state.velocity) / dt;
+        const auto jerk = (acceleration - state.acceleration) / dt;
+        if (direct.reachedPathEnd || direct.desiredAcceleration != acceleration
+            || direct.desiredJerk != jerk
+            || !support->permitsSegment(state.position, next, profile.radius)
+            || !motion_detail::permitsKinematicVelocity(direct.desiredVelocity,
+                                                        state.velocity,
+                                                        state.acceleration,
+                                                        profile.maximumSpeed,
+                                                        profile.maximumAcceleration,
+                                                        profile.maximumDeceleration,
+                                                        profile.maximumJerk,
+                                                        dt))
+            return false;
+    }
     bool arrived = false;
     for (unsigned step = 0; step < 600; ++step) {
         const auto command = controller.update(state, dt);

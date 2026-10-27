@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <limits>
 #include <span>
 
@@ -14,6 +15,30 @@ namespace rgn::motion_detail {
 // per coordinate (729 endpoints), then explicit refusal. This is not a physical
 // tolerance and never enlarges velocity/acceleration/jerk limits.
 inline constexpr int physicalStepRepairExtent = 4;
+
+/// Limit a numerical proposal inset to the geometry actually available. Uniformly
+/// eroding two radii by m preserves their overlap only if 2*m <= r1+r2-distance;
+/// no individual radius may become negative either. This necessary bound does
+/// not assert joint feasibility. Original constraints and the independent float
+/// dynamics certificate remain the only admission authority.
+/// B balls cost O(B^2) time/O(1) auxiliary and retained memory, no allocation,
+/// callbacks or reclamation. Here B=3 immediate physical spheres, hence three
+/// pair visits. This repairs numerical preparation, not a CPU optimization.
+inline double velocityEnvelopeInwardMargin(std::span<const VelocityBall> balls, double requested) {
+    double margin = requested;
+    for (std::size_t i = 0; i < balls.size(); ++i) {
+        margin = std::min(margin, balls[i].radius);
+        for (std::size_t j = 0; j < i; ++j) {
+            const auto& a = balls[i];
+            const auto& b = balls[j];
+            const double separation = std::hypot(double(a.center.x) - double(b.center.x),
+                                                 double(a.center.y) - double(b.center.y),
+                                                 double(a.center.z) - double(b.center.z));
+            margin = std::min(margin, std::max(0., (a.radius + b.radius - separation) / 2.));
+        }
+    }
+    return margin;
+}
 
 /// Preserve a bounded-jerk continuation as well as the immediate physical limits.
 /// An observation outside the feasible envelope is explicitly refused.
@@ -36,25 +61,31 @@ inline bool enforceVelocityEnvelope(const NavigationAgentProfile& agent,
         command.desiredJerk = (command.desiredAcceleration - state.acceleration) / dt;
         return true;
     }
-    auto balls = kinematicVelocityBalls(state.velocity,
-                                        state.acceleration,
-                                        agent.maximumSpeed,
-                                        agent.maximumAcceleration,
-                                        agent.maximumDeceleration,
-                                        agent.maximumJerk,
-                                        dt);
-    const double margin = std::min(std::min(balls[1].radius, balls[2].radius) * .0001,
-                                   16.0 * double(std::numeric_limits<float>::epsilon())
-                                       * std::max(1.0, double(agent.maximumSpeed)));
-    for (auto& ball : balls)
-        ball.radius = std::max(0., ball.radius - margin);
+    const auto balls = kinematicVelocityBalls(state.velocity,
+                                              state.acceleration,
+                                              agent.maximumSpeed,
+                                              agent.maximumAcceleration,
+                                              agent.maximumDeceleration,
+                                              agent.maximumJerk,
+                                              dt);
+    const double requestedMargin = std::min(std::min(balls[1].radius, balls[2].radius) * .0001,
+                                            16.0 * double(std::numeric_limits<float>::epsilon())
+                                                * std::max(1.0, double(agent.maximumSpeed)));
     const auto immediate = std::span<const VelocityBall>(balls).first(3);
-    const auto projected = projectVelocity(command.desiredVelocity, immediate, {}, {512, margin});
+    const double margin = velocityEnvelopeInwardMargin(immediate, requestedMargin);
+    const auto braking = brakingVelocity(state.velocity, state.acceleration, agent.maximumJerk, dt);
+    const bool brakingPermitted = permitted(braking);
+    // A real-valued maximal-jerk decay can round to an uncertifiable velocity.
+    // If that anchor is unavailable, project the rest preference through the SAME
+    // spheres and existing iteration limit to find another continuation. Zero is
+    // a proposal objective, never an instantaneous published stop. Apply numerical
+    // inset once, inside the projector; shrinking its inputs as well can erase a
+    // thin feasible lens. Every selected float still needs the unchanged oracle.
+    const auto preferred = brakingPermitted ? command.desiredVelocity : Vec3{};
+    const auto projected = projectVelocity(preferred, immediate, {}, {512, margin});
     Vec3 selected = projected.velocity;
     if (projected.status != VelocityProjectionStatus::success || !permitted(selected)) {
-        const auto braking =
-            brakingVelocity(state.velocity, state.acceleration, agent.maximumJerk, dt);
-        bool certified = permitted(braking);
+        bool certified = brakingPermitted;
         selected = braking;
         if (!certified) {
             // Near tangency, rounding each component can require several ULPs in

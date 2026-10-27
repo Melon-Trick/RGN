@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/crossed-journeys-20261027/NEXT.json`.
+Reprise technique : `build/lookahead-lifecycle-20261027/NEXT.json`.
 Les [knots privés confondus](../test/benchmarks/reports/trajectory-knot-continuity-20261026/README.md)
 sont corrigés dans le propriétaire du fitting : source/callback/quota brut conservés,
 proposition stationnaire refusée. 864 variantes et six contrats ciblés par OS,
@@ -47,10 +47,16 @@ quatre modes, sens/échelles/portées/repères et observation corrigée, horizon
 défaut. La nouvelle stagnation passe de 4 096 pas sans arrivée au repos au pas
 951 ; quatre contrats directs par OS, deux unités strictes, mémoire et seul
 comparatif navigation-engine passent. Le kernel de projection reste partagé,
-les frontières d'action sont préservées. Prochaine action : look-ahead physique,
-faible vitesse, arrêt/reprise et changements de segment. Sept alertes d'une
-ancienne sonde brute, cusps, fitting hors campagne, jerk et lifecycle entre
-providers restent ouverts dans leurs périmètres ; aucun passage global déduit.
+les frontières d'action sont préservées. L'[intersection numérique de vitesse](../test/benchmarks/reports/velocity-lens-20261027/README.md)
+est réparée sans relever les limites ni le budget : 108 variantes permanentes,
+16 parcours physiques en S avec deux arrêts/reprises chacun et cinq contrats
+directs par OS ; cinq revues, mémoire et deux comparatifs concernés passent.
+Les sept alertes de l'ancienne sonde restent datées ; la requalification
+contrôlée à dab696a8 passe de 59/64 à 64/64 arrivées cinématiquement valides
+par OS, sans certificat de monde retenu. Prochaine action : matrice permanente
+de look-ahead physique avec sens/repères/échelles, puis actions/mutations.
+Cusps, fitting hors campagne, jerk et lifecycle entre providers restent ouverts ;
+124/222 cochés, 98 ouverts et 11 tickets globaux ouverts. Aucun passage global déduit.
 Ne pas relancer les campagnes sans rapport.
 La [limite du certificat](../test/benchmarks/reports/ground-certificate-layout-20261026/README.md)
 est réparée sans relever le garde CMake : distances XY privées, arithmétique

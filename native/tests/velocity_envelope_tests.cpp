@@ -2,6 +2,7 @@
 #include <rgn/motion/constraints/velocity_projection.h>
 #include <rgn/motion/control/velocity_envelope.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <exception>
@@ -21,6 +22,70 @@ double magnitude(Vec3 value) {
 void require(bool value, const char* message) {
     if (!value)
         throw std::runtime_error(message);
+}
+struct TangentContinuationCase {
+    float space;
+    float rate;
+    unsigned plane;
+    float sign;
+    bool coast;
+
+    Vec3 frame(Vec3 value, float factor) const {
+        for (unsigned axis = 0; axis < plane; ++axis)
+            value = {value.z, value.x, value.y};
+        return value * (factor * sign);
+    }
+};
+void tangentContinuation(const TangentContinuationCase& fixture) {
+    // Captured after two valid low-speed commands in a retained bent corridor.
+    // The ideal decay rounds to an unchanged velocity; releasing its acceleration
+    // would exceed jerk. This does not prove that another continuation is absent.
+    MovementState state;
+    state.velocity = fixture.frame({.12498756498098373F, -.0017626374028623104F, 0}, fixture.space);
+    state.acceleration = fixture.frame({1.9998099803924561F, -.027571745216846466F, 0},
+                                       fixture.space * fixture.rate);
+    NavigationAgentProfile profile;
+    profile.maximumSpeed = .125F * fixture.space;
+    profile.maximumAcceleration = 8 * fixture.space * fixture.rate;
+    profile.maximumDeceleration = 12 * fixture.space * fixture.rate;
+    profile.maximumJerk = 64 * fixture.space * fixture.rate * fixture.rate;
+    const float step = (1.F / 32) / fixture.rate;
+    for (unsigned frame = 0; frame < 256; ++frame) {
+        MovementCommand command;
+        command.desiredVelocity = frame == 0 && fixture.coast ? state.velocity : Vec3{};
+        if (!motion_detail::enforceVelocityEnvelope(profile, state, step, command)) {
+            std::cerr << "Tangent continuation: space=" << fixture.space << " rate=" << fixture.rate
+                      << " plane=" << fixture.plane << " sign=" << fixture.sign
+                      << " coast=" << fixture.coast << " frame=" << frame << '\n';
+            require(false, "a rounded-away ideal decay must not hide another feasible velocity");
+        }
+        const auto acceleration = (command.desiredVelocity - state.velocity) / step;
+        const auto jerk = (acceleration - state.acceleration) / step;
+        require(magnitude(command.desiredVelocity) <= double(profile.maximumSpeed)
+                    && magnitude(acceleration) <= double(
+                           std::min(profile.maximumAcceleration, profile.maximumDeceleration))
+                    && magnitude(jerk) <= double(profile.maximumJerk),
+                "the actual velocity and derivatives obey every original bound without epsilon");
+        require(command.desiredAcceleration == acceleration && command.desiredJerk == jerk,
+                "continuation exports its actual rounded derivatives");
+        state.velocity = command.desiredVelocity;
+        state.acceleration = acceleration;
+        if (state.velocity == Vec3{} && state.acceleration == Vec3{})
+            return;
+    }
+    require(false, "the bounded continuation reaches exact rest");
+}
+void tangentContinuations() {
+    unsigned count{};
+    for (float space : {.0625F, 1.F, 16.F})
+        for (float rate : {.5F, 1.F, 2.F})
+            for (unsigned plane = 0; plane < 3; ++plane)
+                for (float sign : {-1.F, 1.F})
+                    for (bool coast : {false, true}) {
+                        tangentContinuation({space, rate, plane, sign, coast});
+                        ++count;
+                    }
+    std::cout << "tangent_continuation_variants=" << count << '\n';
 }
 void projectionContracts() {
     using namespace motion_detail;
@@ -101,6 +166,7 @@ void replay(MovementState observed) {
 int main() {
     try {
         projectionContracts();
+        tangentContinuations();
         unsigned visits = 0;
         const auto reject = [&](Vec3) {
             ++visits;

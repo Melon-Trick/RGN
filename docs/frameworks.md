@@ -406,6 +406,19 @@ consomment par cette interface commune. Les 150 variantes C++ et leurs consommat
 [périmètre retenu](../test/benchmarks/reports/kinematic-affine-rounding-20261019/README.md), sans nouveau réglage de tolérance.
 Le rejeu dédié de ces milieux via les transports C/Java reste sous ARCH-001.
 
+L'[enveloppe de vitesse](../native/internal/rgn/motion/control/velocity_envelope.h)
+est le contrat de calcul partagé du contrôleur et des stratégies d'arrivée/détour.
+Elle prépare les sphères de contraintes, propose via le
+[projecteur interchangeable](../native/internal/rgn/motion/constraints/velocity_projection.h),
+puis exige le [certificat cinématique strict](../native/internal/rgn/motion/constraints/kinematic_velocity_bounds.h)
+sur la vitesse et ses dérivées binaire32 réelles. L'inset numérique s'applique
+une fois, borné par les rayons et recouvrements de paires ; O(B²) temps/O(1)
+mémoire, B=3 ici. Cette borne nécessaire ne certifie pas la faisabilité jointe.
+Une ancre de freinage non certifiable sélectionne un objectif de repos projeté,
+sans arrêt instantané, relèvement des limites ou budget supplémentaire.
+Ce calcul pur ne publie rien ; admission, source/observation et autorité
+restent aux propriétaires. [Preuves ciblées et limites](../test/benchmarks/reports/velocity-lens-20261027/README.md).
+
 La [construction segment/plan binaire32](../native/internal/rgn/framework/math/binary32_plane_intersection.h)
 appartient également à `framework/math`. Son admission vérifie l'environnement
 IEEE/arrondi au plus proche et les subnormaux ; l'appelant le conserve jusqu'à
