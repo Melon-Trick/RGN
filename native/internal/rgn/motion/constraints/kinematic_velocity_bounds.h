@@ -137,8 +137,12 @@ bool visitKinematicVelocityLattice(Vec3 origin, Vec3 velocity, Vec3 acceleration
     const auto balls = kinematicVelocityBalls(velocity, acceleration, maximumSpeed,
                                                maximumAcceleration, maximumDeceleration,
                                                maximumJerk, step);
-    const std::array<double, 3> v{velocity.x, velocity.y, velocity.z};
-    const std::array<double, 3> a{acceleration.x, acceleration.y, acceleration.z};
+    const std::array<double, 3> v{static_cast<double>(velocity.x),
+                                 static_cast<double>(velocity.y),
+                                 static_cast<double>(velocity.z)};
+    const std::array<double, 3> a{static_cast<double>(acceleration.x),
+                                 static_cast<double>(acceleration.y),
+                                 static_cast<double>(acceleration.z)};
     const kinematic_lattice_detail::Spheres spheres{
         {std::array<double, 3>{}, v,
          {v[0] + a[0] * double(step), v[1] + a[1] * double(step), v[2] + a[2] * double(step)}},

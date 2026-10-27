@@ -84,12 +84,11 @@ réponse physique, sans progression impossible vers sa pose courante. 216 arrêt
 sur demi-espaces/rayons/repères, sept contrats directs par OS, trois unités strictes,
 mémoire et profil ciblés passent ; deux comparatifs passent, troisième ELF identique.
 64 parcours/512 observations Linux entièrement identiques, tailles 368/760 stables.
-Prochaine action : expliciter les six conversions exactes du header cinématique
-pour le scan spécialisé, puis requalifier le diagnostic V8/A16/D16/J32 et auditer
-les critères de clôture des enveloppes natives. Aucun quota/tolérance relevé.
-Noyau cognitif 105→113, fixture héritée 59 et contrôle cognitif spécialisé de la
-nouvelle fixture incomplet (six diagnostics d'élargissement dans le header
-cinématique existant) restent ouverts sous ARCH-001 ; les trois revues strictes
+Les [six conversions exactes](../test/benchmarks/reports/kinematic-widening-20261027/README.md) sont explicites ; le scan spécialisé de la fixture passe, deux contrats directs
+par OS et SDK identiques au bit près. Prochaine action : requalifier le diagnostic
+V8/A16/D16/J32 et auditer les critères de clôture des enveloppes natives.
+Aucun quota/tolérance relevé. Noyau cognitif 105→113 et fixture héritée 59 restent
+ouverts sous ARCH-001 ; les trois revues strictes
 configurées passent. Aucun diagnostic spécialisé masqué.
 La configuration Linux a exigé une reprise avec les outils du cache ; anciens
 timeouts conservés, aucune nouvelle copie de SDK ni plafond CTest relevé.

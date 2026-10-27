@@ -767,10 +767,11 @@ prévision/support séparés. Les 64 parcours et 512 observations Linux restent
 identiques hors tailles ; 96 variantes/deux rollbacks, quatre contrats directs
 par OS et trois unités strictes configurées passent. **Qualité ouverte** : noyau
 hérité cognitif 105→113 à décomposer par progrès/cible, ancienne fixture à 59.
-Le nouveau helper passe le seuil 25 dans le scan spécialisé du follower ; celui
-de la nouvelle fixture reste incomplet sur six diagnostics d'élargissement
-float→double du header cinématique existant. Aucun diagnostic supprimé ou scan
-global propre déduit. Les deux blocages Recast et les six maintiens
+Le nouveau helper passe le seuil 25 dans le scan spécialisé du follower. Les
+[six conversions exactes](test/benchmarks/reports/kinematic-widening-20261027/README.md) du header cinématique sont désormais explicites : le même scan spécialisé
+de `controller_frontier_tests.cpp` passe, sans diagnostic désactivé. Deux contrats
+directs par OS et bibliothèques SDK bit à bit identiques ; aucune revue cognitive
+globale propre déduite. Les deux blocages Recast et les six maintiens
 préexistants de `brakingPrefix` sont corrigés : [contrat partagé d'arrêt](test/benchmarks/reports/braking-response-lattice-20261027/README.md).
 Le suivi exige toujours une progression vers sa cible ; l'arrêt répare la
 réponse physique sans cette condition. O(L³) candidats, O(L) pile et O(1)
