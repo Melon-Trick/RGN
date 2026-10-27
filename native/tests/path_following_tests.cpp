@@ -1,5 +1,9 @@
-#include <rgn/navigation/navigation.h>
 #include <rgn/motion/following/tracking_intent.h>
+#include <rgn/motion/following/trajectory_tracking.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/motion/trajectory/smoothing_mode.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/navigation.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
@@ -111,8 +115,8 @@ bool preparedIntentCase(const TrackingPreparationCase& fixture) {
     using namespace rgn;
     Path path;
     path.points = {{{0, 0, 0}}, {{1, 0, 0}}, {{1, 1, 0}}};
-    const NavigationPathFollowerSettings settings{.025F, fixture.reach, fixture.speed, 8,
-                                                  fixture.slowdown};
+    const NavigationPathFollowerSettings settings{
+        .025F, fixture.reach, fixture.speed, 8, fixture.slowdown};
     NavigationPathFollower legacy(settings), prepared(settings);
     const auto source = std::make_shared<const Path>(path);
     if (fixture.shared ? (!legacy.setSharedPath(source) || !prepared.setSharedPath(source))
@@ -126,17 +130,20 @@ bool preparedIntentCase(const TrackingPreparationCase& fixture) {
     static_cast<void>(motion_detail::PathTrackingProducer::follow(
         prepared, {}, {}, dt, preparedSupport, 0, fixture.refinements, true));
     const Vec3 position{fixture.position, 0, 0}, velocity{.125F, 0, 0};
-    const auto old = legacy.follow(position, velocity, dt, publicSupport, 0, fixture.refinements, true);
+    const auto old =
+        legacy.follow(position, velocity, dt, publicSupport, 0, fixture.refinements, true);
     const auto intent = motion_detail::PathTrackingProducer::follow(
         prepared, position, velocity, dt, preparedSupport, 0, fixture.refinements, true);
-    const bool finiteCap = fixture.constrained && intent.motion.valid && !intent.motion.reachedPathEnd;
+    const bool finiteCap =
+        fixture.constrained && intent.motion.valid && !intent.motion.reachedPathEnd;
     const auto cap = intent.approachSpeedLimit(distance(position, intent.motion.target));
-    bool ok = require(sameMotion(old, intent.motion) && legacy.cursor() == prepared.cursor()
-                          && legacy.remainingDistance(position) == prepared.remainingDistance(position)
-                          && first.checks == second.checks,
-                      "prepared tracking retains the public geometry, cursor and oracle count");
+    bool ok =
+        require(sameMotion(old, intent.motion) && legacy.cursor() == prepared.cursor()
+                    && legacy.remainingDistance(position) == prepared.remainingDistance(position)
+                    && first.checks == second.checks,
+                "prepared tracking retains the public geometry, cursor and oracle count");
     ok &= require(finiteCap ? (std::isfinite(cap) && cap >= 0 && cap <= intent.motion.speedLimit)
-                           : (std::isinf(cap) && cap > 0),
+                            : (std::isinf(cap) && cap > 0),
                   "only the owning constrained producer materializes an additional cap");
     const auto invalid = motion_detail::PathTrackingProducer::follow(
         prepared, position, velocity, 0, preparedSupport, 0, fixture.refinements, true);
@@ -151,8 +158,13 @@ bool preparedIntentVariants(bool shared, bool constrained, unsigned& count) {
             for (float speed : {.125F, 2.F})
                 for (float position : {0.F, .5F, .875F, 1.F})
                     for (std::size_t refinements : {0U, 24U}) {
-                        if (!preparedIntentCase({shared, constrained, reach, slowdown, speed, position,
-                                                  refinements}))
+                        if (!preparedIntentCase({shared,
+                                                 constrained,
+                                                 reach,
+                                                 slowdown,
+                                                 speed,
+                                                 position,
+                                                 refinements}))
                             return false;
                         ++count;
                     }
@@ -165,6 +177,108 @@ bool preparedIntentContracts() {
             if (!preparedIntentVariants(shared, constrained, count))
                 return false;
     std::cout << "prepared_tracking_intent_variants=" << count << '\n';
+    return true;
+}
+
+class TrackingSpace final : public rgn::TrajectoryConstraint {
+public:
+    bool allowed{true};
+    rgn::TrajectoryConstraintStamp stamp() const override {
+        return {rgn::navigation_domains::volume, 81, 0};
+    }
+    bool contains(rgn::Vec3 point) const override {
+        return allowed && point.finite();
+    }
+    bool permitsSegment(rgn::Vec3 a, rgn::Vec3 b, float radius) const override {
+        return contains(a) && contains(b) && radius >= 0;
+    }
+};
+
+bool curvePreparationCase(const rgn::NavigationTrajectory& curve,
+                          bool finalDestination,
+                          bool anticipate,
+                          bool constrained,
+                          bool exhausted,
+                          rgn::Vec3 position) {
+    using namespace rgn;
+    using namespace motion_detail;
+    TrackingSpace support;
+    const TrajectoryTrackingDynamics dynamics{2, 8, 12};
+    const TrajectoryTrackingSettings settings{.025F, .5F, 2, .125F, 24, true};
+    float cursor = exhausted ? curve.length() * 2 : 0;
+    const auto result = TrajectoryTrackingProducer::follow(curve,
+                                                           constrained ? &support : nullptr,
+                                                           cursor,
+                                                           dynamics,
+                                                           settings,
+                                                           finalDestination,
+                                                           position,
+                                                           {},
+                                                           1.F / 32,
+                                                           anticipate);
+    bool ok = require(result.motion.valid && result.motion.target.finite()
+                          && result.motion.velocity.finite() && cursor >= 0
+                          && cursor <= curve.length() && (!exhausted || cursor == curve.length()),
+                      "curve preparation owns ordered geometry and bounds retargeted progress");
+    ok &= require(!result.approachSlowdownDistance && std::isinf(result.approachSpeedLimit(0)),
+                  "curve preparation supplies no extra discrete approach rule");
+    support.allowed = false;
+    const float previous = cursor;
+    const auto refused = TrajectoryTrackingProducer::follow(curve,
+                                                            &support,
+                                                            cursor,
+                                                            dynamics,
+                                                            settings,
+                                                            finalDestination,
+                                                            position,
+                                                            {},
+                                                            1.F / 32,
+                                                            anticipate);
+    ok &= require(!refused.motion.valid && !refused.approachSlowdownDistance && cursor == previous,
+                  "unsupported curve origin refuses without consuming progress or stale metadata");
+    return ok;
+}
+
+bool curvePreparationVariants(const rgn::NavigationTrajectory& curve, unsigned& count) {
+    for (bool finalDestination : {false, true})
+        for (bool anticipate : {false, true})
+            for (bool constrained : {false, true})
+                for (bool exhausted : {false, true})
+                    for (rgn::Vec3 position : {rgn::Vec3{},
+                                               rgn::Vec3{1, 0, 0},
+                                               rgn::Vec3{1.5F, .5F, 0},
+                                               rgn::Vec3{2, 1, 0}}) {
+                        if (!curvePreparationCase(curve,
+                                                  finalDestination,
+                                                  anticipate,
+                                                  constrained,
+                                                  exhausted,
+                                                  position))
+                            return false;
+                        ++count;
+                    }
+    return true;
+}
+
+bool curvePreparationContracts() {
+    using namespace rgn;
+    Path path;
+    path.points = {{{0, 0, 0}}, {{1, 0, 0}}, {{2, 1, 0}}};
+    unsigned count{};
+    for (auto mode : {SmoothingMode::cubicHermite,
+                      SmoothingMode::centripetalCatmullRom,
+                      SmoothingMode::naturalCubicSpline}) {
+        MotionPlanSettings settings;
+        settings.smoothing.mode = mode;
+        auto support = std::make_shared<TrackingSpace>();
+        const auto plan = MotionPlan::buildConstrained(path, support, .125F, settings);
+        if (!require(plan.trajectory() != nullptr,
+                     "curve producer fixture requires a fitted curve"))
+            return false;
+        if (!curvePreparationVariants(*plan.trajectory(), count))
+            return false;
+    }
+    std::cout << "prepared_curve_tracking_variants=" << count << '\n';
     return true;
 }
 
@@ -443,6 +557,7 @@ int main() {
     ok &= suffixDistances();
     ok &= retainedCorner();
     ok &= preparedIntentContracts();
+    ok &= curvePreparationContracts();
     ok &= finalRegionConsumesOnlyTerminalSuffix();
     ok &= displacedRouteRejoin();
     ok &= rejoinSpendsLookAhead();

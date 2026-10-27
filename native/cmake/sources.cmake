@@ -319,6 +319,7 @@ set(RGN_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/queries/navigation_reachability_query.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/dynamic/navigation_dynamic_replanner.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/following/navigation_path_follower.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/following/trajectory_tracking.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/following/navigation_progress_monitor.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/search/path_query.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/search/hierarchy_corridor.cpp"

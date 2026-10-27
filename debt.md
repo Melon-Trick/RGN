@@ -530,10 +530,11 @@ sans choix de représentation dans le consommateur : 384 variantes et deux contr
 directs par OS, 64 parcours/17 922 commandes/512 observations identiques avant/après
 par OS, revue/mémoire et deux comparatifs passent. Aucun comportement modifié :
 le témoin de ralentissement 0,5 contre 2 m/s reste ouvert. Prochaine action
-ARCH-001/KIN-001 : extraire le producteur courbe encore dans le contrôleur vers
-`motion/following`, derrière ce contrat commun avec paramètres restreints ; puis
-distinguer la cible mobile du waypoint nécessaire, sans supprimer le freinage
-aux corners indispensables. Jerk continu ouvert.
+KIN-001 : distinguer la cible mobile du waypoint nécessaire sans supprimer le
+freinage aux corners indispensables. Le [producteur courbe](test/benchmarks/reports/curve-tracking-owner-20261027/README.md) est extrait
+vers `motion/following` derrière le même contrat, avec paramètres restreints :
+192 variantes, deux contrats directs par OS et parcours/commandes avant/après
+identiques ; revue/mémoire et comparatifs ciblés, aucune nouvelle fonctionnalité. Jerk continu ouvert. La fixture héritée `semanticBoundaryRefusals` reste à décomposer sous KIN-001/ARCH-001 : cognitif 59 reproduit sur le parent, nouvelles fonctions sous 25.
 125/222 cochés, 97 ouverts ; aucun des 11 tickets globaux n'est clos.
 L'admission commune du follower refuse désormais les liens/portails non découpés
 avant toute mutation : 192 variantes, port C et incumbent préservé. 48 paires
@@ -738,11 +739,15 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 Suivi physique : [contrat privé du producteur](test/benchmarks/reports/tracking-approach-contract-20261027/README.md) qualifié à comportement
 conservé, sans nouveau type public ni autorité. Le contrôleur consomme la règle
 d'approche fournie avec la proposition ; source/oracle/curseur et publication
-restent chez leurs propriétaires. **Écart identifié encore ouvert** :
-`followTrajectory` produit la géométrie courbe dans `movement_controller.cpp`
-et reçoit tout son profil ; l'extraire vers `motion/following` derrière le même
-contrat et des paramètres restreints avant correction des enveloppes KIN-001.
-Deux contrats ciblés par OS et preuves avant/après, sans conformité globale.
+restent chez leurs propriétaires. L'[écart du producteur courbe](test/benchmarks/reports/curve-tracking-owner-20261027/README.md) est
+réparé dans ce périmètre : `TrajectoryTrackingProducer` appartient à
+`motion/following`, avec copie des seuls réglages/limites utilisés et sans
+dépendance au contrôleur, fitting ou moniteur de progrès. Ancien helper retiré ;
+192 variantes et deux contrats directs par OS, commandes avant/après identiques,
+revue/mémoire et comparatifs ciblés. Les enveloppes KIN-001 restent ouvertes ;
+aucune conformité globale déduite. L'ancienne fixture `semanticBoundaryRefusals`
+reste à séparer : complexité cognitive 59 sous seuil 25, reproduite sur le parent
+fa680bf1 ; nouvelles fonctions/producteur sous 25, aucune suppression du diagnostic.
 
 Identités de régions : le [diagnostic rouge](test/benchmarks/reports/ground-region-identity-diagnosis-20261025/README.md)
 reste conservé ; le domaine partagé refuse maintenant watershed avant filtrage

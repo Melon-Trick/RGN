@@ -8,9 +8,8 @@
 #include <rgn/motion/following/arrival_speed.h>
 #include <rgn/motion/following/navigation_path_follower.h>
 #include <rgn/motion/following/navigation_progress_monitor.h>
-#include <rgn/motion/following/steering_visibility.h>
 #include <rgn/motion/following/tracking_intent.h>
-#include <rgn/motion/following/trajectory_projection.h>
+#include <rgn/motion/following/trajectory_tracking.h>
 #include <rgn/motion/models/navigation_support_state.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/motion/trajectory/navigation_trajectory.h>
@@ -179,138 +178,6 @@ bool certifyRoundedStep(const MotionPlan& plan,
     return false;
 }
 
-NavigationDesiredMotion followTrajectory(const NavigationTrajectory& trajectory,
-                                         const TrajectoryConstraint* constraint,
-                                         float& cursor,
-                                         const NavigationAgentProfile& agent,
-                                         const MovementControllerSettings& settings,
-                                         bool finalDestination,
-                                         Vec3 position,
-                                         Vec3 currentVelocity,
-                                         float deltaTime,
-                                         bool anticipate) {
-    NavigationDesiredMotion result;
-    if (!trajectory.valid()
-        || !motion_detail::steeringStartPermitted(
-            constraint, position, trajectory.clearanceRadius()))
-        return result;
-    const float length = trajectory.length();
-    // A successful retarget may shorten the arc below the old cursor. Keep the
-    // projection interval ordered before converting its sample count to size_t.
-    cursor = std::clamp(cursor, 0.0F, length);
-    const float searchEnd = std::min(
-        length, cursor + settings.lookAheadDistance * 2.0F + currentVelocity.length() * deltaTime);
-    const float searchStep = std::max(0.025F, settings.lookAheadDistance / 24.0F);
-    // Continuous geometric progress is independent of destination acceptance policy.
-    // Sample-phase jumps otherwise disturb curvature anticipation and terminal braking.
-    // Intermediate link endpoints still retain their waypoint approach contract below.
-    const auto projected =
-        motion_detail::projectTrajectory(trajectory, position, cursor, searchEnd, searchStep);
-    if (!projected)
-        return result;
-    cursor = std::max(cursor, *projected);
-    const auto endpoint = trajectory.sample(length);
-    if (!endpoint)
-        return result;
-    const float endpointDistance = distance(position, endpoint->position);
-    // Endpoint proximity is ambiguous on loops and returning spans. Consume the
-    // ordered arc before accepting arrival; a nearby endpoint cannot skip its prefix.
-    const float finalRadius = finalDestination ? settings.arrivalTolerance : 0.F;
-    const float arrivalRadius = finalRadius > 0 ? finalRadius : settings.waypointTolerance;
-    if (length - cursor <= arrivalRadius && endpointDistance <= arrivalRadius) {
-        cursor = length;
-        result.target = endpoint->position;
-        result.facingDirection = endpoint->facing;
-        result.hasFacingDirection = true;
-        result.pathPointIndex = endpoint->segment;
-        result.reachedPathEnd = true;
-        result.valid = true;
-        return result;
-    }
-
-    const auto preview =
-        motion_detail::trajectoryPreviewLimit(trajectory,
-                                              cursor,
-                                              std::min(length, cursor + settings.lookAheadDistance),
-                                              searchStep,
-                                              settings.waypointTolerance);
-    if (!preview)
-        return result;
-    const auto target = motion_detail::visibleSteeringTarget(
-        constraint,
-        position,
-        trajectory.clearanceRadius(),
-        cursor,
-        *preview,
-        settings.motionPlan.maximumSteeringRefinements,
-        [&](float distanceAlong) { return trajectory.sample(distanceAlong); });
-    if (!target)
-        return result;
-    Vec3 direction = (target->position - position).normalized();
-    if (direction.lengthSquared() < 0.5F)
-        direction = target->tangent;
-    // Exhausting the arc does not imply physical arrival (overshoot or a moved
-    // endpoint). Keep braking tied to the distance still separating the agent.
-    // Keep the distance to the actual endpoint. Braking toward the acceptance boundary
-    // can asymptotically stop just outside it (and before the ordered curve cursor).
-    // Once inside the final region, the ordinary bounded terminal braking takes over.
-    result.remainingDistance = std::max(endpointDistance, length - cursor);
-    const float slowdown =
-        motion_detail::arrivalSpeedScale(result.remainingDistance, settings.slowdownDistance);
-    float maximumSpeed = agent.maximumSpeed;
-    // A predicted physical refusal makes a shortened visible chord a braking
-    // target. Ordinary narrow corridors keep their existing cruise policy.
-    if (anticipate && target->distance < std::min(length, cursor + settings.lookAheadDistance))
-        maximumSpeed =
-            std::min(maximumSpeed,
-                     agent.maximumSpeed
-                         * motion_detail::arrivalSpeedScale(distance(position, target->position),
-                                                            settings.slowdownDistance));
-    // A visible terminal chord ends at rest: endpoint curvature must not impose
-    // an arbitrarily low cruise speed while returning from a small overshoot.
-    if (target->position != endpoint->position && target->curvature > 1.0e-6F)
-        maximumSpeed =
-            std::min(maximumSpeed, std::sqrt(agent.maximumAcceleration / target->curvature));
-    if (smoothingOptimizer(settings.motionPlan.smoothing.mode) != SmoothingOptimizer::none
-        || result.remainingDistance <= settings.slowdownDistance || anticipate) {
-        // Account for bends BEFORE the look-ahead target, with enough distance to brake.
-        // A terminal look-ahead can already be on a straight final span while the body
-        // is still crossing a bend. Finite-time arrival must not bypass that bend's cap.
-        // The sampling budget is fixed; safety remains enforced by the retained swept oracle.
-        const float horizon =
-            std::min(length,
-                     cursor + settings.lookAheadDistance
-                         + currentVelocity.lengthSquared() / (2 * agent.maximumDeceleration));
-        for (int i = 0; i <= 16; ++i) {
-            const float along = std::lerp(cursor, horizon, static_cast<float>(i) / 16);
-            const auto future = trajectory.sample(along);
-            if (!future || future->curvature <= 1.e-6F)
-                continue;
-            const float lateralLimitSquared = agent.maximumAcceleration / future->curvature;
-            maximumSpeed = std::min(
-                maximumSpeed,
-                std::sqrt(lateralLimitSquared + 2 * agent.maximumDeceleration * (along - cursor)));
-        }
-    }
-    const Vec3 requestedVelocity = direction * (maximumSpeed * slowdown);
-    result.speedLimit = maximumSpeed;
-    Vec3 velocityDelta = requestedVelocity - currentVelocity;
-    const float maximumDelta = agent.maximumAcceleration * deltaTime;
-    if (velocityDelta.lengthSquared() > maximumDelta * maximumDelta)
-        velocityDelta = velocityDelta.normalized() * maximumDelta;
-    result.velocity = currentVelocity + velocityDelta;
-    result.direction =
-        result.velocity.lengthSquared() > 1.0e-8F ? result.velocity.normalized() : direction;
-    result.facingDirection = target->facing;
-    result.hasFacingDirection = true;
-    result.acceleration = velocityDelta / deltaTime;
-    result.speed = result.velocity.length();
-    result.target = target->position;
-    result.pathPointIndex = target->segment;
-    result.valid = result.velocity.finite() && result.facingDirection.finite();
-    return result;
-}
-
 } // namespace
 
 bool MovementControllerSettings::valid() const noexcept {
@@ -358,15 +225,32 @@ MovementCommand MovementController::makeIntent(const MovementState& state,
     } else {
         tracking =
             hasTrajectory()
-                ? motion_detail::TrackingIntent{followTrajectory(
-                      *trajectory(), motionPlan_ ? motionPlan_->constraint() : nullptr,
-                      trajectoryCursor_, agent_, settings_, finalDestination_, state.position,
-                      state.velocity, deltaTime, anticipate)}
+                ? motion_detail::TrajectoryTrackingProducer::follow(
+                      *trajectory(),
+                      motionPlan_ ? motionPlan_->constraint() : nullptr,
+                      trajectoryCursor_,
+                      {agent_.maximumSpeed, agent_.maximumAcceleration, agent_.maximumDeceleration},
+                      {settings_.waypointTolerance,
+                       settings_.lookAheadDistance,
+                       settings_.slowdownDistance,
+                       settings_.arrivalTolerance,
+                       settings_.motionPlan.maximumSteeringRefinements,
+                       smoothingOptimizer(settings_.motionPlan.smoothing.mode)
+                           != SmoothingOptimizer::none},
+                      finalDestination_,
+                      state.position,
+                      state.velocity,
+                      deltaTime,
+                      anticipate)
                 : motion_detail::PathTrackingProducer::follow(
-                      follower_, state.position, state.velocity, deltaTime,
+                      follower_,
+                      state.position,
+                      state.velocity,
+                      deltaTime,
                       motionPlan_ ? motionPlan_->constraint() : nullptr,
                       motionPlan_ ? motionPlan_->clearanceRadius() : 0.0F,
-                      settings_.motionPlan.maximumSteeringRefinements, finalDestination_);
+                      settings_.motionPlan.maximumSteeringRefinements,
+                      finalDestination_);
     }
     const auto& pathMotion = tracking.motion;
     if (!pathMotion.valid)

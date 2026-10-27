@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/tracking-approach-contract-20261027/NEXT.json`.
+Reprise technique : `build/curve-tracking-owner-20261027/NEXT.json`.
 Les [knots privés confondus](../test/benchmarks/reports/trajectory-knot-continuity-20261026/README.md)
 sont corrigés dans le propriétaire du fitting : source/callback/quota brut conservés,
 proposition stationnaire refusée. 864 variantes et six contrats ciblés par OS,
@@ -63,9 +63,12 @@ Les 64/64 trajectoires brutes restent valides. La [préparation du suivi](../tes
 possède désormais sa règle d'approche, à comportement conservé : 384 variantes,
 deux contrats directs par OS, 64 parcours/17 922 commandes/512 observations
 identiques avant/après par OS, deux revues, mémoire et deux comparatifs passent.
-Le ralentissement excessif reste ouvert. Prochaine action : extraire le producteur
-courbe encore dans le contrôleur derrière ce même contrat privé, puis corriger
-l'approche des cibles mobiles en préservant les corners nécessaires.
+Le [producteur courbe](../test/benchmarks/reports/curve-tracking-owner-20261027/README.md) est aussi extrait vers le suivi avec paramètres
+restreints : 192 variantes/trois familles et deux contrats directs par OS, mêmes
+commandes avant/après ; revue/mémoire et comparatifs ciblés. Ancien helper retiré,
+aucune nouvelle autorité/ABI. Le ralentissement excessif reste ouvert : prochaine
+action, distinguer cible mobile et waypoint nécessaire dans le producteur discret
+en préservant corners/actions et les limites physiques.
 La configuration Linux a exigé une reprise avec les outils du cache ; anciens
 timeouts conservés, aucune nouvelle copie de SDK ni plafond CTest relevé.
 Cusps, fitting hors campagne, jerk, actions/mutations et lifecycle entre providers

@@ -1,0 +1,64 @@
+{
+  "base": "fa680bf1",
+  "reports": {
+    "windows": "final-source-windows/20261027-071040-9dbc4d3f/regression.json",
+    "linux": "final-linux/development/20261027-071056-5d83af1b/regression.json"
+  },
+  "source_sha256": {
+    "native/internal/rgn/motion/following/trajectory_tracking.h": "914c12a55a71e2f06ecf5bee99713145e11e51f0c7aa580f3e185954a3628653",
+    "native/src/motion/following/trajectory_tracking.cpp": "74897bffd9d6ff7b9a47ad5ba7162e5871350f900ca470c03a96d2042882eda5",
+    "native/src/motion/control/movement_controller.cpp": "19e27ebe9a6bf44b8f8d2712571e6f3d3a7b928a8d5e070fa238448d774fd2e1",
+    "native/tests/path_following_tests.cpp": "e0d0fb33ec2dd4860217559b49d247ad39a7eaa1ed250c096be49cba0aacb5a1",
+    "native/cmake/sources.cmake": "917eaca5f97ac36df6cfe4d61247701190b443e2b3b5d0ead04977589cfd909b"
+  },
+  "comparison": {
+    "windows": {
+      "observed_bytes": 1992800,
+      "decoded_bytes": 1991136,
+      "command_frames": 17922,
+      "complete_journeys": 64,
+      "public_follower_queries": 512,
+      "sizeof_follower_controller": [
+        360,
+        752
+      ],
+      "decoded_sha256": "ee6b7da53879c3982d4110a7ce0f6f587f92ed725e224c13aa624a0865b84e6e",
+      "exact_equal": true
+    },
+    "linux": {
+      "observed_bytes": 1991136,
+      "decoded_bytes": 1991136,
+      "command_frames": 17922,
+      "complete_journeys": 64,
+      "public_follower_queries": 512,
+      "sizeof_follower_controller": [
+        360,
+        752
+      ],
+      "decoded_sha256": "5c67270cd97013b6d082917b4ad8e8080e0d5477520a51fa1f072b8da2d68b0b",
+      "exact_equal": true
+    }
+  },
+  "archive_sha256": "1902d508feece92b32ab237e4215a8abfbaf2330d6eb5836ed37ac5c6e37f4d5",
+  "scope": "Architecture extraction only. Geometric/cursor/oracle/command behavior unchanged; moving-preview slowdown intentionally still open.",
+  "prepared_variants_per_os": 384,
+  "curve_variants_per_os": 192,
+  "direct_tests_per_os": 2,
+  "strict_units": 3,
+  "memory_allocations": 3722,
+  "memory_total_bytes": 2446358,
+  "remaining": {
+    "checked": 125,
+    "open": 97,
+    "total": 222,
+    "global_tickets_open": 11
+  },
+  "retention": {
+    "owner": "build/curve-tracking-owner-20261027",
+    "file_count": 200,
+    "logical_bytes": 10477357,
+    "archive_bytes": 5732191,
+    "manifest_sha256": "74afbeb41fde20ecc121ea333e2e6c44ee2987268b0caf9dd70efdb7c53da188",
+    "free_bytes_before_cleanup": 175963570176
+  }
+}
