@@ -1,0 +1,35 @@
+{
+  "base": "52d3031a",
+  "tickets": [
+    "KIN-001",
+    "ARCH-001",
+    "REG-002"
+  ],
+  "scope": "Rounded braking response under retained support; not global navigation qualification.",
+  "archive_sha256": "7cd3a88157f57957aa58d5e25b748016f59cbe5691134b1424d30efe50d2bb86",
+  "source_sha256": {
+    "native/src/motion/control/movement_controller.cpp": "eb30700c0c332f07fe372a089d86d7682e44ff9c6d1b08a6e110c0ff03a2a4b0",
+    "native/tests/controller_frontier_tests.cpp": "53f05044335f392f099edc3897d316e238258cf8511044a285a788d5a0ff40ab",
+    "native/tests/controller_recovery_tests.cpp": "e2446f268e81286c59a05657eef6d70cd0a11ff5c8d84d8cba5caf462062551f"
+  },
+  "remaining": {
+    "checked": 125,
+    "open": 97,
+    "total": 222
+  },
+  "tests": {
+    "windows": 7,
+    "linux": 7,
+    "review_controller_only_per_os": 1
+  },
+  "cases": {
+    "physical_stop_variants_per_os": 216,
+    "ground_arrivals_per_os": 24,
+    "recast_arrivals_per_os": 8
+  },
+  "limitations": [
+    "First feasible bounded response, not optimal braking.",
+    "Stable retained support and compatible observation.",
+    "Host physics/actions, world mutations and continuous jerk not generally qualified."
+  ]
+}

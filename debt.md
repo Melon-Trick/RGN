@@ -1,6 +1,6 @@
 # Diagnostics ouverts
 
-État du **26 octobre 2026**, avec les
+État du **27 octobre 2026**, avec les
 [résultats Studio limités](test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
 Ce document distingue défaut reproduit, limite contractuelle et validation
 manquante. Aucun ticket n'est clos par cette migration. Les anciennes
@@ -539,13 +539,21 @@ corrige ensuite la perte d'approche lors de l'avance du curseur : 96 variantes,
 deux rollbacks et quatre contrats directs par OS ; **4/4 arrivées Recast par OS**,
 832/5 082 pas avec une action exécutée/acquittée. La feuille isolée atteint le
 repos en 1 997 commandes ; l'ancienne immobilisation à 15,0156965 m est conservée.
-24 variantes Ground : [18 arrivées et six maintiens](test/benchmarks/reports/frontier-arrival-guard-20261027/README.md) explicites de `brakingPrefix`
-au départ à grandes coordonnées, déjà présents avant le correctif : 192 commandes
-Linux identiques. Prochaine action : réduire ce préfixe de freinage, sans changer
-les budgets ni la politique. Les 64 parcours/12 142 commandes et 512 observations
-Linux restent identiques, hors tailles C++ 360/752→368/760. Trois revues strictes,
-mémoire de préparation/rollback et trois comparatifs ciblés passent ; aucun gain
-CPU global annoncé. Enveloppes globales, actions/mutations et jerk continu ouverts.
+Le [contrat d'arrêt](test/benchmarks/reports/braking-response-lattice-20261027/README.md)
+corrige ensuite les six maintiens : le noyau réparait un arrêt comme un suivi
+vers la pose actuelle, ce qui rendait impossible toute correction non nulle.
+L'arrêt garde maintenant sa réponse physique ; le même stencil certifie ses
+voisins sans objectif de progression. 216 variantes sur trois échelles/axes,
+rotations/coordonnées et rayons positifs ou nuls par OS ; 24/24 arrivées Ground,
+8/8 Recast sur les deux politiques et mondes initial/édité. Sept contrats directs
+par OS, trois unités strictes et Memcheck ciblé : 1 514 allocations libérées,
+zéro erreur/fuite. Callgrind inspecté : 13 670 831 instructions sur les 216 cas,
+51,01 % inclusives dans la réparation ; aucune mesure de gain CPU global.
+Deux comparatifs passent, troisième ELF inchangé ; 64 parcours/12 142 commandes
+et 512 observations Linux entièrement identiques, tailles 368/760 inchangées.
+Prochaine action : requalifier le diagnostic V8/A16/D16/J32 conservé plus haut,
+puis auditer la clôture des enveloppes natives. Actions/mutations, contacts et
+jerk continu restent hors de cette qualification ; aucun budget/tolérance relevé.
 125/222 cochés, 97 ouverts ; aucun des 11 tickets globaux n'est clos.
 L'admission commune du follower refuse désormais les liens/portails non découpés
 avant toute mutation : 192 variantes, port C et incumbent préservé. 48 paires
@@ -762,8 +770,14 @@ hérité cognitif 105→113 à décomposer par progrès/cible, ancienne fixture 
 Le nouveau helper passe le seuil 25 dans le scan spécialisé du follower ; celui
 de la nouvelle fixture reste incomplet sur six diagnostics d'élargissement
 float→double du header cinématique existant. Aucun diagnostic supprimé ou scan
-global propre déduit. Les deux blocages Recast sont corrigés ; six maintiens
-préexistants de `brakingPrefix` à grandes coordonnées restent sous KIN-001.
+global propre déduit. Les deux blocages Recast et les six maintiens
+préexistants de `brakingPrefix` sont corrigés : [contrat partagé d'arrêt](test/benchmarks/reports/braking-response-lattice-20261027/README.md).
+Le suivi exige toujours une progression vers sa cible ; l'arrêt répare la
+réponse physique sans cette condition. O(L³) candidats, O(L) pile et O(1)
+mémoire retenue, extent L=4 inchangé ; une seule grille pour l'arrêt, huit
+combinaisons de projection conservées pour le suivi. Aucune nouvelle interface
+publique, autorité ou allocation ; trois unités strictes et sept contrats
+directs par OS passent, sans scan transversal propre déduit.
 La capture qui traitait l'entrée normale en action comme un refus reste un
 diagnostic d'outillage invalide conservé.
 
@@ -1515,14 +1529,18 @@ prototypes stricts, exports et portabilité ; pas de suppressions générales.
 <a id="reg-002"></a>
 ## REG-002 — Mesures et qualification multiplateforme
 
-Rejeu Recast ciblé courant : [4/4 arrivées par OS](test/benchmarks/reports/retained-approach-frontier-20261027/README.md),
-deux sens du même couple, monde initial/édité, 832/5 082 pas. Feuille isolée
-capturée avec ses métadonnées, 96 variantes/deux rollbacks et quatre contrats
-directs par OS ; pas de corpus global, Studio ou Java supplémentaire. 24 variantes
-Ground : 18 arrivées, six maintiens préexistants du préfixe de freinage explicités,
-192 commandes Linux identiques avant/après. Les anciens 2/4 et 4 641 pas restent
-datés. Trois comparatifs directs et mémoire passent ; prochaine action KIN-001 :
-réduire le premier préfixe à grandes coordonnées, sans conclure à une impossibilité.
+Rejeu Recast ciblé courant : [8/8 arrivées par OS](test/benchmarks/reports/braking-response-lattice-20261027/README.md),
+même paire dans les deux sens/mondes et politiques. Avant : 6/8, deux maintiens
+après acquittement de `brakingPrefix` à 18,4449329 m. Après : 832/5 082 pas en
+suivi, 838/5 082 en préfixe de freinage ; le trajet sans action demande quatre
+pas de plus qu'avant (834), réponse d'arrêt réparée et arrivée au repos plus
+proche, configuration de route et seuils inchangés. 24/24 variantes Ground et 216 arrêts
+sur demi-espaces par OS ; sept contrats directs et trois revues strictes passent.
+Les anciens 2/4, 18/24 et 4 641 pas restent datés. Pas de corpus global,
+Studio/Java supplémentaire ou qualification générale de physique hôte.
+Deux consommateurs modifiés comparés, troisième ELF identique ; mémoire et
+profil ciblés conservés. Prochaine action KIN-001 : profil V8/A16/D16/J32, puis
+revue du périmètre natif des enveloppes et des cas d'actions/mutations.
 
 Lab optionnel :le correctif natif conserve but et jonction validée.
 [Rafraîchissement qualifié](test/benchmarks/reports/route-refresh-goal-20261025/README.md) : but/jonction conservés,168 variantes et ports C/Java par OS, Recast édité aller/retour, mémoire et21 benchmarks.

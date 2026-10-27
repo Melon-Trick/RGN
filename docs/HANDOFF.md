@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/recast-stall-kernel-20261027/NEXT.json`.
+Reprise technique : `build/braking-prefix-rounding-20261027/NEXT.json`.
 Les [knots privés confondus](../test/benchmarks/reports/trajectory-knot-continuity-20261026/README.md)
 sont corrigés dans le propriétaire du fitting : source/callback/quota brut conservés,
 proposition stationnaire refusée. 864 variantes et six contrats ciblés par OS,
@@ -77,9 +77,16 @@ action exécutée/acquittée une fois. Le contrôleur seul reproduisait le bloca
 avec les 72 points et leurs métadonnées ; il termine en 1 997 commandes.
 96 variantes et deux rollbacks, quatre contrats directs par OS ; 64 parcours/
 12 142 commandes et 512 observations Linux identiques hors tailles 360/752→368/760.
-24 variantes Ground : [18 arrivées et six maintiens](../test/benchmarks/reports/frontier-arrival-guard-20261027/README.md) préexistants de `brakingPrefix`,
-dès le départ à grandes coordonnées ; 192 commandes Linux avant/après identiques.
-Prochaine action : réduire ce premier préfixe de freinage sans rejouer le corpus.
+Le [contrat d'arrêt](../test/benchmarks/reports/braking-response-lattice-20261027/README.md)
+corrige les six maintiens : **24/24 arrivées Ground, 8/8 Recast par OS** sous les
+deux politiques. Le suivi conserve son objectif géométrique ; l'arrêt répare sa
+réponse physique, sans progression impossible vers sa pose courante. 216 arrêts
+sur demi-espaces/rayons/repères, sept contrats directs par OS, trois unités strictes,
+mémoire et profil ciblés passent ; deux comparatifs passent, troisième ELF identique.
+64 parcours/512 observations Linux entièrement identiques, tailles 368/760 stables.
+Prochaine action : expliciter les six conversions exactes du header cinématique
+pour le scan spécialisé, puis requalifier le diagnostic V8/A16/D16/J32 et auditer
+les critères de clôture des enveloppes natives. Aucun quota/tolérance relevé.
 Noyau cognitif 105→113, fixture héritée 59 et contrôle cognitif spécialisé de la
 nouvelle fixture incomplet (six diagnostics d'élargissement dans le header
 cinématique existant) restent ouverts sous ARCH-001 ; les trois revues strictes

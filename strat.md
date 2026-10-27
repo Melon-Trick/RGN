@@ -651,11 +651,15 @@ mémoire et trois comparatifs passent. Croisière 0,5→2 m/s, 398→145 pas sur
 La [frontière retenue](test/benchmarks/reports/retained-approach-frontier-20261027/README.md) corrige ces deux blocages :
 4/4 arrivées Recast par OS à 832/5 082 pas, quatre contrats directs par OS,
 96 variantes et deux rollbacks. 64 parcours/512 observations Linux identiques
-hors tailles C++ ; trois comparatifs et mémoire ciblés passent. Prochaine action :
-réduire les six maintiens préexistants de `brakingPrefix` à grandes coordonnées
-(192 commandes Linux avant/après identiques), puis actions/mutations et jerk.
-Aucune qualification globale de progression ; [18 arrivées et six maintiens](test/benchmarks/reports/frontier-arrival-guard-20261027/README.md)
-explicités dans les 24 variantes Ground. 125/222 cases cochées,
+hors tailles C++ dans ce lot daté. Le [contrat d'arrêt](test/benchmarks/reports/braking-response-lattice-20261027/README.md)
+corrige les six maintiens restants : 24/24 arrivées Ground et 8/8 Recast par OS,
+deux politiques, 216 variantes d'arrêt et sept contrats directs par OS. Revue,
+mémoire, profil ciblé et deux comparatifs passent ; troisième ELF identique.
+64 parcours/512 observations Linux entièrement identiques. Prochaine action :
+requalifier le diagnostic V8/A16/D16/J32, puis auditer les critères de clôture
+des enveloppes natives et reprendre actions/mutations. Les six conversions
+exactes du header cinématique restent à expliciter pour le scan spécialisé.
+Aucune qualification globale de progression ou physique hôte ; 125/222 cases cochées,
 97 ouvertes ; aucun ticket global clos. [Contrat du curseur](test/benchmarks/reports/crossed-journeys-20261027/README.md).
 Les [preuves de la fenêtre large](test/benchmarks/reports/ordered-trajectory-window-20261027/README.md)
 et leurs essais rejetés restent datés, sans les transformer en qualification globale.

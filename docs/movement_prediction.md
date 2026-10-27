@@ -54,7 +54,7 @@ n'autorisent un repli implicite vers un autre mode piloté.
 Pour l’intégrateur cinématique ordinaire :
 
 1. Le contrôleur certifie d’abord une commande nominale de suivi. Pour un plan
-   ajusté avec support retenu, il prévoit cette commande puis la continuation
+   ajusté ou discret avec support retenu, il prévoit cette commande puis la continuation
    choisie : suivi réactif ou freinage physique. Au plus `maximumPredictionSteps`
    pas sont certifiés au total, au `deltaTime`
    courant. Une corde de roue libre ne borne pas un virage ultérieur.
@@ -65,7 +65,7 @@ Pour l’intégrateur cinématique ordinaire :
 3. Une transaction restaure les curseurs et la progression à la sortie, y compris
    en cas d’exception. Les tableaux du chemin ne sont pas copiés. Les effets des
    callbacks et leurs crédits consommés ne sont jamais remboursés.
-4. Un refus prédit autorise l’anticipation de courbure existante pour le pas réel,
+4. Sur un plan ajusté, un refus prédit autorise l’anticipation de courbure existante pour le pas réel,
    puis les récupérations certifiées de freinage. Chaque commande acceptée passe
    les contrôles dynamiques et le balayage ordinaires. L’admission immédiate de
    ces alternatives ne certifie pas leur continuation complète. En mode
@@ -73,6 +73,16 @@ Pour l’intégrateur cinématique ordinaire :
    Si la commande
    nominale est déjà invalide, le déclencheur rectiligne antérieur reste utilisé
    pour décider cette tentative de récupération.
+
+Un arrêt explicite, terminal ou de support garde les mêmes limites physiques.
+Sa cible à la pose courante n'est pas un objectif de navigation : une réparation
+arrondie peut devoir avancer pour respecter l'élan, le jerk et le support. Le
+noyau cherche dans la grille locale de sa réponse physique, sans la rediriger
+vers le look-ahead ni exiger de progression vers la pose actuelle. Le suivi
+conserve cette condition de progression et ses projections ordinaires. Chaque
+voisin reste contrôlé par les mêmes limites et balayages ; un échec refuse,
+un maintien n'est pas une arrivée. La borne numérique et l'horizon ne changent
+pas. [Régressions et limites](../test/benchmarks/reports/braking-response-lattice-20261027/README.md).
 
 Dans un rollout ordinaire synchrone isolé, un workspace peut réutiliser le
 préfixe déjà certifié et prévoir seulement un nouveau pas à sa queue. Route,

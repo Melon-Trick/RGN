@@ -278,12 +278,11 @@ bool physicalContracts() {
                     const auto outcome = physicalJourney({scale, turn, recenter}, mode);
                     if (outcome == JourneyOutcome::arrived)
                         ++arrived;
-                    // The six recentered braking-prefix journeys already arrive:
-                    // a new hold there must fail instead of passing as bounded refusal.
-                    else if (outcome == JourneyOutcome::held
-                             && mode == MovementPredictionMode::brakingPrefix && !recenter)
-                        ++held;
                     else {
+                        // Every captured variant now arrives under its selected
+                        // policy. Keep holds as diagnostics, never accepted results.
+                        if (outcome == JourneyOutcome::held)
+                            ++held;
                         std::cerr << "Ground frontier journey failed: scale=" << scale
                                   << " turn=" << turn << " recenter=" << recenter
                                   << " mode=" << static_cast<int>(mode) << '\n';

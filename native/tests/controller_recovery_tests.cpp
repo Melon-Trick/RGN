@@ -23,6 +23,7 @@
 #include <cstddef>
 #include <exception>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <stdexcept>
 #include <utility>
@@ -48,6 +49,137 @@ private:
     Vec3 normal_;
     float limit_;
 };
+// An observed braking response can be physically admissible while rounded world
+// coordinates leave a diagonal half-space. Relative double geometry isolates
+// that quantization from cancellation in the test oracle. The motion is tangent
+// or inward in exact arithmetic; the nearest legal lattice endpoint is not the
+// controller's current pose, which is a stop intent, not a tracking destination.
+struct StopLatticeFrame {
+    float scale;
+    unsigned turn, plane;
+    float origin;
+    Vec3 rotate(Vec3 value) const {
+        for (unsigned i = 0; i < turn; ++i)
+            value = {-value.y, value.x, value.z};
+        for (unsigned i = 0; i < plane; ++i)
+            value = {value.z, value.x, value.y};
+        return value;
+    }
+    Vec3 vector(Vec3 value) const {
+        return rotate(value) * scale;
+    }
+    Vec3 position() const {
+        return vector({origin, origin, origin});
+    }
+};
+class StopLatticeSupport final : public TrajectoryConstraint {
+public:
+    StopLatticeSupport(const StopLatticeFrame& frame, float radius)
+        : origin_(frame.position()), normal_(frame.rotate({16, 1, 0})) {
+        const auto minor = frame.rotate({0, 1, 0});
+        const float coordinate = minor.x != 0 ? origin_.x : minor.y != 0 ? origin_.y : origin_.z;
+        const float sign = minor.x + minor.y + minor.z;
+        const float toward = sign > 0 ? -std::numeric_limits<float>::infinity()
+                                      : std::numeric_limits<float>::infinity();
+        const double quantum =
+            std::abs(double(std::nextafter(coordinate, toward)) - double(coordinate));
+        minimum_ = -double(radius) * std::sqrt(257.) - quantum;
+    }
+    TrajectoryConstraintStamp stamp() const override {
+        return {navigation_domains::volume, 1, 0};
+    }
+    bool contains(Vec3 p) const override {
+        return p.finite() && side(p) >= minimum_;
+    }
+    bool permitsSegment(Vec3 a, Vec3 b, float radius) const override {
+        ++calls;
+        return a.finite() && b.finite() && radius >= 0
+               && std::min(side(a), side(b)) >= minimum_ + double(radius) * std::sqrt(257.);
+    }
+    mutable std::size_t calls{};
+
+private:
+    double side(Vec3 p) const {
+        return double(normal_.x) * (double(p.x) - double(origin_.x))
+               + double(normal_.y) * (double(p.y) - double(origin_.y))
+               + double(normal_.z) * (double(p.z) - double(origin_.z));
+    }
+    Vec3 origin_, normal_;
+    double minimum_{};
+};
+bool brakingLatticeCase(const StopLatticeFrame& frame, float radius) {
+    NavigationAgentProfile profile;
+    profile.domains = {navigation_domains::volume};
+    profile.radius = radius * frame.scale;
+    profile.height = 2 * frame.scale;
+    profile.maximumSpeed = 4 * frame.scale;
+    profile.maximumAcceleration = 12 * frame.scale;
+    profile.maximumDeceleration = 16 * frame.scale;
+    profile.maximumJerk = 96 * frame.scale;
+    MovementControllerSettings settings;
+    settings.motionPlan.smoothing.mode = SmoothingMode::linear;
+    auto support = std::make_shared<StopLatticeSupport>(frame, profile.radius);
+    MovementState observed;
+    observed.position = frame.position();
+    observed.velocity = frame.vector({.00455462188F, -.0726679713F, -.0590445027F});
+    observed.acceleration = frame.vector({.1457479F, -2.32537508F, -1.88942409F});
+    observed.forward = frame.rotate({1, 0, 0});
+    observed.up = frame.rotate({0, 0, 1});
+    Path path;
+    path.points = {{observed.position}, {observed.position + frame.vector({1, -16, 0})}};
+    const auto plan =
+        MotionPlan::buildConstrained(path, support, profile.radius, settings.motionPlan);
+    MovementController controller(profile, settings);
+    if (plan.status() != MotionPlanStatus::discrete || !controller.setMotionPlan(plan))
+        return false;
+    controller.braking(true);
+    constexpr float dt = 1.F / 32;
+    for (unsigned step = 0; step < 64; ++step) {
+        const auto before = support->calls;
+        const auto command = controller.update(observed, dt);
+        // Two ordinary shaping attempts, each one nominal sweep and the unchanged
+        // 729-endpoint physical stencil. Forecasting is disabled by explicit braking.
+        if (!command.valid || command.reachedPathEnd || !controller.isBraking()
+            || support->calls - before > std::size_t{2} * (1 + 729)
+            || !motion_detail::permitsKinematicVelocity(command.desiredVelocity,
+                                                        observed.velocity,
+                                                        observed.acceleration,
+                                                        profile.maximumSpeed,
+                                                        profile.maximumAcceleration,
+                                                        profile.maximumDeceleration,
+                                                        profile.maximumJerk,
+                                                        dt))
+            return false;
+        const auto next =
+            integrateKinematicPosition(observed.position, command.desiredVelocity, dt);
+        if (!permitsKinematicPosition(observed.position, command.desiredVelocity, dt, next)
+            || !support->permitsSegment(observed.position, next, plan.clearanceRadius()))
+            return false;
+        motion_detail::applyCommand(observed, command, dt);
+        if (observed.velocity == Vec3{} && observed.acceleration == Vec3{})
+            return controller.hasPath();
+    }
+    return false;
+}
+bool brakingLatticeVariants() {
+    unsigned count{};
+    for (float scale : {.5F, 1.F, 2.F})
+        for (unsigned turn = 0; turn < 4; ++turn)
+            for (unsigned plane = 0; plane < 3; ++plane)
+                for (float origin : {0.F, 5000.F, -5000.F})
+                    for (float radius : {0.F, .25F}) {
+                        if (!brakingLatticeCase({scale, turn, plane, origin}, radius)) {
+                            std::cerr << "Stop lattice failure: scale=" << scale << " turn=" << turn
+                                      << " plane=" << plane << " origin=" << origin
+                                      << " radius=" << radius << '\n';
+                            return false;
+                        }
+                        ++count;
+                    }
+    std::cout << "braking_lattice_variants=" << count << '\n';
+    return true;
+}
+
 bool boundaryRecovery(Vec3 normal, Vec3 tangent, float scale) {
     auto support = std::make_shared<HalfSpaceSupport>(normal, 2 * scale);
     NavigationAgentProfile profile;
@@ -596,6 +728,8 @@ bool orderedCrossedJourneys() {
 }
 } // namespace
 bool controllerRecoveryContracts() {
+    if (!brakingLatticeVariants())
+        return false;
     if (!orderedLoopStarts() || !orderedLoopJourneys() || !orderedCrossedJourneys())
         return false;
     constexpr std::array normals{Vec3{1, 0, 0}, Vec3{0, 1, 0}, Vec3{0, 0, 1}};

@@ -99,7 +99,7 @@ bool certifyRoundedStep(const MotionPlan& plan,
                         const MovementState& state,
                         Vec3 target,
                         float deltaTime,
-                        bool,
+                        bool stopping,
                         MovementCommand& command) {
     const auto* constraint = plan.constraint();
     auto next = integrateKinematicPosition(state.position, command.desiredVelocity, deltaTime);
@@ -122,30 +122,33 @@ bool certifyRoundedStep(const MotionPlan& plan,
     const auto originalNext = next;
     const auto targetDelta = target - state.position;
     const float targetDistance = targetDelta.length();
-    // The repair predicate below requires a strict reduction of this exact
-    // squared distance. If it is zero (also after binary32 underflow), every
-    // lattice endpoint is rejected before dynamics or support is queried. The
-    // nominal certificate above still accepts valid holds and braking steps.
-    // For lattice radius L and M axis masks, this removes O(M*(2L+1)^3)
-    // candidate-generation/progress checks and uses O(1) time/storage instead.
-    // L=4 and M=8 are fixed existing bounds, so this is a constant-factor gain
-    // for this implementation, not an asymptotic improvement in route length
-    // or obstacle count. No callback, allocation, reclamation or budget debit
-    // is skipped: rejected zero-distance candidates never reached those costs.
-    if (distanceSquared(state.position, target) == 0.F)
+    // Tracking repairs must approach their geometric target. A stopping intent
+    // instead owns a physical response, not a destination at the current pose:
+    // requiring progress toward that pose rejects every nonzero braking step.
+    // Keep the old zero-distance fast refusal for tracking only. Stopping repairs
+    // the rounded response in its existing local stencil, without redirecting it
+    // toward the path preview. Safety still comes solely from the same dynamics
+    // and retained swept-support certificates; this does not declare arrival.
+    if (!stopping && distanceSquared(state.position, target) == 0.F)
         return false;
-    if (targetDistance > 0) {
+    if (!stopping && targetDistance > 0) {
         const float travel = std::min(command.desiredVelocity.length() * deltaTime, targetDistance);
         next = travel == targetDistance ? target
                                         : state.position + targetDelta * (travel / targetDistance);
     }
-    // Project the candidate onto the certified chord and inspect its adjacent
-    // floating-point lattice (at most 8 * 729 endpoints, no allocations). Mixed
-    // axes preserve an already feasible component, e.g. vertical acceleration.
-    // Every candidate must make progress, obey the original dynamics limits and
-    // pass the unchanged support oracle after re-integration. Otherwise refuse.
+    // For lattice extent L, tracking retains its M=8 mixed-axis grids:
+    // O(M*(2L+1)^3) candidate checks. Stopping has one response endpoint, so
+    // O((2L+1)^3) checks suffice, at most the existing 729 at L=4; repeating its
+    // eight identical grids would add no geometric candidate. The helper uses
+    // O(L) stack for two rows of 2L+1 floats and O(1) retained storage, with no
+    // heap allocation. L is the existing fixed extent. Certificates may call the support
+    // oracle and retain its own geometry/allocation/reclamation cost. No CPU gain
+    // is claimed: this enables a previously refused physical repair, and every
+    // failed candidate still consumes its actual work. Bounds/tolerances and
+    // traversal order within each existing stencil remain unchanged.
     const auto projectedNext = next;
-    for (unsigned mask = 0; mask < 8; ++mask) {
+    const unsigned masks = stopping ? 1U : 8U;
+    for (unsigned mask = 0; mask < masks; ++mask) {
         next = {mask & 1U ? projectedNext.x : originalNext.x,
                 mask & 2U ? projectedNext.y : originalNext.y,
                 mask & 4U ? projectedNext.z : originalNext.z};
@@ -154,7 +157,9 @@ bool certifyRoundedStep(const MotionPlan& plan,
                     const auto velocity = (shifted - state.position) / deltaTime;
                     const auto acceleration = (velocity - state.velocity) / deltaTime;
                     const auto jerk = (acceleration - state.acceleration) / deltaTime;
-                    if (distanceSquared(shifted, target) >= distanceSquared(state.position, target))
+                    if (!stopping
+                        && distanceSquared(shifted, target)
+                               >= distanceSquared(state.position, target))
                         return false;
                     if (!motion_detail::permitsKinematicVelocity(velocity,
                                                                  state.velocity,
@@ -330,6 +335,7 @@ MovementCommand MovementController::applyStep(const MovementState& state,
         return {};
     auto result = intent;
     const bool terminalBraking = purpose != StepIntent::tracking;
+    const bool stopping = braking_ || terminalBraking || intent.reachedPathEnd;
     const auto requestedVelocity = terminalBraking ? Vec3{} : intent.desiredVelocity;
     const auto calculateStep = [&](float roundingAcceleration) {
         const auto shaped = motion_detail::shapeVelocityIntent(
@@ -339,7 +345,7 @@ MovementCommand MovementController::applyStep(const MovementState& state,
             deltaTime,
             roundingAcceleration,
             braking_ || (motionPlan_ && motionPlan_->constraint()),
-            braking_ || terminalBraking || intent.reachedPathEnd);
+            stopping);
         result.desiredVelocity = shaped.desiredVelocity;
         result.desiredAcceleration = shaped.desiredAcceleration;
         result.desiredJerk = shaped.desiredJerk;
@@ -349,7 +355,7 @@ MovementCommand MovementController::applyStep(const MovementState& state,
         return {};
     if (motionPlan_ && motionPlan_->constraint()
         && !certifyRoundedStep(
-            *motionPlan_, agent_, state, intent.target, deltaTime, intent.reachedPathEnd, result)) {
+            *motionPlan_, agent_, state, intent.target, deltaTime, stopping, result)) {
         // Reserve numerical headroom only when the nominal physical step needs geometric repair.
         const float roundingReserve =
             motionPlan_ && motionPlan_->constraint()
@@ -369,13 +375,8 @@ MovementCommand MovementController::applyStep(const MovementState& state,
         calculateStep(reserved);
         if (!motion_detail::enforceVelocityEnvelope(agent_, state, deltaTime, result))
             return {};
-        if (!certifyRoundedStep(*motionPlan_,
-                                agent_,
-                                state,
-                                intent.target,
-                                deltaTime,
-                                intent.reachedPathEnd,
-                                result))
+        if (!certifyRoundedStep(
+                *motionPlan_, agent_, state, intent.target, deltaTime, stopping, result))
             return {};
     }
     result.desiredSpeed = result.desiredVelocity.length();

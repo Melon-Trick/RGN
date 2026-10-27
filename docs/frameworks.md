@@ -351,7 +351,12 @@ Cette portée ne sélectionne aucune politique d'amélioration de paire.
 
 Le checkpoint de valeur `ControllerTrackingState`, dans le même header que la
 transaction, centralise la capture/restauration des curseurs, de la frontière privée
-d'approche retenue et du moniteur.
+d'approche retenue et du moniteur. Le certificat arrondi de `movement_controller.cpp`
+reçoit le même fait d'arrêt que la mise en forme : l'arrêt répare sa réponse
+physique dans une grille, le suivi garde sa progression vers la cible et ses
+huit combinaisons de projection. Stencil inchangé (extent4), O(L³) candidats,
+O(L) pile sans allocation ; aucun droit d'arrêt instantané ou de publication
+sans balayage. [Contrat et preuves](../test/benchmarks/reports/braking-response-lattice-20261027/README.md).
 Le [contrat de prévision ordinaire](../native/internal/rgn/motion/control/prediction/algorithm.h)
 emprunte ce contrôleur et deux ports du même noyau : suivi et freinage de support.
 Une table immuable sélectionne `tracking.cpp` ou `braking_prefix.cpp`, partage
