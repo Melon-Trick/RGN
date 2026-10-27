@@ -525,16 +525,25 @@ cinq consommateurs directs/quatre familles par OS, cinq revues, mémoire et deux
 comparatifs concernés passent. Les timeouts ne sont pas transformés en passages.
 La case locale du look-ahead est close au contrat du contrôleur ; les actions,
 mutations et transitions multi-providers restent aux propriétaires/cases dédiés.
-La [préparation du suivi](test/benchmarks/reports/tracking-approach-contract-20261027/README.md) possède maintenant sa règle d'approche privée,
-sans choix de représentation dans le consommateur : 384 variantes et deux contrats
-directs par OS, 64 parcours/17 922 commandes/512 observations identiques avant/après
-par OS, revue/mémoire et deux comparatifs passent. Aucun comportement modifié :
-le témoin de ralentissement 0,5 contre 2 m/s reste ouvert. Prochaine action
-KIN-001 : distinguer la cible mobile du waypoint nécessaire sans supprimer le
-freinage aux corners indispensables. Le [producteur courbe](test/benchmarks/reports/curve-tracking-owner-20261027/README.md) est extrait
-vers `motion/following` derrière le même contrat, avec paramètres restreints :
-192 variantes, deux contrats directs par OS et parcours/commandes avant/après
-identiques ; revue/mémoire et comparatifs ciblés, aucune nouvelle fonctionnalité. Jerk continu ouvert. La fixture héritée `semanticBoundaryRefusals` reste à décomposer sous KIN-001/ARCH-001 : cognitif 59 reproduit sur le parent, nouvelles fonctions sous 25.
+Les producteurs discret et courbe partagent leur contrat privé de proposition ;
+[propriétaires](test/benchmarks/reports/curve-tracking-owner-20261027/README.md).
+L'[approche ancrée](test/benchmarks/reports/discrete-approach-boundary-20261027/README.md) distingue la cible mobile des frontières réelles :
+corner non consommé, métadonnées, endpoint, visibilité raccourcie, rejoin et pli
+ordonné. 216 variantes, deux frontières fixes et 576 nouveaux parcours/96 anciens
+discrets par OS ; trois contrats directs, quatre revues strictes, mémoire et
+trois comparatifs passent. Droite 6 m : 0,5→2 m/s en croisière, 398→145 pas.
+Même géométrie/curseur/oracle public sur 512 observations et 32 parcours ajustés
+identiques par OS ; aucun appel oracle, état retenu ou réglage ajouté.
+**Rejeu externe ouvert** : paire Recast concernée, deux sens et deux mondes,
+2/4 arrivées ; deux immobilisations après acquittement, sans erreur de certificat
+annoncée. Même résultat avec trois objets de suivi parents (diagnostic causal,
+pas SDK parent global). Le pas 2 958 sans mouvement est l'entrée normale en
+action ; ensuite commandes valides nulles, segment 1, à 15,0156965 m du but.
+Pose/feuille conservées : position [5044,43799 ; 5025,71436 ; −3,61193967],
+vitesse/accélération nulles, suivi discret, marge 0. Prochaine action : isoler
+ce redémarrage après acquittement depuis la capture, sans relancer le corpus
+entier. L'ancien résultat à 4 641 appels reste daté, aucune nouvelle arrivée
+déduite. Enveloppes globales, actions/mutations et jerk continu restent ouverts.
 125/222 cochés, 97 ouverts ; aucun des 11 tickets globaux n'est clos.
 L'admission commune du follower refuse désormais les liens/portails non découpés
 avant toute mutation : 192 variantes, port C et incumbent préservé. 48 paires
@@ -736,18 +745,20 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
 
-Suivi physique : [contrat privé du producteur](test/benchmarks/reports/tracking-approach-contract-20261027/README.md) qualifié à comportement
-conservé, sans nouveau type public ni autorité. Le contrôleur consomme la règle
-d'approche fournie avec la proposition ; source/oracle/curseur et publication
-restent chez leurs propriétaires. L'[écart du producteur courbe](test/benchmarks/reports/curve-tracking-owner-20261027/README.md) est
-réparé dans ce périmètre : `TrajectoryTrackingProducer` appartient à
-`motion/following`, avec copie des seuls réglages/limites utilisés et sans
-dépendance au contrôleur, fitting ou moniteur de progrès. Ancien helper retiré ;
-192 variantes et deux contrats directs par OS, commandes avant/après identiques,
-revue/mémoire et comparatifs ciblés. Les enveloppes KIN-001 restent ouvertes ;
-aucune conformité globale déduite. L'ancienne fixture `semanticBoundaryRefusals`
-reste à séparer : complexité cognitive 59 sous seuil 25, reproduite sur le parent
-fa680bf1 ; nouvelles fonctions/producteur sous 25, aucune suppression du diagnostic.
+Suivi physique : les [producteurs](test/benchmarks/reports/curve-tracking-owner-20261027/README.md)
+ont leur contrat privé et leur propriétaire. L'[approche ancrée](test/benchmarks/reports/discrete-approach-boundary-20261027/README.md) est une
+valeur préparée avec la géométrie, sans inférence du contrôleur ni seconde passe
+d'oracle. Projection publique et préparation privée partagent un noyau unique ;
+seule cette dernière construit les métadonnées. Aucune nouvelle autorité, mode
+ou donnée retenue ; signatures publiques et tailles 360/752 conservées, méthode
+privée ajoutée. O(K) de géométrie jusqu'à l'horizon utilisateur, O(1) de mémoire,
+sans allocation/callback. **Qualité ouverte** : ancien noyau cognitif 99→105
+avec six points de composition des métadonnées, à décomposer par progrès/cible ;
+les nouveaux helpers sont sous 25. Fixture `semanticBoundaryRefusals` à 59
+héritée, sans suppression. Quatre unités strictes passent, sans conformité globale.
+L'immobilisation Recast après action est suivie sous KIN-001/REG-002 ; la capture
+qui traitait l'entrée en action comme un refus est invalide et conservée comme
+diagnostic d'outillage, pas comme régression produit.
 
 Identités de régions : le [diagnostic rouge](test/benchmarks/reports/ground-region-identity-diagnosis-20261025/README.md)
 reste conservé ; le domaine partagé refuse maintenant watershed avant filtrage
@@ -1496,6 +1507,13 @@ prototypes stricts, exports et portabilité ; pas de suppressions générales.
 
 <a id="reg-002"></a>
 ## REG-002 — Mesures et qualification multiplateforme
+
+Rejeu Recast ciblé courant : deux sens de la paire concernée, monde initial/édité,
+2/4 arrivées ; deux immobilisations après acquittement également reproduites avec
+les objets de suivi parents, sans qualification d'un SDK parent complet. Capture
+de pose/feuille retenue ; le pas sans mouvement d'entrée en action est normal.
+[Preuves et limites](test/benchmarks/reports/discrete-approach-boundary-20261027/README.md).
+L'ancien relevé à 4 641 pas reste daté, pas une qualification courante.
 
 Lab optionnel :le correctif natif conserve but et jonction validée.
 [Rafraîchissement qualifié](test/benchmarks/reports/route-refresh-goal-20261025/README.md) : but/jonction conservés,168 variantes et ports C/Java par OS, Recast édité aller/retour, mémoire et21 benchmarks.

@@ -9,7 +9,9 @@
 namespace rgn {
 namespace motion_detail {
 class ControllerTrackingState;
-}
+class PathTrackingProducer;
+struct TrackingIntent;
+} // namespace motion_detail
 
 class TrajectoryConstraint;
 
@@ -100,6 +102,18 @@ public:
 
 private:
     friend class motion_detail::ControllerTrackingState;
+    friend class motion_detail::PathTrackingProducer;
+    /// Same geometric kernel for both projections. Only the owning controller
+    /// producer requests private approach metadata; public follow() discards it.
+    [[nodiscard]] motion_detail::TrackingIntent
+    prepareTracking(Vec3 position,
+                    Vec3 currentVelocity,
+                    float deltaTime,
+                    const TrajectoryConstraint* constraint,
+                    float clearanceRadius,
+                    std::size_t maximumSteeringRefinements,
+                    bool finalDestination,
+                    bool captureApproach);
     bool preparePath(const Path& path);
     NavigationPathFollowerSettings settings_;
     Path path_;

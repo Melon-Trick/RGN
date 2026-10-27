@@ -644,8 +644,13 @@ deux contrats directs et 64 parcours/17 922 commandes identiques avant/après
 par OS ; revue/mémoire et deux comparatifs passent. Le [producteur courbe](test/benchmarks/reports/curve-tracking-owner-20261027/README.md)
 est extrait vers le suivi, avec paramètres restreints : 192 variantes/trois
 familles et deux contrats directs par OS, mêmes calculs/commandes avant/après,
-revue/mémoire et comparatifs ciblés. Prochaine action : éviter les arrêts
-superflus aux cibles mobiles dans le producteur discret, en conservant les corners nécessaires. 125/222 cases cochées,
+revue/mémoire et comparatifs ciblés. L'[approche ancrée](test/benchmarks/reports/discrete-approach-boundary-20261027/README.md) corrige
+maintenant la cible mobile : 216 variantes/deux frontières, 576 nouveaux parcours
+physiques/96 anciens discrets par OS ; trois contrats directs, quatre revues,
+mémoire et trois comparatifs passent. Croisière 0,5→2 m/s, 398→145 pas sur 6 m.
+Prochaine action : isoler l'immobilisation Recast après action depuis sa capture ;
+2/4 arrivées dans le rejeu ciblé, même résultat avec objets parents. Aucun passage
+global des enveloppes/actions/jerk déduit. 125/222 cases cochées,
 97 ouvertes ; aucun ticket global clos. [Contrat du curseur](test/benchmarks/reports/crossed-journeys-20261027/README.md).
 Les [preuves de la fenêtre large](test/benchmarks/reports/ordered-trajectory-window-20261027/README.md)
 et leurs essais rejetés restent datés, sans les transformer en qualification globale.

@@ -60,11 +60,23 @@ std::optional<Interval> clipAxis(double from, double to, double low, double high
     return span.first <= span.second ? std::optional{span} : std::nullopt;
 }
 std::optional<Interval> clipBox(Vec3 from, Vec3 to, const Aabb& box, double radius) {
-    auto span = clipAxis(double(from.x), double(to.x), double(box.min.x) + radius, double(box.max.x) - radius, {0, 1});
+    auto span = clipAxis(double(from.x),
+                         double(to.x),
+                         double(box.min.x) + radius,
+                         double(box.max.x) - radius,
+                         {0, 1});
     if (span)
-        span = clipAxis(double(from.y), double(to.y), double(box.min.y) + radius, double(box.max.y) - radius, *span);
+        span = clipAxis(double(from.y),
+                        double(to.y),
+                        double(box.min.y) + radius,
+                        double(box.max.y) - radius,
+                        *span);
     if (span)
-        span = clipAxis(double(from.z), double(to.z), double(box.min.z) + radius, double(box.max.z) - radius, *span);
+        span = clipAxis(double(from.z),
+                        double(to.z),
+                        double(box.min.z) + radius,
+                        double(box.max.z) - radius,
+                        *span);
     return span;
 }
 void insertInterval(std::array<Interval, 3>& intervals, std::size_t& count, Interval value) {
@@ -92,15 +104,16 @@ public:
     bool permitsSegment(Vec3 from, Vec3 to, float radius) const override {
         if (!from.finite() || !to.finite() || !std::isfinite(radius) || radius < 0)
             return false;
-        constexpr std::array boxes{
-            Aabb{{-.75F, -.75F, -.75F}, {4.75F, .75F, .75F}},
-            Aabb{{3.25F, -.75F, -.75F}, {4.75F, 4.75F, .75F}},
-            Aabb{{3.25F, 3.25F, -.75F}, {8.75F, 4.75F, .75F}}};
+        constexpr std::array boxes{Aabb{{-.75F, -.75F, -.75F}, {4.75F, .75F, .75F}},
+                                   Aabb{{3.25F, -.75F, -.75F}, {4.75F, 4.75F, .75F}},
+                                   Aabb{{3.25F, 3.25F, -.75F}, {8.75F, 4.75F, .75F}}};
         std::array<Interval, boxes.size()> intervals{};
         std::size_t count{};
         for (const auto& box : boxes)
-            if (const auto span = clipBox(frame_.local(from), frame_.local(to), box,
-                                           double(radius) / double(frame_.scale)))
+            if (const auto span = clipBox(frame_.local(from),
+                                          frame_.local(to),
+                                          box,
+                                          double(radius) / double(frame_.scale)))
                 insertInterval(intervals, count, *span);
         double covered{};
         for (std::size_t i = 0; i < count; ++i) {
@@ -124,9 +137,10 @@ void oracleGuards(const Frame& frame) {
     require(support.contains(frame.world({0, 0, 0})) && support.contains(frame.world({8, 4, 0}))
                 && !support.permitsSegment(frame.world({0, 0, 0}), frame.world({8, 4, 0}), radius),
             "endpoint membership never certifies a shortcut across the missing interior");
-    require(support.contains(frame.world({0, .7F, 0}))
-                && !support.permitsSegment(frame.world({0, .7F, 0}), frame.world({1, .7F, 0}), radius),
-            "swept support accounts for the complete positive body radius");
+    require(
+        support.contains(frame.world({0, .7F, 0}))
+            && !support.permitsSegment(frame.world({0, .7F, 0}), frame.world({1, .7F, 0}), radius),
+        "swept support accounts for the complete positive body radius");
 }
 struct Fixture {
     SmoothingMode mode;
@@ -158,16 +172,18 @@ MovementControllerSettings settingsFor(const Fixture& fixture) {
     settings.motionPlan.smoothing.mode = fixture.mode;
     return settings;
 }
-void certify(const MovementState& state, const MovementCommand& command,
-             const NavigationAgentProfile& profile, float dt) {
+void certify(const MovementState& state,
+             const MovementCommand& command,
+             const NavigationAgentProfile& profile,
+             float dt) {
     require(command.valid, "every observed frame needs a certified command; no retry on refusal");
     const auto acceleration = (command.desiredVelocity - state.velocity) / dt;
     const auto jerk = (acceleration - state.acceleration) / dt;
     require(command.desiredAcceleration == acceleration && command.desiredJerk == jerk,
             "exported derivatives equal the actual binary32 velocity differences");
     require(magnitude(command.desiredVelocity) <= double(profile.maximumSpeed)
-                && magnitude(acceleration) <= double(std::min(profile.maximumAcceleration,
-                                                             profile.maximumDeceleration))
+                && magnitude(acceleration)
+                       <= double(std::min(profile.maximumAcceleration, profile.maximumDeceleration))
                 && magnitude(jerk) <= double(profile.maximumJerk),
             "independent physical oracle never adds an epsilon to user limits");
 }
@@ -175,7 +191,8 @@ struct StopCycle {
     unsigned completed{};
     unsigned held{};
 
-    void observe(MovementController& controller, const MovementState& state,
+    void observe(MovementController& controller,
+                 const MovementState& state,
                  const MovementCommand& command) {
         if (!controller.isBraking())
             return;
@@ -200,9 +217,11 @@ void journey(const Fixture& fixture) {
         std::reverse(path.points.begin(), path.points.end());
     const auto profile = profileFor(fixture);
     const auto settings = settingsFor(fixture);
-    const auto plan = MotionPlan::buildConstrained(path, support, profile.radius, settings.motionPlan);
+    const auto plan =
+        MotionPlan::buildConstrained(path, support, profile.radius, settings.motionPlan);
     MovementController controller(profile, settings);
-    require(plan.constraint() && controller.setMotionPlan(plan), "retained corridor plan is admitted");
+    require(plan.constraint() && controller.setMotionPlan(plan),
+            "retained corridor plan is admitted");
     require(fixture.mode == SmoothingMode::linear || plan.trajectory(),
             "the selected curve must be fitted; no hidden discrete fallback");
     const auto* retained = controller.motionPlan();
@@ -231,9 +250,11 @@ void journey(const Fixture& fixture) {
         // reachedPathEnd reports geometric intent; physical terminal braking may
         // still need more observations. Require both before declaring success.
         if (command.reachedPathEnd && state.velocity == Vec3{} && state.acceleration == Vec3{}) {
-            require(stops.completed == 2
-                        && distance(state.position, path.points.back().position) <= settings.waypointTolerance,
-                    "arrival follows both stop/resume cycles and reaches the true endpoint at rest");
+            require(
+                stops.completed == 2
+                    && distance(state.position, path.points.back().position)
+                           <= settings.waypointTolerance,
+                "arrival follows both stop/resume cycles and reaches the true endpoint at rest");
             return;
         }
     }
@@ -255,6 +276,147 @@ void trackingVariants(SmoothingMode mode, Frame frame, bool reversed, std::size_
                 ++count;
             }
 }
+
+class ApproachCorridor final : public TrajectoryConstraint {
+public:
+    ApproachCorridor(Frame frame, unsigned shape) : frame_(frame), shape_(shape) {}
+    TrajectoryConstraintStamp stamp() const override {
+        return {navigation_domains::volume, 123, 0};
+    }
+    bool contains(Vec3 point) const override {
+        return permitsSegment(point, point, 0);
+    }
+    bool permitsSegment(Vec3 from, Vec3 to, float radius) const override {
+        const float half = shape_ == 1 ? .125F : .375F;
+        const auto boxes =
+            shape_ == 0 ? std::array{Aabb{{-1, -1, -1}, {7, 1, 1}}, Aabb{{-1, -1, -1}, {7, 1, 1}}}
+                        : std::array{Aabb{{-half, -half, -half}, {3 + half, half, half}},
+                                     Aabb{{3 - half, -half, -half}, {3 + half, 3 + half, half}}};
+        std::array<Interval, 3> intervals{};
+        std::size_t count{};
+        for (const auto& box : boxes)
+            if (const auto span = clipBox(frame_.local(from),
+                                          frame_.local(to),
+                                          box,
+                                          double(radius) / double(frame_.scale)))
+                insertInterval(intervals, count, *span);
+        double covered{};
+        for (std::size_t i = 0; i < count; ++i) {
+            if (intervals[i].first > covered)
+                return false;
+            covered = std::max(covered, intervals[i].second);
+            if (covered >= 1)
+                return true;
+        }
+        return false;
+    }
+
+private:
+    Frame frame_;
+    unsigned shape_;
+};
+
+Path approachPath(const Fixture& fixture, unsigned shape, unsigned subdivisions) {
+    Path path;
+    const auto add = [&](Vec3 a, Vec3 b) {
+        for (unsigned i = 0; i < subdivisions; ++i)
+            path.points.push_back({fixture.frame.world(
+                a + (b - a) * (static_cast<float>(i) / static_cast<float>(subdivisions)))});
+    };
+    if (shape == 0) {
+        add({0, 0, 0}, {6, 0, 0});
+        path.points.push_back({fixture.frame.world({6, 0, 0})});
+    } else {
+        add({0, 0, 0}, {3, 0, 0});
+        add({3, 0, 0}, {3, 3, 0});
+        path.points.push_back({fixture.frame.world({3, 3, 0})});
+    }
+    if (fixture.reversed)
+        std::reverse(path.points.begin(), path.points.end());
+    return path;
+}
+
+void approachJourney(const Fixture& fixture,
+                     unsigned shape,
+                     unsigned subdivisions,
+                     bool prediction) {
+    const auto path = approachPath(fixture, shape, subdivisions);
+    auto support = std::make_shared<ApproachCorridor>(fixture.frame, shape);
+    const auto profile = profileFor(fixture);
+    auto settings = settingsFor(fixture);
+    if (!prediction)
+        settings.maximumPredictionSteps = 0;
+    const auto plan =
+        MotionPlan::buildConstrained(path, support, profile.radius, settings.motionPlan);
+    MovementController controller(profile, settings);
+    require(controller.setMotionPlan(plan),
+            "anchored approach admits its retained discrete source");
+    MovementState state;
+    state.position = path.points.front().position;
+    float travelled{};
+    bool cruiseObserved{};
+    for (unsigned i = 0; i < 4096; ++i) {
+        const auto command = controller.update(state, fixture.dt);
+        certify(state, command, profile, fixture.dt);
+        const auto before = state.position;
+        motion_detail::applyCommand(state, command, fixture.dt);
+        require(support->permitsSegment(before, state.position, plan.clearanceRadius()),
+                "anchored approach keeps every actual swept body supported");
+        travelled += distance(before, state.position);
+        if (shape == 0 && travelled > 2 * fixture.frame.scale
+            && travelled < 4 * fixture.frame.scale) {
+            require(state.velocity.length() == profile.maximumSpeed,
+                    "clear straight cruise is independent of preview and subdivision density");
+            cruiseObserved = true;
+        }
+        if (command.reachedPathEnd && state.velocity == Vec3{} && state.acceleration == Vec3{}) {
+            require((shape != 0 || cruiseObserved)
+                        && distance(state.position, path.points.back().position)
+                               <= settings.waypointTolerance,
+                    "anchored arrival reaches its actual endpoint at rest");
+            return;
+        }
+    }
+    require(false, "anchored journey must finish, with no retry after a refused physical step");
+}
+
+void checkedApproach(const Fixture& fixture,
+                     unsigned shape,
+                     unsigned subdivisions,
+                     bool prediction) {
+    try {
+        approachJourney(fixture, shape, subdivisions, prediction);
+    } catch (...) {
+        std::cerr << "Approach: shape=" << shape << " points=" << subdivisions
+                  << " scale=" << fixture.frame.scale << " vertical=" << fixture.frame.vertical
+                  << " reversed=" << fixture.reversed << " reach=" << fixture.reach
+                  << " dt=" << fixture.dt << " prediction=" << prediction << '\n';
+        throw;
+    }
+}
+
+void approachVariants(Frame frame, float dt, std::size_t& count) {
+    for (unsigned shape : {0U, 1U, 2U})
+        for (unsigned subdivisions : {1U, 32U, 128U})
+            for (bool reversed : {false, true})
+                for (bool prediction : {false, true})
+                    for (float reach : {.125F, .25F}) {
+                        checkedApproach({SmoothingMode::linear, frame, reach, 2, dt, reversed},
+                                        shape,
+                                        subdivisions,
+                                        prediction);
+                        ++count;
+                    }
+}
+
+void anchoredApproachContracts() {
+    std::size_t count{};
+    for (float scale : {.5F, 2.F})
+        for (bool vertical : {false, true})
+            for (float dt : {1.F / 32, 1.F / 64})
+                approachVariants({scale, vertical}, dt, count);
+    std::cout << "anchored_approach_journeys=" << count << '\n';
+}
 void variants(SmoothingMode mode, std::size_t& count) {
     for (float scale : {.25F, 1.F, 4.F})
         for (bool vertical : {false, true})
@@ -262,11 +424,10 @@ void variants(SmoothingMode mode, std::size_t& count) {
                 trackingVariants(mode, {scale, vertical}, reversed, count);
 }
 SmoothingMode selectedMode(std::string_view name) {
-    constexpr std::array modes{
-        std::pair{"linear", SmoothingMode::linear},
-        std::pair{"hermite", SmoothingMode::cubicHermite},
-        std::pair{"catmull", SmoothingMode::centripetalCatmullRom},
-        std::pair{"natural", SmoothingMode::naturalCubicSpline}};
+    constexpr std::array modes{std::pair{"linear", SmoothingMode::linear},
+                               std::pair{"hermite", SmoothingMode::cubicHermite},
+                               std::pair{"catmull", SmoothingMode::centripetalCatmullRom},
+                               std::pair{"natural", SmoothingMode::naturalCubicSpline}};
     for (const auto& [key, mode] : modes)
         if (name == key)
             return mode;
@@ -282,6 +443,8 @@ int main(int argc, char** argv) {
                 oracleGuards({scale, vertical});
         std::size_t count{};
         variants(mode, count);
+        if (mode == SmoothingMode::linear)
+            anchoredApproachContracts();
         std::cout << "physical_lookahead_journeys=" << count << " stop_resume_cycles=" << count * 2
                   << " oracle_guard_frames=6 mode=" << static_cast<unsigned>(mode) << '\n';
     } catch (const std::exception& error) {

@@ -283,7 +283,7 @@ MovementCommand MovementController::makeIntent(const MovementState& state,
         // Additional geometric limits belong to the selected tracking producer.
         // The consumer composes the bound without guessing its policy from the
         // curve representation. Physical dynamics/certification remain below.
-        requestedSpeed = std::min(requestedSpeed, tracking.approachSpeedLimit(targetDistance));
+        requestedSpeed = std::min(requestedSpeed, tracking.approachSpeedLimit());
         requestedSpeed = std::min(requestedSpeed, targetDistance / deltaTime);
     }
     Vec3 requestedVelocity = requestedDirection * requestedSpeed;

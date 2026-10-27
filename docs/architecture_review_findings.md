@@ -251,8 +251,13 @@ Engine n'est revendiquée. [Preuves](../test/benchmarks/reports/formation-observ
   les seules valeurs de configuration/dynamique utilisées, sans dépendance au
   contrôleur/fitting/progrès ; ancien helper retiré, scan de courbure isolé sous
   contrat de calcul pur. 192 variantes et deux contrats directs par OS, mêmes
-  calculs/commandes, revue/mémoire et comparatifs ciblés. Ralentissement excessif
-  et conformité globale restent ouverts. Les transitions d'action gardent leur
+  calculs/commandes, revue/mémoire et comparatifs ciblés. L'[approche ancrée](../test/benchmarks/reports/discrete-approach-boundary-20261027/README.md)
+  associe maintenant une distance réelle et le ralentissement utilisateur à la
+  proposition : frontières conservées, pas d'oracle ou d'état ajouté. Noyau
+  public/privé unique, même ABI publique et tailles. O(K) de géométrie, O(1) de
+  mémoire ; 576 parcours nouveaux, trois contrats directs et comparatifs ciblés.
+  Le noyau hérité reste cognitif 99→105, la fixture 59, sans propreté globale ;
+  l'immobilisation Recast après acquittement reste sous KIN-001/REG-002. Les transitions d'action gardent leur
   propriétaire et leurs obligations séparées.
 - **Intentions physiques d'avoidance** : port optionnel séparé de l'observation
   physique, cache natif par plan/état/profil/stamp/révision et quotas de prévision

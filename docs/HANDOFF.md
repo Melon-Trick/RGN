@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/curve-tracking-owner-20261027/NEXT.json`.
+Reprise technique : `build/discrete-approach-boundary-20261027/NEXT.json`.
 Les [knots privés confondus](../test/benchmarks/reports/trajectory-knot-continuity-20261026/README.md)
 sont corrigés dans le propriétaire du fitting : source/callback/quota brut conservés,
 proposition stationnaire refusée. 864 variantes et six contrats ciblés par OS,
@@ -66,9 +66,18 @@ identiques avant/après par OS, deux revues, mémoire et deux comparatifs passen
 Le [producteur courbe](../test/benchmarks/reports/curve-tracking-owner-20261027/README.md) est aussi extrait vers le suivi avec paramètres
 restreints : 192 variantes/trois familles et deux contrats directs par OS, mêmes
 commandes avant/après ; revue/mémoire et comparatifs ciblés. Ancien helper retiré,
-aucune nouvelle autorité/ABI. Le ralentissement excessif reste ouvert : prochaine
-action, distinguer cible mobile et waypoint nécessaire dans le producteur discret
-en préservant corners/actions et les limites physiques.
+aucune nouvelle autorité/ABI. L'[approche ancrée](../test/benchmarks/reports/discrete-approach-boundary-20261027/README.md) est corrigée :
+216 variantes/deux frontières et 576 nouveaux parcours physiques/96 anciens
+discrets par OS ; trois contrats directs, quatre revues, mémoire et trois
+comparatifs passent. Croisière 0,5→2 m/s, 398→145 pas sur la droite 6 m ;
+512 observations publiques et 32 parcours ajustés identiques par OS.
+**Rejeu Recast ouvert** : 2/4 arrivées, deux immobilisations après acquittement
+à 15,0156965 m, mêmes faits avec objets parents. Le pas sans mouvement à 2 958
+est l'entrée normale en action. Pose/feuille du segment 1 conservées dans
+l'archive : observation au repos [5044,43799 ; 5025,71436 ; −3,61193967],
+suivi discret et marge 0. Prochaine action : réduire ce redémarrage après action
+sans refaire le corpus global ni prendre les anciens 4 641 pas pour une
+qualification courante. Noyau cognitif 99→105 et ancienne fixture 59 restent ouverts.
 La configuration Linux a exigé une reprise avec les outils du cache ; anciens
 timeouts conservés, aucune nouvelle copie de SDK ni plafond CTest relevé.
 Cusps, fitting hors campagne, jerk, actions/mutations et lifecycle entre providers

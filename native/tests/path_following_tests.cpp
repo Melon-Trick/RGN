@@ -136,19 +136,19 @@ bool preparedIntentCase(const TrackingPreparationCase& fixture) {
         prepared, position, velocity, dt, preparedSupport, 0, fixture.refinements, true);
     const bool finiteCap =
         fixture.constrained && intent.motion.valid && !intent.motion.reachedPathEnd;
-    const auto cap = intent.approachSpeedLimit(distance(position, intent.motion.target));
+    const auto cap = intent.approachSpeedLimit();
     bool ok =
         require(sameMotion(old, intent.motion) && legacy.cursor() == prepared.cursor()
                     && legacy.remainingDistance(position) == prepared.remainingDistance(position)
                     && first.checks == second.checks,
                 "prepared tracking retains the public geometry, cursor and oracle count");
-    ok &= require(finiteCap ? (std::isfinite(cap) && cap >= 0 && cap <= intent.motion.speedLimit)
+    ok &= require(finiteCap ? (cap >= 0 && (std::isinf(cap) || cap <= intent.motion.speedLimit))
                             : (std::isinf(cap) && cap > 0),
                   "only the owning constrained producer materializes an additional cap");
     const auto invalid = motion_detail::PathTrackingProducer::follow(
         prepared, position, velocity, 0, preparedSupport, 0, fixture.refinements, true);
-    ok &= require(!invalid.motion.valid && std::isinf(invalid.approachSpeedLimit(0))
-                      && invalid.approachSpeedLimit(0) > 0,
+    ok &= require(!invalid.motion.valid && std::isinf(invalid.approachSpeedLimit())
+                      && invalid.approachSpeedLimit() > 0,
                   "a refused preparation cannot return a stale approach bound");
     return ok;
 }
@@ -194,6 +194,86 @@ public:
     }
 };
 
+bool straightApproachCase(unsigned subdivisions,
+                          float scale,
+                          bool reverse,
+                          bool rotated,
+                          bool shared,
+                          std::size_t refinements) {
+    using namespace rgn;
+    const auto pose = [=](float x) {
+        return (rotated ? Vec3{0, x * scale, 0} : Vec3{x * scale, 0, 0}) + Vec3{64, -32, 8};
+    };
+    Path path;
+    for (unsigned i = 0; i <= subdivisions; ++i)
+        path.points.push_back(
+            {pose(6.F * static_cast<float>(i) / static_cast<float>(subdivisions))});
+    if (reverse)
+        std::reverse(path.points.begin(), path.points.end());
+    NavigationPathFollowerSettings settings{
+        .025F * scale, .25F * scale, 2 * scale, 8 * scale, 2 * scale};
+    NavigationPathFollower follower(settings);
+    auto source = std::make_shared<const Path>(path);
+    if (!(shared ? follower.setSharedPath(source) : follower.setPath(path)))
+        return false;
+    TrackingSpace support;
+    static_cast<void>(motion_detail::PathTrackingProducer::follow(
+        follower, path.points.front().position, {}, 1.F / 32, &support, 0, refinements, true));
+    const auto position = pose(reverse ? 4.F : 2.F);
+    const auto intent = motion_detail::PathTrackingProducer::follow(
+        follower, position, {}, 1.F / 32, &support, 0, refinements, true);
+    const float limit = intent.approachSpeedLimit();
+    return require(intent.motion.valid && limit >= settings.maximumSpeed,
+                   "a clear moving preview must not throttle a straight route's cruise speed");
+}
+
+bool straightApproachVariants(unsigned subdivisions, float scale, unsigned& count) {
+    for (bool reverse : {false, true})
+        for (bool rotated : {false, true})
+            for (bool shared : {false, true})
+                for (std::size_t refinements : {0U, 1U, 24U}) {
+                    if (!straightApproachCase(
+                            subdivisions, scale, reverse, rotated, shared, refinements))
+                        return false;
+                    ++count;
+                }
+    return true;
+}
+
+bool straightApproachContracts() {
+    unsigned count{};
+    for (unsigned subdivisions : {1U, 48U, 384U})
+        for (float scale : {.5F, 1.F, 4.F})
+            if (!straightApproachVariants(subdivisions, scale, count))
+                return false;
+    std::cout << "anchored_approach_variants=" << count << '\n';
+    return true;
+}
+
+bool fixedApproachFrontiers() {
+    using namespace rgn;
+    for (bool returning : {false, true}) {
+        Path path;
+        path.points = {{{0, 0, 0}}, {{2, 0, 0}}, {{2, 2, 0}}};
+        if (returning)
+            path.points.push_back({{0, 2, 0}});
+        NavigationPathFollower follower({.025F, 8, 2, 8, 4});
+        if (!follower.setPath(path))
+            return false;
+        TrackingSpace support;
+        static_cast<void>(motion_detail::PathTrackingProducer::follow(
+            follower, {}, {}, 1.F / 32, &support, 0, 24, true));
+        const auto intent = motion_detail::PathTrackingProducer::follow(
+            follower, {.5F, 2, 0}, {}, 1.F / 32, &support, 0, 24, true);
+        if (!require(
+                intent.motion.valid && intent.motion.target == Vec3{2, 2, 0} && intent.approach
+                    && intent.approach->distance == 1.5F && intent.approach->slowdownDistance == 4,
+                "endpoint and ordered-fold frontiers retain their actual chord approach bound"))
+            return false;
+    }
+    return true;
+}
+
 bool curvePreparationCase(const rgn::NavigationTrajectory& curve,
                           bool finalDestination,
                           bool anticipate,
@@ -220,7 +300,7 @@ bool curvePreparationCase(const rgn::NavigationTrajectory& curve,
                           && result.motion.velocity.finite() && cursor >= 0
                           && cursor <= curve.length() && (!exhausted || cursor == curve.length()),
                       "curve preparation owns ordered geometry and bounds retargeted progress");
-    ok &= require(!result.approachSlowdownDistance && std::isinf(result.approachSpeedLimit(0)),
+    ok &= require(!result.approach && std::isinf(result.approachSpeedLimit()),
                   "curve preparation supplies no extra discrete approach rule");
     support.allowed = false;
     const float previous = cursor;
@@ -234,7 +314,7 @@ bool curvePreparationCase(const rgn::NavigationTrajectory& curve,
                                                             {},
                                                             1.F / 32,
                                                             anticipate);
-    ok &= require(!refused.motion.valid && !refused.approachSlowdownDistance && cursor == previous,
+    ok &= require(!refused.motion.valid && !refused.approach && cursor == previous,
                   "unsupported curve origin refuses without consuming progress or stale metadata");
     return ok;
 }
@@ -558,6 +638,8 @@ int main() {
     ok &= retainedCorner();
     ok &= preparedIntentContracts();
     ok &= curvePreparationContracts();
+    ok &= straightApproachContracts();
+    ok &= fixedApproachFrontiers();
     ok &= finalRegionConsumesOnlyTerminalSuffix();
     ok &= displacedRouteRejoin();
     ok &= rejoinSpendsLookAhead();
