@@ -1,5 +1,36 @@
 # Closed-loop navigation laboratory
 
+For a change to the physical host, use only `lab-ground-physics` and its direct
+consumer `lab-world-regression` with `tools/test/development.py`. The latter
+selects only `procedural_hills`, not every Lab scene. Both consumers link
+`rgn_lab_world`: terrain, obstacle sampling, scenario loading and the Jolt host
+have one implementation; native navigation stays in `RGN::Native`.
+
+The Ground contract runs 24 flat-floor journeys (three scales, two axes, both
+directions and an explicitly requested return), with actual terrain contacts,
+zero-velocity arrival, stationary hold and wake-up. `PhysicsWorld::allowSleeping`
+is an explicit synchronous host permission between steps. It never deactivates
+or teleports the body. Jolt owns sleep/contact response; initialization preserves
+the legacy non-sleeping policy. A zero velocity target brakes an active body
+without resetting its sleep timer; a nonzero target wakes it. Observations retain
+actual position, velocity and finite-difference acceleration. `active` reports
+the solver's body state; cumulative `terrainContacts` is not a support normal.
+Terrain and scenario references must outlive the initialized host, as before.
+
+The raised-box corner journey is **not qualified**. Reproduce its retained
+failure separately with `rgn.lab-ground-physics <owned-output> --barrier`
+(use the build’s MinGW environment on Windows).
+It currently exhausts the unchanged 2,048-step fixture limit near a corner;
+the passing flat-floor CTest does not cover it. See KIN-001 and the
+[physical-host evidence](../benchmarks/reports/ground-host-contact-20261028/README.md).
+
+Configure `RGN_LAB_TEST_OUTPUT_ROOT` to own the generated CTest outputs. Its
+default preserves the existing build-local paths; WSL campaigns select Linux
+`/tmp`, archive completed results, then restore their configured output root.
+The Ground fixture writes only its bounded set of CSVs, checks write completion
+and never cleans unrelated files. Running the test again replaces those outputs;
+retain a failure before replaying it.
+
 The runner validates the production navigation loop against independent Jolt
 physics: seeded terrain, dynamic obstacle occupancy, deterministic route replay,
 cardinal-connectivity oracle, movement commands, replanning, collision checks,

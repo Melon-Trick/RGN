@@ -1,6 +1,18 @@
 {
   "version": 1,
   "scopes": {
+    "lab-ground-physics": {
+      "targets": ["rgn.lab-ground-physics"],
+      "tests": ["lab-ground-physics"],
+      "java": false,
+      "python": false
+    },
+    "lab-world-regression": {
+      "targets": ["rgn.lab"],
+      "tests": ["lab-procedural-hills"],
+      "java": false,
+      "python": false
+    },
     "tracking-preference-value": {
       "targets": ["rgn.velocity-envelope"],
       "tests": ["velocity-envelope"],

@@ -8,6 +8,14 @@ le changement. `auto` et `full` restent disponibles pour les campagnes complète
 explicitement demandées ; ils ne sont pas le retour court de développement.
 Un passage ciblé ne qualifie que les contrats effectivement exécutés.
 
+Pour l'hôte physique Lab partagé, `lab-ground-physics` sélectionne uniquement
+le contrat Engine Ground/Jolt ; `lab-world-regression` ajoute son seul consommateur
+historique `procedural_hills`. Aucun test Java, Studio, benchmark ou autre scène
+Lab n'est ajouté. Les parcours plats/repos/réveil ne qualifient pas la variante
+de coin avec obstacle, conservée en reproduction rouge séparée. Le cache CMake
+`RGN_LAB_TEST_OUTPUT_ROOT` permet de posséder les sorties et d'utiliser `/tmp`
+pour une campagne WSL, sans copier le SDK ni changer de toolchain.
+
 Pour la seule admission/publication des observations d'acteurs Studio, choisir
 `actor-publication-contract` : `editor-actor-frame` et `editor-actor-motion`,
 sans Runner, Jolt, Java ou campagne de benchmarks. Ces deux contrats consomment

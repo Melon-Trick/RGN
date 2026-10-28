@@ -1,0 +1,56 @@
+{
+  "free_C_after": 167014432768,
+  "retained_reference": "build/ground-host-contact-reference",
+  "archive_bytes": 1445244,
+  "retired": [
+    {
+      "bytes": 993,
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\CMakeFiles\\rgn.lab.dir\\src\\io\\scenario_file.cpp.obj",
+      "kind": "superseded-object"
+    },
+    {
+      "bytes": 1974,
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\CMakeFiles\\rgn.lab.dir\\src\\obstacle_motion.cpp.obj",
+      "kind": "superseded-object"
+    },
+    {
+      "bytes": 69750,
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\CMakeFiles\\rgn.lab.dir\\src\\physics_world.cpp.obj",
+      "kind": "superseded-object"
+    },
+    {
+      "bytes": 244367,
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\CMakeFiles\\rgn.lab.dir\\src\\scenario.cpp.obj",
+      "kind": "superseded-object"
+    },
+    {
+      "bytes": 10712,
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\CMakeFiles\\rgn.lab.dir\\src\\terrain.cpp.obj",
+      "kind": "superseded-object"
+    },
+    {
+      "bytes": 3356,
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\CMakeFiles\\rgn.lab.dir\\src\\geometry\\box.cpp.obj",
+      "kind": "superseded-object"
+    },
+    {
+      "bytes": 21676237,
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-host-contact-20261028",
+      "kind": "verified-closed-scratch"
+    },
+    {
+      "bytes": 3384458,
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\ground-physics-contracts",
+      "kind": "verified-closed-scratch"
+    },
+    {
+      "bytes": 839662,
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\artifacts\\procedural_hills",
+      "kind": "verified-closed-scratch"
+    }
+  ],
+  "configured_builds": "Windows/editor and Linux/editor-headless retained",
+  "linux_main_archived_payload_bytes": 3726726,
+  "retired_windows_bytes": 26231509.0,
+  "linux_scratch": "Main campaign, final review/graph and plot used TemporaryDirectory; archived before removal. Extra graph allocation not measured; no VHD contraction claim."
+}

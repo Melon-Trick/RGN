@@ -27,8 +27,10 @@
 #include <Jolt/Math/Quat.h>
 #include <Jolt/Math/Real.h>
 #include <Jolt/Physics/Body/AllowedDOFs.h>
+#include <Jolt/Physics/Body/Body.h>
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
 #include <Jolt/Physics/Body/BodyID.h>
+#include <Jolt/Physics/Body/BodyLock.h>
 #include <Jolt/Physics/Body/MotionQuality.h>
 #include <Jolt/Physics/Body/MotionType.h>
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayer.h>
@@ -132,6 +134,7 @@ struct PhysicsWorld::Implementation final : JPH::ContactListener {
     const Scenario* scenario{};
     PhysicsState state;
     std::atomic_size_t obstacleContacts;
+    std::atomic_size_t terrainContacts;
     std::string error;
     bool registered{};
     bool initialized{};
@@ -176,6 +179,10 @@ struct PhysicsWorld::Implementation final : JPH::ContactListener {
         if ((firstTag == agentTag && secondTag == obstacleTag)
             || (firstTag == obstacleTag && secondTag == agentTag)) {
             obstacleContacts.fetch_add(1, std::memory_order_relaxed);
+        }
+        if ((first.GetID() == agentBody && second.GetID() == terrainBody)
+            || (first.GetID() == terrainBody && second.GetID() == agentBody)) {
+            terrainContacts.fetch_add(1, std::memory_order_relaxed);
         }
     }
 };
@@ -294,6 +301,23 @@ bool PhysicsWorld::initialize(const Terrain& terrain, const Scenario& scenario, 
     implementation.physics.OptimizeBroadPhase();
     implementation.state.position = start;
     implementation.state.obstaclePosition = obstacleStart;
+    implementation.state.active = bodies.IsActive(implementation.agentBody);
+    return true;
+}
+
+bool PhysicsWorld::allowSleeping(bool allowed) {
+    auto& implementation = *implementation_;
+    if (!implementation.initialized || implementation.agentBody.IsInvalid()) {
+        implementation.error = "sleep permission requires an initialized agent body";
+        return false;
+    }
+    const JPH::BodyLockWrite lock(implementation.physics.GetBodyLockInterface(),
+                                  implementation.agentBody);
+    if (!lock.Succeeded()) {
+        implementation.error = "cannot acquire the agent body for sleep permission";
+        return false;
+    }
+    lock.GetBody().SetAllowSleeping(allowed);
     return true;
 }
 
@@ -319,7 +343,15 @@ bool PhysicsWorld::step(Vec3 desiredVelocity, float simulationTime, float deltaT
         velocityDelta *= maximumDelta / deltaLength;
     }
     const auto force = velocityDelta * (implementation.scenario->agent.mass / deltaTime);
-    bodies.AddForce(implementation.agentBody, JPH::Vec3{force.x, force.z, force.y});
+    // A zero target still brakes an active body through the same bounded force.
+    // It must not reset Jolt's sleep timer on every servo tick, or a host that
+    // explicitly permits sleeping can never observe solver-owned rest. A nonzero
+    // target wakes the body; contacts retain Jolt's ordinary wake-up semantics.
+    // No velocity, acceleration or position is rounded or overwritten here.
+    bodies.AddForce(implementation.agentBody,
+                    JPH::Vec3{force.x, force.z, force.y},
+                    desiredVelocity == Vec3{} ? JPH::EActivation::DontActivate
+                                              : JPH::EActivation::Activate);
 
     const auto updateError = implementation.physics.Update(
         deltaTime, 1, implementation.allocator.get(), implementation.jobs.get());
@@ -330,9 +362,12 @@ bool PhysicsWorld::step(Vec3 desiredVelocity, float simulationTime, float deltaT
 
     implementation.state.position = fromPhysics(bodies.GetPosition(implementation.agentBody));
     implementation.state.velocity = fromPhysics(bodies.GetLinearVelocity(implementation.agentBody));
+    implementation.state.active = bodies.IsActive(implementation.agentBody);
     implementation.state.obstaclePosition = movingObstacle;
     implementation.state.obstacleContacts =
         implementation.obstacleContacts.load(std::memory_order_relaxed);
+    implementation.state.terrainContacts =
+        implementation.terrainContacts.load(std::memory_order_relaxed);
     return implementation.state.finite();
 }
 

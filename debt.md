@@ -479,6 +479,8 @@ diagnostic ; les corpus Recast versionnés permettent de poursuivre indépendamm
 <a id="kin-001"></a>
 ## KIN-001 — Continuité dynamique et certification corporelle
 
+Le [repos physique Lab](test/benchmarks/reports/ground-host-contact-20261028/README.md) est qualifié sur sol plat : 24 arrivées par OS, 16 216 observations, 768 maintiens et 12 retours depuis le même corps endormi. Permission explicite de sommeil, réveil sur commande non nulle et contacts Jolt observés ; aucun état physique forcé. Deux seuls CTests par OS, revues stricte/cognitive de deux unités, graphe Lab Ground ON/OFF et identité préprocessée de l’include final passent. Le consommateur historique conserve ses frames/géométrie et ses résultats hors horloges ; cinq objets déplacés identiques. Le coin avec boîte bâtie reste rouge à 2 048 pas et l’accélération nette dépasse légèrement sa limite à demi-échelle : ne pas qualifier obstacles ou enveloppes physiques strictes. Suite : isoler ce blocage générique guidage/support/gravité, puis mutations et autres corps/modèles. Compteur128/222 inchangé.
+
 Le [défaut de suivi Recast](test/benchmarks/reports/tracking-curvature-capture-20261028/README.md) est corrigé dans son
 périmètre : plafond de courbure future à la distance du virage, puis conservation
 d’une capture exacte admissible dans la région finale. Les 32 situations de la

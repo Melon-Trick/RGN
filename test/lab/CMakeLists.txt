@@ -1,24 +1,46 @@
-add_executable(rgn.lab
-    src/lab_runner.cpp
+set(RGN_LAB_TEST_OUTPUT_ROOT "${CMAKE_CURRENT_BINARY_DIR}" CACHE PATH
+    "Explicit owner of generated Lab test reports (use Linux /tmp for WSL campaigns)")
+
+add_library(rgn_lab_world STATIC
     src/io/scenario_file.cpp
     src/obstacle_motion.cpp
     src/physics_world.cpp
     src/scenario.cpp
-    src/telemetry.cpp
     src/terrain.cpp
-    src/geometry/box.cpp
-    src/main.cpp)
+    src/geometry/box.cpp)
+
+target_compile_features(rgn_lab_world PUBLIC cxx_std_20)
+target_include_directories(rgn_lab_world PUBLIC include)
+target_include_directories(rgn_lab_world SYSTEM PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../integrations/jolt)
+target_link_libraries(rgn_lab_world PUBLIC RGN::Native PRIVATE
+    Jolt nlohmann_json::nlohmann_json)
+rgn_enable_clang_tidy(rgn_lab_world)
+rgn_enable_owned_warnings(rgn_lab_world)
+
+add_executable(rgn.lab src/lab_runner.cpp src/telemetry.cpp src/main.cpp)
 
 target_compile_features(rgn.lab PRIVATE cxx_std_20)
 target_include_directories(rgn.lab PRIVATE include)
 target_include_directories(rgn.lab SYSTEM PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../integrations/jolt)
 target_link_libraries(rgn.lab PRIVATE
+    rgn_lab_world
     RGN::Native
     Jolt
     nlohmann_json::nlohmann_json)
 rgn_enable_clang_tidy(rgn.lab)
 rgn_enable_owned_warnings(rgn.lab)
+
+if(RGN_NATIVE_ENABLE_GROUND)
+    add_executable(rgn.lab-ground-physics tests/ground_physics_tests.cpp)
+    target_link_libraries(rgn.lab-ground-physics PRIVATE rgn_lab_world)
+    rgn_enable_clang_tidy(rgn.lab-ground-physics)
+    rgn_enable_owned_warnings(rgn.lab-ground-physics)
+    add_test(NAME rgn.lab-ground-physics COMMAND rgn.lab-ground-physics
+        "${RGN_LAB_TEST_OUTPUT_ROOT}/ground-physics-contracts")
+    set_tests_properties(rgn.lab-ground-physics PROPERTIES LABELS "lab;physics;ground;regression" TIMEOUT 120)
+endif()
 
 add_executable(rgn.lab-scenario-file tests/scenario_file_tests.cpp src/io/scenario_file.cpp)
 target_compile_features(rgn.lab-scenario-file PRIVATE cxx_std_20)
@@ -35,7 +57,7 @@ function(rgn_add_lab_scenario scenario)
     add_test(NAME rgn.lab-${test_id}
         COMMAND rgn.lab
             --scenario "${scenario}"
-            --output ${CMAKE_CURRENT_BINARY_DIR}/artifacts/${scenario_id}
+            --output "${RGN_LAB_TEST_OUTPUT_ROOT}/artifacts/${scenario_id}"
             --headless)
     set_tests_properties(rgn.lab-${test_id} PROPERTIES
         LABELS "lab;physics;navigation"

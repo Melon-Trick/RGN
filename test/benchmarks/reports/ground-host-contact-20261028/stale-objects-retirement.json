@@ -1,0 +1,56 @@
+[
+  {
+    "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\CMakeFiles\\rgn.lab.dir\\src\\io\\scenario_file.cpp.obj",
+    "bytes": 993,
+    "sha256": "99e46ed7f98b8403494824cbd09275bceacab9330e23a5ca30dd2b8e478e3f83",
+    "ninja_query_exit": 0,
+    "ninja_query_stdout": "test/lab/CMakeFiles/rgn.lab.dir/src/io/scenario_file.cpp.obj:\n  outputs:\n",
+    "ninja_query_stderr": "",
+    "no_producer_or_consumers": true
+  },
+  {
+    "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\CMakeFiles\\rgn.lab.dir\\src\\obstacle_motion.cpp.obj",
+    "bytes": 1974,
+    "sha256": "2d1c200b00d648d0bff84c19c9e6386fef769b83aa414790bc917390dd96afcf",
+    "ninja_query_exit": 0,
+    "ninja_query_stdout": "test/lab/CMakeFiles/rgn.lab.dir/src/obstacle_motion.cpp.obj:\n  outputs:\n",
+    "ninja_query_stderr": "",
+    "no_producer_or_consumers": true
+  },
+  {
+    "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\CMakeFiles\\rgn.lab.dir\\src\\physics_world.cpp.obj",
+    "bytes": 69750,
+    "sha256": "ddab6ec02443f3d03a8aeac8c6d1bfcec74bb99668f116251332fedfcef5d6f7",
+    "ninja_query_exit": 0,
+    "ninja_query_stdout": "test/lab/CMakeFiles/rgn.lab.dir/src/physics_world.cpp.obj:\n  outputs:\n",
+    "ninja_query_stderr": "",
+    "no_producer_or_consumers": true
+  },
+  {
+    "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\CMakeFiles\\rgn.lab.dir\\src\\scenario.cpp.obj",
+    "bytes": 244367,
+    "sha256": "7d0d648b733f83fd100de4c915118a8362a9f41c6b89c0d66928b1e27d75806b",
+    "ninja_query_exit": 0,
+    "ninja_query_stdout": "test/lab/CMakeFiles/rgn.lab.dir/src/scenario.cpp.obj:\n  outputs:\n",
+    "ninja_query_stderr": "",
+    "no_producer_or_consumers": true
+  },
+  {
+    "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\CMakeFiles\\rgn.lab.dir\\src\\terrain.cpp.obj",
+    "bytes": 10712,
+    "sha256": "11318f9a1d5212af03ba8e88104d5d804eb74137d6e0c5e1d1487637ea8211f7",
+    "ninja_query_exit": 0,
+    "ninja_query_stdout": "test/lab/CMakeFiles/rgn.lab.dir/src/terrain.cpp.obj:\n  outputs:\n",
+    "ninja_query_stderr": "",
+    "no_producer_or_consumers": true
+  },
+  {
+    "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\CMakeFiles\\rgn.lab.dir\\src\\geometry\\box.cpp.obj",
+    "bytes": 3356,
+    "sha256": "27023d615557642bbd398f58eb8ada085496fb10b84ec62eaba2c0ef521bef00",
+    "ninja_query_exit": 0,
+    "ninja_query_stdout": "test/lab/CMakeFiles/rgn.lab.dir/src/geometry/box.cpp.obj:\n  outputs:\n",
+    "ninja_query_stderr": "",
+    "no_producer_or_consumers": true
+  }
+]
