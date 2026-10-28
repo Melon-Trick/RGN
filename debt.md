@@ -479,6 +479,18 @@ diagnostic ; les corpus Recast versionnés permettent de poursuivre indépendamm
 <a id="kin-001"></a>
 ## KIN-001 — Continuité dynamique et certification corporelle
 
+La [provenance des documents Studio](test/benchmarks/reports/studio-document-source-20261028/README.md)
+est maintenant distincte de leur version : collision de révisions reproduite,
+identité détenue partagée par copies/snapshots, rapports et continuations liés
+à leur source. Step/reset étrangers refusés avant cancellation ; publication
+asynchrone contrôlée sur origine et destination. Six seuls CTests Windows/cinq
+Linux : quatre parcours historiques et huit mutations géométrie/profil par OS,
+observations conservées sur refus, 16 équivalences async par OS et six arrivées
+applicatives Windows. Les mutations terminent après reset explicite du simulateur,
+sans qualification de récupération physique en vol. Éditions publiques toujours
+versionnées par l'appelant ; contacts/autres corps restent ouverts. Revue de
+douze unités et Memcheck Document propres ; Native et guides historiques identiques.
+
 L'[admission des métadonnées Studio](test/benchmarks/reports/actor-publication-validity-20261028/README.md)
 refuse désormais une accélération/support/repère ou un payload modèle/contrôle
 invalide avant synchronisation et publication. L'accélération NaN publiée est
@@ -825,6 +837,14 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
+
+La [source de navigation Studio](test/benchmarks/reports/studio-document-source-20261028/README.md)
+est possédée par Document, épinglée par Runner/continuation/SceneJob et revalidée
+par Application. Le préparateur interchangeable ne choisit plus le reçu de
+provenance final ; l'ancienne entrée d'import scalaire est supprimée et tous ses
+consommateurs migrés. Aucun nouvel Engine, bus, algorithme ou réglage ; contrôle
+identité/version O(1), durée de vie explicitée, refus sans mutation de l'autorité.
+La récupération physique et les écritures non versionnées restent hors qualification.
 
 L'[admission des observations Studio](test/benchmarks/reports/actor-publication-validity-20261028/README.md)
 reste dans `rgn_editor_actor_motion`, avec un seul garde pur de métadonnées pour
@@ -1454,6 +1474,13 @@ zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce tic
 
 <a id="lint-002"></a>
 ## LINT-002 — Constats de l’analyse statique courante
+
+La [revue de provenance Studio](test/benchmarks/reports/studio-document-source-20261028/README.md)
+passe sur douze unités en strict/cognitif avec filtre standard. Le contrôle élargi
+des headers reproduit exactement sur la base et le candidat deux constats :
+43 octets de padding Runner et initialiseur redondant ActorObservation::dynamics.
+Ils restent ouverts avec ARCH-001 ; aucun réordonnancement des durées de vie pour
+masquer un diagnostic, aucune propreté globale des headers annoncée.
 
 Les deux [fixtures de producteurs Runner](test/benchmarks/reports/studio-publication-producers-20261028/README.md)
 passent la revue stricte ; leur `main` reste à complexité 204 dans

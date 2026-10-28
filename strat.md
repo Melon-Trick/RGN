@@ -35,6 +35,13 @@ les [producteurs Runner ciblés](test/benchmarks/reports/studio-publication-prod
 passent ensuite 32 parcours par OS sous ce garde. Les observations des actions
 et modèles sont conformes, les 52 projections historiques sont conservées ;
 la case physique reste ouverte et le compteur reste128/222.
+La [provenance Studio](test/benchmarks/reports/studio-document-source-20261028/README.md)
+est maintenant protégée contre les collisions de révisions entre documents :
+identité détenue, reçu imposé par le job et admission origine/destination.
+Six seuls contrats Windows/cinq Linux passent ; quatre parcours historiques et
+huit mutations par OS, observations conservées puis reset explicite, sans
+qualification de replanification physique en vol. Suite : contacts/support après
+publication et autres corps/modèles, sans élargir les budgets. Compteur128/222.
 Continuer ces lacunes avec les seuls composants concernés ; ne pas relancer
 Java/Studio ou des benchmarks pour un changement du seul test natif.
 

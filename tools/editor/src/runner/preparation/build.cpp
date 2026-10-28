@@ -1,7 +1,6 @@
 #include "rgn_editor/navigation/build.h"
 
 #include <chrono>
-#include <cstddef>
 #include <exception>
 #include <memory>
 #include <utility>
@@ -56,6 +55,7 @@ bool Runner::rebuildPrepared(const Document& document, const RunnerContinuation*
         return false;
     }
     buildMetrics.collisionMs = elapsedMilliseconds(collisionStarted);
+    documentSource_ = document.sourceIdentity();
     revision_ = document.revision;
     const auto planningStarted = Clock::now();
     const auto result = reset(document, continuation);

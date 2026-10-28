@@ -5,6 +5,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -13,12 +14,14 @@
 
 namespace rgn_editor {
 class Runner;
+struct DocumentSourceIdentity;
 /// Immutable observations captured on the simulation thread, consumed by a new worker runner.
 /// Identity is the complete ordered actor configuration, never the (non-unique) display name.
 class RunnerContinuation {
     friend class Runner;
     std::vector<ActorObservation> actors_;
     std::string configuration_;
+    std::shared_ptr<const DocumentSourceIdentity> documentSource_;
     double seconds_{};
     std::uint64_t sourceRevision_{};
     RunnerRoutingCache routing_;

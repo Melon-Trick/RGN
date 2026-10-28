@@ -2392,6 +2392,18 @@
       "java": false,
       "python": false
     },
+    "studio-document-source": {
+      "targets": ["rgn.editor-action-continuation-tests", "rgn.editor-scene-edit-tests", "rgn.editor-job-tests", "rgn.editor-intent-step-tests"],
+      "tests": ["editor-action-continuation", "editor-scene-edit", "editor-jobs", "editor-intent-step", "editor-intent-step-stopping"],
+      "java": false,
+      "python": false
+    },
+    "studio-document-source-windows": {
+      "targets": ["rgn.editor-action-continuation-tests", "rgn.editor-scene-edit-tests", "rgn.editor-job-tests", "rgn.editor-intent-step-tests", "rgn.editor-input-tests"],
+      "tests": ["editor-action-continuation", "editor-scene-edit", "editor-jobs", "editor-intent-step", "editor-intent-step-stopping", "editor-input"],
+      "java": false,
+      "python": false
+    },
     "studio-publication-producers": {
       "targets": ["rgn.editor-action-reservation-tests", "rgn.editor-composed-dynamics-tests"],
       "tests": ["editor-action-reservations", "editor-composed-dynamics"],

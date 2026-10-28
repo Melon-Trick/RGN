@@ -1,5 +1,5 @@
+#include <atomic>
 #include <chrono>
-#include <cstdint>
 #include <exception>
 #include <filesystem>
 #include <memory>
@@ -16,6 +16,24 @@
 #include "rgn_editor/retained_routing.h"
 #include "rgn_editor/runner_continuation.h"
 namespace rgn_editor {
+namespace {
+PreparedScene preparePinned(const IScenePreparer& preparer,
+                            ScenePreparation request,
+                            std::shared_ptr<const DocumentSourceIdentity> origin,
+                            const std::shared_ptr<const std::atomic_bool>& cancellation) {
+    // O(1) metadata pins/bookkeeping, no additional document/actor/target copy.
+    // Strategy work, source snapshots and last-owner reclamation are excluded.
+    // The owner attaches the origin/version/read-set after the strategy returns;
+    // interchangeable preparers cannot substitute final publication provenance.
+    const auto revision = request.revision;
+    auto continuation = request.continuation;
+    auto prepared = preparer.prepare(std::move(request), cancellation);
+    prepared.revision = revision;
+    prepared.documentSource = std::move(origin);
+    prepared.continuation = std::move(continuation);
+    return prepared;
+}
+} // namespace
 SceneJob::SceneJob(std::shared_ptr<const IScenePreparer> preparer)
     : preparer_(std::move(preparer)) {
     if (!preparer_)
@@ -28,6 +46,7 @@ bool SceneJob::build(const Document& document,
         return false;
     return pending_.start(
         [preparer = preparer_,
+         origin = document.sourceIdentity(),
          request = ScenePreparation{document.snapshot(),
                                     false,
                                     document.revision,
@@ -35,7 +54,7 @@ bool SceneJob::build(const Document& document,
                                     std::move(models),
                                     {},
                                     std::move(routing)}](const auto& cancellation) mutable {
-            return preparer->prepare(std::move(request), cancellation);
+            return preparePinned(*preparer, std::move(request), std::move(origin), cancellation);
         });
 }
 bool SceneJob::continueBuild(const Document& document,
@@ -44,6 +63,7 @@ bool SceneJob::continueBuild(const Document& document,
     if (active())
         return false;
     return pending_.start([preparer = preparer_,
+                           origin = document.sourceIdentity(),
                            request = ScenePreparation{
                                document.snapshot(),
                                false,
@@ -52,32 +72,32 @@ bool SceneJob::continueBuild(const Document& document,
                                std::move(models),
                                std::make_shared<const RunnerContinuation>(std::move(continuation)),
                                {}}](const auto& cancellation) mutable {
-        // One immutable source capture survives both preparation and final admission.
-        // Retain the pointer before the strategy consumes the request, without another
-        // actor/target/routing copy; final publication never trusts strategy metadata.
-        auto source = request.continuation;
-        auto prepared = preparer->prepare(std::move(request), cancellation);
-        prepared.continuation = std::move(source);
-        return prepared;
+        return preparePinned(*preparer, std::move(request), std::move(origin), cancellation);
     });
 }
 bool SceneJob::import(const std::filesystem::path& path,
-                      std::uint64_t revision,
+                      const Document& source,
                       std::shared_ptr<rgn::NavigationMotionModelRegistry> models) {
     if (active())
         return false;
-    return pending_.start([preparer = preparer_, path, revision, models = std::move(models)](
-                              const auto& cancellation) {
+    return pending_.start([preparer = preparer_,
+                           path,
+                           revision = source.revision,
+                           origin = source.sourceIdentity(),
+                           models = std::move(models)](const auto& cancellation) {
         try {
             const auto started = std::chrono::steady_clock::now();
             auto document = loadDocument(path);
             document.revision = revision + 1;
             const auto importMs = elapsedMilliseconds(started);
-            return preparer->prepare(
-                {std::move(document), true, revision, importMs, models, {}, {}}, cancellation);
+            return preparePinned(*preparer,
+                                 {std::move(document), true, revision, importMs, models, {}, {}},
+                                 origin,
+                                 cancellation);
         } catch (const std::exception& error) {
             PreparedScene result;
             result.revision = revision;
+            result.documentSource = origin;
             result.error = error.what();
             return result;
         }

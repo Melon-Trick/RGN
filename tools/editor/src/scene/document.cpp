@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstddef>
 #include <limits>
+#include <memory>
 #include <optional>
 #include <stdexcept>
 #include <utility>
@@ -16,7 +17,9 @@
 #include "rgn/test_lab/scenario.h"
 
 namespace rgn_editor {
-Document::Document(InitialScene initial) {
+struct DocumentSourceIdentity {};
+Document::Document(InitialScene initial)
+    : sourceIdentity_(std::make_shared<const DocumentSourceIdentity>()) {
     procedural.terrain.resolution = 33;
     procedural.terrain.amplitude = initial == InitialScene::empty ? 0.F : 1.5F;
     ground.maximumGeneratedLinks = 0;
@@ -36,6 +39,7 @@ Aabb Document::bounds() const {
 }
 Document Document::snapshot() const {
     Document copy(InitialScene::empty);
+    copy.sourceIdentity_ = sourceIdentity_;
     copy.name = name;
     copy.triangles = triangles;
     copy.actors = actors;

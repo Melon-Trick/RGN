@@ -138,6 +138,13 @@ void interruptions(const Document& original) {
     runner.asynchronousIntents(true);
     require(runner.rebuild(document), "interruption rebuild");
     beginPending(runner, document);
+    Document foreign(InitialScene::empty);
+    foreign.actors = document.actors;
+    foreign.revision = document.revision;
+    const auto publishedBeforeForeign = published(runner);
+    require(!runner.step(foreign) && !runner.reset(foreign) && runner.intentBusy()
+                && published(runner) == publishedBeforeForeign,
+            "foreign document cannot cancel or publish the actual source's pending frame");
     require(runner.reset(document) && !runner.intentBusy() && runner.seconds == 0,
             "reset joins work before releasing source owners");
     require(!runner.waitForIntentStepUntil(Clock::now()), "reset removes the completion ticket");

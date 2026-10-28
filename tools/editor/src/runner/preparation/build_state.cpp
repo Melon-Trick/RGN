@@ -46,6 +46,7 @@ void Runner::resetBuildState(const Document& document) {
     report_ = {};
     timeline_.clear();
     reportRevision_ = document.revision;
+    reportSource_ = document.sourceIdentity();
     bodyAudit_.reset();
     navigation_.volume.reset();
     navigation_.agentGround.clear();
@@ -53,5 +54,6 @@ void Runner::resetBuildState(const Document& document) {
     navigation_.groundInspection = {};
     navigation_.volumeInspection = {};
     revision_ = std::numeric_limits<std::uint64_t>::max();
+    documentSource_.reset();
 }
 } // namespace rgn_editor

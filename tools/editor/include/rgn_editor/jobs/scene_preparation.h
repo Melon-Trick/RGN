@@ -17,6 +17,12 @@ struct PreparedScene {
     // import error. Continuations still require whole-report success.
     std::string error;
     std::uint64_t revision{};
+    /// Origin captured by SceneJob, independent of a substitute's result metadata.
+    std::shared_ptr<const DocumentSourceIdentity> documentSource;
+    [[nodiscard]] bool sourceCurrent(const Document& document) const noexcept {
+        return documentSource && documentSource == document.sourceIdentity()
+               && revision == document.revision;
+    }
     double importMs{};
     std::optional<rgn::AvoidanceIntentResult> initialIntents;
     /// Owned source read-set carried to final publication, never just the scene revision.
@@ -44,8 +50,8 @@ public:
     /// Immutable strategy, callable concurrently on independent owned requests.
     /// Cancellation applies to optional intent forecasting; build/import complete.
     /// Returns a candidate only; revision checks/publication belong to the owner.
-    /// SceneJob retains/attaches the immutable continuation read-set independently
-    /// of this strategy, so substitutes cannot omit or replace final source validation.
+    /// SceneJob retains/attaches origin identity/version and the continuation read-set
+    /// independently, so substitutes cannot omit or replace final source validation.
     virtual PreparedScene
     prepare(ScenePreparation request,
             const std::shared_ptr<const std::atomic_bool>& cancellation) const = 0;

@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/studio-publication-producers-20261028/NEXT.json`.
+Reprise technique : `build/studio-document-source-20261028/NEXT.json`.
 La recherche des sept empreintes anciennes parmi 413 blobs Git antérieurs
 ne retrouve aucun correspondant en brut/LF/CRLF. La fidélité intégrale reste
 ouverte sous REG-002 ; ne pas répéter la reconstruction sans nouvel indice
@@ -61,9 +61,18 @@ observations réservées et 6 220/6 216 observations de modèles Windows/Linux ;
 historiques identiques, quatre archives Native/publication inchangées. Deux seuls
 CTests par OS ; revue stricte propre, main de fixtures 204/129 ouverts sous LINT-002.
 Les rapports restent not_simulated/motion_models_only et unverified ; pas de
-Memcheck Jolt répété. Suite concrète : mutations de géométrie/profils corporels
-pendant une action, conservation des observations sur refus et récupération
-explicitement demandée. Les contacts et autres corps gardent leurs lacunes.
+Memcheck Jolt répété. La [provenance des documents](../test/benchmarks/reports/studio-document-source-20261028/README.md)
+est maintenant corrigée : mêmes révisions de sources indépendantes ne partagent
+plus autorité/rapport ; copies/snapshots et durée de vie des pins sont vérifiés.
+Step/reset étrangers conservent le travail pending, jobs et Application revalident
+origine/destination. Six seuls CTests Windows/cinq Linux, quatre parcours historiques
+et huit mutations géométrie/profil par OS, 16 équivalences async et six arrivées
+applicatives Windows passent. Les mutations finissent après reset explicite du
+simulateur ; aucune récupération physique en vol qualifiée. Douze unités strictes/
+cognitives et Memcheck Document propres ; deux constats hérités de headers restent
+sous LINT-002/ARCH-001, Native et guides historiques identiques. Suite concrète :
+contacts/support après publication et autres corps/modèles, en conservant refus,
+observations et récupération explicitement autorisée. Compteur128/222 inchangé.
 Le [cycle natif multi-providers/actions](../test/benchmarks/reports/action-composition-20261028/README.md)
 est qualifié : 192 parcours complets par OS, même suite Service/Engine, cinq
 catégories et dix anciens parcours conservés. Une seule cible/CTest par OS,

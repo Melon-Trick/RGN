@@ -18,13 +18,14 @@ public:
                std::shared_ptr<rgn::NavigationMotionModelRegistry> models =
                    std::make_shared<rgn::NavigationMotionModelRegistry>(),
                RunnerRoutingCache routing = {});
-    /// The owner pauses simulation until poll/publication; document revisions reject edited jobs.
+    /// The owner pauses simulation until publication; origin identity/version reject stale jobs.
     bool continueBuild(const Document& document,
                        RunnerContinuation continuation,
                        std::shared_ptr<rgn::NavigationMotionModelRegistry> models =
                            std::make_shared<rgn::NavigationMotionModelRegistry>());
+    /// Capture the current origin separately from the newly loaded destination.
     bool import(const std::filesystem::path& path,
-                std::uint64_t revision,
+                const Document& source,
                 std::shared_ptr<rgn::NavigationMotionModelRegistry> models =
                     std::make_shared<rgn::NavigationMotionModelRegistry>());
     std::optional<PreparedScene> poll();

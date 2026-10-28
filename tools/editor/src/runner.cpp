@@ -16,10 +16,19 @@ namespace {
 using Clock = std::chrono::steady_clock;
 } // namespace
 bool Runner::current(const Document& document) const {
-    return revision_ == document.revision;
+    // O(1) source/revision comparison and auxiliary space, without allocation,
+    // content hashing or callbacks. Retaining the immutable identity prevents
+    // ABA after document destruction. It owns no geometry or movement authority;
+    // snapshot payloads, builds and reclamation retain their separate costs.
+    return documentSource_ && documentSource_ == document.sourceIdentity()
+           && revision_ == document.revision;
 }
 bool Runner::step(const Document& document) {
     if (cohortPreparing_)
+        return false;
+    // A foreign argument does not invalidate the actual source or authorize
+    // cancellation of its pending work/reservations.
+    if (!documentSource_ || documentSource_ != document.sourceIdentity())
         return false;
     if (!current(document)) {
         cancelIntentStep();

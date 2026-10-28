@@ -57,9 +57,9 @@ bool Runner::continuationReady() const {
     });
 }
 bool Runner::continuationCurrent(const RunnerContinuation& source) const {
-    if (source.configuration_ != actorConfiguration_ || source.seconds_ != seconds
-        || source.sourceRevision_ != revision_ || source.actors_.size() != actors_.size()
-        || !continuationReady())
+    if (source.documentSource_ != documentSource_ || source.configuration_ != actorConfiguration_
+        || source.seconds_ != seconds || source.sourceRevision_ != revision_
+        || source.actors_.size() != actors_.size() || !continuationReady())
         return false;
     // C configuration bytes, N actors and T total targets: O(C+N+T) comparison,
     // O(1) auxiliary space.
@@ -74,6 +74,7 @@ std::optional<RunnerContinuation> Runner::continuation() const {
         return {};
     RunnerContinuation result;
     result.configuration_ = actorConfiguration_;
+    result.documentSource_ = documentSource_;
     result.seconds_ = seconds;
     result.sourceRevision_ = revision_;
     result.routing_ = routingCache();

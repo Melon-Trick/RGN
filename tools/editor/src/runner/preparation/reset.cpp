@@ -17,12 +17,9 @@ bool Runner::reset(const Document& document) {
     return reset(document, nullptr);
 }
 bool Runner::reset(const Document& document, const RunnerContinuation* continuation) {
-    if (cohortPreparing_)
+    if (cohortPreparing_ || !current(document))
         return false;
     cancelIntentStep();
-    if (!current(document)) {
-        return false;
-    }
     stationaryCohort = {};
     initialBraking = {};
     framePublication_ = {};

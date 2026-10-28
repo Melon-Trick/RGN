@@ -66,7 +66,7 @@ void refusedActorScene(const std::filesystem::path& output, bool flight, bool re
             "actor refusal is not a preparation error or initial-intent opportunity");
     const auto path = output / "refused actor scene.json";
     saveDocument(scene, path);
-    require(job.import(path, scene.revision), "import valid scene with refused actor");
+    require(job.import(path, scene), "import valid scene with refused actor");
     result = wait(job);
     require(result.imported && result.runner && result.error.empty()
                 && result.runner->reportCurrent(*result.imported)
@@ -183,7 +183,7 @@ public:
             const std::shared_ptr<const std::atomic_bool>& cancellation) const override {
         require(cancellation && !cancellation->load(), "preparer receives its task signal");
         PreparedScene result;
-        result.revision = request.revision;
+        result.revision = request.revision + 1;
         result.error = request.document.name;
         return result;
     }
@@ -202,12 +202,18 @@ void preparationSubstitution() {
     Document scene(InitialScene::empty);
     scene.name = "captured";
     scene.revision = 42;
+    const auto captured = scene.snapshot();
     require(job.build(scene), "alternate preparer admitted");
     scene.name = "edited";
     ++scene.revision;
     const auto result = wait(job);
     require(result.revision == 42 && result.error == "captured" && !result.runner,
             "strategy consumes owned snapshot without publishing a runner");
+    Document foreign(InitialScene::empty);
+    foreign.revision = captured.revision;
+    require(result.sourceCurrent(captured) && !result.sourceCurrent(scene)
+                && !result.sourceCurrent(foreign),
+            "SceneJob owns the captured source/version even when a substitute forges its revision");
 }
 } // namespace
 int main(int argc, char** argv) {
@@ -234,19 +240,22 @@ int main(int argc, char** argv) {
                 "edited scene must reject stale result");
         const auto path = output / "scene.json";
         saveDocument(scene, path);
-        require(job.import(path, scene.revision), "submit import");
+        require(job.import(path, scene), "submit import");
         result = wait(job);
+        require(result.sourceCurrent(scene) && result.runner && result.imported
+                    && result.runner->reportCurrent(*result.imported),
+                "import keeps the old origin receipt and the new destination report distinct");
         require(result.imported && result.runner && result.runner->current(*result.imported),
                 "import prepares matching scene and runner");
         require(result.imported->revision == scene.revision + 1, "import uses new revision");
-        require(job.import(output / "missing.json", scene.revision), "missing file submitted");
+        require(job.import(output / "missing.json", scene), "missing file submitted");
         result = wait(job);
         require(!result.error.empty() && !result.runner && !result.imported,
                 "failed import cannot replace live data");
         auto refused = scene.snapshot();
         refused.ground.maximumCellCount = 1;
         saveDocument(refused, output / "refused.json");
-        require(job.import(output / "refused.json", scene.revision),
+        require(job.import(output / "refused.json", scene),
                 "submit valid scene with refused navigation");
         result = wait(job);
         require(result.imported && result.runner && !result.error.empty()

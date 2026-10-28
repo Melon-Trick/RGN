@@ -294,11 +294,18 @@ restent à restructurer/qualifier.
 Les observations de continuation Studio sont capturées/restaurées/comparées par
 [l'admission des acteurs](../tools/editor/src/actors/runtime/admission.cpp), avec
 le noyau natif d'identité du mouvement et les champs modèle/programme/source.
-[Runner](../tools/editor/src/runner_continuation.cpp) lie configuration, horloge,
-révision du monde et observations avant remplacement ; une instance vide prépare
-seulement un candidat. [SceneJob](../tools/editor/src/jobs/scene_job.cpp) conserve
-une capture immuable unique, indépendamment du préparateur substituable, puis
-[Application](../tools/editor/src/application_jobs.cpp) revalide avant publication.
+[Document](../tools/editor/include/rgn_editor/scene/document.h) possède une identité
+opaque, partagée par ses copies/snapshots et distincte à chaque nouveau chargement.
+[Runner](../tools/editor/src/runner_continuation.cpp) épingle cette source avec
+configuration, horloge, révision du monde et observations avant remplacement ;
+exécution et rapport ont leurs pins séparés. Une instance vide prépare seulement
+un candidat. [SceneJob](../tools/editor/src/jobs/scene_job.cpp), via `preparePinned`,
+conserve une capture immuable unique et impose le reçu origine/version/read-set
+indépendamment du préparateur substituable. L'import reçoit le document source,
+sans ancienne surcharge scalaire. [Application](../tools/editor/src/application_jobs.cpp)
+revalide origine et destination avant publication. Les requêtes étrangères sont
+refusées avant cancellation/révocation ; les éditions de même source doivent
+toujours avancer sa révision. [Qualification ciblée et limites](../test/benchmarks/reports/studio-document-source-20261028/README.md).
 Aucune étape ne transfère une action engagée ni ne réessaie une capture périmée.
 
 Le [parcours C++/Java](sdk_development.md) relie ces propriétaires au catalogue

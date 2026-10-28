@@ -23,6 +23,15 @@ observations publiées pendant les actions aussi. Il ne sélectionne pas la suit
 Studio entière ; modèle de mouvement et balayages ne prouvent pas des contacts
 physiques simulés.
 
+Pour la provenance des documents Studio, `studio-document-source` sélectionne
+seulement continuation d'action, édition de scène, jobs et les deux familles
+d'intents asynchrones. `studio-document-source-windows` ajoute la publication
+applicative ImGui. Une identité de document partagée par les snapshots complète
+la révision ; elle n'est pas un hachage du contenu. Toute édition publique de
+géométrie/configuration doit toujours avancer la révision. Les sorties d'intents
+sont volumineuses : mesurer puis compresser/vérifier sur place avant copie,
+sans créer de SDK supplémentaire. Aucun benchmark ou test Java n'est sélectionné.
+
 Avec des scopes explicites, répéter `--path <chemin-relatif>` pour limiter aussi
 l'inventaire Git et `diff --check` aux fichiers/répertoires du composant travaillé,
 y compris ses nouveaux headers et régressions. Exemple :

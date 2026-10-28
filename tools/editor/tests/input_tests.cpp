@@ -5,8 +5,10 @@
 #include <exception>
 #include <imgui.h>
 #include <iostream>
+#include <optional>
 #include <string_view>
 #include <thread>
+#include <utility>
 
 #include <rgn_editor/actors/body.h>
 #include <rgn_editor/application.h>
@@ -314,7 +316,7 @@ void timelineControls() {
     require(app.runner.report().steps == 1 && app.runner.actors().front().position == position,
             "timeline step must not advance a group captured by a build worker");
 }
-void continuationPublicationCase(bool stale, bool reverse) {
+void continuationPublicationCase(bool stale, bool reverse, bool foreign = false) {
     Application app;
     app.document.actors.push_back({});
     app.document.procedural.terrain.amplitude = 0;
@@ -334,6 +336,13 @@ void continuationPublicationCase(bool stale, bool reverse) {
     // Simulate a new host observation while the worker prepares the old source.
     if (stale)
         require(app.runner.step(app.document), "source advances before publication");
+    std::optional<Document> previous;
+    if (foreign) {
+        previous.emplace(std::move(app.document));
+        app.document = Document(InitialScene::empty);
+        app.document.actors = previous->actors;
+        app.document.revision = previous->revision;
+    }
     const auto observed = app.runner.actors().front().observedMovement();
     const auto seconds = app.runner.seconds;
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
@@ -347,7 +356,12 @@ void continuationPublicationCase(bool stale, bool reverse) {
                 && app.runner.actors().front().velocity == observed.velocity
                 && app.runner.actors().front().acceleration == observed.acceleration,
             "polling never rewinds a complete observation");
-    if (stale)
+    if (foreign) {
+        require(app.runner.actors().front().reservation->table == table
+                    && !app.runner.current(app.document) && !app.runner.reportCurrent(app.document),
+                "foreign document at equal revision cannot publish the old job's authority");
+        app.document = std::move(*previous);
+    } else if (stale)
         require(!app.error.empty() && app.runner.actors().front().reservation->table == table,
                 "stale worker cannot transfer execution authority");
     else
@@ -364,7 +378,10 @@ void continuationPublication() {
     for (const bool stale : {false, true})
         for (const bool reverse : {false, true})
             continuationPublicationCase(stale, reverse);
-    std::cout << "application_fresh_publication=2 stale_refusal=2 arrivals=4\n";
+    for (bool reverse : {false, true})
+        continuationPublicationCase(false, reverse, true);
+    std::cout
+        << "application_fresh_publication=2 stale_refusal=2 foreign_source_refusal=2 arrivals=6\n";
 }
 } // namespace
 int main(int argc, char** argv) {

@@ -136,7 +136,8 @@ public:
         return timeline_;
     }
     [[nodiscard]] bool reportCurrent(const Document& document) const {
-        return reportRevision_ == document.revision;
+        return reportSource_ && reportSource_ == document.sourceIdentity()
+               && reportRevision_ == document.revision;
     }
     void finishReport() {
         report_.stopped = true;
@@ -324,6 +325,7 @@ private:
     bool registerAvoidance(ActorState& state, const ActorDefinition& definition, bool moving);
     bool halted_{};
     std::uint64_t reportRevision_{std::numeric_limits<std::uint64_t>::max()};
+    std::shared_ptr<const DocumentSourceIdentity> documentSource_, reportSource_;
     std::uint64_t revision_{std::numeric_limits<std::uint64_t>::max()};
     NavigationBuildState navigation_;
     std::unique_ptr<IAvoidanceRuntime> avoidanceRuntime_;

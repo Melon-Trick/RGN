@@ -1,0 +1,41 @@
+{
+  "base": "cbb732c1",
+  "source_sha256": {
+    "tools/editor/include/rgn_editor/jobs/scene_job.h": "a044b042fe68f211941725141f2eda3dfd363f8edc14b652074a3d7e7bbfe475",
+    "tools/editor/include/rgn_editor/jobs/scene_preparation.h": "6b6c85f3afb00a50eababab3b58b7fdde78398f9436cc64fdb0b9521438d1033",
+    "tools/editor/include/rgn_editor/runner.h": "fd078854cf9438c2014d399413621bc7abab045e124cafb4be0eda55d2f4cc79",
+    "tools/editor/include/rgn_editor/runner_continuation.h": "3e6f40b4e20304ca798c1c4676d015ae9a9060300d47e91a6fbace66db412e4b",
+    "tools/editor/include/rgn_editor/scene/document.h": "bbc05b45d6e3d9978ba293dc01252dc1bd13c092b79a4ed8045252543345fb67",
+    "tools/editor/src/application_jobs.cpp": "87062b33c367683eb1e06ac9626ccf3eacb5b5df3b60bdad575622e39aee994e",
+    "tools/editor/src/jobs/scene_job.cpp": "f03df35187f70842bce312c73e07556e993b955a17ad6fd9ade00d5d1dcc289f",
+    "tools/editor/src/runner.cpp": "f1489beab8ff515b6b52bcf06bac69dc2ddcca7d978fc5041cfb0efddec3a7b7",
+    "tools/editor/src/runner/preparation/build.cpp": "d01de46d927aed47adc2cfc718386109ced3d8ce699b1fd55ada40236e9f53dc",
+    "tools/editor/src/runner/preparation/build_state.cpp": "8aa42ff16727938981776d96c903de37cf0e558bc687b59759eb88e65f78cb71",
+    "tools/editor/src/runner/preparation/reset.cpp": "5be69a5b253ef41321c31cfaeb1490aeee4fa86409f23060bc4f58e0c70d5fbb",
+    "tools/editor/src/runner_continuation.cpp": "b0a6abb869ef08f2d2bb15660797c2147181408ea710ace8ea6c454e0e78ef24",
+    "tools/editor/src/scene/document.cpp": "0ee54631614100a708852a089b8fbd22fdf34b6282cd5c1bf82c5f4fa88423ac",
+    "tools/editor/tests/action_continuation_tests.cpp": "e91eca3a43ca962a559a6e03e0eb26190b6db160a3881ef0d51cf20d8ef37bf5",
+    "tools/editor/tests/input_tests.cpp": "5b22f53c437e313a5daf62f338c5c6c37a3e4bb878274e9b392e9b82a69c2e2d",
+    "tools/editor/tests/runner_intent_step_tests.cpp": "b42400b333a0672cf6feaad89f206b7d60faef4c17ae5184ebda9cc99ba471f4",
+    "tools/editor/tests/scene_job_tests.cpp": "5a6d4b9cfa1b196677fea4b7f5fc57c71378b3e2afae0df9df64c6c45f524392",
+    "tools/test/development.json": "df33b87386490a7a633a7a29c2087426f34cd3b96710a6363077c48efded718e",
+    "tools/test/DEVELOPMENT.md": "c935b83917489c0a5e7b1b9ebceb45289589d8b7034e48f5c0c491999c0294ce"
+  },
+  "receipts": {
+    "windows-before": "owner/windows-before/20261028-135930-917f9b8b/regression.json",
+    "windows": "owner/windows/20261028-142235-bbff5f3b/regression.json",
+    "windows-final": "owner/windows-final/20261028-144502-038fe62d/regression.json",
+    "windows-formatted-final": "owner/windows-formatted-final/20261028-145057-534d18bc/regression.json",
+    "linux": "owner/linux/development/20261028-144927-77089e24/regression.json"
+  },
+  "output_archives": {
+    "windows": "owner/windows-outputs.tar.xz",
+    "windows-final": "owner/windows-final-outputs.tar.xz",
+    "linux": "owner/linux/outputs.tar.xz"
+  },
+  "guide_reference": "test/benchmarks/reports/studio-action-access-20261028/evidence.tar.xz",
+  "archive_sha256": "f50e1fbd1e9d74cba04cecdfa75b509edcc8c96a5ad727997caa04fb5fda04c9",
+  "raw_files": 149,
+  "raw_bytes": 26895402,
+  "archive_bytes": 23831700
+}

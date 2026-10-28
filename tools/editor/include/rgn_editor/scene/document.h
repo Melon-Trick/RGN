@@ -12,6 +12,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 #include <utility>
@@ -36,6 +37,7 @@ enum class InitialScene {
     example,
     empty
 };
+struct DocumentSourceIdentity;
 struct Document {
     ActorContinuationPolicy reservedExecution;
     StationaryCohortPolicy stationaryCohort;
@@ -75,6 +77,15 @@ struct Document {
     std::uint64_t revision{};
 
     explicit Document(InitialScene initial = InitialScene::example);
+    /// In-process identity paired with revision, shared by copies/snapshots and
+    /// distinct for independently created/loaded documents. The pin prevents
+    /// address reuse while a runner/report/continuation still refers to it.
+    /// This is not a content hash: public navigation/configuration edits must
+    /// advance revision through the editing/application contract. Not serialized.
+    [[nodiscard]] const std::shared_ptr<const DocumentSourceIdentity>&
+    sourceIdentity() const noexcept {
+        return sourceIdentity_;
+    }
     [[nodiscard]] Document snapshot() const;
     [[nodiscard]] Aabb bounds() const;
     [[nodiscard]] Aabb geometryBounds() const;
@@ -107,6 +118,7 @@ struct Document {
     [[nodiscard]] std::optional<Vec3> pick(Vec3 origin, Vec3 direction) const;
 
 private:
+    std::shared_ptr<const DocumentSourceIdentity> sourceIdentity_;
     struct GeometryState {
         std::vector<Triangle> triangles;
         std::vector<SceneObject> objects;

@@ -39,7 +39,7 @@ void Application::open(const std::string& path) {
         playing = replaying = false;
         runner.cancelIntentStep();
         playAfterBuild = false;
-        static_cast<void>(job.import(pathFromUtf8(path), document.revision, runner.motionModels()));
+        static_cast<void>(job.import(pathFromUtf8(path), document, runner.motionModels()));
         error.clear();
     } catch (const std::exception& e) {
         error = e.what();
@@ -51,7 +51,7 @@ void Application::pollJob() {
     auto prepared = job.poll();
     if (!prepared)
         return;
-    if (prepared->revision != document.revision) {
+    if (!prepared->sourceCurrent(document)) {
         playAfterBuild = false;
         return;
     }
@@ -62,6 +62,12 @@ void Application::pollJob() {
     }
     error = prepared->error;
     if (!prepared->runner) {
+        playAfterBuild = false;
+        return;
+    }
+    const auto& destination = prepared->imported ? *prepared->imported : document;
+    if (!prepared->runner->reportCurrent(destination)) {
+        error = "Preparation refusee : source de navigation differente";
         playAfterBuild = false;
         return;
     }
