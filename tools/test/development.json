@@ -2881,6 +2881,12 @@
       "java": false,
       "python": false
     },
+    "action-composition": {
+      "targets": ["rgn.engine-action-execution"],
+      "tests": ["engine-action-execution"],
+      "java": false,
+      "python": false
+    },
     "engine-execution-recovery": {
       "targets": ["rgn.navigation-engine", "rgn.engine-async-publication", "rgn.engine-action-execution", "rgn.engine-driven-interruption"],
       "tests": ["navigation-engine", "engine-async-publication", "engine-action-execution", "engine-driven-interruption"],

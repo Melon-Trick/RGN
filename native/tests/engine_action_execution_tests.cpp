@@ -18,6 +18,8 @@
 #include <stdexcept>
 #include <vector>
 
+#include <rgn_test/action_composition.h>
+
 #include "rgn/planning/incremental/navigation_incremental_routes.h"
 using namespace rgn;
 namespace {
@@ -239,6 +241,7 @@ int main() {
                 exercise(false, retained);
                 exercise(true, retained);
             }
+        rgn_test::action_composition::run();
         return 0;
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';

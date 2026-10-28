@@ -479,6 +479,16 @@ diagnostic ; les corpus Recast versionnés permettent de poursuivre indépendamm
 <a id="kin-001"></a>
 ## KIN-001 — Continuité dynamique et certification corporelle
 
+Le [cycle multi-providers/actions natif](test/benchmarks/reports/action-composition-20261028/README.md)
+est qualifié dans son périmètre discret : même suite Service/Engine, trois
+providers, deux actions, 192 parcours complets par OS et dix anciens parcours.
+Cinq catégories : aller/retour avec transition stationnaire, refus préacceptation,
+remplacement, échec accepté et annulation avec récupération explicite.
+Un seul exécutable par OS, revue stricte et mémoire ; production/budgets/ABI
+inchangés. La nouvelle fixture reste sous 25 ; l'ancien `exercise` à 53 est
+suivi sous LINT-002. Contacts, mutations après publication, autres corps/modèles,
+certification Surface/Volume et parité de ces nouveaux parcours restent ouverts.
+
 La [fraîcheur des reprises Studio](test/benchmarks/reports/studio-continuation-validity-20261028/README.md) est corrigée aux deux
 frontières : remplacement direct et publication asynchrone. Une capture ancienne
 prise avant l'action ne peut plus restaurer son horloge/pose pendant l'action.
@@ -799,6 +809,13 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
+
+Le [contrat discret multi-providers/actions](test/benchmarks/reports/action-composition-20261028/README.md)
+réutilise les propriétaires natifs existants et une fixture substituable
+Service/Engine. Sa qualification ne couvre pas les ports C/Java/Studio de ces
+nouveaux parcours ni les certificats corporels Surface/Volume. Ces portées et
+les lacunes physiques restent ouvertes avec KIN-001 ; l'ancien test `exercise`
+à complexité53 reste suivi sous LINT-002, sans modifier son seuil.
 
 Le [read-set des reprises Studio](test/benchmarks/reports/studio-continuation-validity-20261028/README.md) est maintenant partagé par
 capture, validation et restauration ; anciens champs copiés inline retirés.
@@ -1412,6 +1429,12 @@ zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce tic
 
 <a id="lint-002"></a>
 ## LINT-002 — Constats de l’analyse statique courante
+
+La [nouvelle fixture de composition d'actions](test/benchmarks/reports/action-composition-20261028/README.md)
+passe la revue stricte et cognitive à 25. Le contrôle cognitif de son consommateur
+retrouve `exercise` à 53 dans `engine_action_execution_tests.cpp`, préexistant et
+inchangé ; cette dette de test reste ouverte, sans nouvelle suppression ou hausse
+du seuil. Le diagnostic conservé ne constitue pas un échec de la nouvelle fixture.
 
 Le domaine d’identités des trois partitions est [qualifié localement](test/benchmarks/reports/ground-region-identity-20261025/README.md),
 avec le rouge conservé et la dépendance directe du header réparée. Le relevé

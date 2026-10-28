@@ -22,6 +22,14 @@ Règle permanente : hard coding métier interdit, choix utilisateur transmis sou
 
 ## Ordre d'exécution actuel
 
+Le [contrat natif multi-providers/actions](test/benchmarks/reports/action-composition-20261028/README.md)
+est maintenant qualifié par une fixture partagée Service/Engine : 192 parcours
+complets par OS dans cinq catégories, plus dix anciens. Sa case de cycle de vie
+discret est close ; contacts/mutations après publication, autres corps/modèles et
+certification corporelle Surface/Volume gardent leurs portées distinctes.
+Continuer ces lacunes avec les seuls composants concernés ; ne pas relancer
+Java/Studio ou des benchmarks pour un changement du seul test natif.
+
 Coût multidomaine qualifié : borne pure partagée, sans cache ni allocation ;
 2 352 variantes par OS, 17 contrats puis quatre finaux et FFM/publication,
 208 captures Recast, 29 variantes streaming et 21 benchmarks passent.

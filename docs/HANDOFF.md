@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/studio-action-access-20261028/NEXT.json`.
+Reprise technique : `build/action-composition-20261028/NEXT.json`.
 La recherche des sept empreintes anciennes parmi 413 blobs Git antérieurs
 ne retrouve aucun correspondant en brut/LF/CRLF. La fidélité intégrale reste
 ouverte sous REG-002 ; ne pas répéter la reconstruction sans nouvel indice
@@ -47,7 +47,16 @@ contrat corrigé/enrichi, huit contrats Linux puis seul contrat enrichi passent.
 Revue des huit unités et mémoire du codec/calcul10 673/10 673 propres ; Native et
 1 709 points des guides par OS identiques. Suite : contacts/mutations après
 publication, autres corps/modèles ; autres préréglages sous ARCH-001.
-Ne pas requalifier toute la physique ni répéter le corpus historique sans nouvel indice.
+Le [cycle natif multi-providers/actions](../test/benchmarks/reports/action-composition-20261028/README.md)
+est qualifié : 192 parcours complets par OS, même suite Service/Engine, cinq
+catégories et dix anciens parcours conservés. Une seule cible/CTest par OS,
+revue et mémoire ; production/budgets/ABI inchangés. La case de cycle de vie
+discret est close ; contacts/mutations après publication, autres corps/modèles,
+Surface/Volume corporels et parité de ces nouveaux parcours restent à qualifier.
+L'ancien test `exercise` à complexité53 reste sous LINT-002 ; nouvelle fixture
+sous25. Ne pas requalifier toute la physique ni répéter le corpus historique
+sans nouvel indice. Retour court : scope `action-composition`, chemins du test
+et du header partagé ; aucune campagne Java/Studio/benchmark pour ce seul test.
 Pour le retour court, fournir les `--path` du composant avec ses scopes explicites ;
 aucun test sélectionné par ces chemins. [Runner ciblé et limites](../test/benchmarks/reports/scoped-inventory-20261027/README.md).
 Les [knots privés confondus](../test/benchmarks/reports/trajectory-knot-continuity-20261026/README.md)

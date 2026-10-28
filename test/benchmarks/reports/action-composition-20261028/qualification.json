@@ -1,0 +1,39 @@
+{
+  "base": "144352abe2a202435b7e4191b237f115f398a986",
+  "receipts": {
+    "windows-baseline": "owner/windows-baseline/20261028-121820-881e6754/regression.json",
+    "windows-diagnostic": "owner/windows-diagnostic/20261028-122033-add40e40/regression.json",
+    "windows-continuous": "owner/windows-continuous/20261028-122254-56241162/regression.json",
+    "windows-interruptions": "owner/windows-interruptions/20261028-122635-2054ca97/regression.json",
+    "windows-final": "owner/windows-final/20261028-123356-e4ed04ca/regression.json",
+    "linux": "owner/linux/development/20261028-123340-ffd06ae3/regression.json"
+  },
+  "selection": {
+    "targets": [
+      "rgn.engine-action-execution"
+    ],
+    "tests": [
+      "engine-action-execution"
+    ],
+    "java": false,
+    "python": false
+  },
+  "source_sha256": {
+    "native/tests/engine_action_execution_tests.cpp": "aecf4c8dd8afce18f87b370465d2cf03520d97830016bd2bc076caf3dbc8bb8a",
+    "native/tests/include/rgn_test/action_composition.h": "6ac461426edf73d1627ca21bb0a3c100396244f83b4a5efdeddb21cd22d009e1",
+    "tools/test/development.json": "e47e277d578d9a6b591ff8f965e2a6020eeb5884b540cb726ee7071d8c3dfaac",
+    "tools/test/DEVELOPMENT.md": "da31a5ebf490fd3158a4ad4cb1122010c7459c702463ccb8af51eaa96e23ef9b"
+  },
+  "archive_sha256": "e0173a230a16f9e1c255bb156e0b4118dd08b8b80f9f393025555faaeaec8964",
+  "raw_bytes": 3382656,
+  "raw_files": 64,
+  "archive_bytes": 76136,
+  "journeys_per_owner_os": {
+    "baseline": 24,
+    "rejected_requests": 12,
+    "replacements": 12,
+    "accepted_failures_recovered": 12,
+    "cancellations_recovered": 36
+  },
+  "old_journeys_per_os": 10
+}

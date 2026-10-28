@@ -72,6 +72,14 @@ même matrice ; le second passe par `replaceGround` et son invalidation.
 Le scope `engine-execution-recovery` cible seulement les consommateurs Engine
 de suivi/action, d'interruption physique et de récupération asynchrone. Le composer avec le précédent
 lorsque la décision commune de replanification après exécution change.
+
+Pour le seul contrat de composition d'actions, `action-composition` sélectionne
+uniquement `rgn.engine-action-execution`. Sa fixture partagée rejoue Service et
+Engine : trois providers, deux actions, aller/retour, transition sans déplacement,
+annulation, remplacement et refus de requête avec récupération explicite.
+L'hôte cinématique observe une trajectoire analytique et acquitte explicitement
+la réception ; ce scope ne certifie pas les contacts physiques, C/Java ou Studio.
+
 Les deux modes `ground-jump-*-terminal-notifications` couvrent 240 situations par
 adaptateur : refus de support, mauvais plancher, cancellation et échec en vol,
 avec notification avant/après l'état terminal. L'interruption physique suit le

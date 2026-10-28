@@ -1,0 +1,253 @@
+{
+  "owner": "C:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/action-composition-20261028",
+  "verified_files": {
+    "cognitive-fixture.log": {
+      "sha256": "2e13167b7f684ac15347e1f9620d40e0790f6546aa175aa9be5944a1dc6fce8e",
+      "bytes": 67
+    },
+    "cognitive.log": {
+      "sha256": "76d9ac76c4eaa67a175042516ad13cbcaeb4df0e1ff6a9c2f3cadf7419854aed",
+      "bytes": 10454
+    },
+    "finalize.log": {
+      "sha256": "19e80dab1a2758e12b230830308f941b8df47f1ebe8a89769be7cc0af962af3e",
+      "bytes": 876
+    },
+    "finalize.py": {
+      "sha256": "8a912a2c5acb14f3b8596bf6b5e7ab825648521b5f2b000c706ec763a4f8652d",
+      "bytes": 2285
+    },
+    "linux-copy.json": {
+      "sha256": "88cd55a9c0ffc546b2c02ae769e2e8edece78fabec1a7aa40876abc1788f0d00",
+      "bytes": 1200
+    },
+    "native-after.json": {
+      "sha256": "cd203fa2379ca72364d6678675089304a74e59c198e1b57f520ce09512177d54",
+      "bytes": 248
+    },
+    "native-before.json": {
+      "sha256": "13d3b38f959aa52d6912df2053ed5249c924f17b547f2e94614eae69e46fff2a",
+      "bytes": 244
+    },
+    "pack.py": {
+      "sha256": "6efdf7f182fdfb7ddebd8033653ec01a54f86d3385dc9d68d29124df07757bd5",
+      "bytes": 2328
+    },
+    "permanent-scope-plan.json": {
+      "sha256": "505b39ace8bca8914a3dd170021e8006e59f6cbdad2ad8f8407d610f253fff26",
+      "bytes": 889
+    },
+    "policy.json": {
+      "sha256": "212f5eff51714d7ad155856b23dd958b17b4e8df577e65529c55c32abfb24179",
+      "bytes": 66471
+    },
+    "run_linux.py": {
+      "sha256": "ac432f9b0b9afe837cabfff380f200380a61f3bc1279004166c4a2a3226afcaf",
+      "bytes": 2103
+    },
+    "strict-final.log": {
+      "sha256": "54bb77e56191650d3bc3a2dcd0eae39badc2d55c29f9bb64e2b407d182bbd6bf",
+      "bytes": 228
+    },
+    "strict.log": {
+      "sha256": "cc3ccf716f67e3cc937b17ca181ed6dc6499b055048761b2fa04812b8fa9ae0a",
+      "bytes": 1163
+    },
+    "windows-output.log": {
+      "sha256": "99d0f169c6ba1ffae0356ceac9c303031466bf7686eff253a1feb65d8af24fc8",
+      "bytes": 3455
+    },
+    "linux/development.log": {
+      "sha256": "49770ce874c29aa4a163e5f05aeb2a12acc128d49d61b71912f204c1248065f3",
+      "bytes": 338
+    },
+    "linux/exit.json": {
+      "sha256": "16c7cb74b2c7e46e6308bd2d391ac56c77bab036077e458bb74f90c0330226f9",
+      "bytes": 38
+    },
+    "linux/memory-output.log": {
+      "sha256": "6847e23701b6486234f54d31c11abd54ab7a6ce9756589c67fb3733d23b49cd3",
+      "bytes": 3391
+    },
+    "linux/memory.log": {
+      "sha256": "751571261fb33b27c4ee0786319ea8180530ca9e5ef6519c669080546d1b93a4",
+      "bytes": 703
+    },
+    "linux/development/20261028-123340-ffd06ae3/build.log": {
+      "sha256": "e4248bdcf475ce95d030964b786f5b69dae81d671637aa3b373f758efbbee65a",
+      "bytes": 1006
+    },
+    "linux/development/20261028-123340-ffd06ae3/catalog.log": {
+      "sha256": "2f3f1071a46bc3ae50ddcb068144bf32ddcaff27dc18d8727e1922e60674a012",
+      "bytes": 487885
+    },
+    "linux/development/20261028-123340-ffd06ae3/diff.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "linux/development/20261028-123340-ffd06ae3/regression.json": {
+      "sha256": "8f0cbe5db0b5e5e855ca3f334073151bc56bf2f96c7ddac1d5507021c759a481",
+      "bytes": 11600
+    },
+    "linux/development/20261028-123340-ffd06ae3/revision.log": {
+      "sha256": "e86112cf19f0e24c359509b940649b0d4f2bd926534506367d3b31723f3039d0",
+      "bytes": 41
+    },
+    "linux/development/20261028-123340-ffd06ae3/tests.log": {
+      "sha256": "ef77c7dd0933a57840886aa8583b5d6322f5f0e3f94ef275728972e8f186853b",
+      "bytes": 426
+    },
+    "linux/development/20261028-123340-ffd06ae3/tests.xml": {
+      "sha256": "89c125555e840568055295d28da4830e2f35bb57b773c0d95f7271c438101144",
+      "bytes": 1486
+    },
+    "windows-baseline/20261028-121820-881e6754/build.log": {
+      "sha256": "249324e8f3d9a2d6b7c61de860ca4e72d7ffca57f5fc22f5f2bf89965df1c8f1",
+      "bytes": 1010
+    },
+    "windows-baseline/20261028-121820-881e6754/catalog.log": {
+      "sha256": "40306205219faa27a6d82d659c2a020f9b678f18f28b4c9d31ea96db549dba45",
+      "bytes": 502256
+    },
+    "windows-baseline/20261028-121820-881e6754/diff.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "windows-baseline/20261028-121820-881e6754/regression.json": {
+      "sha256": "bbadbb05923358a8e44f83527d9de09f99140f6441aa85d7b417747f7d880dfb",
+      "bytes": 14861
+    },
+    "windows-baseline/20261028-121820-881e6754/revision.log": {
+      "sha256": "e86112cf19f0e24c359509b940649b0d4f2bd926534506367d3b31723f3039d0",
+      "bytes": 41
+    },
+    "windows-baseline/20261028-121820-881e6754/tests.log": {
+      "sha256": "297d7ad58cc36ceab46e129d000871d2cfcc43559c72b04920128b456b288210",
+      "bytes": 983
+    },
+    "windows-baseline/20261028-121820-881e6754/tests.xml": {
+      "sha256": "eba2977e3175aab94816d304f4acb74bec4feac4bbded1bce86298f9a5c6415f",
+      "bytes": 1028
+    },
+    "windows-continuous/20261028-122254-56241162/build.log": {
+      "sha256": "f178b78cec927c2b482e5775d7032a35ba55a094430f1d09e05d0375959212d9",
+      "bytes": 238
+    },
+    "windows-continuous/20261028-122254-56241162/catalog.log": {
+      "sha256": "40306205219faa27a6d82d659c2a020f9b678f18f28b4c9d31ea96db549dba45",
+      "bytes": 502256
+    },
+    "windows-continuous/20261028-122254-56241162/diff.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "windows-continuous/20261028-122254-56241162/regression.json": {
+      "sha256": "4f3e0c1d1fba250104f12f7adb486fa05d2cc86bc5423ecc51e978d3842abc1d",
+      "bytes": 14682
+    },
+    "windows-continuous/20261028-122254-56241162/revision.log": {
+      "sha256": "e86112cf19f0e24c359509b940649b0d4f2bd926534506367d3b31723f3039d0",
+      "bytes": 41
+    },
+    "windows-continuous/20261028-122254-56241162/tests.log": {
+      "sha256": "6741903c5f9012339620371f69bd82b3bacc7219541193fd8fa69980d4b125a3",
+      "bytes": 286
+    },
+    "windows-continuous/20261028-122254-56241162/tests.xml": {
+      "sha256": "c3f613a30a4f5869187fc1b49f3d6c3ed4291e03702b42e8f8251c9439059e59",
+      "bytes": 1524
+    },
+    "windows-diagnostic/20261028-122033-add40e40/build.log": {
+      "sha256": "f178b78cec927c2b482e5775d7032a35ba55a094430f1d09e05d0375959212d9",
+      "bytes": 238
+    },
+    "windows-diagnostic/20261028-122033-add40e40/catalog.log": {
+      "sha256": "40306205219faa27a6d82d659c2a020f9b678f18f28b4c9d31ea96db549dba45",
+      "bytes": 502256
+    },
+    "windows-diagnostic/20261028-122033-add40e40/diff.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "windows-diagnostic/20261028-122033-add40e40/regression.json": {
+      "sha256": "380966a5479c22d91198db430a07c3af010a48934067c7e016f9153a2f4c2535",
+      "bytes": 14862
+    },
+    "windows-diagnostic/20261028-122033-add40e40/revision.log": {
+      "sha256": "e86112cf19f0e24c359509b940649b0d4f2bd926534506367d3b31723f3039d0",
+      "bytes": 41
+    },
+    "windows-diagnostic/20261028-122033-add40e40/tests.log": {
+      "sha256": "faa112139c82305bf6d15bf58d14d52b9c03e24c3810fbf1b87376bacbef69e5",
+      "bytes": 1094
+    },
+    "windows-diagnostic/20261028-122033-add40e40/tests.xml": {
+      "sha256": "53c59fe23b4a49d33825b6dc4d2e6407bc15f58300d60d90e819de8c2b5b679c",
+      "bytes": 1141
+    },
+    "windows-final/20261028-123356-e4ed04ca/build.log": {
+      "sha256": "f178b78cec927c2b482e5775d7032a35ba55a094430f1d09e05d0375959212d9",
+      "bytes": 238
+    },
+    "windows-final/20261028-123356-e4ed04ca/catalog.log": {
+      "sha256": "40306205219faa27a6d82d659c2a020f9b678f18f28b4c9d31ea96db549dba45",
+      "bytes": 502256
+    },
+    "windows-final/20261028-123356-e4ed04ca/diff.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "windows-final/20261028-123356-e4ed04ca/regression.json": {
+      "sha256": "d267fcd443e2fb0cb8898be01e407ce6b5d8416e072fcc3b23106cc6b817ec32",
+      "bytes": 14675
+    },
+    "windows-final/20261028-123356-e4ed04ca/revision.log": {
+      "sha256": "e86112cf19f0e24c359509b940649b0d4f2bd926534506367d3b31723f3039d0",
+      "bytes": 41
+    },
+    "windows-final/20261028-123356-e4ed04ca/tests.log": {
+      "sha256": "30925bfd955fd976fa5ef184fc21e5b0a3abe270da5f15c390198f5d3af4d644",
+      "bytes": 286
+    },
+    "windows-final/20261028-123356-e4ed04ca/tests.xml": {
+      "sha256": "57957ee5c3b120e2e9030754c94a01fb7f0119aa86dae5be928bcf2d34c80b92",
+      "bytes": 1524
+    },
+    "windows-interruptions/20261028-122635-2054ca97/build.log": {
+      "sha256": "f178b78cec927c2b482e5775d7032a35ba55a094430f1d09e05d0375959212d9",
+      "bytes": 238
+    },
+    "windows-interruptions/20261028-122635-2054ca97/catalog.log": {
+      "sha256": "40306205219faa27a6d82d659c2a020f9b678f18f28b4c9d31ea96db549dba45",
+      "bytes": 502256
+    },
+    "windows-interruptions/20261028-122635-2054ca97/diff.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "windows-interruptions/20261028-122635-2054ca97/regression.json": {
+      "sha256": "7f1ab0d221b026a477dfcb6ab36f504095a02e8d614736377e17a319bf07c123",
+      "bytes": 14680
+    },
+    "windows-interruptions/20261028-122635-2054ca97/revision.log": {
+      "sha256": "e86112cf19f0e24c359509b940649b0d4f2bd926534506367d3b31723f3039d0",
+      "bytes": 41
+    },
+    "windows-interruptions/20261028-122635-2054ca97/tests.log": {
+      "sha256": "0728f585ca555d607a4af7e047170f8ebbbecf30f61410f680d2f847f4f8aeda",
+      "bytes": 286
+    },
+    "windows-interruptions/20261028-122635-2054ca97/tests.xml": {
+      "sha256": "2350793b315ed68f4e85b226ed7612721ee2fe5fb0bc21ec264fe344121a65f6",
+      "bytes": 1524
+    }
+  },
+  "bytes_removed": 3195808,
+  "wsl_scratch": "copied and hash-verified, then removed in the completed wrapper invocation",
+  "preserved": [
+    "NEXT.json",
+    "configured Windows/Linux builds",
+    "historical-reserved reference"
+  ],
+  "removed": true
+}
