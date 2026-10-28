@@ -25,6 +25,14 @@ avec cette famille ; réserver `framework` aux mécanismes communs du transport.
 La logique de navigation appartient aux contrats natifs, jamais au binding.
 CMake refuse les nouveaux `.cpp` ou `.h` directement à la racine de `ffi`.
 
+`engine/native_api_engine_regions.cpp` partage `publishGroundRegion` entre création
+et remplacement monolithique ABI 1.140. Conversions et propriété des triangles
+restent communes ; seul Engine prépare/publie le provider. Le transport Java
+partage aussi ses allocations confinées entre les deux commandes. Pour T triangles,
+la conversion reste O(T) en temps et mémoire temporaire ; aucun gain ou budget
+mémoire transversal n'est déduit de cette extraction. Le remplacement refuse
+les régions stream/périmées et les bornes modifiées sans publier de préfixe.
+
 `abi/native_api_provider_dispatch.cpp` assemble les ports publics des services
 fournisseurs, estimations et contraintes retenues. Son contrat privé n'importe
 que l'ABI publique ; le dispatch principal garde version et copie bornée de la

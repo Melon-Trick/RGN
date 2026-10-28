@@ -254,9 +254,11 @@ garantir toute composition avec une autorité hôte externe.
 Réception et notifications terminales : le [contrat partagé](../test/benchmarks/reports/terminal-ground-invalidation-20261028/README.md)
 qualifie 480 situations Ground/OS et huit nouveaux parcours modèle, sans
 renouvellement implicite après refus/interruption. Une nouvelle requête explicite
-reste autorisée. `replaceGround` n’a pas de transport C/Java ; ne pas annoncer
-cette parité depuis la seule reconstruction du provider. Les deux fonctions
-héritées `replace` 30 / `replay` 66 restent sous ARCH-001, identiques à la base.
+reste autorisée. La [primitive C/Java ABI 1.140](../test/benchmarks/reports/ground-replacement-ports-20261028/README.md)
+est qualifiée sur cinq catégories, avec préfixes/layouts conservés. Les matrices
+d’actions après publication/notification restent à porter. Les deux fonctions
+héritées `replace` 30 / `replay` 66 restent sous ARCH-001, identiques à la base ;
+le port mesure aussi LOD 33 et sonde ABI 29, également inchangés.
 
 
 Les trois parcours sont maintenant qualifiés dans leurs contrats existants ;

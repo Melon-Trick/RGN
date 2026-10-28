@@ -78,6 +78,13 @@ avec notification avant/après l'état terminal. L'interruption physique suit le
 contrat modèle existant de freinage/repos ; elle ne s'acquitte pas comme un saut
 hôte. La fixture modèle conserve ses parcours complets de récupération explicite.
 
+Le scope `ground-replacement-ports` sélectionne six seuls contrats C/ABI :
+remplacement monolithique, chaîne de saut C historique, sonde de layout, ancien
+layout/consommateur et exports. Son flag Java est désactivé : lancer le main
+`fr.vriege.rgn.JavaGroundReplacementTest` via `nativeTest -PnativeTestMain=...`
+dans le build Gradle de l'OS. Ce main vérifie le layout complet, les cinq catégories
+de remplacement puis la chaîne de saut Java historique ; il ne lance pas la suite globale.
+
 Le scope `binary32-plane` vérifie la construction numérique privée et son oracle
 rationnel, puis rejoue les contrats framework, arrondi affine et position
 cinématique. Ces cibles kernel ne lient aucun provider Ground ni Engine ;

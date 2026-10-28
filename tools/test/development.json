@@ -2845,6 +2845,12 @@
       "java": false,
       "python": false
     },
+    "ground-replacement-ports": {
+      "targets": ["rgn_c", "rgn.java-abi-layout", "rgn.c-api-ground-replacement", "rgn.c-api-ground-jump-journey", "rgn.c-api-v1-consumer"],
+      "tests": ["c-api-ground-replacement", "c-api-ground-jump-journey", "java-abi-layout", "c-api-v1-7-layout", "c-api-v1-consumer", "c-api-exports"],
+      "java": false,
+      "python": false
+    },
     "engine-execution-recovery": {
       "targets": ["rgn.navigation-engine", "rgn.engine-async-publication", "rgn.engine-action-execution", "rgn.engine-driven-interruption"],
       "tests": ["navigation-engine", "engine-async-publication", "engine-action-execution", "engine-driven-interruption"],

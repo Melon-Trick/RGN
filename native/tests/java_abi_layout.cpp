@@ -2692,6 +2692,7 @@ int main(int argumentCount, char** arguments) {
         RGN_EMIT_OFFSET(RgnNativeApi, stationary_cohort_points);
         RGN_EMIT_OFFSET(RgnNativeApi, stationary_cohort_candidate);
         RGN_EMIT_OFFSET(RgnNativeApi, stationary_cohort_source_status);
+        RGN_EMIT_OFFSET(RgnNativeApi, engine_replace_ground);
 
         RGN_EMIT_OFFSET(RgnNavigationProviderSettings, inspect);
         RGN_EMIT_OFFSET(RgnNavigationProviderSettings, capture_constraint);

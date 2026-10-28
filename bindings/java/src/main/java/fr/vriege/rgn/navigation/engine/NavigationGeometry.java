@@ -29,6 +29,42 @@ public final class NavigationGeometry {
         return engine.buildGround(geometry, bounds, setup.snapshot());
     }
 
+    /** Replaces a monolithic Ground region after local configuration and native validation.
+     * @param region live region belonging to this engine
+     * @param geometry replacement triangles
+     * @param bounds unchanged logical bounds
+     * @param configure synchronous build policy callback
+     * @return metadata carrying the same region handle
+     */
+    public NavigationRegion replaceGround(
+            NavigationRegion region, TriangleMesh geometry, Bounds3 bounds, Consumer<NavigationGroundSetup> configure) {
+        NavigationGroundSetup setup = new NavigationGroundSetup();
+        Objects.requireNonNull(configure, "configure").accept(setup);
+        return engine.replaceGround(region, geometry, bounds, setup.snapshot());
+    }
+
+    /** Replaces a monolithic region using the schema defaults.
+     * @param region live region belonging to this engine
+     * @param geometry replacement triangles
+     * @param bounds unchanged logical bounds
+     * @return metadata carrying the same region handle
+     */
+    public NavigationRegion replaceGround(NavigationRegion region, TriangleMesh geometry, Bounds3 bounds) {
+        return engine.replaceGround(region, geometry, bounds, GroundNavigationConfig.defaults());
+    }
+
+    /** Replaces a monolithic region with an explicit complete build policy.
+     * @param region live region belonging to this engine
+     * @param geometry replacement triangles
+     * @param bounds unchanged logical bounds
+     * @param config complete replacement policy
+     * @return metadata carrying the same region handle
+     */
+    public NavigationRegion replaceGround(
+            NavigationRegion region, TriangleMesh geometry, Bounds3 bounds, GroundNavigationConfig config) {
+        return engine.replaceGround(region, geometry, bounds, config);
+    }
+
     /** Configures a persistent Ground stream before its native publication.
      * @param geometry source triangles
      * @param bounds world-space extent

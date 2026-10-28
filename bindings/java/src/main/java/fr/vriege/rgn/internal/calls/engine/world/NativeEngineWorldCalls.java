@@ -23,6 +23,7 @@ public final class NativeEngineWorldCalls {
     private final MethodHandle engineAddVolume;
     private final MethodHandle engineBuildSurface;
     private final MethodHandle engineBuildGround;
+    private final MethodHandle engineReplaceGround;
     private final MethodHandle engineRemoveRegion;
     private final MethodHandle engineSetDomainRoutes;
     private final MethodHandle engineCaptureGroundDebug;
@@ -54,6 +55,11 @@ public final class NativeEngineWorldCalls {
                 dispatch,
                 NativeAbi.Api.ENGINE_BUILD_GROUND,
                 ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS));
+        engineReplaceGround = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_REPLACE_GROUND,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS));
         engineRemoveRegion = bind(linker, dispatch, NativeAbi.Api.ENGINE_REMOVE_REGION, ofInt(ADDRESS, ADDRESS));
         engineSetDomainRoutes =
                 bind(linker, dispatch, NativeAbi.Api.ENGINE_SET_DOMAIN_ROUTES, ofInt(ADDRESS, ADDRESS, ADDRESS));
@@ -135,6 +141,18 @@ public final class NativeEngineWorldCalls {
             MemorySegment outputRegion) {
         this.context.check(
                 intCall(engineBuildGround, engine, triangles, triangleCount, bounds, settings, outputRegion));
+    }
+
+    public void engineReplaceGround(
+            MemorySegment engine,
+            MemorySegment region,
+            MemorySegment triangles,
+            long triangleCount,
+            MemorySegment bounds,
+            MemorySegment settings,
+            MemorySegment outputRegion) {
+        this.context.check(
+                intCall(engineReplaceGround, engine, region, triangles, triangleCount, bounds, settings, outputRegion));
     }
 
     public void engineBuildGroundStream(

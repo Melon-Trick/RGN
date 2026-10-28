@@ -1,0 +1,68 @@
+{
+  "base": "103b86d4",
+  "abi": "1.140",
+  "archive_sha256": "7dd10b143f19cfbd0e3f241ddbbd7ce16d4929e6dab977c865cdf2e05c192ad7",
+  "receipts": {
+    "windows-initial": "scratch/windows/20261028-063442-82407a96/regression.json",
+    "windows": "scratch/windows-final/20261028-064206-2b0741cd/regression.json",
+    "linux": "scratch/linux/20261028-064526-e24f546d/regression.json"
+  },
+  "source_sha256": {
+    "native/src/ffi/engine/native_api_engine_regions.cpp": "f6b1eb9b90c3d4dbb6560fe24624ced545b87af34bd225dd4230c3d8d9247d95",
+    "native/src/ffi/abi/native_api_dispatch.cpp": "565f218821a5a21a8e488ba936a28b1006db0c1323000bd53922ec3d38881958",
+    "native/tests/c_api_ground_replacement_tests.c": "b9cbbda402df3308e1cfdce7cd0f4851df5c4922423cc91285b3c2c097d04d49",
+    "native/tests/java_abi_layout.cpp": "8fde6d80ae36779499e76358f0f0ecb95c6d158d1952ee29174e3b75853ed455",
+    "native/include/rgn/native_api.h": "37757717cb871817d52c55bcbe6fd5c58644f3c3bab037924a5caf1d1ba6a099",
+    "bindings/java/src/main/java/fr/vriege/rgn/internal/framework/abi/NativeAbi.java": "ca8ea077497cfdb51b7477863c1e4c7ff495929dd28c5b1d549a9014af48998a",
+    "bindings/java/src/main/java/fr/vriege/rgn/internal/calls/runtime/NativeCallContext.java": "644c8a37f206cf317d68599361dbccc5fce2af1662195f270068f88f34d4a3d3",
+    "bindings/java/src/main/java/fr/vriege/rgn/internal/calls/engine/world/NativeEngineWorldCalls.java": "041421d40b847bb4c886a5d160d57cbe9064b2a9fdeeee6e0daeb61cf0fa580c",
+    "bindings/java/src/main/java/fr/vriege/rgn/navigation/engine/NavigationEngine.java": "589d92a41d132a83514cf0bb4a91243a49399a724c6f841af841e03f78d68e05",
+    "bindings/java/src/main/java/fr/vriege/rgn/navigation/engine/NavigationGeometry.java": "e93c1fa5445c02858058612c069031f4beaf35bf3c568e0f09d1138f6b34c899",
+    "bindings/java/src/test/java/fr/vriege/rgn/JavaGroundReplacementTest.java": "36f4d2830c35a91f34c1b881306d4fb8aa183ea8f043f10183618e56bd8e2c70",
+    "bindings/java/src/test/java/fr/vriege/rgn/JavaBindingTestSuite.java": "62fc8c9d6b5d6622d4b1ee3bf9dd094ee5a5d83b00f7f627543f9f59ce5936a6",
+    "native/abi/native_api_1.exports": "49bde3c0091cee6c9165f4be362db7fa1b59a0d3785068ee99a945fa607ab868",
+    "native/tests/CMakeLists.txt": "2c05aaadd611b1d40181f84af42125b1a6e37eeffc6651b48791f634626dc6c3",
+    "tools/test/development.json": "ef0efc56bf06e3869247a0151a665578eab7b3d49b27abb65cb241a175675d82",
+    "tools/test/DEVELOPMENT.md": "a9f9d4cf832edf387b38b10e65c8578862e0870c9bf671c7ced2c9de2f4e5b18",
+    "native/src/ffi/readme.md": "1986a6b5355c1fc5d95083a8af12644f59f353c1eee07e6ab81f0872d323789b",
+    "docs/api_stability.md": "3b40d5070f6801b4f08650a40a670ed02267fdc3702cc2e320e2b84adc86d755",
+    "docs/frameworks.md": "b6bdd27bc542edcbbeb2c507c9072e1901ed7e46b00d79bdbbf504033904ad1a",
+    "docs/extensibility_audit.md": "0a4b98ca02d95e434368c036a08a5a0d80fa9d32ddfddfa298eb6a3a4681cd78",
+    "config/navigation.schema.json": "a3f83e89a2d6835fc08da670184449b723469656d5556d94c534524d4103cfe7"
+  },
+  "primitive_cases_per_port_per_os": [
+    12,
+    12,
+    12,
+    12,
+    12
+  ],
+  "historical_jump_outcomes_per_port_per_os": 120,
+  "cpp_archive_sha256": {
+    "windows": "9edb80af22126fe6fdc0597237edf44ede399beb6222f2fdaa6cbb0a56ad8fd7",
+    "linux": "391e13496d8097f63e393ba45fc2b79b4e98cc551ac07dd8a631afe169d3a2ae"
+  },
+  "review_qualification": {
+    "strict_passed": 5,
+    "cognitive_passed": 3,
+    "inherited_cognitive_refusals": {
+      "0": [
+        "rgn_navigation_engine_build_ground_lod",
+        "33",
+        "25"
+      ],
+      "3": [
+        "main",
+        "29",
+        "25"
+      ]
+    },
+    "whole_file_cognitive_pass": false,
+    "rules_disabled": []
+  },
+  "scope": "Six C/ABI contracts and one selected Java main per OS only. Primitive monolithic replacement; action publication/terminal matrices remain unqualified through these new ports.",
+  "visual_sha256": {
+    "metrics.csv": "ce034ff00ebdee93b556d5258d2c83e3322b11ecc63b0861696a12791d2ad706",
+    "metrics.png": "c7ff28e8543bd213b1f6b7623c5dc6aae7f88b778ac4dad337721ac085f46f65"
+  }
+}

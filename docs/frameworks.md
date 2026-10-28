@@ -1267,6 +1267,12 @@ historiques absentes ne sont pas reconstituées. Aucun algorithme natif ne dépe
 de ce consommateur Python ; le scope `crowd-outcomes` vérifie sa frontière.
 
 Le framework FFI de transport expose `error_boundary.h` et `structure_access.h`.
+La publication Ground C partage son propriétaire de conversion dans
+[engine/native_api_engine_regions.cpp](../native/src/ffi/engine/native_api_engine_regions.cpp) :
+création et remplacement ABI 1.140 appellent les mêmes conversions, puis le
+contrat natif Engine. Java partage `NavigationEngine.publishGround` et ses codecs ;
+`NativeEngineWorldCalls` ne fait que lier/transporter la commande. Aucune
+construction de maillage, invalidation ou décision d'exécution n'est recopiée.
 Les helpers d'ownership et de copie ne dépendent plus de handles métier. Son test
 `ffi-transport` lie l'implémentation d'erreur sans Engine ni bibliothèque native
 agrégée ; CMake refuse les dépendances métier dans ses headers. La traduction des

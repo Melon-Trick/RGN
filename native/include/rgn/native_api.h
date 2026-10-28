@@ -16,7 +16,7 @@
  */
 
 #include <rgn/configuration_defaults.h>
-#include <rgn/navigation/foundation/navigation_identity_values.h>
+#include <rgn/navigation/foundation/navigation_identity_values.h> // IWYU pragma: export
 
 #include <float.h>
 #include <stddef.h>
@@ -88,7 +88,7 @@ enum {
     RGN_PRODUCT_VERSION_MINOR = 2,
     RGN_PRODUCT_VERSION_PATCH = 0,
     RGN_NATIVE_ABI_VERSION_MAJOR = 1,
-    RGN_NATIVE_ABI_VERSION_MINOR = 139,
+    RGN_NATIVE_ABI_VERSION_MINOR = 140,
     RGN_NATIVE_ABI_VERSION_PATCH = 0,
     RGN_NATIVE_API_VERSION_MAJOR = RGN_NATIVE_ABI_VERSION_MAJOR,
     RGN_NATIVE_API_VERSION_MINOR = RGN_NATIVE_ABI_VERSION_MINOR,
@@ -2091,6 +2091,19 @@ rgn_navigation_engine_build_ground(RgnNavigationEngine* engine,
                                    const RgnAabb* bounds,
                                    const RgnGroundNavigationSettings* settings,
                                    RgnNavigationEngineRegionInfo* output_region);
+/** Atomically replaces one monolithic Ground region using the native Engine contract.
+ * Logical bounds and handle are preserved. Stale/non-monolithic regions and changed bounds
+ * return INVALID_ARGUMENT; builds without Ground return NOT_SUPPORTED. Output is unchanged
+ * on refusal. Active physical actions retain their existing observation/acknowledgement contract.
+ */
+RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_engine_replace_ground(RgnNavigationEngine* engine,
+                                     const RgnNavigationEngineHandle* region,
+                                     const RgnTriangle* triangles,
+                                     uint64_t triangle_count,
+                                     const RgnAabb* bounds,
+                                     const RgnGroundNavigationSettings* settings,
+                                     RgnNavigationEngineRegionInfo* output_region);
 RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL
 rgn_navigation_engine_build_ground_stream(RgnNavigationEngine* engine,
                                           const RgnTriangle* triangles,
@@ -8758,6 +8771,14 @@ typedef struct RgnNativeApi {
     RgnNavigationStatus(RGN_NATIVE_CALL* stationary_cohort_points)(const RgnPreparedStationaryCohort*, uint64_t, RgnTimedPoint*, uint64_t, uint64_t*);
     RgnNavigationStatus(RGN_NATIVE_CALL* stationary_cohort_candidate)(const RgnPreparedStationaryCohort*, uint64_t, RgnPreparedMovement**);
     RgnNavigationStatus(RGN_NATIVE_CALL* stationary_cohort_source_status)(const RgnPreparedStationaryCohort*, RgnMovementPreparationStatus*);
+    /** ABI 1.140: monolithic Ground replacement; earlier dispatch prefixes are unchanged. */
+    RgnNavigationStatus(RGN_NATIVE_CALL* engine_replace_ground)(RgnNavigationEngine*,
+                                                                const RgnNavigationEngineHandle*,
+                                                                const RgnTriangle*,
+                                                                uint64_t,
+                                                                const RgnAabb*,
+                                                                const RgnGroundNavigationSettings*,
+                                                                RgnNavigationEngineRegionInfo*);
 } RgnNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

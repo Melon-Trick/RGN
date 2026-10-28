@@ -139,6 +139,30 @@ RgnNavigationStatus regionResult(const NavigationRegionResult& result,
     return RGN_NAVIGATION_SUCCESS;
 }
 
+#if defined(RGN_HAS_GROUND)
+// Create/replace share input conversion and ownership. Only Engine publishes the prepared
+// provider; a refused conversion/build never writes output or changes a registered region.
+RgnNavigationStatus publishGroundRegion(NavigationEngine& engine,
+                                        std::optional<NavigationRegionHandle> replacement,
+                                        const RgnTriangle* triangles,
+                                        uint64_t triangleCount,
+                                        const RgnAabb& bounds,
+                                        const RgnGroundNavigationSettings* settings,
+                                        RgnNavigationEngineRegionInfo* output) {
+    auto convertedTriangles = convertTriangles(triangles, triangleCount);
+    const auto convertedSettings = convertGroundSettings(settings);
+    const Aabb convertedBounds{convert(bounds.min), convert(bounds.max)};
+    if (!convertedTriangles || !convertedSettings || !convertedBounds.valid())
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid ground geometry or settings");
+    TriangleSoup geometry(std::move(*convertedTriangles));
+    const auto result =
+        replacement
+            ? engine.replaceGround(*replacement, geometry, convertedBounds, *convertedSettings)
+            : engine.buildGround(geometry, convertedBounds, *convertedSettings);
+    return regionResult(result, output);
+}
+#endif
+
 } // namespace
 } // namespace rgn::ffi_detail
 
@@ -214,18 +238,50 @@ rgn_navigation_engine_build_ground(RgnNavigationEngine* engine,
         || !validStructure(output_region, engineRegionInfoSize))
         return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid engine ground request");
     return protect([&]() -> RgnNavigationStatus {
-        auto convertedTriangles = convertTriangles(triangles, triangle_count);
-        const auto convertedSettings = convertGroundSettings(settings);
-        const Aabb convertedBounds{convert(bounds->min), convert(bounds->max)};
-        if (!convertedTriangles || !convertedSettings || !convertedBounds.valid())
-            return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid ground geometry or settings");
-        TriangleSoup geometry(std::move(*convertedTriangles));
-        return regionResult(
-            engine->value->buildGround(geometry, convertedBounds, *convertedSettings),
-            output_region);
+        return publishGroundRegion(*engine->value,
+                                   std::nullopt,
+                                   triangles,
+                                   triangle_count,
+                                   *bounds,
+                                   settings,
+                                   output_region);
     });
 #else
     (void)engine;
+    (void)triangles;
+    (void)triangle_count;
+    (void)bounds;
+    (void)settings;
+    (void)output_region;
+    return fail(RGN_NAVIGATION_NOT_SUPPORTED, "ground navigation is not enabled in this build");
+#endif
+}
+
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_engine_replace_ground(RgnNavigationEngine* engine,
+                                     const RgnNavigationEngineHandle* region,
+                                     const RgnTriangle* triangles,
+                                     uint64_t triangle_count,
+                                     const RgnAabb* bounds,
+                                     const RgnGroundNavigationSettings* settings,
+                                     RgnNavigationEngineRegionInfo* output_region) {
+    using namespace rgn::ffi_detail;
+#if defined(RGN_HAS_GROUND)
+    if (!engine || !engine->value || !region || !regionHandle(*region).valid() || !bounds
+        || !validStructure(output_region, engineRegionInfoSize))
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid engine ground replacement request");
+    return protect([&]() -> RgnNavigationStatus {
+        return publishGroundRegion(*engine->value,
+                                   regionHandle(*region),
+                                   triangles,
+                                   triangle_count,
+                                   *bounds,
+                                   settings,
+                                   output_region);
+    });
+#else
+    (void)engine;
+    (void)region;
     (void)triangles;
     (void)triangle_count;
     (void)bounds;

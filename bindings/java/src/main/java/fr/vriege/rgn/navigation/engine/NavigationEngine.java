@@ -404,6 +404,27 @@ public final class NavigationEngine extends NativeResource {
      * @return stale-safe engine region metadata
      */
     public NavigationRegion buildGround(TriangleMesh geometry, Bounds3 bounds, GroundNavigationConfig config) {
+        return publishGround(geometry, bounds, config, null);
+    }
+
+    /** Replaces one monolithic Ground region atomically through its native owner.
+     * @param region live monolithic region belonging to this engine
+     * @param geometry replacement triangle geometry
+     * @param bounds unchanged logical rasterization bounds
+     * @param config complete replacement build policy
+     * @return metadata carrying the same region handle
+     */
+    public NavigationRegion replaceGround(
+            NavigationRegion region, TriangleMesh geometry, Bounds3 bounds, GroundNavigationConfig config) {
+        Objects.requireNonNull(region, "region");
+        requireOwned(region);
+        return publishGround(geometry, bounds, config, region);
+    }
+
+    // Shared input transport; a present replacement selects the existing native replace command.
+    // Neither conversion nor a refused native publication changes an already registered region.
+    private NavigationRegion publishGround(
+            TriangleMesh geometry, Bounds3 bounds, GroundNavigationConfig config, NavigationRegion replacement) {
         Objects.requireNonNull(geometry, "geometry");
         Objects.requireNonNull(bounds, "bounds");
         Objects.requireNonNull(config, "config");
@@ -414,9 +435,23 @@ public final class NavigationEngine extends NativeResource {
             MemorySegment result = NativeStructures.structure(arena, NativeAbi.Size.ENGINE_REGION_INFO);
             NativeGeometry.writeBounds(nativeBounds, 0, bounds);
             NativeGroundCodec.writeGroundConfig(settings, config);
-            nativeFunctions()
-                    .engineWorld()
-                    .engineBuildGround(handle(), triangles, geometry.triangleCount(), nativeBounds, settings, result);
+            if (replacement == null) {
+                nativeFunctions()
+                        .engineWorld()
+                        .engineBuildGround(
+                                handle(), triangles, geometry.triangleCount(), nativeBounds, settings, result);
+            } else {
+                nativeFunctions()
+                        .engineWorld()
+                        .engineReplaceGround(
+                                handle(),
+                                writeRegionHandle(arena, replacement),
+                                triangles,
+                                geometry.triangleCount(),
+                                nativeBounds,
+                                settings,
+                                result);
+            }
             return readRegion(result);
         }
     }

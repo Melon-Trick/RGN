@@ -1,3 +1,20 @@
+## ABI 1.140 — Remplacement Ground monolithique
+
+`engine_replace_ground` est ajouté en fin de `RgnNativeApi`, après le préfixe
+1.139 complet. Les offsets précédents restent inchangés. Le symbole C
+`rgn_navigation_engine_replace_ground` délègue à `NavigationEngine::replaceGround` ;
+il conserve handle et bornes logiques, publie atomiquement ou laisse l'ancien
+provider et les octets de sortie intacts. Les tableaux de triangles sont empruntés
+pendant l'appel synchrone ; le provider publié possède ensuite ses données.
+
+Région périmée/non monolithique ou bornes différentes : `INVALID_ARGUMENT`.
+Quota de construction atteint : `BUDGET_EXCEEDED`. Ground désactivé :
+`NOT_SUPPORTED`. Les actions physiques suivent toujours leur contrat natif
+d'observation/acquittement ; ce port ne les redémarre pas et ne publie pas la physique hôte.
+Java requiert 1.140 avant de lier la nouvelle entrée. `NavigationEngine.replaceGround`
+et la façade `NavigationGeometry.replaceGround` partagent le transport de construction ;
+un objet de région appartenant à un autre Engine est refusé avant l'appel natif.
+
 ## ABI 1.137/1.138 — Préparation collective Ground possédée
 
 Les huit entrées `stationary_cohort_*` introduites en 1.137 restent à partir de

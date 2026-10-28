@@ -31,6 +31,7 @@ public final class JavaBindingTestSuite {
             JavaGroundDetailSamplingTest.run();
             JavaGroundErosionTest.run();
             JavaGroundBuildConfigurationTest.run();
+            JavaGroundReplacementTest.run();
             JavaGroundStraightCapacityTest.run();
             JavaGroundZeroBoundsTest.runNative();
             JavaGroundDomainBoundsTest.runNative();

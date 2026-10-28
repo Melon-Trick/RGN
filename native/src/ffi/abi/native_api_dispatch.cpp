@@ -589,6 +589,7 @@ RgnNavigationStatus RGN_NATIVE_CALL rgn_native_get_api(uint32_t requested_abi_ma
     api.movement_continuation_step = &rgn_movement_continuation_step;
     api.movement_continuation_revoke = &rgn_movement_continuation_revoke;
     bindStationaryCohort(api);
+    api.engine_replace_ground = &rgn_navigation_engine_replace_ground;
 
     const std::size_t outputSize = output_api->struct_size;
     std::memcpy(output_api, &api, std::min(outputSize, sizeof(api)));
