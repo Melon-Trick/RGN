@@ -1206,6 +1206,13 @@ leurs espaces d'entrée. Aucun consommateur ne refait le prédicat géométrique
 Étapes privées de session : [execution](../native/src/engine/session/execution/readme.md).
 Le contexte de frame partagé exprime admission/réception/suivi/départ ; actions, modèles,
 contrôleurs et réservations restent les contrats de fonctionnalités existants.
+La façade [agents Engine](../native/src/engine/navigation_engine_agents.cpp) possède
+la consommation des requêtes asynchrones et la décision de destination après
+exécution. Ses helpers synchrones s'exécutent sous `operationMutex` ; ils
+réutilisent les sorties typées de session et `AgentRuntime`, sans second état
+d'autorité. Un refus terminal retire l'intention de récupération précédemment
+armée ; seule la politique existante de source périmée/déviation ou de destination
+suivante peut la réarmer au traitement de cette sortie.
 
 Publication corporelle Studio : [contrat acteur](../tools/editor/include/rgn_editor/actors/runtime/motion_publication.h),
 cible `rgn_editor_actor_motion` sans Runner/scène/Jolt. Les interfaces natives

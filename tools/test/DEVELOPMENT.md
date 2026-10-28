@@ -67,6 +67,11 @@ contact, acquittement et suite de route. Cinq catégories couvrent publication
 refusée/remplacée, acquittement en attente et priorité des refus physiques.
 Ce scope ne sélectionne ni Java/Studio ni benchmarks et ne certifie pas une
 physique de contact arbitraire ou un corps non sphérique.
+Les adaptateurs provider emprunté et région possédée par Engine partagent la
+même matrice ; le second passe par `replaceGround` et son invalidation.
+Le scope `engine-execution-recovery` cible seulement les consommateurs Engine
+de suivi/action et de récupération asynchrone. Le composer avec le précédent
+lorsque la décision commune de replanification après exécution change.
 
 Le scope `binary32-plane` vérifie la construction numérique privée et son oracle
 rationnel, puis rejoue les contrats framework, arrondi affine et position

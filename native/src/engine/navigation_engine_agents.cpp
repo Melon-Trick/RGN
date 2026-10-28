@@ -67,6 +67,64 @@ NavigationEngineFrame requestFrame(NavigationEngineAgentHandle agent,
     return frame;
 }
 
+// Called under operationMutex before recovery dispatch. Observing a request updates
+// only its existing runtime; late stale completion retires the token and retains intent.
+std::optional<NavigationEngineFrame> observeRequest(NavigationEngineAgentHandle agent,
+                                                    engine_detail::AgentRuntime* runtime,
+                                                    Vec3 position) {
+    if (!runtime)
+        return {};
+    runtime->lastPosition = position;
+    runtime->hasObservation = true;
+    const auto request = runtime->asyncRequest.load();
+    if (!request)
+        return {};
+    if (request->ready() && request->state() == NavigationEngineRequestState::succeeded) {
+        runtime->asyncRequest.store({});
+        return {};
+    }
+    auto frame = requestFrame(agent, *runtime, *request);
+    if (request->ready() && frame.pathStatus == PathStatus::staleVolume) {
+        runtime->pendingRepath = true;
+        runtime->asyncRequest.store({});
+    }
+    return frame;
+}
+
+// Called under operationMutex after the session has consumed the current observation.
+// An invalidation is only a pending intent: a terminal execution refusal supersedes
+// it. Only the existing stale-source/deviation policy or a completed destination
+// may arm recovery here; a physical/action failure cannot authorize another query.
+NavigationEngineFrame executionFrame(NavigationEngineAgentHandle agent,
+                                     engine_detail::AgentRuntime* runtime,
+                                     NavigationServiceOutput output) {
+    if (!runtime)
+        return engine_detail::playbackFrame(agent, std::move(output));
+    if (output.state == NavigationServiceState::failed)
+        runtime->pendingRepath = false;
+    if ((output.replanRequired
+         || (output.state == NavigationServiceState::failed
+             && output.pathStatus == PathStatus::staleVolume))
+        && runtime->destinations.current()) {
+        runtime->pendingRepath = true;
+        auto frame = engine_detail::playbackFrame(agent, std::move(output));
+        frame.state = NavigationEngineAgentState::awaitingPath;
+        return frame;
+    }
+    if (output.state == NavigationServiceState::succeeded && runtime->destinations.advance()) {
+        const auto* next = runtime->destinations.current();
+        if (!next)
+            return failedFrame(agent, "destination queue advanced without a next destination");
+        runtime->pendingRepath = true;
+        auto frame = engine_detail::playbackFrame(agent, std::move(output));
+        frame.state = NavigationEngineAgentState::awaitingPath;
+        frame.movement = {};
+        frame.destination = *next;
+        return frame;
+    }
+    return engine_detail::playbackFrame(agent, std::move(output));
+}
+
 } // namespace
 
 bool NavigationEngine::setRetainedRouting(NavigationEngineAgentHandle agent,
@@ -386,22 +444,8 @@ NavigationEngineFrame NavigationEngine::updateImpl(NavigationEngineAgentHandle a
             || pending->execution.request != actionRequest)
             return failedFrame(agent, "invalid or stale external action proposal");
     }
-    if (binding->runtime) {
-        binding->runtime->lastPosition = state.position;
-        binding->runtime->hasObservation = true;
-        const auto request = binding->runtime->asyncRequest.load();
-        if (request) {
-            if (!request->ready() || request->state() != NavigationEngineRequestState::succeeded) {
-                auto frame = requestFrame(agent, *binding->runtime, *request);
-                if (request->ready() && frame.pathStatus == PathStatus::staleVolume) {
-                    binding->runtime->pendingRepath = true;
-                    binding->runtime->asyncRequest.store({});
-                }
-                return frame;
-            }
-            binding->runtime->asyncRequest.store({});
-        }
-    }
+    if (auto waiting = observeRequest(agent, binding->runtime.get(), state.position))
+        return std::move(*waiting);
     if (binding->runtime && binding->runtime->pendingRepath
         && binding->runtime->destinations.current()
         && implementation_->service.status(binding->serviceAgent).state
@@ -444,28 +488,7 @@ NavigationEngineFrame NavigationEngine::updateImpl(NavigationEngineAgentHandle a
                                                                deltaTime)
         : dynamics     ? implementation_->service.drive(binding->serviceAgent, *dynamics, deltaTime)
                        : implementation_->service.update(binding->serviceAgent, state, deltaTime);
-    if ((output.replanRequired
-         || (output.state == NavigationServiceState::failed
-             && output.pathStatus == PathStatus::staleVolume))
-        && binding->runtime && binding->runtime->destinations.current()) {
-        binding->runtime->pendingRepath = true;
-        auto frame = engine_detail::playbackFrame(agent, std::move(output));
-        frame.state = NavigationEngineAgentState::awaitingPath;
-        return frame;
-    }
-    if (output.state == NavigationServiceState::succeeded && binding->runtime
-        && binding->runtime->destinations.advance()) {
-        const auto* next = binding->runtime->destinations.current();
-        if (!next)
-            return failedFrame(agent, "destination queue advanced without a next destination");
-        binding->runtime->pendingRepath = true;
-        auto frame = engine_detail::playbackFrame(agent, std::move(output));
-        frame.state = NavigationEngineAgentState::awaitingPath;
-        frame.movement = {};
-        frame.destination = *next;
-        return frame;
-    }
-    return engine_detail::playbackFrame(agent, std::move(output));
+    return executionFrame(agent, binding->runtime.get(), std::move(output));
 }
 
 NavigationEngineFrame NavigationEngine::status(NavigationEngineAgentHandle agent) const {

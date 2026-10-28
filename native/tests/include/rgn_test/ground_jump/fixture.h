@@ -28,6 +28,10 @@
 namespace rgn_test::ground_jump {
 using namespace rgn;
 inline constexpr float tick = .03125F;
+enum class WorldOwner {
+    borrowedProvider,
+    engineRegion
+};
 enum class Outcome {
     arrival,
     unsupportedLanding,
@@ -73,13 +77,20 @@ struct Scene {
     }
 };
 struct Journey {
-    explicit Journey(const Scene& input) : scene(input) {
-        provider = std::make_shared<GroundNavigationProvider>();
-        require(static_cast<bool>(provider->build(scene.geometry(),
-                                                  {scene.point(-5, -3, -1), scene.point(5, 3, 3)},
-                                                  scene.build())),
-                "generated Ground fixture build");
-        require(static_cast<bool>(engine.registerProvider(provider)), "Ground provider admission");
+    explicit Journey(const Scene& input, WorldOwner owner = WorldOwner::borrowedProvider)
+        : scene(input) {
+        const Aabb bounds{scene.point(-5, -3, -1), scene.point(5, 3, 3)};
+        if (owner == WorldOwner::engineRegion) {
+            const auto built = engine.buildGround(scene.geometry(), bounds, scene.build());
+            require(static_cast<bool>(built), "Engine-owned Ground fixture build");
+            region = built.region;
+        } else {
+            provider = std::make_shared<GroundNavigationProvider>();
+            require(static_cast<bool>(provider->build(scene.geometry(), bounds, scene.build())),
+                    "generated Ground fixture build");
+            require(static_cast<bool>(engine.registerProvider(provider)),
+                    "Ground provider admission");
+        }
         NavigationAgentSettings body;
         body.body.radius = .15F * scene.scale;
         body.body.height = scene.scale;
@@ -283,6 +294,7 @@ struct Journey {
     Scene scene;
     NavigationEngine engine;
     std::shared_ptr<GroundNavigationProvider> provider;
+    std::optional<NavigationRegionHandle> region;
     std::optional<NavigationEngineAgentHandle> agent;
     MovementState state;
     Vec3 goal;

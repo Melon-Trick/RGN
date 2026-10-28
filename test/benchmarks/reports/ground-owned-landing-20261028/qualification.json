@@ -1,0 +1,37 @@
+{
+  "base": "a02b8225",
+  "archive_sha256": "94304a98246178fab167f83ab02d5a6914daa6ca2cdd4315ac7f63e5ff0bc9e4",
+  "receipts": {
+    "red": "scratch/red/20261028-050516-fe9edf00/regression.json",
+    "windows": "scratch/windows/20261028-050744-6faa8ffc/regression.json",
+    "windows-final": "scratch/windows-final/20261028-052039-ab74750c/regression.json",
+    "linux-final": "scratch/linux-final/20261028-052100-661cffcf/regression.json"
+  },
+  "review": "scratch/review-final/result.json",
+  "source_sha256": {
+    "native/src/engine/navigation_engine_agents.cpp": "adbab840b3b450d4e401648094f5b6260ae691f1259f42ead207e9456bfb58d3",
+    "native/tests/ground_jump_publication_tests.cpp": "b6de1d554d05fe757757696611727bee68eb67bf1e141b45c8a5cf7ddaae7ec2",
+    "native/tests/include/rgn_test/ground_jump/fixture.h": "48f6bb8e23e8d083e1df61d37b16374bbcd22cd0778855453b95b2ca07128d1d",
+    "native/tests/CMakeLists.txt": "817e959265a5915c44c899b68e0c924749d8320d3f9eab807c57d9f1bf0041c8",
+    "tools/test/development.json": "b9303719130e7b9f0a4de5b79bfac9197db380e9826dccbc951a5b81e0e4f323",
+    "tools/test/DEVELOPMENT.md": "8af5edb0b19cdbbbecc1e8eadd5a18e23601661f938fe65d953ec8f0025e3af1",
+    "docs/navigation_engine.md": "32eb517309504a2bfba1b7f5ee11cf9af6c3027074661ff315b92525adec3946",
+    "docs/frameworks.md": "193cabd9fcac68b8e4706d0ba84038dc8fac7f3b97f79781d396adc9936c4799",
+    "docs/extensibility_audit.md": "1db695570ba1ab8ead812366753532e0da6297a5f21909e3df8e07850661aa4b",
+    "config/navigation.schema.json": "a3f83e89a2d6835fc08da670184449b723469656d5556d94c534524d4103cfe7",
+    "native/include/rgn/native_api.h": "7fd417f9b51c1bf7c92a144f59e56b1b9c54c8e5aec0520a83af25644bc64118"
+  },
+  "cases_per_adapter_per_os": [
+    24,
+    24,
+    24,
+    24,
+    48
+  ],
+  "historical_cases_per_os": 120,
+  "scope": "Six CTests per OS only; same-geometry Ground publication and host impact. No C/Java replacement parity or universal physical qualification.",
+  "visual_sha256": {
+    "metrics.csv": "42e1e65de7dcbbafc2da669f89c5c3dd0c71bbfdd45c68d1302a8b069dcd0e75",
+    "metrics.png": "5a18b2d24a6d548748e2d0705257abb73e1e70c64832c92042c6dc943f6a320e"
+  }
+}

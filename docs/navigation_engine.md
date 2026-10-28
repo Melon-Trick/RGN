@@ -183,7 +183,10 @@ replacement with an equal revision but different identity is also stale. Engine 
 `awaitingPath` and recalculates from the next observed position, without host-side navigation decisions.
 
 An already engaged physical action is not restarted because of publication or a dirty notification.
-Its original landing support is checked before stale-plan recovery. Changes restricted to consumed
+Its original landing support is checked before stale-plan recovery. A terminal physical/action
+refusal clears any recovery intent queued by an earlier world invalidation: status and subsequent
+ordinary updates preserve the failure without dispatching a new request. A physically valid landing whose route
+became stale retains the documented recovery policy. Changes restricted to consumed
 provider ranges do not invalidate the remaining route. Cancellation clears pending recovery.
 Registered transitions also carry native query provenance. Removing, disabling or updating one
 invalidates plans that still need it, even when neither provider changed. Transaction rollback

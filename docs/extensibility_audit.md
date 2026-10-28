@@ -251,6 +251,14 @@ garantir toute composition avec une autorité hôte externe.
 | Coordination dense | Préparation, CBS borné, transactions et continuations existants ; premier croisement Ground C++ borné testé | Rejouer les captures de cohortes avec provenance, budget et autorité suivis ; deux agents ne qualifient pas une foule dense. |
 | Perturbation pendant l'exécution | Fermeture Ground avec détour et trois refus testés en C++ ; invalidations et révocations contractuelles | Raccorder le contrôle de travail entre opérations et qualifier les ports exposés et l'acquittement hôte ; conserver état physique et autorité à chaque transition. |
 
+Réception après publication : la [matrice des deux propriétaires Ground](../test/benchmarks/reports/ground-owned-landing-20261028/README.md)
+qualifie le refus physique face à une invalidation antérieure, statut et tick
+ordinaire suivant compris. `replaceGround` n’a pas de transport C/Java ; ne pas
+annoncer la parité à partir de la seule reconstruction du provider emprunté.
+Notifications après refus et interruption avec invalidation armée restent
+ouvertes sous ARCH-001/KIN-001 avant le port de cette matrice.
+
+
 Les trois parcours sont maintenant qualifiés dans leurs contrats existants ;
 cette campagne finie ne garantit pas toutes les compositions futures. Aucun nouveau niveau de
 support public, aucun nouveau certificat universel et aucune clôture Ground
