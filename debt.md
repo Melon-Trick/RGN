@@ -486,8 +486,14 @@ reproduite ; garde partagé entre acteur individuel et frame, contrats de valeur
 natifs réutilisés, aucun seuil ajouté. 2 269 refus par OS, six publications valides,
 deux seuls contrats directs puis seul test corrigé par OS ; trois revues strictes/
 cognitives et Memcheck des deux consommateurs passent. Native inchangé ; contacts,
-limites dynamiques, mutations et autres corps restent ouverts. Compteur128/222
-inchangé : cette correction ne ferme pas la case composite de physique.
+limites dynamiques, mutations et autres corps restent ouverts. Les
+[producteurs Runner ciblés](test/benchmarks/reports/studio-publication-producers-20261028/README.md)
+passent maintenant sous ce garde : 24 parcours réservés/huit modèles par OS,
+31 556 observations réservées et 6 220/6 216 observations de modèles Windows/Linux,
+52 projections historiques identiques. Deux seuls CTests/OS, quatre archives
+Native/publication identiques ; aucun nouveau réglage. Les modèles restent
+`motion_models_only` et les cinématiques `not_simulated`, verdicts unverified.
+Compteur128/222 inchangé : ces lots ne ferment pas la case composite de physique.
 
 Le [cycle multi-providers/actions natif](test/benchmarks/reports/action-composition-20261028/README.md)
 est qualifié dans son périmètre discret : même suite Service/Engine, trois
@@ -825,7 +831,9 @@ reste dans `rgn_editor_actor_motion`, avec un seul garde pur de métadonnées po
 les deux entrées de publication et les contrats natifs de valeurs. Aucun nouveau
 moteur, bus ou algorithme ; l'autorité et le contrat de synchronisation externe
 restent inchangés. Trois unités revues, deux seuls consommateurs directs par OS ;
-aucune qualification Runner/Jolt, de contacts ou de physique externe déduite.
+les [producteurs Runner retenus](test/benchmarks/reports/studio-publication-producers-20261028/README.md)
+sont ensuite vérifiés sur 32 parcours par OS. Contacts et physique externe restent
+non qualifiés ; main de fixtures 204/129 toujours ouverts sous LINT-002.
 
 Le [contrat discret multi-providers/actions](test/benchmarks/reports/action-composition-20261028/README.md)
 réutilise les propriétaires natifs existants et une fixture substituable
@@ -1446,6 +1454,13 @@ zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce tic
 
 <a id="lint-002"></a>
 ## LINT-002 — Constats de l’analyse statique courante
+
+Les deux [fixtures de producteurs Runner](test/benchmarks/reports/studio-publication-producers-20261028/README.md)
+passent la revue stricte ; leur `main` reste à complexité 204 dans
+`action_reservation_tests.cpp` et 129 dans `composed_dynamics_tests.cpp`.
+Le nouveau helper de contrôle est sous 25. Ces deux fonctions de campagne
+restent à décomposer ; ni suppression ni hausse du seuil, aucune revue globale
+cognitive propre annoncée. KIN-001/ARCH-001 conservent cette limite.
 
 La [nouvelle fixture de composition d'actions](test/benchmarks/reports/action-composition-20261028/README.md)
 passe la revue stricte et cognitive à 25. Le contrôle cognitif de son consommateur

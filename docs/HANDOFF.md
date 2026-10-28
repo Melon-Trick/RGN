@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/actor-publication-validity-20261028/NEXT.json`.
+Reprise technique : `build/studio-publication-producers-20261028/NEXT.json`.
 La recherche des sept empreintes anciennes parmi 413 blobs Git antérieurs
 ne retrouve aucun correspondant en brut/LF/CRLF. La fidélité intégrale reste
 ouverte sous REG-002 ; ne pas répéter la reconstruction sans nouvel indice
@@ -54,9 +54,16 @@ par OS ; deux seuls consommateurs puis seul test corrigé par OS, revue/mémoire
 propres, archives natives identiques. Ancienne fixture à axes nuls réparée ;
 aucun seuil relâché. Retour court `actor-publication-contract`. Contacts,
 mutations et autres corps restent ouverts ; compteur128/222 inchangé.
-Suite concrète : qualifier les propositions réelles Runner réservées/actions
-sous ce garde, avec leurs seuls parcours directs ; aucun succès de physique
-hôte complète ne découle des deux contrats de publication isolés.
+Les [producteurs Runner ciblés](../test/benchmarks/reports/studio-publication-producers-20261028/README.md)
+sont maintenant qualifiés sous ce garde : 24 parcours réservés/huit modèles par
+OS, 32 arrivées d'acteurs réservés, 80 actions réservées et 16 actions modèle. 31 556
+observations réservées et 6 220/6 216 observations de modèles Windows/Linux ; 52 projections
+historiques identiques, quatre archives Native/publication inchangées. Deux seuls
+CTests par OS ; revue stricte propre, main de fixtures 204/129 ouverts sous LINT-002.
+Les rapports restent not_simulated/motion_models_only et unverified ; pas de
+Memcheck Jolt répété. Suite concrète : mutations de géométrie/profils corporels
+pendant une action, conservation des observations sur refus et récupération
+explicitement demandée. Les contacts et autres corps gardent leurs lacunes.
 Le [cycle natif multi-providers/actions](../test/benchmarks/reports/action-composition-20261028/README.md)
 est qualifié : 192 parcours complets par OS, même suite Service/Engine, cinq
 catégories et dix anciens parcours conservés. Une seule cible/CTest par OS,

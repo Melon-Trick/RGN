@@ -31,6 +31,9 @@ L'[admission des métadonnées Studio](test/benchmarks/reports/actor-publication
 est maintenant corrigée dans le propriétaire partagé : 2 269 refus par OS et
 six publications valides, deux seuls consommateurs directs puis seul test
 corrigé par OS, revue/mémoire propres. Ni contacts ni limites dynamiques déduits ;
+les [producteurs Runner ciblés](test/benchmarks/reports/studio-publication-producers-20261028/README.md)
+passent ensuite 32 parcours par OS sous ce garde. Les observations des actions
+et modèles sont conformes, les 52 projections historiques sont conservées ;
 la case physique reste ouverte et le compteur reste128/222.
 Continuer ces lacunes avec les seuls composants concernés ; ne pas relancer
 Java/Studio ou des benchmarks pour un changement du seul test natif.

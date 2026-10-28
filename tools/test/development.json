@@ -2392,6 +2392,12 @@
       "java": false,
       "python": false
     },
+    "studio-publication-producers": {
+      "targets": ["rgn.editor-action-reservation-tests", "rgn.editor-composed-dynamics-tests"],
+      "tests": ["editor-action-reservations", "editor-composed-dynamics"],
+      "java": false,
+      "python": false
+    },
     "actor-publication-contract": {
       "targets": ["rgn.editor-actor-frame-tests", "rgn.editor-actor-motion-tests"],
       "tests": ["editor-actor-frame", "editor-actor-motion"],

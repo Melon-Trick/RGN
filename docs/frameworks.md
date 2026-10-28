@@ -1261,6 +1261,9 @@ accélération/support, repère publié et payload modèle/contrôle satisfont l
 contrats natifs avant synchronisation. Un maintien terminal ne répare pas une
 donnée invalide. Scope court `actor-publication-contract` ; ce garde ne certifie
 ni collision, contact ou limite dynamique. [Correction et preuves](../test/benchmarks/reports/actor-publication-validity-20261028/README.md).
+Les [producteurs Runner ciblés](../test/benchmarks/reports/studio-publication-producers-20261028/README.md)
+réutilisent ces contrats sur 32 parcours par OS ; scope court
+`studio-publication-producers`, sans qualification de contacts physiques déduite.
 [Qualification bornée](../test/benchmarks/reports/studio-actor-frame-20261021/README.md).
 
 Continuation réservée Studio : [contrat](../tools/editor/include/rgn_editor/coordination/reservations/actor_continuation.h),

@@ -15,7 +15,13 @@ le même propriétaire `actors/runtime/motion_publication.cpp`, via les ports
 `ILocalAvoidance`/`IPhysicalAvoidance`. Ils vérifient aussi les refus de métadonnées
 natives avant synchronisation, sans certifier collisions, contacts ou limites
 dynamiques. Ajouter les consommateurs Runner uniquement si la modification
-porte sur leur orchestration ou leurs propositions.
+porte sur leur orchestration ou leurs propositions. Le scope
+`studio-publication-producers` sélectionne seulement `editor-action-reservations`
+et `editor-composed-dynamics` : parcours Runner existants de réservation,
+freinage/reprise, formations, trafic et modèles véhicule, avec contrôles des
+observations publiées pendant les actions aussi. Il ne sélectionne pas la suite
+Studio entière ; modèle de mouvement et balayages ne prouvent pas des contacts
+physiques simulés.
 
 Avec des scopes explicites, répéter `--path <chemin-relatif>` pour limiter aussi
 l'inventaire Git et `diff --check` aux fichiers/répertoires du composant travaillé,

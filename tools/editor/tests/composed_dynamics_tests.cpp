@@ -80,6 +80,7 @@ int main(int argc, char** argv) {
                     std::size_t compared{};
                     double peakSpeed{}, peakAcceleration{}, peakJerk{};
                     std::size_t measuredSteps{};
+                    std::size_t observationChecks{};
                     auto trace = nlohmann::json::array();
                     const auto magnitude = [](Vec3 v) {
                         return std::hypot(double(v.x), double(v.y), double(v.z));
@@ -109,6 +110,12 @@ int main(int argc, char** argv) {
                         }
                         for (std::size_t i = 0; i < runner.actors().size(); ++i) {
                             const auto& actor = runner.actors()[i];
+                            require(
+                                actor.physicalMovementObservation().valid()
+                                    && actor.dynamics.motion.valid()
+                                    && actor.dynamics.control.valid(),
+                                "all model/action steps publish valid native state and control");
+                            ++observationChecks;
                             trace.push_back(
                                 {{"seconds", runner.seconds},
                                  {"actor", i},
@@ -170,6 +177,7 @@ int main(int argc, char** argv) {
                                        {"seconds", runner.seconds},
                                        {"actions", runner.actors()[0].actions->completedActions()},
                                        {"measured_steps", measuredSteps},
+                                       {"observation_checks", observationChecks},
                                        {"peak_speed", peakSpeed},
                                        {"peak_acceleration", peakAcceleration},
                                        {"peak_jerk", peakJerk},
@@ -177,6 +185,7 @@ int main(int argc, char** argv) {
                         output / (label + "-trace.json"));
                     std::cout << label << " seconds=" << runner.seconds
                               << " actions=" << runner.actors()[0].actions->completedActions()
+                              << " observations_checked=" << observationChecks
                               << " model_steps=" << measuredSteps << " peak_v=" << peakSpeed
                               << " peak_a=" << peakAcceleration << " peak_j=" << peakJerk << '\n';
                 }

@@ -19,6 +19,16 @@
 
 #include "assertions.h"
 
+namespace {
+void requirePublishedObservations(const rgn_editor::Runner& runner, std::size_t& samples) {
+    for (const auto& actor : runner.actors()) {
+        editor_tests::require(actor.physicalMovementObservation().valid()
+                                  && actor.dynamics.motion.state.transform.valid(),
+                              "reserved playback publishes a valid complete observation and frame");
+        ++samples;
+    }
+}
+} // namespace
 int main(int argc, char** argv) {
     using namespace rgn;
     using namespace rgn_editor;
@@ -28,6 +38,7 @@ int main(int argc, char** argv) {
         const std::filesystem::path output(argv[2]);
         std::filesystem::create_directories(output);
         std::size_t compositeSwitches{};
+        std::size_t observationChecks{};
         for (const bool braking : {false, true}) {
             for (const bool formation : {false, true}) {
                 for (const std::string name : {"ladder-loading-dock", "parkour-islands"}) {
@@ -194,6 +205,7 @@ int main(int argc, char** argv) {
                                     std::cerr << runner.message << '\n';
                                 }
                                 require(advanced, "reserved walk/action/contact execution");
+                                requirePublishedObservations(runner, observationChecks);
                                 if (prediction)
                                     require(prediction->position == runner.actors().front().position
                                                 && prediction->velocity
@@ -234,6 +246,7 @@ int main(int argc, char** argv) {
         }
         require(compositeSwitches > 0, "campaign exercises real composite route replacements");
         std::cout << "Composite traffic switches: " << compositeSwitches << '\n';
+        std::cout << "reserved_observations_checked=" << observationChecks << '\n';
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
