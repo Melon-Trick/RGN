@@ -8,8 +8,12 @@ identiques entre le runner headless et l'import Studio.
 Dans les propriétés d'agent, **Execution des actions** expose le délai maximal,
 la gravité des arcs, le pas de vérification, les plafonds de points par action
 et par plan, le dégagement au-dessus d'un bord et la tolérance du contrôleur.
-Les six réglages hôtes appartiennent à `action_settings` dans les scènes de
-schéma 11 ; les anciennes scènes omettant ce champ retrouvent leurs défauts
+Le contrôle **Projection max. des acces (cellules)** choisit la distance maximale
+de déplacement des accès authored, en multiples de la plus grande dimension de
+cellule. Zéro exige le point exact ; les obstacles et le corps restent contrôlés.
+Les sept réglages hôtes appartiennent à `action_settings` dans les scènes de
+schéma 12 ; les schémas 10/11 restent lisibles, l’omission du nouveau champ dans
+11 hérite de deux cellules. Les anciennes scènes omettant le groupe retrouvent leurs défauts
 du schéma de configuration. Le délai commence à l'engagement natif et inclut
 l'approche du départ. Un quota insuffisant refuse la préparation sans désactiver
 les vérifications. Le plafond par plan compte une fois les échantillons de chaque

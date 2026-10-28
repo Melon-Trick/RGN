@@ -18,7 +18,8 @@ inline void to_json(nlohmann::json& json, const ActorActionSettings& value) {
             {actor_actions_fields::sample_seconds, value.sampleSeconds},
             {actor_actions_fields::maximum_action_points, value.maximumActionPoints},
             {actor_actions_fields::maximum_plan_points, value.maximumPlanPoints},
-            {actor_actions_fields::upper_edge_clearance, value.upperEdgeClearance}};
+            {actor_actions_fields::upper_edge_clearance, value.upperEdgeClearance},
+            {actor_actions_fields::access_projection_cells, value.accessProjectionCells}};
 }
 inline void from_json(const nlohmann::json& json, ActorActionSettings& value) {
     ActorActionSettings result;
@@ -33,6 +34,8 @@ inline void from_json(const nlohmann::json& json, ActorActionSettings& value) {
         readJsonSize(json, actor_actions_fields::maximum_plan_points, result.maximumPlanPoints);
     result.upperEdgeClearance =
         json.value(actor_actions_fields::upper_edge_clearance, result.upperEdgeClearance);
+    result.accessProjectionCells =
+        json.value(actor_actions_fields::access_projection_cells, result.accessProjectionCells);
     if (!result.valid())
         throw std::invalid_argument("Configuration d'action invalide");
     value = result;

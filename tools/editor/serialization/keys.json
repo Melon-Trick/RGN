@@ -896,6 +896,7 @@
         "tools/editor/src/serialization/action_settings_json.h"
       ],
       "keys": [
+        "access_projection_cells",
         "gravity_acceleration",
         "maximum_action_points",
         "maximum_plan_points",

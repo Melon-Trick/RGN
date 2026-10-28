@@ -1,6 +1,7 @@
 #pragma once
 
 #include <rgn/navigation/configuration/navigation_defaults.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 
 #include <cstddef>
 
@@ -20,8 +21,17 @@ struct ActorActionSettings {
         rgn::configuration::defaults::runtime::studioActions::maximumPlanPoints};
     float upperEdgeClearance{
         rgn::configuration::defaults::runtime::studioActions::upperEdgeClearance};
+    float accessProjectionCells{
+        rgn::configuration::defaults::runtime::studioActions::accessProjectionCells};
 
     [[nodiscard]] bool valid() const noexcept;
+    /// Admission of a proposed point only, not a collision/support certificate.
+    /// Distances use max(cellSize, cellHeight) as their unit. Zero is exact;
+    /// invalid settings, cell dimensions or points refuse without a fallback.
+    [[nodiscard]] bool permitsAccessProjection(rgn::Vec3 requested,
+                                               rgn::Vec3 proposed,
+                                               float cellSize,
+                                               float cellHeight) const noexcept;
     bool operator==(const ActorActionSettings&) const = default;
 };
 } // namespace rgn_editor

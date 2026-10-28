@@ -4,6 +4,7 @@
 #include <rgn/navigation/foundation/navigation_action.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/planning/core/i_navigation_provider.h>
 #include <rgn/planning/core/navigation_domain_route.h>
 #include <rgn/planning/core/navigation_domain_transition.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
@@ -20,6 +21,7 @@
 #include <vector>
 
 #include <rgn_editor/action_session.h>
+#include <rgn_editor/actors/actions/settings.h>
 #include <rgn_editor/actors/body.h>
 #include <rgn_editor/actors/definition.h>
 #include <rgn_editor/geometry/scene_object.h>
@@ -32,12 +34,15 @@
 namespace rgn_editor {
 using namespace rgn;
 namespace {
-std::optional<Vec3> endpoint(const GroundNavigationProvider& provider,
+std::optional<Vec3> endpoint(const INavigationProvider& provider,
                              Vec3 requested,
                              const QueryOptions& query,
-                             float tolerance) {
+                             const ActorActionSettings& settings,
+                             const GroundBuildSettings& ground) {
     const auto estimate = provider.estimatePath(requested, requested, query);
-    if (!estimate || (estimate.endpoint - requested).length() > tolerance)
+    if (!estimate
+        || !settings.permitsAccessProjection(
+            requested, estimate.endpoint, ground.cellSize, ground.cellHeight))
         return {};
     return estimate.endpoint;
 }
@@ -95,11 +100,16 @@ void ActionSession::offerAuthoredLink(const Document& document,
     const bool ladder = object.traversal == ObjectTraversal::ladder;
     if (ladder ? !limits_.ladder : !limits_.climb)
         return;
-    const float tolerance = std::max(document.ground.cellSize * 2, document.ground.cellHeight * 2);
-    const auto entry = endpoint(
-        provider, transformPoint(object.transform, object.traversalEntry), actor_.query, tolerance);
-    const auto exit = endpoint(
-        provider, transformPoint(object.transform, object.traversalExit), actor_.query, tolerance);
+    const auto entry = endpoint(provider,
+                                transformPoint(object.transform, object.traversalEntry),
+                                actor_.query,
+                                actor_.actionSettings,
+                                document.ground);
+    const auto exit = endpoint(provider,
+                               transformPoint(object.transform, object.traversalExit),
+                               actor_.query,
+                               actor_.actionSettings,
+                               document.ground);
     if (!entry || !exit) {
         linkDiagnostic_ = "Acces hors navmesh : " + object.name;
         return;

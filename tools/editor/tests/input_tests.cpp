@@ -214,9 +214,12 @@ void actionSettingsInput() {
     edit(3, "32");
     require(app.document.actors[0].actionSettings.maximumActionPoints == 32,
             "real integral point control preserves the user choice");
+    edit(7, "0.5");
+    require(app.document.actors[0].actionSettings.accessProjectionCells == .5F,
+            "real projection control preserves the authored-access permission");
     require(app.document.actors[1].actionSettings == other && app.document.revision > 0,
             "action edit invalidates the scene and preserves the other actor");
-    std::cout << "action_controls_float=1 count=1 source_invalidated=1 other_preserved=1\n";
+    std::cout << "action_controls_float=2 count=1 source_invalidated=1 other_preserved=1\n";
 }
 void capabilityInput() {
     Application app;

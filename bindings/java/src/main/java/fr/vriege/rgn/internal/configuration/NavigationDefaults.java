@@ -150,8 +150,21 @@ public final class NavigationDefaults {
             public static final long MAXIMUM_ACTION_POINTS = 14_401L;
             public static final long MAXIMUM_PLAN_POINTS = 64_000L;
             public static final float UPPER_EDGE_CLEARANCE = 0.1F;
+            public static final float ACCESS_PROJECTION_CELLS = 2.0F;
 
             private StudioActions() {}
+        }
+
+        public static final class StudioCapabilities {
+            public static final float JUMP_RISE = 2.0F;
+            public static final float JUMP_DISTANCE = 4.0F;
+            public static final float FALL_DISTANCE = 4.0F;
+            public static final float JUMP_SPEED = 6.0F;
+            public static final float CLIMB_HEIGHT = 4.0F;
+            public static final float CLIMB_SPEED = 1.5F;
+            public static final float LADDER_SPEED = 2.0F;
+
+            private StudioCapabilities() {}
         }
 
         public static final class Action {

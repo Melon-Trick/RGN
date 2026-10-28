@@ -513,7 +513,18 @@ inline constexpr float sampleSeconds = RGN_CONFIG_RUNTIME_STUDIO_ACTIONS_SAMPLE_
 inline constexpr std::uint64_t maximumActionPoints = RGN_CONFIG_RUNTIME_STUDIO_ACTIONS_MAXIMUM_ACTION_POINTS;
 inline constexpr std::uint64_t maximumPlanPoints = RGN_CONFIG_RUNTIME_STUDIO_ACTIONS_MAXIMUM_PLAN_POINTS;
 inline constexpr float upperEdgeClearance = RGN_CONFIG_RUNTIME_STUDIO_ACTIONS_UPPER_EDGE_CLEARANCE;
+inline constexpr float accessProjectionCells = RGN_CONFIG_RUNTIME_STUDIO_ACTIONS_ACCESS_PROJECTION_CELLS;
 } // namespace runtime::studioActions
+
+namespace runtime::studioCapabilities {
+inline constexpr float jumpRise = RGN_CONFIG_RUNTIME_STUDIO_CAPABILITIES_JUMP_RISE;
+inline constexpr float jumpDistance = RGN_CONFIG_RUNTIME_STUDIO_CAPABILITIES_JUMP_DISTANCE;
+inline constexpr float fallDistance = RGN_CONFIG_RUNTIME_STUDIO_CAPABILITIES_FALL_DISTANCE;
+inline constexpr float jumpSpeed = RGN_CONFIG_RUNTIME_STUDIO_CAPABILITIES_JUMP_SPEED;
+inline constexpr float climbHeight = RGN_CONFIG_RUNTIME_STUDIO_CAPABILITIES_CLIMB_HEIGHT;
+inline constexpr float climbSpeed = RGN_CONFIG_RUNTIME_STUDIO_CAPABILITIES_CLIMB_SPEED;
+inline constexpr float ladderSpeed = RGN_CONFIG_RUNTIME_STUDIO_CAPABILITIES_LADDER_SPEED;
+} // namespace runtime::studioCapabilities
 
 namespace runtime::action {
 inline constexpr float timeoutSeconds = RGN_CONFIG_RUNTIME_ACTION_TIMEOUT_SECONDS;

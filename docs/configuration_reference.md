@@ -319,6 +319,14 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `runtime.studioActions.maximumActionPoints` | uint64 | `14401` | 0 .. - | points/action-array | soft_limit | Maximum points in each Studio action guide/preflight array, including endpoints. Fewer than two refuses an action; zero does not disable collision checking. |
 | `runtime.studioActions.maximumPlanPoints` | uint64 | `64000` | 0 .. - | preview-points/plan | soft_limit | Cumulative retained preflight preview points for one prepared Studio action plan. Excludes native curve storage, transient preparation and global RSS. |
 | `runtime.studioActions.upperEdgeClearance` | float | `0.1` | 0 .. - | distance | setting | Studio climb/ladder guide clearance above its upper authored access point; complete body sweep still decides feasibility. |
+| `runtime.studioActions.accessProjectionCells` | float | `2.0` | 0 .. - | cells | setting | Maximum authored-access projection distance in units of max(cellSize, cellHeight). Zero requires the exact baked point. This is user permission, not native endpoint uncertainty; legacy two-cell allowance is preserved. |
+| `runtime.studioCapabilities.jumpRise` | float | `2.0` | 0 .. - | distance | setting | Default Studio custom jump rise; inherited value preserved. |
+| `runtime.studioCapabilities.jumpDistance` | float | `4.0` | 0 .. - | distance | setting | Default Studio custom horizontal jump reach; inherited value preserved. |
+| `runtime.studioCapabilities.fallDistance` | float | `4.0` | 0 .. - | distance | setting | Default Studio custom drop height; inherited value preserved. |
+| `runtime.studioCapabilities.jumpSpeed` | float | `6.0` | 0 .. - | distance/second | setting | Default positive Studio jump speed; inherited value preserved. |
+| `runtime.studioCapabilities.climbHeight` | float | `4.0` | 0 .. - | distance | setting | Default Studio climb height; inherited value preserved. |
+| `runtime.studioCapabilities.climbSpeed` | float | `1.5` | 0 .. - | distance/second | setting | Default positive Studio climb speed; inherited value preserved. |
+| `runtime.studioCapabilities.ladderSpeed` | float | `2.0` | 0 .. - | distance/second | setting | Default positive Studio ladder speed; inherited value preserved. |
 | `runtime.action.timeoutSeconds` | float | `10.0` | 1e-06 .. 1000000.0 | seconds | setting | Action execution timeout, overridable per handler registration; consumed by native update time. |
 | `runtime.scheduler.workerCount` | uint64 | `2` | 1 .. 65536 | workers | soft_limit | Default query worker count. |
 | `runtime.scheduler.maximumQueuedQueries` | uint64 | `1024` | 1 .. 1000000000 | queries | soft_limit | Queued-query capacity. |

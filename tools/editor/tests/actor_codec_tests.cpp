@@ -13,12 +13,15 @@
 #include <rgn_editor/actors/behavior/behavior.h>
 #include <rgn_editor/actors/serialization/actor_codec.h>
 
+#include "action_projection_contracts.h"
 #include "assertions.h"
 
 int main() {
     using namespace rgn_editor;
     using editor_tests::require;
     try {
+        editor_tests::actionCapabilityDefaults();
+        editor_tests::actionProjectionContracts();
         nlohmann::json minimal{{"start", {0, 0, 0}}, {"goal", {4, 0, 0}}};
         const auto ground = actorFromJson(minimal, false);
         const auto flight = actorFromJson(minimal, true);

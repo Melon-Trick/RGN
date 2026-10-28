@@ -35,6 +35,11 @@ bool drawActorActionControls(ActorDefinition& actor) {
     // and the host approach check. There is no second hidden action tolerance.
     changed |=
         ImGui::InputFloat("Tolerance des waypoints (m)", &actor.controller.waypointTolerance);
+    changed |=
+        ImGui::InputFloat("Projection max. des acces (cellules)", &value.accessProjectionCells);
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("Distance = choix x max(taille, hauteur cellule). Zero : point exact.\n"
+                          "Le corps et les obstacles restent verifies separement.");
     if (!value.valid() || !actor.controller.valid())
         ImGui::TextUnformatted("Configuration d'action invalide");
     ImGui::TreePop();

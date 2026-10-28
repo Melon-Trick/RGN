@@ -3,9 +3,12 @@
 #include <nlohmann/json_fwd.hpp>
 
 namespace rgn_editor {
+/// Schema 12 persists explicit permission to project authored action accesses.
+/// Older readers refuse instead of silently restoring the two-cell allowance.
+inline constexpr unsigned editorSceneSchemaVersion = 12;
 /// Schema 11 persists user-owned Studio host-action settings. Older readers refuse
 /// instead of silently discarding timeout, preflight budgets or physical envelope choices.
-inline constexpr unsigned editorSceneSchemaVersion = 11;
+inline constexpr unsigned hostActionSettingsSceneSchemaVersion = 11;
 /// Schema 10 persists explicit collective preparation grants and ordered modes.
 /// Loading never invokes a grant; retain its read boundary.
 inline constexpr unsigned collectivePreparationSceneSchemaVersion = 10;

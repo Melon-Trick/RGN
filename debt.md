@@ -497,8 +497,14 @@ source. Cinq catégories, neuf seuls CTests Windows/huit Linux, quatre parcours
 historiques complets par OS ; 1 709 points des guides et quatre bibliothèques
 natives identiques. Dix unités strictes passent ; enveloppe et constructeur sous
 25. Memcheck du codec 10 558/10 558 propre ; contrôle complet inconclusif sur une
-instruction Jolt non reconnue par LibVEX. Projection d'accès dérivée des cellules,
-autres préréglages, contacts/mutations/corps et jerk restent à qualifier.
+instruction Jolt non reconnue par LibVEX. La [permission de projection et les
+défauts de capacités](test/benchmarks/reports/studio-action-access-20261028/README.md)
+sont désormais migrés : sept choix d'action, neuf défauts numériques sous schéma,
+12 avec lecture11/10. Le calcul pur refuse17 données invalides et vérifie108
+frontières ; huit arrivées d'action/deux marches par OS, trois obstacles refusés.
+Huit consommateurs Windows puis seul contrat corrigé/enrichi et huit contrats
+Linux puis seul contrat enrichi passent ; codec mémoire10 673/10 673 propre.
+Autres préréglages, contacts/mutations/corps et jerk restent à qualifier.
 
 Les [matrices composées C/Java](test/benchmarks/reports/ground-action-ports-20261028/README.md) passent sur les deux OS :
 144 publications et 240 cas terminaux par port, avec 120 parcours historiques
@@ -806,7 +812,12 @@ du catalogue et enveloppes privées séparées ; le noyau natif reste partagé.
 Trois refus cognitifs restent explicites : ActionSession::step 30 et schedule 68
 inchangés, panneau 41→42 avec son appel conditionnel. La revue élargie signale
 aussi l'initialiseur redondant d'observation.h et le padding de Runner, hors lot.
-Projection d'accès, autres préréglages et contexte interopérations restent ouverts,
+La permission de projection appartient maintenant à l'acteur, indépendamment
+de la métadonnée native d'incertitude : calcul de distance pur, requête via le
+contrat INavigationProvider, validation corporelle séparée, codec12/panneau sous
+source canonique. Neuf défauts numériques de capacités viennent du schéma sans
+changer leurs valeurs ni dupliquer les deux défauts Ground réutilisés.
+Autres préréglages et contexte interopérations restent ouverts,
 ainsi que la qualité/parité globale. Ne pas annoncer ces diagnostics verts.
 
 Le [contrat de récupération terminale](test/benchmarks/reports/terminal-ground-invalidation-20261028/README.md) est partagé par

@@ -21,6 +21,7 @@
 #include <rgn_editor/actors/serialization/actor_codec.h>
 #include <rgn_editor/body_audit.h>
 #include <rgn_editor/geometry/scene_object.h>
+#include <rgn_editor/reporting/report_io.h>
 #include <rgn_editor/reporting/run_failure_code.h>
 #include <rgn_editor/runner.h>
 #include <rgn_editor/scene/document.h>
@@ -28,6 +29,7 @@
 #include <rgn_editor/scene/scene_json.h>
 
 #include "action_contracts.h"
+#include "action_projection_contracts.h"
 #include "assertions.h"
 
 namespace {
@@ -42,7 +44,8 @@ void persistence(const std::filesystem::path& output) {
                 && actor.actionSettings.sampleSeconds == 1.F / 120.F
                 && actor.actionSettings.maximumActionPoints == 14401
                 && actor.actionSettings.maximumPlanPoints == 64000
-                && actor.actionSettings.upperEdgeClearance == .1F,
+                && actor.actionSettings.upperEdgeClearance == .1F
+                && actor.actionSettings.accessProjectionCells == 2,
             "legacy action defaults preserved without consumer literals");
     for (const auto member : {&ActorActionSettings::timeoutSeconds,
                               &ActorActionSettings::gravityAcceleration,
@@ -61,7 +64,7 @@ void persistence(const std::filesystem::path& output) {
         settings.upperEdgeClearance = invalid;
         require(!settings.valid(), "nonfinite or negative clearance refused");
     }
-    actor.actionSettings = {7, 4, .02F, 2000, 5000, .3F};
+    actor.actionSettings = {7, 4, .02F, 2000, 5000, .3F, 3.5F};
     actor.controller.waypointTolerance = .4F;
     const auto encoded = actorDefinitionsJson({actor});
     const auto decoded = actorFromJson(encoded.front(), false);
@@ -87,10 +90,10 @@ void persistence(const std::filesystem::path& output) {
     auto scene = editor_tests::ladderScene(ObjectTraversal::ladder);
     scene.actors = {actor};
     auto saved = documentJson(scene);
-    require(saved.at("editor_schema") == 11, "new reader boundary is explicit");
+    require(saved.at("editor_schema") == 12, "new reader boundary is explicit");
     std::filesystem::create_directories(output);
-    saveDocument(scene, output / "schema11.json");
-    require(loadDocument(output / "schema11.json").actors.front().actionSettings
+    saveDocument(scene, output / "schema12.json");
+    require(loadDocument(output / "schema12.json").actors.front().actionSettings
                 == actor.actionSettings,
             "scene reader preserves action choices");
     saved["editor_schema"] = 10;
@@ -102,7 +105,18 @@ void persistence(const std::filesystem::path& output) {
     require(loadDocument(output / "schema10.json").actors.front().actionSettings
                 == ActorActionSettings{},
             "schema ten migration preserves omitted defaults");
-    std::cout << "action_settings_defaults=6 roundtrip=6 legacy=1 invalid_counts=6 schema=11\n";
+    saved = documentJson(scene);
+    saved["editor_schema"] = 11;
+    saved["actors"][0]["action_settings"].erase("access_projection_cells");
+    {
+        std::ofstream file(output / "schema11.json");
+        file << saved.dump();
+    }
+    const auto migrated = loadDocument(output / "schema11.json").actors.front();
+    require(migrated.actionSettings.accessProjectionCells == 2
+                && migrated.actionSettings.timeoutSeconds == actor.actionSettings.timeoutSeconds,
+            "schema eleven preserves its choices and inherits only the omitted access permission");
+    std::cout << "action_settings_defaults=7 roundtrip=7 legacy=2 invalid_counts=6 schema=12\n";
 }
 std::optional<ActionTrajectory> arc(ActorDefinition actor, float scale, RunFailureKind& failure) {
     actor.capabilities.jump = actor.capabilities.drop = true;
@@ -251,15 +265,94 @@ void toleranceAndClearance() {
     }
     std::cout << "action_settings_tolerance_arrivals=4 edge_clearance=3\n";
 }
+void accessProjectionJourneys(const std::filesystem::path& output) {
+    std::size_t cases{}, refusals{}, arrivals{};
+    for (auto kind : {ObjectTraversal::ladder, ObjectTraversal::climb})
+        for (bool reverse : {false, true})
+            for (float cells : {0.F, .25F, 2.F, 4.F}) {
+                auto scene = editor_tests::ladderScene(kind);
+                if (reverse)
+                    std::swap(scene.actors.front().start, scene.actors.front().goal);
+                scene.actors.front().actionSettings.accessProjectionCells = cells;
+                Runner runner;
+                require(runner.rebuild(scene), "projection permission is a valid user choice");
+                if (cells < 2) {
+                    require(
+                        !runner.actors().front().runnable
+                            && runner.actors().front().actions->message().find("Acces hors navmesh")
+                                   != std::string::npos,
+                        "small access permission refuses rather than silently restoring two cells");
+                    ++refusals;
+                } else {
+                    require(editor_tests::completeActions(runner, scene) > 0
+                                && runner.actors().front().arrived,
+                            "sufficient access allowance completes the same physical path");
+                    ++arrivals;
+                }
+                const auto name = "access-" + std::to_string(cases++);
+                if (cells == 0 || cells == 2) {
+                    saveDocument(scene, output / (name + "-scene.json"));
+                    saveRunReport(scene, runner, output / (name + "-report.json"), true);
+                }
+            }
+    std::cout << "action_access_cases=" << cases << " refusals=" << refusals
+              << " arrivals=" << arrivals << '\n';
+}
+void accessCannotBypassBodies() {
+    for (float height : {2.5F, 3.F, 3.5F}) {
+        auto scene = editor_tests::ladderScene(ObjectTraversal::ladder);
+        const auto& ladder = scene.objects().back();
+        const auto entry = transformPoint(ladder.transform, ladder.traversalEntry);
+        auto bar = makeObject(ObjectKind::box, entry + Vec3{0, 0, height});
+        bar.transform[0] = bar.transform[5] = .8F;
+        bar.transform[10] = .2F;
+        scene.addObject(bar);
+        scene.actors.front().actionSettings.accessProjectionCells = 4;
+        Runner runner;
+        require(runner.rebuild(scene) && !runner.actors().front().runnable
+                    && runner.actors().front().actions->message().find("action_obstructed")
+                           != std::string::npos,
+                "larger projection permission cannot certify a body through an overhead obstacle");
+    }
+    std::cout << "action_access_body_refusals=3\n";
+}
+void projectionDoesNotVetoWalking(const std::filesystem::path& output) {
+    for (bool reverse : {false, true}) {
+        auto scene = editor_tests::ladderScene(ObjectTraversal::ladder);
+        scene.actors.front().goal = {4, -4, 0};
+        scene.actors.front().actionSettings.accessProjectionCells = 0;
+        if (reverse)
+            std::swap(scene.actors.front().start, scene.actors.front().goal);
+        Runner runner;
+        require(runner.rebuild(scene) && runner.actors().front().runnable,
+                "denied optional authored links must leave ordinary walking available");
+        for (int i = 0; i < 2400 && !runner.actors().front().arrived; ++i)
+            require(runner.step(scene) && !runner.report().failed(), "ordinary walking continues");
+        require(runner.actors().front().arrived
+                    && runner.actors().front().actions->completedActions() == 0,
+                "the same-floor goal arrives without inventing an action or renewing projection "
+                "permission");
+        saveRunReport(scene,
+                      runner,
+                      output / (reverse ? "access-walk-reverse.json" : "access-walk-forward.json"),
+                      true);
+    }
+    std::cout << "action_access_unneeded_link_walks=2\n";
+}
 } // namespace
 int main(int argc, char** argv) {
     try {
         require(argc == 2, "explicit output owner required");
         persistence(argv[1]);
+        editor_tests::actionCapabilityDefaults();
+        editor_tests::actionProjectionContracts();
         gravity();
         sampling();
         planAndDeadline();
         toleranceAndClearance();
+        accessProjectionJourneys(argv[1]);
+        accessCannotBypassBodies();
+        projectionDoesNotVetoWalking(argv[1]);
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

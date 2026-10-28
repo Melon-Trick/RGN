@@ -1,0 +1,71 @@
+{
+  "base": "8f0f95f2",
+  "receipts": {
+    "windows-initial": "owner/windows/20261028-111410-9c92361a/regression.json",
+    "windows-final": "owner/windows-final/20261028-114112-3770bce5/regression.json",
+    "linux-initial": "owner/linux/20261028-112644-f429e95f/regression.json",
+    "linux-final": "owner/linux-final/20261028-114208-2b894009/regression.json"
+  },
+  "archive_sha256": "87a129a690da74da1976a8637d5e6e2d0c540b6b0e6ee8eaf80e77456810e5d8",
+  "source_sha256": {
+    "bindings/java/src/main/java/fr/vriege/rgn/internal/configuration/NavigationDefaults.java": "d0337204d8d394aa485bcd31edb6b6cf23c08303d4c28cc6445a2e1bc06b13de",
+    "config/navigation.schema.json": "16c987cf9c78b510667ea4fdea5e92d9aa8d3d6b98a4071959323f1024c1ac42",
+    "docs/configuration_reference.md": "20c9631119d26485a5331ec8f0609dafcabbec6a50ebf9e5e22c095ceb14338b",
+    "docs/frameworks.md": "27d6298e80cd09fdb02c705d32394e816df973b8759c1517883e704cae0087ab",
+    "native/include/rgn/configuration_defaults.h": "117f10d000aceb38989b39998f4ad529f9b6875bfe29a939e9b09709d92971ef",
+    "native/include/rgn/navigation/configuration/navigation_defaults.h": "561e7767e3217e773cb8328edcb4ba5036c43edab1016759cdb6ca027a337384",
+    "tools/editor/README.md": "5580985161cb7cccd90745f269a7e6c63d657eee712eb0ea36af6bd567e39578",
+    "tools/editor/include/rgn_editor/actors/actions/settings.h": "af1b13aa94a0e10ffc93b93b2e90b6245a5b90482ce9ea9d2b8d7ff4193ff21a",
+    "tools/editor/include/rgn_editor/actors/capabilities.h": "226be556a1f68d58ddbc2a820e3e0949847d871e0cd0fbd5095fb2d211ce3e74",
+    "tools/editor/include/rgn_editor/scene/scene_json.h": "84c92a5363de615713e15b341921e11d026fb471eacc11eb2257dff746b33188",
+    "tools/editor/serialization/keys.json": "5e520c9491d72898907f570897d84b4ff45e645f31b5577027a36251aac256ff",
+    "tools/editor/src/action_session.cpp": "bb81d3c56451779000fb0b38ea37989871071127cbb19d6da4b77b6d2a63bd21",
+    "tools/editor/src/actors/actions/settings.cpp": "154968e54596814e648819927323be8e628b5af2914c00b769813aee4ae45aeb",
+    "tools/editor/src/panels/action_controls.cpp": "84563e4977ef4469af6792242693442d055b4993b3fd6c820c8a66d498577d93",
+    "tools/editor/src/scene/serialization/scene_decode.cpp": "3c148b7c6fe0fc1707fc7fc2c7c8c2ce21b5a19c1b18a4177676310c2451874a",
+    "tools/editor/src/serialization/action_settings_json.h": "57fb937b1c40a66bab301da75af294e1db0116d01ba7da79067a6167ba103a1e",
+    "tools/editor/src/serialization/keys/actor_actions_keys.h": "ea9fb8a70d6db2b5ae95ea801183eca3a2ca00dd67d0c34f1c6585c2d4a51a09",
+    "tools/editor/tests/action_projection_contracts.h": "91703398826b00742364bf8e5c193425854e231ed38000495c64642966c5af15",
+    "tools/editor/tests/action_settings_tests.cpp": "b30f8e670257a4527fb4ccc1501f8f0ebb2e5fc40064a07c97cdd6524478debe",
+    "tools/editor/tests/actor_codec_tests.cpp": "a18f25770f8e45dd96b54135c8593ba9d432f00c3cd297560c49896e0500f1ec",
+    "tools/editor/tests/input_tests.cpp": "d0093dc43fbef0b210a2a016fc4beb6986f1c1dbefb66ae3b05b0afac529e0af"
+  },
+  "guide_names": [
+    "ladder-loading-dock-forward-initial.json",
+    "ladder-loading-dock-reverse-initial.json",
+    "parkour-islands-forward-initial.json",
+    "parkour-islands-reverse-initial.json"
+  ],
+  "reader_sha256": "5e24a694a9905d10c1ea8cddcf0e1f64c8ea9206d8c19e52ae10fba8860f413c",
+  "review_logs": [
+    "owner/review/settings.cpp.log",
+    "owner/review/action_session.cpp.log",
+    "owner/review/actor_codec.cpp.log",
+    "owner/review/action_controls.cpp.log",
+    "owner/review/scene_decode.cpp.log",
+    "owner/review/action_settings_tests.cpp.log",
+    "owner/review/actor_codec_tests.cpp.log",
+    "owner/review/input_tests.cpp.log",
+    "owner/review/action-settings-final.log",
+    "owner/review/settings-cognitive.log"
+  ],
+  "retention": {
+    "raw_files": 257,
+    "raw_bytes": 78095586,
+    "archive_bytes": 1536876,
+    "retired_logical_bytes": 92186561
+  },
+  "artifacts": {
+    "README.md": "4df80f2cf737312c3066f0e60f4867dea368e627b20ec9baa470d0bfab3c28b2",
+    "verify.py": "3b7bf331f44e29f3da0158d44f988158d233cb9124c1d042f1f955e19e61dea4",
+    "metrics.csv": "752ebe114b606ff29419ca5523f27230bf999d04d306ac69a0d744b127119550",
+    "metrics.png": "9bcce5ac098bed6ea4b5f43d60b9f3b347419a59206991ef8dac5bb26ed3404e",
+    "cleanup.json": "a968e470f831b742c13e3a9bf80a443f01c2d4056dda962a680bcede0cc56b68"
+  },
+  "artifact_text_normalization": "CRLF to LF for UTF-8 text; PNG unchanged",
+  "limits": [
+    "Only authored access/configuration and direct consumers",
+    "No simulated contact/jerk/general body qualification",
+    "Initial Windows test fixture error retained; 8 consumers pass plus final corrected contract"
+  ]
+}
