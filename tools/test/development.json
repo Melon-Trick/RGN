@@ -2841,13 +2841,13 @@
     },
     "ground-landing-publication": {
       "targets": ["rgn.ground-jump-journey", "rgn.ground-jump-publication"],
-      "tests": ["ground-jump-journey", "ground-jump-publication", "ground-jump-owned-publication"],
+      "tests": ["ground-jump-journey", "ground-jump-publication", "ground-jump-owned-publication", "ground-jump-terminal-notifications", "ground-jump-owned-terminal-notifications"],
       "java": false,
       "python": false
     },
     "engine-execution-recovery": {
-      "targets": ["rgn.navigation-engine", "rgn.engine-async-publication", "rgn.engine-action-execution"],
-      "tests": ["navigation-engine", "engine-async-publication", "engine-action-execution"],
+      "targets": ["rgn.navigation-engine", "rgn.engine-async-publication", "rgn.engine-action-execution", "rgn.engine-driven-interruption"],
+      "tests": ["navigation-engine", "engine-async-publication", "engine-action-execution", "engine-driven-interruption"],
       "java": false,
       "python": false
     },

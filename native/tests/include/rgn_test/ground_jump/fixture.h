@@ -167,6 +167,11 @@ struct Journey {
     // The no-op observer used by the historical journey adds no SDK operation.
     template <class Observe>
     void flyToLanding(const NavigationPendingAction& pending, Observe observe) {
+        flyUntil(pending, 32, observe);
+    }
+    template <class Observe>
+    void flyUntil(const NavigationPendingAction& pending, std::size_t lastFrame, Observe observe) {
+        require(lastFrame > 0 && lastFrame <= 32, "host flight observation frame");
         const auto arc = makeActionTrajectory(state.position, pending.landing, 0, [&](auto& p) {
             p.motion(NavigationTransitionMotion::ballistic)
                 .durationSeconds(1)
@@ -177,7 +182,7 @@ struct Journey {
         });
         require(arc && arc->sample(0)->position == state.position,
                 "host launch starts at the observed position, never snapped to takeoff");
-        for (std::size_t n = 1; n <= 32; ++n) {
+        for (std::size_t n = 1; n <= lastFrame; ++n) {
             observe(n);
             auto next = *arc->sample(static_cast<float>(n) * tick);
             // This fixture has only two horizontal floors and no ceiling/walls.

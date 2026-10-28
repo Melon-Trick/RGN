@@ -27,13 +27,15 @@
 
 namespace rgn {
 
-bool engine_detail::ServicePlanning::routeIntersects(const NavigationService& service,
-                                                     NavigationAgentHandle agent,
-                                                     const Aabb& bounds) {
+bool engine_detail::ServicePlanning::recoverableRouteIntersects(const NavigationService& service,
+                                                                NavigationAgentHandle agent,
+                                                                const Aabb& bounds) {
     auto* selected = service.implementation_ ? service.implementation_->resolve(agent) : nullptr;
     if (!selected || !bounds.valid())
         return false;
     std::scoped_lock lock(selected->requestMutex);
+    if (requiresExplicitRequest(selected->state, selected->pathStatus))
+        return false;
     const auto& path = selected->route.query.path;
     if (!selected->route || path.points.empty())
         return false;

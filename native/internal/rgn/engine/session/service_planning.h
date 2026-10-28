@@ -1,21 +1,39 @@
 #pragma once
 
+#include <rgn/engine/routing/agent_route_planner.h>
 #include <rgn/engine/routing/navigation_reservation_route_catalog.h>
 #include <rgn/engine/session/navigation_service.h>
+#include <rgn/motion/actions/navigation_action_system.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_reservation_catalog.h>
+#include <rgn/motion/control/navigation_reservation_recovery.h>
 #include <rgn/motion/control/navigation_reserved_traffic.h>
 #include <rgn/motion/control/navigation_traffic_arbitration.h>
 #include <rgn/motion/control/traffic/forecast.h>
 #include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/navigation/foundation/navigation_transform.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/navigation_formation.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_domain_route.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/navigation_query_policy.h>
+#include <rgn/planning/core/query_options.h>
 
 #include <atomic>
+#include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <optional>
+#include <span>
 
 namespace rgn::formation_detail {
 class Alternatives;
+}
+namespace rgn::motion_detail {
+struct RecoveryForecast;
 }
 namespace rgn::engine_detail {
 
@@ -146,12 +164,20 @@ struct ServicePlanning {
                                      NavigationServiceRequestSettings settings);
     static void prepare(NavigationService& service, Work& work);
     static bool publish(NavigationService& service, Work work);
-    /// Examines the published source path under the request lock, without copying its storage.
+    /// Observation-only recovery permission. A terminal refusal/interruption needs a new
+    /// explicit request; stale-source failure retains the existing automatic recovery policy.
+    /// This pure value contract does not grant work, mutate intent or query the planner.
+    [[nodiscard]] static constexpr bool requiresExplicitRequest(NavigationServiceState state,
+                                                                PathStatus status) noexcept {
+        return state == NavigationServiceState::cancelled
+               || (state == NavigationServiceState::failed && status != PathStatus::staleVolume);
+    }
+    /// Examines a recoverable published source path under the request lock, without copying it.
     /// Caller holds the session owner lock. Conservative segment AABBs preserve invalidation
-    /// semantics; no borrowed route pointer escapes this call.
-    static bool routeIntersects(const NavigationService& service,
-                                NavigationAgentHandle agent,
-                                const Aabb& bounds);
+    /// semantics; terminal historical routes cannot authorize recovery. No pointer escapes.
+    static bool recoverableRouteIntersects(const NavigationService& service,
+                                           NavigationAgentHandle agent,
+                                           const Aabb& bounds);
 };
 
 } // namespace rgn::engine_detail

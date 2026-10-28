@@ -185,7 +185,11 @@ replacement with an equal revision but different identity is also stale. Engine 
 An already engaged physical action is not restarted because of publication or a dirty notification.
 Its original landing support is checked before stale-plan recovery. A terminal physical/action
 refusal clears any recovery intent queued by an earlier world invalidation: status and subsequent
-ordinary updates preserve the failure without dispatching a new request. A physically valid landing whose route
+ordinary updates preserve the failure without dispatching a new request. Later dirty notifications
+also preserve terminal refusal or physical interruption; a retained historical route cannot grant
+another attempt. An already accepted unpublished request still follows the existing invalidation
+and replacement protocol. The host remains responsible for any remaining physical momentum.
+A physically valid landing whose route
 became stale retains the documented recovery policy. Changes restricted to consumed
 provider ranges do not invalidate the remaining route. Cancellation clears pending recovery.
 Registered transitions also carry native query provenance. Removing, disabling or updating one

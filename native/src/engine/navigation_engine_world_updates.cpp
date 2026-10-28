@@ -166,7 +166,7 @@ void invalidateNavigationLocked(engine_detail::NavigationEngineState& state,
             static_cast<void>(request->cancel());
             binding->runtime->asyncRequest.store({});
             binding->runtime->pendingRepath = true;
-        } else if (engine_detail::ServicePlanning::routeIntersects(
+        } else if (engine_detail::ServicePlanning::recoverableRouteIntersects(
                        state.service, binding->serviceAgent, changedBounds))
             binding->runtime->pendingRepath = true;
     }

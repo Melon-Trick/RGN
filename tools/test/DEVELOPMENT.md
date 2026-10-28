@@ -70,8 +70,13 @@ physique de contact arbitraire ou un corps non sphérique.
 Les adaptateurs provider emprunté et région possédée par Engine partagent la
 même matrice ; le second passe par `replaceGround` et son invalidation.
 Le scope `engine-execution-recovery` cible seulement les consommateurs Engine
-de suivi/action et de récupération asynchrone. Le composer avec le précédent
+de suivi/action, d'interruption physique et de récupération asynchrone. Le composer avec le précédent
 lorsque la décision commune de replanification après exécution change.
+Les deux modes `ground-jump-*-terminal-notifications` couvrent 240 situations par
+adaptateur : refus de support, mauvais plancher, cancellation et échec en vol,
+avec notification avant/après l'état terminal. L'interruption physique suit le
+contrat modèle existant de freinage/repos ; elle ne s'acquitte pas comme un saut
+hôte. La fixture modèle conserve ses parcours complets de récupération explicite.
 
 Le scope `binary32-plane` vérifie la construction numérique privée et son oracle
 rationnel, puis rejoue les contrats framework, arrondi affine et position

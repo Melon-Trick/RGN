@@ -26,11 +26,44 @@ void require(bool ok, const char* message) {
     if (!ok)
         throw std::runtime_error(message);
 }
+enum class Invalidation {
+    none,
+    beforeTerminal,
+    afterTerminal
+};
+void invalidateBeforeTerminal(NavigationEngine& engine, Invalidation timing) {
+    if (timing == Invalidation::beforeTerminal)
+        engine.notifyNavigationChanged({{0, 0, 0}, {10, 4, 4}});
+}
+void verifyTerminalNotification(NavigationEngine& engine,
+                                NavigationEngineAgentHandle agent,
+                                const NavigationDrivenForecast& body,
+                                Invalidation timing,
+                                float dt) {
+    if (timing == Invalidation::none)
+        return;
+    const auto terminal = engine.status(agent);
+    const auto statistics = engine.runtimeStats();
+    engine.notifyNavigationChanged({{0, 0, 0}, {10, 4, 4}});
+    const auto status = engine.status(agent);
+    require(status.state == terminal.state && status.pathStatus == terminal.pathStatus
+                && status.request == terminal.request && !status.movement.valid,
+            "new world notification cannot mask a physically interrupted/failed body");
+    const auto next = engine.drive(agent, body, dt);
+    require(next.state == terminal.state && next.pathStatus == terminal.pathStatus
+                && next.request == terminal.request && !next.movement.valid && !next.driven
+                && engine.runtimeStats().automaticRepaths == statistics.automaticRepaths
+                && engine.runtimeStats().submittedJobs == statistics.submittedJobs,
+            "terminal model observation cannot authorize implicit replan or body integration");
+    std::cout << "terminal_world_notification_preserved timing=" << static_cast<int>(timing)
+              << " state=" << static_cast<int>(terminal.state) << '\n';
+}
 void replay(bool reverse,
             bool failed = false,
             bool disturbed = false,
             bool cancelled = false,
-            bool catalog = false) {
+            bool catalog = false,
+            Invalidation invalidation = Invalidation::none) {
     NavigationEngine engine;
     auto left =
         engine.volume(TriangleSoup{}, {{0, 0, 0}, {4, 4, 4}}, [](auto& b) { b.voxelSize(.5F); });
@@ -186,6 +219,7 @@ void replay(bool reverse,
                                                                 .hold(2)
                                                                 .brake());
     require(preview.schedule.status == PathStatus::success, "interrupt forecast");
+    invalidateBeforeTerminal(engine, invalidation);
     for (std::size_t i = 0; i < preview.schedule.steps; ++i) {
         if (cancelled && i + 1 == preview.schedule.steps) {
             require(body.canHold() && engine.cancel(*agent),
@@ -245,6 +279,7 @@ void replay(bool reverse,
                                : NavigationEngineAgentState::cancelled)
                 && !engine.pendingAction(*agent),
             "interrupted or failed is not arrival");
+    verifyTerminalNotification(engine, *agent, body, invalidation, dt);
     if (disturbed) {
         require(!body.canHold() && body.observed.motion.state.linearVelocity.x == direction * .01F,
                 "fresh moving observation cannot acknowledge parked state");
@@ -311,6 +346,9 @@ int main() {
             replay(reverse, false, true);
             replay(reverse, false, false, true);
             replay(reverse, false, false, false, true);
+            for (bool failed : {false, true})
+                for (auto timing : {Invalidation::beforeTerminal, Invalidation::afterTerminal})
+                    replay(reverse, failed, false, false, false, timing);
         }
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';
