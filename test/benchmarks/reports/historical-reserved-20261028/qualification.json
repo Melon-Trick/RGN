@@ -1,6 +1,6 @@
 {
   "base": "dd7461c8",
-  "archive_sha256": "cdb9b6046e4e0af9b7c29625cbaaf5bd4aecd31a3d2a978d310c279d1a21b514",
+  "archive_sha256": "82f6418dd4a95959a8337ab5e59bf0c165330a7c7f64e500bfeceb9e981f3ee6",
   "historical_full_reproduction_passed": false,
   "input_identity_with_committed_producer_passed": true,
   "old_counts": {
@@ -48,5 +48,12 @@
   "visual_sha256": {
     "metrics.csv": "74620829a2c0d0e55fdb02dc460d7527284d3c9aca93effc19b875f8da9df05a",
     "metrics.png": "ada888355ff2a53f0814d56e3b0f1688f8bbf6d5dda4ba92b9c8b41396c900f5"
+  },
+  "provenance_blob_search": {
+    "before_commit": "8c344e79",
+    "paths": 7,
+    "blobs": 413,
+    "matches": 0,
+    "excluded_large_blobs": 0
   }
 }

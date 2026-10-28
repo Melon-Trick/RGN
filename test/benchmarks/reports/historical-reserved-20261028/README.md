@@ -43,6 +43,10 @@ restent deux preuves distinctes.
    manifeste ancien ; sept autres empreintes du manifeste divergent du commit
    publié, dont schéma/header de contrôleur/CMake. Aucun contenu manquant n'est
    inventé. Les sources de référence sont extraites une seule fois : environ 16,8 Mo.
+   Recherche complémentaire : 413 blobs des sept chemins dans l'histoire
+   antérieure à `8c344e79`, comparés en brut/LF/CRLF, aucun correspondant,
+   aucun blob exclu par taille. L'état exact indiqué par ces sept empreintes
+   n'est donc pas retrouvé dans cette histoire Git ; son contenu n'est pas deviné.
 2. **Reconstruction bornée** : trois commandes d'origine, mêmes mondes OBJ,
    réglages et plafonds ; deux observateurs de fixture lisent poses/plans/contexte
    sans ajouter de requête ou de commande de mouvement. L'ancien SDK ne compile

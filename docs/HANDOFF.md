@@ -19,6 +19,11 @@ partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
 Reprise technique : `build/historical-reserved-20261028/NEXT.json`.
+La recherche des sept empreintes anciennes parmi 413 blobs Git antérieurs
+ne retrouve aucun correspondant en brut/LF/CRLF. La fidélité intégrale reste
+ouverte sous REG-002 ; ne pas répéter la reconstruction sans nouvel indice
+de source/outillage. Suite fonctionnelle : contacts, corps et mutations de
+KIN-001, avec les propriétaires et contrats existants, un composant à la fois.
 Pour le retour court, fournir les `--path` du composant avec ses scopes explicites ;
 aucun test sélectionné par ces chemins. [Runner ciblé et limites](../test/benchmarks/reports/scoped-inventory-20261027/README.md).
 Les [knots privés confondus](../test/benchmarks/reports/trajectory-knot-continuity-20261026/README.md)

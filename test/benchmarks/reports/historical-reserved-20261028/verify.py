@@ -77,6 +77,9 @@ def verify(check_source=False):
         assert len(differences) == 10 and {v["field"] for v in differences} == {"checked_points", "unsupported_points"}
         assert not comparison["strict_historical_summary_reproduction_passed"]
         assert len(obj("scratch/source-audit.json")["mismatches"]) == 7
+        blobs = obj("scratch/provenance-blob-audit.json")
+        assert len(blobs) == 7 and sum(v["historical_blobs_checked"] for v in blobs.values()) == 413
+        assert all(not v["matches"] and v["blobs_skipped_large"] == 0 for v in blobs.values())
         assert obj("scratch/original-build-failure/reference-result.json")["runs"][0]["exit_code"] == 1
         assert b"potential null pointer dereference" in z.read("scratch/original-build-failure/build.stdout")
         assert z.read("reference-build/build.ninja").count(b"-fno-inline") == 1
