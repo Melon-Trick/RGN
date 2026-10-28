@@ -291,6 +291,16 @@ conservent l'autorité antérieure ; aucun type public ni nouveau grant.
 Le contexte de tentative entre opérations, ses provenances et portées de quotas
 restent à restructurer/qualifier.
 
+Les observations de continuation Studio sont capturées/restaurées/comparées par
+[l'admission des acteurs](../tools/editor/src/actors/runtime/admission.cpp), avec
+le noyau natif d'identité du mouvement et les champs modèle/programme/source.
+[Runner](../tools/editor/src/runner_continuation.cpp) lie configuration, horloge,
+révision du monde et observations avant remplacement ; une instance vide prépare
+seulement un candidat. [SceneJob](../tools/editor/src/jobs/scene_job.cpp) conserve
+une capture immuable unique, indépendamment du préparateur substituable, puis
+[Application](../tools/editor/src/application_jobs.cpp) revalide avant publication.
+Aucune étape ne transfère une action engagée ni ne réessaie une capture périmée.
+
 Le [parcours C++/Java](sdk_development.md) relie ces propriétaires au catalogue
 consultable et composable de validation. Sa [pipeline multi-agent](sdk_development.md#pipeline-globale-de-navigation-multi-agent)
 situe l'orchestration de groupe au-dessus des services individuels. Les cinq

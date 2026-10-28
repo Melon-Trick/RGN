@@ -15,8 +15,10 @@
 #include <rgn_editor/geometry/scene_object.h>
 #include <rgn_editor/jobs/scene_job.h>
 #include <rgn_editor/reporting/report_io.h>
+#include <rgn_editor/reporting/run_failure_code.h>
 #include <rgn_editor/reporting/run_report.h>
 #include <rgn_editor/run_execution.h>
+#include <rgn_editor/runner_continuation.h>
 #include <rgn_editor/scene/document.h>
 #include <rgn_editor/scene/scene_io.h>
 
@@ -71,7 +73,8 @@ void refusedActorScene(const std::filesystem::path& output, bool flight, bool re
                 && result.runner->report().failed() && !result.initialIntents,
             "valid imported terrain and actor diagnostics remain editable");
 }
-void continueAfterEdit(const std::filesystem::path& output, bool reverse, bool flight) {
+void alternateContinuation(const Document&, const Runner&, const RunnerContinuation&);
+Document continuationScene(bool reverse, bool flight) {
     using namespace rgn;
     Document scene(InitialScene::empty);
     scene.ground.maximumInspectionCells = 0;
@@ -95,12 +98,18 @@ void continueAfterEdit(const std::filesystem::path& output, bool reverse, bool f
             actor.profile.domains = {navigation_domains::volume};
         }
     }
+    return scene;
+}
+void continueAfterEdit(const std::filesystem::path& output, bool reverse, bool flight) {
+    auto scene = continuationScene(reverse, flight);
     Runner original;
     require(original.rebuild(scene) && !original.report().failed(), "continuation initial world");
     for (int i = 0; i < 30; ++i)
         require(original.step(scene), "continuation approach");
     const auto snapshot = original.continuation();
     require(snapshot.has_value(), "capture moving reserved group");
+    require(original.continuationCurrent(*snapshot), "fresh complete read-set is current");
+    alternateContinuation(scene, original, *snapshot);
     const double time = original.seconds;
     const auto first = original.actors()[0].observedMovement();
     require(first.velocity.length() > 0, "continuation must exercise nonzero momentum");
@@ -133,6 +142,9 @@ void continueAfterEdit(const std::filesystem::path& output, bool reverse, bool f
         std::cerr << "continuation flight=" << flight << " reverse=" << reverse << ' '
                   << prepared.error << '\n';
     require(prepared.runner && prepared.error.empty(), "edited geometry admits whole continuation");
+    require(prepared.continuation && original.continuationCurrent(*prepared.continuation),
+            "worker candidate carries its source read-set to final publication");
+    const auto stale = *prepared.continuation;
     auto& resumed = *prepared.runner;
     require(resumed.current(scene) && resumed.seconds == time
                 && resumed.report().startSeconds == time
@@ -153,6 +165,8 @@ void continueAfterEdit(const std::filesystem::path& output, bool reverse, bool f
     }
     require(resumed.report().navigation() == RunVerdict::succeeded,
             "edited group reaches its goals");
+    require(!resumed.continuationCurrent(stale),
+            "a worker source cannot be republished after execution");
     saveRunReport(scene,
                   resumed,
                   output
@@ -174,6 +188,15 @@ public:
         return result;
     }
 };
+void alternateContinuation(const Document& scene,
+                           const Runner& original,
+                           const RunnerContinuation& source) {
+    SceneJob alternative(std::make_shared<SnapshotPreparer>());
+    require(alternative.continueBuild(scene, source), "substitute continuation submission");
+    auto prepared = wait(alternative);
+    require(prepared.continuation && original.continuationCurrent(*prepared.continuation),
+            "SceneJob attaches the original read-set even when a substitute omits it");
+}
 void preparationSubstitution() {
     SceneJob job(std::make_shared<SnapshotPreparer>());
     Document scene(InitialScene::empty);

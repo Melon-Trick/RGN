@@ -100,6 +100,16 @@ rationnel, puis rejoue les contrats framework, arrondi affine et position
 cinématique. Ces cibles kernel ne lient aucun provider Ground ni Engine ;
 ce scope ne qualifie pas le raccordement de la rasterisation.
 
+Le scope `studio-continuation-validity` cible quatre seuls consommateurs Studio :
+observations/admission des acteurs, continuation d'actions, jobs de scène et modèles.
+Il vérifie les captures périmées et les continuations fraîches, sans Java, GUI ou
+benchmark. Sous Windows avec le build graphique existant, composer
+`studio-continuation-publication` pour le seul contrat `editor-input` : publication
+réelle via `Application::pollJob`, sans ouvrir une fenêtre, et reconstruction du
+binaire modifié. Ce second scope requiert `RGN_BUILD_EDITOR=ON` ; ne pas le lancer
+dans l'arbre Linux headless. Ces parcours ne qualifient pas une physique de contact
+arbitraire ni toutes les interactions graphiques.
+
 Le scope `controller-lookahead` construit uniquement la matrice native de parcours
 physiques retenus : virages serrés, faibles vitesses, deux arrêts/reprises,
 sens/repères/échelles et deux cadences. Support balayé avec rayon, dérivées réelles,

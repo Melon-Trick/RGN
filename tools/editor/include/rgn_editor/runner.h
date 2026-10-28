@@ -46,6 +46,9 @@ public:
         return models_;
     }
     static constexpr float timeStep = simulationStepSeconds;
+    /// No continuation requests an explicit fresh reset. A continuation prepares a
+    /// private candidate in an empty Runner; replacing a live Runner first requires
+    /// its complete captured source to remain current. Refusal preserves execution.
     bool rebuild(const Document& document,
                  const RunnerContinuation* continuation = nullptr,
                  const RunnerRoutingCache* routing = nullptr);
@@ -54,6 +57,9 @@ public:
     /// Continuous actors with complete observations; the worker validates geometry before
     /// publication.
     [[nodiscard]] std::optional<RunnerContinuation> continuation() const;
+    /// Revalidate a captured source before replacing this live Runner. No allocation,
+    /// cancellation, publication or retry; pending workers/engaged actions refuse it.
+    [[nodiscard]] bool continuationCurrent(const RunnerContinuation&) const;
     bool step(const Document& document);
     [[nodiscard]] ActorPublicationWorkspaceInfo publicationStorage() const noexcept;
     [[nodiscard]] ActorContinuationAudit reservedExecutionAudit() const noexcept;
@@ -229,6 +235,7 @@ private:
                                std::span<const rgn::NavigationFormationSlot> slots);
     std::string actorConfiguration_;
     bool continuationSupported_{};
+    [[nodiscard]] bool continuationReady() const;
     RunnerRoutingCache routingSeeds_;
     std::shared_ptr<rgn::RetainedMemoryBudget> routingBudget_;
     void resetBuildState(const Document& document);

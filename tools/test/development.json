@@ -888,6 +888,18 @@
       "java": false,
       "python": false
     },
+    "studio-continuation-validity": {
+      "targets": ["rgn.editor-action-continuation-tests", "rgn.editor-job-tests", "rgn.editor-actor-admission-tests", "rgn.editor-dynamics-tests"],
+      "tests": ["editor-action-continuation", "editor-jobs", "editor-actor-admission", "editor-dynamics"],
+      "java": false,
+      "python": false
+    },
+    "studio-continuation-publication": {
+      "targets": ["rgn.editor-input-tests", "rgn.editor"],
+      "tests": ["editor-input"],
+      "java": false,
+      "python": false
+    },
     "editor-jobs": {
       "targets": [
         "rgn.editor-task-tests",

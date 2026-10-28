@@ -20,6 +20,7 @@ class RunnerContinuation {
     std::vector<ActorObservation> actors_;
     std::string configuration_;
     double seconds_{};
+    std::uint64_t sourceRevision_{};
     RunnerRoutingCache routing_;
 };
 } // namespace rgn_editor

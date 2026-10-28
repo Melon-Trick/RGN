@@ -18,6 +18,23 @@
 using namespace rgn_editor;
 using editor_tests::require;
 namespace {
+void rejectStale(Runner& runner, const Document& scene, const RunnerContinuation& source) {
+    const auto physical = runner.actors().front().observedMovement();
+    const auto now = runner.seconds;
+    const auto* owner = runner.actors().front().actions.get();
+    const auto completed = runner.actors().front().previousActions
+                           + runner.actors().front().actions->completedActions();
+    require(!runner.continuationCurrent(source) && !runner.rebuild(scene, &source),
+            "an earlier continuation cannot replace the current execution");
+    require(runner.seconds == now && runner.actors().front().actions.get() == owner
+                && runner.actors().front().position == physical.position
+                && runner.actors().front().velocity == physical.velocity
+                && runner.actors().front().acceleration == physical.acceleration
+                && runner.actors().front().previousActions
+                           + runner.actors().front().actions->completedActions()
+                       == completed,
+            "stale continuation refusal preserves time, motion, count and action authority");
+}
 void exercise(Document scene, const std::filesystem::path& output) {
     scene.reservationsEnabled = true;
     scene.reservationRecovery.steps(7200).hold(2).delay().orders(2);
@@ -46,18 +63,30 @@ void exercise(Document scene, const std::filesystem::path& output) {
                 && runner.actors().front().velocity == observation.velocity
                 && runner.actors().front().acceleration == observation.acceleration,
             "new route retains momentum and time");
+    rejectStale(runner, scene, *capture);
+    const auto actionSource = runner.continuation();
+    require(actionSource && runner.continuationCurrent(*actionSource),
+            "fresh edited source is current");
+    require(runner.step(scene), "advance after capture");
+    rejectStale(runner, scene, *actionSource);
     bool engaged = false, continuedAfterAction = false;
+    bool rejectedStaleCapture = false;
     for (int tick = 0; tick < 7200 && runner.report().navigation() != RunVerdict::succeeded;
          ++tick) {
         const auto& actor = runner.actors().front();
         if (actor.actionPosition) {
             require(!runner.continuation(), "engaged action cannot be geometrically replaced");
+            if (!rejectedStaleCapture) {
+                rejectStale(runner, scene, *actionSource);
+                rejectedStaleCapture = true;
+            }
             engaged = true;
         }
         const auto completed = actor.actions->completedActions() + actor.previousActions;
         if (!continuedAfterAction && completed > 0 && actor.actions->canWait() && !actor.arrived) {
             const auto after = runner.continuation();
             require(after.has_value(), "post-landing continuation");
+            rejectStale(runner, scene, *actionSource);
             require(runner.rebuild(scene, &*after) && !runner.report().failed(),
                     "replan after landing");
             require(runner.actors().front().previousActions == completed,
@@ -70,13 +99,16 @@ void exercise(Document scene, const std::filesystem::path& output) {
             require(false, "edited route executes with body/contact audits");
         }
     }
-    require(engaged && continuedAfterAction && runner.report().navigation() == RunVerdict::succeeded
+    require(engaged && rejectedStaleCapture && continuedAfterAction
+                && runner.report().navigation() == RunVerdict::succeeded
                 && !runner.report().failed(),
             "edited composite route arrives");
     require(runner.actors().front().velocity == Vec3{}
                 && runner.actors().front().acceleration == Vec3{},
             "physical terminal rest");
     saveRunReport(scene, runner, output, true);
+    std::cout << "source_replaced=1 observation_advanced=1 action_engaged=1 action_completed=1 "
+                 "arrival=1\n";
 }
 } // namespace
 int main(int argc, char** argv) {

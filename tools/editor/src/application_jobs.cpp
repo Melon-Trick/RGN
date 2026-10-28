@@ -55,6 +55,11 @@ void Application::pollJob() {
         playAfterBuild = false;
         return;
     }
+    if (prepared->continuation && !runner.continuationCurrent(*prepared->continuation)) {
+        error = "Reprise refusee : observations perimees ou execution engagee";
+        playAfterBuild = false;
+        return;
+    }
     error = prepared->error;
     if (!prepared->runner) {
         playAfterBuild = false;

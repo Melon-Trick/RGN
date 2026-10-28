@@ -1,5 +1,11 @@
+#include <rgn/motion/models/navigation_motion_model.h>
+#include <rgn/motion/models/navigation_support_state.h>
+
+#include <array>
+#include <cstddef>
 #include <exception>
 #include <iostream>
+#include <memory>
 
 #include <rgn_editor/actors/runtime/admission.h>
 
@@ -67,11 +73,93 @@ void modelAdmission() {
     require(!actor.runnable && actor.status == "Registre dynamique absent",
             "missing registry is explicit");
 }
+using Mutation = void (*)(ActorState&);
+template <std::size_t N>
+void mutations(const ActorState& baseline, const std::array<Mutation, N>& changes) {
+    const auto captured = captureActorObservation(baseline);
+    require(matchesActorObservation(baseline, captured),
+            "unchanged complete observation remains current");
+    for (const auto change : changes) {
+        // ActorState owns execution state and cannot be copied. Restore its observation
+        // into a new fixture, then restore the eligibility/model/source metadata explicitly.
+        ActorState modified;
+        restoreActorObservation(modified, captured);
+        modified.model = baseline.model;
+        modified.reservation = baseline.reservation;
+        modified.arrived = captured.arrived;
+        modified.parked = captured.parked;
+        modified.routeRevision = captured.sourceRouteRevision;
+        require(matchesActorObservation(modified, captured),
+                "restored value read-set is identical");
+        change(modified);
+        require(!matchesActorObservation(modified, captured),
+                "changed read-set field invalidates observation");
+        require(matchesActorObservation(baseline, captured),
+                "comparison cannot modify its captured source");
+    }
+}
+void observationValidity() {
+    for (const bool model : {false, true}) {
+        ActorState actor;
+        actor.reservation.emplace();
+        actor.targets = {{4, 5, 6}, {7, 8, 9}};
+        actor.routeRevision = 3;
+        if (model)
+            actor.model = std::make_shared<rgn::GroundVehicleMotionModel>();
+        mutations(actor,
+                  std::array<Mutation, 7>{
+                      [](auto& a) { a.position.x += 1; },
+                      [](auto& a) { a.velocity.y += 1; },
+                      [](auto& a) { a.acceleration.z += 1; },
+                      [](auto& a) { a.dynamics.motion.state.transform.forward = {0, 1, 0}; },
+                      [](auto& a) { a.dynamics.motion.state.transform.up = {0, 1, 0}; },
+                      [](auto& a) { a.physicalSupport = rgn::NavigationSupportState::supported; },
+                      [](auto& a) { a.velocity.x = -0.F; }});
+        mutations(actor,
+                  std::array<Mutation, 10>{[](auto& a) { a.targets.front().x += 1; },
+                                           [](auto& a) { a.targets.pop_back(); },
+                                           [](auto& a) { ++a.targetIndex; },
+                                           [](auto& a) { ++a.completedLegs; },
+                                           [](auto& a) { ++a.completedCycles; },
+                                           [](auto& a) { a.waitRemaining += 1; },
+                                           [](auto& a) { a.arrived = true; },
+                                           [](auto& a) { a.parked = true; },
+                                           [](auto& a) { ++a.formationSlot; },
+                                           [](auto& a) { ++a.previousActions; }});
+        mutations(actor, std::array<Mutation, 1>{[](auto& a) { ++a.routeRevision; }});
+        if (!model)
+            continue;
+        mutations(actor,
+                  std::array<Mutation, 11>{
+                      [](auto& a) { a.dynamics.motion.state.transform.translation.x += 1; },
+                      [](auto& a) { a.dynamics.motion.state.linearVelocity.x += 1; },
+                      [](auto& a) { a.dynamics.motion.state.angularVelocity.x += 1; },
+                      [](auto& a) { a.dynamics.motion.state.engineSpeedRadians += 1; },
+                      [](auto& a) { ++a.dynamics.motion.state.gear; },
+                      [](auto& a) { a.dynamics.motion.linearAcceleration.y += 1; },
+                      [](auto& a) { a.dynamics.motion.angularAcceleration.y += 1; },
+                      [](auto& a) { a.dynamics.motion.tractionUsage += 1; },
+                      [](auto& a) { a.dynamics.motion.rolloverRisk += 1; },
+                      [](auto& a) { a.dynamics.motion.stalled = true; },
+                      [](auto& a) { a.model.reset(); }});
+        mutations(actor,
+                  std::array<Mutation, 8>{[](auto& a) { a.dynamics.control.throttle += 1; },
+                                          [](auto& a) { a.dynamics.control.brake += 1; },
+                                          [](auto& a) { a.dynamics.control.steering += 1; },
+                                          [](auto& a) { a.dynamics.control.pitch += 1; },
+                                          [](auto& a) { a.dynamics.control.yaw += 1; },
+                                          [](auto& a) { a.dynamics.control.roll += 1; },
+                                          [](auto& a) { a.dynamics.control.lift += 1; },
+                                          [](auto& a) { ++a.dynamics.modelSteps; }});
+    }
+    std::cout << "observation_movement=14 program=20 source=2 model=11 actuator=8\n";
+}
 } // namespace
 int main() {
     try {
         observations();
         modelAdmission();
+        observationValidity();
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

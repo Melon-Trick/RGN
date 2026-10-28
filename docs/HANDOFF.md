@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/ground-action-ports-20261028/NEXT.json`.
+Reprise technique : `build/studio-continuation-validity-20261028/NEXT.json`.
 La recherche des sept empreintes anciennes parmi 413 blobs Git antérieurs
 ne retrouve aucun correspondant en brut/LF/CRLF. La fidélité intégrale reste
 ouverte sous REG-002 ; ne pas répéter la reconstruction sans nouvel indice
@@ -27,7 +27,12 @@ ci-dessous ; notifications terminales/interruption également qualifiées. Suite
 primitive C/Java livrée en ABI 1.140 et [matrices composées](../test/benchmarks/reports/ground-action-ports-20261028/README.md)
 qualifiées : 144 publications/240 cas terminaux et 120 parcours historiques
 par port/OS, trois seuls CTests et main Java ciblé par OS. Production inchangée.
-Suite : mutations physiques, corps/modèles et Studio sous KIN-001.
+[Fraîcheur des reprises Studio](../test/benchmarks/reports/studio-continuation-validity-20261028/README.md) corrigée : captures périmées
+refusées avant remplacement direct/publication, source conservée par le job.
+Cinq seuls contrats Windows/quatre Linux, 55 mutations de champs et quatre parcours
+d’action par OS ; quatre parcours applicatifs Windows. Physique non simulée
+conservée dans les rapports. Suite : réglages d’action hérités, mutations physiques
+et corps/modèles sous KIN-001 ; ne pas requalifier toute la physique par ce lot.
 Pour le retour court, fournir les `--path` du composant avec ses scopes explicites ;
 aucun test sélectionné par ces chemins. [Runner ciblé et limites](../test/benchmarks/reports/scoped-inventory-20261027/README.md).
 Les [knots privés confondus](../test/benchmarks/reports/trajectory-knot-continuity-20261026/README.md)

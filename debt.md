@@ -479,6 +479,21 @@ diagnostic ; les corpus Recast versionnés permettent de poursuivre indépendamm
 <a id="kin-001"></a>
 ## KIN-001 — Continuité dynamique et certification corporelle
 
+La [fraîcheur des reprises Studio](test/benchmarks/reports/studio-continuation-validity-20261028/README.md) est corrigée aux deux
+frontières : remplacement direct et publication asynchrone. Une capture ancienne
+prise avant l'action ne peut plus restaurer son horloge/pose pendant l'action.
+Propriétaire d'observation partagé, source immuable unique attachée par SceneJob,
+préparateur interchangeable conservé ; refus sans transfert ni retry. 55 mutations
+de champs et quatre parcours d'action par OS, cinq seuls contrats Windows/quatre
+Linux et quatre parcours applicatifs Windows passent. Neuf unités strictes et
+cognitives propres dans ce lot ; Memcheck de l'observation 139/139, zéro erreur.
+Les rapports gardent physique non simulée/jerks cinématiques élevés : aucune
+qualification des contacts ou des limites physiques d'action par cette correction.
+Réglages hérités repérés dans ActionSession/ActionTrajectory : clamp de tolérance
+d'approche, timeout et discrétisation/plafond d'échantillonnage restent à raccorder
+à la configuration propriétaire ; sources auditées conservées dans l'archive.
+Ne pas les transformer en nouveaux défauts manuels dans les consommateurs.
+
 Les [matrices composées C/Java](test/benchmarks/reports/ground-action-ports-20261028/README.md) passent sur les deux OS :
 144 publications et 240 cas terminaux par port, avec 120 parcours historiques
 conservés. Remplacement monolithique possédé, refus du quota public et métadonnées
@@ -772,6 +787,15 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
+
+Le [read-set des reprises Studio](test/benchmarks/reports/studio-continuation-validity-20261028/README.md) est maintenant partagé par
+capture, validation et restauration ; anciens champs copiés inline retirés.
+Configuration/horloge/révision et observations complètes sont contrôlées avant
+annulation/construction ou publication. SceneJob conserve la source indépendamment
+du préparateur ; aucune nouvelle hiérarchie, famille ou interface de moteur.
+Neuf revues strictes/cognitives et les seuls consommateurs directs passent ;
+bibliothèques natives inchangées. Les réglages d'action Studio hérités et le
+contexte interopérations restent ouverts, ainsi que la qualité/parité globale.
 
 Le [contrat de récupération terminale](test/benchmarks/reports/terminal-ground-invalidation-20261028/README.md) est partagé par
 la façade et l'invalidation ; les deux adaptateurs Ground et le consommateur

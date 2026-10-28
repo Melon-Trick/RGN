@@ -18,5 +18,8 @@ struct ActorObservation {
     std::uint64_t formationSlot{};
     std::optional<rgn::NavigationMotionDriverResult> dynamics{};
     std::size_t completedActions{};
+    /// Source read-set only. A newly planned route owns its new revision; restoration never copies
+    /// it.
+    std::uint64_t sourceRouteRevision{};
 };
 } // namespace rgn_editor

@@ -1,12 +1,15 @@
 #include <rgn/navigation/foundation/navigation_domain.h>
 
+#include <chrono>
 #include <cstdlib>
 #include <exception>
 #include <imgui.h>
 #include <iostream>
+#include <thread>
 
 #include <rgn_editor/actors/body.h>
 #include <rgn_editor/application.h>
+#include <rgn_editor/reporting/run_report.h>
 #include <rgn_editor/scene/document.h>
 #include <rgn_editor/scene/editing/scene_edit.h>
 #include <rgn_editor/viewport/selection.h>
@@ -252,6 +255,58 @@ void timelineControls() {
     require(app.runner.report().steps == 1 && app.runner.actors().front().position == position,
             "timeline step must not advance a group captured by a build worker");
 }
+void continuationPublicationCase(bool stale, bool reverse) {
+    Application app;
+    app.document.actors.push_back({});
+    app.document.procedural.terrain.amplitude = 0;
+    app.document.generate();
+    app.document.reservationsEnabled = true;
+    app.document.ground.maximumInspectionCells = 0;
+    app.document.actors.front().start = {reverse ? 4.F : -4.F, 0, 0};
+    app.document.actors.front().goal = {reverse ? -4.F : 4.F, 0, 0};
+    require(app.runner.rebuild(app.document) && !app.runner.report().failed(),
+            "publication fixture builds");
+    for (int i = 0; i < 10; ++i)
+        require(app.runner.step(app.document), "publication fixture approaches");
+    const auto source = app.runner.continuation();
+    require(source.has_value(), "publication captures a complete source");
+    const auto table = app.runner.actors().front().reservation->table;
+    require(app.job.continueBuild(app.document, *source), "publication submits private candidate");
+    // Simulate a new host observation while the worker prepares the old source.
+    if (stale)
+        require(app.runner.step(app.document), "source advances before publication");
+    const auto observed = app.runner.actors().front().observedMovement();
+    const auto seconds = app.runner.seconds;
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
+    while (app.job.active() && std::chrono::steady_clock::now() < deadline) {
+        app.pollJob();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    require(!app.job.active(), "publication job completed");
+    require(app.runner.seconds == seconds
+                && app.runner.actors().front().position == observed.position
+                && app.runner.actors().front().velocity == observed.velocity
+                && app.runner.actors().front().acceleration == observed.acceleration,
+            "polling never rewinds a complete observation");
+    if (stale)
+        require(!app.error.empty() && app.runner.actors().front().reservation->table == table,
+                "stale worker cannot transfer execution authority");
+    else
+        require(app.error.empty() && app.runner.actors().front().reservation->table != table,
+                "fresh worker publishes its new execution authority");
+    for (int i = 0; i < 3000 && !app.runner.actors().front().arrived; ++i)
+        require(app.runner.step(app.document) && !app.runner.report().failed(),
+                "published authority continues");
+    require(app.runner.actors().front().arrived && app.runner.actors().front().velocity == Vec3{}
+                && app.runner.actors().front().acceleration == Vec3{},
+            "published authority reaches rest");
+}
+void continuationPublication() {
+    for (const bool stale : {false, true})
+        for (const bool reverse : {false, true})
+            continuationPublicationCase(stale, reverse);
+    std::cout << "application_fresh_publication=2 stale_refusal=2 arrivals=4\n";
+}
 } // namespace
 int main() {
     ImGui::CreateContext();
@@ -269,7 +324,8 @@ int main() {
                             capabilityInput,
                             selectionCommands,
                             selectionOcclusion,
-                            timelineControls}) {
+                            timelineControls,
+                            continuationPublication}) {
         try {
             test();
         } catch (const std::exception& error) {

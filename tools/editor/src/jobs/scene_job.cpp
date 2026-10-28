@@ -44,14 +44,21 @@ bool SceneJob::continueBuild(const Document& document,
     if (active())
         return false;
     return pending_.start([preparer = preparer_,
-                           request = ScenePreparation{document.snapshot(),
-                                                      false,
-                                                      document.revision,
-                                                      0,
-                                                      std::move(models),
-                                                      std::move(continuation),
-                                                      {}}](const auto& cancellation) mutable {
-        return preparer->prepare(std::move(request), cancellation);
+                           request = ScenePreparation{
+                               document.snapshot(),
+                               false,
+                               document.revision,
+                               0,
+                               std::move(models),
+                               std::make_shared<const RunnerContinuation>(std::move(continuation)),
+                               {}}](const auto& cancellation) mutable {
+        // One immutable source capture survives both preparation and final admission.
+        // Retain the pointer before the strategy consumes the request, without another
+        // actor/target/routing copy; final publication never trusts strategy metadata.
+        auto source = request.continuation;
+        auto prepared = preparer->prepare(std::move(request), cancellation);
+        prepared.continuation = std::move(source);
+        return prepared;
     });
 }
 bool SceneJob::import(const std::filesystem::path& path,

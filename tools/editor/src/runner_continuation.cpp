@@ -1,7 +1,11 @@
+#include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <optional>
 #include <utility>
 
+#include <rgn_editor/action_session.h>
+#include <rgn_editor/actors/runtime/admission.h>
 #include <rgn_editor/retained_routing.h>
 #include <rgn_editor/runner.h>
 #include <rgn_editor/runner_continuation.h>
@@ -13,6 +17,13 @@ bool Runner::rebuild(const Document& document,
                      const RunnerRoutingCache* routing) {
     if (cohortPreparing_)
         return false;
+    // A worker starts with an empty Runner and prepares a private candidate.
+    // Replacing live state must additionally revalidate the captured observation
+    // before cancellation or build work can touch its current execution owner.
+    if (continuation && !actors_.empty() && !continuationCurrent(*continuation)) {
+        message = "Reprise refusee : observations perimees ou execution engagee";
+        return false;
+    }
     cancelIntentStep();
     Runner candidate(models_);
     candidate.asynchronousTraffic_ = asynchronousTraffic_;
@@ -34,33 +45,41 @@ bool Runner::rebuild(const Document& document,
     *this = std::move(candidate);
     return rebuilt;
 }
-std::optional<RunnerContinuation> Runner::continuation() const {
+bool Runner::continuationReady() const {
     if (reservedActorContinuation_ || !continuationSupported_ || actors_.empty()
-        || !std::isfinite(seconds) || seconds < 0)
+        || !std::isfinite(seconds) || seconds < 0 || intentBusy() || trafficBusy()
+        || cohortPreparing_)
+        return false;
+    return std::all_of(actors_.begin(), actors_.end(), [](const auto& actor) {
+        return (!actor.actions || actor.actions->canWait()) && actor.observedMovement().valid()
+               && (!actor.model || actor.dynamics.motion.valid())
+               && (actor.targets.empty() || actor.runnable);
+    });
+}
+bool Runner::continuationCurrent(const RunnerContinuation& source) const {
+    if (source.configuration_ != actorConfiguration_ || source.seconds_ != seconds
+        || source.sourceRevision_ != revision_ || source.actors_.size() != actors_.size()
+        || !continuationReady())
+        return false;
+    // C configuration bytes, N actors and T total targets: O(C+N+T) comparison,
+    // O(1) auxiliary space.
+    // No capture copy, build, callbacks, cancellation or ownership mutation.
+    for (std::size_t i = 0; i < actors_.size(); ++i)
+        if (!matchesActorObservation(actors_[i], source.actors_[i]))
+            return false;
+    return true;
+}
+std::optional<RunnerContinuation> Runner::continuation() const {
+    if (!continuationReady())
         return {};
     RunnerContinuation result;
     result.configuration_ = actorConfiguration_;
     result.seconds_ = seconds;
+    result.sourceRevision_ = revision_;
     result.routing_ = routingCache();
     result.actors_.reserve(actors_.size());
     for (const auto& actor : actors_) {
-        if ((actor.actions && !actor.actions->canWait()) || !actor.observedMovement().valid()
-            || (actor.model && !actor.dynamics.motion.valid())
-            || (!actor.targets.empty() && !actor.runnable))
-            return {};
-        result.actors_.push_back({actor.observedMovement(),
-                                  actor.targets,
-                                  actor.targetIndex,
-                                  actor.completedLegs,
-                                  actor.completedCycles,
-                                  actor.waitRemaining,
-                                  actor.arrived,
-                                  actor.parked,
-                                  actor.formationSlot});
-        result.actors_.back().completedActions =
-            actor.previousActions + (actor.actions ? actor.actions->completedActions() : 0);
-        if (actor.model)
-            result.actors_.back().dynamics = actor.dynamics;
+        result.actors_.push_back(captureActorObservation(actor));
     }
     return result;
 }

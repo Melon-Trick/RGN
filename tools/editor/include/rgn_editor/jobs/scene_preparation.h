@@ -19,6 +19,8 @@ struct PreparedScene {
     std::uint64_t revision{};
     double importMs{};
     std::optional<rgn::AvoidanceIntentResult> initialIntents;
+    /// Owned source read-set carried to final publication, never just the scene revision.
+    std::shared_ptr<const RunnerContinuation> continuation;
 };
 
 /// Owned worker input. A continuation is never published when admission fails.
@@ -28,7 +30,7 @@ struct ScenePreparation {
     std::uint64_t revision{};
     double importMs{};
     std::shared_ptr<rgn::NavigationMotionModelRegistry> models;
-    std::optional<RunnerContinuation> continuation;
+    std::shared_ptr<const RunnerContinuation> continuation;
     std::optional<RunnerRoutingCache> routing;
 };
 class IScenePreparer {
@@ -42,6 +44,8 @@ public:
     /// Immutable strategy, callable concurrently on independent owned requests.
     /// Cancellation applies to optional intent forecasting; build/import complete.
     /// Returns a candidate only; revision checks/publication belong to the owner.
+    /// SceneJob retains/attaches the immutable continuation read-set independently
+    /// of this strategy, so substitutes cannot omit or replace final source validation.
     virtual PreparedScene
     prepare(ScenePreparation request,
             const std::shared_ptr<const std::atomic_bool>& cancellation) const = 0;
