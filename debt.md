@@ -495,7 +495,7 @@ réussite. Les autres coefficients/plages extrêmes ne sont pas qualifiés par l
 restent exclues ; contacts/mutations après publication et autres corps/modèles
 restent à qualifier. Aucune clôture de physique globale ou du ticket déduite.
 
-La [représentation corporelle Studio](test/benchmarks/reports/actor-body-representation-20261028/README.md) partage maintenant primitive native, maillage et bornes typées : capsules compactes sphériques, boîtes distinctes, dimensions invalides refusées par un seul propriétaire. 60 variantes/106 refus et 12 contacts analytiques par OS, six sélections Windows ; quatre seuls contrats Windows/trois Linux passent, dont le trafic historique. Ancienne signature et contrôle Jolt dupliqué retirés. Réponse physique, mutations en vol et plages extrêmes restent ouvertes ; compteur128/222 inchangé. ARCH-001 conserve aussi la complexité héritée33 de `Runner::reconsiderTraffic` sous garde25 : corps identique à la base, aucun seuil relâché.
+La [représentation corporelle Studio](test/benchmarks/reports/actor-body-representation-20261028/README.md) partage maintenant primitive native, maillage et bornes typées : capsules compactes sphériques, boîtes distinctes, dimensions invalides refusées par un seul propriétaire. 60 variantes/106 refus et 12 contacts analytiques par OS, six sélections Windows ; quatre seuls contrats Windows/trois Linux passent, dont le trafic historique. Ancienne signature et contrôle Jolt dupliqué retirés. Réponse physique, mutations en vol et plages extrêmes restent ouvertes ; compteur128/222 inchangé. Les [requêtes corporelles invalides](test/benchmarks/reports/body-query-inputs-20261028/README.md) sont désormais refusées avant collision Jolt : NaN auparavant retournée sans contact reproduite ; 204 refus par OS (108 ancres, 12 centres, 84 balayages), contacts historiques et 72 variantes de support conservés. Deux seuls contrats par OS et deux unités strictes/cognitives passent ; aucun réglage changé. Contacts physiques et mutations en vol restent ouverts. ARCH-001 conserve aussi la complexité héritée33 de `Runner::reconsiderTraffic` sous garde25 : corps identique à la base, aucun seuil relâché.
 
 L'[adaptateur de contacts Studio](test/benchmarks/reports/studio-body-contact-20261028/README.md)
 consomme maintenant le contrat de forme partagé avec l'avoidance : identité
@@ -868,6 +868,8 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
+
+Collision Studio : gardes d’entrées purs qualifiés sous KIN-001 dans les [deux contrats directs](test/benchmarks/reports/body-query-inputs-20261028/README.md). Le couplage de `runner.h` au header complet de BodyAudit reste à réduire sans changer les propriétaires ; la complexité héritée33 de `reconsiderTraffic`, identique à la base, reste ouverte au garde25. Ne pas rejouer le reste du projet pour ce découplage sans dépendance démontrée.
 
 `TrackingIntent::preference` porte maintenant le [contrat explicite](test/benchmarks/reports/tracking-preference-20261028/README.md)
 de préparation filtrée/physique dans le propriétaire de suivi. Le contrôleur

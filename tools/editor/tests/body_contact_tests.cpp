@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <exception>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 
 #include <rgn_editor/actors/body.h>
@@ -152,6 +153,92 @@ void compactBodyContacts() {
         }
     std::cout << "compact_body_contact_cases=" << count << '\n';
 }
+template <class Query>
+void refusesInvalidPose(Query&& query, std::size_t& count) {
+    bool refused{};
+    try {
+        const auto result = query();
+        std::cerr << "unrefused_body_query_contact=" << bool(result) << '\n';
+    } catch (const std::runtime_error&) {
+        refused = true;
+    }
+    require(refused, "invalid body query data must be refused, never reported collision-free");
+    ++count;
+}
+void invalidPoses() {
+    const Frame frame{1, false, {}};
+    const auto floor = plane(frame, false);
+    BodyAudit audit(floor);
+    const Vec3 a{-2, 0, 2}, b{2, 0, 2};
+    const auto nan = std::numeric_limits<float>::quiet_NaN();
+    const auto inf = std::numeric_limits<float>::infinity();
+    std::size_t count{};
+    for (auto kind : {BodyKind::capsule, BodyKind::box}) {
+        const auto actor = body(kind, frame);
+        for (float value : {nan, inf, -inf})
+            for (auto invalid : {Vec3{value, 0, 2}, Vec3{0, value, 2}, Vec3{0, 0, value}}) {
+                refusesInvalidPose([&] { return audit.terrain(actor, invalid, b); }, count);
+                refusesInvalidPose([&] { return audit.terrain(actor, a, invalid); }, count);
+                refusesInvalidPose(
+                    [&] { return BodyAudit::actors(actor, invalid, b, actor, a, b); }, count);
+                refusesInvalidPose(
+                    [&] { return BodyAudit::actors(actor, a, invalid, actor, a, b); }, count);
+                refusesInvalidPose(
+                    [&] { return BodyAudit::actors(actor, a, b, actor, invalid, b); }, count);
+                refusesInvalidPose(
+                    [&] { return BodyAudit::actors(actor, a, b, actor, a, invalid); }, count);
+            }
+    }
+    std::cout << "body_query_invalid_anchors=" << count << '\n';
+}
+void unrepresentableQueries() {
+    const Frame frame{1, false, {}};
+    const auto floor = plane(frame, false);
+    BodyAudit audit(floor);
+    const Vec3 a{-2, 0, 2}, b{2, 0, 2};
+    const float largest = std::numeric_limits<float>::max();
+    std::size_t centers{}, sweeps{};
+    for (auto kind : {BodyKind::capsule, BodyKind::box}) {
+        auto tall = body(kind, frame);
+        tall.profile.height = largest;
+        const Vec3 invalidCenter{0, 0, largest};
+        refusesInvalidPose([&] { return audit.terrain(tall, invalidCenter, b); }, centers);
+        refusesInvalidPose([&] { return audit.terrain(tall, a, invalidCenter); }, centers);
+        refusesInvalidPose([&] { return BodyAudit::actors(tall, invalidCenter, b, tall, a, b); },
+                           centers);
+        refusesInvalidPose([&] { return BodyAudit::actors(tall, a, invalidCenter, tall, a, b); },
+                           centers);
+        refusesInvalidPose([&] { return BodyAudit::actors(tall, a, b, tall, invalidCenter, b); },
+                           centers);
+        refusesInvalidPose([&] { return BodyAudit::actors(tall, a, b, tall, a, invalidCenter); },
+                           centers);
+        const auto actor = body(kind, frame);
+        for (auto axis : {Vec3{1, 0, 0}, Vec3{0, 1, 0}, Vec3{0, 0, 1}})
+            for (float sign : {-1.F, 1.F}) {
+                const auto high = axis * (largest * sign);
+                const auto normOverflow = axis * (1.e20F * sign);
+                refusesInvalidPose([&] { return audit.terrain(actor, high * -1, high); }, sweeps);
+                refusesInvalidPose([&] { return audit.terrain(actor, {}, normOverflow); }, sweeps);
+                refusesInvalidPose(
+                    [&] { return BodyAudit::actors(actor, high * -1, high, actor, a, b); }, sweeps);
+                refusesInvalidPose(
+                    [&] { return BodyAudit::actors(actor, a, b, actor, high * -1, high); }, sweeps);
+                refusesInvalidPose(
+                    [&] {
+                        return BodyAudit::actors(actor, high * -.75F, {}, actor, {}, high * -.75F);
+                    },
+                    sweeps);
+                refusesInvalidPose(
+                    [&] { return BodyAudit::actors(actor, {}, normOverflow, actor, a, a); },
+                    sweeps);
+                refusesInvalidPose(
+                    [&] { return BodyAudit::actors(actor, a, a, actor, {}, normOverflow); },
+                    sweeps);
+            }
+    }
+    std::cout << "body_query_center_overflows=" << centers << " unrepresentable_sweeps=" << sweeps
+              << '\n';
+}
 void validCases() {
     std::size_t geometry{}, pairs{};
     for (const float scale : {.5F, 1.F, 2.F})
@@ -179,6 +266,8 @@ int main() {
         validCases();
         invalidKinds();
         compactBodyContacts();
+        invalidPoses();
+        unrepresentableQueries();
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

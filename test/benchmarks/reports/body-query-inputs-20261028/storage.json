@@ -1,0 +1,11 @@
+{
+  "archive_verified": true,
+  "archive_sha256": "0715ac16178227bf4b4379452c90c069e324f2346e066ba529ada180a90d89f6",
+  "archive_bytes": 46760,
+  "windows_raw_owner_bytes": 1646289,
+  "linux_scratch_bytes_retired": 520917,
+  "sdk_source_copies_created": 0,
+  "current_builds_preserved": true,
+  "cleanup_complete": true,
+  "free_C_after": 168758595584
+}

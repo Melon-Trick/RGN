@@ -35,9 +35,14 @@ sans créer de SDK supplémentaire. Aucun benchmark ou test Java n'est sélectio
 Pour l'adaptateur corporel Studio, `studio-body-contact` exécute seulement les
 requêtes géométriques ; `studio-body-support` ajoute leur consommateur de support
 retenu. `studio-body-contact-consumers` ajoute le consommateur historique de
-rapports/Recast : son refus d'arrivée courant reste un échec à investiguer,
-pas un passage implicite des deux premiers contrats. Les balayages de formes
+rapports/Recast : son résultat ne se déduit pas des deux premiers contrats.
+Le [refus historique et les corrections de suivi](../../test/benchmarks/reports/tracking-curvature-capture-20261028/README.md)
+gardent leurs preuves et leurs limites. Les balayages de formes
 rigides ne qualifient ni une réponse aux contacts ni la physique d'un hôte.
+Les [entrées invalides](../../test/benchmarks/reports/body-query-inputs-20261028/README.md)
+sont couvertes par les seuls contacts puis support : positions non finies et
+calculs non représentables sont refusés avant collision, sans nouvelle campagne
+Recast ou Java.
 
 Pour la représentation corporelle, `studio-actor-body` sélectionne seulement
 la géométrie et ses refus de données. `studio-body-shape-consumers` compose ce

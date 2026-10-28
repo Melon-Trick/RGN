@@ -65,19 +65,39 @@ JPH::RefConst<JPH::Shape> shape(const ActorDefinition& actor) {
         return new JPH::SphereShape(geometry.radius);
     return new JPH::CapsuleShape(geometry.halfHeight, geometry.radius);
 }
-JPH::Mat44 transform(const ActorDefinition& actor, Vec3 feet) {
+Vec3 checkedCenter(const ActorDefinition& actor, Vec3 feet) {
+    const auto center = feet + Vec3{0, 0, actor.profile.height * .5F};
+    if (!feet.finite() || !center.finite())
+        throw std::runtime_error("Pose corporelle non finie");
+    return center;
+}
+Vec3 checkedDisplacement(Vec3 from, Vec3 to) {
+    const auto displacement = to - from;
+    if (!displacement.finite())
+        throw std::runtime_error("Deplacement corporel non representable");
+    return displacement;
+}
+JPH::Mat44 transform(BodyKind kind, Vec3 center) {
     const auto rotation =
-        actor.body == BodyKind::capsule
+        kind == BodyKind::capsule
             ? JPH::Quat::sRotation(JPH::Vec3::sAxisX(), std::numbers::pi_v<float> * .5F)
             : JPH::Quat::sIdentity();
-    return JPH::Mat44::sRotationTranslation(rotation,
-                                            vector(feet + Vec3{0, 0, actor.profile.height * .5F}));
+    return JPH::Mat44::sRotationTranslation(rotation, vector(center));
 }
 std::optional<BodyContact> collide(const JPH::Shape& moving,
                                    JPH::Mat44Arg from,
                                    Vec3 displacement,
                                    const JPH::Shape& obstacle,
                                    JPH::Mat44Arg obstacleTransform) {
+    // Constant-size query admission: O(1) work/stack, no retained state or
+    // allocation. Finite anchors can still overflow a relative displacement or
+    // its binary32 norm; those cannot enter Jolt as a collision-free query.
+    // Reuse this norm for the existing zero/remainder decisions. Jolt queries,
+    // shape allocation and reclamation keep their separate costs; no measured
+    // throughput or asymptotic improvement is claimed.
+    const float travel = displacement.length();
+    if (!displacement.finite() || !std::isfinite(travel))
+        throw std::runtime_error("Balayage corporel non representable");
     JPH::CollideShapeSettings overlapSettings;
     overlapSettings.mBackFaceMode = JPH::EBackFaceMode::CollideWithBackFaces;
     JPH::ClosestHitCollisionCollector<JPH::CollideShapeCollector> overlap;
@@ -96,7 +116,7 @@ std::optional<BodyContact> collide(const JPH::Shape& moving,
                            overlap.mHit.mPenetrationDepth,
                            0,
                            vector(-overlap.mHit.mPenetrationAxis.NormalizedOr(JPH::Vec3::sZero()))};
-    if (displacement.length() == 0)
+    if (travel == 0)
         return std::nullopt;
     JPH::ShapeCastSettings settings;
     settings.SetBackFaceMode(JPH::EBackFaceMode::CollideWithBackFaces);
@@ -122,7 +142,7 @@ std::optional<BodyContact> collide(const JPH::Shape& moving,
         if (hit.mPenetrationDepth > BodyAudit::penetrationTolerance
             || vector(displacement).Dot(axis) > BodyAudit::penetrationTolerance) {
             if (hit.mPenetrationDepth <= BodyAudit::penetrationTolerance
-                && displacement.length() * (1.F - hit.mFraction) <= BodyAudit::penetrationTolerance)
+                && travel * (1.F - hit.mFraction) <= BodyAudit::penetrationTolerance)
                 continue;
             // Departing a resting horizontal floor may return a zero-time
             // backface cast. Reject side contacts, but allow separation above it.
@@ -165,9 +185,15 @@ BodyAudit::BodyAudit(std::span<const Triangle> geometry)
 BodyAudit::~BodyAudit() = default;
 std::optional<BodyContact>
 BodyAudit::terrain(const ActorDefinition& actor, Vec3 from, Vec3 to) const {
+    const auto center = checkedCenter(actor, from);
+    static_cast<void>(checkedCenter(actor, to));
+    const auto displacement = checkedDisplacement(from, to);
     const auto body = shape(actor);
-    return collide(
-        *body, transform(actor, from), to - from, *implementation_->mesh, JPH::Mat44::sIdentity());
+    return collide(*body,
+                   transform(actor.body, center),
+                   displacement,
+                   *implementation_->mesh,
+                   JPH::Mat44::sIdentity());
 }
 std::optional<BodyContact> BodyAudit::actors(const ActorDefinition& first,
                                              Vec3 firstFrom,
@@ -175,15 +201,24 @@ std::optional<BodyContact> BodyAudit::actors(const ActorDefinition& first,
                                              const ActorDefinition& second,
                                              Vec3 secondFrom,
                                              Vec3 secondTo) {
+    const auto firstCenter = checkedCenter(first, firstFrom);
+    const auto secondCenter = checkedCenter(second, secondFrom);
+    static_cast<void>(checkedCenter(first, firstTo));
+    static_cast<void>(checkedCenter(second, secondTo));
+    const auto firstDisplacement = checkedDisplacement(firstFrom, firstTo);
+    const auto secondDisplacement = checkedDisplacement(secondFrom, secondTo);
     initialize();
     const auto body = shape(first), other = shape(second);
     auto hit = collide(*body,
-                       transform(first, firstFrom),
-                       (firstTo - firstFrom) - (secondTo - secondFrom),
+                       transform(first.body, firstCenter),
+                       firstDisplacement - secondDisplacement,
                        *other,
-                       transform(second, secondFrom));
-    if (hit)
-        hit->position += (secondTo - secondFrom) * hit->fraction;
+                       transform(second.body, secondCenter));
+    if (hit) {
+        hit->position += secondDisplacement * hit->fraction;
+        if (!hit->position.finite())
+            throw std::runtime_error("Contact corporel non representable");
+    }
     return hit;
 }
 } // namespace rgn_editor

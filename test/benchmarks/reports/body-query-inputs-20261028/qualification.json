@@ -1,0 +1,28 @@
+{
+  "base": "0cf3fa0a459a53f7eb4f035fb690e41256cf1026",
+  "source_sha256_lf": {
+    "tools/editor/src/body_audit.cpp": "54bfc7ac42200016c6b1c4b1f10817081d4cb39639c162d554e81e420bd6030c",
+    "tools/editor/include/rgn_editor/body_audit.h": "39ca639499c4c6d214d86f15fb03b25cd9f3821e3e2dc7d01cdf92dc703ef569",
+    "tools/editor/tests/body_contact_tests.cpp": "d0624ac91db2698a631fb2c84f8cb8539f38037308595ecdf682f548af5e94da"
+  },
+  "archive_sha256": "0715ac16178227bf4b4379452c90c069e324f2346e066ba529ada180a90d89f6",
+  "archive_bytes": 46760,
+  "logical_files": 51,
+  "logical_bytes": 2186209,
+  "windows_receipt": "owner/green-windows/20261028-205945-342ec5e8/regression.json",
+  "linux_receipt": "linux/development/20261028-210355-07bcb2d4/regression.json",
+  "tests_per_os": 2,
+  "invalid_anchors": 108,
+  "center_overflows": 12,
+  "sweep_overflows": 84,
+  "historical_geometry": 48,
+  "historical_relative_pairs": 96,
+  "compact_contacts": 12,
+  "support_variants_per_os": 72,
+  "strict_units": 2,
+  "remaining": {
+    "checked": 128,
+    "total": 222,
+    "open": 94
+  }
+}

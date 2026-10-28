@@ -17,6 +17,9 @@ struct BodyContact {
 // Actor shapes follow actorCollisionShape: only known BodyKind identities, with
 // finite strictly positive dimensions. Invalid identities/dimensions throw;
 // they never select another primitive implicitly. Feet anchors are world-space.
+// Anchors and derived centres/displacements must remain finite in binary32,
+// as must the swept displacement norm. Invalid/unrepresentable queries throw
+// before collision dispatch; they never certify an empty collision result.
 class BodyAudit {
 public:
     explicit BodyAudit(std::span<const Triangle> geometry);

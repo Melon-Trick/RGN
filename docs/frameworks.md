@@ -1260,7 +1260,9 @@ Les requêtes [BodyAudit](../tools/editor/src/body_audit.cpp) convertissent la
 forme partagée `actorCollisionShape`, propriétaire d'identité/dimensions dans
 `actors/body`, en primitifs Jolt. Une identité inconnue est refusée ; géométrie
 retenue et balayages relatifs restent distincts d'une réponse dynamique aux
-contacts. [Contrôles analytiques et refus historique](../test/benchmarks/reports/studio-body-contact-20261028/README.md).
+contacts. Les [gardes de requêtes](../test/benchmarks/reports/body-query-inputs-20261028/README.md)
+refusent aussi ancres/centres/déplacements et normes non représentables avant
+dispatch, sans convertir une donnée invalide en absence de contact. [Contrôles analytiques et refus historique](../test/benchmarks/reports/studio-body-contact-20261028/README.md).
 `actors/body` possède aussi les dimensions validées, les centres des hémisphères
 et les bornes typées par corps. Sélection et collecte de trafic utilisent ces
 bornes ; une capsule compacte garde sa sphère conservatrice sous les pieds.
