@@ -1,0 +1,21 @@
+{
+  "owner": "build/ground-jump-journey-20261028",
+  "maximum_generated_bytes": 32000000,
+  "owner_before_retirement_bytes": 9088329,
+  "owner_after_retirement_bytes": 1765,
+  "removed_bytes": 9086564,
+  "retained": [
+    "NEXT.json",
+    "pending-native-test-main.patch"
+  ],
+  "configured_builds": [
+    "build/Windows/editor",
+    "build/Linux/editor-headless"
+  ],
+  "sdk_copies": 0,
+  "archive_verified_before_retirement": true,
+  "wsl_owned_scratch_remaining": [],
+  "wsl_free_bytes": 839108321280,
+  "windows_free_bytes": 166119571456,
+  "note": "Two small evidence archives retain sources, red controls, traces and profile; configured SDK trees are reused. No navigation runtime writer added."
+}

@@ -226,6 +226,14 @@ Gradle compile une seule fois ; il réutilise ses classes pour `nativeTest`.
 Il n'est donc pas nécessaire de relancer `run_tests.ps1` après ce passage.
 `--publication` ajoute les artefacts et leur vérification Maven au même graphe.
 
+Pour le retour court natif, `ground-actions` sélectionne les sauts Ground générés
+et le protocole des liens locaux ; `velocity-envelope` sélectionne le certificat
+de vitesse/accélération/jerk. Composer avec `controller-lookahead` pour ses quatre
+familles, et `ground-motion-corpus` pour les parcours physiques Recast Dungeon
+initiaux/édités dans les deux sens. Cette composition exécute huit contrats,
+sans campagne Java, Studio ou benchmark implicite. Elle ne qualifie pas à elle
+seule la chaîne des sauts générés à travers les ports C et Java.
+
 `intent-preparation-core` construit quatre exécutables : capture/préparation,
 copie de contrôleur, remplacement de prévision et transport C. Il rejoue leurs
 contrats de worker, durée de vie, quota, read-set et publication, ainsi que quatre

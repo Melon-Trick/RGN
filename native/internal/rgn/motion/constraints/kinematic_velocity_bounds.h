@@ -23,6 +23,26 @@ inline Vec3 brakingVelocity(Vec3 velocity, Vec3 acceleration, float maximumJerk,
             : 0.F;
     return velocity + acceleration * (decay * step);
 }
+/// Minimum-norm point of the one-tick jerk sphere, as a proposal only. Form its
+/// centre in double: rounding velocity + acceleration*dt to Vec3 can erase a
+/// thin overlap with the speed sphere. Radial acceleration decay is a different
+/// point and may lie many float ULPs away even when a representable overlap exists.
+/// Valid finite observations, nonnegative jerk and positive dt are required.
+/// O(1) time/stack, no allocation, callback or retained state. Conversion back to
+/// float grants nothing: the caller must recertify speed, actual derivatives and
+/// the continuation under the original physical bounds.
+inline Vec3
+minimumNormJerkProposal(Vec3 velocity, Vec3 acceleration, float maximumJerk, float step) {
+    const double x = double(velocity.x) + double(acceleration.x) * double(step);
+    const double y = double(velocity.y) + double(acceleration.y) * double(step);
+    const double z = double(velocity.z) + double(acceleration.z) * double(step);
+    const double radius = double(maximumJerk) * double(step) * double(step);
+    const double magnitude = std::hypot(x, y, z);
+    const double fraction = magnitude > radius ? 1. - radius / magnitude : 0.;
+    return {static_cast<float>(x * fraction),
+            static_cast<float>(y * fraction),
+            static_cast<float>(z * fraction)};
+}
 /// Conservative continuation envelope. The acceleration sphere uses min(acceleration,braking),
 /// so geometric decay of the next acceleration stays valid when its sign relative to velocity
 /// changes. Validated finite nonnegative limits and positive step are required by the caller.

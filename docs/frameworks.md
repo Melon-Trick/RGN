@@ -437,6 +437,14 @@ de 729 candidats du helper métrique remplacé, avec 108 octets de lignes.
 Le prédicat physique existant reste identique, sans allocation ou publication
 ajoutée. [Contrat, consommateurs et qualification ciblée](../test/benchmarks/reports/physical-lookahead-20261027/README.md).
 
+Le même certificat possède `minimumNormJerkProposal`, proposition pure de norme
+minimale de la sphère de jerk formée en double : O(1), sans allocation ni
+autorité. Après échec des réparations existantes seulement, l’enveloppe
+rejoue sa grille couplée autour de ce point : au plus 729 certificats purs
+supplémentaires, O(E²) travail/O(E) pile, E=4 conservé. Aucune faisabilité
+n’est accordée sans le prédicat strict inchangé. Le travail maximal sur refus
+augmente ; aucun gain CPU global revendiqué. [Qualification ciblée et limites](../test/benchmarks/reports/jerk-rest-overlap-20261028/README.md).
+
 La [construction segment/plan binaire32](../native/internal/rgn/framework/math/binary32_plane_intersection.h)
 appartient également à `framework/math`. Son admission vérifie l'environnement
 IEEE/arrondi au plus proche et les subnormaux ; l'appelant le conserve jusqu'à

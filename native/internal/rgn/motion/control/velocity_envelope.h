@@ -87,28 +87,53 @@ inline bool enforceVelocityEnvelope(const NavigationAgentProfile& agent,
     if (projected.status != VelocityProjectionStatus::success || !permitted(selected)) {
         bool certified = brakingPermitted;
         selected = braking;
+        const auto accept = [&](Vec3 candidate) {
+            if (!permitted(candidate))
+                return false;
+            selected = candidate;
+            return true;
+        };
         if (!certified) {
             // Near tangency, rounding each component can require several ULPs in
             // another component to remain inside both speed and jerk spheres.
             // Search a bounded float lattice; never enlarge the physical limits.
-            certified = visitFloatLattice<physicalStepRepairExtent>(braking, [&](Vec3 candidate) {
-                if (!permitted(candidate))
-                    return false;
-                selected = candidate;
-                return true;
-            });
+            certified = visitFloatLattice<physicalStepRepairExtent>(braking, accept);
         }
         if (!certified) {
             certified =
-                visitKinematicVelocityLattice<physicalStepRepairExtent>(
-                    braking, state.velocity, state.acceleration,
-                    agent.maximumSpeed, agent.maximumAcceleration, agent.maximumDeceleration,
-                    agent.maximumJerk, dt, [&](Vec3 candidate) {
-                    if (!permitted(candidate))
-                        return false;
-                    selected = candidate;
-                    return true;
-                });
+                visitKinematicVelocityLattice<physicalStepRepairExtent>(braking,
+                                                                        state.velocity,
+                                                                        state.acceleration,
+                                                                        agent.maximumSpeed,
+                                                                        agent.maximumAcceleration,
+                                                                        agent.maximumDeceleration,
+                                                                        agent.maximumJerk,
+                                                                        dt,
+                                                                        accept);
+        }
+        if (!certified) {
+            // Keep every previously certified result and its search order. Only
+            // after the old decay-centred repairs fail, centre the same bounded
+            // coupled grid at the rest-side extremum of the true jerk sphere.
+            // The grid extent and projector's iteration limit are unchanged.
+            // This adds at most 729 pure certificate calls (existing E=4),
+            // O(E^2) work for n=2E+1 coordinates, O(E) stack and no
+            // allocation/retained storage; arithmetic certificate cost is separate.
+            // It is a feasibility repair, not an
+            // asymptotic or measured CPU improvement. No physical limit, caller
+            // quota, callback grant, work refund or prediction horizon changes.
+            const auto rest =
+                minimumNormJerkProposal(state.velocity, state.acceleration, agent.maximumJerk, dt);
+            certified =
+                visitKinematicVelocityLattice<physicalStepRepairExtent>(rest,
+                                                                        state.velocity,
+                                                                        state.acceleration,
+                                                                        agent.maximumSpeed,
+                                                                        agent.maximumAcceleration,
+                                                                        agent.maximumDeceleration,
+                                                                        agent.maximumJerk,
+                                                                        dt,
+                                                                        accept);
         }
         if (!certified) {
             return false;

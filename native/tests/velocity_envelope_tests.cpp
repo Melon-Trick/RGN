@@ -124,6 +124,60 @@ struct TangentContinuationCase {
         return value * (factor * sign);
     }
 };
+void restNadirContinuation(const TangentContinuationCase& fixture) {
+    MovementState state;
+    state.velocity = fixture.frame({-0x1.71788cp-1F, -0x1.57127p-1F, 0}, fixture.space);
+    state.acceleration =
+        fixture.frame({-0x1.a1accp-1F, -0x1.83c7p-1F, 0}, fixture.space * fixture.rate);
+    NavigationAgentProfile profile;
+    profile.maximumSpeed = fixture.space;
+    profile.maximumAcceleration = 4 * fixture.space * fixture.rate;
+    profile.maximumDeceleration = profile.maximumAcceleration;
+    profile.maximumJerk = 20 * fixture.space * fixture.rate * fixture.rate;
+    const float step = (1.F / 32) / fixture.rate;
+    // Independent representable witness for the captured thin speed/jerk lens.
+    // Its next acceleration can reach zero in one more jerk-bounded tick, so a
+    // constant-velocity continuation remains within speed without further growth.
+    const auto witness = fixture.frame({-0x1.7732p-1F, -0x1.5c62b2p-1F, 0}, fixture.space);
+    const auto acceleration = (witness - state.velocity) / step;
+    const auto jerk = (acceleration - state.acceleration) / step;
+    require(magnitude(witness) <= double(profile.maximumSpeed)
+                && magnitude(acceleration) <= double(profile.maximumAcceleration)
+                && magnitude(jerk) <= double(profile.maximumJerk)
+                && magnitude(acceleration) <= double(profile.maximumJerk) * double(step),
+            "the thin-lens regression must retain its independent feasible float witness");
+    for (unsigned frame = 0; frame < 64; ++frame) {
+        MovementCommand command;
+        command.desiredVelocity =
+            frame == 0 && fixture.coast
+                ? fixture.frame({-0x1.6adf06p-1F, -0x1.50f148p-1F, 0}, fixture.space)
+                : Vec3{};
+        require(motion_detail::enforceVelocityEnvelope(profile, state, step, command),
+                "the rest-side jerk sphere must not hide a feasible representable continuation");
+        const auto actualAcceleration = (command.desiredVelocity - state.velocity) / step;
+        const auto actualJerk = (actualAcceleration - state.acceleration) / step;
+        require(magnitude(command.desiredVelocity) <= double(profile.maximumSpeed)
+                    && magnitude(actualAcceleration) <= double(profile.maximumAcceleration)
+                    && magnitude(actualJerk) <= double(profile.maximumJerk)
+                    && command.desiredAcceleration == actualAcceleration
+                    && command.desiredJerk == actualJerk,
+                "rescued continuation must export its actual derivatives under unchanged limits");
+        state.velocity = command.desiredVelocity;
+        state.acceleration = actualAcceleration;
+    }
+}
+void restNadirContinuations() {
+    unsigned count{};
+    for (float space : {.5F, 1.F, 2.F})
+        for (float rate : {.5F, 1.F, 2.F})
+            for (unsigned plane = 0; plane < 3; ++plane)
+                for (float sign : {-1.F, 1.F})
+                    for (bool coast : {false, true}) {
+                        restNadirContinuation({space, rate, plane, sign, coast});
+                        ++count;
+                    }
+    std::cout << "rest_nadir_continuations=" << count << " steps_each=64\n";
+}
 void tangentContinuation(const TangentContinuationCase& fixture, MovementState state) {
     // Captured after two valid low-speed commands in a retained bent corridor.
     // The ideal decay rounds to an unchanged velocity; releasing its acceleration
@@ -296,6 +350,7 @@ int main() {
     try {
         terminalResponseContracts();
         projectionContracts();
+        restNadirContinuations();
         tangentContinuations();
         latticeContracts();
         // Native Recast reverse-route observations at speed/jerk sphere tangency.

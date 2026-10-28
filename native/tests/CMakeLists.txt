@@ -719,6 +719,8 @@ if(RGN_NATIVE_ENABLE_AVOIDANCE)
 endif()
 
 if(RGN_NATIVE_ENABLE_GROUND)
+    rgn_native_test(rgn.ground-jump-journey ground_jump_journey_tests.cpp)
+    set_tests_properties(rgn.ground-jump-journey PROPERTIES TIMEOUT 120 LABELS "ground;actions;regression")
     add_executable(rgn.retained-load retained_load_tests.cpp ../benchmarks/allocation_probe.cpp)
     add_executable(rgn.compute-corpus compute_corpus_tests.cpp)
     add_executable(rgn.cbs-physical-corpus cbs_physical_corpus_tests.cpp)

@@ -2828,6 +2828,38 @@
       ],
       "java": false,
       "python": false
+    },
+    "velocity-envelope": {
+      "targets": [
+        "rgn.velocity-envelope"
+      ],
+      "tests": [
+        "velocity-envelope"
+      ],
+      "java": false,
+      "python": false
+    },
+    "ground-actions": {
+      "targets": [
+        "rgn.ground-jump-journey",
+        "rgn.provider-link-motion"
+      ],
+      "tests": [
+        "ground-jump-journey",
+        "provider-link-motion"
+      ],
+      "java": false,
+      "python": false
+    },
+    "ground-motion-corpus": {
+      "targets": [
+        "rgn.ground-corpus"
+      ],
+      "tests": [
+        "ground-motion-corpus"
+      ],
+      "java": false,
+      "python": false
     }
   }
 }
