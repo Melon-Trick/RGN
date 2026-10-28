@@ -10,9 +10,34 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace rgn::motion_detail {
 namespace {
+// Energy identity v_now^2 <= v_bend^2 + 2*D*gap, with v_bend^2=A/k.
+// Positive curvature and nonnegative ordered arc gap are producer preconditions.
+// This is a preference bound, not a jerk, collision or stopping certificate.
+// O(1) time/stack, no allocation, callback or retained state. The existing curve
+// sampling, physical certificates and reclamation keep their separate costs.
+float curvatureApproachSpeed(float curvature,
+                             float gap,
+                             const TrajectoryTrackingDynamics& dynamics,
+                             float maximumSpeed) {
+    // The factor two is the energy identity above. Above half FLT_MAX its
+    // float intermediate would overflow, and multiplying by a zero arc gap
+    // would erase the cap through NaN. This is a representation boundary,
+    // not a user limit. Preserve ordinary arithmetic exactly; widen only that
+    // unsafe intermediate and apply the user's ceiling before narrowing.
+    constexpr float largestSafelyDoubledFloat = std::numeric_limits<float>::max() / 2;
+    if (dynamics.maximumDeceleration <= largestSafelyDoubledFloat)
+        return std::min(maximumSpeed,
+                        std::sqrt(dynamics.maximumAcceleration / curvature
+                                  + 2 * dynamics.maximumDeceleration * gap));
+    const double squared = double(dynamics.maximumAcceleration) / double(curvature)
+                           + 2. * double(dynamics.maximumDeceleration) * double(gap);
+    return static_cast<float>(std::min(double(maximumSpeed), std::sqrt(squared)));
+}
+
 // Same bounded scan as the controller previously owned. For A retained arc
 // samples, each sample costs O(log A); the existing 17 reads cost O(log A)
 // overall, with O(1) auxiliary/retained storage and no oracle/allocation. This
@@ -41,11 +66,8 @@ float curvatureSpeedLimit(const NavigationTrajectory& trajectory,
             const auto future = trajectory.sample(along);
             if (!future || future->curvature <= 1.e-6F)
                 continue;
-            const float lateralLimitSquared = dynamics.maximumAcceleration / future->curvature;
             maximumSpeed =
-                std::min(maximumSpeed,
-                         std::sqrt(lateralLimitSquared
-                                   + 2 * dynamics.maximumDeceleration * (along - cursor)));
+                curvatureApproachSpeed(future->curvature, along - cursor, dynamics, maximumSpeed);
         }
     }
     return maximumSpeed;
@@ -137,11 +159,12 @@ TrackingIntent followGeometry(const NavigationTrajectory& trajectory,
                                 dynamics.maximumSpeed
                                     * arrivalSpeedScale(distance(position, target->position),
                                                         settings.slowdownDistance));
-    // A visible terminal chord ends at rest: endpoint curvature must not impose
-    // an arbitrarily low cruise speed while returning from a small overshoot.
+    // Apply future curvature at its ordered location, including the distance
+    // available for deceleration. A preview bend is not the body's current bend.
+    // The visible terminal chord still ends at rest, not at its endpoint curvature.
     if (target->position != endpoint->position && target->curvature > 1.0e-6F)
-        maximumSpeed =
-            std::min(maximumSpeed, std::sqrt(dynamics.maximumAcceleration / target->curvature));
+        maximumSpeed = curvatureApproachSpeed(
+            target->curvature, target->distance - cursor, dynamics, maximumSpeed);
     maximumSpeed = curvatureSpeedLimit(trajectory,
                                        cursor,
                                        result.remainingDistance,

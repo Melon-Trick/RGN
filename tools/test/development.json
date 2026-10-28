@@ -7,6 +7,12 @@
       "java": false,
       "python": false
     },
+    "tracking-response": {
+      "targets": ["rgn.tracking-response"],
+      "tests": ["tracking-response"],
+      "java": false,
+      "python": false
+    },
     "tracking-preference": {
       "targets": ["rgn.velocity-envelope", "rgn.path-following", "rgn.movement-controller", "rgn.controller-frontier", "rgn.controller-lookahead"],
       "tests": ["velocity-envelope", "path-following", "movement-controller", "controller-frontier", "controller-lookahead", "controller-lookahead.hermite", "controller-lookahead.catmull", "controller-lookahead.natural"],

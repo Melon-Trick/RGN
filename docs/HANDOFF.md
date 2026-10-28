@@ -73,29 +73,21 @@ cognitives et Memcheck Document propres ; deux constats hérités de headers res
 sous LINT-002/ARCH-001, Native et guides historiques identiques. Suite concrète :
 contacts/support après publication et autres corps/modèles, en conservant refus,
 observations et récupération explicitement autorisée. Compteur128/222 inchangé.
-L'[adaptateur de contacts corporels](../test/benchmarks/reports/studio-body-contact-20261028/README.md)
-partage maintenant les formes natives ; une identité inconnue n'est plus
-interprétée comme une capsule. Les requêtes sont vérifiées séparément de la
-réponse aux contacts. Nouveau refus du consommateur historique : `editor-reports`
-termine en `incomplete` sur Recast-1 aller, même après reconstruction de l'ancienne
-source corporelle ; trente sorties identiques hors temps, plafond conservé.
-Suite concrète : isoler ce défaut d'arrivée dans son propriétaire de suivi, puis
-reprendre contacts/support et autres corps. Ne pas compter ce consommateur comme
-passant ni répéter toute la suite Studio pour le diagnostic ciblé.
-La [préférence préparée](../test/benchmarks/reports/tracking-preference-20261028/README.md)
-appartient maintenant à `TrackingIntent` ; le contrôleur n'en reconstruit plus
-les règles. C'est une extraction conservatrice : cinq traces identiques,
-refus Recast inchangé. L'avoidance/publication suivent exactement la commande.
-Essais exclus : cap de visibilité sans effet ; aperçu filtré utilisé comme
-préférence physique, plus rapide mais refusant l'ancienne spline naturelle.
-Le [témoin de contact inévitable](../test/benchmarks/reports/tracking-contact-refusal-20261028/README.md) conserve maintenant
-192 refus par OS : quatre seuls contrats de suivi, anciens parcours et revues
-passent, Native identique. Deux préférences vers une vitesse de passage sont
-exclues : leur spline sort déjà de l’ensemble viable avant le refus. Le journal
-CTest Linux est récupéré du build après disparition du scratch initial ; aucune
-navigation rejouée pour cette collecte. Prochaine action : démontrer une
-continuation viable avant remplacement, puis le parcours au plafond inchangé.
-Ne pas confondre gain partiel et livraison.
+L’[adaptateur de contacts corporels](../test/benchmarks/reports/studio-body-contact-20261028/README.md)
+partage les formes natives et refuse les identités inconnues. Le défaut d’arrivée
+Recast découvert par son consommateur est maintenant [corrigé](../test/benchmarks/reports/tracking-curvature-capture-20261028/README.md) :
+borne de courbure future à la bonne distance, capture exacte conservée dans la
+région finale, garde numérique de débordement. Référence32 reconstruite :
+20→24 arrivées, quatre récupérées en aller/retour et monde initial/édité, aucune
+perdue ; mêmes 32 géométries. Dix seuls CTests par OS, 162 cas de courbure,
+216 captures/12 frontières et anciens parcours passent ; 29 220 observations
+par OS sous V/A/J stricts, commande et publication identiques. Revue stricte et
+mémoire propres ; cognitifs hérités 26/71 restent ouverts. Les quatre cas
+Recast-2 incomplets et quatre routes indisponibles ne sont pas résolus.
+Les [préférences rejetées](../test/benchmarks/reports/tracking-contact-refusal-20261028/README.md)
+restent exclues, sans changement de budget ou mode. Suite : contacts/support
+après publication, mutations et autres corps/modèles ; conserver ces huit issues
+Recast et distinguer admission cinématique d’une réponse physique d’hôte.
 Le [cycle natif multi-providers/actions](../test/benchmarks/reports/action-composition-20261028/README.md)
 est qualifié : 192 parcours complets par OS, même suite Service/Engine, cinq
 catégories et dix anciens parcours conservés. Une seule cible/CTest par OS,

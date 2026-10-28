@@ -130,9 +130,27 @@ Vec3 terminalVelocityPreference(const NavigationAgentProfile& agent,
                                 const motion_detail::ControllerIntent& candidate,
                                 Vec3 shapedVelocity,
                                 float deltaTime,
-                                float roundingAcceleration) {
+                                float roundingAcceleration,
+                                float arrivalTolerance) {
     const auto& terminal = candidate.terminal;
     const auto& intent = candidate.motion;
+    // Keep an already reachable exact-rest tail instead of pulling the body
+    // back toward the final centre. The moving proposal still receives the
+    // common actual-derivative/rounded-sweep certificate. The two remaining
+    // zero-velocity/release steps have no displacement; no extra oracle calls,
+    // prediction horizon, retry or execution authority are introduced.
+    if (terminal && intent.reachedPathEnd && shapedVelocity != Vec3{}
+        && !agent.moveOnlyInFacingDirection
+        && distance(integrateKinematicPosition(state.position, shapedVelocity, deltaTime),
+                    *terminal)
+               <= arrivalTolerance
+        && motion_detail::prepareExactRestCapture(
+            shapedVelocity,
+            (shapedVelocity - state.velocity) / deltaTime,
+            std::min(agent.maximumAcceleration, agent.maximumDeceleration) - roundingAcceleration,
+            agent.maximumJerk - roundingAcceleration / deltaTime,
+            deltaTime))
+        return shapedVelocity;
     // Geometry, not the consumer's representation guess, authorizes the
     // final response. Facing-constrained translation retains its existing
     // shaping contract; a Cartesian proposal must not bypass that policy.
@@ -405,8 +423,13 @@ MovementCommand MovementController::applyStep(const MovementState& state,
             roundingAcceleration,
             braking_ || (motionPlan_ && motionPlan_->constraint()),
             stopping);
-        result.desiredVelocity = terminalVelocityPreference(
-            agent_, state, candidate, shaped.desiredVelocity, deltaTime, roundingAcceleration);
+        result.desiredVelocity = terminalVelocityPreference(agent_,
+                                                            state,
+                                                            candidate,
+                                                            shaped.desiredVelocity,
+                                                            deltaTime,
+                                                            roundingAcceleration,
+                                                            settings_.effectiveArrivalTolerance());
         result.desiredAcceleration = shaped.desiredAcceleration;
         result.desiredJerk = shaped.desiredJerk;
     };

@@ -338,6 +338,7 @@ void corpusContracts(const std::filesystem::path& corpus,
     std::mt19937 random(42);
     std::size_t executed{};
     std::size_t succeeded{};
+    bool terminalCurvatureValid = true;
     for (int pair = 0; pair < 8; ++pair) {
         auto start = centers[random() % centers.size()];
         auto goal = centers[random() % centers.size()];
@@ -419,15 +420,18 @@ void corpusContracts(const std::filesystem::path& corpus,
                         "external geometry must be checked");
                 std::cout << name << " navigation=" << verdictName(runner.report().navigation())
                           << " failed=" << runner.report().failed() << '\n';
+                // Retain the failure verdict, but collect the whole independent
+                // matrix before reporting it. The deadline/assertion is unchanged.
                 if (pair == 1 && direction == 0)
-                    require(runner.report().navigation() == RunVerdict::succeeded,
-                            "terminal curvature must not invalidate the Recast arrival command");
+                    terminalCurvatureValid &= runner.report().navigation() == RunVerdict::succeeded;
                 std::swap(start, goal);
             }
             if (phase == 1)
                 require(document.undo(), "external edit undo");
         }
     }
+    require(terminalCurvatureValid,
+            "terminal curvature must not invalidate the Recast arrival command");
     require(executed > 0, "external cases must exercise executable native plans");
     require(succeeded >= 22, "external corpus must preserve its 22 successful arrivals");
     std::cout << "External executable plans=" << executed << "/32\n";

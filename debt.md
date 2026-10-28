@@ -479,20 +479,21 @@ diagnostic ; les corpus Recast versionnés permettent de poursuivre indépendamm
 <a id="kin-001"></a>
 ## KIN-001 — Continuité dynamique et certification corporelle
 
-La [préférence de suivi partagée](test/benchmarks/reports/tracking-preference-20261028/README.md)
-possède explicitement le cap et la vitesse préparés, distincts de l'aperçu filtré.
-L'ownership est extrait à comportement conservé : les cinq traces Recast de
-commandes/observations restent identiques. Le suivi commande lui-même les
-ralentissements ; aucune perte dans l'avoidance ou la publication n'est observée.
-Retirer le cap reconstruit améliore le parcours mais refuse l'ancienne spline
-naturelle ; cette variante et le remplacement complet sont rejetés. L'arrivée
-à 1 800 pas demeure refusée, sans augmentation de budget ou qualification physique.
-Le [témoin indépendant de contact](test/benchmarks/reports/tracking-contact-refusal-20261028/README.md)
-ajoute 192 refus par OS derrière le même contrôleur : cinq axes, quatre familles,
-anciens parcours et revues conservés. Deux essais état/vitesse de passage sont
-exclus : le refus survient depuis un état déjà physiquement irrécupérable au pas
-suivant. Les sources et archives Native sont rétablies identiques ; ne pas
-transformer une position supportée en certificat de continuation viable.
+Le [défaut de suivi Recast](test/benchmarks/reports/tracking-curvature-capture-20261028/README.md) est corrigé dans son
+périmètre : plafond de courbure future à la distance du virage, puis conservation
+d’une capture exacte admissible dans la région finale. Les 32 situations de la
+référence reconstruite passent de 20 à 24 arrivées, sans perte ; quatre trajets
+aller/retour et monde édité récupérés au plafond original. Les 32 routes sont
+identiques, dix seuls CTests passent par OS avec 162 cas de courbure, 216 captures
+et 12 frontières numériques. 29 220 observations par OS sous V/A/J stricts et
+commande/préférence/publication identiques, sans epsilon. Aucun arrêt instantané,
+retry ou quota ajouté ; les étapes de capture restantes ne déplacent pas le corps.
+Revue stricte et mémoire du nouveau test propres ; cognitifs hérités 26/71 ouverts.
+Quatre parcours Recast-2 incomplets et quatre routes indisponibles restent hors
+réussite. Les autres coefficients/plages extrêmes ne sont pas qualifiés par les
+12 frontières du seul producteur. Les [anciennes variantes](test/benchmarks/reports/tracking-contact-refusal-20261028/README.md)
+restent exclues ; contacts/mutations après publication et autres corps/modèles
+restent à qualifier. Aucune clôture de physique globale ou du ticket déduite.
 
 L'[adaptateur de contacts Studio](test/benchmarks/reports/studio-body-contact-20261028/README.md)
 consomme maintenant le contrat de forme partagé avec l'avoidance : identité
@@ -872,13 +873,18 @@ certificats ; son ancien helper de vitesse et la reconstruction de direction
 sont retirés. Aucun nouveau mode public, réglage, callback ou propriétaire de
 mouvement. Les deux préférences ne sont pas interchangeables : les essais qui
 les confondent refusent une régression naturelle et restent hors production.
+Les [bornes de courbure et de capture](test/benchmarks/reports/tracking-curvature-capture-20261028/README.md)
+réutilisent ces propriétaires : calculs purs, tolérance publique et certificat
+physique commun, aucune autorité/stratégie publique supplémentaire. La frontière
+numérique D testée ne qualifie pas les autres coefficients ou les normes des
+profils physiques extrêmes ; leur plage complète reste à auditer sous ARCH-001.
 
 La [conversion corporelle Jolt](test/benchmarks/reports/studio-body-contact-20261028/README.md)
 réutilise `actorCollisionShape` pour l'identité et les dimensions au lieu d'un
 fallback implicite indépendant. BodyAudit reste un oracle de balayage retenu,
 sans autorité d'exécution ou simulation de contact. Ses consommateurs et leurs
-refus restent distingués ; le défaut d'arrivée Recast reproduit sur la base
-n'est pas absorbé dans une prétendue qualification globale de physique.
+refus restent distingués ; le défaut d'arrivée Recast est corrigé dans le
+périmètre ci-dessus, sans qualification globale de la physique.
 
 La [source de navigation Studio](test/benchmarks/reports/studio-document-source-20261028/README.md)
 est possédée par Document, épinglée par Runner/continuation/SceneJob et revalidée
@@ -1517,11 +1523,14 @@ zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce tic
 <a id="lint-002"></a>
 ## LINT-002 — Constats de l’analyse statique courante
 
-Le [contrat de préférence](test/benchmarks/reports/tracking-preference-20261028/README.md)
-et ses helpers ajoutés restent sous 25 ; les trois unités passent le strict.
-Deux dettes sont reproduites sur les fichiers principaux sauvegardés de la base :
-`certifyRoundedStep` 26 inchangé et `corpusContracts` 72→71 après isolation de
-l'I/O de trace. Aucun seuil relevé ou suppression ajoutée. Un premier overlay
+Le [correctif de courbure/capture](test/benchmarks/reports/tracking-curvature-capture-20261028/README.md)
+conserve les nouveaux helpers sous 25 ; quatre unités passent le strict. Les
+imports directs manquants de la nouvelle fixture sont corrigés, sans suppression.
+Deux dettes héritées restent : `certifyRoundedStep` 26 (corps identique à la base)
+et `corpusContracts` 71 inchangé après collecte complète de la matrice. La
+[qualification précédente](test/benchmarks/reports/tracking-preference-20261028/README.md)
+a conservé leurs sources de référence, dont le passage72→71. Aucun seuil relevé
+ou suppression ajoutée. Un premier overlay
 qui gardait les numéros de lignes courants est écarté ; les copies de sources
 ont leurs entrées de compilation explicites pour la comparaison retenue.
 

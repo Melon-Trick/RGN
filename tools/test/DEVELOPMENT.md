@@ -39,6 +39,12 @@ rapports/Recast : son refus d'arrivée courant reste un échec à investiguer,
 pas un passage implicite des deux premiers contrats. Les balayages de formes
 rigides ne qualifient ni une réponse aux contacts ni la physique d'un hôte.
 
+`tracking-response` sélectionne seulement les nouvelles régressions de borne de
+courbure future et de capture terminale exacte, avec variantes de repère/échelle,
+sens, cadence et famille de courbe. Ajouter `tracking-preference` pour leurs
+consommateurs directs ; `studio-route-trace` conserve les 32 parcours Recast,
+leurs assertions et leur plafond initial, y compris les refus attendus.
+
 `tracking-preference` cible seulement les huit contrats du contrôleur/producteur :
 préférences et enveloppes, follower, contrôleur, frontière et quatre familles de
 look-ahead. `studio-route-trace` rejoue seulement le corpus Recast ordinaire du

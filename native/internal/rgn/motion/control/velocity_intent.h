@@ -3,7 +3,35 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 namespace rgn::motion_detail {
+/// Next velocity can be exactly zero, followed by zero acceleration. Both
+/// transitions keep the current position under semi-implicit integration.
+/// Value calculation only: no body, source, cursor, publication or support grant.
+struct ExactRestCapture {
+    Vec3 acceleration;
+    Vec3 jerk;
+};
+/// Valid finite observation, positive step and nonnegative finite limits required.
+/// The returned derivatives use binary32 differences, not an epsilon or an
+/// instantaneous stop. Certify the moving prefix independently before admission.
+/// O(1) arithmetic/stack, no allocation, callbacks, rollout or retained storage;
+/// integration, support certificates and reclamation retain their separate costs.
+inline std::optional<ExactRestCapture> prepareExactRestCapture(
+    Vec3 velocity, Vec3 acceleration, float maximumDeceleration, float maximumJerk, float step) {
+    const auto stopAcceleration = -velocity / step;
+    const auto stopJerk = (stopAcceleration - acceleration) / step;
+    const auto magnitude = [](Vec3 value) {
+        return std::hypot(double(value.x), double(value.y), double(value.z));
+    };
+    if (stopAcceleration.finite() && stopJerk.finite()
+        && magnitude(stopAcceleration) <= double(maximumDeceleration)
+        && magnitude(stopJerk) <= double(maximumJerk)
+        && magnitude(stopAcceleration / step) <= double(maximumJerk))
+        return ExactRestCapture{stopAcceleration, stopJerk};
+    return std::nullopt;
+}
+
 /// Preferred velocity response, before either kinematic or physical execution certification.
 inline MovementCommand shapeVelocityIntent(const NavigationAgentProfile& agent,
                                            const MovementState& state,
@@ -47,19 +75,16 @@ inline MovementCommand shapeVelocityIntent(const NavigationAgentProfile& agent,
         // Capture exact zero only when both this stop and the following acceleration release
         // fit the original dynamics. Double hypot avoids a velocity epsilon and underflow;
         // the ordinary command still receives the shared continuation/terrain certificate.
-        const auto acceleration = -state.velocity / deltaTime;
-        const auto jerk = (acceleration - state.acceleration) / deltaTime;
-        const auto magnitude = [](Vec3 value) {
-            return std::hypot(double(value.x), double(value.y), double(value.z));
-        };
-        if (acceleration.finite() && jerk.finite()
-            && magnitude(acceleration) <= double(agent.maximumDeceleration - roundingAcceleration)
-            && magnitude(jerk) <= double(agent.maximumJerk - roundingAcceleration / deltaTime)
-            && magnitude(acceleration / deltaTime)
-                   <= double(agent.maximumJerk - roundingAcceleration / deltaTime)) {
+        const auto capture =
+            prepareExactRestCapture(state.velocity,
+                                    state.acceleration,
+                                    agent.maximumDeceleration - roundingAcceleration,
+                                    agent.maximumJerk - roundingAcceleration / deltaTime,
+                                    deltaTime);
+        if (capture) {
             result.desiredVelocity = {};
-            result.desiredAcceleration = acceleration;
-            result.desiredJerk = jerk;
+            result.desiredAcceleration = capture->acceleration;
+            result.desiredJerk = capture->jerk;
         }
     }
     return result;
