@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/studio-document-source-20261028/NEXT.json`.
+Reprise technique : `build/studio-body-contact-20261028/NEXT.json`.
 La recherche des sept empreintes anciennes parmi 413 blobs Git antérieurs
 ne retrouve aucun correspondant en brut/LF/CRLF. La fidélité intégrale reste
 ouverte sous REG-002 ; ne pas répéter la reconstruction sans nouvel indice
@@ -73,6 +73,15 @@ cognitives et Memcheck Document propres ; deux constats hérités de headers res
 sous LINT-002/ARCH-001, Native et guides historiques identiques. Suite concrète :
 contacts/support après publication et autres corps/modèles, en conservant refus,
 observations et récupération explicitement autorisée. Compteur128/222 inchangé.
+L'[adaptateur de contacts corporels](../test/benchmarks/reports/studio-body-contact-20261028/README.md)
+partage maintenant les formes natives ; une identité inconnue n'est plus
+interprétée comme une capsule. Les requêtes sont vérifiées séparément de la
+réponse aux contacts. Nouveau refus du consommateur historique : `editor-reports`
+termine en `incomplete` sur Recast-1 aller, même après reconstruction de l'ancienne
+source corporelle ; trente sorties identiques hors temps, plafond conservé.
+Suite concrète : isoler ce défaut d'arrivée dans son propriétaire de suivi, puis
+reprendre contacts/support et autres corps. Ne pas compter ce consommateur comme
+passant ni répéter toute la suite Studio pour le diagnostic ciblé.
 Le [cycle natif multi-providers/actions](../test/benchmarks/reports/action-composition-20261028/README.md)
 est qualifié : 192 parcours complets par OS, même suite Service/Engine, cinq
 catégories et dix anciens parcours conservés. Une seule cible/CTest par OS,

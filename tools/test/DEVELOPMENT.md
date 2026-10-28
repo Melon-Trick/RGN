@@ -32,6 +32,13 @@ géométrie/configuration doit toujours avancer la révision. Les sorties d'inte
 sont volumineuses : mesurer puis compresser/vérifier sur place avant copie,
 sans créer de SDK supplémentaire. Aucun benchmark ou test Java n'est sélectionné.
 
+Pour l'adaptateur corporel Studio, `studio-body-contact` exécute seulement les
+requêtes géométriques ; `studio-body-support` ajoute leur consommateur de support
+retenu. `studio-body-contact-consumers` ajoute le consommateur historique de
+rapports/Recast : son refus d'arrivée courant reste un échec à investiguer,
+pas un passage implicite des deux premiers contrats. Les balayages de formes
+rigides ne qualifient ni une réponse aux contacts ni la physique d'un hôte.
+
 Avec des scopes explicites, répéter `--path <chemin-relatif>` pour limiter aussi
 l'inventaire Git et `diff --check` aux fichiers/répertoires du composant travaillé,
 y compris ses nouveaux headers et régressions. Exemple :

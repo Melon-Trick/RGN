@@ -14,6 +14,9 @@ struct BodyContact {
 };
 // Collision queries against source geometry, independent of the navigation mesh.
 // These are swept rigid shapes, not a gravity/contact-response simulation.
+// Actor shapes follow actorCollisionShape: only known BodyKind identities, with
+// finite strictly positive dimensions. Invalid identities/dimensions throw;
+// they never select another primitive implicitly. Feet anchors are world-space.
 class BodyAudit {
 public:
     explicit BodyAudit(std::span<const Triangle> geometry);

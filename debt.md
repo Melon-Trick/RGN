@@ -479,6 +479,18 @@ diagnostic ; les corpus Recast versionnés permettent de poursuivre indépendamm
 <a id="kin-001"></a>
 ## KIN-001 — Continuité dynamique et certification corporelle
 
+L'[adaptateur de contacts Studio](test/benchmarks/reports/studio-body-contact-20261028/README.md)
+consomme maintenant le contrat de forme partagé avec l'avoidance : identité
+inconnue refusée au lieu de produire une capsule orientée différemment. Les
+balayages de paroi/sol et de corps relatifs couvrent capsules, sphères compactes
+et boîtes, trois échelles, deux repères/origines et les deux ordres : 48 géométries,
+96 paires relatives et trois refus par OS. Deux seuls CTests puis seul test retouché
+par OS, revue stricte/cognitive des deux unités passent. Cette preuve
+de requêtes ne qualifie aucune réponse dynamique aux contacts. Le consommateur
+Recast conserve un refus d'arrivée reproduit après reconstruction de la base ;
+trente sorties (22 rapports, huit scènes) sont identiques hors temps. Cause à établir sous REG-002/KIN-001,
+sans relever le plafond de pas ni considérer le consommateur comme passant.
+
 La [provenance des documents Studio](test/benchmarks/reports/studio-document-source-20261028/README.md)
 est maintenant distincte de leur version : collision de révisions reproduite,
 identité détenue partagée par copies/snapshots, rapports et continuations liés
@@ -837,6 +849,13 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
+
+La [conversion corporelle Jolt](test/benchmarks/reports/studio-body-contact-20261028/README.md)
+réutilise `actorCollisionShape` pour l'identité et les dimensions au lieu d'un
+fallback implicite indépendant. BodyAudit reste un oracle de balayage retenu,
+sans autorité d'exécution ou simulation de contact. Ses consommateurs et leurs
+refus restent distingués ; le défaut d'arrivée Recast reproduit sur la base
+n'est pas absorbé dans une prétendue qualification globale de physique.
 
 La [source de navigation Studio](test/benchmarks/reports/studio-document-source-20261028/README.md)
 est possédée par Document, épinglée par Runner/continuation/SceneJob et revalidée
@@ -1475,6 +1494,13 @@ zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce tic
 <a id="lint-002"></a>
 ## LINT-002 — Constats de l’analyse statique courante
 
+La [conversion corporelle et sa nouvelle fixture](test/benchmarks/reports/studio-body-contact-20261028/README.md)
+passent leurs revues strictes/cognitives ciblées. Deux imports explicites sont
+ajoutés ; le cast d'identité volontairement inconnue conserve une annotation
+locale du checker EnumCastOutOfRange, justifiée par la représentation int fixe
+de l'enum scoped et la régression de refus. Politique globale inchangée ; aucune
+propreté transversale ou mémoire Jolt déduite.
+
 La [revue de provenance Studio](test/benchmarks/reports/studio-document-source-20261028/README.md)
 passe sur douze unités en strict/cognitif avec filtre standard. Le contrôle élargi
 des headers reproduit exactement sur la base et le candidat deux constats :
@@ -1698,6 +1724,18 @@ prototypes stricts, exports et portabilité ; pas de suppressions générales.
 
 <a id="reg-002"></a>
 ## REG-002 — Mesures et qualification multiplateforme
+
+Le [consommateur de rapports corporels Studio](test/benchmarks/reports/studio-body-contact-20261028/README.md)
+échoue sur `recast-1-0-0` : navigation incomplete avant l'assertion d'arrivée,
+plafond original 1 800 pas conservé. L'ancienne source BodyAudit reconstruite
+reproduit le même refus ; trente sorties précédentes sont identiques hors
+champs de durées. À la coupure le corps avance encore à 2,072 m/s, à 3,562 m
+du but, sans première erreur physique ; ne pas conclure à une stagnation ou
+à un plafond impossible sur ce seul constat. La première tentative de référence, qui conservait un timestamp
+ancien et ne reconstruisait rien, est explicitement exclue. Ce constat ne
+qualifie pas le corpus ; isoler l'arrivée dans le propriétaire de suivi sous
+KIN-001 avant un nouveau rejeu ciblé. Les 57 fichiers Windows préexistants sont
+restaurés après comparaison, les deux sorties d'échec restent archivées.
 
 Inventaire Git ciblé optionnel : `--path` avec scopes explicites, mêmes filtres littéraux pour inventaire/diff, timeouts avant build et provenance de sous-ensemble. 28 tests du runner par OS ; retours Git réels 0,409 s Windows/0,679 s Linux sur quatre chemins déclarés, sans build ni campagne de navigation. [Contrat et limites](test/benchmarks/reports/scoped-inventory-20261027/README.md).
 

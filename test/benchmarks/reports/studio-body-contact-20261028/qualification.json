@@ -1,0 +1,16 @@
+{
+  "base": "d30e6ecb",
+  "source_sha256": {
+    "tools/editor/src/body_audit.cpp": "2d87412cc8f656bab3d4370f9359752e41ed35acd81bbcf8fa1c77790c89bdc5",
+    "tools/editor/include/rgn_editor/body_audit.h": "75bcacf5ea4d51c49fd275de4795d7968db82891deb0746b424f320faed99b59",
+    "tools/editor/src/actors/body.cpp": "b662b1dff8fef8c61cfef7c285cc353a5cf7ca19674440548630a1bc83a91e1f",
+    "tools/editor/tests/body_contact_tests.cpp": "02f79882a9043d187091c76ece7d58fe928ae3dd0430627af0d240a6d9752503",
+    "tools/editor/CMakeLists.txt": "26d9aaa0b99a08ce3c20e9fa80c1d0da49902224b93bc84718e1216a94197bd1",
+    "tools/test/development.json": "b75f7fd9044d515a233644caa1def7c3652c485b802fe9f6000018a1b40fe455",
+    "tools/test/DEVELOPMENT.md": "8989beb9e91ff3c75c6ff84c9d1c56d1ad00d898b2f5f83c0b5129950d1baaf2"
+  },
+  "archive_sha256": "cb6091b7974c77eae65b3e431c261a8a58aeb75422c862f715258b0f1a307d24",
+  "raw_files": 91,
+  "raw_bytes": 4655469,
+  "archive_bytes": 721140
+}

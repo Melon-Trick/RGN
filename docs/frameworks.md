@@ -1256,6 +1256,11 @@ position d'action, état physique ordinaire ou intégration réservée/ordinaire
 Ce sélecteur de valeur ne publie aucune frame et n'ordonnance aucun agent.
 `observeActorPose` interroge seulement les observations requises par cette source ;
 support, publication et certification corporelle utilisent cette même adaptation.
+Les requêtes [BodyAudit](../tools/editor/src/body_audit.cpp) convertissent la
+forme partagée `actorCollisionShape`, propriétaire d'identité/dimensions dans
+`actors/body`, en primitifs Jolt. Une identité inconnue est refusée ; géométrie
+retenue et balayages relatifs restent distincts d'une réponse dynamique aux
+contacts. [Contrôles analytiques et refus historique](../test/benchmarks/reports/studio-body-contact-20261028/README.md).
 `publishActorMotionFrame` possède le contrat de publication physique : staging
 emprunté, capacités de trace préadmises, observations stables, synchronisations
 avant commit sans allocation/callback. Le Runner fournit le scratch possédé

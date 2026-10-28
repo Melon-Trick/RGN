@@ -1,3 +1,5 @@
+#include <rgn/navigation/foundation/navigation_shape.h>
+
 #include <cmath>
 #include <memory>
 #include <numbers>
@@ -54,12 +56,16 @@ JPH::RefConst<JPH::Shape> shape(const ActorDefinition& actor) {
     const float radius = actor.profile.radius, half = actor.profile.height * .5F;
     if (!std::isfinite(radius) || !std::isfinite(half) || radius <= 0 || half <= 0)
         throw std::runtime_error("Dimensions corporelles invalides");
-    if (actor.body == BodyKind::box)
-        return new JPH::BoxShape({radius, radius, half}, 0);
+    // Keep identity and dimensions under the same contract as avoidance/body
+    // bounds. In particular, an unknown kind must not silently become a capsule
+    // with a different orientation from its transform.
+    const auto geometry = actorCollisionShape(actor.body, radius, actor.profile.height);
+    if (geometry.type == rgn::NavigationShapeType::orientedBox)
+        return new JPH::BoxShape(vector(geometry.halfExtents), 0);
     // Match the native ORCA capsule; a short capsule conservatively becomes a sphere.
-    if (half <= radius)
-        return new JPH::SphereShape(radius);
-    return new JPH::CapsuleShape(half - radius, radius);
+    if (geometry.halfHeight == 0)
+        return new JPH::SphereShape(geometry.radius);
+    return new JPH::CapsuleShape(geometry.halfHeight, geometry.radius);
 }
 JPH::Mat44 transform(const ActorDefinition& actor, Vec3 feet) {
     const auto rotation =

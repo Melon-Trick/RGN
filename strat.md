@@ -42,6 +42,12 @@ Six seuls contrats Windows/cinq Linux passent ; quatre parcours historiques et
 huit mutations par OS, observations conservées puis reset explicite, sans
 qualification de replanification physique en vol. Suite : contacts/support après
 publication et autres corps/modèles, sans élargir les budgets. Compteur128/222.
+La [conversion corporelle Studio](test/benchmarks/reports/studio-body-contact-20261028/README.md)
+partage maintenant l'identité et les dimensions avec l'avoidance ; les formes
+inconnues sont refusées. Les requêtes de contact gardent leur portée de balayage,
+sans simulation de réponse. Le consommateur Recast reproduit une arrivée
+incomplète sur la source de base : conserver ses trente sorties hors durées et
+isoler la cause avant de revendiquer le passage du corpus, sans relever ses pas.
 Continuer ces lacunes avec les seuls composants concernés ; ne pas relancer
 Java/Studio ou des benchmarks pour un changement du seul test natif.
 

@@ -234,6 +234,12 @@ target_sources(rgn_editor_simulation PRIVATE src/coordination/arrival/rested_ret
       src/coordination/arrival/plan_preparation.cpp
       src/coordination/arrival/stationary_guidance.cpp)
 target_include_directories(rgn_editor_simulation SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/test/integrations/jolt")
+add_executable(rgn.editor-body-contact-tests tests/body_contact_tests.cpp)
+target_link_libraries(rgn.editor-body-contact-tests PRIVATE rgn_editor_model)
+rgn_enable_clang_tidy(rgn.editor-body-contact-tests)
+add_test(NAME rgn.editor-body-contact COMMAND rgn.editor-body-contact-tests)
+set_tests_properties(rgn.editor-body-contact PROPERTIES TIMEOUT 30 LABELS "editor;collision;regression")
+
 add_executable(rgn.editor-ground-support-tests tests/ground_support_tests.cpp)
 target_link_libraries(rgn.editor-ground-support-tests PRIVATE rgn_editor_model)
 rgn_enable_clang_tidy(rgn.editor-ground-support-tests)

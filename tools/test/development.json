@@ -1,6 +1,24 @@
 {
   "version": 1,
   "scopes": {
+    "studio-body-contact": {
+      "targets": ["rgn.editor-body-contact-tests"],
+      "tests": ["editor-body-contact"],
+      "java": false,
+      "python": false
+    },
+    "studio-body-support": {
+      "targets": ["rgn.editor-body-contact-tests", "rgn.editor-ground-support-tests"],
+      "tests": ["editor-body-contact", "editor-ground-support"],
+      "java": false,
+      "python": false
+    },
+    "studio-body-contact-consumers": {
+      "targets": ["rgn.editor-body-contact-tests", "rgn.editor-ground-support-tests", "rgn.editor-report-tests"],
+      "tests": ["editor-body-contact", "editor-ground-support", "editor-reports"],
+      "java": false,
+      "python": false
+    },
     "studio-action-settings": {
       "targets": ["rgn.editor-action-settings-tests", "rgn.editor-action-continuation-tests", "rgn.editor-actor-codec-tests", "rgn.editor-action-reservation-tests", "rgn.editor-dynamics-tests"],
       "tests": ["editor-action-settings", "editor-action-continuation", "editor-actor-codec", "editor-action-reservations", "editor-dynamics", "configuration-contract", "numeric-default-baseline", "editor-serialization-keys"],
