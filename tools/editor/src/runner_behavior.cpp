@@ -18,6 +18,7 @@
 #include <rgn_editor/actors/body.h>
 #include <rgn_editor/actors/capabilities.h>
 #include <rgn_editor/actors/dynamics.h>
+#include <rgn_editor/body_audit.h>
 #include <rgn_editor/ground_motion.h>
 #include <rgn_editor/runner.h>
 #include <rgn_editor/scene/document.h>
@@ -152,8 +153,12 @@ bool Runner::planLeg(ActorState& state,
             || !state.route.path.discontinuities.empty())
         && (!state.route.path.discontinuities.empty() || definition.capabilities.climb
             || definition.capabilities.ladder)) {
-        state.actions = std::make_unique<ActionSession>(
-            state.groundProvider, document, definition, *bodyAudit_);
+        // Borrow the concrete query contract here, at composition; facade
+        // headers keep it opaque. Preserve the original reference category
+        // and the session's existing ownership/lifetime rules.
+        BodyAudit& collision = *bodyAudit_;
+        state.actions =
+            std::make_unique<ActionSession>(state.groundProvider, document, definition, collision);
         state.runnable = state.actions->plan(origin, destination, options);
         state.route = state.actions->route();
         state.queryMs = elapsedMilliseconds(started);

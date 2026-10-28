@@ -20,7 +20,6 @@
 #include <rgn_editor/actors/runtime/actor_state.h>
 #include <rgn_editor/actors/runtime/motion_publication.h>
 #include <rgn_editor/avoidance/runtime.h>
-#include <rgn_editor/body_audit.h>
 #include <rgn_editor/coordination/arrival/rested_retarget.h>
 #include <rgn_editor/coordination/cohorts/braking_cohort.h>
 #include <rgn_editor/coordination/cohorts/cohort_publication.h>
@@ -37,6 +36,7 @@
 #include <rgn_editor/timing.h>
 
 namespace rgn_editor {
+class BodyAudit;
 class Runner {
 public:
     explicit Runner(std::shared_ptr<rgn::NavigationMotionModelRegistry> models =

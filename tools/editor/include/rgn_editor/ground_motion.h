@@ -3,9 +3,9 @@
 
 #include <memory>
 
-#include <rgn_editor/body_audit.h>
-
 namespace rgn_editor {
+struct ActorDefinition;
+class BodyAudit;
 /// Compose the retained navigation oracle with the immutable swept body audit.
 /// Captures body/profile by value and retains both oracle and audit. Null if the
 /// plan has no single support or terrain is absent; creates no path, projection,

@@ -1263,6 +1263,10 @@ retenue et balayages relatifs restent distincts d'une réponse dynamique aux
 contacts. Les [gardes de requêtes](../test/benchmarks/reports/body-query-inputs-20261028/README.md)
 refusent aussi ancres/centres/déplacements et normes non représentables avant
 dispatch, sans convertir une donnée invalide en absence de contact. [Contrôles analytiques et refus historique](../test/benchmarks/reports/studio-body-contact-20261028/README.md).
+Les façades `runner.h`, `action_trajectory.h` et `ground_motion.h` déclarent
+BodyAudit sans sa définition. Les unités de requêtes et `runner_behavior.cpp`,
+point de composition de l’emprunt de session, incluent le contrat complet.
+Même propriétaire partagé/références et mêmes layouts ; [graphes et objets comparés](../test/benchmarks/reports/collision-header-boundary-20261028/README.md).
 `actors/body` possède aussi les dimensions validées, les centres des hémisphères
 et les bornes typées par corps. Sélection et collecte de trafic utilisent ces
 bornes ; une capsule compacte garde sa sphère conservatrice sous les pieds.

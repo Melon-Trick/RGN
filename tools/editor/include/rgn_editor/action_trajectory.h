@@ -7,10 +7,10 @@
 #include <vector>
 
 #include <rgn_editor/actors/definition.h>
-#include <rgn_editor/body_audit.h>
 #include <rgn_editor/reporting/run_failure_code.h>
 
 namespace rgn_editor {
+class BodyAudit;
 inline constexpr auto climbAction = rgn::NavAction::fromName("rgn.editor.climb");
 inline constexpr auto ladderAction = rgn::NavAction::fromName("rgn.editor.ladder");
 

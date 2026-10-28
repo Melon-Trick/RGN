@@ -55,6 +55,7 @@ Les quatre cas Recast-2 incomplets et quatre routes indisponibles gardent leurs
 verdicts ; reprendre contacts/mutations/corps sans convertir ce passage ciblé
 en qualification physique globale. Les anciennes préférences filtrées ou vers
 vitesse de passage restent exclues : ne pas réintroduire une variante refusée.
+La [frontière de compilation de collision](test/benchmarks/reports/collision-header-boundary-20261028/README.md) : les trois façades gardent BodyAudit opaque, le point de composition porte le contrat complet et son emprunt explicite. Dépendants 64→14 dans les 120 objets Windows et 52→14 dans les 96 Linux ; objets tous identiques à la référence, trois probes par phase/OS, trois/deux seuls contrats passants. Aucun gain CPU ou build global déduit.
 Continuer ces lacunes avec les seuls composants concernés ; ne pas relancer
 Java/Studio ou des benchmarks pour un changement du seul test natif.
 

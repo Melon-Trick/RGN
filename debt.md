@@ -869,7 +869,7 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
 
-Collision Studio : gardes d’entrées purs qualifiés sous KIN-001 dans les [deux contrats directs](test/benchmarks/reports/body-query-inputs-20261028/README.md). Le couplage de `runner.h` au header complet de BodyAudit reste à réduire sans changer les propriétaires ; la complexité héritée33 de `reconsiderTraffic`, identique à la base, reste ouverte au garde25. Ne pas rejouer le reste du projet pour ce découplage sans dépendance démontrée.
+Collision Studio : gardes d’entrées purs qualifiés sous KIN-001 dans les [deux contrats directs](test/benchmarks/reports/body-query-inputs-20261028/README.md). La [frontière de compilation de collision](test/benchmarks/reports/collision-header-boundary-20261028/README.md) : les trois façades gardent BodyAudit opaque, le point de composition porte le contrat complet et son emprunt explicite. Dépendants 64→14 dans les 120 objets Windows et 52→14 dans les 96 Linux ; objets tous identiques à la référence, trois probes par phase/OS, trois/deux seuls contrats passants. Aucun gain CPU ou build global déduit. Le couplage aux trois façades est levé dans ce périmètre ; la complexité héritée33 de `reconsiderTraffic`, identique à la base, reste ouverte au garde25. Ne pas rejouer le reste du projet pour ce découplage sans dépendance démontrée.
 
 `TrackingIntent::preference` porte maintenant le [contrat explicite](test/benchmarks/reports/tracking-preference-20261028/README.md)
 de préparation filtrée/physique dans le propriétaire de suivi. Le contrôleur

@@ -1174,7 +1174,7 @@ relever son quota ni qualifier ses réglages d'invalides sur ce seul refus.
   relations C++ heuristiques (TOOL-001) ; ne pas en déduire l'absence de code mort
   ou de duplication. [Reproduction](debt.md#tool-001).
 
-- [ ] Appliquer le [mandat permanent de revue](CODE_REVIEW.md) (ARCH-001) : corriger l'architecture des lots actifs, cartographier les contrats/dépendances du projet entier, migrer par tranches validées et automatiser les gardes. Document rédigé le 29 septembre ; conformité globale non démontrée.
+- [ ] Appliquer le [mandat permanent de revue](CODE_REVIEW.md) (ARCH-001) : corriger l'architecture des lots actifs, cartographier les contrats/dépendances du projet entier, migrer par tranches validées et automatiser les gardes. Document rédigé le 29 septembre ; conformité globale non démontrée. La [frontière de compilation de collision](test/benchmarks/reports/collision-header-boundary-20261028/README.md) : les trois façades gardent BodyAudit opaque, le point de composition porte le contrat complet et son emprunt explicite. Dépendants 64→14 dans les 120 objets Windows et 52→14 dans les 96 Linux ; objets tous identiques à la référence, trois probes par phase/OS, trois/deux seuls contrats passants. Aucun gain CPU ou build global déduit.
   Les cinq portes de qualification du protocole demandé :
 
   - [x] Isoler les huit alertes mémoire CBS sans suppression : [preuve](test/benchmarks/reports/cbs-route-range-20261022/README.md).

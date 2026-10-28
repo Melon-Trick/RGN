@@ -1,0 +1,12 @@
+{
+  "archive_verified": true,
+  "archive_sha256": "b58f764d3f78834fe0e27ec25bd8751e993af361b21a87652ef1705373d61b62",
+  "archive_bytes": 447876,
+  "windows_raw_owner_bytes": 8256608,
+  "linux_qualification_scratch_bytes_retired": 1039822,
+  "helper_scratch_uses_temporary_directory": true,
+  "additional_sdk_source_checkouts": 0,
+  "current_builds_preserved": true,
+  "cleanup_complete": true,
+  "free_C_after": 168522641408
+}

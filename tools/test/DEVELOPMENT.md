@@ -51,6 +51,12 @@ sélection ImGui sous Windows. Les bornes dépendent de l'identité du corps et
 enferment la primitive native ainsi que son maillage. Ces scopes ne lancent
 ni les rapports Recast, ni Java, ni une campagne Studio générale.
 
+Les façades Runner/trajectoire/support conservent la collision opaque ; les
+consommateurs de requêtes et le point de composition incluent son contrat
+complet eux-mêmes. Pour cette frontière de headers, composer seulement
+`studio-body-support` et, sous Windows, `studio-body-shape-ui` ; les probes de
+compilation et graphes Ninja sont conservés dans les [preuves ciblées](../../test/benchmarks/reports/collision-header-boundary-20261028/README.md).
+
 `tracking-response` sélectionne seulement les nouvelles régressions de borne de
 courbure future et de capture terminale exacte, avec variantes de repère/échelle,
 sens, cadence et famille de courbe. Ajouter `tracking-preference` pour leurs

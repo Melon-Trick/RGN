@@ -89,11 +89,12 @@ std::optional<BodyContact> collide(const JPH::Shape& moving,
                                    Vec3 displacement,
                                    const JPH::Shape& obstacle,
                                    JPH::Mat44Arg obstacleTransform) {
-    // Constant-size query admission: O(1) work/stack, no retained state or
-    // allocation. Finite anchors can still overflow a relative displacement or
+    // Constant-size arithmetic checks: O(1) work/stack, no retained state.
+    // Successful checks allocate nothing. Exception construction, shape
+    // allocation, Jolt queries/collectors and reclamation have separate costs.
+    // Finite anchors can still overflow a relative displacement or
     // its binary32 norm; those cannot enter Jolt as a collision-free query.
-    // Reuse this norm for the existing zero/remainder decisions. Jolt queries,
-    // shape allocation and reclamation keep their separate costs; no measured
+    // Reuse this norm for the existing zero/remainder decisions; no measured
     // throughput or asymptotic improvement is claimed.
     const float travel = displacement.length();
     if (!displacement.finite() || !std::isfinite(travel))
