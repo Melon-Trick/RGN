@@ -1,0 +1,23 @@
+{
+  "base": "10c8084d",
+  "receipts": {
+    "windows-before": "owner/windows-before/20261028-125454-72297f98/regression.json",
+    "windows": "owner/windows/20261028-125932-fc53c1d9/regression.json",
+    "windows-final": "owner/windows-final/20261028-130059-30108429/regression.json",
+    "windows-frame-final": "owner/windows-frame-final/20261028-130716-fac4b841/regression.json",
+    "linux": "owner/linux/development/20261028-130421-8fb79e20/regression.json",
+    "linux-final": "owner/linux-final/development/20261028-130747-e75a5c1b/regression.json"
+  },
+  "source_sha256": {
+    "tools/editor/src/actors/runtime/motion_publication.cpp": "459fb75e3066b08e2f0457a87c568ea083676ea82ac173e18c95826a8d01c1fe",
+    "tools/editor/include/rgn_editor/actors/runtime/motion_publication.h": "e8259f576f16a20b19e3df63ac18f6d10f609240bf3b4adc806b17610d714703",
+    "tools/editor/tests/actor_frame_publication_tests.cpp": "88cfc8c46a1fb14b4b7a4087a00a95af440da4ba9e38e72ad3e784d1245613cc",
+    "tools/editor/tests/actor_motion_tests.cpp": "6076a7466733d17e58281f91a611858afd6f6814d86901dc46d922daea2d0364",
+    "tools/test/development.json": "7b52bc82da98855f856ae4c63184e3033228739101ae4a9a783eef3e4e6943f7",
+    "tools/test/DEVELOPMENT.md": "07c53e21169e17a80114ed3b5d198858d9f967317bbe555e1258a8526ad5173f"
+  },
+  "archive_sha256": "33c782c2280e3293a17cb9edcbb3e361892cdf9d0a3b87de39a9e193e0392760",
+  "raw_files": 82,
+  "raw_bytes": 3418107,
+  "archive_bytes": 82800
+}

@@ -146,6 +146,10 @@ struct PoseFixture {
         support->extent = 4 * scale;
         actor.position = at(1);
         actor.preferred = axis * scale;
+        // A reserved command publishes its orientation along with its velocity.
+        // The fixture must provide a rigid frame, like the native command producer.
+        actor.movement.desiredForward = axis;
+        actor.movement.desiredUp = {0, 0, 1};
         const auto identity = solver.addAgent(actor.position);
         require(identity.has_value(), "fixture solver identity");
         actor.avoidanceId = *identity;

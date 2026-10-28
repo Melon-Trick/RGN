@@ -479,6 +479,16 @@ diagnostic ; les corpus Recast versionnés permettent de poursuivre indépendamm
 <a id="kin-001"></a>
 ## KIN-001 — Continuité dynamique et certification corporelle
 
+L'[admission des métadonnées Studio](test/benchmarks/reports/actor-publication-validity-20261028/README.md)
+refuse désormais une accélération/support/repère ou un payload modèle/contrôle
+invalide avant synchronisation et publication. L'accélération NaN publiée est
+reproduite ; garde partagé entre acteur individuel et frame, contrats de valeurs
+natifs réutilisés, aucun seuil ajouté. 2 269 refus par OS, six publications valides,
+deux seuls contrats directs puis seul test corrigé par OS ; trois revues strictes/
+cognitives et Memcheck des deux consommateurs passent. Native inchangé ; contacts,
+limites dynamiques, mutations et autres corps restent ouverts. Compteur128/222
+inchangé : cette correction ne ferme pas la case composite de physique.
+
 Le [cycle multi-providers/actions natif](test/benchmarks/reports/action-composition-20261028/README.md)
 est qualifié dans son périmètre discret : même suite Service/Engine, trois
 providers, deux actions, 192 parcours complets par OS et dix anciens parcours.
@@ -809,6 +819,13 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
+
+L'[admission des observations Studio](test/benchmarks/reports/actor-publication-validity-20261028/README.md)
+reste dans `rgn_editor_actor_motion`, avec un seul garde pur de métadonnées pour
+les deux entrées de publication et les contrats natifs de valeurs. Aucun nouveau
+moteur, bus ou algorithme ; l'autorité et le contrat de synchronisation externe
+restent inchangés. Trois unités revues, deux seuls consommateurs directs par OS ;
+aucune qualification Runner/Jolt, de contacts ou de physique externe déduite.
 
 Le [contrat discret multi-providers/actions](test/benchmarks/reports/action-composition-20261028/README.md)
 réutilise les propriétaires natifs existants et une fixture substituable

@@ -1,4 +1,6 @@
 #include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/models/navigation_support_state.h>
+#include <rgn/navigation/foundation/navigation_transform.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 
 #include <algorithm>
@@ -61,11 +63,24 @@ std::optional<ActorPoseCandidate> observeActorPose(const ActorState& actor,
     return selectActorPose(actor, physical, velocity, timeStep);
 }
 namespace {
+bool validMetadata(const ActorMotionPublication& value) noexcept {
+    // Fixed-size observation/control payloads: O(1) time and auxiliary space,
+    // without allocation, callbacks or retained caches. Native value contracts
+    // own support identities, rigid frames and model/control validity; this gate
+    // neither introduces physical limits nor certifies geometry or contact.
+    if (!value.acceleration.finite() || !validSupportState(value.support))
+        return false;
+    if (value.orient && !NavigationTransform{value.pose.position, value.forward, value.up}.valid())
+        return false;
+    return !value.dynamics || (value.dynamics->motion.valid() && value.dynamics->control.valid());
+}
 std::optional<ActorMotionPublication> prepareMotion(ActorState& actor,
                                                     const ILocalAvoidance& avoidance,
                                                     const IPhysicalAvoidance& physicalAvoidance,
                                                     float timeStep,
                                                     std::size_t maximumTrailPoints) {
+    if (!std::isfinite(timeStep) || timeStep <= 0)
+        return std::nullopt;
     const auto pose = observeActorPose(actor, avoidance, physicalAvoidance, timeStep);
     if (!pose || !pose->position.finite() || !pose->velocity.finite())
         return std::nullopt;
@@ -88,6 +103,10 @@ std::optional<ActorMotionPublication> prepareMotion(ActorState& actor,
             actor.proposedMotion ? actor.proposedMotion->forward : actor.movement.desiredForward;
         result.up = actor.proposedMotion ? actor.proposedMotion->up : actor.movement.desiredUp;
     }
+    // Refuse malformed source metadata before a terminal hold could conceal it,
+    // before this actor's trace admission and before every solver synchronization.
+    if (!validMetadata(result))
+        return std::nullopt;
     if (!actor.proposedMotion && actor.arrived && (actor.parked || actor.waitRemaining > 0))
         result.acceleration = {};
     // The kinematic action ends at a held landing, with no retained airborne

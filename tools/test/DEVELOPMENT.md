@@ -8,6 +8,15 @@ le changement. `auto` et `full` restent disponibles pour les campagnes complète
 explicitement demandées ; ils ne sont pas le retour court de développement.
 Un passage ciblé ne qualifie que les contrats effectivement exécutés.
 
+Pour la seule admission/publication des observations d'acteurs Studio, choisir
+`actor-publication-contract` : `editor-actor-frame` et `editor-actor-motion`,
+sans Runner, Jolt, Java ou campagne de benchmarks. Ces deux contrats consomment
+le même propriétaire `actors/runtime/motion_publication.cpp`, via les ports
+`ILocalAvoidance`/`IPhysicalAvoidance`. Ils vérifient aussi les refus de métadonnées
+natives avant synchronisation, sans certifier collisions, contacts ou limites
+dynamiques. Ajouter les consommateurs Runner uniquement si la modification
+porte sur leur orchestration ou leurs propositions.
+
 Avec des scopes explicites, répéter `--path <chemin-relatif>` pour limiter aussi
 l'inventaire Git et `diff --check` aux fichiers/répertoires du composant travaillé,
 y compris ses nouveaux headers et régressions. Exemple :

@@ -2392,6 +2392,12 @@
       "java": false,
       "python": false
     },
+    "actor-publication-contract": {
+      "targets": ["rgn.editor-actor-frame-tests", "rgn.editor-actor-motion-tests"],
+      "tests": ["editor-actor-frame", "editor-actor-motion"],
+      "java": false,
+      "python": false
+    },
     "actor-frame-publication": {
       "python": false,
       "java": true,

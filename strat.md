@@ -27,6 +27,11 @@ est maintenant qualifié par une fixture partagée Service/Engine : 192 parcours
 complets par OS dans cinq catégories, plus dix anciens. Sa case de cycle de vie
 discret est close ; contacts/mutations après publication, autres corps/modèles et
 certification corporelle Surface/Volume gardent leurs portées distinctes.
+L'[admission des métadonnées Studio](test/benchmarks/reports/actor-publication-validity-20261028/README.md)
+est maintenant corrigée dans le propriétaire partagé : 2 269 refus par OS et
+six publications valides, deux seuls consommateurs directs puis seul test
+corrigé par OS, revue/mémoire propres. Ni contacts ni limites dynamiques déduits ;
+la case physique reste ouverte et le compteur reste128/222.
 Continuer ces lacunes avec les seuls composants concernés ; ne pas relancer
 Java/Studio ou des benchmarks pour un changement du seul test natif.
 

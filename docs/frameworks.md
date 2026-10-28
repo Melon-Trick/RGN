@@ -1256,6 +1256,11 @@ sur un ledger indépendant du routage ; la scène possède les limites publiques
 le codec et le rapport transportent leurs valeurs. La synchronisation externe
 peut être partielle sur refus et exige reset ; comportement/terminaison,
 formations mobiles et dispatch de continuation native restent distincts.
+Le garde privé `validMetadata` est partagé avec l'entrée individuelle :
+accélération/support, repère publié et payload modèle/contrôle satisfont les
+contrats natifs avant synchronisation. Un maintien terminal ne répare pas une
+donnée invalide. Scope court `actor-publication-contract` ; ce garde ne certifie
+ni collision, contact ou limite dynamique. [Correction et preuves](../test/benchmarks/reports/actor-publication-validity-20261028/README.md).
 [Qualification bornée](../test/benchmarks/reports/studio-actor-frame-20261021/README.md).
 
 Continuation réservée Studio : [contrat](../tools/editor/include/rgn_editor/coordination/reservations/actor_continuation.h),

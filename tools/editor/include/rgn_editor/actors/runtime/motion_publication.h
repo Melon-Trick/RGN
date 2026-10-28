@@ -77,6 +77,10 @@ struct ActorPublicationWorkspaceInfo {
 /// Solver synchronization can partially succeed before refusal/exception: reset
 /// it before any further motion. No rollback of that foreign state is promised.
 /// The caller supplies at least actors.size() staging slots and serializes access.
+/// Before synchronization, validate selected acceleration/support and any published
+/// rigid orientation or model/control payload against the native value contracts.
+/// Terminal hold policies never repair malformed source metadata. No collision,
+/// contact or configured dynamic-limit certificate is implied by this validation.
 /// Terminal/behavior metadata and external physics are outside this transaction.
 [[nodiscard]] ActorPublicationResult
 publishActorMotionFrame(std::span<ActorState> actors,
@@ -99,6 +103,8 @@ publishActorMotionFrame(std::span<ActorState> actors,
 /// A synchronization refusal leaves actor observations unchanged and is terminal
 /// for the solver frame. Solver rollback is not promised.
 /// Native physical/action results retain priority over fallback Euler integration.
+/// Invalid timesteps or selected metadata refuse before solver synchronization,
+/// with the same native value contracts as the complete-frame entry point.
 [[nodiscard]] bool
 publishActorMotion(ActorState& actor,
                    rgn::ILocalAvoidance& avoidance,
