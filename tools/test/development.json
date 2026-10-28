@@ -2851,6 +2851,28 @@
       "java": false,
       "python": false
     },
+    "graph-publication": {
+      "targets": [
+        "rgn.multi-domain",
+        "rgn.multi-domain-publication"
+      ],
+      "tests": [
+        "multi-domain",
+        "multi-domain-publication"
+      ],
+      "java": false,
+      "python": false
+    },
+    "ground-actions-c": {
+      "targets": [
+        "rgn.c-api-ground-jump-journey"
+      ],
+      "tests": [
+        "c-api-ground-jump-journey"
+      ],
+      "java": false,
+      "python": false
+    },
     "ground-motion-corpus": {
       "targets": [
         "rgn.ground-corpus"

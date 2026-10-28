@@ -5,6 +5,7 @@
 #include <iostream>
 #include <memory>
 #include <new>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -63,6 +64,65 @@ bool sameLinks(const std::vector<NavDomainTransition>& first,
             return false;
     }
     return true;
+}
+
+bool sameRegistrations(const MultiDomainPlanner& planner,
+                       const std::vector<NavProviderId>& ids,
+                       const std::vector<NavDomainTransition>& links,
+                       const std::shared_ptr<Provider>& original,
+                       NavProviderId first,
+                       NavProviderId second) {
+    return planner.providerIds() == ids && sameLinks(planner.transitions(), links)
+           && planner.provider(first) == original && planner.provider(second) == original;
+}
+
+bool transactionMembership(bool publishFirst, bool publishSecond, bool reverse) {
+    MultiDomainPlanner first, second;
+    first.disableAutomaticTransitions();
+    second.disableAutomaticTransitions();
+    auto& a = reverse ? second : first;
+    auto& b = reverse ? first : second;
+    const auto provider = std::make_shared<Provider>();
+    {
+        auto outer = a.beginGraphTransaction();
+        const auto one = a.registerProvider(provider);
+        if (!one || a.provider(*one) != provider || a.providerIds().size() != 1)
+            return false;
+        {
+            auto other = b.beginGraphTransaction();
+            const auto two = b.registerProvider(provider);
+            auto nested = a.beginGraphTransaction();
+            if (!two || b.provider(*two) != provider || a.provider(*one) != provider)
+                return false;
+            bool isolated{};
+            std::thread reader([&] {
+                isolated = a.providerIds().empty() && b.providerIds().empty()
+                           && !a.provider(*one) && !b.provider(*two);
+            });
+            reader.join();
+            if (!isolated)
+                return false;
+            nested.commit();
+            if (publishSecond)
+                other.commit();
+        }
+        if (a.provider(*one) != provider || a.providerIds().size() != 1
+            || b.providerIds().size() != (publishSecond ? 1U : 0U))
+            return false;
+        if (publishFirst)
+            outer.commit();
+    }
+    if (a.providerIds().size() != (publishFirst ? 1U : 0U)
+        || b.providerIds().size() != (publishSecond ? 1U : 0U))
+        return false;
+    // Re-entry after both markers were removed cannot inherit another planner's
+    // unpublished view, and a rolled-back owner must still be usable.
+    auto restarted = a.beginGraphTransaction();
+    const auto replacement = a.registerProvider(provider);
+    if (!replacement || a.provider(*replacement) != provider)
+        return false;
+    restarted.commit();
+    return a.providerIds().size() == (publishFirst ? 2U : 1U);
 }
 
 bool invalidReplacement() {
@@ -155,9 +215,8 @@ bool sweep(Mutation mutation, bool automatic) {
             return returned && !refused && failures > 0;
         }
         ++failures;
-        if (!refused || returned || planner.providerIds() != ids
-            || !sameLinks(planner.transitions(), links) || planner.provider(*first) != original
-            || planner.provider(*second) != original
+        if (!refused || returned
+            || !sameRegistrations(planner, ids, links, original, *first, *second)
             || planner.automaticTransitionsEnabled() != automatic
             || planner.lastAutomaticTransitionReport().generatedTransitions
                    != report.generatedTransitions) {
@@ -169,8 +228,7 @@ bool sweep(Mutation mutation, bool automatic) {
         // Transactional getters reveal working state hidden behind the old reader snapshot.
         {
             auto transaction = planner.beginGraphTransaction();
-            if (planner.providerIds() != ids || !sameLinks(planner.transitions(), links)
-                || planner.provider(*first) != original || planner.provider(*second) != original) {
+            if (!sameRegistrations(planner, ids, links, original, *first, *second)) {
                 std::cerr << "working state changed after refusal: mutation="
                           << static_cast<int>(mutation) << " auto=" << automatic
                           << " allocation=" << ordinal << '\n';
@@ -178,8 +236,7 @@ bool sweep(Mutation mutation, bool automatic) {
             }
             transaction.commit();
         }
-        if (planner.providerIds() != ids || !sameLinks(planner.transitions(), links)
-            || planner.provider(*first) != original || planner.provider(*second) != original) {
+        if (!sameRegistrations(planner, ids, links, original, *first, *second)) {
             std::cerr << "unpublished mutation leaked into the next transaction: mutation="
                       << static_cast<int>(mutation) << " auto=" << automatic
                       << " allocation=" << ordinal << '\n';
@@ -197,6 +254,10 @@ int main() {
     bool ok = invalidReplacement();
     if (!ok)
         std::cerr << "invalid replacement removed generated links\n";
+    for (bool publishFirst : {false, true})
+        for (bool publishSecond : {false, true})
+            for (bool reverse : {false, true})
+                ok &= transactionMembership(publishFirst, publishSecond, reverse);
     for (const auto mutation : {Mutation::addProvider,
                                 Mutation::replaceProvider,
                                 Mutation::removeProvider,

@@ -234,6 +234,17 @@ initiaux/édités dans les deux sens. Cette composition exécute huit contrats,
 sans campagne Java, Studio ou benchmark implicite. Elle ne qualifie pas à elle
 seule la chaîne des sauts générés à travers les ports C et Java.
 
+`ground-actions-c` ne lance que le parcours Ground/actions via les handles C
+opaques ; `graph-publication` ne lance que les deux contrats du propriétaire
+multidomaine (transactions, snapshots, rollback). Aucun de ces scopes ne lance
+Java implicitement. Pour le seul parcours FFM généré, réutiliser le build/cache
+Gradle de l'hôte et exécuter `nativeTest` avec
+`-PnativeTestMain=fr.vriege.rgn.JavaGroundJumpJourneyTest`, la bibliothèque native
+appropriée dans `-Drgn.native.library=...` et les mêmes arguments de répertoire
+décrits ci-dessous. La propriété choisit un seul main de test ; son omission
+conserve `JavaBindingTestSuite`. Un passage de ce main n'est pas un passage de
+la suite FFM complète, de `check` ou de la publication Maven.
+
 `intent-preparation-core` construit quatre exécutables : capture/préparation,
 copie de contrôleur, remplacement de prévision et transport C. Il rejoue leurs
 contrats de worker, durée de vie, quota, read-set et publication, ainsi que quatre

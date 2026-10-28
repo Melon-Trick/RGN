@@ -1,0 +1,21 @@
+{
+  "owner": "build/ground-jump-ports-20261028",
+  "maximum_generated_bytes": 32000000,
+  "owner_before_retirement_bytes": 2783096,
+  "owner_after_retirement_bytes": 817,
+  "removed_bytes": 2782279,
+  "retained": [
+    "NEXT.json"
+  ],
+  "applied_pending_patch_retired_bytes": 872,
+  "configured_builds": [
+    "build/Windows/editor",
+    "build/Linux/editor-headless"
+  ],
+  "sdk_copies": 0,
+  "archive_verified_before_retirement": true,
+  "wsl_owned_scratch_remaining": [],
+  "wsl_free_bytes": 839107223552,
+  "windows_free_bytes": 165521301504,
+  "note": "Preserve configured native and Gradle outputs. Source snapshots, red controls, debugger logs and completed receipts archived; no runtime writer added."
+}

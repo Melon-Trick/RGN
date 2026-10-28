@@ -82,7 +82,10 @@ val nativeTest = tasks.register<JavaExec>("nativeTest") {
     description = "Runs the Java binding against a built RGN native library."
     dependsOn(tasks.testClasses)
     classpath = sourceSets.test.get().runtimeClasspath
-    mainClass = "fr.vriege.rgn.JavaBindingTestSuite"
+    // A component fixture reuses Gradle's classes without running unrelated consumers.
+    // Omission preserves the complete default suite.
+    mainClass = providers.gradleProperty("nativeTestMain")
+        .orElse("fr.vriege.rgn.JavaBindingTestSuite").get()
     jvmArgs("--enable-native-access=ALL-UNNAMED")
     systemProperty(
         "rgn.native.library",

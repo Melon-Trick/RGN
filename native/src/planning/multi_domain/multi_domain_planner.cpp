@@ -28,10 +28,40 @@
 namespace rgn {
 namespace {
 
-thread_local std::vector<const MultiDomainPlanner*> activeGraphTransactions;
+// The recursive writer lock lends one marker per active planner to this thread.
+// TLS owns only the head pointer; the planner owns every node and unlinks it before
+// unlocking, including failed checkpoint preparation. No C++ TLS destructor may
+// access a heap-owning object after MinGW has reclaimed its emulated TLS storage
+// on a foreign host thread's exit (see graph-thread-lifetime-20261028 evidence).
+// For k active planners, membership/removal remain O(k); insertion is O(1).
+// Compared with the former vector, no container allocation/capacity is retained. Each
+// planner instead retains one two-pointer marker, O(1), within its existing owner.
+// These costs exclude runtime TLS backing, checkpoint/store allocation, callbacks and locks.
+struct GraphTransactionMarker {
+    const MultiDomainPlanner* planner{};
+    GraphTransactionMarker* next{};
+};
+thread_local GraphTransactionMarker* activeGraphTransactions{};
+
+void enterTransaction(GraphTransactionMarker& marker, const MultiDomainPlanner* planner) noexcept {
+    marker = {planner, activeGraphTransactions};
+    activeGraphTransactions = &marker;
+}
+
+void leaveTransaction(GraphTransactionMarker& marker) noexcept {
+    auto** link = &activeGraphTransactions;
+    while (*link && *link != &marker)
+        link = &(*link)->next;
+    if (*link)
+        *link = marker.next;
+    marker = {};
+}
 
 bool hasActiveTransaction(const MultiDomainPlanner* planner) {
-    return std::ranges::find(activeGraphTransactions, planner) != activeGraphTransactions.end();
+    for (const auto* marker = activeGraphTransactions; marker; marker = marker->next)
+        if (marker->planner == planner)
+            return true;
+    return false;
 }
 
 } // namespace
@@ -49,6 +79,7 @@ struct MultiDomainPlanner::Implementation {
     NavigationTransitionGenerationReport lastGenerationReport;
     std::size_t transactionDepth{};
     foundation_detail::BudgetVector<NavProviderId> transitionDirtyProviders;
+    GraphTransactionMarker transactionMarker;
     struct Checkpoint {
         std::optional<NavigationTransitionGenerationSettings> automaticTransitions;
         foundation_detail::BudgetSet<NavTransitionId> generatedTransitions;
@@ -117,7 +148,7 @@ MultiDomainPlanner::GraphTransaction MultiDomainPlanner::beginMutation() {
 void MultiDomainPlanner::beginTransaction() {
     std::unique_lock lock(implementation_->mutationMutex);
     if (implementation_->transactionDepth == 0) {
-        activeGraphTransactions.push_back(this);
+        enterTransaction(implementation_->transactionMarker, this);
         try {
             implementation_->checkpoint.emplace(
                 Implementation::Checkpoint{implementation_->automaticTransitions,
@@ -126,7 +157,7 @@ void MultiDomainPlanner::beginTransaction() {
             implementation_->store.beginTransaction();
         } catch (...) {
             implementation_->checkpoint.reset();
-            activeGraphTransactions.pop_back();
+            leaveTransaction(implementation_->transactionMarker);
             throw;
         }
         // Store preparation succeeded; all swaps are non-allocating. Retain exact originals
@@ -160,7 +191,7 @@ void MultiDomainPlanner::commitTransaction() {
         implementation_->store.commitTransaction();
         implementation_->checkpoint.reset();
         implementation_->transitionDirtyProviders.clear();
-        std::erase(activeGraphTransactions, this);
+        leaveTransaction(implementation_->transactionMarker);
     }
     --implementation_->transactionDepth;
     implementation_->mutationMutex.unlock();
@@ -176,7 +207,7 @@ void MultiDomainPlanner::rollbackTransaction() noexcept {
         std::swap(implementation_->lastGenerationReport, checkpoint.lastGenerationReport);
         implementation_->checkpoint.reset();
         implementation_->transitionDirtyProviders.clear();
-        std::erase(activeGraphTransactions, this);
+        leaveTransaction(implementation_->transactionMarker);
     }
     implementation_->mutationMutex.unlock();
 }
