@@ -139,21 +139,28 @@ private:
     Path path_;
 };
 
-Path continuousSnapshots() {
+Path continuousSnapshots(bool split = true) {
     Path path;
     path.points = {{{1, 1, 0}}, {{3, 1, 0}}, {{4, 1, 0}}, {{5, 1, 0}}, {{7, 1, 0}}};
+    auto combined = std::make_shared<NavigationCorridorSnapshot>();
     for (std::size_t part = 0; part < 2; ++part) {
-        auto data = std::make_shared<NavigationCorridorSnapshot>();
+        auto data = split ? std::make_shared<NavigationCorridorSnapshot>() : combined;
         data->domain = navigation_domains::ground;
-        data->source = 41 + part;
+        data->source = split ? 41 + part : 41;
         data->bakedAgentRadius = 0.3F;
         data->bakedAgentHeight = 2;
         const float x = static_cast<float>(part) * 4;
-        data->vertices = {{x, 0, 0}, {x + 4, 0, 0}, {x + 4, 4, 0}, {x, 4, 0}};
-        data->triangles = {{0, 1, 2}, {0, 2, 3}};
-        data->cells = {{1, 0, 4, 4, 0, 2, false}};
-        path.topology.emplace_back(part * 2, part * 2 + 2, std::move(data));
+        const auto vertex = data->vertices.size(), triangle = data->triangles.size();
+        data->vertices.insert(data->vertices.end(),
+                              {{x, 0, 0}, {x + 4, 0, 0}, {x + 4, 4, 0}, {x, 4, 0}});
+        data->triangles.push_back({vertex, vertex + 1, vertex + 2});
+        data->triangles.push_back({vertex, vertex + 2, vertex + 3});
+        data->cells.push_back({split ? 1 : part + 1, vertex, 4, 4, triangle, 2, false});
+        if (split)
+            path.topology.emplace_back(part * 2, part * 2 + 2, std::move(data));
     }
+    if (!split)
+        path.topology.emplace_back(0, path.points.size() - 1, std::move(combined));
     return path;
 }
 
@@ -181,6 +188,12 @@ bool followsContinuousSnapshots() {
     const auto agent = service.registerAgent(profile, settings);
     if (!agent || !service.navigate(*agent, {1, 1, 0}, {7, 1, 0}))
         return false;
+    NavigationService control;
+    if (!control.registerProvider(std::make_shared<LinkProvider>(continuousSnapshots(false))))
+        return false;
+    const auto unsplit = control.registerAgent(profile, settings);
+    if (!unsplit || !control.navigate(*unsplit, {1, 1, 0}, {7, 1, 0}))
+        return false;
     MovementState state;
     state.forward = {1, 0, 0};
     state.velocity = {4, 0, 0};
@@ -188,10 +201,24 @@ bool followsContinuousSnapshots() {
     for (const float x : {2.0F, 3.5F, 4.0F, 4.5F, 5.0F}) {
         state.position = {x, 1, 0};
         const auto output = service.update(*agent, state, 0.05F);
+        const auto reference = control.update(*unsplit, state, 0.05F);
         ok &= require(output.state == NavigationServiceState::followingPath && output.movement.valid
                           && !output.movement.reachedPathEnd
-                          && output.movement.desiredSpeed >= 3.99F && output.movement.target.x > x,
+                          && output.movement.desiredSpeed == reference.movement.desiredSpeed
+                          && output.movement.desiredVelocity == reference.movement.desiredVelocity
+                          && output.movement.desiredAcceleration
+                                 == reference.movement.desiredAcceleration
+                          && output.movement.desiredJerk == reference.movement.desiredJerk
+                          && output.movement.target == reference.movement.target
+                          && reference.movement.valid && output.movement.target.x > x,
                       "storage seams must not brake, stall or turn the agent backward");
+        // Preserve full-speed checks through and beyond the seam. At x=5 the
+        // original unsplit controller already brakes for the final endpoint at 7;
+        // representation equivalence, rather than forbidding ordinary braking,
+        // is the invariant under test. Both commands and actual derivatives agree.
+        if (x < 5)
+            ok &= require(output.movement.desiredSpeed >= 3.99F,
+                          "the storage seam must preserve full-speed traversal");
         if (x == 3.5F)
             ok &= require(output.movement.target.x > 4,
                           "look-ahead must cross a certified storage seam");
@@ -296,17 +323,68 @@ private:
     std::shared_ptr<std::vector<NavigationProviderLink>> calls_;
 };
 
+bool observeProviderLink(NavigationService& service,
+                         NavigationAgentHandle agent,
+                         const NavigationServiceOutput& output,
+                         MovementState& state,
+                         std::vector<NavigationProviderLink>& calls,
+                         bool external,
+                         bool wrongLanding) {
+    if (!output.transition || !output.transition->providerLink
+        || service.unregisterProviderLinkHandler(navigation_domains::ground))
+        return false;
+    if (external) {
+        const auto action = service.pendingAction(agent);
+        if (!action || action->execution.request != output.request
+            || service.pendingAction(agent)->execution.id != action->execution.id
+            || service.completeAction({},
+                                      action->execution.id,
+                                      action->execution.request,
+                                      NavigationActionStatus::succeeded)
+            || service.completeAction(agent,
+                                      action->execution.id,
+                                      action->execution.request + 1,
+                                      NavigationActionStatus::succeeded)
+            || !service.completeAction(agent,
+                                       action->execution.id,
+                                       action->execution.request,
+                                       NavigationActionStatus::succeeded)
+            || service.completeAction(agent,
+                                      action->execution.id,
+                                      action->execution.request,
+                                      NavigationActionStatus::succeeded)
+            || service.status(agent).state != NavigationServiceState::executingTransition)
+            return false;
+        calls.push_back(*action->execution.traversal.providerLink);
+    } else if (service.pendingAction(agent)) {
+        return false;
+    }
+    // Simulate a host observation, not movement code: the success callback does not
+    // itself alter the agent position. Wrong-floor observations must fail admission.
+    state.position = output.transition->providerLink->landing;
+    if (wrongLanding)
+        state.position.z += 2;
+    return true;
+}
+
+bool registerLinkExecutor(NavigationService& service,
+                          const std::shared_ptr<std::vector<NavigationProviderLink>>& calls,
+                          bool handler,
+                          bool external) {
+    return !handler
+           || service.registerProviderLinkHandler(
+               navigation_domains::ground,
+               external ? NavigationActionRegistration::external()
+                        : NavigationActionRegistration{
+                              [calls] { return std::make_unique<RecordingAction>(calls); }, 1});
+}
+
 bool executes(bool handler, bool capability, bool wrongLanding, bool external = false) {
     NavigationService service;
     if (!service.registerProvider(std::make_shared<LinkProvider>()))
         return false;
     auto calls = std::make_shared<std::vector<NavigationProviderLink>>();
-    if (handler
-        && !service.registerProviderLinkHandler(
-            navigation_domains::ground,
-            external ? NavigationActionRegistration::external()
-                     : NavigationActionRegistration{
-                           [calls] { return std::make_unique<RecordingAction>(calls); }, 1}))
+    if (!registerLinkExecutor(service, calls, handler, external))
         return false;
     NavigationAgentProfile profile;
     profile.radius = 0.3F;
@@ -326,40 +404,9 @@ bool executes(bool handler, bool capability, bool wrongLanding, bool external = 
         if (output.segmentCount != 3)
             return false;
         if (output.state == NavigationServiceState::executingTransition) {
-            if (!output.transition || !output.transition->providerLink
-                || service.unregisterProviderLinkHandler(navigation_domains::ground))
+            if (!observeProviderLink(
+                    service, *agent, output, state, *calls, external, wrongLanding))
                 return false;
-            if (external) {
-                const auto action = service.pendingAction(*agent);
-                if (!action || action->execution.request != output.request
-                    || service.pendingAction(*agent)->execution.id != action->execution.id
-                    || service.completeAction({},
-                                              action->execution.id,
-                                              action->execution.request,
-                                              NavigationActionStatus::succeeded)
-                    || service.completeAction(*agent,
-                                              action->execution.id,
-                                              action->execution.request + 1,
-                                              NavigationActionStatus::succeeded)
-                    || !service.completeAction(*agent,
-                                               action->execution.id,
-                                               action->execution.request,
-                                               NavigationActionStatus::succeeded)
-                    || service.completeAction(*agent,
-                                              action->execution.id,
-                                              action->execution.request,
-                                              NavigationActionStatus::succeeded)
-                    || service.status(*agent).state != NavigationServiceState::executingTransition)
-                    return false;
-                calls->push_back(*action->execution.traversal.providerLink);
-            } else if (service.pendingAction(*agent)) {
-                return false;
-            }
-            // Simulate a host observation, not movement code: the success callback does not
-            // itself alter the agent position. Wrong-floor observations must fail admission.
-            state.position = output.transition->providerLink->landing;
-            if (wrongLanding)
-                state.position.z += 2;
         } else if (output.state == NavigationServiceState::failed) {
             return (!handler || !capability || wrongLanding)
                    && calls->size() == (handler && capability ? 1U : 0U);

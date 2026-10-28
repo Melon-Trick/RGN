@@ -479,6 +479,14 @@ diagnostic ; les corpus Recast versionnés permettent de poursuivre indépendamm
 <a id="kin-001"></a>
 ## KIN-001 — Continuité dynamique et certification corporelle
 
+Le [témoin de couture des snapshots](test/benchmarks/reports/provider-seam-control-20261028/README.md)
+compare maintenant deux vues à la même géométrie sans couture, avec égalité
+exacte des commandes. L'ancien attendu de pleine vitesse près du but échoue
+déjà sur 598eceed ; il reste conservé. Le contrat complet passe sur les deux OS,
+avec les gardes de pleine vitesse autour de la couture maintenues. Les helpers
+de fixture extraits passent la revue stricte/cognitive ; aucune modification
+du SDK ou qualification générale des actions n'est déduite de ce lot de tests.
+
 Le fitting retire les positions consécutives exactement égales de sa proposition
 privée après le callback, avant tangentes/certification. Source, métadonnées,
 compte du callback et quota brut restent intacts ; visites non adjacentes conservées,

@@ -1,0 +1,14 @@
+{
+  "base": "598eceed5d3d5581da7df4978b4ab9fa9d587646",
+  "scope": "Dated, selected native contracts only; no whole-project qualification.",
+  "archive_sha256": "f24a2507ebf3f6c5069be4a4ecb05911dbc69c25312a891d102a3869e8cf3265",
+  "source_sha256": {
+    "native/tests/provider_link_motion_tests.cpp": "33450dca243c80cbb335c0b0a98ada124b439d441b2d7146140656208baa5a33"
+  },
+  "control": {
+    "original_expected_exit": 1,
+    "revised_expected_exit": 0,
+    "observations": 5,
+    "last_speed": 3.9474904537200928
+  }
+}
