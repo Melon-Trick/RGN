@@ -896,6 +896,30 @@ if(RGN_NATIVE_ENABLE_GROUND)
     endforeach()
     add_executable(rgn.ground-corpus ground_corpus_tests.cpp)
     target_link_libraries(rgn.ground-corpus PRIVATE RGN::Native)
+    target_include_directories(rgn.ground-corpus PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME rgn.ground-reserved-inputs
+        COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/test/check_reserved_corpus_cases.py"
+            "$<TARGET_FILE:rgn.ground-corpus>"
+            "${PROJECT_SOURCE_DIR}/test/fixtures/coordination/reserved-ground-20261028/dungeon.csv"
+            --scratch "${CMAKE_CURRENT_BINARY_DIR}")
+    set_tests_properties(rgn.ground-reserved-inputs PROPERTIES
+        LABELS "ground;quality;regression" TIMEOUT 60)
+    foreach(pinned IN ITEMS dungeon walk links)
+        if(pinned STREQUAL "dungeon")
+            set(pinned_mesh dungeon)
+            set(pinned_mode walk)
+        else()
+            set(pinned_mesh undulating)
+            set(pinned_mode "${pinned}")
+        endif()
+        add_test(NAME rgn.ground-reserved-pinned.${pinned}
+            COMMAND rgn.ground-corpus "${recast_corpus}/${pinned_mesh}.obj" --reserved-cases
+                "${PROJECT_SOURCE_DIR}/test/fixtures/coordination/reserved-ground-20261028/${pinned}.csv"
+                "${pinned_mode}")
+        set_tests_properties(rgn.ground-reserved-pinned.${pinned} PROPERTIES
+            LABELS "corpus;ground;motion;regression" TIMEOUT 600)
+    endforeach()
     add_executable(rgn.ground-regions ground_region_tests.cpp)
     target_link_libraries(rgn.ground-regions PRIVATE RGN::Native)
     target_include_directories(rgn.ground-regions PRIVATE

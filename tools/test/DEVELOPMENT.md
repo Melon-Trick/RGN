@@ -51,6 +51,15 @@ il inclut la construction numérique des intersections avec oracle rationnel.
 Ajouter `--scope bindings --publication` compose les ports et Gradle/FFM dans
 un seul graphe, sans reconstruire un second SDK ou compiler Java deux fois.
 
+Le scope `ground-reserved-inputs` vérifie seulement les 17 contrats du lecteur
+d'observations figées ; il ne construit aucun monde. `ground-reserved-pinned`
+rejoue les 96 observations Ground conservées et les trois consommateurs corpus
+historiques du même exécutable. Choisir `--jobs 1` pour cette campagne coûteuse :
+un ancien cas links a dépassé 600 s en concurrence, puis passé seul sous le
+même plafond. Ne pas déduire une arrivée d'un compteur de routes trouvées.
+Ces observations d'octobre ne reconstituent pas les poses exactes de septembre ;
+voir les [preuves et limites](../../test/benchmarks/reports/reserved-pinned-20261028/README.md).
+
 Le scope `binary32-plane` vérifie la construction numérique privée et son oracle
 rationnel, puis rejoue les contrats framework, arrondi affine et position
 cinématique. Ces cibles kernel ne lient aucun provider Ground ni Engine ;

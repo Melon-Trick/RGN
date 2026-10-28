@@ -1,0 +1,45 @@
+{
+  "base": "05ead6d8",
+  "scope": "Literal October observations only; point bodies and world rebuilt before navigation. No global or September literal replay qualification.",
+  "archive_sha256": "60986f9dd613baa25b6fb5766ea237aa4df3425ebe739f05a013146180f70a7c",
+  "receipts": {
+    "first-windows": "scratch/first-windows/20261028-015243-194d0cc2/regression.json",
+    "isolated-windows": "scratch/isolated-windows/20261028-021901-c052fe78/regression.json",
+    "inputs-windows": "scratch/inputs-windows/20261028-024005-a02eec20/regression.json",
+    "linux": "scratch/linux/development/20261028-024447-dc641e3f/regression.json"
+  },
+  "complete_pinned_logs": {
+    "windows": "scratch/first-windows-complete.log",
+    "linux": "scratch/linux/native-complete.log"
+  },
+  "source_sha256": {
+    "native/tests/ground_corpus_tests.cpp": "cfd76ccbd6e1581c8c3d9bd1ff7d77f128707a9e46c9a7ee2e00c7faf11776b6",
+    "native/tests/include/rgn_test/reserved_corpus_cases.h": "f6a275f45a5fa2d60902d74650b4ce28aa27e36da6f0fe6b5b185beb916de994",
+    "native/tests/CMakeLists.txt": "ade964bf95799975db2c2f2a613bf096604e56c0e3b919042dab2494038344cb",
+    "tools/test/check_reserved_corpus_cases.py": "c9795ac96479acbef1af6794c65b5b37745f447460706befacb15129ebada334",
+    "tools/test/development.json": "9db6d14a6cc7e7c70997a8c77f0c874f115a0d6b64408f5c67c859083d410647",
+    "tools/test/DEVELOPMENT.md": "f95a7f62583fa6cf3d50f97d3a01ccc27a4c3672b9c6fb5d97e9cc52bcc58caa",
+    "config/navigation.schema.json": "a3f83e89a2d6835fc08da670184449b723469656d5556d94c534524d4103cfe7",
+    "test/fixtures/coordination/reserved-ground-20261028/dungeon.csv": "1d5a9b045ea86213101723402e104cfa5e6bf456c033def1de2f0b5bdf632368",
+    "test/fixtures/coordination/reserved-ground-20261028/links.csv": "71e25ce8369e1ead6b08d68733f05336fd0a9bc3bb99f0ebae171ae0c51bbd2a",
+    "test/fixtures/coordination/reserved-ground-20261028/provenance.json": "31add73d4be0e87d6b095547ec7a5d0f796bd85615609f6c681b81c8643934bd",
+    "test/fixtures/coordination/reserved-ground-20261028/README.md": "4bad6c9a7c832533005018dfbd6cc62c60b1f94bd9e819bb0db4e498c982860c",
+    "test/fixtures/coordination/reserved-ground-20261028/walk.csv": "d13acd14f1e6e2803844ab759afc73e882aa3f4578c0c35f8e1aae8c21eec150"
+  },
+  "counts": {
+    "anchored_arrivals_per_os": 96,
+    "raw_first_steps_valid": 60,
+    "raw_first_steps_refused": 36,
+    "input_contracts_per_os": 17
+  },
+  "global_remaining": {
+    "checked": 127,
+    "total": 222,
+    "open": 95,
+    "active_tickets": 11
+  },
+  "visual_sha256": {
+    "metrics.csv": "804258bff5cae6eea519a6c049975f852dc420aa6eea479955b7e3b50c671a80",
+    "metrics.png": "f959125be7deb16fbe71b2541e3d9783dd2cd3789fd479b81e7ca07947a66485"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "source": "test/benchmarks/reports/initial-pose-contract-20261028/evidence.zip",
+  "source_archive_sha256": "d32df758a3e8f3c4d0dbbd71724d72e6f364f17c6ebe00809537525e5f9a09c4",
+  "source_member": "scratch/analysis.json",
+  "scope": "96 observed cases from 28 October; not the unrecorded raw poses from 24 September.",
+  "edit_capture": {
+    "runs": [
+      {
+        "name": "compile",
+        "command": [
+          "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+          "-O3",
+          "-DNDEBUG",
+          "-DRGN_HAS_GROUND=1",
+          "-std=c++20",
+          "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+          "-IC:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\native\\include",
+          "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\reserved-pinned-20261028\\edit_center.cpp",
+          "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\native\\librgn_native.a",
+          "-o",
+          "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\reserved-pinned-20261028\\probe.exe"
+        ],
+        "exit_code": 0
+      },
+      {
+        "name": "dungeon",
+        "command": [
+          "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\reserved-pinned-20261028\\probe.exe",
+          "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\test\\fixtures\\recast-v1.6.0\\dungeon.obj",
+          "walk"
+        ],
+        "exit_code": 0
+      },
+      {
+        "name": "walk",
+        "command": [
+          "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\reserved-pinned-20261028\\probe.exe",
+          "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\test\\fixtures\\recast-v1.6.0\\undulating.obj",
+          "walk"
+        ],
+        "exit_code": 0
+      },
+      {
+        "name": "links",
+        "command": [
+          "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\reserved-pinned-20261028\\probe.exe",
+          "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\test\\fixtures\\recast-v1.6.0\\undulating.obj",
+          "links"
+        ],
+        "exit_code": 0
+      }
+    ]
+  },
+  "base": "05ead6d8",
+  "files": {
+    "dungeon.csv": "1d5a9b045ea86213101723402e104cfa5e6bf456c033def1de2f0b5bdf632368",
+    "links.csv": "71e25ce8369e1ead6b08d68733f05336fd0a9bc3bb99f0ebae171ae0c51bbd2a",
+    "walk.csv": "d13acd14f1e6e2803844ab759afc73e882aa3f4578c0c35f8e1aae8c21eec150"
+  }
+}

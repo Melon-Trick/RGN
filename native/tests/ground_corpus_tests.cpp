@@ -1,4 +1,6 @@
 #include <rgn/navigation/navigation.h>
+#include <rgn/planning/core/navigation_query_policy.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <array>
@@ -17,6 +19,8 @@
 #include <string>
 #include <utility>
 #include <vector>
+
+#include <rgn_test/reserved_corpus_cases.h>
 
 #include "../../tools/scene/obj_mesh.h"
 #include "coordination_path_support.h"
@@ -78,7 +82,9 @@ void verifyBatch(INavigationProvider& source,
     }
     if (checked == 0)
         throw std::runtime_error("external congestion routes unavailable");
-    std::cout << "congestion_arrivals=" << checked << '\n';
+    // verifyCongestion also returns true for an explicit initial/unsupported-motion
+    // refusal. Count its routed queries here; only the execution helper can report arrivals.
+    std::cout << "congestion_routes=" << checked << '\n';
     const auto provider = std::shared_ptr<const INavigationProvider>(&source, [](const auto*) {});
     NavigationEngine observerEngine;
     if (!observerEngine.registerProvider(provider))
@@ -293,14 +299,7 @@ void compare(GroundNavigationProvider& reference,
     }
 }
 
-bool run(const std::string& filename,
-         std::size_t queryPairs,
-         bool links,
-         std::mt19937::result_type seed,
-         const std::string& evidence,
-         bool auditSupport,
-         bool auditMotion = false) {
-    auto mesh = readObj(filename);
+GroundBuildSettings corpusBuildSettings(bool links) {
     GroundBuildSettings build;
     build.cellSize = 0.3F;
     build.cellHeight = 0.2F;
@@ -316,12 +315,126 @@ bool run(const std::string& filename,
     build.maximumCellCount = 16'000'000;
     build.maximumPathPolygons = 8'192;
     build.maximumStraightPathPoints = 8'192;
+    return build;
+}
+
+GroundStreamingSettings corpusStreamingSettings() {
     GroundStreamingSettings settings;
     settings.tileSize = 16;
     settings.tileBorder = 2;
     settings.maximumTiles = 4'096;
     settings.coarseCellScale = 2;
     settings.asynchronousRefinement = true;
+    return settings;
+}
+
+std::size_t cutCorpusMesh(std::vector<Triangle>& triangles, Vec3 editCenter) {
+    return std::erase_if(triangles, [&](const Triangle& triangle) {
+        const Vec3 center = (triangle.a + triangle.b + triangle.c) * (1.0F / 3.0F);
+        return std::abs(center.x - editCenter.x) < 3 && std::abs(center.y - editCenter.y) < 3;
+    });
+}
+
+void verifyPinnedFirstStep(const MovementState& state,
+                           const MovementCommand& command,
+                           const NavigationAgentProfile& body,
+                           const TrajectoryConstraint& world) {
+    constexpr float step = .03125F;
+    const auto acceleration = (command.desiredVelocity - state.velocity) / step;
+    const auto jerk = (acceleration - state.acceleration) / step;
+    const auto norm = [](Vec3 v) { return std::hypot(double(v.x), double(v.y), double(v.z)); };
+    if (norm(command.desiredVelocity) > double(body.maximumSpeed)
+        || norm(acceleration) > double(body.maximumAcceleration)
+        || norm(jerk) > double(body.maximumJerk) || acceleration != command.desiredAcceleration
+        || jerk != command.desiredJerk
+        || !world.permitsSegment(
+            state.position, state.position + command.desiredVelocity * step, 0))
+        throw std::runtime_error("pinned first command exceeds its physical certificate");
+}
+
+bool replayReservedCase(INavigationProvider& provider, const rgn_test::ReservedCorpusCase& row) {
+    NavigationEngine engine;
+    const auto borrowed = std::shared_ptr<const INavigationProvider>(&provider, [](const auto*) {});
+    if (!engine.registerProvider(borrowed))
+        throw std::runtime_error("pinned provider admission");
+    NavigationAgentSettings body;
+    body.domains = {provider.domain()};
+    body.body.radius = 0;
+    const auto agent = engine.createAgent(body);
+    if (!agent)
+        throw std::runtime_error("pinned agent admission");
+    auto policy = std::make_shared<NavigationQueryCallbacks>();
+    policy->traversalCost(
+        [](const QueryPolicyContext& c) { return c.defaultValue + 2 * distance(c.from, c.to); });
+    NavigationRequestSettings query;
+    query.pathfinding.search.allowPartial = false;
+    query.pathfinding.customPolicy(policy);
+    if (!engine.navigate(*agent, row.start, row.goal, query))
+        throw std::runtime_error("pinned route unavailable");
+    const auto plan = engine.motionPlan(*agent);
+    if (!plan || plan->segmentCount() != 1 || plan->departure(0) || !plan->constraint()
+        || plan->path().points.empty() || plan->path().points.front().position != row.anchor)
+        throw std::runtime_error("pinned anchor or executable route changed");
+    MovementState state;
+    state.position = row.start;
+    const auto raw = engine.update(*agent, state, .03125F);
+    if (row.rawValid && !raw.movement.valid)
+        throw std::runtime_error("previously valid pinned raw observation now refused");
+    if (raw.movement.valid)
+        verifyPinnedFirstStep(state, raw.movement, body.profile(), *plan->constraint());
+    // This second, explicitly anchored experiment never substitutes its pose for the
+    // raw host observation above. It reproduces the separately retained spawn contract.
+    if (!engine.navigate(*agent, row.start, row.goal, query))
+        throw std::runtime_error("pinned anchored replay admission");
+    coordination_test::verifyReservationExecution(
+        engine, *agent, row.anchor, row.goal, query, true);
+    std::cout << "pinned_case=" << row.ordinal << " phase=" << row.phase
+              << " streamed=" << row.streamed << " raw_valid=" << raw.movement.valid
+              << " anchored_arrival=1\n";
+    return raw.movement.valid;
+}
+
+bool replayReservedCases(const std::string& filename, const std::string& cases, bool links) {
+    const auto rows = rgn_test::readReservedCorpusCases(cases);
+    auto mesh = readObj(filename);
+    GroundNavigationProvider reference;
+    GroundNavigationStream stream;
+    std::size_t arrived{}, rawValid{};
+    for (unsigned phase = 0; phase < 2; ++phase) {
+        if (phase && cutCorpusMesh(mesh.triangles, rows.front().edit) == 0)
+            throw std::runtime_error("pinned world edit removed no triangles");
+        const TriangleSoup geometry(mesh.triangles);
+        if (!reference.build(geometry, mesh.bounds, corpusBuildSettings(links))
+            || !stream.synchronize(
+                geometry, mesh.bounds, corpusBuildSettings(links), corpusStreamingSettings()))
+            throw std::runtime_error("pinned world build failed");
+        stream.waitForRefinement();
+        if (stream.lastRefinementStatus() != GroundStreamingStatus::success)
+            throw std::runtime_error("pinned stream refinement failed");
+        for (const auto& row : rows) {
+            if (row.phase != phase)
+                continue;
+            auto& provider = row.streamed ? static_cast<INavigationProvider&>(stream)
+                                          : static_cast<INavigationProvider&>(reference);
+            rawValid += static_cast<std::size_t>(replayReservedCase(provider, row));
+            ++arrived;
+        }
+    }
+    std::cout << "pinned_anchored_arrivals=" << arrived << " raw_valid=" << rawValid
+              << " raw_refused=" << rows.size() - rawValid << '\n';
+    return arrived == rows.size();
+}
+
+bool run(const std::string& filename,
+         std::size_t queryPairs,
+         bool links,
+         std::mt19937::result_type seed,
+         const std::string& evidence,
+         bool auditSupport,
+         bool auditMotion = false) {
+    auto mesh = readObj(filename);
+    const auto build = corpusBuildSettings(links);
+    const auto settings = corpusStreamingSettings();
     GroundNavigationProvider reference;
     GroundNavigationStream stream;
     std::vector<std::pair<Vec3, Vec3>> queries;
@@ -330,11 +443,7 @@ bool run(const std::string& filename,
     for (int phase = 0; phase < 2; ++phase) {
         std::size_t removed{};
         if (phase == 1) {
-            removed = std::erase_if(mesh.triangles, [&](const Triangle& triangle) {
-                const Vec3 center = (triangle.a + triangle.b + triangle.c) * (1.0F / 3.0F);
-                return std::abs(center.x - editCenter.x) < 3
-                       && std::abs(center.y - editCenter.y) < 3;
-            });
+            removed = cutCorpusMesh(mesh.triangles, editCenter);
             if (removed == 0 || mesh.triangles.empty())
                 throw std::runtime_error("local edit must remove a nonempty part of the corpus");
         }
@@ -443,31 +552,43 @@ bool run(const std::string& filename,
     }
     return ok;
 }
+bool runCorpusArguments(int argc, char** argv) {
+    if (argc < 2 || argc > 7
+        || (argc == 7 && std::string(argv[6]) != "--audit-support"
+            && std::string(argv[6]) != "--audit-motion"))
+        throw std::runtime_error("expected OBJ path, optional query-pair count, links/walk, "
+                                 "seed, evidence output prefix and --audit-support/--audit-motion");
+    const auto count = argc >= 3 ? std::stoull(argv[2]) : 64ULL;
+    const std::string mode = argc >= 4 ? argv[3] : "walk";
+    const auto seed = argc >= 5 ? std::stoull(argv[4]) : 42ULL;
+    if (count == 0 || count > 4'096 || (mode != "links" && mode != "walk")
+        || seed > std::mt19937::max())
+        throw std::runtime_error("invalid corpus arguments");
+    return run(argv[1],
+               static_cast<std::size_t>(count),
+               mode == "links",
+               static_cast<std::mt19937::result_type>(seed),
+               argc >= 6 ? argv[5] : "",
+               argc == 7 && std::string(argv[6]) == "--audit-support",
+               argc == 7 && std::string(argv[6]) == "--audit-motion");
+}
 } // namespace
 
 int main(int argc, char** argv) {
     try {
-        if (argc < 2 || argc > 7
-            || (argc == 7 && std::string(argv[6]) != "--audit-support"
-                && std::string(argv[6]) != "--audit-motion"))
-            throw std::runtime_error(
-                "expected OBJ path, optional query-pair count, links/walk, "
-                "seed, evidence output prefix and --audit-support/--audit-motion");
-        const auto count = argc >= 3 ? std::stoull(argv[2]) : 64ULL;
-        const std::string mode = argc >= 4 ? argv[3] : "walk";
-        const auto seed = argc >= 5 ? std::stoull(argv[4]) : 42ULL;
-        if (count == 0 || count > 4'096 || (mode != "links" && mode != "walk")
-            || seed > std::mt19937::max())
-            throw std::runtime_error("invalid corpus arguments");
-        return run(argv[1],
-                   static_cast<std::size_t>(count),
-                   mode == "links",
-                   static_cast<std::mt19937::result_type>(seed),
-                   argc >= 6 ? argv[5] : "",
-                   argc == 7 && std::string(argv[6]) == "--audit-support",
-                   argc == 7 && std::string(argv[6]) == "--audit-motion")
-                   ? EXIT_SUCCESS
-                   : EXIT_FAILURE;
+        if (argc == 3 && std::string(argv[1]) == "--check-reserved-cases") {
+            std::cout << "reserved_case_rows=" << rgn_test::readReservedCorpusCases(argv[2]).size()
+                      << '\n';
+            return EXIT_SUCCESS;
+        }
+        if (argc == 5 && std::string(argv[2]) == "--reserved-cases") {
+            const std::string mode = argv[4];
+            if (mode != "walk" && mode != "links")
+                throw std::runtime_error("pinned traversal mode must be walk or links");
+            return replayReservedCases(argv[1], argv[3], mode == "links") ? EXIT_SUCCESS
+                                                                          : EXIT_FAILURE;
+        }
+        return runCorpusArguments(argc, argv) ? EXIT_SUCCESS : EXIT_FAILURE;
     } catch (const std::exception& failure) {
         std::cerr << failure.what() << '\n';
         return EXIT_FAILURE;

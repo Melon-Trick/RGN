@@ -2851,6 +2851,27 @@
       "java": false,
       "python": false
     },
+    "ground-reserved-inputs": {
+      "targets": ["rgn.ground-corpus"],
+      "tests": ["ground-reserved-inputs"],
+      "java": false,
+      "python": false
+    },
+    "ground-reserved-pinned": {
+      "targets": [
+        "rgn.ground-corpus"
+      ],
+      "tests": [
+        "ground-reserved-pinned.dungeon",
+        "ground-reserved-pinned.walk",
+        "ground-reserved-pinned.links",
+        "ground-corpus.dungeon",
+        "ground-corpus.undulating-walk",
+        "ground-corpus.undulating-links"
+      ],
+      "java": false,
+      "python": false
+    },
     "graph-publication": {
       "targets": [
         "rgn.multi-domain",
