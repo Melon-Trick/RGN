@@ -18,14 +18,16 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/ground-replacement-ports-20261028/NEXT.json`.
+Reprise technique : `build/ground-action-ports-20261028/NEXT.json`.
 La recherche des sept empreintes anciennes parmi 413 blobs Git antérieurs
 ne retrouve aucun correspondant en brut/LF/CRLF. La fidélité intégrale reste
 ouverte sous REG-002 ; ne pas répéter la reconstruction sans nouvel indice
 de source/outillage. Réception/publication des deux propriétaires C++ qualifiée dans son périmètre
 ci-dessous ; notifications terminales/interruption également qualifiées. Suite :
-primitive C/Java livrée en ABI 1.140 ; porter les matrices composées avant les
-mutations physiques, corps et modèles de KIN-001.
+primitive C/Java livrée en ABI 1.140 et [matrices composées](../test/benchmarks/reports/ground-action-ports-20261028/README.md)
+qualifiées : 144 publications/240 cas terminaux et 120 parcours historiques
+par port/OS, trois seuls CTests et main Java ciblé par OS. Production inchangée.
+Suite : mutations physiques, corps/modèles et Studio sous KIN-001.
 Pour le retour court, fournir les `--path` du composant avec ses scopes explicites ;
 aucun test sélectionné par ces chemins. [Runner ciblé et limites](../test/benchmarks/reports/scoped-inventory-20261027/README.md).
 Les [knots privés confondus](../test/benchmarks/reports/trajectory-knot-continuity-20261026/README.md)

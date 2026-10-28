@@ -479,6 +479,15 @@ diagnostic ; les corpus Recast versionnés permettent de poursuivre indépendamm
 <a id="kin-001"></a>
 ## KIN-001 — Continuité dynamique et certification corporelle
 
+Les [matrices composées C/Java](test/benchmarks/reports/ground-action-ports-20261028/README.md) passent sur les deux OS :
+144 publications et 240 cas terminaux par port, avec 120 parcours historiques
+conservés. Remplacement monolithique possédé, refus du quota public et métadonnées
+retenues ; aucun algorithme recopié dans les transports. Trois seuls contrats C
+et main Java sélectionné par OS ; archives C++ et bibliothèques C identiques.
+Contact hôte explicite, autres corps/modèles, mutations physiques et Studio
+restent ouverts. Le mapping existant des ports fusionne staleVolume/noPath en
+NO_PATH ; le cycle awaitingPath/failed garde leur distinction dans ces matrices.
+
 Le [témoin de couture des snapshots](test/benchmarks/reports/provider-seam-control-20261028/README.md)
 compare maintenant deux vues à la même géométrie sans couture, avec égalité
 exacte des commandes. L'ancien attendu de pleine vitesse près du but échoue
@@ -772,9 +781,11 @@ privé explicites. Deux refus cognitifs hérités restent ouverts, inchangés co
 la base : `TemporaryObstaclePublication::replace` 30 et fixture modèle `replay`
 66, seuil 25. Ne pas présenter ces fichiers comme cognitivement qualifiés.
 La [primitive de remplacement C/Java](test/benchmarks/reports/ground-replacement-ports-20261028/README.md) est livrée en ABI 1.140,
-avec conversion partagée et refus natifs. Les matrices d'actions composées
-restent à porter, sans les remplacer par une création de région/stream. Deux
-autres refus cognitifs hérités sont mesurés inchangés :
+avec conversion partagée et refus natifs. Les [matrices d'actions composées](test/benchmarks/reports/ground-action-ports-20261028/README.md)
+sont portées pour la région monolithique possédée, sans création de région/stream
+concurrente ; fixtures historiques partagées et production inchangée. Les autres
+propriétaires/physiques et Studio restent ouverts. Deux autres refus cognitifs
+hérités sont mesurés inchangés :
 `rgn_navigation_engine_build_ground_lod` 33 et sonde ABI `main` 29, seuil 25.
 Les quatre constats restent ouverts ; les cinq revues strictes du port passent.
 

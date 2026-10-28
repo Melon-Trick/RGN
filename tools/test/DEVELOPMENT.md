@@ -85,6 +85,16 @@ layout/consommateur et exports. Son flag Java est désactivé : lancer le main
 dans le build Gradle de l'OS. Ce main vérifie le layout complet, les cinq catégories
 de remplacement puis la chaîne de saut Java historique ; il ne lance pas la suite globale.
 
+Le scope `ground-action-ports` sélectionne seulement les trois consommateurs C
+de la fixture de saut partagée : parcours historique, publication possédée et
+notifications terminales. Le main Java correspondant est
+`fr.vriege.rgn.JavaGroundActionPublicationTest`, à lancer seul via
+`nativeTest -PnativeTestMain=...` dans le build Gradle de l'OS. Il rejoue aussi
+le parcours historique Java, sans lancer la suite globale. Les matrices utilisent
+le remplacement monolithique natif ; elles ne qualifient pas un provider emprunté
+reconstructible, les modèles physiques ou Studio. Le refus de publication est un
+quota public de triangles insuffisant, également transmissible par Java.
+
 Le scope `binary32-plane` vérifie la construction numérique privée et son oracle
 rationnel, puis rejoue les contrats framework, arrondi affine et position
 cinématique. Ces cibles kernel ne lient aucun provider Ground ni Engine ;

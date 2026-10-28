@@ -21,6 +21,12 @@ Les parcours de saut Ground C++ partagent leur
 exerce le transfert après changement de source, sans dupliquer la géométrie ou
 le contrôleur témoin. Scope ciblé `ground-landing-publication` ; aucun composant
 de production n'est câblé par cette fixture de test.
+Les ports publics réutilisent aussi une [fixture C](../native/tests/include/rgn_test/ground_jump/c_fixture.h)
+et une [fixture Java](../bindings/java/src/test/java/fr/vriege/rgn/JavaGroundJumpFixture.java)
+pour les parcours historiques, publications possédées et notifications terminales.
+Le scope `ground-action-ports` et le main Java `JavaGroundActionPublicationTest`
+restent ciblés sur ces consommateurs ; physique/contact simulés par l'hôte,
+sans algorithme ni propriétaire de production supplémentaire.
 Les kernels Ground adaptés conservent leurs [ports d’allocation Builder](../native/internal/rgn/navigation/ground/build/ground_builder_allocation.h)
 et [Query](../native/internal/rgn/navigation/ground/query/ground_query_allocation.h),
 ainsi que leurs callbacks d’assertion. La registration stocke des pointeurs empruntés

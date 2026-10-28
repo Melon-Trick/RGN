@@ -1,0 +1,47 @@
+{
+  "base": "cf7c5d53",
+  "date": "2026-10-28",
+  "scope": "Ground owned action/publication ports only",
+  "archive_sha256": "04d2b5ba9d2c35270c5ce2bb7a020dabeb49ebee5b1d2f5bfe25bb378da0295e",
+  "receipts": {
+    "windows": "scratch/windows-qualified/20261028-075625-2ea255ad/regression.json",
+    "linux": "scratch/linux/20261028-074336-38ba3a14/regression.json"
+  },
+  "source_sha256": {
+    "bindings/java/src/test/java/fr/vriege/rgn/JavaBindingTestSuite.java": "0053e95814f7a509c8016650ae74d4cce9b6b051e2629ccffe234e0cfdfd3c19",
+    "bindings/java/src/test/java/fr/vriege/rgn/JavaGroundActionPublicationTest.java": "16bd73d62c25f6febd445d835dfafa57adabf6a5f03e9b0422911a235500ebbc",
+    "bindings/java/src/test/java/fr/vriege/rgn/JavaGroundJumpFixture.java": "245b6b629ec00441d2309d60bd0326b3e3641eab01be36031eb2a8c0e44f2f15",
+    "bindings/java/src/test/java/fr/vriege/rgn/JavaGroundJumpJourneyTest.java": "0581ac6a464bba1e98e6cd7a65c5f47a4695f8d25b22658da38d5376a8adee83",
+    "native/tests/CMakeLists.txt": "642ce00a71d5b483c664e24b9c472ff5d85cc41744e0c770cae45c4ad8e3ef9e",
+    "native/tests/c_api_ground_action_publication_tests.c": "e38dd3f72dcd9ae17f3748f30c02731a69630f631fcce110cf31c208b8732f24",
+    "native/tests/c_api_ground_jump_journey_tests.c": "d39470db71fd7e0c140e4f7326e440aa7280eeaf4f82be201c0778b1e6320fdf",
+    "native/tests/include/rgn_test/ground_jump/c_fixture.h": "bf4295a954dbf730002560dc9b865480e775c3262cf09a2a2dd112af90f41a28",
+    "tools/test/development.json": "6d51d5f087878f702eeda49a61008cdd01c0260851bc8700daa1e24059a5a2ff"
+  },
+  "visual_sha256": {
+    "metrics.csv": "f581ff869927253bd8eb2de857d56c75e3cd6d6084a844f5ba4969d97651c7c8",
+    "metrics.png": "b3d35ea501221ed3f30a67598b81a016683d86b1f68c7a1ba88d58cdb5a3e9d8"
+  },
+  "situations_per_port_os": {
+    "historical": 120,
+    "publication": 144,
+    "terminal": 240
+  },
+  "global_checked": 127,
+  "global_total": 222,
+  "global_tickets_open": 11,
+  "limitations": [
+    "No arbitrary contact model or nonspherical body qualification",
+    "No borrowed mutable provider transport",
+    "No Studio or global suite",
+    "Legacy C/Java NO_PATH folds native staleVolume/noPath"
+  ],
+  "retention": {
+    "raw_files": 92,
+    "raw_bytes": 2123955,
+    "linux_tmp_bytes": 531902,
+    "accidental_cache_bytes": 616895,
+    "raw_owner_retired": true,
+    "active_builds_preserved": true
+  }
+}
