@@ -1,0 +1,18 @@
+{
+  "base_before_fix": "b2060a9b",
+  "scope": "Only the retained report reader; staged Git text bytes and a CRLF checkout variant. No navigation tests replayed.",
+  "results": [
+    {
+      "line_endings": "lf",
+      "exit": 0,
+      "stdout": "Studio action settings: retained scoped receipts, guides, contracts and limits verified\n",
+      "stderr": ""
+    },
+    {
+      "line_endings": "crlf",
+      "exit": 0,
+      "stdout": "Studio action settings: retained scoped receipts, guides, contracts and limits verified\n",
+      "stderr": ""
+    }
+  ]
+}

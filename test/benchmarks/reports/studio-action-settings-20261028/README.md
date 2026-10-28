@@ -88,6 +88,10 @@ comparaison sont retirés après vérification : 87 293 410 octets logiques
 historique ouverte restent conservés. Aucun gain CPU/RSS global ou nouvelle
 qualification Recast n'est déduit de ce lot.
 
+Le [lecteur de preuves est vérifié en LF et CRLF](portability.json), depuis les
+octets de l'index Git. Seules les empreintes du texte externe normalisent les
+fins de ligne ; PNG et contenu de l'archive restent vérifiés octet par octet.
+
 Rejeu Windows : `python tools/test/development.py --scope studio-action-settings
 --scope studio-action-controls --build build/Windows/editor --jobs 4 --path tools/editor
 --path config/navigation.schema.json --path native/include/rgn/configuration_defaults.h

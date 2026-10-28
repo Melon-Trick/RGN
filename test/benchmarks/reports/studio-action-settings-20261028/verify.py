@@ -93,7 +93,10 @@ def verify(check_source=False):
             if check_source:
                 assert sha((folder.parents[3] / name).read_bytes().replace(b'\r\n', b'\n')) == expected, name
     for name, digest in q['artifacts'].items():
-        assert sha((folder / name).read_bytes()) == digest, name
+        data = (folder / name).read_bytes()
+        if name != 'metrics.png':
+            data = data.replace(b'\r\n', b'\n')
+        assert sha(data) == digest, name
     print('Studio action settings: retained scoped receipts, guides, contracts and limits verified')
 
 

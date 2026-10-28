@@ -72,14 +72,16 @@
     "not a global Studio / Recast / Java qualification"
   ],
   "artifacts": {
-    "README.md": "d8058e4290e3f61fc8adf1c684d9ee19efad92c7b4edc36188b242cf5d96c4b9",
-    "verify.py": "ba62f8d48862635205ea7ba299c61156a61687eb35d07c446e7d993b81feabcf",
-    "metrics.csv": "86cae011f979ab5e116b937b6e5a48891d4ea4fd4c96ca78ee167ec05c98f2f6",
+    "README.md": "4dff986d3226966e3cbc0a8cc82df1083e95ad3672d8ea134ad44955fe3a81c3",
+    "verify.py": "ea72eac3a1e1e69165f193624310506afc96fbbdb5152d8023e86e9e99576386",
+    "metrics.csv": "128f459209715b8d0d7751a10e826373be8f6ca794a2074e5fa35662c9d59b5f",
     "metrics.png": "c698c2803e04f59d90cb454f17725a8863e27eb39fed37c08a22db0e04cd16f7",
-    "cleanup.json": "7b203bb7c7a94d05c62e4d52b3fd6af7955a85ca1f12f025b71ce7e43cba1069"
+    "cleanup.json": "f3a7ec0f778ad0e8864288543f854c9ad04e1d1024af26182f12981c90474ce5",
+    "portability.json": "11bd76887cf97a29007fc6d397f3986d685ea96325d86bf1a0dafd63d1a02a81"
   },
   "memory": {
     "codec": "passed: 10558 allocs/frees; zero errors/remaining bytes",
     "full_action_settings": "inconclusive: LibVEX 3.22 unrecognised Jolt instruction, SIGILL132"
-  }
+  },
+  "artifact_text_normalization": "CRLF to LF for UTF-8 text; PNG remains byte-exact"
 }
