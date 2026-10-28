@@ -30,8 +30,10 @@ route dans les trois cas réservés. Il vérifie l'empreinte du source original
 et les premières requêtes réussies : conserver la graine ne conserve pas les
 poses lorsque géométrie/recherche changent. Aucun manifeste complet de ses
 96 poses brutes n'a été retrouvé dans les 290 fichiers de cette archive.
-**Ce lot ne prétend pas rejouer ces 96 poses de septembre.** Leur reconstruction
-depuis la source d'origine reste une action distincte, suivie dans KIN-001.
+Ce lot daté ne démontrait pas leur identité. La [reconstruction contrôlée](../historical-reserved-20261028/README.md)
+retrouve ensuite les mêmes 96 départs/buts et éditions dans le producteur commité ;
+les dix écarts de points et sept empreintes divergentes restent explicites.
+La reproduction intégrale du run ancien demeure partielle sous REG-002/KIN-001.
 
 Les premiers essais et leurs limites restent dans `evidence.zip` : timeout
 Windows parallèle, garde d'entrée refusé par les permissions du Temp virtuel,

@@ -1,0 +1,19 @@
+{
+  "retired_duplicate_bytes": 136263,
+  "retired_files_verified_against_archive": true,
+  "active_reference_products": {
+    "reference-build/native/libbeyond_the_stars_native.a": {
+      "bytes": 7766092,
+      "sha256": "553353dd8153806a2d3c137b76cb216e23d5d0a34864e08280021ac11d6c11fd"
+    },
+    "reference-build/native/tests/beyond-the-stars.ground-corpus.exe": {
+      "bytes": 5989116,
+      "sha256": "66074cccba63a88128347c735828d415306cb33cf55b351ef7487e8dc20005c1"
+    }
+  },
+  "active_reference_kept_for_unresolved_diagnostics": true,
+  "maximum_owner_bytes": 512000000,
+  "current_configured_sdk_trees_preserved": true,
+  "visual_linux_temporary_directory_removed": true,
+  "retired_completed_helper_bytes": 19524
+}

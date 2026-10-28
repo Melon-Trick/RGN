@@ -2,7 +2,7 @@
   "source": "test/benchmarks/reports/initial-pose-contract-20261028/evidence.zip",
   "source_archive_sha256": "d32df758a3e8f3c4d0dbbd71724d72e6f364f17c6ebe00809537525e5f9a09c4",
   "source_member": "scratch/analysis.json",
-  "scope": "96 observed cases from 28 October; not the unrecorded raw poses from 24 September.",
+  "scope": "96 observations captured on28October; committed historical producer reconstruction confirms identical phase/provider/ordinal raw starts/goals and edit centers. No original raw export; historical full run reproduction still differs.",
   "edit_capture": {
     "runs": [
       {
@@ -56,5 +56,6 @@
     "dungeon.csv": "1d5a9b045ea86213101723402e104cfa5e6bf456c033def1de2f0b5bdf632368",
     "links.csv": "71e25ce8369e1ead6b08d68733f05336fd0a9bc3bb99f0ebae171ae0c51bbd2a",
     "walk.csv": "d13acd14f1e6e2803844ab759afc73e882aa3f4578c0c35f8e1aae8c21eec150"
-  }
+  },
+  "historical_input_identity_report": "test/benchmarks/reports/historical-reserved-20261028/README.md"
 }

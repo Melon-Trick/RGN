@@ -2,7 +2,10 @@
 
 96 observations conservées le 28 octobre, issues de
 [`initial-pose-contract-20261028`](../../../benchmarks/reports/initial-pose-contract-20261028/README.md).
-Ce ne sont pas les 96 poses non exportées du relevé du 24 septembre.
+La [reconstruction contrôlée](../../../benchmarks/reports/historical-reserved-20261028/README.md)
+retrouve les mêmes départs/buts et éditions dans le producteur commité du
+24 septembre. Aucun export brut original complet n'est disponible ; sa
+reproduction intégrale garde des écarts de routes et de provenance explicites.
 Les fichiers restent des entrées de test ; aucun nom ou ID de cas ne sélectionne
 un comportement de production.
 

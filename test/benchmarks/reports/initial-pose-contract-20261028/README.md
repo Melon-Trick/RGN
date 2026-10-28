@@ -56,8 +56,10 @@ allocation de budget ou transfert d'autorité implicite.
 Ce diagnostic porte sur les corps de rayon nul des fixtures héritées, sur un
 SDK Linux, et sur ces entrées courantes. Il ne qualifie ni corps non sphériques,
 ni physique hôte, ni mutations après publication en général, ni les 96 positions
-datées du 24 septembre. Ces dernières dépendent d'une ancienne géométrie générée ;
-leurs 41/96 résultats restent datés et ne sont pas remplacés par ce diagnostic.
+datées du 24 septembre. Ce diagnostic ne démontrait pas leur identité. La [reconstruction contrôlée](../historical-reserved-20261028/README.md)
+retrouve ensuite les mêmes départs/buts et éditions dans le producteur commité,
+avec des écarts de routes/provenance encore ouverts ; leurs 41/96 résultats
+restent datés et ne sont pas remplacés par ce diagnostic.
 La case composite de `remaining` et les tickets globaux restent ouverts.
 
 ## 5. Preuves et stockage
