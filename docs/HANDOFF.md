@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/studio-body-contact-20261028/NEXT.json`.
+Reprise technique : `build/studio-route-duration-20261028/NEXT.json`.
 La recherche des sept empreintes anciennes parmi 413 blobs Git antérieurs
 ne retrouve aucun correspondant en brut/LF/CRLF. La fidélité intégrale reste
 ouverte sous REG-002 ; ne pas répéter la reconstruction sans nouvel indice
@@ -82,6 +82,14 @@ source corporelle ; trente sorties identiques hors temps, plafond conservé.
 Suite concrète : isoler ce défaut d'arrivée dans son propriétaire de suivi, puis
 reprendre contacts/support et autres corps. Ne pas compter ce consommateur comme
 passant ni répéter toute la suite Studio pour le diagnostic ciblé.
+La [préférence préparée](../test/benchmarks/reports/tracking-preference-20261028/README.md)
+appartient maintenant à `TrackingIntent` ; le contrôleur n'en reconstruit plus
+les règles. C'est une extraction conservatrice : cinq traces identiques,
+refus Recast inchangé. L'avoidance/publication suivent exactement la commande.
+Essais exclus : cap de visibilité sans effet ; aperçu filtré utilisé comme
+préférence physique, plus rapide mais refusant l'ancienne spline naturelle.
+Prochaine action : concevoir une préférence générique qui préserve ce contre-exemple,
+puis le parcours au plafond inchangé. Ne pas confondre gain partiel et livraison.
 Le [cycle natif multi-providers/actions](../test/benchmarks/reports/action-composition-20261028/README.md)
 est qualifié : 192 parcours complets par OS, même suite Service/Engine, cinq
 catégories et dix anciens parcours conservés. Une seule cible/CTest par OS,

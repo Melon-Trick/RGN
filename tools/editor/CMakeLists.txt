@@ -679,6 +679,10 @@ add_test(NAME rgn.editor-reports COMMAND rgn.editor-report-tests
     "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj"
     "${CMAKE_CURRENT_BINARY_DIR}/report-contracts")
 set_tests_properties(rgn.editor-reports PROPERTIES LABELS "editor;collision;corpus" TIMEOUT 120)
+add_test(NAME rgn.editor-route-trace COMMAND rgn.editor-report-tests
+    "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj"
+    "${CMAKE_CURRENT_BINARY_DIR}/route-trace-contracts" trace)
+set_tests_properties(rgn.editor-route-trace PROPERTIES LABELS "editor;regression;diagnostic" TIMEOUT 120)
 add_test(NAME rgn.editor-reservation-corpus COMMAND rgn.editor-report-tests
     "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj"
     "${CMAKE_CURRENT_BINARY_DIR}/reservation-corpus" reservations)

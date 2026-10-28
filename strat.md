@@ -48,6 +48,13 @@ inconnues sont refusées. Les requêtes de contact gardent leur portée de balay
 sans simulation de réponse. Le consommateur Recast reproduit une arrivée
 incomplète sur la source de base : conserver ses trente sorties hors durées et
 isoler la cause avant de revendiquer le passage du corpus, sans relever ses pas.
+La [préférence de suivi](test/benchmarks/reports/tracking-preference-20261028/README.md)
+est maintenant possédée par le contrat partagé, à comportement conservé. La
+trace exclut une perte de vitesse dans l'avoidance/publication ; confondre
+aperçu filtré et préférence physique améliore le cas mais casse la spline
+naturelle. Ne pas réintégrer ces variantes ni choisir selon l'identité de scène
+ou de spline. Composer une préférence générique sous les mêmes certificats,
+puis requalifier le plafond original ; aucune clôture de durée n'est acquise.
 Continuer ces lacunes avec les seuls composants concernés ; ne pas relancer
 Java/Studio ou des benchmarks pour un changement du seul test natif.
 

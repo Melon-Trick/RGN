@@ -7,7 +7,6 @@
 #include <rgn/motion/control/movement_prediction_mode.h>
 #include <rgn/motion/control/velocity_envelope.h>
 #include <rgn/motion/control/velocity_intent.h>
-#include <rgn/motion/following/arrival_speed.h>
 #include <rgn/motion/following/navigation_path_follower.h>
 #include <rgn/motion/following/navigation_progress_monitor.h>
 #include <rgn/motion/following/tracking_intent.h>
@@ -106,13 +105,9 @@ struct IntentDirection {
 IntentDirection prepareIntentDirection(const NavigationAgentProfile& agent,
                                        const MovementState& state,
                                        const NavigationDesiredMotion& pathMotion,
-                                       float deltaTime,
-                                       bool retained) {
-    Vec3 requestedDirection = pathMotion.direction;
-    // The follower exposes a filtered preview. Apply dynamics once, from the
-    // geometric target and route speed, using the host's observed acceleration.
-    if (retained && !pathMotion.reachedPathEnd)
-        requestedDirection = (pathMotion.target - state.position).normalized(0);
+                                       const motion_detail::TrackingPreference& preference,
+                                       float deltaTime) {
+    Vec3 requestedDirection = preference.direction;
     if (requestedDirection.lengthSquared() < 1.0e-8F)
         requestedDirection = state.forward.normalized();
     Vec3 requestedFacing = pathMotion.facingDirection;
@@ -125,31 +120,6 @@ IntentDirection prepareIntentDirection(const NavigationAgentProfile& agent,
         requestedDirection = requestedFacing;
 
     return {requestedDirection, requestedFacing};
-}
-/// Compose already-produced geometric bounds with the owning user slowdown.
-/// O(1) arithmetic/storage, no geometry scan, callback or retained allocation.
-/// This is a preference, never an actual-derivative or support certificate.
-float trackingSpeedPreference(const motion_detail::TrackingIntent& tracking,
-                              Vec3 position,
-                              float deltaTime,
-                              float slowdownDistance,
-                              bool retained) {
-    const auto& pathMotion = tracking.motion;
-    float requestedSpeed = pathMotion.speed;
-    if (retained) {
-        const float targetDistance = distance(position, pathMotion.target);
-        requestedSpeed = pathMotion.reachedPathEnd
-                             ? 0.F
-                             : pathMotion.speedLimit
-                                   * motion_detail::arrivalSpeedScale(pathMotion.remainingDistance,
-                                                                      slowdownDistance);
-        // Additional geometric limits belong to the selected tracking producer.
-        // The consumer composes the bound without guessing its policy from the
-        // curve representation. Physical dynamics/certification remain below.
-        requestedSpeed = std::min(requestedSpeed, tracking.approachSpeedLimit());
-        requestedSpeed = std::min(requestedSpeed, targetDistance / deltaTime);
-    }
-    return requestedSpeed;
 }
 /// Compose a terminal proposal with the existing exact-rest/representability
 /// mechanisms. Borrowed inputs only; no publication, callbacks or retained state.
@@ -373,11 +343,12 @@ motion_detail::ControllerIntent MovementController::makeIntent(const MovementSta
     candidate.speedLimit = std::min(agent_.maximumSpeed, pathMotion.speedLimit);
 
     const bool retained = motionPlan_ && motionPlan_->constraint();
-    const auto direction = prepareIntentDirection(agent_, state, pathMotion, deltaTime, retained);
+    const auto preference =
+        tracking.preference(state.position, deltaTime, settings_.slowdownDistance, retained);
+    const auto direction = prepareIntentDirection(agent_, state, pathMotion, preference, deltaTime);
     const auto requestedDirection = direction.movement;
     const auto requestedFacing = direction.facing;
-    float requestedSpeed = trackingSpeedPreference(
-        tracking, state.position, deltaTime, settings_.slowdownDistance, retained);
+    float requestedSpeed = preference.speed;
     Vec3 requestedVelocity = requestedDirection * requestedSpeed;
     if (motionPlan_ && motionPlan_->constraint() && !pathMotion.reachedPathEnd && !braking_
         && !independentBrake) {

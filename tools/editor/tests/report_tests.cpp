@@ -1,10 +1,15 @@
+#include <rgn/motion/control/movement_controller.h>
+
 #include <array>
 #include <cmath>
 #include <cstdlib>
 #include <exception>
 #include <filesystem>
 #include <fstream>
+#include <iomanip>
 #include <iostream>
+#include <limits>
+#include <ostream>
 #include <random>
 #include <span>
 #include <string>
@@ -89,11 +94,43 @@ void timelineContracts() {
     require(timeline.frames().empty() && !timeline.truncated(),
             "reset must discard the old timeline");
 }
+void recordMovement(std::ostream& trace, const Runner& runner, const rgn::MovementState& previous) {
+    const auto& observed = runner.actors().front();
+    const auto& command = observed.movement;
+    trace << runner.report().steps << ',' << runner.seconds << ',' << observed.position.x << ','
+          << observed.position.y << ',' << observed.position.z << ',' << observed.velocity.length()
+          << ',' << observed.acceleration.length() << ','
+          << (observed.acceleration - previous.acceleration).length() / Runner::timeStep << ','
+          << observed.preferred.length() << ',' << command.desiredSpeed << ','
+          << command.remainingDistance << ',' << command.target.x << ',' << command.target.y << ','
+          << command.target.z << ',' << command.pathPointIndex << ','
+          << (observed.position - previous.position).length() << ',' << command.reachedPathEnd
+          << ',' << observed.arrived << ',' << command.desiredVelocity.x << ','
+          << command.desiredVelocity.y << ',' << command.desiredVelocity.z << ','
+          << observed.preferred.x << ',' << observed.preferred.y << ',' << observed.preferred.z
+          << ',' << observed.velocity.x << ',' << observed.velocity.y << ',' << observed.velocity.z
+          << ',' << observed.acceleration.x << ',' << observed.acceleration.y << ','
+          << observed.acceleration.z << '\n';
+}
+std::ofstream movementTrace(const std::filesystem::path& path, bool enabled) {
+    std::ofstream samples;
+    if (enabled) {
+        samples.exceptions(std::ios::badbit | std::ios::failbit);
+        samples.open(path);
+        samples << std::setprecision(std::numeric_limits<double>::max_digits10)
+                << "step,seconds,x,y,z,speed,acceleration,jerk,preferred,command_speed,"
+                   "remaining,target_x,target_y,target_z,path_point,chord,command_end,arrived,"
+                   "command_vx,command_vy,command_vz,preferred_vx,preferred_vy,preferred_vz,"
+                   "vx,vy,vz,ax,ay,az\n";
+    }
+    return samples;
+}
 void finish(Runner& runner,
             const Document& document,
             std::size_t maximumSteps = 1800,
             bool recover = false,
-            bool braking = false) {
+            bool braking = false,
+            std::ostream* trace = nullptr) {
     bool resumed = false;
     for (std::size_t step = 0; step < maximumSteps && !runner.report().failed()
                                && runner.report().navigation() == RunVerdict::running;
@@ -112,6 +149,8 @@ void finish(Runner& runner,
         if (!runner.step(document))
             break;
         const auto& observed = runner.actors().front();
+        if (trace)
+            recordMovement(*trace, runner, previous);
         if (!previouslyArrived && observed.arrived && !observed.model && !observed.actions
             && !observed.reservation) {
             require(previous.velocity == Vec3{} && observed.velocity == Vec3{}
@@ -132,6 +171,25 @@ void finish(Runner& runner,
         }
     }
     runner.finishReport();
+}
+struct RouteRunOptions {
+    std::size_t maximumSteps;
+    bool recover, braking, trace;
+};
+void finishRoute(Runner& runner,
+                 const Document& document,
+                 const RouteRunOptions& options,
+                 const std::filesystem::path& path) {
+    auto samples = movementTrace(path, options.trace);
+    finish(runner,
+           document,
+           options.maximumSteps,
+           options.recover,
+           options.braking,
+           samples.is_open() ? &samples : nullptr);
+}
+bool reservationMode(std::string_view mode) {
+    return !mode.empty() && mode != "traffic" && mode != "trace";
 }
 void runnerContracts(const std::filesystem::path& output) {
     Document document(InitialScene::empty);
@@ -247,7 +305,8 @@ void corpusContracts(const std::filesystem::path& corpus,
     const bool traffic = mode == "traffic";
     const bool groupTraffic = mode == "reserved-traffic";
     const bool formation = mode == "formation";
-    const bool reservations = !mode.empty() && !traffic;
+    const bool trace = mode == "trace";
+    const bool reservations = reservationMode(mode);
     const bool replan = mode == "replan";
     const bool recover =
         reservations && mode != "reservations" && !replan && !formation && !groupTraffic;
@@ -336,7 +395,12 @@ void corpusContracts(const std::filesystem::path& corpus,
                                        / static_cast<double>(Runner::timeStep)))
                                    + 2;
                 }
-                finish(runner, document, maximumSteps, recover, braking);
+                const auto name = "recast-" + std::to_string(pair) + "-" + std::to_string(phase)
+                                  + "-" + std::to_string(direction);
+                finishRoute(runner,
+                            document,
+                            {maximumSteps, recover, braking, trace},
+                            output / (name + ".csv"));
                 if (recover && runner.actors().front().runnable && maximumSteps > 10) {
                     require(runner.reservationRecoverySuccesses == (braking ? 2U : 1U),
                             "external moving path must recover its allocation");
@@ -350,8 +414,6 @@ void corpusContracts(const std::filesystem::path& corpus,
                             "external high gain threshold preserves the original certified route");
                 }
                 succeeded += runner.report().navigation() == RunVerdict::succeeded ? 1 : 0;
-                const auto name = "recast-" + std::to_string(pair) + "-" + std::to_string(phase)
-                                  + "-" + std::to_string(direction);
                 saveRunReport(document, runner, output / (name + ".json"));
                 require(runner.report().agents.front().bodyChecks > 0,
                         "external geometry must be checked");
@@ -376,14 +438,16 @@ int main(int argc, char* argv[]) {
         require(argc == 3 || argc == 4, "expected external OBJ and output directory");
         const std::filesystem::path output = argv[2];
         std::filesystem::create_directories(output);
-        geometryContracts();
-        editor_tests::startContracts(output);
-        editor_tests::capabilityContracts(output);
-        editor_tests::actionContracts(output);
-        timelineContracts();
-        runnerContracts(output);
-        corpusContracts(
-            argv[1], output, argc == 4 ? std::string_view(argv[3]) : std::string_view{});
+        const auto mode = argc == 4 ? std::string_view(argv[3]) : std::string_view{};
+        if (mode != "trace") {
+            geometryContracts();
+            editor_tests::startContracts(output);
+            editor_tests::capabilityContracts(output);
+            editor_tests::actionContracts(output);
+            timelineContracts();
+            runnerContracts(output);
+        }
+        corpusContracts(argv[1], output, mode);
         std::cout << "Run report contracts passed\n";
         return EXIT_SUCCESS;
     } catch (const std::exception& error) {

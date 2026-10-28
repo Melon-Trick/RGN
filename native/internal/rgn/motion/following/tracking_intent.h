@@ -4,6 +4,7 @@
 #include <rgn/motion/following/navigation_path_follower.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <limits>
 #include <optional>
@@ -14,6 +15,12 @@ namespace rgn::motion_detail {
 struct TrackingApproach {
     float distance;
     float slowdownDistance;
+};
+/// Prepared heading/speed before the controller's actual-derivative certificate.
+/// This value owns neither a body, a route cursor nor publication authority.
+struct TrackingPreference {
+    Vec3 direction;
+    float speed;
 };
 /// Private geometric proposal shared by discrete and fitted tracking producers.
 /// The owning producer supplies an actual boundary and the user slowdown distance
@@ -48,6 +55,31 @@ struct TrackingIntent {
         return approach ? motion.speedLimit
                               * arrivalSpeedScale(approach->distance, approach->slowdownDistance)
                         : std::numeric_limits<float>::infinity();
+    }
+
+    /// Valid motion, finite observation, positive step/slowdown are preconditions.
+    /// An unretained path uses its filtered preview. Retained physical execution
+    /// prepares the geometric target heading and route speed, preserving the
+    /// producer's approach/chord caps; these are distinct, noninterchangeable
+    /// preferences. Neither one bypasses dynamics, prediction or swept support.
+    /// O(1) time/auxiliary storage, no allocation, callback or retained state.
+    /// Geometry/fitting, certificates and reclamation retain their own costs.
+    /// This extracts existing policy; no algorithm or performance gain is claimed.
+    [[nodiscard]] TrackingPreference
+    preference(Vec3 position, float step, float slowdownDistance, bool retained) const noexcept {
+        TrackingPreference result{motion.direction, motion.speed};
+        if (!retained)
+            return result;
+        if (!motion.reachedPathEnd)
+            result.direction = (motion.target - position).normalized(0);
+        const float targetDistance = distance(position, motion.target);
+        result.speed =
+            motion.reachedPathEnd
+                ? 0.F
+                : motion.speedLimit * arrivalSpeedScale(motion.remainingDistance, slowdownDistance);
+        result.speed = std::min(result.speed, approachSpeedLimit());
+        result.speed = std::min(result.speed, targetDistance / step);
+        return result;
     }
 };
 

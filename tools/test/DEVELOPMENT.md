@@ -39,6 +39,14 @@ rapports/Recast : son refus d'arrivée courant reste un échec à investiguer,
 pas un passage implicite des deux premiers contrats. Les balayages de formes
 rigides ne qualifient ni une réponse aux contacts ni la physique d'un hôte.
 
+`tracking-preference` cible seulement les huit contrats du contrôleur/producteur :
+préférences et enveloppes, follower, contrôleur, frontière et quatre familles de
+look-ahead. `studio-route-trace` rejoue seulement le corpus Recast ordinaire du
+test de rapports, avec commandes et observations CSV après chaque pas publié.
+Il conserve les assertions et les 1 800 pas originaux : son arrivée incomplète
+reste un échec, pas une qualification physique. Les autres modes de rapports ne
+créent pas ces CSV. Aucune seconde exécution du contrôleur pour instrumenter.
+
 Avec des scopes explicites, répéter `--path <chemin-relatif>` pour limiter aussi
 l'inventaire Git et `diff --check` aux fichiers/répertoires du composant travaillé,
 y compris ses nouveaux headers et régressions. Exemple :

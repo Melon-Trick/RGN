@@ -2,6 +2,7 @@
 #include <rgn/motion/constraints/velocity_projection.h>
 #include <rgn/motion/control/arrival/terminal_response.h>
 #include <rgn/motion/control/velocity_envelope.h>
+#include <rgn/motion/following/tracking_intent.h>
 
 #include <algorithm>
 #include <array>
@@ -24,6 +25,46 @@ double magnitude(Vec3 value) {
 void require(bool value, const char* message) {
     if (!value)
         throw std::runtime_error(message);
+}
+void trackingPreferenceCase(float scale, bool turned, Vec3 origin) {
+    const auto direction = [turned](Vec3 p) { return turned ? Vec3{-p.y, p.x, p.z} : p; };
+    motion_detail::TrackingIntent intent;
+    intent.motion.valid = true;
+    intent.motion.direction = direction({0, 1, 0});
+    intent.motion.speed = .75F * scale;
+    intent.motion.speedLimit = 2 * scale;
+    intent.motion.remainingDistance = 8 * scale;
+    intent.motion.target = origin + direction({3, 4, 0}) * scale;
+    const auto preview = intent.preference(origin, .1F, 2 * scale, false);
+    const auto physical = intent.preference(origin, .1F, 2 * scale, true);
+    require(preview.direction == intent.motion.direction && preview.speed == intent.motion.speed,
+            "unretained execution preserves the producer's filtered preview");
+    require(distance(physical.direction, direction({.6F, .8F, 0})) < 1.e-6F
+                && physical.speed == 2 * scale,
+            "retained execution prepares geometric heading and route speed");
+    require(intent.motion.direction == direction({0, 1, 0}) && intent.motion.speed == .75F * scale,
+            "preference preparation cannot rewrite source motion");
+    intent.approach = motion_detail::TrackingApproach{.25F * scale, 2 * scale};
+    require(std::abs(intent.preference(origin, .1F, 2 * scale, true).speed - .5F * scale)
+                < 1.e-6F * scale,
+            "producer approach cap survives physical preference preparation");
+    intent.approach.reset();
+    intent.motion.target = origin + direction({.02F, 0, 0}) * scale;
+    const auto limited = intent.preference(origin, .1F, 2 * scale, true);
+    require(limited.speed == distance(origin, intent.motion.target) / .1F,
+            "the actual target chord caps one step without a copied distance setting");
+    intent.motion.reachedPathEnd = true;
+    require(intent.preference(origin, .1F, 2 * scale, true).speed == 0
+                && intent.preference(origin, .1F, 2 * scale, true).direction
+                       == intent.motion.direction,
+            "terminal preference requests rest while preserving endpoint metadata");
+}
+void trackingPreferenceContracts() {
+    for (const float scale : {.5F, 1.F, 2.F})
+        for (const bool turn : {false, true})
+            for (const Vec3 origin : {Vec3{}, Vec3{32, -16, 4}})
+                trackingPreferenceCase(scale, turn, origin);
+    std::cout << "tracking_preference_frames=12 categories=5\n";
 }
 // Independent reachability-Gramian oracle, rather than the production closed
 // form. The three rows impose terminal acceleration, velocity and position on
@@ -284,26 +325,30 @@ void latticeContracts() {
         require(!motion_detail::visitKinematicVelocityLattice<4>(
                     {x, 0, 0}, {}, {}, 1, 1, 1, 1, 1, reject),
                 "non-finite origins never invoke the certificate");
-    require(!motion_detail::visitKinematicVelocityLattice<4>({}, {}, {}, 1, 1, 1, 1, 0, reject)
-                && !motion_detail::visitKinematicVelocityLattice<4>({}, {}, {}, 1, 1, 1, -1, 1, reject)
-                && !motion_detail::visitKinematicVelocityLattice<4>({}, {infinity, 0, 0}, {},
-                                                                  1, 1, 1, 1, 1, reject)
-                && visits == 0,
-            "invalid physical inputs never invoke the certificate");
+    require(
+        !motion_detail::visitKinematicVelocityLattice<4>({}, {}, {}, 1, 1, 1, 1, 0, reject)
+            && !motion_detail::visitKinematicVelocityLattice<4>({}, {}, {}, 1, 1, 1, -1, 1, reject)
+            && !motion_detail::visitKinematicVelocityLattice<4>(
+                {}, {infinity, 0, 0}, {}, 1, 1, 1, 1, 1, reject)
+            && visits == 0,
+        "invalid physical inputs never invoke the certificate");
     require(!motion_detail::visitKinematicVelocityLattice<4>({}, {}, {}, 1, 1, 1, 1, 1, reject)
                 && visits == 729,
             "coupled construction keeps the previous 729-candidate maximum");
     visits = 0;
     for (float x : {std::numeric_limits<float>::max(), -std::numeric_limits<float>::max()}) {
         require(!motion_detail::visitKinematicVelocityLattice<4>(
-                    {x, 0, 0}, {}, {}, 1, 1, 1, 1, 1, reject) && visits <= 729,
+                    {x, 0, 0}, {}, {}, 1, 1, 1, 1, 1, reject)
+                    && visits <= 729,
                 "extreme finite preferences remain bounded without non-finite candidates");
         visits = 0;
     }
-    const bool accepted = motion_detail::visitKinematicVelocityLattice<4>(
-        {}, {}, {}, 1, 1, 1, 1, 1, [&](Vec3) { ++visits; return true; });
-    require(accepted && visits == 1,
-            "the first certificate success terminates the borrowed visit");
+    const bool accepted =
+        motion_detail::visitKinematicVelocityLattice<4>({}, {}, {}, 1, 1, 1, 1, 1, [&](Vec3) {
+            ++visits;
+            return true;
+        });
+    require(accepted && visits == 1, "the first certificate success terminates the borrowed visit");
     std::cout << "conditional_lattice_maximum_candidates=729\n";
 }
 void replay(MovementState observed) {
@@ -348,6 +393,7 @@ void replay(MovementState observed) {
 } // namespace
 int main() {
     try {
+        trackingPreferenceContracts();
         terminalResponseContracts();
         projectionContracts();
         restNadirContinuations();

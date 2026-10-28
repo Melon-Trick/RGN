@@ -479,6 +479,15 @@ diagnostic ; les corpus Recast versionnés permettent de poursuivre indépendamm
 <a id="kin-001"></a>
 ## KIN-001 — Continuité dynamique et certification corporelle
 
+La [préférence de suivi partagée](test/benchmarks/reports/tracking-preference-20261028/README.md)
+possède explicitement le cap et la vitesse préparés, distincts de l'aperçu filtré.
+L'ownership est extrait à comportement conservé : les cinq traces Recast de
+commandes/observations restent identiques. Le suivi commande lui-même les
+ralentissements ; aucune perte dans l'avoidance ou la publication n'est observée.
+Retirer le cap reconstruit améliore le parcours mais refuse l'ancienne spline
+naturelle ; cette variante et le remplacement complet sont rejetés. L'arrivée
+à 1 800 pas demeure refusée, sans augmentation de budget ou qualification physique.
+
 L'[adaptateur de contacts Studio](test/benchmarks/reports/studio-body-contact-20261028/README.md)
 consomme maintenant le contrat de forme partagé avec l'avoidance : identité
 inconnue refusée au lieu de produire une capsule orientée différemment. Les
@@ -849,6 +858,14 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
+
+`TrackingIntent::preference` porte maintenant le [contrat explicite](test/benchmarks/reports/tracking-preference-20261028/README.md)
+de préparation filtrée/physique dans le propriétaire de suivi. Le contrôleur
+compose cette valeur avec orientation, état observé, réponse terminale et
+certificats ; son ancien helper de vitesse et la reconstruction de direction
+sont retirés. Aucun nouveau mode public, réglage, callback ou propriétaire de
+mouvement. Les deux préférences ne sont pas interchangeables : les essais qui
+les confondent refusent une régression naturelle et restent hors production.
 
 La [conversion corporelle Jolt](test/benchmarks/reports/studio-body-contact-20261028/README.md)
 réutilise `actorCollisionShape` pour l'identité et les dimensions au lieu d'un
@@ -1493,6 +1510,14 @@ zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce tic
 
 <a id="lint-002"></a>
 ## LINT-002 — Constats de l’analyse statique courante
+
+Le [contrat de préférence](test/benchmarks/reports/tracking-preference-20261028/README.md)
+et ses helpers ajoutés restent sous 25 ; les trois unités passent le strict.
+Deux dettes sont reproduites sur les fichiers principaux sauvegardés de la base :
+`certifyRoundedStep` 26 inchangé et `corpusContracts` 72→71 après isolation de
+l'I/O de trace. Aucun seuil relevé ou suppression ajoutée. Un premier overlay
+qui gardait les numéros de lignes courants est écarté ; les copies de sources
+ont leurs entrées de compilation explicites pour la comparaison retenue.
 
 La [conversion corporelle et sa nouvelle fixture](test/benchmarks/reports/studio-body-contact-20261028/README.md)
 passent leurs revues strictes/cognitives ciblées. Deux imports explicites sont

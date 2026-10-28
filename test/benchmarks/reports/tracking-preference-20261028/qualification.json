@@ -1,0 +1,19 @@
+{
+  "base": "db4d7848",
+  "source_sha256": {
+    "native/internal/rgn/motion/following/tracking_intent.h": "6b0fbc17c0de406ca1ae0240443cd5e047d38ac23fddd4a3ca90ffd6edcae30c",
+    "native/src/motion/control/movement_controller.cpp": "ecff905d6b5f8ba075e350b91e676398236c9b1204aa3ce0860feb410f576b12",
+    "native/tests/velocity_envelope_tests.cpp": "3ab0c1e39d5647d8f693c3ac54a8af00b03a90773bc0328c44976416cb72cb6a",
+    "tools/editor/tests/report_tests.cpp": "0d8322ee8bc45c4c5456ba806d08a22b9bedb717ce4b3f248ac2db8591d56919",
+    "tools/editor/CMakeLists.txt": "ff56b98661d05ebc136dbd7ec0c2cd33c2543e692c6e7a14e7392237347ac877",
+    "tools/test/development.json": "b6aac1a112536afafffd12e4d598c2419365d6ebb1819098ee8a0090e561eafd",
+    "tools/test/DEVELOPMENT.md": "7ed0334427374385a7c14cca5c02a748391c5436364cd66182b12bea686eb4b0",
+    "native/src/motion/following/trajectory_tracking.cpp": "80e8254dfcb90f209bb748d137df6ab03b2ea8730e79c46bbadf2f4e7dd4234c",
+    "native/include/rgn/motion/control/movement_controller.h": "74839857aff78b513d5904310221b2b4dc371469fd25b1de4cbb68a069877c80",
+    "config/navigation.schema.json": "16c987cf9c78b510667ea4fdea5e92d9aa8d3d6b98a4071959323f1024c1ac42"
+  },
+  "archive_sha256": "49162fb11feaf732abed6e54ce0c0a5793352cf9cd20305ec1fb08d3f63067df",
+  "raw_files": 153,
+  "raw_bytes": 13017943,
+  "archive_bytes": 5822360
+}
