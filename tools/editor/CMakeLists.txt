@@ -108,6 +108,7 @@ rgn_enable_clang_tidy(rgn_editor_geometry)
 # Actor definitions, capabilities and behavior contracts are independent of a scene/runner.
 add_library(rgn_editor_actors STATIC src/actors/body.cpp src/actors/dynamics.cpp src/actors/capabilities.cpp src/actors/behavior/behavior.cpp src/actors/runtime/admission.cpp)
 target_include_directories(rgn_editor_actors PUBLIC include PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+target_sources(rgn_editor_actors PRIVATE src/actors/actions/settings.cpp)
 target_link_libraries(rgn_editor_actors PUBLIC RGN::Native PRIVATE rgn_editor_geometry)
 rgn_enable_clang_tidy(rgn_editor_actors)
 add_library(rgn_editor_navigation_build STATIC src/navigation/build/native_builder.cpp
@@ -299,6 +300,7 @@ add_test(NAME rgn.editor-selection COMMAND rgn.editor-selection-tests)
 
 add_library(rgn_editor_interaction STATIC src/application_state.cpp src/application_jobs.cpp src/viewport/input/selection.cpp src/file_dialog.cpp src/agent_capability_panel.cpp src/dynamics_panel.cpp src/runner_panel.cpp src/panels/reservation_cbs_controls.cpp src/panels/reservation_cbs_budget_controls.cpp src/timeline_panel.cpp)
 target_sources(rgn_editor_interaction PRIVATE src/formation_panel.cpp)
+target_sources(rgn_editor_interaction PRIVATE src/panels/action_controls.cpp)
 target_sources(rgn_editor_interaction PRIVATE src/avoidance_panel.cpp src/coordination/arrival/panel.cpp src/panels/incremental_controls.cpp src/panels/cohort_controls.cpp src/panels/movement_prediction_controls.cpp)
 target_link_libraries(rgn_editor_interaction PUBLIC rgn_editor_model rgn_editor_graphics rgn_editor_camera rgn_editor_selection)
 target_include_directories(rgn_editor_interaction SYSTEM PRIVATE vendor/portable-file-dialogs)
@@ -319,6 +321,8 @@ target_link_libraries(rgn.editor-input-tests PRIVATE rgn_editor_interaction)
 rgn_enable_clang_tidy(rgn.editor-input-tests)
 add_test(NAME rgn.editor-input COMMAND rgn.editor-input-tests)
 set_tests_properties(rgn.editor-input PROPERTIES LABELS "editor;interaction" TIMEOUT 30)
+add_test(NAME rgn.editor-action-controls COMMAND rgn.editor-input-tests --action-settings)
+set_tests_properties(rgn.editor-action-controls PROPERTIES LABELS "editor;interaction;configuration" TIMEOUT 30)
 
 add_library(rgn_editor_viewport_controls STATIC src/viewport/input/chrome.cpp src/viewport/input/gizmo.cpp src/viewport/input/pointer.cpp src/viewport/input/terrain.cpp src/viewport/input/presentation.cpp src/viewport/scene_view.cpp)
 target_link_libraries(rgn_editor_viewport_controls PUBLIC rgn_editor_interaction)
@@ -407,6 +411,12 @@ add_test(NAME rgn.editor-action-reservations COMMAND rgn.editor-action-reservati
 set_tests_properties(rgn.editor-action-reservations PROPERTIES LABELS "editor;navigation;regression" TIMEOUT 120)
 
 add_executable(rgn.editor-action-continuation-tests tests/action_continuation_tests.cpp)
+add_executable(rgn.editor-action-settings-tests tests/action_settings_tests.cpp)
+target_link_libraries(rgn.editor-action-settings-tests PRIVATE rgn_editor_model)
+rgn_enable_clang_tidy(rgn.editor-action-settings-tests)
+add_test(NAME rgn.editor-action-settings COMMAND rgn.editor-action-settings-tests
+    "${CMAKE_CURRENT_BINARY_DIR}/action-settings-tests")
+set_tests_properties(rgn.editor-action-settings PROPERTIES LABELS "editor;actions;configuration;regression" TIMEOUT 120)
 target_link_libraries(rgn.editor-action-continuation-tests PRIVATE rgn_editor_model)
 rgn_enable_clang_tidy(rgn.editor-action-continuation-tests)
 add_test(NAME rgn.editor-action-continuation COMMAND rgn.editor-action-continuation-tests

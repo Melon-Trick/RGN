@@ -18,7 +18,7 @@ Le garde de parité Java conserve 14 tests et 67 audits, avec lectures de fixtur
 partagées et fraîcheur disque explicite : Windows CTest 28,32 s sous 60 s,
 FFM/publication et validations Linux ciblées passent. Les anciens timeouts et
 lancements de profil invalides restent dans les [preuves](../test/benchmarks/reports/java-parity-mutation-inputs-20261025/README.md).
-Reprise technique : `build/studio-continuation-validity-20261028/NEXT.json`.
+Reprise technique : `build/studio-action-settings-20261028/NEXT.json`.
 La recherche des sept empreintes anciennes parmi 413 blobs Git antérieurs
 ne retrouve aucun correspondant en brut/LF/CRLF. La fidélité intégrale reste
 ouverte sous REG-002 ; ne pas répéter la reconstruction sans nouvel indice
@@ -31,8 +31,16 @@ par port/OS, trois seuls CTests et main Java ciblé par OS. Production inchangé
 refusées avant remplacement direct/publication, source conservée par le job.
 Cinq seuls contrats Windows/quatre Linux, 55 mutations de champs et quatre parcours
 d’action par OS ; quatre parcours applicatifs Windows. Physique non simulée
-conservée dans les rapports. Suite : réglages d’action hérités, mutations physiques
-et corps/modèles sous KIN-001 ; ne pas requalifier toute la physique par ce lot.
+conservée dans les rapports. Les [réglages d'action Studio](../test/benchmarks/reports/studio-action-settings-20261028/README.md)
+sont maintenant possédés par l'acteur et issus du schéma : six choix, panneau et
+persistance 11/lecture 10, tolérance et vitesse publiques sans overrides cachés.
+Neuf seuls contrats Windows/huit Linux, quatre parcours historiques par OS et
+1 709 points des guides identiques ; quatre bibliothèques natives identiques.
+Dix unités strictes passent ; préparation sous 25, step30/schedule68/panneau42
+restent ouverts. Memcheck du codec propre ; complet inconclusif sur instruction
+Jolt non reconnue, sans rebuild de contournement. Suite : projection des accès
+dérivée des cellules, autres préréglages puis mutations physiques/corps/modèles.
+Ne pas requalifier toute la physique ni répéter le corpus historique sans nouvel indice.
 Pour le retour court, fournir les `--path` du composant avec ses scopes explicites ;
 aucun test sélectionné par ces chemins. [Runner ciblé et limites](../test/benchmarks/reports/scoped-inventory-20261027/README.md).
 Les [knots privés confondus](../test/benchmarks/reports/trajectory-knot-continuity-20261026/README.md)

@@ -506,6 +506,15 @@ inline constexpr float stallTimeoutSeconds = RGN_CONFIG_RUNTIME_CONTROLLER_STALL
 inline constexpr float maximumProgressSampleSeconds = RGN_CONFIG_RUNTIME_CONTROLLER_MAXIMUM_PROGRESS_SAMPLE_SECONDS;
 } // namespace runtime::controller
 
+namespace runtime::studioActions {
+inline constexpr float timeoutSeconds = RGN_CONFIG_RUNTIME_STUDIO_ACTIONS_TIMEOUT_SECONDS;
+inline constexpr float gravityAcceleration = RGN_CONFIG_RUNTIME_STUDIO_ACTIONS_GRAVITY_ACCELERATION;
+inline constexpr float sampleSeconds = RGN_CONFIG_RUNTIME_STUDIO_ACTIONS_SAMPLE_SECONDS;
+inline constexpr std::uint64_t maximumActionPoints = RGN_CONFIG_RUNTIME_STUDIO_ACTIONS_MAXIMUM_ACTION_POINTS;
+inline constexpr std::uint64_t maximumPlanPoints = RGN_CONFIG_RUNTIME_STUDIO_ACTIONS_MAXIMUM_PLAN_POINTS;
+inline constexpr float upperEdgeClearance = RGN_CONFIG_RUNTIME_STUDIO_ACTIONS_UPPER_EDGE_CLEARANCE;
+} // namespace runtime::studioActions
+
 namespace runtime::action {
 inline constexpr float timeoutSeconds = RGN_CONFIG_RUNTIME_ACTION_TIMEOUT_SECONDS;
 } // namespace runtime::action

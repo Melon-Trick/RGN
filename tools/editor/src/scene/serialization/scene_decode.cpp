@@ -245,6 +245,7 @@ void decodeEditorScene(const Json& data, Document& result) {
         && data.at(scene_fields::editor_schema) != stationaryVisibilitySceneSchemaVersion
         && data.at(scene_fields::editor_schema) != actorPublicationSceneSchemaVersion
         && data.at(scene_fields::editor_schema) != reservedExecutionSceneSchemaVersion
+        && data.at(scene_fields::editor_schema) != collectivePreparationSceneSchemaVersion
         && data.at(scene_fields::editor_schema) != editorSceneSchemaVersion)
         throw std::runtime_error("Version de scene inconnue");
     readGeometry(data, result);

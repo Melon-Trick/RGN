@@ -7,6 +7,7 @@
 
 #include <string>
 
+#include <rgn_editor/actors/actions/settings.h>
 #include <rgn_editor/actors/behavior/behavior.h>
 #include <rgn_editor/actors/body.h>
 #include <rgn_editor/actors/capabilities.h>
@@ -21,6 +22,7 @@ struct ActorDefinition {
     /// Requested locomotion for this program; profile.domains independently grants permission.
     rgn::NavDomain navigationDomain{rgn::navigation_domains::ground};
     AgentCapabilities capabilities;
+    ActorActionSettings actionSettings;
     ActorDynamics dynamics;
     BodyKind body{BodyKind::capsule};
     Behavior behavior;

@@ -27,8 +27,8 @@ ActionSession::ActionSession(NavigationService service, const ActionSession& sou
       guides_(source.guides_), approachFrom_(source.approachFrom_), elapsed_(source.elapsed_),
       approachDuration_(source.approachDuration_), trajectoryElapsed_(source.trajectoryElapsed_),
       completed_(source.completed_), completedActions_(source.completedActions_),
-      failure_(source.failure_), message_(source.message_),
-      linkDiagnostic_(source.linkDiagnostic_) {}
+      failure_(source.failure_), message_(source.message_), linkDiagnostic_(source.linkDiagnostic_),
+      preparationFailure_(source.preparationFailure_) {}
 
 std::unique_ptr<ActionSession> ActionSession::snapshot() const {
     auto service = service_.snapshotPlayback(agent_);

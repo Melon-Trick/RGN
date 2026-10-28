@@ -10,7 +10,8 @@
 #include <rgn_editor/actors/definition.h>
 #include <rgn_editor/actors/serialization/actor_codec.h>
 
-#include "../../serialization/dynamics_json.h" // IWYU pragma: keep -- ADL dynamics codec.
+#include "../../serialization/action_settings_json.h" // IWYU pragma: keep -- ADL action policy.
+#include "../../serialization/dynamics_json.h"        // IWYU pragma: keep -- ADL dynamics codec.
 #include "../../serialization/keys/actor_keys.h"
 #include "../../serialization/scene_vector.h"
 #include "../../serialization/settings_json.h" // IWYU pragma: keep -- ADL policies.
@@ -68,6 +69,8 @@ void readDomain(const Json& a, ActorDefinition& actor, bool legacyFlight) {
         static_cast<void>(actor.profile.domains.allow(rgn::navigation_domains::volume));
 }
 void readCapabilities(const Json& a, ActorDefinition& actor) {
+    if (a.contains(actor_fields::action_settings))
+        actor.actionSettings = a.at(actor_fields::action_settings).get<ActorActionSettings>();
     if (a.contains(actor_fields::capabilities))
         actor.capabilities = a.at(actor_fields::capabilities).get<AgentCapabilities>();
     if (!actor.capabilities.valid())
@@ -134,6 +137,7 @@ Json actorDefinitionsJson(const std::vector<ActorDefinition>& actors) {
              {actor_fields::body, static_cast<int>(a.body)},
              {actor_fields::profile, a.profile},
              {actor_fields::capabilities, a.capabilities},
+             {actor_fields::action_settings, a.actionSettings},
              {actor_fields::incremental, a.incremental},
              {actor_fields::incrementalFlow, a.incrementalFlow},
              {actor_fields::controller, a.controller},

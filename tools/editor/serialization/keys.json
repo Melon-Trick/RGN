@@ -554,6 +554,7 @@
         "tools/editor/src/actors/serialization/actor_codec.cpp"
       ],
       "keys": [
+        "action_settings",
         "behavior",
         "body",
         "capabilities",
@@ -888,6 +889,19 @@
         "work_items",
         "workspace_present",
         "world"
+      ]
+    },
+    "actor_actions": {
+      "sources": [
+        "tools/editor/src/serialization/action_settings_json.h"
+      ],
+      "keys": [
+        "gravity_acceleration",
+        "maximum_action_points",
+        "maximum_plan_points",
+        "sample_seconds",
+        "timeout_seconds",
+        "upper_edge_clearance"
       ]
     }
   },

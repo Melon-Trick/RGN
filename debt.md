@@ -489,10 +489,16 @@ Linux et quatre parcours applicatifs Windows passent. Neuf unités strictes et
 cognitives propres dans ce lot ; Memcheck de l'observation 139/139, zéro erreur.
 Les rapports gardent physique non simulée/jerks cinématiques élevés : aucune
 qualification des contacts ou des limites physiques d'action par cette correction.
-Réglages hérités repérés dans ActionSession/ActionTrajectory : clamp de tolérance
-d'approche, timeout et discrétisation/plafond d'échantillonnage restent à raccorder
-à la configuration propriétaire ; sources auditées conservées dans l'archive.
-Ne pas les transformer en nouveaux défauts manuels dans les consommateurs.
+Les [réglages d'action Studio](test/benchmarks/reports/studio-action-settings-20261028/README.md)
+ont désormais un propriétaire partagé : six choix issus du schéma, panneau et
+codec acteur, scène 11 avec lecture de 10 conservée. Tolérance forcée et plancher
+de vitesse retirés ; refus de budget typés, sans écrasement ultérieur de leur
+source. Cinq catégories, neuf seuls CTests Windows/huit Linux, quatre parcours
+historiques complets par OS ; 1 709 points des guides et quatre bibliothèques
+natives identiques. Dix unités strictes passent ; enveloppe et constructeur sous
+25. Memcheck du codec 10 558/10 558 propre ; contrôle complet inconclusif sur une
+instruction Jolt non reconnue par LibVEX. Projection d'accès dérivée des cellules,
+autres préréglages, contacts/mutations/corps et jerk restent à qualifier.
 
 Les [matrices composées C/Java](test/benchmarks/reports/ground-action-ports-20261028/README.md) passent sur les deux OS :
 144 publications et 240 cas terminaux par port, avec 120 parcours historiques
@@ -794,8 +800,14 @@ Configuration/horloge/révision et observations complètes sont contrôlées ava
 annulation/construction ou publication. SceneJob conserve la source indépendamment
 du préparateur ; aucune nouvelle hiérarchie, famille ou interface de moteur.
 Neuf revues strictes/cognitives et les seuls consommateurs directs passent ;
-bibliothèques natives inchangées. Les réglages d'action Studio hérités et le
-contexte interopérations restent ouverts, ainsi que la qualité/parité globale.
+bibliothèques natives inchangées. Les [six réglages d'action hérités](test/benchmarks/reports/studio-action-settings-20261028/README.md)
+sont maintenant raccordés au schéma, à l'acteur et à ses consommateurs. Préparation
+du catalogue et enveloppes privées séparées ; le noyau natif reste partagé.
+Trois refus cognitifs restent explicites : ActionSession::step 30 et schedule 68
+inchangés, panneau 41→42 avec son appel conditionnel. La revue élargie signale
+aussi l'initialiseur redondant d'observation.h et le padding de Runner, hors lot.
+Projection d'accès, autres préréglages et contexte interopérations restent ouverts,
+ainsi que la qualité/parité globale. Ne pas annoncer ces diagnostics verts.
 
 Le [contrat de récupération terminale](test/benchmarks/reports/terminal-ground-invalidation-20261028/README.md) est partagé par
 la façade et l'invalidation ; les deux adaptateurs Ground et le consommateur

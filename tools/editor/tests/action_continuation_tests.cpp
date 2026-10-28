@@ -42,6 +42,8 @@ void exercise(Document scene, const std::filesystem::path& output) {
     scene.ground.maximumInspectionCells = 0;
     Runner runner;
     require(runner.rebuild(scene) && !runner.report().failed(), "initial action route");
+    saveRunReport(
+        scene, runner, output.parent_path() / (output.stem().string() + "-initial.json"), true);
     for (int i = 0; i < 30 && runner.actors().front().velocity == Vec3{}; ++i)
         require(runner.step(scene), "approach");
     const auto observation = runner.actors().front().observedMovement();

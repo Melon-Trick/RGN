@@ -100,6 +100,13 @@ rationnel, puis rejoue les contrats framework, arrondi affine et position
 cinématique. Ces cibles kernel ne lient aucun provider Ground ni Engine ;
 ce scope ne qualifie pas le raccordement de la rasterisation.
 
+Le scope `studio-action-settings` cible les réglages hôtes des actions Studio :
+préparation/exécution, continuation, codec acteur, réservations d'actions et modèles,
+plus les trois gardes du schéma et des clés. Il ne lance ni Java ni benchmarks.
+Le scope `studio-action-controls` ajoute seulement le contrôle ImGui de ces réglages
+et le build graphique existant ; il requiert `RGN_BUILD_EDITOR=ON` et ne se lance
+pas dans le build Linux headless. Les contrôles ne certifient pas les contacts physiques.
+
 Le scope `studio-continuation-validity` cible quatre seuls consommateurs Studio :
 observations/admission des acteurs, continuation d'actions, jobs de scène et modèles.
 Il vérifie les captures périmées et les continuations fraîches, sans Java, GUI ou

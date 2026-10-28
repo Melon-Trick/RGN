@@ -1,6 +1,18 @@
 {
   "version": 1,
   "scopes": {
+    "studio-action-settings": {
+      "targets": ["rgn.editor-action-settings-tests", "rgn.editor-action-continuation-tests", "rgn.editor-actor-codec-tests", "rgn.editor-action-reservation-tests", "rgn.editor-dynamics-tests"],
+      "tests": ["editor-action-settings", "editor-action-continuation", "editor-actor-codec", "editor-action-reservations", "editor-dynamics", "configuration-contract", "numeric-default-baseline", "editor-serialization-keys"],
+      "java": false,
+      "python": false
+    },
+    "studio-action-controls": {
+      "targets": ["rgn.editor-input-tests", "rgn.editor"],
+      "tests": ["editor-action-controls"],
+      "java": false,
+      "python": false
+    },
     "trajectory-prefix": {
       "targets": ["rgn.trajectory-prefix", "rgn.controller-prefix", "rgn.trajectory-position"],
       "tests": ["trajectory-prefix", "controller-prefix", "trajectory-position"],

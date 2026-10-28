@@ -143,6 +143,17 @@ public final class NavigationDefaults {
             private Controller() {}
         }
 
+        public static final class StudioActions {
+            public static final float TIMEOUT_SECONDS = 600.0F;
+            public static final float GRAVITY_ACCELERATION = 9.80665F;
+            public static final float SAMPLE_SECONDS = 0.00833333333F;
+            public static final long MAXIMUM_ACTION_POINTS = 14_401L;
+            public static final long MAXIMUM_PLAN_POINTS = 64_000L;
+            public static final float UPPER_EDGE_CLEARANCE = 0.1F;
+
+            private StudioActions() {}
+        }
+
         public static final class Action {
             public static final float TIMEOUT_SECONDS = 10.0F;
 

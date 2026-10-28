@@ -1,13 +1,16 @@
 #pragma once
 #include <rgn/engine/session/navigation_service.h>
+#include <rgn/planning/core/navigation_domain_transition.h>
 
 #include <memory>
 #include <optional>
 
 #include <rgn_editor/action_trajectory.h>
+#include <rgn_editor/reporting/run_failure_code.h>
 
 namespace rgn_editor {
 struct Document;
+struct SceneObject;
 struct ActionFrame {
     rgn::MovementCommand movement;
     std::optional<Vec3> position;
@@ -69,6 +72,13 @@ public:
     }
 
 private:
+    // Catalog preparation is private: every offered direction is preflighted;
+    // resource refusal is retained as a typed cause before any route publication.
+    void offerAuthoredLink(const Document& document,
+                           const rgn::GroundNavigationProvider& provider,
+                           rgn::NavProviderId id,
+                           const SceneObject& object);
+    void offerDirections(rgn::NavDomainTransition& transition, const std::string& name);
     [[nodiscard]] rgn::NavigationDrivenActionPredictor drivenPredictor() const;
     ActionSession(rgn::NavigationService service, const ActionSession& source);
     rgn::NavigationService service_;
@@ -89,5 +99,6 @@ private:
     std::size_t completedActions_{};
     std::string failure_, message_;
     std::string linkDiagnostic_;
+    RunFailureKind preparationFailure_{RunFailureKind::unknown};
 };
 } // namespace rgn_editor

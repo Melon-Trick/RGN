@@ -15,15 +15,18 @@
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <string>
 #include <utility>
 #include <vector>
 
 #include <rgn_editor/action_session.h>
 #include <rgn_editor/actors/body.h>
+#include <rgn_editor/actors/definition.h>
+#include <rgn_editor/geometry/scene_object.h>
+#include <rgn_editor/reporting/run_failure_code.h>
 
 #include "rgn_editor/action_trajectory.h"
 #include "rgn_editor/body_audit.h"
-#include "rgn_editor/geometry/scene_object.h"
 #include "rgn_editor/scene/document.h"
 
 namespace rgn_editor {
@@ -44,6 +47,8 @@ ActionSession::ActionSession(const std::shared_ptr<const GroundNavigationProvide
                              const ActorDefinition& actor,
                              const BodyAudit& collision)
     : actor_(actor), limits_(actor.capabilities), collision_(collision) {
+    if (!actor.actionSettings.valid() || actor.profile.maximumSpeed <= 0)
+        throw std::invalid_argument("Configuration d'action invalide");
     const auto settings = limits_.groundSettings(document.ground);
     if (!limits_.customLimits) {
         limits_.jumpRise = settings.maximumJumpRise;
@@ -54,7 +59,10 @@ ActionSession::ActionSession(const std::shared_ptr<const GroundNavigationProvide
     auto profile = actor.profile;
     profile.radius = bodyClearanceRadius(actor.body, profile.radius, profile.height, true);
     profile.actions = {};
-    const auto registration = NavigationActionRegistration::external(1, 600);
+    // One body owns this session, hence one concurrent execution. The lifecycle
+    // deadline belongs to the actor's public host policy, not a consumer override.
+    const auto registration =
+        NavigationActionRegistration::external(1, actor.actionSettings.timeoutSeconds);
     if (limits_.jump || limits_.drop) {
         static_cast<void>(profile.actions.allow(navigation_actions::groundLink));
         if (!service_.registerProviderLinkHandler(navigation_domains::ground, registration))
@@ -67,78 +75,89 @@ ActionSession::ActionSession(const std::shared_ptr<const GroundNavigationProvide
         if (!service_.registerActionHandler(action, registration))
             throw std::runtime_error("Enregistrement escalade/echelle refuse");
     }
-    auto controller = actor.controller;
-    controller.waypointTolerance = std::min(controller.waypointTolerance, .025F);
-    const auto handle = service_.registerAgent(profile, controller);
+    const auto handle = service_.registerAgent(profile, actor.controller);
     if (!id || !handle)
         throw std::runtime_error("Session d'actions invalide");
     agent_ = *handle;
-    for (const auto& object : document.objects()) {
-        if (!object.enabled || object.traversal == ObjectTraversal::none)
-            continue;
-        const bool ladder = object.traversal == ObjectTraversal::ladder;
-        if (ladder ? !limits_.ladder : !limits_.climb)
-            continue;
-        const float tolerance =
-            std::max(document.ground.cellSize * 2, document.ground.cellHeight * 2);
-        const auto entry = endpoint(*provider,
-                                    transformPoint(object.transform, object.traversalEntry),
-                                    actor.query,
-                                    tolerance);
-        const auto exit = endpoint(*provider,
-                                   transformPoint(object.transform, object.traversalExit),
-                                   actor.query,
-                                   tolerance);
-        if (!entry || !exit) {
-            linkDiagnostic_ = "Acces hors navmesh : " + object.name;
-            continue;
+    for (const auto& object : document.objects())
+        offerAuthoredLink(document, *provider, *id, object);
+}
+void ActionSession::offerAuthoredLink(const Document& document,
+                                      const GroundNavigationProvider& provider,
+                                      NavProviderId id,
+                                      const SceneObject& object) {
+    // A refused catalog cannot publish. Preserve its resource cause and source;
+    // subsequent optional geometry must neither replace it nor renew spent work.
+    if (preparationFailure_ != RunFailureKind::unknown)
+        return;
+    if (!object.enabled || object.traversal == ObjectTraversal::none)
+        return;
+    const bool ladder = object.traversal == ObjectTraversal::ladder;
+    if (ladder ? !limits_.ladder : !limits_.climb)
+        return;
+    const float tolerance = std::max(document.ground.cellSize * 2, document.ground.cellHeight * 2);
+    const auto entry = endpoint(
+        provider, transformPoint(object.transform, object.traversalEntry), actor_.query, tolerance);
+    const auto exit = endpoint(
+        provider, transformPoint(object.transform, object.traversalExit), actor_.query, tolerance);
+    if (!entry || !exit) {
+        linkDiagnostic_ = "Acces hors navmesh : " + object.name;
+        return;
+    }
+    if (!ladder && std::abs(exit->z - entry->z) > limits_.climbHeight) {
+        linkDiagnostic_ = "Hauteur d'escalade depassee : " + object.name;
+        return;
+    }
+    // Authored access points define the face to climb. Raise feet above the
+    // upper edge before crossing it; Jolt rejects blocked or floating access.
+    const float top = std::max(entry->z, exit->z) + actor_.actionSettings.upperEdgeClearance;
+    std::vector<Vec3> guide{*entry, {entry->x, entry->y, top}, {exit->x, exit->y, top}, *exit};
+    NavDomainTransition transition;
+    transition.fromProvider = id;
+    transition.toProvider = id;
+    transition.entry = *entry;
+    transition.exit = *exit;
+    transition.action = ladder ? ladderAction : climbAction;
+    transition.constraint.motion = NavigationTransitionMotion::guided;
+    transition.constraint.maximumSpeed = ladder ? limits_.ladderSpeed : limits_.climbSpeed;
+    transition.constraint.guidePoints = guide;
+    float length = 0;
+    for (std::size_t i = 1; i < guide.size(); ++i)
+        length += (guide[i] - guide[i - 1]).length();
+    transition.constraint.duration = length / transition.constraint.maximumSpeed;
+    transition.traversalCost = length;
+    offerDirections(transition, object.name);
+}
+void ActionSession::offerDirections(NavDomainTransition& transition, const std::string& name) {
+    // Validate each direction independently: source triangle normals and body
+    // contacts must not silently grant the opposite traversal.
+    for (int direction = 0; direction < 2; ++direction) {
+        TransitionTraversal selected;
+        selected.action = transition.action;
+        selected.constraint = transition.constraint;
+        auto failure = RunFailureKind::unknown;
+        if (ActionTrajectory::build(selected,
+                                    transition.entry,
+                                    transition.exit,
+                                    limits_,
+                                    actor_,
+                                    collision_,
+                                    failure)) {
+            if (!service_.addTransition(transition))
+                linkDiagnostic_ = "Lien invalide : " + name;
+        } else {
+            linkDiagnostic_ = std::string(RunFailureCode{failure}.name()) + " : " + name;
+            if (failure == RunFailureKind::actionBudget) {
+                preparationFailure_ = failure;
+                return;
+            }
         }
-        if (!ladder && std::abs(exit->z - entry->z) > limits_.climbHeight) {
-            linkDiagnostic_ = "Hauteur d'escalade depassee : " + object.name;
-            continue;
-        }
-        // Authored access points define the face to climb. Raise feet above the
-        // upper edge before crossing it; Jolt rejects blocked or floating access.
-        const float top = std::max(entry->z, exit->z) + .1F;
-        std::vector<Vec3> guide{*entry, {entry->x, entry->y, top}, {exit->x, exit->y, top}, *exit};
-        NavDomainTransition transition;
-        transition.fromProvider = *id;
-        transition.toProvider = *id;
-        transition.entry = *entry;
-        transition.exit = *exit;
-        transition.action = ladder ? ladderAction : climbAction;
-        transition.constraint.motion = NavigationTransitionMotion::guided;
-        transition.constraint.maximumSpeed = ladder ? limits_.ladderSpeed : limits_.climbSpeed;
-        transition.constraint.guidePoints = guide;
-        float length = 0;
-        for (std::size_t i = 1; i < guide.size(); ++i)
-            length += (guide[i] - guide[i - 1]).length();
-        transition.constraint.duration = length / transition.constraint.maximumSpeed;
-        transition.traversalCost = length;
-        // Validate each direction independently: source triangle normals and body
-        // contacts must not silently grant the opposite traversal.
-        for (int direction = 0; direction < 2; ++direction) {
-            TransitionTraversal selected;
-            selected.action = transition.action;
-            selected.constraint = transition.constraint;
-            std::string failure;
-            if (ActionTrajectory::build(selected,
-                                        transition.entry,
-                                        transition.exit,
-                                        limits_,
-                                        actor_,
-                                        collision_,
-                                        failure)) {
-                if (!service_.addTransition(transition))
-                    linkDiagnostic_ = "Lien invalide : " + object.name;
-            } else
-                linkDiagnostic_ = failure + " : " + object.name;
-            std::swap(transition.entry, transition.exit);
-            std::reverse(transition.constraint.guidePoints.begin(),
-                         transition.constraint.guidePoints.end());
-        }
+        std::swap(transition.entry, transition.exit);
+        std::reverse(transition.constraint.guidePoints.begin(),
+                     transition.constraint.guidePoints.end());
     }
 }
+
 bool ActionSession::plan(Vec3 start, Vec3 goal, const QueryOptions& options) {
     failure_.clear();
     message_.clear();
@@ -146,6 +165,11 @@ bool ActionSession::plan(Vec3 start, Vec3 goal, const QueryOptions& options) {
     drivenTrajectories_.reset();
     pending_.reset();
     guides_.clear();
+    if (preparationFailure_ != RunFailureKind::unknown) {
+        failure_ = RunFailureCode{preparationFailure_}.name();
+        message_ = linkDiagnostic_;
+        return false;
+    }
     NavigationServiceRequestSettings settings;
     settings.pathfinding = options;
     if (!service_.navigate(agent_, start, goal, settings)) {
@@ -183,6 +207,7 @@ bool ActionSession::plan(Vec3 start, Vec3 goal, const QueryOptions& options) {
             failure_ = "action_plan_invalid";
             return false;
         }
+        auto failure = RunFailureKind::unknown;
         auto trajectory =
             ActionTrajectory::build(*action,
                                     plan_->path().points[first->lastPathPoint].position,
@@ -190,14 +215,16 @@ bool ActionSession::plan(Vec3 start, Vec3 goal, const QueryOptions& options) {
                                     limits_,
                                     actor_,
                                     collision_,
-                                    failure_);
-        if (!trajectory)
-            return false;
-        samples += trajectory->samples().size();
-        if (samples > 64000) {
-            failure_ = "action_budget";
+                                    failure);
+        if (!trajectory) {
+            failure_ = RunFailureCode{failure}.name();
             return false;
         }
+        if (trajectory->samples().size() > actor_.actionSettings.maximumPlanPoints - samples) {
+            failure_ = RunFailureCode{RunFailureKind::actionBudget}.name();
+            return false;
+        }
+        samples += trajectory->samples().size();
         guides_.push_back(trajectory->samples());
         (*physical)[i] = std::make_shared<const ActionTrajectory>(std::move(*trajectory));
     }
@@ -243,20 +270,22 @@ ActionFrame ActionSession::step(Vec3 position, Vec3 velocity, Vec3 acceleration,
             result.failure = "action_missing";
             return result;
         }
+        auto failure = RunFailureKind::unknown;
         trajectory_ = ActionTrajectory::build(pending_->execution.traversal,
                                               pending_->takeoff,
                                               pending_->landing,
                                               limits_,
                                               actor_,
                                               collision_,
-                                              result.failure);
-        if (!trajectory_)
+                                              failure);
+        if (!trajectory_) {
+            result.failure = RunFailureCode{failure}.name();
             return result;
+        }
         approachFrom_ = position;
-        approachDuration_ =
-            (position - pending_->takeoff).length() / std::max(.1F, actor_.profile.maximumSpeed);
-        if ((position - pending_->takeoff).length() > .1F || !result.support
-            || !result.support->constraint()
+        approachDuration_ = (position - pending_->takeoff).length() / actor_.profile.maximumSpeed;
+        if ((position - pending_->takeoff).length() > actor_.controller.waypointTolerance
+            || !result.support || !result.support->constraint()
             || !result.support->constraint()->permitsSegment(
                 position, pending_->takeoff, result.support->clearanceRadius())) {
             result.failure = "action_takeoff_mismatch";

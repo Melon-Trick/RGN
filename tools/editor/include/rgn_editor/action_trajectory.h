@@ -4,11 +4,11 @@
 
 #include <memory>
 #include <optional>
-#include <string>
 #include <vector>
 
 #include <rgn_editor/actors/definition.h>
 #include <rgn_editor/body_audit.h>
+#include <rgn_editor/reporting/run_failure_code.h>
 
 namespace rgn_editor {
 inline constexpr auto climbAction = rgn::NavAction::fromName("rgn.editor.climb");
@@ -23,7 +23,7 @@ public:
                                                  const AgentCapabilities& limits,
                                                  const ActorDefinition& actor,
                                                  const BodyAudit& collision,
-                                                 std::string& failure);
+                                                 RunFailureKind& failure);
     [[nodiscard]] Vec3 position(float seconds) const;
     [[nodiscard]] std::optional<rgn::NavigationActionStep> advance(float elapsedSeconds,
                                                                    float deltaTime) const {

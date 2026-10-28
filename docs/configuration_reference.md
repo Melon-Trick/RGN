@@ -313,6 +313,12 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `runtime.controller.minimumProgressDistance` | float | `0.1` | 1e-06 .. 1000000.0 | world | setting | Minimum cumulative route-distance improvement that resets the stall timer. |
 | `runtime.controller.stallTimeoutSeconds` | float | `1.25` | 1e-06 .. 1000000.0 | seconds | setting | Continuous lack-of-progress duration before a route is reported stalled. |
 | `runtime.controller.maximumProgressSampleSeconds` | float | `0.25` | 1e-06 .. 1000000.0 | seconds | setting | Largest uninterrupted observation interval accepted by the progress monitor; longer host pauses reset it. |
+| `runtime.studioActions.timeoutSeconds` | float | `600.0` | 0 .. - | seconds | setting | Studio host-action lifecycle deadline, including approach and acknowledgement. Legacy value preserved; passed to the native external registration. |
+| `runtime.studioActions.gravityAcceleration` | float | `9.80665` | 0 .. - | distance/second^2 | setting | Positive downward acceleration for Studio Z-up jump/drop synthesis; independent of the optional motion-model medium. |
+| `runtime.studioActions.sampleSeconds` | float | `0.008333333333333333` | 0 .. - | seconds | setting | Studio arc/rail body-preflight sampling interval. Playback still samples the native continuous curve at the actual host tick. |
+| `runtime.studioActions.maximumActionPoints` | uint64 | `14401` | 0 .. - | points/action-array | soft_limit | Maximum points in each Studio action guide/preflight array, including endpoints. Fewer than two refuses an action; zero does not disable collision checking. |
+| `runtime.studioActions.maximumPlanPoints` | uint64 | `64000` | 0 .. - | preview-points/plan | soft_limit | Cumulative retained preflight preview points for one prepared Studio action plan. Excludes native curve storage, transient preparation and global RSS. |
+| `runtime.studioActions.upperEdgeClearance` | float | `0.1` | 0 .. - | distance | setting | Studio climb/ladder guide clearance above its upper authored access point; complete body sweep still decides feasibility. |
 | `runtime.action.timeoutSeconds` | float | `10.0` | 1e-06 .. 1000000.0 | seconds | setting | Action execution timeout, overridable per handler registration; consumed by native update time. |
 | `runtime.scheduler.workerCount` | uint64 | `2` | 1 .. 65536 | workers | soft_limit | Default query worker count. |
 | `runtime.scheduler.maximumQueuedQueries` | uint64 | `1024` | 1 .. 1000000000 | queries | soft_limit | Queued-query capacity. |

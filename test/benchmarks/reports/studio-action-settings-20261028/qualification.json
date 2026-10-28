@@ -1,0 +1,85 @@
+{
+  "red_receipt": "owner/budget-red/20261028-102357-63c0c895/regression.json",
+  "base": "d65f2f33022b8356fa88bca41dce8276b8fbd08f",
+  "receipts": {
+    "windows": "owner/windows-complete/20261028-102808-15bc947e/regression.json",
+    "linux": "owner/linux-final/20261028-102822-e64c9807/regression.json"
+  },
+  "archive_sha256": "5afe42228a3e674968e41c4c875ff61a622809591e4b324b8b87291e57cec263",
+  "source_sha256": {
+    "bindings/java/src/main/java/fr/vriege/rgn/internal/configuration/NavigationDefaults.java": "fec0983da66edd4d96b988f069c4d610f9673bad9d8e02c84b89b5d55d6c10db",
+    "config/navigation.schema.json": "3531e88e403be145541c7ff16acf10ca8fa222750d1dbcfe5a3bfde9c3db1527",
+    "docs/configuration_reference.md": "cef67d9080ea182027300925dcb62c37daf7944b86ad3aa0e60fda22e877b49f",
+    "docs/frameworks.md": "cff44cb99dadab006127871668175b9a9e7e83b2de503edbcaac1042d781c8fd",
+    "native/include/rgn/configuration_defaults.h": "430ee084404acd7723beb805dfbf56f7c373c8c11726b2ba66b5b6e56be4edfc",
+    "native/include/rgn/navigation/configuration/navigation_defaults.h": "caf9efc999ece9c8dbc920b7886e7c1f01f5e24cdf22424184c5f02c9912a863",
+    "tools/editor/CMakeLists.txt": "3a7c417961b16687cb35d3a2f191235d40348d9024df25f1d384a22a2468e632",
+    "tools/editor/README.md": "b15b6c9ad9da4e59396d63275f8d391db1610996191cec88baf3f91467f6fa45",
+    "tools/editor/include/rgn_editor/action_session.h": "82f5ae18b6bcd3b9be2cbf4e6825ff337e701f3eb7657bb7743e1d1ee63cc9e3",
+    "tools/editor/include/rgn_editor/action_trajectory.h": "4a201e00993eace88ae5ce4689e694269fa342b9635611668c3305281db59a05",
+    "tools/editor/include/rgn_editor/actors/actions/settings.h": "2da979002273116008d713e6ecf675f545b3612ce4d73919f05443da3c1a2838",
+    "tools/editor/include/rgn_editor/actors/definition.h": "f16a5d46febfb885f35141649253a4bb3ca341704768816e999eeeea07ce126f",
+    "tools/editor/include/rgn_editor/panels/action_controls.h": "8a33712e4970e81e9e864bef2eb0cff06f1ba8794394563f93ef8565491bfa29",
+    "tools/editor/include/rgn_editor/scene/scene_json.h": "f16ffc4c4f4881a9eec44896043a7f8aa47cc96b1cc0bac95c7cc3332431b0d7",
+    "tools/editor/serialization/keys.json": "9e287f58de2fe65cc34ee6488ab8ed00f51648efdb0c587bad79630000ce8f24",
+    "tools/editor/src/action_session.cpp": "781584c60d47aff27cdbe10deead4758db4ce1d0c7f98529947ab2a15dad689b",
+    "tools/editor/src/action_session_preview.cpp": "cbeb56df24bfe790e1da9402f1abfc741545a353981a73f966f62ec3b488e4e0",
+    "tools/editor/src/action_trajectory.cpp": "b8e0e554c7ec05307ca2f5896841e8aa70cc27b11cee22a297d846e78bef7cb9",
+    "tools/editor/src/actors/actions/settings.cpp": "ef54028dfe0dbb78e80a79a58a0345d12c52091727464ec9db6c9b961f29f8ed",
+    "tools/editor/src/actors/serialization/actor_codec.cpp": "147f94198ff507a26fa373a6330a37d02456115fc387f79082741cc3771f1ebf",
+    "tools/editor/src/agent_capability_panel.cpp": "41962f0f73f664358fdc2725210c72e2adf1361a15246073f68b96f00b1279ca",
+    "tools/editor/src/panels/action_controls.cpp": "ee2c719a47157c1b0f0aa7b727ba4bedc253659c59bde5271a07b1cd86f6d93e",
+    "tools/editor/src/scene/serialization/scene_decode.cpp": "e74fc2f1d56d7ab0ef51d075187aa1d71f8644020cc551596f41ff34e367dc26",
+    "tools/editor/src/serialization/action_settings_json.h": "985e01f6e439bafbe7491c4fbeae29f19405c4498fac4ef888b26b75b9471060",
+    "tools/editor/src/serialization/keys/actor_actions_keys.h": "e3bdf28d35525883d81ef1d296914c2af342630213a04ddbfb64eb02ff9f9232",
+    "tools/editor/src/serialization/keys/actor_keys.h": "c09232a6aba1edb9baaafeb16ca83e9b6d85ffa936385012a060e932856b6d47",
+    "tools/editor/tests/action_continuation_tests.cpp": "5816488867d5c62c5541a19d13e0dbda8979cc4e7092d3e60682b470da17f61b",
+    "tools/editor/tests/action_settings_tests.cpp": "af2d076660d851306ae85a934b549d656c3fa9d57c0a2d788694622627280ccf",
+    "tools/editor/tests/input_tests.cpp": "ae96ae0abe60fca91d1e8e0b92e25e2b9d2b3a9e202c713a8f96901d031ce09d",
+    "tools/test/DEVELOPMENT.md": "c5d0e832c51602cd714b73956a6a965f88fb1662249351b85e687f80b80770c8",
+    "tools/test/development.json": "efc924a740599d392e7c251559799f6aeccae7c1ce5ed8f60ffa3015ef487522"
+  },
+  "strict_logs": [
+    "owner/review/settings.cpp.log",
+    "owner/review/action_trajectory.cpp.log",
+    "owner/review/action_session-final.cpp.log",
+    "owner/review/action_session_preview.cpp.log",
+    "owner/review/actor_codec.cpp.log",
+    "owner/review/action_controls.cpp.log",
+    "owner/review/scene_decode.cpp.log",
+    "owner/review/agent_capability_panel.cpp.log",
+    "owner/review/action_settings_tests-qualified.cpp.log",
+    "owner/review/input_tests.cpp.log"
+  ],
+  "default_guides": [
+    "ladder-loading-dock-forward-initial.json",
+    "ladder-loading-dock-reverse-initial.json",
+    "parkour-islands-forward-initial.json",
+    "parkour-islands-reverse-initial.json"
+  ],
+  "old_reader_sha256": "732208e3198b5f132179e09a8a4f5dec376a0c33a43cb1964d5795e70ae388aa",
+  "retention": {
+    "raw_files": 313,
+    "raw_bytes": 65485962,
+    "archive_bytes": 1457388,
+    "intermediate_zip_bytes": 8043304,
+    "retired_logical_bytes": 87293410
+  },
+  "limits": [
+    "physics=not_simulated",
+    "verdict=unverified",
+    "inherited cognitive refusals retained",
+    "not a global Studio / Recast / Java qualification"
+  ],
+  "artifacts": {
+    "README.md": "d8058e4290e3f61fc8adf1c684d9ee19efad92c7b4edc36188b242cf5d96c4b9",
+    "verify.py": "ba62f8d48862635205ea7ba299c61156a61687eb35d07c446e7d993b81feabcf",
+    "metrics.csv": "86cae011f979ab5e116b937b6e5a48891d4ea4fd4c96ca78ee167ec05c98f2f6",
+    "metrics.png": "c698c2803e04f59d90cb454f17725a8863e27eb39fed37c08a22db0e04cd16f7",
+    "cleanup.json": "7b203bb7c7a94d05c62e4d52b3fd6af7955a85ca1f12f025b71ce7e43cba1069"
+  },
+  "memory": {
+    "codec": "passed: 10558 allocs/frees; zero errors/remaining bytes",
+    "full_action_settings": "inconclusive: LibVEX 3.22 unrecognised Jolt instruction, SIGILL132"
+  }
+}

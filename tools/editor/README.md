@@ -5,6 +5,20 @@ Les [scènes de foule reproductibles](tests/CROWD_MATRIX.md) permettent de teste
 Le catalogue conserve aussi les blocages connus ; ses rapports et scènes sont
 identiques entre le runner headless et l'import Studio.
 
+Dans les propriétés d'agent, **Execution des actions** expose le délai maximal,
+la gravité des arcs, le pas de vérification, les plafonds de points par action
+et par plan, le dégagement au-dessus d'un bord et la tolérance du contrôleur.
+Les six réglages hôtes appartiennent à `action_settings` dans les scènes de
+schéma 11 ; les anciennes scènes omettant ce champ retrouvent leurs défauts
+du schéma de configuration. Le délai commence à l'engagement natif et inclut
+l'approche du départ. Un quota insuffisant refuse la préparation sans désactiver
+les vérifications. Le plafond par plan compte une fois les échantillons de chaque
+action sélectionnée ; les copies de ces points et les courbes natives restent
+hors de ce compteur. Il ne borne pas la mémoire totale du processus.
+Le pas contrôle la vérification préalable par segments ; la courbe native garde
+son évaluation temporelle, et chaque frame exécutée est contrôlée séparément.
+Ces réglages de l'hôte Studio ne certifient pas une simulation de contacts.
+
 Les agents configurés avec un champ incrémental partagent ses calculs par
 destination et profil. **Champ** affiche les directions natives ;
 le rapport géométrique les exporte aussi. Une reconstruction répare une copie

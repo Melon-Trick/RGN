@@ -5,10 +5,12 @@
 #include <exception>
 #include <imgui.h>
 #include <iostream>
+#include <string_view>
 #include <thread>
 
 #include <rgn_editor/actors/body.h>
 #include <rgn_editor/application.h>
+#include <rgn_editor/panels/action_controls.h>
 #include <rgn_editor/reporting/run_report.h>
 #include <rgn_editor/scene/document.h>
 #include <rgn_editor/scene/editing/scene_edit.h>
@@ -162,6 +164,60 @@ void selectionOcclusion() {
     require(app.selection == EditTarget::agent && app.popup == EditTarget::agent,
             "right-click selection must open the actor popup after orbit has ended");
 }
+void actionSettingsInput() {
+    Application app;
+    app.document.actors.resize(2);
+    const auto other = app.document.actors[1].actionSettings;
+    auto& io = ImGui::GetIO();
+    ImVec2 origin{};
+    const auto frame = [&](float x, float y, bool down) {
+        io.AddMousePosEvent(x, y);
+        io.AddMouseButtonEvent(ImGuiMouseButton_Left, down);
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos({0, 0});
+        ImGui::SetNextWindowSize({600, 600});
+        ImGui::Begin("Action settings test",
+                     nullptr,
+                     ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoSavedSettings);
+        origin = ImGui::GetCursorScreenPos();
+        ImGui::SetNextItemOpen(true, ImGuiCond_Always);
+        if (drawActorActionControls(app.document.actors[0]))
+            app.changed();
+        ImGui::End();
+        ImGui::EndFrame();
+    };
+    frame(-100, -100, false);
+    frame(-100, -100, false);
+    const auto edit = [&](int row, const char* text) {
+        const float x = origin.x + 80;
+        const float y = origin.y + ImGui::GetTextLineHeightWithSpacing()
+                        + static_cast<float>(row) * ImGui::GetFrameHeightWithSpacing()
+                        + ImGui::GetFrameHeight() * .5F;
+        frame(x, y, false);
+        frame(x, y, true);
+        frame(x, y, false);
+        io.AddKeyEvent(ImGuiMod_Ctrl, true);
+        io.AddKeyEvent(ImGuiKey_A, true);
+        frame(x, y, false);
+        io.AddKeyEvent(ImGuiKey_A, false);
+        io.AddKeyEvent(ImGuiMod_Ctrl, false);
+        io.AddInputCharactersUTF8(text);
+        frame(x, y, false);
+        io.AddKeyEvent(ImGuiKey_Enter, true);
+        frame(x, y, false);
+        io.AddKeyEvent(ImGuiKey_Enter, false);
+        frame(x, y, false);
+    };
+    edit(0, "12.5");
+    require(app.document.actors[0].actionSettings.timeoutSeconds == 12.5F,
+            "real float control preserves the user choice");
+    edit(3, "32");
+    require(app.document.actors[0].actionSettings.maximumActionPoints == 32,
+            "real integral point control preserves the user choice");
+    require(app.document.actors[1].actionSettings == other && app.document.revision > 0,
+            "action edit invalidates the scene and preserves the other actor");
+    std::cout << "action_controls_float=1 count=1 source_invalidated=1 other_preserved=1\n";
+}
 void capabilityInput() {
     Application app;
     app.document.actors.resize(2);
@@ -308,7 +364,7 @@ void continuationPublication() {
     std::cout << "application_fresh_publication=2 stale_refusal=2 arrivals=4\n";
 }
 } // namespace
-int main() {
+int main(int argc, char** argv) {
     ImGui::CreateContext();
     auto& io = ImGui::GetIO();
     io.IniFilename = nullptr;
@@ -316,6 +372,17 @@ int main() {
     io.DeltaTime = 1.F / 60;
     io.BackendFlags = ImGuiBackendFlags_RendererHasTextures;
     io.Fonts->AddFontDefault();
+    if (argc == 2 && std::string_view(argv[1]) == "--action-settings") {
+        try {
+            actionSettingsInput();
+        } catch (const std::exception& error) {
+            std::cerr << error.what() << '\n';
+            ImGui::DestroyContext();
+            return EXIT_FAILURE;
+        }
+        ImGui::DestroyContext();
+        return EXIT_SUCCESS;
+    }
     int failures{};
     for (const auto test : {startPose,
                             navigationReadOnly,

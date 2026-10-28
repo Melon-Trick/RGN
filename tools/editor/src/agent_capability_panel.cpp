@@ -4,6 +4,7 @@
 #include <utility>
 
 #include <rgn_editor/application.h>
+#include <rgn_editor/panels/action_controls.h>
 #include <rgn_editor/scene/document.h>
 
 namespace rgn_editor {
@@ -156,6 +157,8 @@ void drawAgentCapabilities(Application& app, ActorDefinition& actor) {
             app.changed();
         ImGui::TreePop();
     }
+    if (drawActorActionControls(actor))
+        app.changed();
     ImGui::PopItemWidth();
 }
 } // namespace rgn_editor
