@@ -60,6 +60,14 @@ même plafond. Ne pas déduire une arrivée d'un compteur de routes trouvées.
 Ces observations d'octobre ne reconstituent pas les poses exactes de septembre ;
 voir les [preuves et limites](../../test/benchmarks/reports/reserved-pinned-20261028/README.md).
 
+Le scope `ground-landing-publication` sélectionne uniquement la chaîne de saut
+Ground et son contrat de réception après publication. Ils partagent la fixture
+`native/tests/include/rgn_test/ground_jump/fixture.h` : préparation, vol hôte,
+contact, acquittement et suite de route. Cinq catégories couvrent publication
+refusée/remplacée, acquittement en attente et priorité des refus physiques.
+Ce scope ne sélectionne ni Java/Studio ni benchmarks et ne certifie pas une
+physique de contact arbitraire ou un corps non sphérique.
+
 Le scope `binary32-plane` vérifie la construction numérique privée et son oracle
 rationnel, puis rejoue les contrats framework, arrondi affine et position
 cinématique. Ces cibles kernel ne lient aucun provider Ground ni Engine ;

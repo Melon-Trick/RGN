@@ -2839,6 +2839,12 @@
       "java": false,
       "python": false
     },
+    "ground-landing-publication": {
+      "targets": ["rgn.ground-jump-journey", "rgn.ground-jump-publication"],
+      "tests": ["ground-jump-journey", "ground-jump-publication"],
+      "java": false,
+      "python": false
+    },
     "ground-actions": {
       "targets": [
         "rgn.ground-jump-journey",

@@ -1,0 +1,6 @@
+Category,Cases / OS,Outcome
+Rejected build,24,Arrived at rest
+Mid-flight,24,Await replan / stale
+After ack,24,Await replan / stale
+Wrong floor,24,Refused / noPath
+Lost support,48,Refused / noPath

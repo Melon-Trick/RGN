@@ -15,6 +15,12 @@ Les ports-tests C partagent [le contrôle et le diagnostic littéral](../native/
 conditions évaluées par l’appelant,écriture synchrone sur un stream emprunté,
 sans dépendance aux algorithmes du SDK. Le [contrat C11/C++20](../native/tests/c_api_test_check_tests.c)
 est raccordé au scope `bindings` ;[preuves et limites](../test/benchmarks/reports/c-check-diagnostics-20261024/README.md).
+Les parcours de saut Ground C++ partagent leur
+[fixture de préparation/vol/contact/acquittement](../native/tests/include/rgn_test/ground_jump/fixture.h).
+`ground-jump-journey` conserve sa matrice historique ; `ground-jump-publication`
+exerce le transfert après changement de source, sans dupliquer la géométrie ou
+le contrôleur témoin. Scope ciblé `ground-landing-publication` ; aucun composant
+de production n'est câblé par cette fixture de test.
 Les kernels Ground adaptés conservent leurs [ports d’allocation Builder](../native/internal/rgn/navigation/ground/build/ground_builder_allocation.h)
 et [Query](../native/internal/rgn/navigation/ground/query/ground_query_allocation.h),
 ainsi que leurs callbacks d’assertion. La registration stocke des pointeurs empruntés
