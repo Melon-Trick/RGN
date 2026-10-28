@@ -117,6 +117,41 @@ void invalidKinds() {
     require(refused == 3, "unknown body kind must be refused at each collision query boundary");
     std::cout << "body_contact_invalid_kind=" << refused << '\n';
 }
+void compactBodyContacts() {
+    std::size_t count{};
+    for (float scale : {.5F, 1.F, 2.F})
+        for (Vec3 origin : {Vec3{}, Vec3{32, -16, 4}}) {
+            const Frame frame{scale, false, origin, .5F};
+            auto lower = frame;
+            lower.origin = frame.point({0, 0, -.05F});
+            const auto floor = plane(lower, false);
+            BodyAudit audit(floor);
+            for (auto kind : {BodyKind::capsule, BodyKind::box}) {
+                auto actor = body(kind, frame);
+                actor.profile.radius = .4F * scale;
+                const auto feet = frame.point({});
+                const auto hit = audit.terrain(actor, frame.point({0, 0, 2}), feet);
+                const auto bounds =
+                    actorBounds(kind, feet, actor.profile.radius, actor.profile.height);
+                if (kind == BodyKind::capsule) {
+                    // Sphere centre=h/2=.25, radius=.4: bottom=-.15. A plane
+                    // at -.05 is touched at feet=.1 on this two-unit descent.
+                    require(
+                        hit && std::abs(hit->fraction - .95F) < .005F
+                            && bounds.contains(lower.origin),
+                        "compact capsule cast and published bounds agree below the feet anchor");
+                    require(
+                        !audit.terrain(actor, frame.point({0, 0, .1F}), frame.point({0, 0, .1F})),
+                        "the same compact sphere permits exact floor tangency");
+                } else {
+                    require(!hit && bounds.min.z > lower.origin.z,
+                            "a short box retains its chosen height and clear foot anchor");
+                }
+                ++count;
+            }
+        }
+    std::cout << "compact_body_contact_cases=" << count << '\n';
+}
 void validCases() {
     std::size_t geometry{}, pairs{};
     for (const float scale : {.5F, 1.F, 2.F})
@@ -143,6 +178,7 @@ int main() {
     try {
         validCases();
         invalidKinds();
+        compactBodyContacts();
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

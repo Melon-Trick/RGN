@@ -16,7 +16,7 @@ int pickActor(const SelectionContext& context, Vec3 origin, Vec3 direction, floa
             continue;
         const auto position = context.host.actorPosition(i);
         const auto hit = rgn::rayBoxIntersection(
-            actorBounds(position, actor.profile.radius, actor.profile.height),
+            actorBounds(actor.body, position, actor.profile.radius, actor.profile.height),
             origin,
             direction,
             limit);

@@ -3,6 +3,8 @@
 État du **28 octobre 2026** ; migration RGN, suivi physique et consommation des
 conflits Studio [qualifiés dans leurs périmètres](test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
 **11 tickets actifs ; aucun clos par ces lots.**
+La [représentation corporelle Studio](test/benchmarks/reports/actor-body-representation-20261028/README.md) partage maintenant primitive native, maillage et bornes typées : capsules compactes sphériques, boîtes distinctes, dimensions invalides refusées par un seul propriétaire. 60 variantes/106 refus et 12 contacts analytiques par OS, six sélections Windows ; quatre seuls contrats Windows/trois Linux passent, dont le trafic historique. Ancienne signature et contrôle Jolt dupliqué retirés. Réponse physique, mutations en vol et plages extrêmes restent ouvertes ; compteur128/222 inchangé.
+
 Coût multidomaine qualifié : borne pure partagée, sans cache ni allocation ;
 2 352 variantes par OS, 17 contrats puis quatre finaux et FFM/publication,
 208 captures Recast, 29 variantes streaming et 21 benchmarks passent.

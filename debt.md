@@ -495,6 +495,8 @@ réussite. Les autres coefficients/plages extrêmes ne sont pas qualifiés par l
 restent exclues ; contacts/mutations après publication et autres corps/modèles
 restent à qualifier. Aucune clôture de physique globale ou du ticket déduite.
 
+La [représentation corporelle Studio](test/benchmarks/reports/actor-body-representation-20261028/README.md) partage maintenant primitive native, maillage et bornes typées : capsules compactes sphériques, boîtes distinctes, dimensions invalides refusées par un seul propriétaire. 60 variantes/106 refus et 12 contacts analytiques par OS, six sélections Windows ; quatre seuls contrats Windows/trois Linux passent, dont le trafic historique. Ancienne signature et contrôle Jolt dupliqué retirés. Réponse physique, mutations en vol et plages extrêmes restent ouvertes ; compteur128/222 inchangé. ARCH-001 conserve aussi la complexité héritée33 de `Runner::reconsiderTraffic` sous garde25 : corps identique à la base, aucun seuil relâché.
+
 L'[adaptateur de contacts Studio](test/benchmarks/reports/studio-body-contact-20261028/README.md)
 consomme maintenant le contrat de forme partagé avec l'avoidance : identité
 inconnue refusée au lieu de produire une capsule orientée différemment. Les
@@ -503,9 +505,10 @@ et boîtes, trois échelles, deux repères/origines et les deux ordres : 48 géo
 96 paires relatives et trois refus par OS. Deux seuls CTests puis seul test retouché
 par OS, revue stricte/cognitive des deux unités passent. Cette preuve
 de requêtes ne qualifie aucune réponse dynamique aux contacts. Le consommateur
-Recast conserve un refus d'arrivée reproduit après reconstruction de la base ;
-trente sorties (22 rapports, huit scènes) sont identiques hors temps. Cause à établir sous REG-002/KIN-001,
-sans relever le plafond de pas ni considérer le consommateur comme passant.
+Recast a reproduit un refus d'arrivée après reconstruction de la base ; ses
+trente sorties identiques hors temps restent conservées comme diagnostic. Les
+deux causes de suivi sont désormais corrigées dans le périmètre indiqué en tête
+de section : 24/32 arrivées et les huit limites explicites, plafond inchangé.
 
 La [provenance des documents Studio](test/benchmarks/reports/studio-document-source-20261028/README.md)
 est maintenant distincte de leur version : collision de révisions reproduite,

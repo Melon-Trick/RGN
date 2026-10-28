@@ -25,6 +25,24 @@
       "java": false,
       "python": false
     },
+    "studio-actor-body": {
+      "targets": ["rgn.editor-actor-body-tests"],
+      "tests": ["editor-actor-body"],
+      "java": false,
+      "python": false
+    },
+    "studio-body-shape-consumers": {
+      "targets": ["rgn.editor-actor-body-tests", "rgn.editor-body-contact-tests", "rgn.editor-traffic-tests"],
+      "tests": ["editor-actor-body", "editor-body-contact", "editor-traffic"],
+      "java": false,
+      "python": false
+    },
+    "studio-body-shape-ui": {
+      "targets": ["rgn.editor-input-tests"],
+      "tests": ["editor-input"],
+      "java": false,
+      "python": false
+    },
     "studio-body-contact": {
       "targets": ["rgn.editor-body-contact-tests"],
       "tests": ["editor-body-contact"],

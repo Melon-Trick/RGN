@@ -53,13 +53,11 @@ Vec3 vector(JPH::Vec3Arg value) {
     return {value.GetX(), value.GetY(), value.GetZ()};
 }
 JPH::RefConst<JPH::Shape> shape(const ActorDefinition& actor) {
-    const float radius = actor.profile.radius, half = actor.profile.height * .5F;
-    if (!std::isfinite(radius) || !std::isfinite(half) || radius <= 0 || half <= 0)
-        throw std::runtime_error("Dimensions corporelles invalides");
     // Keep identity and dimensions under the same contract as avoidance/body
     // bounds. In particular, an unknown kind must not silently become a capsule
     // with a different orientation from its transform.
-    const auto geometry = actorCollisionShape(actor.body, radius, actor.profile.height);
+    const auto geometry =
+        actorCollisionShape(actor.body, actor.profile.radius, actor.profile.height);
     if (geometry.type == rgn::NavigationShapeType::orientedBox)
         return new JPH::BoxShape(vector(geometry.halfExtents), 0);
     // Match the native ORCA capsule; a short capsule conservatively becomes a sphere.

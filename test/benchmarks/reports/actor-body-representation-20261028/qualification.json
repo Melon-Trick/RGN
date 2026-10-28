@@ -1,0 +1,36 @@
+{
+  "base": "7e2c9ed1fd11e88a5d253c703b16100d8e91ecb3",
+  "source_sha256_lf": {
+    "tools/editor/include/rgn_editor/actors/body.h": "c02c433c5ecbc05122e2007ea98228b670704bb04bcc9ddf17e70507456863c1",
+    "tools/editor/src/actors/body.cpp": "83d070a6363bd3bffcca1a5cc957e50f7e9c66c5b3df5a18812980783983b897",
+    "tools/editor/src/body_audit.cpp": "9fdc14f5e1980c097b87429b798cd596eaf62a922cbc5e1b30655ed21f8942ac",
+    "tools/editor/src/runner_traffic.cpp": "994ae6be25b72ecdb68435aae0bfeeb882212fc13c7bcfcd32f560d7a061e343",
+    "tools/editor/src/viewport/selection/picking.cpp": "1fb1121bd7f3690916e05a2b0bf78820bf776d445e00a9bbe796295b433972f8",
+    "tools/editor/tests/actor_body_tests.cpp": "802e63bc97adb15aea0f2b0c53d65e76f6a1af47b8a067ccd81b2c15a4624a90",
+    "tools/editor/tests/body_contact_tests.cpp": "52ae6dd39acf458277c76768d365fc8ab9c2c42df22ef79d2ae2acf8daed491b",
+    "tools/editor/tests/input_tests.cpp": "377c63cd11c980c0a5664b3b0d098661580eadf6dfa5fbab29777e8b923823cb",
+    "tools/test/development.json": "47cd83e0365bd445b99169ec7072d4cdc8b9497636c95f6e326aa02bdcaf58d9",
+    "tools/test/DEVELOPMENT.md": "7fe77e838e43acb1c32c2605493d5132798b4eb1c9514148233808ff3fdfc9d8"
+  },
+  "archive_sha256": "73d4623a9003e59772ffd82e65e430588e3ed7771b13539a1eaa103600f4046d",
+  "archive_bytes": 9129324,
+  "logical_files": 132,
+  "logical_bytes": 277122651,
+  "unique_blobs": 101,
+  "tests_windows": 4,
+  "tests_linux": 3,
+  "representation_cases": 60,
+  "invalid_refusals": 106,
+  "compact_contact_cases": 12,
+  "compact_selection_cases_windows": 6,
+  "remaining": {
+    "checked": 128,
+    "total": 222,
+    "open": 94
+  },
+  "windows_final_receipt": "owner/final-windows/20261028-202323-c2af9ee2/regression.json",
+  "linux_final_receipt": "linux/development/20261028-202311-aa18e996/regression.json",
+  "windows_include_receipt": "owner/include-windows/20261028-203819-26fe7cfe/regression.json",
+  "linux_include_receipt": "linux-final/development/20261028-203858-5986d793/regression.json",
+  "extents_png_sha256": "4e154d23ed6cbc9148c62ee31471a7669af56d409b162a7f66bbfe397a80a467"
+}

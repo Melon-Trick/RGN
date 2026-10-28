@@ -1,6 +1,7 @@
 #include <rgn/navigation/foundation/navigation_domain.h>
 
 #include <chrono>
+#include <cstddef>
 #include <cstdlib>
 #include <exception>
 #include <imgui.h>
@@ -165,6 +166,28 @@ void selectionOcclusion() {
     sceneViewportInput(app, input);
     require(app.selection == EditTarget::agent && app.popup == EditTarget::agent,
             "right-click selection must open the actor popup after orbit has ended");
+}
+void compactBodySelection() {
+    std::size_t count{};
+    for (float scale : {.5F, 1.F, 2.F})
+        for (auto kind : {BodyKind::capsule, BodyKind::box}) {
+            Application app;
+            app.document.actors.resize(1);
+            auto& actor = app.document.actors.front();
+            actor.body = kind;
+            actor.profile.radius = .4F * scale;
+            actor.profile.height = .5F * scale;
+            actor.start = {0, 0, scale};
+            app.document.view.selectedActor = -1;
+            const selection::PointerInput input{
+                Vec3{-2, 0, .9F} * scale, {1, 0, 0}, std::nullopt, true};
+            sceneViewportInput(app, input);
+            require(
+                app.document.view.selectedActor == (kind == BodyKind::capsule ? 0 : -1),
+                "selection follows the native body below its feet; short boxes remain distinct");
+            ++count;
+        }
+    std::cout << "compact_body_selection_cases=" << count << '\n';
 }
 void actionSettingsInput() {
     Application app;
@@ -411,6 +434,7 @@ int main(int argc, char** argv) {
                             capabilityInput,
                             selectionCommands,
                             selectionOcclusion,
+                            compactBodySelection,
                             timelineControls,
                             continuationPublication}) {
         try {

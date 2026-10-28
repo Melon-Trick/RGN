@@ -9,6 +9,8 @@
 #include <vector>
 
 #include <rgn_editor/actors/body.h>
+#include <rgn_editor/actors/definition.h>
+#include <rgn_editor/actors/runtime/actor_state.h>
 #include <rgn_editor/runner.h>
 #include <rgn_editor/timing.h>
 
@@ -142,11 +144,13 @@ bool Runner::collectTraffic(const Document& document) {
         if (!definition.enabled)
             continue;
         const auto position = actors_.at(i).position;
-        rows.push_back({i + 1,
-                        actorBounds(position, definition.profile.radius, definition.profile.height)
-                            .expanded(document.trafficPadding),
-                        document.trafficPressure,
-                        seconds});
+        rows.push_back(
+            {i + 1,
+             actorBounds(
+                 definition.body, position, definition.profile.radius, definition.profile.height)
+                 .expanded(document.trafficPadding),
+             document.trafficPressure,
+             seconds});
     }
     if (!traffic_->collect(
             {rgn::navigation_domains::ground, 1, document.revision + 1}, seconds, rows)) {
