@@ -1,0 +1,15 @@
+{
+  "archived_evidence_bytes": 56532,
+  "linux_retirement": {
+    "removed_logical_bytes": 7638,
+    "archive_verified": true,
+    "original_tmp_missing": true
+  },
+  "vhd_contraction_claimed": false,
+  "configured_builds_retained": true,
+  "windows_removed_logical_bytes": 3379653.0,
+  "windows_removed_files": 62,
+  "new_sdk_or_source_checkout": false,
+  "archive_verified_before_cleanup": true,
+  "free_C_bytes_after": 170930622464
+}

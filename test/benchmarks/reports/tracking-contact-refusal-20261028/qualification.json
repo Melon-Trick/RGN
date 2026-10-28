@@ -1,0 +1,27 @@
+{
+  "base": "6153ab3235efc866aa9977b1592556972b49f20b",
+  "source_sha256_lf": {
+    "native/tests/controller_lookahead_tests.cpp": "34549eade889a6f67a3f29b90a16100a9e38f75f01e0d1206e3dd7d62d325734",
+    "native/internal/rgn/motion/control/controller_intent.h": "b3f91aaf6f09bb91ae92806f0722c3fa2585549c1d0fbbfaf2f75b5a5668a998",
+    "native/internal/rgn/motion/following/tracking_intent.h": "6b0fbc17c0de406ca1ae0240443cd5e047d38ac23fddd4a3ca90ffd6edcae30c",
+    "native/internal/rgn/motion/control/arrival/terminal_response.h": "e9e8471da190bf4ff87011b77b926f6ecb02583fe7e39923c086b700c58faec7",
+    "native/src/motion/control/movement_controller.cpp": "ecff905d6b5f8ba075e350b91e676398236c9b1204aa3ce0860feb410f576b12",
+    "native/src/motion/following/trajectory_tracking.cpp": "80e8254dfcb90f209bb748d137df6ab03b2ea8730e79c46bbadf2f4e7dd4234c"
+  },
+  "archive_sha256": "3d39339e6dd5a612c926d45e4e4e18e116a620ac7f065da38e20f25cd9076780",
+  "archive_bytes": 56532,
+  "raw_files": 68,
+  "raw_bytes": 3451701,
+  "qualified_tests_per_os": 4,
+  "new_refusals_per_os": 192,
+  "historical_journeys_per_os": 384,
+  "historical_stop_resume_cycles_per_os": 768,
+  "historical_approaches_per_os": 576,
+  "production_change": false,
+  "recast_replayed": false,
+  "remaining": {
+    "checked": 128,
+    "total": 222,
+    "open": 94
+  }
+}

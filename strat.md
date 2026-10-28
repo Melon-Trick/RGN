@@ -55,6 +55,11 @@ aperçu filtré et préférence physique améliore le cas mais casse la spline
 naturelle. Ne pas réintégrer ces variantes ni choisir selon l'identité de scène
 ou de spline. Composer une préférence générique sous les mêmes certificats,
 puis requalifier le plafond original ; aucune clôture de durée n'est acquise.
+Le [témoin de contact inévitable](test/benchmarks/reports/tracking-contact-refusal-20261028/README.md)
+distingue maintenant position supportée et continuation viable : 192 refus par
+OS, quatre seuls contrats de suivi et leurs anciens parcours conservés. Deux
+essais vers une vitesse de passage sont exclus avant Recast ; production et
+archives Native restaurées identiques. Aucun nouveau gain ou succès Recast.
 Continuer ces lacunes avec les seuls composants concernés ; ne pas relancer
 Java/Studio ou des benchmarks pour un changement du seul test natif.
 

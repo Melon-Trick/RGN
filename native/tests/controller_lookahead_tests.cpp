@@ -260,6 +260,66 @@ void journey(const Fixture& fixture) {
     }
     require(false, "the finite physical journey must finish within its retained duration bound");
 }
+// A supported observation can already be outside the physically viable set.
+// Exact rational fixtures let an independent bound prove that ALL admissible
+// next velocities hit the wall, rather than only rejecting one steering choice.
+void unavoidableContactCase(SmoothingMode mode, Frame frame, bool reversed, float dt, bool brake) {
+    const Fixture fixture{mode, frame, .25F, 2, dt, reversed};
+    auto support = std::make_shared<BentCorridor>(frame);
+    Path path;
+    for (Vec3 point : {Vec3{0, 0, 0}, Vec3{4, 0, 0}, Vec3{4, 4, 0}, Vec3{8, 4, 0}})
+        path.points.push_back({frame.world(point)});
+    if (reversed)
+        std::reverse(path.points.begin(), path.points.end());
+    const auto profile = profileFor(fixture);
+    const auto settings = settingsFor(fixture);
+    const auto plan =
+        MotionPlan::buildConstrained(path, support, profile.radius, settings.motionPlan);
+    MovementController controller(profile, settings);
+    require(controller.setMotionPlan(plan) && (mode == SmoothingMode::linear || plan.trajectory()),
+            "the refusal fixture retains the selected source, with no discrete fallback");
+    const float sign = reversed ? -1.F : 1.F;
+    const auto local = reversed ? Vec3{3.1875F, -.609375F, 0} : Vec3{4.875F, 4.609375F, 0};
+    const auto vector = [&](Vec3 value) { return frame.world(value) - frame.world({}); };
+    MovementState state;
+    state.position = frame.world(local);
+    state.velocity = vector({sign * .75F, sign * 1.5F, 0});
+    state.acceleration = vector({sign * .125F, sign, 0});
+    require(support->permitsSegment(state.position, state.position, plan.clearanceRadius()),
+            "the observed complete body is initially supported");
+    // Project the jerk ball onto the outward wall normal. Even its most
+    // optimistic component gives v_next >= v + a*h - J*h^2. This necessary
+    // bound does not depend on the controller's solver. The connector is
+    // farther away than V*h, ruling out lateral escape into another prism.
+    const auto normal = vector({0, sign, 0}) / frame.scale;
+    const double minimumOutwardVelocity = double(dot(state.velocity, normal))
+                                          + double(dot(state.acceleration, normal)) * double(dt)
+                                          - double(profile.maximumJerk) * double(dt) * double(dt);
+    const double radius = double(plan.clearanceRadius()) / double(frame.scale);
+    const double wallGap = (reversed ? double(local.y) + .75 : 4.75 - double(local.y)) - radius;
+    const double connectorGap =
+        reversed ? 3.25 + radius - double(local.x) : double(local.x) - (4.75 - radius);
+    require(minimumOutwardVelocity * double(dt) > wallGap * double(frame.scale)
+                && double(profile.maximumSpeed) * double(dt) < connectorGap * double(frame.scale),
+            "every derivative-admissible next endpoint crosses the eroded wall");
+    controller.braking(brake);
+    const auto refused = controller.update(state, dt);
+    require(!refused.valid,
+            "inevitable next contact must refuse; supported position alone cannot certify motion");
+}
+void unavoidableContactContracts(SmoothingMode mode) {
+    std::size_t count{};
+    for (float scale : {.25F, 1.F, 4.F})
+        for (bool vertical : {false, true})
+            for (bool reversed : {false, true})
+                for (float dt : {1.F / 32, 1.F / 64})
+                    for (bool brake : {false, true}) {
+                        unavoidableContactCase(mode, {scale, vertical}, reversed, dt, brake);
+                        ++count;
+                    }
+    std::cout << "unavoidable_contact_refusals=" << count << " categories=5\n";
+}
+
 void trackingVariants(SmoothingMode mode, Frame frame, bool reversed, std::size_t& count) {
     for (float reach : {.25F, 8.F})
         for (float speed : {.125F, 2.F})
@@ -443,6 +503,7 @@ int main(int argc, char** argv) {
                 oracleGuards({scale, vertical});
         std::size_t count{};
         variants(mode, count);
+        unavoidableContactContracts(mode);
         if (mode == SmoothingMode::linear)
             anchoredApproachContracts();
         std::cout << "physical_lookahead_journeys=" << count << " stop_resume_cycles=" << count * 2

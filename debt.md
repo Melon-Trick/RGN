@@ -487,6 +487,12 @@ ralentissements ; aucune perte dans l'avoidance ou la publication n'est observé
 Retirer le cap reconstruit améliore le parcours mais refuse l'ancienne spline
 naturelle ; cette variante et le remplacement complet sont rejetés. L'arrivée
 à 1 800 pas demeure refusée, sans augmentation de budget ou qualification physique.
+Le [témoin indépendant de contact](test/benchmarks/reports/tracking-contact-refusal-20261028/README.md)
+ajoute 192 refus par OS derrière le même contrôleur : cinq axes, quatre familles,
+anciens parcours et revues conservés. Deux essais état/vitesse de passage sont
+exclus : le refus survient depuis un état déjà physiquement irrécupérable au pas
+suivant. Les sources et archives Native sont rétablies identiques ; ne pas
+transformer une position supportée en certificat de continuation viable.
 
 L'[adaptateur de contacts Studio](test/benchmarks/reports/studio-body-contact-20261028/README.md)
 consomme maintenant le contrat de forme partagé avec l'avoidance : identité

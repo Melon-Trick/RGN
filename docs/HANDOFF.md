@@ -88,8 +88,14 @@ les règles. C'est une extraction conservatrice : cinq traces identiques,
 refus Recast inchangé. L'avoidance/publication suivent exactement la commande.
 Essais exclus : cap de visibilité sans effet ; aperçu filtré utilisé comme
 préférence physique, plus rapide mais refusant l'ancienne spline naturelle.
-Prochaine action : concevoir une préférence générique qui préserve ce contre-exemple,
-puis le parcours au plafond inchangé. Ne pas confondre gain partiel et livraison.
+Le [témoin de contact inévitable](../test/benchmarks/reports/tracking-contact-refusal-20261028/README.md) conserve maintenant
+192 refus par OS : quatre seuls contrats de suivi, anciens parcours et revues
+passent, Native identique. Deux préférences vers une vitesse de passage sont
+exclues : leur spline sort déjà de l’ensemble viable avant le refus. Le journal
+CTest Linux est récupéré du build après disparition du scratch initial ; aucune
+navigation rejouée pour cette collecte. Prochaine action : démontrer une
+continuation viable avant remplacement, puis le parcours au plafond inchangé.
+Ne pas confondre gain partiel et livraison.
 Le [cycle natif multi-providers/actions](../test/benchmarks/reports/action-composition-20261028/README.md)
 est qualifié : 192 parcours complets par OS, même suite Service/Engine, cinq
 catégories et dix anciens parcours conservés. Une seule cible/CTest par OS,
