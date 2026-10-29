@@ -72,6 +72,12 @@ Il couvre aussi320 cas de préparation pure du servo : points fixes, inversion
 libre, plafond isotrope, masse et refus typés, sans appliquer de force pendant
 cette partie. Le helper et le reçu sont dans `test/lab/include/rgn/test_lab/physics` ;
 la façade World reste l’unique propriétaire de l’avance physique.
+Le même contrat contient les cinq catégories d’entrées World : mutations des
+réglages, terrain réaffecté, sources temporaires et transferts, refus précoce/mesh,
+remplacement réussi. Pour modifier ces propriétaires, ajouter leurs seuls
+consommateurs physiques directs et `jolt-runtime`. `studio-terrain-inputs`
+sélectionne le seul `editor-scene-edit`, dont `Document.generate()` consomme
+Terrain ; le test de primitives `editor-scene-geometry` ne couvre pas ce chemin.
 
 Pour une modification de leur construction, ajouter uniquement les deux
 consommateurs directs `lab-ground-physics` et `lab-world-regression` ci-dessus.

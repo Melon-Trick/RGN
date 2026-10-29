@@ -4,6 +4,7 @@
 #include <rgn/test_lab/terrain.h>
 
 #include "support/velocity_servo_contract.h"
+#include "support/world_inputs_contract.h"
 
 #include <array>
 #include <cmath>
@@ -225,6 +226,7 @@ void bodyJourney(float scale, float halfHeight, Vec3 axis) {
 int main() {
     try {
         require(test::velocityServoContracts(), "pure velocity-servo preparation preserves its contract");
+        test::worldInputsContracts();
         rejectsNonfiniteAgentValues();
         rejectsOtherNonfiniteSettings();
         preservesFiniteScalarBounds();

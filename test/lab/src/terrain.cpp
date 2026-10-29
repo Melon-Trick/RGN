@@ -2,12 +2,14 @@
 #include <rgn/test_lab/geometry/box.h>
 #include <rgn/test_lab/scenario.h>
 #include <rgn/test_lab/terrain.h>
+#include <rgn/world/geometry/triangle_soup.h>
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <utility>
 #include <vector>
 
@@ -45,7 +47,22 @@ float noise(float x, float y, std::uint64_t seed) noexcept {
 
 } // namespace
 
-Terrain::Terrain(const Scenario& scenario) : settings_(scenario.terrain), seed_(scenario.seed) {
+struct Terrain::Data {
+    TerrainSettings settings_;
+    std::vector<float> samples_;
+    TriangleSoup geometry_;
+    float minimumHeight_{};
+    float maximumHeight_{};
+
+    Data() = default;
+    explicit Data(const Scenario& scenario);
+    [[nodiscard]] bool valid() const noexcept;
+    [[nodiscard]] float extent() const noexcept;
+    [[nodiscard]] float height(float x, float y) const noexcept;
+};
+
+Terrain::Data::Data(const Scenario& scenario) : settings_(scenario.terrain) {
+    const auto seed = scenario.seed;
     if (!settings_.valid())
         return;
     samples_.resize(settings_.resolution * settings_.resolution);
@@ -63,7 +80,7 @@ Terrain::Terrain(const Scenario& scenario) : settings_(scenario.terrain), seed_(
             for (std::size_t octave = 0; octave < settings_.octaves; ++octave) {
                 value += noise(worldX * frequency,
                                worldY * frequency,
-                               seed_ + octave * UINT64_C(0x9e3779b9))
+                               seed + octave * UINT64_C(0x9e3779b9))
                          * amplitude;
                 normalization += amplitude;
                 frequency *= 2.0F;
@@ -102,35 +119,17 @@ Terrain::Terrain(const Scenario& scenario) : settings_(scenario.terrain), seed_(
     geometry_ = TriangleSoup(std::move(triangles));
 }
 
-bool Terrain::valid() const noexcept {
+bool Terrain::Data::valid() const noexcept {
     return settings_.valid() && samples_.size() == settings_.resolution * settings_.resolution
            && !geometry_.triangles().empty() && std::isfinite(minimumHeight_)
            && std::isfinite(maximumHeight_);
 }
 
-std::size_t Terrain::resolution() const noexcept {
-    return settings_.resolution;
-}
-float Terrain::cellSize() const noexcept {
-    return settings_.cellSize;
-}
-float Terrain::extent() const noexcept {
+float Terrain::Data::extent() const noexcept {
     return static_cast<float>(settings_.resolution - 1) * settings_.cellSize;
 }
-float Terrain::minimumHeight() const noexcept {
-    return minimumHeight_;
-}
-float Terrain::maximumHeight() const noexcept {
-    return maximumHeight_;
-}
-const std::vector<float>& Terrain::samples() const noexcept {
-    return samples_;
-}
-const TriangleSoup& Terrain::geometry() const noexcept {
-    return geometry_;
-}
 
-float Terrain::height(float x, float y) const noexcept {
+float Terrain::Data::height(float x, float y) const noexcept {
     if (!valid())
         return 0.0F;
     const float half = extent() * 0.5F;
@@ -150,5 +149,26 @@ float Terrain::height(float x, float y) const noexcept {
         samples_[y1 * settings_.resolution + x0], samples_[y1 * settings_.resolution + x1], tx);
     return std::lerp(lower, upper, ty);
 }
+
+Terrain::Terrain(const Scenario& scenario) : data_(std::make_shared<Data>(scenario)) {}
+
+const Terrain::Data& Terrain::data() const noexcept {
+    if (data_)
+        return *data_;
+    // A moved-from value keeps safe empty accessors; no default geometry is
+    // generated or admitted. Empty samples/mesh make this view invalid.
+    static const Data empty;
+    return empty;
+}
+
+bool Terrain::valid() const noexcept { return data().valid(); }
+std::size_t Terrain::resolution() const noexcept { return data().settings_.resolution; }
+float Terrain::cellSize() const noexcept { return data().settings_.cellSize; }
+float Terrain::extent() const noexcept { return data().extent(); }
+float Terrain::minimumHeight() const noexcept { return data().minimumHeight_; }
+float Terrain::maximumHeight() const noexcept { return data().maximumHeight_; }
+const std::vector<float>& Terrain::samples() const noexcept { return data().samples_; }
+const TriangleSoup& Terrain::geometry() const noexcept { return data().geometry_; }
+float Terrain::height(float x, float y) const noexcept { return data().height(x, y); }
 
 } // namespace rgn::test_lab

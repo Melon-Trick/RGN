@@ -5,6 +5,7 @@
 #include <rgn/world/geometry/triangle_soup.h>
 
 #include <cstddef>
+#include <memory>
 #include <vector>
 
 namespace rgn::test_lab {
@@ -12,6 +13,18 @@ namespace rgn::test_lab {
 class Terrain final {
 public:
     explicit Terrain(const Scenario& scenario);
+
+    // Value views pin one immutable backing. For S samples, T triangles and B
+    // static boxes, copies/transfers take O(1) time and handle storage instead
+    // of deep-copying O(S+T+B) data. Moves transfer the pin; a moved-from view
+    // is empty/invalid with unspecified metadata and may be reassigned.
+    // Reference-count contention and final O(S+T+B) reclamation are separate;
+    // construction/query costs are unchanged. No measured CPU gain claimed.
+    Terrain(const Terrain&) noexcept = default;
+    Terrain& operator=(const Terrain&) noexcept = default;
+    Terrain(Terrain&&) noexcept = default;
+    Terrain& operator=(Terrain&&) noexcept = default;
+    ~Terrain() = default;
 
     [[nodiscard]] bool valid() const noexcept;
     [[nodiscard]] std::size_t resolution() const noexcept;
@@ -24,12 +37,9 @@ public:
     [[nodiscard]] const TriangleSoup& geometry() const noexcept;
 
 private:
-    TerrainSettings settings_;
-    std::uint64_t seed_{};
-    std::vector<float> samples_;
-    TriangleSoup geometry_;
-    float minimumHeight_{};
-    float maximumHeight_{};
+    struct Data;
+    [[nodiscard]] const Data& data() const noexcept;
+    std::shared_ptr<const Data> data_;
 };
 
 } // namespace rgn::test_lab

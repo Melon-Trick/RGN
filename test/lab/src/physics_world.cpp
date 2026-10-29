@@ -10,8 +10,10 @@
 #include <cmath>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <thread>
+#include <utility>
 
 // Jolt requires its prelude before every narrower Jolt header.
 // clang-format off
@@ -116,6 +118,14 @@ public:
             static_cast<float>(value.GetY())};
 }
 
+// Captured together after public validation; no borrowed mutable Scenario or
+// height sampler can silently diverge from the initialized physical bodies.
+struct InitializedPhysicsInputs {
+    Terrain terrain;
+    AgentSettings agent;
+    ObstacleSettings obstacle;
+};
+
 } // namespace
 
 struct PhysicsWorld::Implementation final : JPH::ContactListener {
@@ -125,6 +135,7 @@ struct PhysicsWorld::Implementation final : JPH::ContactListener {
     // Declared first, released last: physics, bodies, shapes, jobs and allocator
     // must all be destroyed before registration is eligible for teardown.
     test_runtime::JoltRuntimeLease runtime;
+    std::optional<InitializedPhysicsInputs> inputs;
     BroadPhaseLayerMap broadPhaseLayerMap;
     ObjectPairFilter objectPairFilter;
     ObjectBroadPhaseFilter objectBroadPhaseFilter;
@@ -134,8 +145,6 @@ struct PhysicsWorld::Implementation final : JPH::ContactListener {
     JPH::BodyID terrainBody;
     JPH::BodyID agentBody;
     JPH::BodyID obstacleBody;
-    const Terrain* terrain{};
-    const Scenario* scenario{};
     PhysicsState state;
     std::atomic_size_t obstacleContacts;
     std::atomic_size_t terrainContacts;
@@ -157,6 +166,10 @@ struct PhysicsWorld::Implementation final : JPH::ContactListener {
         observed.terrainContacts = terrainContacts.load(std::memory_order_relaxed);
         state = observed;
     }
+
+    // Candidate-only initialization; the public owner validates all source
+    // arguments before construction and publishes only after observe() succeeds.
+    [[nodiscard]] bool prepare(const Terrain& sourceTerrain, const Scenario& sourceScenario, Vec3 start);
 
     Implementation() = default;
 
@@ -205,27 +218,38 @@ PhysicsWorld::PhysicsWorld(PhysicsWorld&&) noexcept = default;
 PhysicsWorld& PhysicsWorld::operator=(PhysicsWorld&&) noexcept = default;
 
 bool PhysicsWorld::initialize(const Terrain& terrain, const Scenario& scenario, Vec3 start) {
-    auto& implementation = *implementation_;
     if (!terrain.valid() || !scenario.valid() || !start.finite()) {
-        implementation.error = "invalid physics-world inputs";
+        implementation_->error = "invalid physics-world inputs";
         return false;
     }
+    auto candidate = std::make_unique<Implementation>();
+    if (!candidate->prepare(terrain, scenario, start)) {
+        implementation_->error = std::move(candidate->error);
+        return false;
+    }
+    implementation_.swap(candidate);
+    return true;
+}
 
+bool PhysicsWorld::Implementation::prepare(const Terrain& sourceTerrain, const Scenario& sourceScenario, Vec3 start) {
+    auto& implementation = *this;
+    inputs.emplace(InitializedPhysicsInputs{sourceTerrain, sourceScenario.agent, sourceScenario.obstacle});
+    const auto& terrain = inputs->terrain;
+    const auto& agent = inputs->agent;
+    const auto& obstacle = inputs->obstacle;
     // The public scenario permits a zero cylindrical half-height. Jolt's direct
     // CapsuleShape constructor requires a positive one; its settings factory owns
     // the valid compact-body conversion to a sphere. Retain its checked result
     // before touching the current world, instead of constructing a degenerate
     // capsule or duplicating the backend's shape selection here.
-    const JPH::CapsuleShapeSettings agentShapeSettings(scenario.agent.halfHeight,
-                                                       scenario.agent.radius);
+    const JPH::CapsuleShapeSettings agentShapeSettings(agent.halfHeight,
+                                                       agent.radius);
     const auto agentShape = agentShapeSettings.Create();
     if (agentShape.HasError()) {
         implementation.error = agentShape.GetError();
         return false;
     }
 
-    implementation.terrain = &terrain;
-    implementation.scenario = &scenario;
     implementation.allocator = std::make_unique<JPH::TempAllocatorImpl>(16U * 1024U * 1024U);
     const auto hardwareThreads = std::thread::hardware_concurrency();
     const auto workerThreads = static_cast<int>(hardwareThreads > 1U ? hardwareThreads - 1U : 1U);
@@ -283,7 +307,7 @@ bool PhysicsWorld::initialize(const Terrain& terrain, const Scenario& scenario, 
     // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
     agentSettings.mAllowedDOFs = static_cast<JPH::EAllowedDOFs>(translationBits);
     agentSettings.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
-    agentSettings.mMassPropertiesOverride.mMass = scenario.agent.mass;
+    agentSettings.mMassPropertiesOverride.mMass = agent.mass;
     // The capsule is driven by a velocity servo. Surface friction would create
     // an unmodelled static-friction dead zone at low controller outputs; ground
     // traction belongs in an explicit motion model, not in this neutral oracle.
@@ -291,15 +315,15 @@ bool PhysicsWorld::initialize(const Terrain& terrain, const Scenario& scenario, 
     agentSettings.mLinearDamping = 0.2F;
     agentSettings.mAllowSleeping = false;
     agentSettings.mMotionQuality = JPH::EMotionQuality::LinearCast;
-    agentSettings.mGravityFactor = scenario.agent.gravityFactor;
+    agentSettings.mGravityFactor = agent.gravityFactor;
     implementation.agentBody = bodies.CreateAndAddBody(agentSettings, JPH::EActivation::Activate);
     if (implementation.agentBody.IsInvalid()) {
         implementation.error = "Jolt rejected the agent body";
         return false;
     }
 
-    const auto obstacleStart = sampleObstaclePosition(terrain, scenario.obstacle, 0.0F);
-    const auto halfExtents = scenario.obstacle.halfExtents;
+    const auto obstacleStart = sampleObstaclePosition(terrain, obstacle, 0.0F);
+    const auto halfExtents = obstacle.halfExtents;
     const JPH::RefConst<JPH::Shape> box =
         new JPH::BoxShape({halfExtents.x, halfExtents.z, halfExtents.y});
     JPH::BodyCreationSettings obstacleSettings(box,
@@ -365,11 +389,11 @@ PhysicsStepResult PhysicsWorld::stepWithReceipt(Vec3 desiredVelocity, float simu
         damping = lock.GetBody().GetMotionProperties()->GetLinearDamping();
     }
     const auto servo = prepareVelocityServo(currentVelocity, desiredVelocity, damping,
-        implementation.scenario->agent.maximumAcceleration, implementation.scenario->agent.mass, deltaTime);
+        implementation.inputs->agent.maximumAcceleration, implementation.inputs->agent.mass, deltaTime);
     if (!servo.prepared())
         return reject(servo.failure, servo.message);
     const auto movingObstacle = sampleObstaclePosition(
-        *implementation.terrain, implementation.scenario->obstacle, simulationTime + deltaTime);
+        implementation.inputs->terrain, implementation.inputs->obstacle, simulationTime + deltaTime);
     bodies.MoveKinematic(
         implementation.obstacleBody, toPhysics(movingObstacle), JPH::Quat::sIdentity(), deltaTime);
     // A zero target still brakes an active body through the same bounded force.

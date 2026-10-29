@@ -19,6 +19,13 @@ public:
     PhysicsWorld(const PhysicsWorld&) = delete;
     PhysicsWorld& operator=(const PhysicsWorld&) = delete;
 
+    // Snapshot the validated agent/obstacle settings and pin immutable terrain.
+    // Caller inputs may be reassigned/destroyed after this synchronous call;
+    // serialize their mutation during the call and all calls on this World.
+    // Initialize between steps. Prepare a private world first:
+    // refusal/exception retains the previous bodies/observation/configuration.
+    // Success replaces the world without consuming physical time. No state is
+    // shared between their execution authorities and no live setting is reread.
     [[nodiscard]] bool initialize(const Terrain& terrain, const Scenario& scenario, Vec3 start);
     // Explicit host permission, not an immediate stop. Jolt owns its sleep timer,
     // contact response and wake-up. Legacy initialization keeps sleeping disabled.
@@ -37,6 +44,7 @@ public:
     // adapter. No implicit retry, rollback, renewal or interval refund.
     [[nodiscard]] PhysicsStepResult stepWithReceipt(Vec3 desiredVelocity, float simulationTime, float deltaTime);
     [[nodiscard]] PhysicsState state() const noexcept;
+    // Borrowed until the next mutating World call; copy for retained diagnostics.
     [[nodiscard]] const std::string& error() const noexcept;
 
 private:
