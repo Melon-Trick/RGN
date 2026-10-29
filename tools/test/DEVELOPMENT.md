@@ -274,6 +274,10 @@ sens/repères/échelles et deux cadences. Support balayé avec rayon, dérivées
 source conservée et arrivée au repos sont vérifiés, sans fallback de fitting.
 Les quatre familles (linéaire, Hermite, Catmull et naturelle) ont chacune leur
 cas CTest de 96 parcours, avec le même plafond de 180 secondes par cas.
+Le cas linéaire vérifie aussi192 préférences déjà mobiles : deux échelles, deux plans,
+deux cadences, deux densités, deux sens, deux contraintes d’orientation et trois écarts ULP.
+Le probe `rgn.controller-lookahead --preparation-only` isole ces préférences ;
+il ne remplace pas les parcours physiques du CTest par défaut.
 Ce contrat ne qualifie pas les actions, mutations du monde ou contacts hôtes.
 
 Le scope `trajectory-prefix` cible le certificat de préfixe ajusté, ses refus

@@ -121,6 +121,25 @@ IntentDirection prepareIntentDirection(const NavigationAgentProfile& agent,
 
     return {requestedDirection, requestedFacing};
 }
+
+/// Preserve the producer's moving intent. A common ray lift is only needed
+/// when its COMPLETE binary32 displacement vanishes. Lifting a lost lateral
+/// component of an already moving request also amplifies its longitudinal
+/// speed and can erase arrival/approach braking before the physical filter.
+/// Cartesian partial-coordinate repair belongs after filtering, behind the
+/// common actual-derivative/support certificate. Facing-constrained consumers
+/// keep their original requested ray; they gain no lateral repair permission.
+/// Valid finite inputs and a positive step are required. With D=3 coordinates
+/// and the existing R=8 bounded ULP attempts, worst-case O(D*R) time/O(D) stack,
+/// no allocation, retained state, callbacks or publication. Later filtering,
+/// prediction, oracle/allocation and reclamation costs remain separate. This
+/// corrects preparation ownership; no asymptotic or CPU improvement is claimed.
+Vec3 representableIntentVelocity(Vec3 position, Vec3 requested, float maximumSpeed, float step) noexcept {
+    return integrateKinematicPosition(position, requested, step) == position
+               ? representableProgressVelocity(position, requested, maximumSpeed, step)
+               : requested;
+}
+
 /// Compose a terminal proposal with the existing exact-rest/representability
 /// mechanisms. Borrowed inputs only; no publication, callbacks or retained state.
 /// O(1) time/auxiliary storage (including the existing bounded ULP lift); later
@@ -178,7 +197,7 @@ Vec3 terminalVelocityPreference(const NavigationAgentProfile& agent,
             // braking inside the final region keeps its ordinary response.
             // Actual derivatives and swept support are certified below.
             if (!intent.reachedPathEnd && dot(*response, *terminal - state.position) > 0)
-                velocity = representableProgressVelocity(
+                velocity = representableIntentVelocity(
                     state.position,
                     *response,
                     std::min(candidate.speedLimit, distance(state.position, *terminal) / deltaTime),
@@ -421,7 +440,7 @@ motion_detail::ControllerIntent MovementController::makeIntent(const MovementSta
     Vec3 requestedVelocity = requestedDirection * requestedSpeed;
     if (motionPlan_ && motionPlan_->constraint() && !pathMotion.reachedPathEnd && !braking_
         && !independentBrake) {
-        requestedVelocity = representableProgressVelocity(
+        requestedVelocity = representableIntentVelocity(
             state.position,
             requestedVelocity,
             std::min({agent_.maximumSpeed,

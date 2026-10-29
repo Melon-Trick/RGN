@@ -1,6 +1,10 @@
 #include <rgn/motion/agent/agent_profile.h>
 #include <rgn/motion/control/command_application.h>
+#include <rgn/motion/control/controller_intent_access.h>
+#include <rgn/motion/control/kinematic_position.h>
 #include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/following/navigation_path_follower.h>
+#include <rgn/motion/following/tracking_intent.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/motion/trajectory/smoothing_mode.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
@@ -396,6 +400,80 @@ Path approachPath(const Fixture& fixture, unsigned shape, unsigned subdivisions)
     return path;
 }
 
+bool preparedApproachCase(const Fixture& fixture, unsigned subdivisions, unsigned ulps, bool facing) {
+    const auto path = approachPath(fixture, 2, subdivisions);
+    const auto support = std::make_shared<ApproachCorridor>(fixture.frame, 2);
+    auto profile = profileFor(fixture);
+    profile.moveOnlyInFacingDirection = facing;
+    const auto settings = settingsFor(fixture);
+    const auto plan = MotionPlan::buildConstrained(path, support, profile.radius, settings.motionPlan);
+    MovementController controller(profile, settings);
+    require(controller.setMotionPlan(plan), "prepared approach source admitted");
+    NavigationPathFollower geometry({settings.waypointTolerance, settings.lookAheadDistance,
+        profile.maximumSpeed, profile.maximumAcceleration, settings.slowdownDistance, settings.arrivalTolerance});
+    require(geometry.setSharedPath(plan.sharedPath()), "geometry uses the same immutable source");
+    const auto outgoing = (path.points.back().position - path.points[path.points.size()-2].position).normalized(0);
+    const auto incoming = (path.points[1].position - path.points.front().position).normalized(0);
+    MovementState state;
+    state.forward = outgoing;
+    // Observe the source start and exact turn before testing the final straight
+    // leg. Preparation consumes geometry only; no physical frame is fabricated.
+    for (const auto point : {path.points.front().position, path.points[subdivisions].position}) {
+        state.position = point;
+        static_cast<void>(motion_detail::ControllerIntentAccess::follow(controller, state, fixture.dt, false));
+        static_cast<void>(motion_detail::PathTrackingProducer::follow(geometry, point, {}, fixture.dt,
+            plan.constraint(), plan.clearanceRadius(), settings.motionPlan.maximumSteeringRefinements, true));
+    }
+    state.position = path.points.back().position - outgoing * (2 * settings.lookAheadDistance);
+    const auto adjacent = [ulps](float value, float direction) {
+        for (unsigned i = 0; i < ulps && direction != 0; ++i)
+            value = std::nextafter(value, value + direction);
+        return value;
+    };
+    state.position = {adjacent(state.position.x, -incoming.x), adjacent(state.position.y, -incoming.y),
+                      adjacent(state.position.z, -incoming.z)};
+    const auto prepared = motion_detail::PathTrackingProducer::follow(geometry, state.position, {}, fixture.dt,
+        plan.constraint(), plan.clearanceRadius(), settings.motionPlan.maximumSteeringRefinements, true);
+    require(prepared.motion.valid, "supported straight-leg preparation exists");
+    const auto preference = prepared.preference(state.position, fixture.dt, settings.slowdownDistance, true);
+    require(integrateKinematicPosition(state.position, preference.direction * preference.speed, fixture.dt)
+                != state.position, "the longitudinal preference already moves the body");
+    const auto intent = motion_detail::ControllerIntentAccess::follow(controller, state, fixture.dt, false);
+    require(intent.valid, "controller consumes the same valid geometric preparation");
+    // A sub-resolution lateral residual cannot authorize accelerating a moving
+    // longitudinal request above its producer's arrival/approach preference.
+    // Physical inertia and the later dynamics certificate are separate contracts.
+    return dot(intent.desiredVelocity, outgoing) <= preference.speed;
+}
+
+struct PreparedApproachCounts {
+    unsigned cases{}, violations{}, facingViolations{};
+};
+void preparedApproachVariants(const Fixture& fixture, unsigned subdivisions, PreparedApproachCounts& count) {
+    for (bool facing : {false, true})
+        for (unsigned ulps : {8U, 12U, 15U}) {
+            const bool valid = preparedApproachCase(fixture, subdivisions, ulps, facing);
+            ++count.cases;
+            count.violations += !valid;
+            count.facingViolations += facing && !valid;
+        }
+}
+void preparedApproachFrame(Frame frame, PreparedApproachCounts& count) {
+    for (float dt : {1.F/32, 1.F/64})
+        for (unsigned subdivisions : {1U, 128U})
+            for (bool reversed : {false, true})
+                preparedApproachVariants({SmoothingMode::linear, frame, .25F, 2, dt, reversed}, subdivisions, count);
+}
+void preparationIntentContracts() {
+    PreparedApproachCounts count;
+    for (float scale : {.5F, 2.F})
+        for (bool vertical : {false, true})
+            preparedApproachFrame({scale, vertical}, count);
+    std::cout << "prepared_approach_cases=" << count.cases << " amplification_violations=" << count.violations
+              << " facing_violations=" << count.facingViolations << '\n';
+    require(count.cases == 192 && count.violations == 0, "representation repair preserves a moving approach preference");
+}
+
 void approachJourney(const Fixture& fixture,
                      unsigned shape,
                      unsigned subdivisions,
@@ -497,7 +575,13 @@ SmoothingMode selectedMode(std::string_view name) {
 int main(int argc, char** argv) {
     try {
         require(argc <= 2, "one optional fixture family is expected");
+        if (argc == 2 && std::string_view(argv[1]) == "--preparation-only") {
+            preparationIntentContracts();
+            return EXIT_SUCCESS;
+        }
         const auto mode = selectedMode(argc == 2 ? argv[1] : "linear");
+        if (mode == SmoothingMode::linear)
+            preparationIntentContracts();
         for (float scale : {.25F, 1.F, 4.F})
             for (bool vertical : {false, true})
                 oracleGuards({scale, vertical});
