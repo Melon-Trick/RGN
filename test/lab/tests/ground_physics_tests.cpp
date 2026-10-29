@@ -4,6 +4,7 @@
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/motion/trajectory/smoothing_mode.h>
+#include <rgn/motion/trajectory/smoothing_settings.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/navigation/ground/ground_navigation_provider.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
@@ -29,6 +30,25 @@ using namespace rgn::test_lab;
 void require(bool value, const char* message) {
     if (!value)
         throw std::runtime_error(message);
+}
+struct JourneyOptions {
+    bool barrier;
+    SmoothingMode smoothing;
+};
+JourneyOptions journeyOptions(int argc, char** argv) {
+    require(argc == 2 || ((argc == 3 || argc == 4) && std::string(argv[2]) == "--barrier"),
+            "explicit output directory required; optional --barrier [smoothing-id]");
+    SmoothingMode mode = SmoothingMode::linear;
+    if (argc == 4) {
+        std::size_t consumed{};
+        const auto value = std::stoul(argv[3], &consumed);
+        require(
+            consumed == std::string(argv[3]).size()
+                && value <= static_cast<unsigned long>(SmoothingMode::gradientDescentNaturalSpline),
+            "unknown smoothing identity");
+        mode = static_cast<SmoothingMode>(value);
+    }
+    return {argc >= 3, mode};
 }
 // The host observation and host step remain separate from native proposals. This
 // fixture uses one live body across both requests: no pose reset, velocity rounding,
@@ -73,11 +93,20 @@ struct PhysicalJourney {
     void recordRoute(std::size_t leg) const {
         const auto plan = engine.motionPlan(agent);
         require(plan.has_value(), "admitted route remains inspectable");
+        const auto fitting = plan->fittingStatus();
         std::cout << "ground_plan leg=" << leg << " status=" << static_cast<int>(plan->status())
+                  << " fitting=" << (fitting ? static_cast<int>(*fitting) : -1)
                   << " points=" << plan->path().points.size() << '\n';
         for (const auto& point : plan->path().points)
             std::cout << "ground_point=" << point.position.x << ',' << point.position.y << ','
                       << point.position.z << " speed=" << point.recommendedSpeed << '\n';
+        if (plan->status() == MotionPlanStatus::fittingFailed && plan->constraint())
+            for (std::size_t i = 1; i < plan->path().points.size(); ++i) {
+                const auto from = plan->path().points[i - 1].position;
+                const auto to = plan->path().points[i].position;
+                if (!plan->constraint()->permitsSegment(from, to, plan->clearanceRadius()))
+                    std::cout << "source_chord_refused=" << i - 1 << " -> " << i << '\n';
+            }
     }
 
     void advance(Vec3 desiredVelocity) {
@@ -228,7 +257,12 @@ void velocityDelivery() {
               << " servo_preflight_refusals=" << variants * 2 << '\n';
 }
 
-void walk(float scale, bool turn, bool reverse, bool barrier, const std::filesystem::path& output) {
+void walk(float scale,
+          bool turn,
+          bool reverse,
+          bool barrier,
+          SmoothingMode smoothing,
+          const std::filesystem::path& output) {
     const auto point = [&](float x, float y, float z) {
         return Vec3{turn ? y : x, turn ? x : y, z} * scale;
     };
@@ -275,7 +309,15 @@ void walk(float scale, bool turn, bool reverse, bool barrier, const std::filesys
     settings.tracking.lookAheadDistance = scale;
     settings.tracking.slowdownDistance = scale;
     settings.tracking.motionPlan.maximumSurfaceDeviation = .25F * scale;
-    settings.tracking.motionPlan.smoothing.mode = SmoothingMode::linear;
+    settings.tracking.motionPlan.smoothing.mode = smoothing;
+    settings.tracking.motionPlan.smoothing.maximumKnotOffset *= scale;
+    settings.tracking.motionPlan.smoothing.preferredClearance *= scale;
+    std::cout << "ground_configuration scale=" << scale
+              << " smoothing=" << static_cast<unsigned>(smoothing)
+              << " knot_offset=" << settings.tracking.motionPlan.smoothing.maximumKnotOffset
+              << " preferred_clearance="
+              << settings.tracking.motionPlan.smoothing.preferredClearance
+              << " maximum_steps=" << scenario.maximumSteps << '\n';
     const auto agent = engine.createAgent(settings);
     require(agent.has_value(), "host-owned Ground agent");
     PhysicsWorld world;
@@ -302,9 +344,7 @@ void walk(float scale, bool turn, bool reverse, bool barrier, const std::filesys
 } // namespace
 int main(int argc, char** argv) {
     try {
-        require(argc == 2 || (argc == 3 && std::string(argv[2]) == "--barrier"),
-                "explicit output directory required; optional --barrier reproduces the open corner "
-                "failure");
+        const auto options = journeyOptions(argc, argv);
         PhysicsWorld uninitialized;
         std::cout << std::setprecision(std::numeric_limits<float>::max_digits10);
         require(!uninitialized.allowSleeping(true) && !uninitialized.allowSleeping(false),
@@ -317,10 +357,10 @@ int main(int argc, char** argv) {
             for (bool turn : {false, true})
                 for (bool reverse : {false, true}) {
                     try {
-                        walk(scale, turn, reverse, argc == 3, argv[1]);
+                        walk(scale, turn, reverse, options.barrier, options.smoothing, argv[1]);
                         count += 2;
                     } catch (const std::exception& error) {
-                        if (argc == 2)
+                        if (!options.barrier)
                             throw;
                         ++failures;
                         std::cerr << "barrier_case=" << scale << ',' << turn << ',' << reverse

@@ -25,6 +25,10 @@ Lab n'est ajouté. Les parcours plats/repos/réveil ne qualifient pas la variant
 de coin avec obstacle, conservée en reproduction rouge séparée. Le cache CMake
 `RGN_LAB_TEST_OUTPUT_ROOT` permet de posséder les sorties et d'utiliser `/tmp`
 pour une campagne WSL, sans copier le SDK ni changer de toolchain.
+Le driver du contrat accepte `--barrier [smoothing-id]` sur une sortie explicite :
+0 conserve le témoin linéaire, 7/8 comparent les préparateurs de polyligne natifs.
+Leur retour non nul conserve les cas refusés, même si les autres parcours arrivent.
+La campagne d’une seule fixture ne qualifie pas les autres modes, Studio ou Java.
 
 Pour la seule admission/publication des observations d'acteurs Studio, choisir
 `actor-publication-contract` : `editor-actor-frame` et `editor-actor-motion`,

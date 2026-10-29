@@ -1,0 +1,92 @@
+{
+  "base": "4fa9ed4652e8f59cb31951cf15b78b884eb4d556",
+  "scope": "Only Lab physical Ground fixture; no production source change",
+  "source_sha256_lf": {
+    "test/lab/tests/ground_physics_tests.cpp": "f9fe98bba5d6275d15e5e2740d8f38af5354769a3ea284a0678a15a8e376273a"
+  },
+  "results": {
+    "windows": {
+      "0": {
+        "arrivals": 1,
+        "roundtrips": 0,
+        "holds": 32,
+        "observations": 16321,
+        "refusals": 7,
+        "timeouts": 5,
+        "minimum_normalized_capsule_box_clearance": -0.0006777039999998902
+      },
+      "7": {
+        "arrivals": 23,
+        "roundtrips": 11,
+        "holds": 736,
+        "observations": 7844,
+        "refusals": 1,
+        "timeouts": 0,
+        "minimum_normalized_capsule_box_clearance": 0.04431736590417784
+      },
+      "8": {
+        "arrivals": 23,
+        "roundtrips": 11,
+        "holds": 736,
+        "observations": 7902,
+        "refusals": 1,
+        "timeouts": 0,
+        "minimum_normalized_capsule_box_clearance": 0.04422472934965438
+      },
+      "flat": {
+        "arrivals": 24,
+        "roundtrips": 12,
+        "holds": 768,
+        "observations": 16198,
+        "refusals": 0,
+        "timeouts": 0
+      }
+    },
+    "linux": {
+      "0": {
+        "arrivals": 1,
+        "roundtrips": 0,
+        "holds": 32,
+        "observations": 16321,
+        "refusals": 7,
+        "timeouts": 5,
+        "minimum_normalized_capsule_box_clearance": -0.0006777039999998902
+      },
+      "7": {
+        "arrivals": 23,
+        "roundtrips": 11,
+        "holds": 736,
+        "observations": 7844,
+        "refusals": 1,
+        "timeouts": 0,
+        "minimum_normalized_capsule_box_clearance": 0.04431736590417784
+      },
+      "8": {
+        "arrivals": 23,
+        "roundtrips": 11,
+        "holds": 736,
+        "observations": 7901,
+        "refusals": 1,
+        "timeouts": 0,
+        "minimum_normalized_capsule_box_clearance": 0.04422472934965438
+      },
+      "flat": {
+        "arrivals": 24,
+        "roundtrips": 12,
+        "holds": 768,
+        "observations": 16198,
+        "refusals": 0,
+        "timeouts": 0
+      }
+    }
+  },
+  "reference_report": "../ground-rounded-step-20261029/evidence.tar.xz",
+  "windows_receipt": "owner/windows-final/20261029-071138-50915b7d/regression.json",
+  "linux_receipt": "development/20261029-071147-676eab6a/regression.json",
+  "reference_report_sha256": "38e16699f502058535c1f9347e35a9eaa5027d0e065bc6312c7132292d4e7db6",
+  "linear_csv_identity": true,
+  "files": 144,
+  "raw_bytes": 24466973,
+  "archive_bytes": 5443956,
+  "archive_sha256": "b5879b01bd69ae6eb85f1e216697c9bf819a783de9875dd059b12e6e6dd771ad"
+}
