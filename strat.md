@@ -20,6 +20,8 @@ Le [retrait des comparaisons closes](test/benchmarks/reports/storage-final-20261
 
 Règle permanente : hard coding métier interdit, choix utilisateur transmis sous contrat, défauts omis issus du schéma partagé. Cinq défauts C++ du follower migrés et fabrique Java d’arrivée centralisée ; schéma/audit16, follower3, mouvement12/12 et Gradle FFM passent. [Défauts du follower sous contrat](test/benchmarks/reports/follower-config-source-20261012/README.md). Préréglages/fallbacks Studio et classification des coefficients techniques de suivi restent à migrer/vérifier dans leurs propriétaires ; aucune qualification globale.
 
+Règle permanente : [SOLID obligatoire](CODE_REVIEW.md#solid-obligatoire) dans tous les composants possédés, y compris les générateurs. La revue nomme contrat, propriétaire, capacités, point de composition et sens des dépendances ; elle vérifie les garanties de substitution. Réutiliser les contrats et supprimer les chemins remplacés après validation, sans hiérarchies ou fichiers artificiels. Les audits transversaux restent ouverts sous ARCH-001.
+
 ## Ordre d'exécution actuel
 
 Le [contrat natif multi-providers/actions](test/benchmarks/reports/action-composition-20261028/README.md)

@@ -79,6 +79,38 @@ Préférer les petits contrats cohérents aux interfaces énormes avec opératio
 vides. Une implémentation refuse explicitement une capacité non prise en charge.
 Ne pas imposer la sémantique Ground à Volume ou Surface sous prétexte d'unifier.
 
+### SOLID obligatoire
+
+Décision utilisateur du **29 octobre 2026** : SOLID est une obligation de
+conception et de revue pour le C++, le transport C, Java, Studio et l’outillage
+possédés par RGN, y compris leurs générateurs et sorties générées. Ce mandat
+complète les conventions et les cinq contrats ci-dessous ; il ne les remplace pas.
+
+| Principe | Application exigée dans RGN |
+| --- | --- |
+| **S — Responsabilité unique** | Chaque propriétaire porte une responsabilité cohérente et une raison de changer. Séparer calcul métier, orchestration, adaptation hôte, transport, persistance et présentation ; regrouper leurs helpers dans les souspackages de fonctionnalité. Le nombre de fichiers ou la taille seule ne prouve pas SRP. |
+| **O — Ouvert à l’extension** | Ajouter une implémentation derrière le contrat propriétaire et son point de composition/enregistrement ; les consommateurs ne doivent pas multiplier les branches propres à l’algorithme. Réutiliser validation, budgets et noyaux communs. Une évolution nécessaire du contrat reste explicite, versionnée si publique et accompagnée de ses consommateurs. |
+| **L — Substitution comportementale** | Une implémentation remplaçante respecte préconditions, résultats, unités, ownership, durée de vie, erreurs, événements, concurrence et crédits du même contrat ; elle ne renforce pas silencieusement les préconditions ni n’affaiblit les garanties. Les capacités partielles sont déclarées et refusées explicitement selon le contrat, sans fallback ou succès fictif. Vérifier les implémentations par des contrats comportementaux partagés et leurs régressions propres. |
+| **I — Ségrégation des interfaces** | Chaque consommateur dépend des capacités dont il a besoin. Éviter les interfaces géantes imposant des opérations sans sens ou des méthodes vides aux implémentations. Découper selon des capacités et cycles de vie cohérents, sans fragmenter un protocole atomique ni créer une interface par méthode. |
+| **D — Inversion des dépendances** | La politique métier dépend de contrats explicites possédés par sa fonctionnalité ou le framework commun. Les adaptateurs hôtes, FFM, C et Studio satisfont ces contrats ; la composition injecte les implémentations. Le noyau ne dépend pas de ces adaptateurs, d’un singleton ou d’un service locator pour choisir son comportement. |
+
+Avant intégration, la revue du composant modifié nomme son propriétaire, son
+contrat, ses consommateurs et son point de composition, puis vérifie ces cinq
+principes. Pour une substitution, préciser les garanties communes et les
+capacités non prises en charge ; une suite verte ne suffit pas à prouver LSP.
+Corriger les violations introduites ou touchées par le lot. Les constats hérités
+hors périmètre restent explicites sous ARCH-001 et le ticket propriétaire, avec
+leur preuve et prochaine action ; aucun audit global n’est déduit de cette règle.
+
+Les contrats statiques, concepts, tables de fonctions et ports dynamiques sont
+acceptés selon le besoin d’extension, l’ownership et les contraintes de coût.
+Les types valeurs et helpers purs conservent leurs contrats de données/calcul :
+aucune hiérarchie virtuelle, allocation, classe intermédiaire ou émission
+d’événement par appel n’est imposée. Réutiliser les propriétaires existants,
+partager les noyaux et supprimer les chemins concurrents remplacés après
+validation ; SOLID ne justifie ni prolifération de fichiers ni abstraction sans
+consommateur ou besoin de substitution établi.
+
 ### Composition par cinq contrats
 
 Décision utilisateur du **22 octobre 2026**, prioritaire pour poursuivre la
@@ -450,6 +482,8 @@ un second historique de tickets clos ou un journal de progression sans fin.
 
 Pour accepter un lot, vérifier :
 
+- [ ] Revue [SOLID](#solid-obligatoire) explicite du composant : propriétaire,
+      extension/composition, substitution, capacités requises et sens des dépendances.
 - [ ] Contrats et implémentations séparés, consommateurs dépendant des interfaces.
 - [ ] Responsabilités et souspackages cohérents ; frontières contrôlées.
 - [ ] Règles communes partagées, anciens chemins redondants retirés après audit.

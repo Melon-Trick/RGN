@@ -36,6 +36,16 @@ Un renommage de membre sérialisé par macro peut changer le format : le vérifi
 comme une modification de schéma. Les attendus de compatibilité des tests gardent
 des littéraux indépendants.
 
+## Architecture SOLID
+
+Appliquer obligatoirement la [revue SOLID](CODE_REVIEW.md#solid-obligatoire)
+à chaque composant modifié : responsabilités cohérentes, extension par contrat,
+substitution comportementale, interfaces adaptées aux consommateurs et dépendances
+vers les abstractions. La composition choisit les implémentations. Conserver
+les cinq contrats de navigation et leurs autorités ; ne pas ajouter de hiérarchies
+ou de fichiers artificiels pour satisfaire un sigle. Les constats hérités restent
+suivis sous ARCH-001 et le ticket propriétaire jusqu’à preuve de leur correction.
+
 ## Titres des commits
 
 Pour un travail suivi dans [tickets.md](tickets.md), utiliser :

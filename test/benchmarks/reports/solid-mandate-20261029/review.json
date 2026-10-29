@@ -1,0 +1,22 @@
+{
+  "base": "2ac2543b77874f4db4bedb60b2bd37c324ebc184",
+  "documents": [
+    "AGENTS.md",
+    "CODE_REVIEW.md",
+    "convention.md",
+    "tickets.md",
+    "debt.md",
+    "strat.md",
+    "remaining.md",
+    "docs/HANDOFF.md"
+  ],
+  "added_links_resolve": true,
+  "canonical_heading_unique": true,
+  "five_principles_explicit": true,
+  "remaining": {
+    "checked": 128,
+    "total": 222
+  },
+  "runtime_tests": "not applicable: documentation only",
+  "global_architecture_qualification": false
+}

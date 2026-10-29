@@ -36,6 +36,15 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
   Before integrating an agent's work, review and repair its architecture, then extend
   the review across the project. Passing tests alone does not establish architectural
   compliance. Record remaining findings under ARCH-001 and the owning feature ticket.
+- SOLID is mandatory across owned C++, C transport, Java, Studio and tooling;
+  apply [the concrete SOLID review](CODE_REVIEW.md#solid-obligatoire).
+  Require cohesive responsibility, extension through owned contracts, behavioral
+  substitutability, consumer-sized interfaces and dependency inversion at composition.
+  Check ownership, failure, capabilities and work budgets when substituting implementations.
+  This does not require virtual classes everywhere or one interface/file per helper;
+  reuse existing owners and remove replaced paths after validation. Review violations
+  in changed code before integration; track inherited findings under ARCH-001 and the
+  owning ticket. Generated code is subject to the same boundary contracts.
 - Composition mandate (22 October): apply the five semantic contracts **Intent,
   Candidate, Certificate, Admission, ExecutionAuthority** from
   [CODE_REVIEW.md](CODE_REVIEW.md#composition-par-cinq-contrats) and the
