@@ -26,7 +26,9 @@
 #include <cstddef>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <memory>
+#include <string_view>
 #include <utility>
 
 namespace {
@@ -292,10 +294,140 @@ bool physicalContracts() {
     std::cout << "ground_frontier_arrivals=" << arrived << " braking_prefix_holds=" << held << '\n';
     return ok;
 }
+// Two supported half-spaces meet at a corner. A chord cutting their missing
+// quadrant is refused; Z stays free. This is geometry, not a host projection.
+class QuantizedCorner final : public TrajectoryConstraint {
+public:
+    QuantizedCorner(Frame frame, Vec3 corner, bool verticalGate)
+        : corner_(corner), x_(frame.vector({1, 0, 0}) / frame.scale),
+          y_(frame.vector({0, 1, 0}) / frame.scale), verticalGate_(verticalGate) {}
+    TrajectoryConstraintStamp stamp() const override {
+        return {navigation_domains::ground, 1, 0};
+    }
+    Vec3 local(Vec3 point) const {
+        return {dot(point - corner_, x_), dot(point - corner_, y_), point.z - corner_.z};
+    }
+    bool contains(Vec3 point) const override {
+        const auto value = local(point);
+        return point.finite() && (value.x >= 0 || value.y >= 0);
+    }
+    bool permitsSegment(Vec3 from, Vec3 to, float radius) const override {
+        if (radius != 0 || !contains(from) || !contains(to))
+            return false;
+        // A separate geometric control permits vertical travel below the ledge,
+        // but rejects horizontal travel there. The nominal supported hold must
+        // survive a refused numerical proposal; no physical observation is reset.
+        if (verticalGate_ && to.z < corner_.z && (from.x != to.x || from.y != to.y))
+            return false;
+        const auto a = local(from), b = local(to);
+        if ((a.x >= 0 && b.x >= 0) || (a.y >= 0 && b.y >= 0))
+            return true;
+        const double crossing = -double(a.x) / (double(b.x) - double(a.x));
+        return double(a.y) + crossing * (double(b.y) - double(a.y)) >= 0;
+    }
+
+private:
+    Vec3 corner_, x_, y_;
+    bool verticalGate_;
+};
+bool quantizedFilteredCase(Frame frame, float dt, bool gate, bool expectProgress) {
+    const auto corner = frame.position({1.25F, 1.5F, .05F});
+    Path path;
+    path.points = {
+        {corner + frame.vector({1, -1, 0})}, {corner}, {corner + frame.vector({-1, 0, 0})}};
+    NavigationAgentProfile profile;
+    profile.maximumSpeed = 2 * frame.scale;
+    profile.maximumAcceleration = 32 * frame.scale;
+    profile.maximumDeceleration = 32 * frame.scale;
+    profile.maximumJerk = 2048 * frame.scale;
+    MovementControllerSettings settings;
+    settings.maximumPredictionSteps = 0;
+    settings.motionPlan.smoothing.mode = SmoothingMode::linear;
+    const auto support = std::make_shared<QuantizedCorner>(frame, corner, gate);
+    const auto plan = MotionPlan::buildConstrained(path, support, 0, settings.motionPlan);
+    MovementController owner(profile, settings);
+    if (!owner.setMotionPlan(plan, false))
+        return false;
+    MovementState observed;
+    observed.position = path.points.front().position;
+    if (!owner.update(observed, dt).valid)
+        return false;
+    const auto incoming = frame.vector({1, -1, 0});
+    const auto adjacent = [](float origin, float direction) {
+        return direction == 0
+                   ? origin
+                   : std::nextafter(
+                         origin, std::copysign(std::numeric_limits<float>::infinity(), direction));
+    };
+    observed.position = {adjacent(corner.x, incoming.x),
+                         adjacent(corner.y, incoming.y),
+                         frame.position({0, 0, 0}).z};
+    const auto original = observed;
+    const auto command = owner.update(observed, dt);
+    const auto next = integrateKinematicPosition(observed.position, command.desiredVelocity, dt);
+    const auto beforeLocal = support->local(observed.position), afterLocal = support->local(next);
+    const bool progress = afterLocal.x < beforeLocal.x && afterLocal.y > beforeLocal.y;
+    const bool physical = motion_detail::permitsKinematicVelocity(command.desiredVelocity,
+                                                                  observed.velocity,
+                                                                  observed.acceleration,
+                                                                  profile.maximumSpeed,
+                                                                  profile.maximumAcceleration,
+                                                                  profile.maximumDeceleration,
+                                                                  profile.maximumJerk,
+                                                                  dt);
+    const bool geometry = support->permitsSegment(observed.position, next, 0);
+    const bool unchanged = observed.position == original.position
+                           && observed.velocity == original.velocity
+                           && observed.acceleration == original.acceleration;
+    if (!command.valid || !physical || !geometry || !unchanged || (expectProgress && !progress)
+        || (gate && (next.x != observed.position.x || next.y != observed.position.y))) {
+        std::cerr << "Filtered step failed: scale=" << frame.scale << " turn=" << frame.turn
+                  << " translated=" << frame.translated << " dt=" << dt << " gate=" << gate
+                  << " valid=" << command.valid << " progress=" << progress
+                  << " physical=" << physical << " geometry=" << geometry << '\n';
+        return false;
+    }
+    return true;
+}
+struct FilteredStepCounts {
+    unsigned progress{}, guarded{}, limited{};
+};
+bool quantizedFilteredFrame(Frame frame, FilteredStepCounts& counts) {
+    for (float dt : {1.F / 128, 1.F / 64, 1.F / 32}) {
+        // Translated cases include thin V/A/J lenses: certify boundedness there,
+        // without promising progress when the joint proposal cannot be admitted.
+        const bool expectProgress = !frame.translated;
+        if (!quantizedFilteredCase(frame, dt, false, expectProgress))
+            return false;
+        expectProgress ? ++counts.progress : ++counts.limited;
+        if (dt != 1.F / 32) {
+            if (!quantizedFilteredCase(frame, dt, true, false))
+                return false;
+            ++counts.guarded;
+        }
+    }
+    return true;
+}
+bool quantizedFilteredSteps() {
+    FilteredStepCounts count;
+    for (float scale : {.5F, 1.F, 2.F})
+        for (unsigned turn = 0; turn < 4; ++turn)
+            for (bool translated : {false, true})
+                if (!quantizedFilteredFrame({scale, turn, translated}, count))
+                    return false;
+    std::cout << "filtered_step_progress_cases=" << count.progress
+              << " geometric_refusals=" << count.guarded
+              << " limited_envelope_controls=" << count.limited << '\n';
+    return count.progress == 36 && count.guarded == 48 && count.limited == 36;
+}
 } // namespace
-int main() {
-    if (!preparationContracts() || !checkpointContract(false) || !checkpointContract(true)
-        || !physicalContracts())
+int main(int argc, char** argv) {
+    if (argc == 2 && std::string_view(argv[1]) == "--filtered-step-only")
+        return quantizedFilteredSteps() ? EXIT_SUCCESS : EXIT_FAILURE;
+    if (argc != 1)
+        return EXIT_FAILURE;
+    if (!quantizedFilteredSteps() || !preparationContracts() || !checkpointContract(false)
+        || !checkpointContract(true) || !physicalContracts())
         return EXIT_FAILURE;
     return EXIT_SUCCESS;
 }

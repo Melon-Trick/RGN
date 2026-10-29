@@ -189,27 +189,78 @@ Vec3 terminalVelocityPreference(const NavigationAgentProfile& agent,
     return shapedVelocity;
 }
 
+/// Common admission for the nominal response and a Cartesian lattice proposal.
+/// Borrowed immutable support; synchronous callbacks may refuse/throw, are not
+/// retained and keep their ordinary work/lifetime contract. No publication here.
+bool permitsRoundedVelocity(const MotionPlan& plan,
+                            const NavigationAgentProfile& agent,
+                            const MovementState& state,
+                            Vec3 velocity,
+                            float deltaTime) {
+    const auto next = integrateKinematicPosition(state.position, velocity, deltaTime);
+    return permitsKinematicPosition(state.position, velocity, deltaTime, next)
+           && motion_detail::permitsKinematicVelocity(velocity,
+                                                      state.velocity,
+                                                      state.acceleration,
+                                                      agent.maximumSpeed,
+                                                      agent.maximumAcceleration,
+                                                      agent.maximumDeceleration,
+                                                      agent.maximumJerk,
+                                                      deltaTime)
+           && plan.constraint()->permitsSegment(state.position, next, plan.clearanceRadius());
+}
+
+/// Optional Cartesian representation repair after nominal admission. The caller
+/// keeps the original command on refusal and owns all publication. Facing and
+/// stopping retain their existing semantics. One proposal and at most one extra
+/// synchronous certificate, O(D) arithmetic/stack, no allocation/retained state;
+/// callback work is charged normally, with its own geometry/reclamation costs.
+Vec3 certifiedTrackingVelocity(const MotionPlan& plan,
+                               const NavigationAgentProfile& agent,
+                               const MovementState& state,
+                               Vec3 target,
+                               Vec3 nominal,
+                               float deltaTime,
+                               bool stopping,
+                               float speedLimit) {
+    if (stopping || agent.moveOnlyInFacingDirection)
+        return nominal;
+    const auto proposed =
+        motion_detail::representableTargetVelocity(state.position, nominal, target, deltaTime);
+    if (proposed != nominal
+        && std::hypot(double(proposed.x), double(proposed.y), double(proposed.z))
+               <= double(speedLimit)
+        && permitsRoundedVelocity(plan, agent, state, proposed, deltaTime))
+        return proposed;
+    return nominal;
+}
+
 bool certifyRoundedStep(const MotionPlan& plan,
                         const NavigationAgentProfile& agent,
                         const MovementState& state,
                         Vec3 target,
                         float deltaTime,
                         bool stopping,
+                        float speedLimit,
                         MovementCommand& command) {
     const auto* constraint = plan.constraint();
     auto next = integrateKinematicPosition(state.position, command.desiredVelocity, deltaTime);
     // Physical derivatives belong to the integrator state. World-coordinate
     // quantization is certified separately and never differentiated into jerk.
-    if (permitsKinematicPosition(state.position, command.desiredVelocity, deltaTime, next)
-        && motion_detail::permitsKinematicVelocity(command.desiredVelocity,
-                                                   state.velocity,
-                                                   state.acceleration,
-                                                   agent.maximumSpeed,
-                                                   agent.maximumAcceleration,
-                                                   agent.maximumDeceleration,
-                                                   agent.maximumJerk,
-                                                   deltaTime)
-        && constraint->permitsSegment(state.position, next, plan.clearanceRadius())) {
+    if (permitsRoundedVelocity(plan, agent, state, command.desiredVelocity, deltaTime)) {
+        // A preference lifted before filtering can lose its tangent again in the
+        // final V/A/J response. A moving Z cannot certify representability of X/Y.
+        // Try one adjacent-coordinate Cartesian proposal, not a larger common ray
+        // factor (which would amplify already representable coordinates as well).
+        // Admit it only through the SAME exact integration, dynamics and swept
+        // support certificate and original route ceiling. On refusal keep the
+        // already certified nominal response. No retry, snapping or new authority.
+        // O(D)=O(1) arithmetic/stack, D=3; at most one additional synchronous
+        // certificate callback on a changed proposal. Callback work is real and
+        // never refunded; geometry/allocation/reclamation costs are excluded.
+        // Existing fallback lattice bounds and stopping/facing behavior are intact.
+        command.desiredVelocity = certifiedTrackingVelocity(
+            plan, agent, state, target, command.desiredVelocity, deltaTime, stopping, speedLimit);
         command.desiredAcceleration = (command.desiredVelocity - state.velocity) / deltaTime;
         command.desiredJerk = (command.desiredAcceleration - state.acceleration) / deltaTime;
         return true;
@@ -437,8 +488,14 @@ MovementCommand MovementController::applyStep(const MovementState& state,
     if (!motion_detail::enforceVelocityEnvelope(agent_, state, deltaTime, result))
         return {};
     if (motionPlan_ && motionPlan_->constraint()
-        && !certifyRoundedStep(
-            *motionPlan_, agent_, state, intent.target, deltaTime, stopping, result)) {
+        && !certifyRoundedStep(*motionPlan_,
+                               agent_,
+                               state,
+                               intent.target,
+                               deltaTime,
+                               stopping,
+                               candidate.speedLimit,
+                               result)) {
         // Reserve numerical headroom only when the nominal physical step needs geometric repair.
         const float roundingReserve =
             motionPlan_ && motionPlan_->constraint()
@@ -458,8 +515,14 @@ MovementCommand MovementController::applyStep(const MovementState& state,
         calculateStep(reserved);
         if (!motion_detail::enforceVelocityEnvelope(agent_, state, deltaTime, result))
             return {};
-        if (!certifyRoundedStep(
-                *motionPlan_, agent_, state, intent.target, deltaTime, stopping, result))
+        if (!certifyRoundedStep(*motionPlan_,
+                                agent_,
+                                state,
+                                intent.target,
+                                deltaTime,
+                                stopping,
+                                candidate.speedLimit,
+                                result))
             return {};
     }
     result.desiredSpeed = result.desiredVelocity.length();

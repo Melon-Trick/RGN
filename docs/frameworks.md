@@ -444,6 +444,13 @@ consomment par cette interface commune. Les 150 variantes C++ et leurs consommat
 [périmètre retenu](../test/benchmarks/reports/kinematic-affine-rounding-20261019/README.md), sans nouveau réglage de tolérance.
 Le rejeu dédié de ces milieux via les transports C/Java reste sous ARCH-001.
 
+Le même [propriétaire de position](../native/internal/rgn/motion/control/kinematic_position.h)
+sépare le lift commun d'une préférence et la proposition Cartésienne adjacente
+après filtrage : calculs purs O(1), aucune autorité. Le contrôleur partage son
+prédicat de certification entre nominal et proposition, conserve le nominal au
+refus et exclut freinage/facing ; la représentation ne remplace jamais les bornes
+V/A/J ou le support retenu. [Contrats ciblés et limites physiques](../test/benchmarks/reports/ground-rounded-step-20261029/README.md).
+
 L'[enveloppe de vitesse](../native/internal/rgn/motion/control/velocity_envelope.h)
 est le contrat de calcul partagé du contrôleur et des stratégies d'arrivée/détour.
 Elle prépare les sphères de contraintes, propose via le

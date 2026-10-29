@@ -13,6 +13,11 @@ composantes perdues, sous-débordement et milieux binaires. Ajouter seulement
 les consommateurs directs nécessaires lors d'un changement du helper ; sa
 revue et son Memcheck ne qualifient pas le contact physique.
 
+`discrete-frontier` conserve les parcours historiques et les nouvelles réponses
+filtrées ; `rgn.controller-frontier --filtered-step-only` limite une sonde mémoire
+aux 120 nouveaux cas de représentation/refus/bornes, sans relancer ses anciens
+parcours. Ce filtre ne qualifie pas à lui seul la continuation historique ou Jolt.
+
 Pour l'hôte physique Lab partagé, `lab-ground-physics` sélectionne uniquement
 le contrat Engine Ground/Jolt ; `lab-world-regression` ajoute son seul consommateur
 historique `procedural_hills`. Aucun test Java, Studio, benchmark ou autre scène

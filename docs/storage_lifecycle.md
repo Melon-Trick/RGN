@@ -27,6 +27,11 @@ environ 136,5 Go récupérés ; références et preuves conservées.
 - Avant une campagne volumineuse, relever l'espace libre, estimer ses sorties
   et choisir explicitement leur emplacement et leur rétention. Réduire la
   portée ou nettoyer les produits remplacés si l'espace ne suffit pas.
+  Pour comparer des rapports volumineux, traiter une paire à la fois et conserver
+  les écarts scalaires, compteurs et identités de routes. Référencer les captures
+  déjà archivées/vérifiées ; ne pas sérialiser une seconde arborescence complète
+  avant/après avec géométrie/scène/traces répétées. Mesurer aussi les résumés
+  générés et retirer un dérivé redondant après vérification de ses sources.
   Un manque de place ne justifie ni une validation tronquée déclarée réussie,
   ni un benchmark rejoué jusqu'à réussite.
 - Conserver l'arbre de travail courant, les outils nécessaires, la référence

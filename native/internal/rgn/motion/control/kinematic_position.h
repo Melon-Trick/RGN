@@ -32,6 +32,29 @@ coordinateProgressScale(float origin, float component, float step, bool lost) no
         std::max(.5 * gap, double(std::numeric_limits<float>::denorm_min()));
     return displacement / std::abs(double(component) * double(step));
 }
+/// Cartesian endpoint proposal after dynamics filtering, not a ray-preserving
+/// preference. Valid finite inputs and positive step are required. Lift only a
+/// nonzero component that was rounded away AND points toward the selected target.
+/// One adjacent position quantum avoids the multiplication/addition midpoint;
+/// other components, zero intents and motion away from the target stay unchanged.
+/// No pose is snapped. This may alter bearing and physical derivatives, so facing
+/// constrained/stopping consumers must not use it; the caller must independently
+/// admit the original route speed, actual V/A/J and swept-support certificate.
+/// O(D)=O(1) arithmetic/stack for D=3, no allocation/retention/callback. This is a
+/// numerical proposal, not a progress/feasibility certificate or a CPU improvement.
+inline Vec3 representableTargetVelocity(Vec3 position, Vec3 velocity, Vec3 target, float step) {
+    const auto next = integrateKinematicPosition(position, velocity, step);
+    const auto component = [step](float from, float requested, float to, float integrated) {
+        if (requested == 0 || integrated != from || to == from || (to > from) != (requested > 0))
+            return requested;
+        const double displacement = double(std::nextafter(from, to)) - double(from);
+        const float lifted = static_cast<float>(displacement / double(step));
+        return std::isfinite(lifted) && std::abs(lifted) > std::abs(requested) ? lifted : requested;
+    };
+    return {component(position.x, velocity.x, target.x, next.x),
+            component(position.y, velocity.y, target.y, next.y),
+            component(position.z, velocity.z, target.z, next.z)};
+}
 } // namespace motion_detail
 /// Lift a nonzero intent component lost by world-coordinate quantization, within the original
 /// speed cap. A changing coordinate does not prove that the other requested coordinates move:
