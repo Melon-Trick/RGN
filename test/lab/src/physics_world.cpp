@@ -30,6 +30,7 @@
 #include <Jolt/Physics/Body/Body.h>
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
 #include <Jolt/Physics/Body/BodyID.h>
+#include <Jolt/Physics/Body/BodyInterface.h>
 #include <Jolt/Physics/Body/BodyLock.h>
 #include <Jolt/Physics/Body/MotionProperties.h>
 #include <Jolt/Physics/Body/MotionQuality.h>
@@ -139,6 +140,22 @@ struct PhysicsWorld::Implementation final : JPH::ContactListener {
     std::string error;
     bool registered{};
     bool initialized{};
+
+    // Only the serialized world owner calls this after initialization or after
+    // Update has joined its jobs and released its locks. Capture actual bodies,
+    // never the commanded kinematic target. A failed update may already have
+    // advanced them; observation is not a collision certificate or rollback.
+    void observe() {
+        auto& bodies = physics.GetBodyInterface();
+        PhysicsState observed;
+        observed.position = fromPhysics(bodies.GetPosition(agentBody));
+        observed.velocity = fromPhysics(bodies.GetLinearVelocity(agentBody));
+        observed.active = bodies.IsActive(agentBody);
+        observed.obstaclePosition = fromPhysics(bodies.GetPosition(obstacleBody));
+        observed.obstacleContacts = obstacleContacts.load(std::memory_order_relaxed);
+        observed.terrainContacts = terrainContacts.load(std::memory_order_relaxed);
+        state = observed;
+    }
 
     Implementation() {
         JPH::RegisterDefaultAllocator();
@@ -311,9 +328,7 @@ bool PhysicsWorld::initialize(const Terrain& terrain, const Scenario& scenario, 
     }
 
     implementation.physics.OptimizeBroadPhase();
-    implementation.state.position = start;
-    implementation.state.obstaclePosition = obstacleStart;
-    implementation.state.active = bodies.IsActive(implementation.agentBody);
+    implementation.observe();
     return true;
 }
 
@@ -398,19 +413,12 @@ bool PhysicsWorld::step(Vec3 desiredVelocity, float simulationTime, float deltaT
 
     const auto updateError = implementation.physics.Update(
         deltaTime, 1, implementation.allocator.get(), implementation.jobs.get());
+    implementation.observe();
     if (updateError != JPH::EPhysicsUpdateError::None) {
         implementation.error = "Jolt reported a physics update error";
         return false;
     }
 
-    implementation.state.position = fromPhysics(bodies.GetPosition(implementation.agentBody));
-    implementation.state.velocity = fromPhysics(bodies.GetLinearVelocity(implementation.agentBody));
-    implementation.state.active = bodies.IsActive(implementation.agentBody);
-    implementation.state.obstaclePosition = movingObstacle;
-    implementation.state.obstacleContacts =
-        implementation.obstacleContacts.load(std::memory_order_relaxed);
-    implementation.state.terrainContacts =
-        implementation.terrainContacts.load(std::memory_order_relaxed);
     return implementation.state.finite();
 }
 

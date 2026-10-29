@@ -1,0 +1,43 @@
+{
+  "base": "3d5398ef657106aa71d594aaa889aeee1449a106",
+  "source_sha256_lf": {
+    "test/lab/src/physics_world.cpp": "50234b3fd63fc733e0709f4d0f7f62844e6dacb0a4b79301653033c3e47f7a9b",
+    "test/lab/include/rgn/test_lab/physics_world.h": "9dc1cdf633c4086a58e6de672ca21b1aab34a05e3e3bc0fc50208287a2cd8da1",
+    "test/lab/tests/update_observation_tests.cpp": "b4b657062278f2decc556494d6e26c85cc4b032b2218c9e92067885720879534",
+    "test/lab/CMakeLists.txt": "57ad5d0a27d2afb04ff0cfdb891d05f9290d5464a8ef87289bf2fb39acfa243e",
+    "tools/test/development.json": "913a16b6cd4df9fe80b48d8bf655903ccb07420b0fd8ce32b3fd7c5848317cdb"
+  },
+  "archive_sha256": "9f06b7e489eb6399e04cd36ef49580e1ce9cf21412c9cfdca51f9181a9e59590",
+  "archive_bytes": 1185908,
+  "owner_logical_bytes": 4343070,
+  "owner_files": 67,
+  "parent_archive": "test/benchmarks/reports/lab-scalar-validity-20261029/evidence.tar.xz",
+  "parent_archive_sha256": "482f0b71e023088b4c10aa3aa569d12c1f32f7fd6b4c429f5c5a42397a434a68",
+  "windows_flat_csv": {
+    "0.500000-0-0-0.csv": "df5613d5c7f2ffce6e44eb48ce4cf1acc22cdae9c9c6a91d5cbe9edf4806787d",
+    "0.500000-0-1-0.csv": "26cf91893765b6c2dc176e5e55e2a2867fa6a159e300227913254259ed979608",
+    "0.500000-1-0-0.csv": "110859738379ad8fbb9140b19be05560daad759b0560e2c087f78496b5fa1286",
+    "0.500000-1-1-0.csv": "ca48eacdf2b24059a0305231f655f0316ee6f8f6ad7c3aea1141b225cdf0178c",
+    "1.000000-0-0-0.csv": "e4b0ac1f0c37ff191f3570749e8b33d5ad92336403ffdede5f62b787f06612d5",
+    "1.000000-0-1-0.csv": "45b35f677e0a51e575dcaba91f975ea6a39d96ece4436d6c98f6f8eed6fbc2e5",
+    "1.000000-1-0-0.csv": "2e486a0085201ad0d5952a6bd0bff5a4f81a6c2d3b1035a29138a083e757a6d6",
+    "1.000000-1-1-0.csv": "3bc1ce0ab1206c43be6ab3ba8654793c247a87ce14d57e78227f4565df6b1125",
+    "2.000000-0-0-0.csv": "9f1adf472decf94b9de45bf0093ccb78564b52db0adfd3e876fc02d4a2877361",
+    "2.000000-0-1-0.csv": "8d73bf421df7dfccb527bad28084245d28eaeb08991dd3e3752b2f3aca23073d",
+    "2.000000-1-0-0.csv": "41e9f79dd911b45cabe0c39c42ff6182a0cf621b09595486a129468f1722447d",
+    "2.000000-1-1-0.csv": "4e7572bed2b88b93ecff209e9317c2e2f2b9313adf5d23782dfeb8757c3ba285"
+  },
+  "full_tests": [
+    "rgn.lab-agent-body",
+    "rgn.lab-ground-physics",
+    "rgn.lab-procedural-hills",
+    "rgn.lab-update-observation"
+  ],
+  "windows_full_receipt": "owner/windows-final/20261029-122849-e8414837/regression.json",
+  "windows_final_receipt": "owner/windows-expanded/20261029-124539-72be39e7/regression.json",
+  "red_receipt": "owner/red-windows/20261029-122635-d3254407/regression.json",
+  "windows_policy_receipt": "owner/windows-link-final/20261029-123215-d133ed2c/regression.json",
+  "red_tests_log": "owner/red-windows/20261029-122635-d3254407/tests.log",
+  "linux_first_receipt": "development/20261029-123949-d24dc025/regression.json",
+  "linux_final_receipt": "development/20261029-125322-91a75af1/regression.json"
+}

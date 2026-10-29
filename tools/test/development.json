@@ -1,6 +1,12 @@
 {
   "version": 1,
   "scopes": {
+    "lab-update-observation": {
+      "targets": ["rgn.lab-update-observation"],
+      "tests": ["lab-update-observation"],
+      "java": false,
+      "python": false
+    },
     "lab-agent-body": {
       "targets": ["rgn.lab-agent-body"],
       "tests": ["lab-agent-body"],

@@ -40,7 +40,9 @@ public:
     // Gravity, contacts, solver clamps and rounding remain physical disturbances;
     // the acceleration limit bounds actuator force/mass, not total contact acceleration.
     // Non-invertible damping intervals or unrepresentable forces refuse before applying
-    // force/moving the obstacle. A later Jolt update failure is not a physics rollback.
+    // force/moving the obstacle and preserves the previous observation. Every
+    // completed Jolt update refreshes actual body/contact observations, including
+    // on failure: false is not a physics rollback or a collision certificate.
     [[nodiscard]] bool step(Vec3 desiredVelocity, float simulationTime, float deltaTime);
     [[nodiscard]] PhysicsState state() const noexcept;
     [[nodiscard]] const std::string& error() const noexcept;

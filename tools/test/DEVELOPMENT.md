@@ -63,6 +63,17 @@ consommateurs directs `lab-ground-physics` et `lab-world-regression` ci-dessus.
 Les corps réels conservent le plafond cumulatif du scénario fourni ; ces tests
 ne qualifient pas les chemins Engine d’autres corps ou la dynamique nette.
 
+`lab-update-observation` sélectionne seulement le témoin du vrai update Jolt et
+des retours d’erreur après cette avance :288 variantes,252 échecs tardifs,
+576 refus avant backend, observation corporelle indépendante. Le wrapping reste
+dans le seul test GNU/Itanium64 avec Jolt statique ; autres configurations sont
+explicitement skipped. Pour changer le producteur physique, ajouter uniquement
+`lab-agent-body`, `lab-ground-physics` et `lab-world-regression`. Après modification
+du seul témoin/câblage, rejouer ce seul contrat et sa revue ; le catalogue de
+scopes utilise le seul `--python-test test_development_scopes.py` sous `tools`.
+Les flags injectés ne prouvent pas l’épuisement réel des caches ni la consommation
+du temps/refus dans LabRunner. [Preuves et limites](../../test/benchmarks/reports/lab-update-observation-20261029/README.md).
+
 Pour la seule admission/publication des observations d'acteurs Studio, choisir
 `actor-publication-contract` : `editor-actor-frame` et `editor-actor-motion`,
 sans Runner, Jolt, Java ou campagne de benchmarks. Ces deux contrats consomment

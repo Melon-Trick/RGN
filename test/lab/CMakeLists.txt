@@ -39,6 +39,32 @@ rgn_enable_owned_warnings(rgn.lab-agent-body)
 add_test(NAME rgn.lab-agent-body COMMAND rgn.lab-agent-body)
 set_tests_properties(rgn.lab-agent-body PROPERTIES LABELS "lab;physics;body;regression" TIMEOUT 60)
 
+# Test-only fault delivery after the real Jolt update; the Lab and SDK keep their
+# ordinary linkage. GNU/Itanium symbol wrapping is unavailable on MSVC/Apple ld.
+get_target_property(rgn_lab_jolt_kind Jolt TYPE)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT MSVC AND NOT APPLE
+        AND CMAKE_SIZEOF_VOID_P EQUAL 8 AND rgn_lab_jolt_kind STREQUAL "STATIC_LIBRARY")
+    add_executable(rgn.lab-update-observation tests/update_observation_tests.cpp)
+    set(rgn_lab_update_symbol "_ZN3JPH13PhysicsSystem6UpdateEfiPNS_13TempAllocatorEPNS_9JobSystemE")
+    target_compile_definitions(rgn.lab-update-observation PRIVATE
+        "RGN_LAB_UPDATE_SYMBOL=\"${rgn_lab_update_symbol}\"")
+    target_link_libraries(rgn.lab-update-observation PRIVATE rgn_lab_world)
+    target_include_directories(rgn.lab-update-observation SYSTEM PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/../integrations/jolt)
+    target_link_options(rgn.lab-update-observation PRIVATE
+        "LINKER:--wrap=${rgn_lab_update_symbol}")
+    rgn_enable_clang_tidy(rgn.lab-update-observation)
+    rgn_enable_owned_warnings(rgn.lab-update-observation)
+    add_test(NAME rgn.lab-update-observation COMMAND rgn.lab-update-observation)
+else()
+    add_custom_target(rgn.lab-update-observation
+        COMMAND ${CMAKE_COMMAND} -E echo "unsupported: 64-bit GNU/Itanium static-Jolt update wrapping")
+    add_test(NAME rgn.lab-update-observation COMMAND ${CMAKE_COMMAND} -E echo
+        "unsupported: 64-bit GNU/Itanium static-Jolt update wrapping")
+    set_tests_properties(rgn.lab-update-observation PROPERTIES SKIP_REGULAR_EXPRESSION "unsupported:")
+endif()
+set_tests_properties(rgn.lab-update-observation PROPERTIES LABELS "lab;physics;observation;regression" TIMEOUT 60)
+
 if(RGN_NATIVE_ENABLE_GROUND)
     add_executable(rgn.lab-ground-physics tests/ground_physics_tests.cpp)
     target_link_libraries(rgn.lab-ground-physics PRIVATE rgn_lab_world)
