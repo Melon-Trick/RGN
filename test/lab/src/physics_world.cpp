@@ -1,5 +1,6 @@
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/test_lab/obstacle_motion.h>
+#include <rgn/test_lab/physics/velocity_servo.h>
 #include <rgn/test_lab/physics_world.h>
 #include <rgn/test_lab/scenario.h>
 #include <rgn/test_lab/terrain.h>
@@ -375,32 +376,10 @@ PhysicsStepResult PhysicsWorld::stepWithReceipt(Vec3 desiredVelocity, float simu
         currentVelocity = fromPhysics(lock.GetBody().GetLinearVelocity());
         damping = lock.GetBody().GetMotionProperties()->GetLinearDamping();
     }
-    // Jolt applies (v + dt * (force / mass + gravity)) * (1 - damping * dt).
-    // Invert only its observed passive drag when forming the velocity target.
-    // Otherwise even a representable request is attenuated back below a world ULP.
-    // The same actuator-force cap still applies; gravity, contacts and solver clamps
-    // remain physical disturbances. Nothing writes the observed pose or velocity.
-    // Fixed-size O(1) arithmetic/stack, no allocation or retained state. Body locking,
-    // Jolt jobs/contact callbacks/allocations and reclamation retain their own costs;
-    // this is a servo correction, not a CPU or asymptotic improvement claim.
-    const float attenuation = 1.F - damping * deltaTime;
-    if (!std::isfinite(attenuation) || attenuation <= 0) {
-        return reject(PhysicsStepFailure::invalidDampingResponse,
-                      "velocity servo interval has no invertible damping response");
-    }
-    auto velocityDelta = desiredVelocity / attenuation - currentVelocity;
-    if (!velocityDelta.finite()) {
-        return reject(PhysicsStepFailure::unrepresentableVelocity, "velocity servo request is not representable");
-    }
-    const auto maximumDelta = implementation.scenario->agent.maximumAcceleration * deltaTime;
-    const auto deltaLength = velocityDelta.length();
-    if (deltaLength > maximumDelta && deltaLength > 0.0F) {
-        velocityDelta *= maximumDelta / deltaLength;
-    }
-    const auto force = velocityDelta * (implementation.scenario->agent.mass / deltaTime);
-    if (!force.finite()) {
-        return reject(PhysicsStepFailure::unrepresentableForce, "velocity servo force is not representable");
-    }
+    const auto servo = prepareVelocityServo(currentVelocity, desiredVelocity, damping,
+        implementation.scenario->agent.maximumAcceleration, implementation.scenario->agent.mass, deltaTime);
+    if (!servo.prepared())
+        return reject(servo.failure, servo.message);
     const auto movingObstacle = sampleObstaclePosition(
         *implementation.terrain, implementation.scenario->obstacle, simulationTime + deltaTime);
     bodies.MoveKinematic(
@@ -411,7 +390,7 @@ PhysicsStepResult PhysicsWorld::stepWithReceipt(Vec3 desiredVelocity, float simu
     // target wakes the body; contacts retain Jolt's ordinary wake-up semantics.
     // No velocity, acceleration or position is rounded or overwritten here.
     bodies.AddForce(implementation.agentBody,
-                    JPH::Vec3{force.x, force.z, force.y},
+                    JPH::Vec3{servo.force.x, servo.force.z, servo.force.y},
                     desiredVelocity == Vec3{} ? JPH::EActivation::DontActivate
                                               : JPH::EActivation::Activate);
 

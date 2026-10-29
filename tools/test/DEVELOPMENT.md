@@ -68,6 +68,10 @@ La campagne d’une seule fixture ne qualifie pas les autres modes, Studio ou Ja
 `lab-agent-body` sélectionne seulement le contrat des entrées et corps physiques
 Lab : 69 refus non finis sur les23 scalaires flottants directs,20 bornes finies,
 sphères/capsules, contacts, sommeil/réveil et maintien.
+Il couvre aussi320 cas de préparation pure du servo : points fixes, inversion
+libre, plafond isotrope, masse et refus typés, sans appliquer de force pendant
+cette partie. Le helper et le reçu sont dans `test/lab/include/rgn/test_lab/physics` ;
+la façade World reste l’unique propriétaire de l’avance physique.
 Pour une modification de leur construction, ajouter uniquement les deux
 consommateurs directs `lab-ground-physics` et `lab-world-regression` ci-dessus.
 Les corps réels conservent le plafond cumulatif du scénario fourni ; ces tests
