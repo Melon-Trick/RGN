@@ -10,6 +10,10 @@ rgn_capture_source_inventory(rgn_architecture_sources
     "${CMAKE_CURRENT_SOURCE_DIR}/include/rgn"
     "${CMAKE_CURRENT_SOURCE_DIR}/internal/rgn"
     "${CMAKE_CURRENT_SOURCE_DIR}/src")
+# This pass already borrows materialized, immutable owned trees. Share only their
+# directory metadata; discovery, file existence and leaf symlinks remain observed.
+rgn_capture_include_directory_context(rgn_architecture_includes
+    "${CMAKE_CURRENT_SOURCE_DIR}" rgn_architecture_sources)
 
 function(rgn_assert_declared_module_dependencies)
     get_property(boundaries GLOBAL PROPERTY RGN_NATIVE_BOUNDARIES)
@@ -136,7 +140,7 @@ function(rgn_assert_declared_module_dependencies)
             foreach(include_directive IN LISTS includes)
                 string(REGEX REPLACE ".*[<\"]([^>\"]+)[>\"].*" "\\1"
                     spelling "${include_directive}")
-                rgn_native_include_namespace(namespace access "${CMAKE_CURRENT_SOURCE_DIR}"
+                rgn_native_include_namespace_from_context(namespace access rgn_architecture_includes
                     "${source}" "${spelling}" ${include_roots})
                 if(boundary STREQUAL "framework"
                         AND NOT namespace STREQUAL ""
@@ -309,7 +313,7 @@ foreach(header IN LISTS rgn_public_navigation_headers)
     foreach(include_directive IN LISTS rgn_native_includes)
         string(REGEX REPLACE ".*[<\"]([^>\"]+)[>\"].*" "\\1"
             dependency_path "${include_directive}")
-        rgn_native_include_namespace(namespace access "${CMAKE_CURRENT_SOURCE_DIR}"
+        rgn_native_include_namespace_from_context(namespace access rgn_architecture_includes
             "${header}" "${dependency_path}")
         if(access STREQUAL "internal" OR access STREQUAL "src")
             message(FATAL_ERROR

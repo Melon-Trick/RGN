@@ -1,0 +1,40 @@
+{
+  "base": "20b973447069817b3b8d97a9ba0878969ec896d1",
+  "source_sha256_lf": {
+    "native/cmake/include_resolution.cmake": "46a0eb1eaf5d4bc0110b94231155f93c335d2d10b25b9809794679c53a5dd460",
+    "native/cmake/validate_architecture.cmake": "d43bb9be19d3c4029582fe13a4a9e681d429c95a8b72fac36d407c2b5b6655ed",
+    "tools/test/test_native_include_architecture.py": "4a67ff34a9f0ea92072e4b49b15293f1ab37b121f3a9207eee1661d7475f742b"
+  },
+  "profile_source_sha256_lf": {
+    "native/cmake/include_resolution.cmake": "3d1c2f321a16457b57942c4d198193c54ca5ae33f7334adf6364bdd88fd76602",
+    "native/cmake/validate_architecture.cmake": "d43bb9be19d3c4029582fe13a4a9e681d429c95a8b72fac36d407c2b5b6655ed",
+    "tools/test/test_native_include_architecture.py": "4a67ff34a9f0ea92072e4b49b15293f1ab37b121f3a9207eee1661d7475f742b"
+  },
+  "resolution_sha256": "34dde5e47551002cb12e28f2bab543830495709996b242c94f6144e70d2c4554",
+  "helper_real_path_calls": {
+    "baseline": 15148,
+    "candidate": 268
+  },
+  "inventory_real_path_calls": {
+    "baseline": 120,
+    "candidate": 123
+  },
+  "linux_tools": {
+    "CMAKE_COMMAND": "/usr/bin/cmake",
+    "CMAKE_MAKE_PROGRAM": "/usr/bin/ninja",
+    "CMAKE_CXX_COMPILER": "/usr/bin/c++",
+    "CMAKE_BUILD_TYPE": "Release"
+  },
+  "windows_tools": {
+    "CMAKE_BUILD_TYPE": "Release",
+    "CMAKE_CXX_COMPILER": "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+    "CMAKE_MAKE_PROGRAM": "C:/PROGRA~1/JETBRA~1/CLION2~1.3/bin/ninja/win/x64/ninja.exe",
+    "CMAKE_COMMAND": "C:/Program Files/JetBrains/CLion 2025.3/bin/cmake/win/x64/bin/cmake.exe"
+  },
+  "windows_receipt": "owner/windows-contract-complete/20261029-110946-47c48b45/regression.json",
+  "linux_receipt": "development/20261029-111710-d38f9d4f/regression.json",
+  "archive_sha256": "69ba30fe83b7d50a4c38b7bb071bfde993854bc507e6eb2e56b68ed9c7a3665f",
+  "archive_bytes": 20472340,
+  "owner_logical_bytes": 22925634,
+  "owner_files": 60
+}

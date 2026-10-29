@@ -318,6 +318,14 @@ porte uniquement sélection/composition ; `development.py` garde l'exécution.
 `development_inventory.py` possède le contrat Git global ou à chemins déclarés :
 pathspecs littéraux partagés, inventaire sans cache et timeout ; aucun choix de
 test dans ce port. [Qualification ciblée](../test/benchmarks/reports/scoped-inventory-20261027/README.md).
+Les gardes CMake composent l’inventaire de sources de `native/cmake/source_inventory.cmake`
+et le contrat de résolution de `native/cmake/include_resolution.cmake`.
+`validate_architecture.cmake` possède leur contexte de répertoires pendant la
+configuration de ses arbres matérialisés immuables ; le point d’entrée sans
+contexte conserve ses observations fraîches. Les fichiers et liens symboliques
+finaux restent observés à chaque résolution, sans cache persistant de fichiers.
+[Contrat, mesures et limites](../test/benchmarks/reports/cmake-include-directories-20261029/README.md).
+
 La [transaction collective Studio](studio_stationary_cohort.md) réutilise le port
 de cycle de vie `retireRestedArrivalRetarget` : détachement après publication,
 audit de transfert et token RAII retenant les anciens propriétaires. Ce port
