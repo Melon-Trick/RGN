@@ -42,6 +42,10 @@ revue et son Memcheck ne qualifient pas le contact physique.
 filtrées ; `rgn.controller-frontier --filtered-step-only` limite une sonde mémoire
 aux 120 nouveaux cas de représentation/refus/bornes, sans relancer ses anciens
 parcours. Ce filtre ne qualifie pas à lui seul la continuation historique ou Jolt.
+Le même exécutable accepte `--seam-only` pour le témoin de réponse hôte :72
+configurations,36 blocages conservés, retour1 attendu comme limite ouverte.
+Ce témoin rouge est distinct du CTest normal ; ne pas le présenter comme un
+passage ni modifier les assertions historiques. [Contrat et essais retirés](../../test/benchmarks/reports/ground-seam-contract-20261029/README.md).
 
 Pour l'hôte physique Lab partagé, `lab-ground-physics` sélectionne uniquement
 le contrat Engine Ground/Jolt ; `lab-world-regression` ajoute son seul consommateur

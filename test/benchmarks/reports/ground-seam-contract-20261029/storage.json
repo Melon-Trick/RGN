@@ -1,0 +1,12 @@
+{
+  "archive_verified": true,
+  "owner_files_removed": 156,
+  "owner_bytes_removed": 21366019.0,
+  "cache_files_removed": 81,
+  "cache_bytes_removed": 78802101.0,
+  "cache_retention": "Discarded experiment outputs only; lost case raw retained, positive reports reduced to validated input/route/outcome/metric projection and complete hash inventory",
+  "total_logical_bytes_removed": 100168120.0,
+  "owner_remaining": false,
+  "active_builds_and_references_preserved": true,
+  "vhd_contraction_claimed": false
+}

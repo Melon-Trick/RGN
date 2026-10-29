@@ -1,0 +1,347 @@
+{
+  "base": "ddfb7444f70a408d691e646f2f51de553809883c",
+  "source_name": "native/tests/controller_frontier_tests.cpp",
+  "source_sha256_lf": "b4e4da2203c4664cc31c61992ebbb3118a09e827558b3ae3502a791422df9656",
+  "archive_bytes": 5835832,
+  "archive_sha256": "4bd0f4670c3ddb052d68f087fa67f0d5d85f0988c08bbe8be1dec3a908a0620b",
+  "raw_bytes": 21366019,
+  "owner_files": 156,
+  "receipts": {
+    "baseline-windows": "owner/baseline-windows/20261029-151001-dd8b9f3b/regression.json",
+    "candidate-windows": "owner/candidate-windows/20261029-144727-4a2ab1e0/regression.json",
+    "red-windows": "owner/red-windows/20261029-144629-1e6d69f0/regression.json",
+    "windows-final": "owner/windows-final/20261029-144938-d545a707/regression.json",
+    "windows-probe-final": "owner/windows-probe-final/20261029-151714-cba1fb12/regression.json",
+    "windows-represented": "owner/windows-represented/20261029-150252-b08ba3f2/regression.json",
+    "windows-unconsumed": "owner/windows-unconsumed/20261029-150801-dce04594/regression.json",
+    "windows-unconsumed-float": "owner/windows-unconsumed-float/20261029-151144-88119fe7/regression.json",
+    "windows-widened": "owner/windows-widened/20261029-145902-bb05d033/regression.json"
+  },
+  "cache_files": {
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-0-0-0.csv": {
+      "bytes": 378184,
+      "sha256": "324c682a3d68ffb0367c2045a6d1f0803170211049de9ec3d3a0f9441ef3989f"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-0-0-0.json": {
+      "bytes": 1873636,
+      "sha256": "49393ad5f94edc531baaf13fcf6cb26f020a187650f869d616674f3e3737b442"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-0-0-1.csv": {
+      "bytes": 350171,
+      "sha256": "91fdd7563f15dd01ba61df3cd0d2ed077bcfa706bff6e21fcab9fc79a9836ba2"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-0-0-1.json": {
+      "bytes": 1870379,
+      "sha256": "2bf392b19da0e039ea1a574ee15a137f5941040b393560a95369b2e8bfdfe474"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-0-1-0.csv": {
+      "bytes": 375414,
+      "sha256": "1d14a937622e00d29731db0f5a731ef177873d1961dd30e12e73bc16a5e548bf"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-0-1-0.json": {
+      "bytes": 1873430,
+      "sha256": "54a9610a547c83d27f47ee8d815bf1020d188efb43c9dcfafe68cb3c484b1190"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-0-1-1.csv": {
+      "bytes": 348791,
+      "sha256": "3dbedaa1df4749eff58629e16eee5cd563ea7bff0f40191c2393f7d2cb431e8b"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-0-1-1.json": {
+      "bytes": 1870456,
+      "sha256": "02180e07839decffb8ed3b1b10932aa3a5ce3f4f97c320f43d28cfd66e947a13"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-1-0-0.csv": {
+      "bytes": 895127,
+      "sha256": "1001eaf2f85cba49b5136ed6d82d46e54e30e8d84a8cf96d887c64e8d92a9da4"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-1-0-0.json": {
+      "bytes": 1939588,
+      "sha256": "739bc110ab8576d3368b99ae63c2058302d0ed17f9f9551f2c0a849ceb19470c"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-1-0-1.csv": {
+      "bytes": 885563,
+      "sha256": "27ef2cbd270dbcbbf1d0cf0af2aa428ff25bfc90aa7f095eb48d1bd61511a820"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-1-0-1.json": {
+      "bytes": 1938019,
+      "sha256": "a3aa2fa86acf1e52d28df188840b0838d2ad0437c0bba5ce6a9beebb2267e7be"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-1-1-0.csv": {
+      "bytes": 895127,
+      "sha256": "1001eaf2f85cba49b5136ed6d82d46e54e30e8d84a8cf96d887c64e8d92a9da4"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-1-1-0.json": {
+      "bytes": 1939839,
+      "sha256": "580a8af308f2a246c15007b8ccfd8d7c72a748620b1179730f13f8d1507e50b6"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-1-1-1.csv": {
+      "bytes": 885563,
+      "sha256": "27ef2cbd270dbcbbf1d0cf0af2aa428ff25bfc90aa7f095eb48d1bd61511a820"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-1-1-1.json": {
+      "bytes": 1938275,
+      "sha256": "16586906a70f0edca5ccdca0ae6cc8fa533d353335d59dff94cab9f5d33f37f9"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-2-0-0.csv": {
+      "bytes": 773920,
+      "sha256": "0342ca89809861778b44f2e588529c0f1196b1d0d4468c9cc090572877e13681"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-2-0-0.json": {
+      "bytes": 1936365,
+      "sha256": "036790b24403105f2975dfd92f952999b004a0349652a335945e9af9df9c40d0"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-2-0-1.csv": {
+      "bytes": 781148,
+      "sha256": "36ae8572bb57edb8cadec7bed271ca59a0cd4140403d4234e7eb43bc3e53fa2d"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-2-0-1.json": {
+      "bytes": 1936616,
+      "sha256": "2ab41cdb717298556b75c305411c2b7763c837f9ebee537a595fdbb3fb26fb55"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-2-1-0.csv": {
+      "bytes": 773920,
+      "sha256": "0342ca89809861778b44f2e588529c0f1196b1d0d4468c9cc090572877e13681"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-2-1-0.json": {
+      "bytes": 1936617,
+      "sha256": "fb88fff1a89192029a0cea6cecbd2c6ef46be618f6407915e843cca6d313c70d"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-2-1-1.csv": {
+      "bytes": 781148,
+      "sha256": "36ae8572bb57edb8cadec7bed271ca59a0cd4140403d4234e7eb43bc3e53fa2d"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-2-1-1.json": {
+      "bytes": 1936867,
+      "sha256": "2df959f49563b1f855b33601974019a2fb69bcf5ab9d727fd232821e899e39db"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-3-0-0.csv": {
+      "bytes": 706440,
+      "sha256": "b586d59a2a3a8c172826d8863aca90337a9283ccdc66ac84795c9d7c5364976b"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-3-0-0.json": {
+      "bytes": 1911967,
+      "sha256": "d2f969aeb2ba74e288eb26489ed8190a632bc7977638e8f4d43dfe37c79568d6"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-3-0-1.csv": {
+      "bytes": 699868,
+      "sha256": "c529949b0593506eeb959bbb501247f2198ec786cce63a1e94430f50d8e2ccb0"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-3-0-1.json": {
+      "bytes": 1912829,
+      "sha256": "bd1121abab5ece12b1b718ecec903eb479df1a8c25ca73aec6a9f81804d219db"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-3-1-0.csv": {
+      "bytes": 706440,
+      "sha256": "b586d59a2a3a8c172826d8863aca90337a9283ccdc66ac84795c9d7c5364976b"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-3-1-0.json": {
+      "bytes": 1912219,
+      "sha256": "86f6e0996dde788cd1377eef1bee0893a300c538dd70617c3a7aeec72601609d"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-3-1-1.csv": {
+      "bytes": 699868,
+      "sha256": "c529949b0593506eeb959bbb501247f2198ec786cce63a1e94430f50d8e2ccb0"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-3-1-1.json": {
+      "bytes": 1913081,
+      "sha256": "b4a31535e63c74ad01a136da8ccf8d1f0bd3fe7645be9586cd236bad28682e43"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-4-0-0.csv": {
+      "bytes": 232,
+      "sha256": "906152c564a7e768eb852ed640edf81f84c990f8b68ec35876b30adcbd77af19"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-4-0-0.json": {
+      "bytes": 1816640,
+      "sha256": "e02531f83141ef3ba7eabb658478281114780153be5c0974cfb9ea0c9b435776"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-4-0-1.csv": {
+      "bytes": 232,
+      "sha256": "906152c564a7e768eb852ed640edf81f84c990f8b68ec35876b30adcbd77af19"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-4-0-1.json": {
+      "bytes": 1816641,
+      "sha256": "c3dbf2e6c2456cd6699ab359107580286ec1aa616a9264c7c6ea71bf7dbf24dd"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-4-1-0.csv": {
+      "bytes": 232,
+      "sha256": "906152c564a7e768eb852ed640edf81f84c990f8b68ec35876b30adcbd77af19"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-4-1-0.json": {
+      "bytes": 1816892,
+      "sha256": "057fa422b4691f821f8f18090569fb3c74ab109236f990b2732fd92e76361abb"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-4-1-1.csv": {
+      "bytes": 232,
+      "sha256": "906152c564a7e768eb852ed640edf81f84c990f8b68ec35876b30adcbd77af19"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-4-1-1.json": {
+      "bytes": 1816892,
+      "sha256": "aea27e734fdbd74a42ebe589b80e420c31024979f9af4b195f7db7dc15f23e4b"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-5-0-0.csv": {
+      "bytes": 503663,
+      "sha256": "31809ddafffe5c7c4c2074b5006a8d516765e39553c0e473876abcbfc5d9d5ce"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-5-0-0.json": {
+      "bytes": 1875784,
+      "sha256": "f58d36b5aec33fcbf4484462fc226f7d5487ebc149c4b17e664e18ed25ebf322"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-5-0-1.csv": {
+      "bytes": 234066,
+      "sha256": "109e563dca11ba548683bf107102ab04bc03dc55b56130107b9df8e31e513318"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-5-0-1.json": {
+      "bytes": 1846724,
+      "sha256": "448e581f1d3778156b710a75963e473bb5aa6816ae97e067307763ea2f4c2e2a"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-5-1-0.csv": {
+      "bytes": 503663,
+      "sha256": "31809ddafffe5c7c4c2074b5006a8d516765e39553c0e473876abcbfc5d9d5ce"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-5-1-0.json": {
+      "bytes": 1876034,
+      "sha256": "abbcabcf1b517ab1c704498cfa7ba056b5325caf101625a7b7f870b9366a8e62"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-5-1-1.csv": {
+      "bytes": 234066,
+      "sha256": "109e563dca11ba548683bf107102ab04bc03dc55b56130107b9df8e31e513318"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-5-1-1.json": {
+      "bytes": 1846975,
+      "sha256": "a7a8b5948bcf084c590c351aeacf4b424dfd40ac5256cc4cc50e1aaa3d605fa5"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-6-0-0.csv": {
+      "bytes": 415,
+      "sha256": "254a90d8825cc995b2bc7b3a9c0d62d3bea3b7abed0de5c02bd6531fba6e26bf"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-6-0-0.json": {
+      "bytes": 1816687,
+      "sha256": "8aade40eca7d18d476a3d09212502be639a539f339c97e87b622453ea150caa4"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-6-0-1.csv": {
+      "bytes": 415,
+      "sha256": "254a90d8825cc995b2bc7b3a9c0d62d3bea3b7abed0de5c02bd6531fba6e26bf"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-6-0-1.json": {
+      "bytes": 1816687,
+      "sha256": "06fabc9befcad49ced63a6ee177c98acb37116567e0f3e26f555a978d78d1ace"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-6-1-0.csv": {
+      "bytes": 413,
+      "sha256": "a6069b19b6d6257542b095f9af89c337da80874d7d4578fcec7fdb0f52224c49"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-6-1-0.json": {
+      "bytes": 1816939,
+      "sha256": "87f36d6a5a4273b71c92bb61452c0cb37c59e55cd2b538719e052406d02ab49f"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-6-1-1.csv": {
+      "bytes": 413,
+      "sha256": "a6069b19b6d6257542b095f9af89c337da80874d7d4578fcec7fdb0f52224c49"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-6-1-1.json": {
+      "bytes": 1816940,
+      "sha256": "bf14916591c546a0f0aaf5ce9767e09cf48ec3a480da20014596674f963c13fc"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-7-0-0.csv": {
+      "bytes": 246161,
+      "sha256": "17dc65b3449596cf1ea0cdb3e5725cbde2bc26f36dbb937c1aab55592d72a540"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-7-0-0.json": {
+      "bytes": 1848470,
+      "sha256": "82ae21f612780bda7850a6ce768e04f7fd1fa5dcf443eded206a2cc5cbfae9a7"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-7-0-1.csv": {
+      "bytes": 250828,
+      "sha256": "a8f296d3c09a3caf7af070b06c2da3d336d6145c448d6b0f465ed380e081813a"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-7-0-1.json": {
+      "bytes": 1848860,
+      "sha256": "39dfc4c8dc722ae9ffbf646ba4e41002cd8434bad7f79dd27c84a71dc6d87aee"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-7-1-0.csv": {
+      "bytes": 540937,
+      "sha256": "930c83c07d0cfe64ab0c4927ea4894efabc43cc7ad37c1dfc8e0160609696a79"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-7-1-0.json": {
+      "bytes": 1880616,
+      "sha256": "7c5ea72486cbc3a8a04824735f7e5a09003a44c67ed144cf300ccfd72881d9ac"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-7-1-1.csv": {
+      "bytes": 496351,
+      "sha256": "7bc8246c936c92d926f0b8b8bffbc51416cf6f8fe8629a9a2c2b713438be9d33"
+    },
+    "build/Windows/editor/tools/editor/route-trace-contracts/recast-7-1-1.json": {
+      "bytes": 1878200,
+      "sha256": "d6290ffba9958b7f17bfeec9e8a2b804f387b01bc61fb0904ae158fd89ebcf8b"
+    },
+    "build/Windows/editor/test/lab/ground-physics-contracts/0.500000-0-0-0.csv": {
+      "bytes": 149242,
+      "sha256": "df5613d5c7f2ffce6e44eb48ce4cf1acc22cdae9c9c6a91d5cbe9edf4806787d"
+    },
+    "build/Windows/editor/test/lab/ground-physics-contracts/0.500000-0-1-0.csv": {
+      "bytes": 147625,
+      "sha256": "2c91b2734e54221ed7a0d10b8bcb7314f92b0ebf77c20cbabef0ff13be63ee81"
+    },
+    "build/Windows/editor/test/lab/ground-physics-contracts/0.500000-1-0-0.csv": {
+      "bytes": 148611,
+      "sha256": "110859738379ad8fbb9140b19be05560daad759b0560e2c087f78496b5fa1286"
+    },
+    "build/Windows/editor/test/lab/ground-physics-contracts/0.500000-1-1-0.csv": {
+      "bytes": 149094,
+      "sha256": "ca48eacdf2b24059a0305231f655f0316ee6f8f6ad7c3aea1141b225cdf0178c"
+    },
+    "build/Windows/editor/test/lab/ground-physics-contracts/1.000000-0-0-0.csv": {
+      "bytes": 287514,
+      "sha256": "e4b0ac1f0c37ff191f3570749e8b33d5ad92336403ffdede5f62b787f06612d5"
+    },
+    "build/Windows/editor/test/lab/ground-physics-contracts/1.000000-0-1-0.csv": {
+      "bytes": 280842,
+      "sha256": "45b35f677e0a51e575dcaba91f975ea6a39d96ece4436d6c98f6f8eed6fbc2e5"
+    },
+    "build/Windows/editor/test/lab/ground-physics-contracts/1.000000-1-0-0.csv": {
+      "bytes": 284080,
+      "sha256": "2e486a0085201ad0d5952a6bd0bff5a4f81a6c2d3b1035a29138a083e757a6d6"
+    },
+    "build/Windows/editor/test/lab/ground-physics-contracts/1.000000-1-1-0.csv": {
+      "bytes": 279988,
+      "sha256": "3bc1ce0ab1206c43be6ab3ba8654793c247a87ce14d57e78227f4565df6b1125"
+    },
+    "build/Windows/editor/test/lab/ground-physics-contracts/2.000000-0-0-0.csv": {
+      "bytes": 559293,
+      "sha256": "9f1adf472decf94b9de45bf0093ccb78564b52db0adfd3e876fc02d4a2877361"
+    },
+    "build/Windows/editor/test/lab/ground-physics-contracts/2.000000-0-1-0.csv": {
+      "bytes": 549238,
+      "sha256": "8d73bf421df7dfccb527bad28084245d28eaeb08991dd3e3752b2f3aca23073d"
+    },
+    "build/Windows/editor/test/lab/ground-physics-contracts/2.000000-1-0-0.csv": {
+      "bytes": 558013,
+      "sha256": "41e9f79dd911b45cabe0c39c42ff6182a0cf621b09595486a129468f1722447d"
+    },
+    "build/Windows/editor/test/lab/ground-physics-contracts/2.000000-1-1-0.csv": {
+      "bytes": 544496,
+      "sha256": "4e7572bed2b88b93ecff209e9317c2e2f2b9313adf5d23782dfeb8757c3ba285"
+    },
+    "build/Windows/editor/test/lab/artifacts/procedural_hills/events.ndjson": {
+      "bytes": 181,
+      "sha256": "77eddd65396f1c0e2e7be291f863ae973b8f0f7d81e4b6632697c92f2a7d60cb"
+    },
+    "build/Windows/editor/test/lab/artifacts/procedural_hills/frames.ndjson": {
+      "bytes": 196798,
+      "sha256": "790e0ee9e0e12351dbae9871261ea9dc0ed0829fc460bf1442b91fd64ee2d26e"
+    },
+    "build/Windows/editor/test/lab/artifacts/procedural_hills/geometry.ndjson": {
+      "bytes": 639086,
+      "sha256": "869517088e8df004ebe5db4e7ed3da296ea2cf359fc5f65082f038140a99c824"
+    },
+    "build/Windows/editor/test/lab/artifacts/procedural_hills/scenario.json": {
+      "bytes": 1214,
+      "sha256": "2f8c74aa5be7e4040711545098192b98fc5238a75507fb5124c3b8bec6cc030d"
+    },
+    "build/Windows/editor/test/lab/artifacts/procedural_hills/summary.json": {
+      "bytes": 1611,
+      "sha256": "454e5de42d750912c8838c30f69d5ea01d67ad726ef82a5a07a3825032660dae"
+    }
+  },
+  "cache_retention": "Only discarded prototype outputs. Lost Recast case raw retained twice, other positive traces retired after outcome/input/route/metric projection and hash inventory; no current production result inferred."
+}
