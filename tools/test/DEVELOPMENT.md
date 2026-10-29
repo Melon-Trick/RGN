@@ -37,6 +37,13 @@ Le driver du contrat accepte `--barrier [smoothing-id]` sur une sortie explicite
 Leur retour non nul conserve les cas refusés, même si les autres parcours arrivent.
 La campagne d’une seule fixture ne qualifie pas les autres modes, Studio ou Java.
 
+`lab-agent-body` sélectionne seulement le contrat des entrées et corps physiques
+Lab : 18 refus non finis, sphères/capsules, contacts, sommeil/réveil et maintien.
+Pour une modification de leur construction, ajouter uniquement les deux
+consommateurs directs `lab-ground-physics` et `lab-world-regression` ci-dessus.
+Les corps réels conservent le plafond cumulatif du scénario fourni ; ces tests
+ne qualifient pas les chemins Engine d’autres corps ou la dynamique nette.
+
 Pour la seule admission/publication des observations d'acteurs Studio, choisir
 `actor-publication-contract` : `editor-actor-frame` et `editor-actor-motion`,
 sans Runner, Jolt, Java ou campagne de benchmarks. Ces deux contrats consomment

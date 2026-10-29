@@ -1,0 +1,15 @@
+{
+  "removed_roots": [
+    "build/ground-compact-body-20261029",
+    "build/Windows/editor/test/lab/ground-physics-contracts",
+    "build/Windows/editor/test/lab/artifacts/procedural_hills"
+  ],
+  "logical_retired_bytes": 9611797,
+  "free_C_before": 164283588608,
+  "free_C_after": 164293337088,
+  "verification": "Every current owned file compared with retained manifest before deletion",
+  "active_references_preserved": [
+    "build/ground-host-contact-reference",
+    "build/historical-reserved-20261028"
+  ]
+}

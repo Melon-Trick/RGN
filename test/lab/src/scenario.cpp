@@ -41,8 +41,11 @@ bool TerrainSettings::valid() const noexcept {
 
 bool AgentSettings::valid() const noexcept {
     return start.finite() && goal.finite() && radius > 0.0F && halfHeight >= 0.0F && mass > 0.0F
+           && std::isfinite(radius) && std::isfinite(halfHeight) && std::isfinite(mass)
            && gravityFactor >= 0.0F && gravityFactor <= 4.0F && std::isfinite(gravityFactor)
            && maximumSpeed > 0.0F && maximumAcceleration > 0.0F && goalTolerance > 0.0F
+           && std::isfinite(maximumSpeed) && std::isfinite(maximumAcceleration)
+           && std::isfinite(goalTolerance)
            && std::isfinite(preferredClearanceMargin) && preferredClearanceMargin >= 0.0F;
 }
 

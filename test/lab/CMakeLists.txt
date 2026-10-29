@@ -32,6 +32,13 @@ target_link_libraries(rgn.lab PRIVATE
 rgn_enable_clang_tidy(rgn.lab)
 rgn_enable_owned_warnings(rgn.lab)
 
+add_executable(rgn.lab-agent-body tests/agent_body_tests.cpp)
+target_link_libraries(rgn.lab-agent-body PRIVATE rgn_lab_world)
+rgn_enable_clang_tidy(rgn.lab-agent-body)
+rgn_enable_owned_warnings(rgn.lab-agent-body)
+add_test(NAME rgn.lab-agent-body COMMAND rgn.lab-agent-body)
+set_tests_properties(rgn.lab-agent-body PROPERTIES LABELS "lab;physics;body;regression" TIMEOUT 60)
+
 if(RGN_NATIVE_ENABLE_GROUND)
     add_executable(rgn.lab-ground-physics tests/ground_physics_tests.cpp)
     target_link_libraries(rgn.lab-ground-physics PRIVATE rgn_lab_world)

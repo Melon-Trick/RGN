@@ -205,6 +205,19 @@ bool PhysicsWorld::initialize(const Terrain& terrain, const Scenario& scenario, 
         return false;
     }
 
+    // The public scenario permits a zero cylindrical half-height. Jolt's direct
+    // CapsuleShape constructor requires a positive one; its settings factory owns
+    // the valid compact-body conversion to a sphere. Retain its checked result
+    // before touching the current world, instead of constructing a degenerate
+    // capsule or duplicating the backend's shape selection here.
+    const JPH::CapsuleShapeSettings agentShapeSettings(scenario.agent.halfHeight,
+                                                       scenario.agent.radius);
+    const auto agentShape = agentShapeSettings.Create();
+    if (agentShape.HasError()) {
+        implementation.error = agentShape.GetError();
+        return false;
+    }
+
     implementation.terrain = &terrain;
     implementation.scenario = &scenario;
     implementation.allocator = std::make_unique<JPH::TempAllocatorImpl>(16U * 1024U * 1024U);
@@ -250,9 +263,7 @@ bool PhysicsWorld::initialize(const Terrain& terrain, const Scenario& scenario, 
         return false;
     }
 
-    const JPH::RefConst<JPH::Shape> capsule =
-        new JPH::CapsuleShape(scenario.agent.halfHeight, scenario.agent.radius);
-    JPH::BodyCreationSettings agentSettings(capsule,
+    JPH::BodyCreationSettings agentSettings(agentShape.Get(),
                                             toPhysics(start),
                                             JPH::Quat::sIdentity(),
                                             JPH::EMotionType::Dynamic,

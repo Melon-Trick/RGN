@@ -1,6 +1,12 @@
 {
   "version": 1,
   "scopes": {
+    "lab-agent-body": {
+      "targets": ["rgn.lab-agent-body"],
+      "tests": ["lab-agent-body"],
+      "java": false,
+      "python": false
+    },
     "ground-route-anchors": {
       "targets": ["rgn.ground-straight-capacity", "rgn.ground-path-support"],
       "tests": ["ground-straight-capacity", "ground-path-support"],

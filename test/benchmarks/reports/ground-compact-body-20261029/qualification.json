@@ -1,0 +1,39 @@
+{
+  "base": "649077261e0b9f2b81a2791d6b52ae34ec769100",
+  "source_sha256_lf": {
+    "test/lab/src/physics_world.cpp": "dfb598dc68a12afe689545264a3061f068c9e0561f7957111d7c0057d633603b",
+    "test/lab/src/scenario.cpp": "6665301e7c47e49baa826d08cea4768d9e481b6173336154c97d8156ced09f27",
+    "test/lab/tests/agent_body_tests.cpp": "11d2b83cf11ee533f36115e60100abf14af5bb3f97e9d25d67a9277a08d6bd9c",
+    "test/lab/CMakeLists.txt": "ca20fe5be8b782f6bdc8d66e3ad2bb1434e09539fee965ec85879d5dbdee3565",
+    "tools/test/development.json": "26ba321a80d6a82d40309544caca9a838ebd2beaffc4c60ab49e3747d26eab6a"
+  },
+  "archive_bytes": 2095284,
+  "archive_sha256": "7c8bef72d96d0e90c8d9060846c0b1e9876742403fd177efacf8c699b024f97b",
+  "archive_files": 86,
+  "archive_raw_bytes": 9742268,
+  "parent_archive_sha256": "e619ec2e56aaa8b7f499ebeb73a2f838045e55fde3050e578386a1ed2ea67a75",
+  "selected_tests": [
+    "rgn.lab-agent-body",
+    "rgn.lab-ground-physics",
+    "rgn.lab-procedural-hills"
+  ],
+  "windows_receipt": "owner/windows-final/20261029-083756-8242d6db/regression.json",
+  "windows_final_body_receipt": "owner/windows-import-final/20261029-085646-119d18b5/regression.json",
+  "red_receipt": "owner/red/20261029-083355-d47a6e08/regression.json",
+  "red_tests_log": "owner/red/20261029-083355-d47a6e08/tests.log",
+  "linux_receipt": "development/20261029-085059-fd960451/regression.json",
+  "cognitive_findings": {
+    "0": [],
+    "1": [],
+    "2": []
+  },
+  "limitations": [
+    "Only Lab body/input adapter, not every Engine body journey",
+    "No continuous/net V/A/J or world mutation qualification",
+    "Linear corner failures retained",
+    "Other Scenario scalar policies and late Jolt error observation still open",
+    "Jolt Memcheck previously unsupported by libVEX; not repeated; no memory-clean claim",
+    "Initial new512 cap refused while falling; final uses unchanged owning Scenario default3600, cumulative across phases; Ground2048 unchanged"
+  ],
+  "linux_final_body_receipt": "development/20261029-085726-6a688041/regression.json"
+}

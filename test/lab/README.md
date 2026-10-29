@@ -6,6 +6,16 @@ selects only `procedural_hills`, not every Lab scene. Both consumers link
 `rgn_lab_world`: terrain, obstacle sampling, scenario loading and the Jolt host
 have one implementation; native navigation stays in `RGN::Native`.
 
+`lab-agent-body` selects only the physical body/input contract. Agent dimensions,
+mass, speed, acceleration and goal tolerance must be finite. A zero cylindrical
+half-height remains valid: the checked Jolt capsule factory represents it as a
+sphere. The test covers three scales, three cylindrical heights and two motion
+directions, actual floor contact, sleep, wake-up, return to rest and rejected
+inputs without replacing a previous observation. It uses the scenario's existing
+cumulative step horizon; zero commanded velocity brakes gravity too, so a drop
+is not ballistic. These host checks do not qualify Engine navigation for every
+body, other shapes or continuous/net physical V/A/J.
+
 The Ground contract runs 24 flat-floor journeys (three scales, two axes, both
 directions and an explicitly requested return), with actual terrain contacts,
 zero-velocity arrival, stationary hold and wake-up. `PhysicsWorld::allowSleeping`
@@ -17,12 +27,14 @@ actual position, velocity and finite-difference acceleration. `active` reports
 the solver's body state; cumulative `terrainContacts` is not a support normal.
 Terrain and scenario references must outlive the initialized host, as before.
 
-The raised-box corner journey is **not qualified**. Reproduce its retained
+The linear raised-box corner journey is **not qualified**. Reproduce its retained
 failure separately with `rgn.lab-ground-physics <owned-output> --barrier`
 (use the build’s MinGW environment on Windows).
-It currently exhausts the unchanged 2,048-step fixture limit near a corner;
-the passing flat-floor CTest does not cover it. See KIN-001 and the
-[physical-host evidence](../benchmarks/reports/ground-host-contact-20261028/README.md).
+It retains explicit refusals and exhausted 2,048-step fixture limits near corners;
+the passing flat-floor CTest does not cover it. The existing prepared polyline
+modes selected by `--barrier 7` or `--barrier 8` each finish 12/12 roundtrips per
+OS with the same body/limits/horizon after the native exact-anchor correction.
+See the [evidence and physical limitations](../benchmarks/reports/ground-exact-anchors-20261029/README.md).
 
 Configure `RGN_LAB_TEST_OUTPUT_ROOT` to own the generated CTest outputs. Its
 default preserves the existing build-local paths; WSL campaigns select Linux
