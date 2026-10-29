@@ -8,6 +8,11 @@ le changement. `auto` et `full` restent disponibles pour les campagnes complète
 explicitement demandées ; ils ne sont pas le retour court de développement.
 Un passage ciblé ne qualifie que les contrats effectivement exécutés.
 
+`kinematic-progress` construit et exécute seulement `rgn.kinematic-position` :
+composantes perdues, sous-débordement et milieux binaires. Ajouter seulement
+les consommateurs directs nécessaires lors d'un changement du helper ; sa
+revue et son Memcheck ne qualifient pas le contact physique.
+
 Pour l'hôte physique Lab partagé, `lab-ground-physics` sélectionne uniquement
 le contrat Engine Ground/Jolt ; `lab-world-regression` ajoute son seul consommateur
 historique `procedural_hills`. Aucun test Java, Studio, benchmark ou autre scène

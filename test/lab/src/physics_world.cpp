@@ -31,6 +31,7 @@
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
 #include <Jolt/Physics/Body/BodyID.h>
 #include <Jolt/Physics/Body/BodyLock.h>
+#include <Jolt/Physics/Body/MotionProperties.h>
 #include <Jolt/Physics/Body/MotionQuality.h>
 #include <Jolt/Physics/Body/MotionType.h>
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayer.h>
@@ -330,19 +331,50 @@ bool PhysicsWorld::step(Vec3 desiredVelocity, float simulationTime, float deltaT
     }
 
     auto& bodies = implementation.physics.GetBodyInterface();
-    const auto movingObstacle = sampleObstaclePosition(
-        *implementation.terrain, implementation.scenario->obstacle, simulationTime + deltaTime);
-    bodies.MoveKinematic(
-        implementation.obstacleBody, toPhysics(movingObstacle), JPH::Quat::sIdentity(), deltaTime);
-
-    const auto currentVelocity = fromPhysics(bodies.GetLinearVelocity(implementation.agentBody));
-    auto velocityDelta = desiredVelocity - currentVelocity;
+    Vec3 currentVelocity;
+    float damping{};
+    {
+        const JPH::BodyLockRead lock(implementation.physics.GetBodyLockInterface(),
+                                     implementation.agentBody);
+        if (!lock.Succeeded()) {
+            implementation.error = "cannot observe the agent velocity servo";
+            return false;
+        }
+        currentVelocity = fromPhysics(lock.GetBody().GetLinearVelocity());
+        damping = lock.GetBody().GetMotionProperties()->GetLinearDamping();
+    }
+    // Jolt applies (v + dt * (force / mass + gravity)) * (1 - damping * dt).
+    // Invert only its observed passive drag when forming the velocity target.
+    // Otherwise even a representable request is attenuated back below a world ULP.
+    // The same actuator-force cap still applies; gravity, contacts and solver clamps
+    // remain physical disturbances. Nothing writes the observed pose or velocity.
+    // Fixed-size O(1) arithmetic/stack, no allocation or retained state. Body locking,
+    // Jolt jobs/contact callbacks/allocations and reclamation retain their own costs;
+    // this is a servo correction, not a CPU or asymptotic improvement claim.
+    const float attenuation = 1.F - damping * deltaTime;
+    if (!std::isfinite(attenuation) || attenuation <= 0) {
+        implementation.error = "velocity servo interval has no invertible damping response";
+        return false;
+    }
+    auto velocityDelta = desiredVelocity / attenuation - currentVelocity;
+    if (!velocityDelta.finite()) {
+        implementation.error = "velocity servo request is not representable";
+        return false;
+    }
     const auto maximumDelta = implementation.scenario->agent.maximumAcceleration * deltaTime;
     const auto deltaLength = velocityDelta.length();
     if (deltaLength > maximumDelta && deltaLength > 0.0F) {
         velocityDelta *= maximumDelta / deltaLength;
     }
     const auto force = velocityDelta * (implementation.scenario->agent.mass / deltaTime);
+    if (!force.finite()) {
+        implementation.error = "velocity servo force is not representable";
+        return false;
+    }
+    const auto movingObstacle = sampleObstaclePosition(
+        *implementation.terrain, implementation.scenario->obstacle, simulationTime + deltaTime);
+    bodies.MoveKinematic(
+        implementation.obstacleBody, toPhysics(movingObstacle), JPH::Quat::sIdentity(), deltaTime);
     // A zero target still brakes an active body through the same bounded force.
     // It must not reset Jolt's sleep timer on every servo tick, or a host that
     // explicitly permits sleeping can never observe solver-owned rest. A nonzero

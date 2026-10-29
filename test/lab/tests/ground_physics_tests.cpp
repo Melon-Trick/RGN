@@ -2,18 +2,24 @@
 #include <rgn/engine/navigation_engine_settings.h>
 #include <rgn/engine/navigation_engine_types.h>
 #include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/motion/trajectory/smoothing_mode.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/navigation/ground/ground_navigation_provider.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/test_lab/physics_world.h>
 #include <rgn/test_lab/scenario.h>
 #include <rgn/test_lab/terrain.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
+#include <cmath>
 #include <cstddef>
 #include <exception>
 #include <filesystem>
 #include <fstream>
+#include <iomanip>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 #include <string>
 
@@ -56,7 +62,22 @@ struct PhysicalJourney {
               << ',' << state.acceleration.z << ',' << frame.movement.desiredVelocity.x << ','
               << frame.movement.desiredVelocity.y << ',' << frame.movement.desiredVelocity.z << ','
               << static_cast<int>(frame.state) << ',' << actual.active << ','
-              << actual.terrainContacts << '\n';
+              << actual.terrainContacts << ',' << frame.movement.target.x << ','
+              << frame.movement.target.y << ',' << frame.movement.target.z << ','
+              << frame.movement.desiredAcceleration.x << ',' << frame.movement.desiredAcceleration.y
+              << ',' << frame.movement.desiredAcceleration.z << ','
+              << frame.movement.remainingDistance << ',' << frame.movement.pathPointIndex << ','
+              << frame.movement.reachedPathEnd << '\n';
+    }
+
+    void recordRoute(std::size_t leg) const {
+        const auto plan = engine.motionPlan(agent);
+        require(plan.has_value(), "admitted route remains inspectable");
+        std::cout << "ground_plan leg=" << leg << " status=" << static_cast<int>(plan->status())
+                  << " points=" << plan->path().points.size() << '\n';
+        for (const auto& point : plan->path().points)
+            std::cout << "ground_point=" << point.position.x << ',' << point.position.y << ','
+                      << point.position.z << " speed=" << point.recommendedSpeed << '\n';
     }
 
     void advance(Vec3 desiredVelocity) {
@@ -66,6 +87,33 @@ struct PhysicalJourney {
                            scenario.timeStep),
                 "only the physical host advances the body");
         ++elapsed;
+    }
+
+    void recordConstraintWitness(const MovementState& state, std::size_t index) const {
+        const auto plan = engine.motionPlan(agent);
+        if (!plan)
+            return;
+        const auto leaf = plan->segment(engine.status(agent).segmentIndex);
+        if (!leaf || !leaf->constraint() || index + 1 >= leaf->path().points.size())
+            return;
+        const auto& points = leaf->path().points;
+        const auto native = points[index].position;
+        const auto next = points[index + 1].position;
+        const Vec3 starts[]{
+            state.position,
+            native,
+            {native.x, native.y, state.position.z},
+            {state.position.x, state.position.y, native.z},
+            {std::nextafter(state.position.x, next.x), state.position.y, state.position.z},
+            {state.position.x, std::nextafter(state.position.y, next.y), state.position.z}};
+        for (const auto start : starts)
+            std::cout << "support_chord=" << start.x << ',' << start.y << ',' << start.z << " -> "
+                      << next.x << ',' << next.y << ',' << next.z
+                      << " contains=" << leaf->constraint()->contains(start) << " stationary="
+                      << leaf->constraint()->permitsSegment(start, start, leaf->clearanceRadius())
+                      << " permitted="
+                      << leaf->constraint()->permitsSegment(start, next, leaf->clearanceRadius())
+                      << '\n';
     }
 
     void hold(Vec3 goal, std::size_t leg) {
@@ -90,13 +138,19 @@ struct PhysicalJourney {
     void travel(Vec3 goal, std::size_t leg) {
         require(bool(engine.navigate(agent, observation().position, goal)),
                 "explicit destination admitted from the actual host observation");
+        recordRoute(leg);
         bool woke{};
+        std::size_t lastPoint{};
         for (std::size_t tick = 0; tick < scenario.maximumSteps; ++tick) {
             const auto state = observation();
             const auto frame = engine.update(agent, state, scenario.timeStep);
+            if (frame.movement.valid)
+                lastPoint = frame.movement.pathPointIndex;
             record(leg, state, frame);
-            if (frame.state == NavigationEngineAgentState::failed)
+            if (frame.state == NavigationEngineAgentState::failed) {
+                recordConstraintWitness(state, lastPoint);
                 throw std::runtime_error("physical Ground journey refused: " + frame.message);
+            }
             if (frame.state == NavigationEngineAgentState::succeeded) {
                 require(distance(state.position, goal) <= settings.tracking.arrivalTolerance,
                         "arrival is observed, not copied from a native command");
@@ -114,10 +168,65 @@ struct PhysicalJourney {
                 woke
                 || (sleeping && world.state().active && frame.movement.desiredVelocity != Vec3{});
         }
+        recordConstraintWitness(observation(), lastPoint);
         throw std::runtime_error(
             "physical Ground journey did not reach its goal before the fixture limit");
     }
 };
+
+void velocityDelivery() {
+    std::size_t variants{};
+    for (float scale : {.5F, 1.F, 2.F})
+        for (float step : {1.F / 128, 1.F / 64, 1.F / 32})
+            for (const auto axis : {Vec3{1, 0, 0}, Vec3{0, 1, 0}, Vec3{0, 0, 1}})
+                for (float sign : {-1.F, 1.F}) {
+                    Scenario scenario;
+                    scenario.name = "free-body-velocity-delivery";
+                    scenario.timeStep = step;
+                    scenario.terrain.resolution = 17;
+                    scenario.terrain.cellSize = scale;
+                    scenario.terrain.amplitude = 0;
+                    scenario.agent.radius = .25F * scale;
+                    scenario.agent.halfHeight = .5F * scale;
+                    scenario.agent.maximumAcceleration = 32 * scale;
+                    scenario.agent.gravityFactor = 0;
+                    scenario.obstacle.center = Vec3{6, 6, 0} * scale;
+                    scenario.obstacle.halfExtents = Vec3{.25F, .25F, .5F} * scale;
+                    scenario.obstacle.travelDistance = 0;
+                    const Terrain terrain{scenario};
+                    PhysicsWorld world;
+                    const Vec3 center = Vec3{4, 4, 4} * scale;
+                    require(world.initialize(terrain, scenario, center), "free body initialized");
+                    const auto before = world.state();
+                    for (float refusedStep : {std::numeric_limits<float>::max(),
+                                              std::numeric_limits<float>::denorm_min()}) {
+                        require(!world.step({}, 0, refusedStep),
+                                "non-invertible or unrepresentable actuation refuses");
+                        const auto unchanged = world.state();
+                        require(unchanged.position == before.position
+                                    && unchanged.velocity == before.velocity
+                                    && unchanged.obstaclePosition == before.obstaclePosition
+                                    && unchanged.terrainContacts == before.terrainContacts
+                                    && unchanged.obstacleContacts == before.obstacleContacts
+                                    && unchanged.active == before.active,
+                                "servo preflight refusal does not publish a new physical state");
+                    }
+                    const auto toward = sign * std::numeric_limits<float>::infinity();
+                    const float origin = dot(center, axis);
+                    const float gap = std::nextafter(origin, toward) - origin;
+                    const auto requested = axis * std::nextafter(gap / (2 * step), toward);
+                    require(world.step(requested, 0, step), "bounded velocity request applied");
+                    const auto actual = world.state();
+                    require(actual.finite() && actual.terrainContacts == 0
+                                && actual.obstacleContacts == 0,
+                            "free-space velocity delivery has no contact intervention");
+                    require(dot(actual.position - center, axis) * sign > 0,
+                            "passive drag must not erase an otherwise representable request");
+                    ++variants;
+                }
+    std::cout << "free_body_velocity_variants=" << variants
+              << " servo_preflight_refusals=" << variants * 2 << '\n';
+}
 
 void walk(float scale, bool turn, bool reverse, bool barrier, const std::filesystem::path& output) {
     const auto point = [&](float x, float y, float z) {
@@ -180,7 +289,9 @@ void walk(float scale, bool turn, bool reverse, bool barrier, const std::filesys
                        + std::to_string(reverse) + '-' + std::to_string(barrier);
     std::ofstream trace(output / (label + ".csv"));
     require(bool(trace), "explicit trace owner");
-    trace << "leg,tick,px,py,pz,vx,vy,vz,ax,ay,az,dx,dy,dz,state,active,terrainContacts\n";
+    trace << std::setprecision(std::numeric_limits<float>::max_digits10);
+    trace << "leg,tick,px,py,pz,vx,vy,vz,ax,ay,az,dx,dy,dz,state,active,terrainContacts,"
+             "tx,ty,tz,dax,day,daz,remaining,pathPoint,reached\n";
     PhysicalJourney journey{scenario, settings, engine, *agent, world, centerOffset, trace};
     journey.travel(scenario.agent.goal, 0);
     journey.travel(scenario.agent.start, 1);
@@ -195,17 +306,31 @@ int main(int argc, char** argv) {
                 "explicit output directory required; optional --barrier reproduces the open corner "
                 "failure");
         PhysicsWorld uninitialized;
+        std::cout << std::setprecision(std::numeric_limits<float>::max_digits10);
         require(!uninitialized.allowSleeping(true) && !uninitialized.allowSleeping(false),
                 "sleep permission refuses an absent body");
         std::filesystem::create_directories(argv[1]);
+        velocityDelivery();
         std::size_t count{};
+        std::size_t failures{};
         for (float scale : {.5F, 1.F, 2.F})
             for (bool turn : {false, true})
                 for (bool reverse : {false, true}) {
-                    walk(scale, turn, reverse, argc == 3, argv[1]);
-                    count += 2;
+                    try {
+                        walk(scale, turn, reverse, argc == 3, argv[1]);
+                        count += 2;
+                    } catch (const std::exception& error) {
+                        if (argc == 2)
+                            throw;
+                        ++failures;
+                        std::cerr << "barrier_case=" << scale << ',' << turn << ',' << reverse
+                                  << " error=" << error.what() << '\n';
+                    }
                 }
-        std::cout << "sleep_permission_refusals=2 ground_physics_walks=" << count << '\n';
+        std::cout << "sleep_permission_refusals=2 ground_physics_walks=" << count
+                  << " barrier_failures=" << failures << '\n';
+        if (failures != 0)
+            return 1;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

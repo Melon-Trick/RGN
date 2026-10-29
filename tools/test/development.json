@@ -1,6 +1,12 @@
 {
   "version": 1,
   "scopes": {
+    "kinematic-progress": {
+      "targets": ["rgn.kinematic-position"],
+      "tests": ["kinematic-position"],
+      "java": false,
+      "python": false
+    },
     "lab-ground-physics": {
       "targets": ["rgn.lab-ground-physics"],
       "tests": ["lab-ground-physics"],

@@ -13,30 +13,57 @@ inline Vec3 integrateKinematicPosition(Vec3 position, Vec3 velocity, float timeS
     const auto displacement = velocity * timeStep;
     return position + displacement;
 }
-/// Lift only a nonzero intent lost by world-coordinate quantization, within the original
-/// speed cap. The actual response still requires the ordinary dynamics and swept certificate.
+namespace motion_detail {
+/// Scalar phase of the common lift: validated finite values, positive step, and
+/// lost implies a nonzero component. IEEE binary32 round-to-nearest/gradual-underflow
+/// semantics are the same as the position contract below. The addition needs half
+/// its directional ULP; the preceding float multiplication also needs a nonzero
+/// displacement quantum. Half a subnormal quantum is not representable: repeatedly
+/// nudging the scale can leave the velocity on the same float and still multiply to
+/// zero. Use the format's minimum displacement, never a metric tolerance or more work.
+/// Pure O(1) arithmetic/stack, no allocation, callbacks or retained state.
+inline double
+coordinateProgressScale(float origin, float component, float step, bool lost) noexcept {
+    if (!lost)
+        return std::numeric_limits<double>::infinity();
+    const float toward = std::copysign(std::numeric_limits<float>::infinity(), component);
+    const double gap = std::abs(double(std::nextafter(origin, toward)) - double(origin));
+    const double displacement =
+        std::max(.5 * gap, double(std::numeric_limits<float>::denorm_min()));
+    return displacement / std::abs(double(component) * double(step));
+}
+} // namespace motion_detail
+/// Lift a nonzero intent component lost by world-coordinate quantization, within the original
+/// speed cap. A changing coordinate does not prove that the other requested coordinates move:
+/// a host may physically constrain that changing axis while a quantized tangent remains stuck.
+/// A common positive factor preserves the requested ray before float rounding; no axis is snapped,
+/// no host/domain assumption is inferred, and the caller still certifies actual dynamics and sweep.
+/// With D=3 coordinates and the existing R=8 bounded ULP attempts: O(D*R)=O(1) time,
+/// O(D)=O(1) auxiliary storage, no allocation or retained state. Subnormal/cap-limited cases
+/// may keep the original request; this is not an unconditional progress guarantee. Oracle,
+/// shaping, allocation/callback and reclamation costs remain with the caller; no CPU gain claimed.
 inline Vec3 representableProgressVelocity(Vec3 position,
                                           Vec3 requested,
                                           float maximumSpeed,
                                           float timeStep) noexcept {
     if (!std::isfinite(timeStep) || !std::isfinite(maximumSpeed) || !(timeStep > 0)
-        || !(maximumSpeed > 0) || !position.finite() || !requested.finite()
-        || integrateKinematicPosition(position, requested, timeStep) != position)
+        || !(maximumSpeed > 0) || !position.finite() || !requested.finite())
+        return requested;
+    const auto nominal = integrateKinematicPosition(position, requested, timeStep);
+    if (!nominal.finite())
+        return requested;
+    const bool lostX = requested.x != 0 && nominal.x == position.x;
+    const bool lostY = requested.y != 0 && nominal.y == position.y;
+    const bool lostZ = requested.z != 0 && nominal.z == position.z;
+    if (!lostX && !lostY && !lostZ)
         return requested;
     const double speed = std::hypot(double(requested.x), double(requested.y), double(requested.z));
     if (!(speed > 0))
         return requested;
-    const auto threshold = [timeStep](float origin, float component) {
-        if (component == 0)
-            return std::numeric_limits<double>::infinity();
-        const float toward = component > 0 ? std::numeric_limits<float>::infinity()
-                                           : -std::numeric_limits<float>::infinity();
-        const double gap = std::abs(double(std::nextafter(origin, toward)) - double(origin));
-        return gap / (2 * std::abs(double(component) * double(timeStep)));
-    };
-    const double minimum = std::min({threshold(position.x, requested.x),
-                                     threshold(position.y, requested.y),
-                                     threshold(position.z, requested.z)});
+    const double minimum = std::min(
+        {motion_detail::coordinateProgressScale(position.x, requested.x, timeStep, lostX),
+         motion_detail::coordinateProgressScale(position.y, requested.y, timeStep, lostY),
+         motion_detail::coordinateProgressScale(position.z, requested.z, timeStep, lostZ)});
     const double maximum = double(maximumSpeed) / speed;
     if (!std::isfinite(minimum) || minimum >= maximum
         || minimum > double(std::numeric_limits<float>::max()))
@@ -45,14 +72,19 @@ inline Vec3 representableProgressVelocity(Vec3 position,
                                   std::numeric_limits<float>::infinity());
     if (!std::isfinite(factor))
         return requested;
-    for (unsigned attempt = 0; attempt < 8; ++attempt) {
+    // Preserve the original bounded local arithmetic work; exhausting these adjacent
+    // scale values keeps the original request, without claiming a progress certificate.
+    constexpr unsigned maximumScaleRefinements = 8;
+    for (unsigned attempt = 0; attempt < maximumScaleRefinements; ++attempt) {
         const auto candidate = requested * factor;
         if (!candidate.finite())
             return requested;
         if (std::hypot(double(candidate.x), double(candidate.y), double(candidate.z))
             > double(maximumSpeed))
             return requested;
-        if (integrateKinematicPosition(position, candidate, timeStep) != position)
+        const auto next = integrateKinematicPosition(position, candidate, timeStep);
+        if ((lostX && next.x != position.x) || (lostY && next.y != position.y)
+            || (lostZ && next.z != position.z))
             return candidate;
         factor = std::nextafter(factor, std::numeric_limits<float>::infinity());
     }

@@ -36,6 +36,11 @@ public:
     // contact response and wake-up. Legacy initialization keeps sleeping disabled.
     // Synchronous: call between steps; failure leaves the body unchanged.
     [[nodiscard]] bool allowSleeping(bool allowed);
+    // Bounded force servo, compensating the body's observed passive linear damping.
+    // Gravity, contacts, solver clamps and rounding remain physical disturbances;
+    // the acceleration limit bounds actuator force/mass, not total contact acceleration.
+    // Non-invertible damping intervals or unrepresentable forces refuse before applying
+    // force/moving the obstacle. A later Jolt update failure is not a physics rollback.
     [[nodiscard]] bool step(Vec3 desiredVelocity, float simulationTime, float deltaTime);
     [[nodiscard]] PhysicsState state() const noexcept;
     [[nodiscard]] const std::string& error() const noexcept;
