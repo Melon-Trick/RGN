@@ -83,4 +83,3 @@ extern "C" UpdateError witnessedUpdate(JPH::PhysicsSystem* physics,
     witness.deliveredFailures += delivered != UpdateError::None;
     return delivered;
 }
-

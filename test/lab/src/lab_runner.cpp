@@ -206,6 +206,67 @@ void recordFailure(RunMetrics& metrics, std::string failure) {
     return delta.length() - agentRadius;
 }
 
+void consumePhysicsStep(RunMetrics& metrics, const PhysicsStepResult& result, Vec3 goal) {
+    metrics.physicsFinite = result.observation.finite();
+    if (!result.completed())
+        return;
+    ++metrics.steps;
+    // Scenario owns a fixed interval for this run. Multiplication preserves the
+    // existing successful-run clock exactly; a completed failure consumes it too.
+    metrics.simulationSeconds = static_cast<double>(metrics.steps) * result.elapsedSeconds;
+    metrics.obstacleContacts = result.observation.obstacleContacts;
+    if (metrics.physicsFinite) {
+        metrics.maximumObservedSpeed = std::max(metrics.maximumObservedSpeed, result.observation.velocity.length());
+        metrics.finalGoalDistance = distance(result.observation.position, goal);
+    }
+}
+
+TelemetryFrame observedFrame(const Scenario& scenario,
+                             const RunMetrics& metrics,
+                             const PhysicsState& observed,
+                             Vec3 desiredVelocity,
+                             std::size_t step) {
+    TelemetryFrame frame;
+    frame.step = step;
+    frame.simulationTime = metrics.simulationSeconds;
+    frame.physics = observed;
+    frame.desiredVelocity = desiredVelocity;
+    frame.agentHalfExtents = {scenario.agent.radius, scenario.agent.radius,
+                              scenario.agent.halfHeight + scenario.agent.radius};
+    frame.obstacleHalfExtents = scenario.obstacle.halfExtents;
+    frame.goalDistance = metrics.finalGoalDistance;
+    frame.replans = metrics.replans;
+    return frame;
+}
+
+struct PhysicalReportContext {
+    const Scenario& scenario;
+    const Volume& volume;
+    const VolumeBuildSettings& settings;
+    Telemetry& telemetry;
+};
+
+void reportCompletedRefusal(const PhysicalReportContext& context,
+                            RunMetrics& metrics,
+                            const PhysicsStepResult& result,
+                            Vec3 desiredVelocity,
+                            std::size_t step) {
+    if (!result.completed() || !result.observation.finite())
+        return;
+    // Inspect the retained navigation view without publishing/replanning a route
+    // after a physical refusal. Only finite factual poses enter the frame stream.
+    auto frame = observedFrame(context.scenario, metrics, result.observation, desiredVelocity, step);
+    frame.clearance = context.volume.clearanceAt(result.observation.position,
+                                                 context.settings.maximumPropagatedDistance);
+    frame.obstacleSeparation = obstacleSeparation(result.observation.position, context.scenario.agent.radius,
+                                                 result.observation.obstaclePosition, context.scenario.obstacle.halfExtents);
+    metrics.minimumObservedClearance = std::min(metrics.minimumObservedClearance, frame.clearance);
+    metrics.minimumObstacleSeparation = std::min(metrics.minimumObstacleSeparation, frame.obstacleSeparation);
+    metrics.navigationVolumeContainment = context.volume.contains(result.observation.position);
+    if (!context.telemetry.logFrame(frame))
+        recordFailure(metrics, context.telemetry.error());
+}
+
 [[nodiscard]] bool cardinallyReachable(const Volume& volume,
                                        Int3 start,
                                        Int3 goal,
@@ -397,6 +458,8 @@ int runLab(const LabRunOptions& options) {
                                                          initialPhysics.obstaclePosition,
                                                          scenario.obstacle.halfExtents);
     metrics.minimumObstacleSeparation = initialFrame.obstacleSeparation;
+    metrics.minimumObservedClearance = initialFrame.clearance;
+    metrics.finalGoalDistance = initialFrame.goalDistance;
     const auto logNavigation = [&](double simulationTime) {
         if (controller.path().points.size() < 2U)
             return true;
@@ -414,6 +477,7 @@ int runLab(const LabRunOptions& options) {
         return 2;
     }
     auto previousObservedVelocity = initialPhysics.velocity;
+    const PhysicalReportContext physicsReports{scenario, *built.volume, buildSettings, telemetry};
     float replanClock{};
     NavigationDynamicReplanner replanner;
     for (std::size_t step = 0; step < scenario.maximumSteps; ++step) {
@@ -431,13 +495,15 @@ int runLab(const LabRunOptions& options) {
             recordFailure(metrics, "movement controller produced no valid command");
             break;
         }
-        if (!physics.step(command.desiredVelocity, simulationTime, scenario.timeStep)) {
-            metrics.physicsFinite = false;
+        const auto physicalStep = physics.stepWithReceipt(command.desiredVelocity, simulationTime, scenario.timeStep);
+        const auto& updated = physicalStep.observation;
+        consumePhysicsStep(metrics, physicalStep, goal);
+        if (!physicalStep.succeeded()) {
             recordFailure(metrics, "physics step failed: " + physics.error());
+            reportCompletedRefusal(physicsReports, metrics, physicalStep, command.desiredVelocity, step);
             break;
         }
 
-        const auto updated = physics.state();
         if (!built.volume->contains(updated.position)) {
             metrics.navigationVolumeContainment = false;
             recordFailure(metrics, "agent left the navigation volume");
@@ -448,13 +514,6 @@ int runLab(const LabRunOptions& options) {
         // Retaining updated.velocity here would erase actual acceleration (including
         // damping and contacts) and feed zero into the jerk-limited controller.
         previousObservedVelocity = current.velocity;
-        metrics.steps = step + 1U;
-        metrics.simulationSeconds =
-            static_cast<double>(step + 1U) * static_cast<double>(scenario.timeStep);
-        metrics.obstacleContacts = updated.obstacleContacts;
-        metrics.maximumObservedSpeed =
-            std::max(metrics.maximumObservedSpeed, updated.velocity.length());
-        metrics.finalGoalDistance = distance(updated.position, goal);
         obstacleSweep = sampleObstacleSweep(terrain,
                                             scenario.obstacle,
                                             static_cast<float>(metrics.simulationSeconds),
@@ -517,19 +576,9 @@ int runLab(const LabRunOptions& options) {
         }
 
         if (step % scenario.telemetryStride == 0U) {
-            TelemetryFrame frame;
-            frame.step = step;
-            frame.simulationTime = metrics.simulationSeconds;
-            frame.physics = updated;
-            frame.desiredVelocity = command.desiredVelocity;
-            frame.agentHalfExtents = {scenario.agent.radius,
-                                      scenario.agent.radius,
-                                      scenario.agent.halfHeight + scenario.agent.radius};
-            frame.obstacleHalfExtents = scenario.obstacle.halfExtents;
-            frame.goalDistance = metrics.finalGoalDistance;
+            auto frame = observedFrame(scenario, metrics, updated, command.desiredVelocity, step);
             frame.clearance = clearance;
             frame.obstacleSeparation = currentObstacleSeparation;
-            frame.replans = metrics.replans;
             if (!telemetry.logFrame(frame)) {
                 recordFailure(metrics, telemetry.error());
                 break;
@@ -537,7 +586,6 @@ int runLab(const LabRunOptions& options) {
         }
 
         if (!updated.finite() || updated.position.z < terrain.minimumHeight() - 3.0F) {
-            metrics.physicsFinite = false;
             recordFailure(metrics, "agent left the valid physical world");
             break;
         }

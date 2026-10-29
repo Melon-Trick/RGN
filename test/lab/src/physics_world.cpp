@@ -349,11 +349,18 @@ bool PhysicsWorld::allowSleeping(bool allowed) {
 }
 
 bool PhysicsWorld::step(Vec3 desiredVelocity, float simulationTime, float deltaTime) {
+    return stepWithReceipt(desiredVelocity, simulationTime, deltaTime).succeeded();
+}
+
+PhysicsStepResult PhysicsWorld::stepWithReceipt(Vec3 desiredVelocity, float simulationTime, float deltaTime) {
     auto& implementation = *implementation_;
+    const auto reject = [&](PhysicsStepFailure failure, const char* message) {
+        implementation.error = message;
+        return PhysicsStepResult{PhysicsStepPhase::rejected, failure, implementation.state, 0, 0};
+    };
     if (!implementation.initialized || !desiredVelocity.finite() || !std::isfinite(simulationTime)
         || !std::isfinite(deltaTime) || deltaTime <= 0.0F) {
-        implementation.error = "invalid physics step";
-        return false;
+        return reject(PhysicsStepFailure::invalidRequest, "invalid physics step");
     }
 
     auto& bodies = implementation.physics.GetBodyInterface();
@@ -363,8 +370,7 @@ bool PhysicsWorld::step(Vec3 desiredVelocity, float simulationTime, float deltaT
         const JPH::BodyLockRead lock(implementation.physics.GetBodyLockInterface(),
                                      implementation.agentBody);
         if (!lock.Succeeded()) {
-            implementation.error = "cannot observe the agent velocity servo";
-            return false;
+            return reject(PhysicsStepFailure::unavailableBody, "cannot observe the agent velocity servo");
         }
         currentVelocity = fromPhysics(lock.GetBody().GetLinearVelocity());
         damping = lock.GetBody().GetMotionProperties()->GetLinearDamping();
@@ -379,13 +385,12 @@ bool PhysicsWorld::step(Vec3 desiredVelocity, float simulationTime, float deltaT
     // this is a servo correction, not a CPU or asymptotic improvement claim.
     const float attenuation = 1.F - damping * deltaTime;
     if (!std::isfinite(attenuation) || attenuation <= 0) {
-        implementation.error = "velocity servo interval has no invertible damping response";
-        return false;
+        return reject(PhysicsStepFailure::invalidDampingResponse,
+                      "velocity servo interval has no invertible damping response");
     }
     auto velocityDelta = desiredVelocity / attenuation - currentVelocity;
     if (!velocityDelta.finite()) {
-        implementation.error = "velocity servo request is not representable";
-        return false;
+        return reject(PhysicsStepFailure::unrepresentableVelocity, "velocity servo request is not representable");
     }
     const auto maximumDelta = implementation.scenario->agent.maximumAcceleration * deltaTime;
     const auto deltaLength = velocityDelta.length();
@@ -394,8 +399,7 @@ bool PhysicsWorld::step(Vec3 desiredVelocity, float simulationTime, float deltaT
     }
     const auto force = velocityDelta * (implementation.scenario->agent.mass / deltaTime);
     if (!force.finite()) {
-        implementation.error = "velocity servo force is not representable";
-        return false;
+        return reject(PhysicsStepFailure::unrepresentableForce, "velocity servo force is not representable");
     }
     const auto movingObstacle = sampleObstaclePosition(
         *implementation.terrain, implementation.scenario->obstacle, simulationTime + deltaTime);
@@ -414,12 +418,16 @@ bool PhysicsWorld::step(Vec3 desiredVelocity, float simulationTime, float deltaT
     const auto updateError = implementation.physics.Update(
         deltaTime, 1, implementation.allocator.get(), implementation.jobs.get());
     implementation.observe();
+    PhysicsStepResult result{PhysicsStepPhase::completed, PhysicsStepFailure::none, implementation.state,
+                             static_cast<double>(deltaTime), static_cast<std::uint32_t>(updateError)};
     if (updateError != JPH::EPhysicsUpdateError::None) {
         implementation.error = "Jolt reported a physics update error";
-        return false;
+        result.failure = PhysicsStepFailure::backendUpdate;
+    } else if (!result.observation.finite()) {
+        implementation.error = "physics observation is not finite";
+        result.failure = PhysicsStepFailure::nonfiniteObservation;
     }
-
-    return implementation.state.finite();
+    return result;
 }
 
 PhysicsState PhysicsWorld::state() const noexcept {

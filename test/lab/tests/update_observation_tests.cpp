@@ -7,6 +7,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <iostream>
 #include <limits>
@@ -46,6 +47,40 @@ struct Audit {
     std::size_t commandDifferences{};
 };
 
+void typedPreflightRefusals() {
+    Scenario scenario;
+    scenario.name = "typed-preflight-receipt";
+    scenario.terrain.resolution = 17;
+    scenario.terrain.amplitude = 0;
+    scenario.obstacle.center = {6, 6, 0};
+    scenario.obstacle.travelDistance = 0;
+    const Terrain terrain{scenario};
+    PhysicsWorld world;
+    require(world.initialize(terrain, scenario, {0, 0, 3}), "typed preflight world initialized");
+    const auto before = world.state();
+    witness = {};
+    struct Request {
+        Vec3 desired;
+        float interval;
+        PhysicsStepFailure failure;
+    };
+    const Request requests[]{
+        {{std::numeric_limits<float>::quiet_NaN(), 0, 0}, 1.F/60, PhysicsStepFailure::invalidRequest},
+        {{}, 0, PhysicsStepFailure::invalidRequest},
+        {{}, -1, PhysicsStepFailure::invalidRequest},
+        {{}, 5, PhysicsStepFailure::invalidDampingResponse},
+        {{std::numeric_limits<float>::max(), 0, 0}, .1F, PhysicsStepFailure::unrepresentableVelocity},
+        {{}, 1.e-37F, PhysicsStepFailure::unrepresentableForce}};
+    for (const auto& request : requests) {
+        const auto result = world.stepWithReceipt(request.desired, 0, request.interval);
+        require(!result.succeeded() && !result.completed() && result.failure == request.failure
+                    && result.elapsedSeconds == 0 && result.backendErrorBits == 0
+                    && sameState(result.observation, before) && witness.calls == 0,
+                "each preflight cause is typed, stable and consumes no backend interval");
+    }
+    std::cout << "typed_preflight_causes=6 backend_updates=" << witness.calls << '\n';
+}
+
 void journey(Audit& audit, float scale, float halfHeight, Vec3 axis, float interval, EPhysicsUpdateError error) {
     Scenario scenario;
     scenario.name = "physical-update-observation";
@@ -67,18 +102,27 @@ void journey(Audit& audit, float scale, float halfHeight, Vec3 axis, float inter
             "physical update witness initialized");
     witness = {};
     witness.injected = error;
-    const bool advanced = world.step(axis * scale, .375F, scenario.timeStep);
+    const auto receipt = world.stepWithReceipt(axis * scale, .375F, scenario.timeStep);
+    const bool advanced = receipt.succeeded();
     require(witness.calls == 1 && witness.backend == EPhysicsUpdateError::None,
             "exactly one real successful Jolt update precedes fault delivery");
     require(advanced == (error == EPhysicsUpdateError::None), "host preserves the delivered update status");
+    require(receipt.completed() && receipt.elapsedSeconds == static_cast<double>(scenario.timeStep)
+                && receipt.backendErrorBits == static_cast<std::uint32_t>(error)
+                && receipt.failure == (advanced ? PhysicsStepFailure::none : PhysicsStepFailure::backendUpdate),
+            "receipt preserves completed phase, interval and exact backend bits on success and failure");
     const auto observed = world.state();
+    require(sameState(receipt.observation, observed), "receipt owns the completed observation by value");
     audit.mismatches += !observedBackend(observed);
     audit.commandDifferences += sampleObstaclePosition(terrain, scenario.obstacle, .375F + scenario.timeStep)
                                 != witness.actual.obstaclePosition;
     audit.failures += !advanced;
     if (!advanced)
         require(!world.error().empty(), "late failure retains its diagnostic");
-    require(!world.step({std::numeric_limits<float>::quiet_NaN(), 0, 0}, 0, scenario.timeStep)
+    const auto rejected = world.stepWithReceipt({std::numeric_limits<float>::quiet_NaN(), 0, 0}, 0, scenario.timeStep);
+    require(!rejected.succeeded() && rejected.phase == PhysicsStepPhase::rejected
+                && rejected.failure == PhysicsStepFailure::invalidRequest && rejected.elapsedSeconds == 0
+                && rejected.backendErrorBits == 0 && sameState(rejected.observation, observed)
                 && !world.step({}, 0, 0),
             "preflight refusals do not advance the backend");
     require(witness.calls == 1 && sameState(observed, world.state()), "preflight preserves the latest physical state");
@@ -87,6 +131,7 @@ void journey(Audit& audit, float scale, float halfHeight, Vec3 axis, float inter
     witness.injected = EPhysicsUpdateError::None;
     require(world.step(axis * scale, .375F + scenario.timeStep, scenario.timeStep), "explicit next update succeeds");
     require(witness.calls == 2, "one explicit request produces one update without replay or refund");
+    require(sameState(receipt.observation, observed), "later execution cannot mutate a retained receipt");
     audit.mismatches += !observedBackend(world.state());
     ++audit.variants;
 }
@@ -94,6 +139,7 @@ void journey(Audit& audit, float scale, float halfHeight, Vec3 axis, float inter
 
 int main() {
     try {
+        typedPreflightRefusals();
         constexpr auto manifold = EPhysicsUpdateError::ManifoldCacheFull;
         constexpr auto pairs = EPhysicsUpdateError::BodyPairCacheFull;
         constexpr auto contacts = EPhysicsUpdateError::ContactConstraintsFull;

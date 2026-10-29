@@ -71,14 +71,18 @@ explicitement skipped. Pour changer le producteur physique, ajouter uniquement
 `lab-agent-body`, `lab-ground-physics` et `lab-world-regression`. Après modification
 du seul témoin/câblage, rejouer ce seul contrat et sa revue ; le catalogue de
 scopes utilise le seul `--python-test test_development_scopes.py` sous `tools`.
-Les flags injectés ne prouvent pas l’épuisement réel des caches ni la consommation
-du temps/refus dans LabRunner. [Preuves et limites](../../test/benchmarks/reports/lab-update-observation-20261029/README.md).
+Les flags injectés ne prouvent pas l’épuisement réel des caches. La consommation
+du temps/refus dans LabRunner appartient au contrat composé ci-dessous. [Preuves et limites](../../test/benchmarks/reports/lab-update-observation-20261029/README.md).
 
 `lab-physics-admission` appelle le même `runLab` que le CLI, via `rgn_lab_runner`,
 avec le témoin Jolt de `tests/support`. Le parcours normal vérifie un update réel
 par pas déclaré jusqu’au rapport terminal. Le test est soumis à la même capacité
-de wrapping que `lab-update-observation`. Il prépare le reçu d’échec composé ;
-sa qualification normale ne valide pas encore l’horloge après un refus tardif.
+de wrapping que `lab-update-observation`. Les14 parcours de refus composés vérifient
+phase/temps, état final fini, dernière frame et événement, dont un intervalle
+terminé sans déplacement visible et un refus préalable sans Update. Les591 pas
+du parcours normal restent vérifiés. Après changement du seul test, rejouer
+ce seul contrat et sa revue ; après changement de PhysicsWorld, ajouter ses
+quatre consommateurs directs listés ci-dessus. [Preuves et limites](../../test/benchmarks/reports/lab-step-receipt-20261029/README.md).
 
 Pour la seule admission/publication des observations d'acteurs Studio, choisir
 `actor-publication-contract` : `editor-actor-frame` et `editor-actor-motion`,

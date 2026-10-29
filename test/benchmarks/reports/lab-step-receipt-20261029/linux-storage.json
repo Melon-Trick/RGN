@@ -1,0 +1,10 @@
+{
+  "scratch_paths": [
+    "/tmp/rgn-lab-receipt-baseline-lpxapezv",
+    "/tmp/rgn-lab-step-receipt-8pc9leub",
+    "/tmp/rgn-lab-step-receipt-00qt42wu"
+  ],
+  "all_retired": true,
+  "method": "Path.exists checked in WSL Ubuntu after verified archive/copy; no directories deleted by the audit",
+  "vhd_contraction_claimed": false
+}
