@@ -8,6 +8,24 @@ le changement. `auto` et `full` restent disponibles pour les campagnes complète
 explicitement demandées ; ils ne sont pas le retour court de développement.
 Un passage ciblé ne qualifie que les contrats effectivement exécutés.
 
+Pour les outils Python, ajouter `--python-test test_development.py` à un scope
+Python explicite, par exemple `--scope tools`, et répéter l’option pour ses seuls
+consommateurs directs. Fournir le nom exact d’un fichier sous `tools/test`, sans
+chemin ni wildcard. Le runner charge ce module directement : aucune découverte
+récursive de packages portant un autre test ou le même basename. Les fichiers
+sont exécutés dans l’ordre demandé et consignés dans `python_tests` et leurs
+stages distincts ; un échec ne déclenche ni autre suite ni retry. Une sortie sans
+compte unittest ou avec zéro test ne qualifie pas la sélection. Les skips restent
+visibles dans les logs, sans prouver le comportement ignoré.
+L’option exige des scopes explicites compatibles et leur admission précède tout
+inventaire Git. Les autres scopes demandés conservent leurs propres contrôles.
+Sans cette option, la découverte Python complète existante reste inchangée pour
+les campagnes globales explicitement demandées.
+
+```sh
+python tools/test/development.py --scope tools --python-test test_native_include_architecture.py --python-test test_native_source_inventory.py --path native/cmake/include_resolution.cmake --jobs 2
+```
+
 `ground-route-anchors` sélectionne seulement `rgn.ground-straight-capacity`
 et `rgn.ground-path-support` : fidélité des ancres, capacités et support Ground.
 Le filtre `rgn.ground-straight-capacity --near-anchors-only` conserve les 1 296

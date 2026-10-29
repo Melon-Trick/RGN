@@ -1,19 +1,132 @@
 """Safety of the short development loop, independent of native workloads."""
 
+from contextlib import redirect_stderr
+import io
 import json
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
-from development import POLICY, ROOT, changed_files, java_steps, load_policy, native_steps, select_tests
+from development import (POLICY, ROOT, changed_files, java_steps, load_policy, native_steps,
+                         main, python_steps, python_test_patterns, select_tests)
 from development_scopes import automatic_scope
-from regression.core import check_junit
+from regression.core import Report, check_junit
 
 
 class DevelopmentTests(unittest.TestCase):
+    def test_python_selection_requires_distinct_exact_owned_files(self):
+        names = ["test_development_scopes.py", "test_development.py"]
+        self.assertEqual(python_test_patterns(names), tuple(names))
+        self.assertIsNone(python_test_patterns(None))
+        invalid = [[], names + names[:1], ["test*.py"], ["../test_development.py"],
+                   ["tools/test/test_development.py"], ["--help"], ["test_missing.py"],
+                   ["TEST_development.py"], ["test_development.py\n"]]
+        for selection in invalid:
+            with self.subTest(selection=selection), self.assertRaises(ValueError):
+                python_test_patterns(selection)
+
+    def test_python_selected_files_keep_order_and_never_use_broad_discovery(self):
+        args = SimpleNamespace(cmake=None, timeout=17)
+        report = SimpleNamespace(run=Mock(return_value="Ran 3 tests in 0.001s\n\nOK\n"))
+        with patch.dict("os.environ"), patch("development.resolve_tool", return_value="owned-cmake"):
+            python_steps(args, report, ("test_development_scopes.py", "test_development_inventory.py"))
+        calls = report.run.call_args_list
+        self.assertEqual([call.args[0] for call in calls],
+                         ["python-test_development_scopes", "python-test_development_inventory"])
+        for call, pattern in zip(calls, ["test_development_scopes.py", "test_development_inventory.py"]):
+            command = call.args[1]
+            self.assertEqual(command[-2:], [ROOT / "tools/test", Path(pattern).stem])
+            self.assertNotIn("discover", command)
+            self.assertNotIn("test*.py", command)
+            self.assertEqual(call.args[2], 17)
+
+    def test_python_failure_stops_before_the_next_selected_file(self):
+        report = SimpleNamespace(run=Mock(side_effect=RuntimeError("selected suite failed")))
+        with patch.dict("os.environ"), patch("development.resolve_tool", return_value="owned-cmake"):
+            with self.assertRaisesRegex(RuntimeError, "selected suite failed"):
+                python_steps(SimpleNamespace(cmake=None, timeout=17), report,
+                             ("test_development.py", "test_development_scopes.py"))
+        self.assertEqual(report.run.call_count, 1)
+
+    def test_exact_file_does_not_import_other_packages_or_duplicate_basenames(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            tests = root / "tools/test"
+            nested = tests / "unrelated"
+            nested.mkdir(parents=True)
+            (tests / "test_focus.py").write_text(
+                "import unittest\nclass Focus(unittest.TestCase):\n"
+                "    def test_selected(self): self.assertTrue(True)\n", encoding="utf-8")
+            (nested / "__init__.py").write_text(
+                "raise RuntimeError('unselected package was imported')\n", encoding="utf-8")
+            (nested / "test_focus.py").write_text(
+                "raise RuntimeError('unselected duplicate basename was executed')\n", encoding="utf-8")
+            report = Report(root / "receipt")
+            with patch("development.ROOT", root), patch.dict("os.environ"), \
+                    patch("development.resolve_tool", return_value="unused-cmake"):
+                python_steps(SimpleNamespace(cmake=None, timeout=17), report, ("test_focus.py",))
+            log = (report.output / "python-test_focus.log").read_text(encoding="utf-8")
+            self.assertIn("Ran 1 test", log)
+            self.assertNotIn("unselected", log)
+
+    def test_python_empty_selection_receipts_cannot_qualify(self):
+        for output in ["Ran 0 tests in 0.001s\nOK\n", "no unittest summary"]:
+            report = SimpleNamespace(run=Mock(return_value=output))
+            with self.subTest(output=output), patch.dict("os.environ"), \
+                    patch("development.resolve_tool", return_value="owned-cmake"):
+                with self.assertRaisesRegex(ValueError, "no executed-test count"):
+                    python_steps(SimpleNamespace(cmake=None, timeout=17), report, ("test_development.py",))
+
+    def test_legacy_python_discovery_is_unchanged_when_no_files_are_requested(self):
+        report = SimpleNamespace(run=Mock())
+        with patch.dict("os.environ"), patch("development.resolve_tool", return_value="owned-cmake"):
+            python_steps(SimpleNamespace(cmake=None, timeout=17), report, None)
+        self.assertEqual(report.run.call_count, 1)
+        self.assertEqual(report.run.call_args.args[0], "python")
+        self.assertEqual(report.run.call_args.args[1][-2:], ["-p", "test*.py"])
+
+    def test_cli_python_selection_refuses_incompatible_scope_before_output(self):
+        for scopes in [[], ["--scope", "auto"], ["--scope", "docs"]]:
+            with self.subTest(scopes=scopes), tempfile.TemporaryDirectory() as directory:
+                output = Path(directory) / "output"
+                result = subprocess.run(
+                    [sys.executable, str(ROOT / "tools/test/development.py"), *scopes,
+                     "--python-test", "test_development.py", "--path", "tools/test/development.py",
+                     "--output", str(output)],
+                    capture_output=True, text=True, check=False)
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertFalse(output.exists())
+
+    def test_python_refused_scope_never_reads_repository(self):
+        errors = io.StringIO()
+        with patch("sys.argv", ["development.py", "--scope", "docs", "--python-test", "test_development.py"]), \
+                patch("development.changed_files", side_effect=AssertionError("unexpected Git inventory")) as inventory, \
+                redirect_stderr(errors), self.assertRaises(SystemExit) as failure:
+            main()
+        self.assertEqual(failure.exception.code, 2)
+        self.assertIn("requires a Python-enabled scope", errors.getvalue())
+        inventory.assert_not_called()
+
+    def test_cli_runs_only_the_requested_python_file_and_records_it(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools/test/development.py"), "--scope", "tools",
+                 "--python-test", "test_development_inventory.py",
+                 "--path", "tools/test/development.py", "--output", directory],
+                capture_output=True, text=True, check=False)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            receipts = list(Path(directory).glob("*/regression.json"))
+            self.assertEqual(len(receipts), 1)
+            receipt = json.loads(receipts[0].read_text(encoding="utf-8"))
+            self.assertTrue(receipt["passed"])
+            self.assertEqual(receipt["python_tests"], ["test_development_inventory.py"])
+            self.assertEqual([stage["name"] for stage in receipt["stages"]],
+                             ["diff", "revision", "python-test_development_inventory"])
+
     def native_fixture(self, directory):
         root = Path(directory)
         build = root / "configured build"

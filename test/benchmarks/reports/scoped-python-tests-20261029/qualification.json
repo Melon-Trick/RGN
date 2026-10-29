@@ -1,0 +1,31 @@
+{
+  "base": "e27024c2c5c72fc3102a191a6eef1a6892860ca4",
+  "source_sha256_lf": {
+    "tools/test/development.py": "2a6615dfdb1b407ab9537967539e20abf0b454192762254b7aaa4ce132f8f539",
+    "tools/test/test_development.py": "9e428b75ad659899efab974c2893476f3a0cd056f1ec702dc655cd3ae93cd899"
+  },
+  "files": [
+    "test_development.py",
+    "test_development_scopes.py",
+    "test_development_inventory.py"
+  ],
+  "counts": [
+    22,
+    9,
+    6
+  ],
+  "windows_receipt": "owner/windows-exact-final/20261029-092830-7510a61a/regression.json",
+  "linux_receipt": "development/20261029-092845-a84a39a0/regression.json",
+  "exact_file_red_log": "owner/red-exact-file/20261029-092749-94ad3a49/python-test_development.log",
+  "archive_bytes": 21568,
+  "archive_sha256": "0918ea10fa43d3cc498965adabbb1dabb74c5661cb01c8cdb3501dc2e69f023e",
+  "archive_files": 47,
+  "archive_raw_bytes": 147591,
+  "limitations": [
+    "Only runner/scope/inventory contract files; no full Python qualification",
+    "Existing full discovery remains for explicitly requested global campaigns",
+    "Skips do not qualify ignored behavior",
+    "CMake configuration479.3s and generic Git/WSL cost not solved or benchmarked by this unit",
+    "Interrupted diagnostic and sandbox temp failure retained, not passes"
+  ]
+}

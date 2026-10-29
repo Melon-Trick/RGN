@@ -1,0 +1,5 @@
+{
+  "root": "build/scoped-python-tests-20261029",
+  "logical_retired_bytes": 112320,
+  "retention": "Archive all owned sources/receipts/probes before deleting closed Windows owner; Linux wrappers archived/verified and removed scratch in the same live process; active physical/historical references preserved."
+}

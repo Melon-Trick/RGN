@@ -18,6 +18,13 @@ from regression.cmake import cache, read_cache
 from regression.core import Report, check_catalogs, check_junit, digest
 
 POLICY = Path(__file__).with_name("development.json")
+# The explicit file worker imports one admitted top-level module. Unittest's
+# recursive discovery can import unrelated package hooks or duplicate basenames
+# even with an exact filename pattern. Insert the owning directory first while
+# keeping the caller's working directory/environment and ordinary unittest output.
+_PYTHON_FILE_SUITE = (
+    "import sys, unittest; sys.path.insert(0, sys.argv.pop(1)); unittest.main(module=None)"
+)
 
 
 def load_policy(path):
@@ -143,6 +150,38 @@ def java_steps(args, report):
     report.run("java", command, args.timeout)
 
 
+def python_test_patterns(requested):
+    """Select exact first-party test filenames; None retains legacy full discovery."""
+    if requested is None:
+        return None
+    root = ROOT / "tools/test"
+    names = {path.name for path in root.iterdir()}
+    selected = []
+    for name in requested:
+        if (not re.fullmatch(r"test[A-Za-z0-9_]*[.]py", name) or name in selected
+                or name not in names or not (root / name).is_file()):
+            raise ValueError(f"Expected a distinct existing Python test filename, without paths or wildcards: {name}")
+        selected.append(name)
+    if not selected:
+        raise ValueError("Python test selection cannot be empty")
+    return tuple(selected)
+
+
+def python_steps(args, report, patterns):
+    """Run only admitted files in order; a refusal never retries another suite."""
+    os.environ["CMAKE"] = resolve_tool("cmake", args.cmake or os.environ.get("CMAKE"))
+    for pattern in patterns if patterns is not None else ("test*.py",):
+        stage = "python" if patterns is None else "python-" + Path(pattern).stem
+        command = ([sys.executable, "-m", "unittest", "discover", "-s", ROOT / "tools/test", "-p", pattern]
+                   if patterns is None else
+                   [sys.executable, "-c", _PYTHON_FILE_SUITE, ROOT / "tools/test", Path(pattern).stem])
+        output = report.run(stage, command, args.timeout)
+        if patterns is not None:
+            counts = re.findall(r"^Ran (\d+) tests? in ", output, re.MULTILINE)
+            if not counts or int(counts[-1]) == 0:
+                raise ValueError(f"Selected Python file produced no executed-test count: {pattern}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scope", action="append", help="Repeat to combine scopes in one build/test/Gradle graph; default: auto")
@@ -158,6 +197,8 @@ def main():
     parser.add_argument("--timeout", type=int, default=1800)
     parser.add_argument("--cmake")
     parser.add_argument("--ctest")
+    parser.add_argument("--python-test", action="append", metavar="FILENAME",
+                        help="Run only this exact tools/test/test*.py file; repeat; requires explicit Python-enabled scopes")
     parser.add_argument("--library", type=Path)
     parser.add_argument("--layout-tool", type=Path)
     parser.add_argument("--publication", action="store_true")
@@ -166,6 +207,8 @@ def main():
     parser.add_argument("--output", type=Path, default=ROOT / "build/development")
     parser.add_argument("--plan", action="store_true", help="Print selection without running builds or tests")
     args = parser.parse_args()
+    if args.python_test and (not args.scope or "auto" in args.scope):
+        parser.error("--python-test requires explicit scopes, not auto")
     if args.jobs < 1 or args.timeout < 1:
         parser.error("jobs and timeout must be positive")
     started = time.perf_counter()
@@ -177,9 +220,23 @@ def main():
         print(format_catalog(catalog))
         return 0
     try:
+        # Explicit scope composition depends on the registry, not changed files.
+        # Admit the command before Git reads G repository paths: a rejected scope
+        # must not scan G. Registry composition keeps its own costs; file admission
+        # for D test-directory entries, P names and maximum name length L costs
+        # expected O((D + P*P)*L) CPU/O(D*L + P) auxiliary storage, plus P file probes.
+        # Filesystem latency, Git/subprocess work and reclamation are separate.
+        # No cache or healthy-run CPU improvement is claimed for this ordering.
+        if args.python_test:
+            names, scope = compose_scopes(policy, args.scope, [])
+            if not scope["python"]:
+                raise ValueError("--python-test requires a Python-enabled scope")
+            python_patterns = python_test_patterns(args.python_test)
         paths = declared_paths(args.path, args.scope)
         changes = changed_files(args.base, paths=paths, timeout=args.timeout)
-        names, scope = compose_scopes(policy, args.scope, changes)
+        if not args.python_test:
+            names, scope = compose_scopes(policy, args.scope, changes)
+            python_patterns = None
     except (ValueError, OSError, subprocess.SubprocessError) as error:
         parser.error(str(error))
     name = "+".join(names)
@@ -191,7 +248,8 @@ def main():
                 "changed_files": changes, "policy_sha256": digest(args.policy), "selection": scope,
                 "change_inventory": "repository" if paths is None else "declared-paths",
                 "declared_paths": paths,
-                "performance_gate": False, "publication": args.publication}
+                "performance_gate": False, "publication": args.publication,
+                "python_tests": list(python_patterns) if python_patterns is not None else None}
     if args.plan:
         print(json.dumps(metadata, indent=2))
         return 0
@@ -205,9 +263,7 @@ def main():
         if scope["targets"] is None or scope["targets"]:
             native_steps(args, scope, report)
         if scope["python"]:
-            os.environ["CMAKE"] = resolve_tool("cmake", args.cmake or os.environ.get("CMAKE"))
-            report.run("python", [sys.executable, "-m", "unittest", "discover", "-s",
-                                  ROOT / "tools/test", "-p", "test*.py"], args.timeout)
+            python_steps(args, report, python_patterns)
         if scope["java"]:
             java_steps(args, report)
         report.data["passed"] = True

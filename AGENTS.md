@@ -143,6 +143,9 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
   Select explicit scopes; do not use `auto`/`full` or launch unrelated native, Java, Studio or
   benchmark campaigns merely because a shared library was rebuilt. A targeted pass covers
   only its listed tests and cannot qualify the whole project.
+  For component-level Python feedback, repeat `--python-test test_owner.py` with
+  an explicit Python-enabled scope. `--scope tools` alone still selects the full
+  Python suite; see `tools/test/DEVELOPMENT.md` for exact-file selection.
 - Match validation to the change. For navigation behavior or performance changes, replay the
   affected contracts and relevant external Recast cases, including edited worlds and both
   route directions when those paths are affected.

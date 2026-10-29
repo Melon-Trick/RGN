@@ -1311,7 +1311,7 @@ corridor ; une violation durable remonte au replanificateur.
 
 ## Critères de qualification
 
-Inventaire Git ciblé optionnel : `--path` avec scopes explicites, mêmes filtres littéraux pour inventaire/diff, timeouts avant build et provenance de sous-ensemble. 28 tests du runner par OS ; retours Git réels 0,409 s Windows/0,679 s Linux sur quatre chemins déclarés, sans build ni campagne de navigation. [Contrat et limites](test/benchmarks/reports/scoped-inventory-20261027/README.md).
+Le [retour Python ciblé](test/benchmarks/reports/scoped-python-tests-20261029/README.md) complète l’inventaire Git `--path` : `--python-test` répété admet des fichiers exacts sous scopes explicites avant toute lecture Git, puis charge leurs modules sans découverte récursive étrangère.37 cas par OS dans les trois seuls fichiers runner/scopes/inventaire ; refus de suite vide, arrêt sans retry et découverte globale existante conservés. Rouges, diagnostic temporaire et essai Linux interrompu conservés ; aucun build ni campagne Native/Java/Studio/benchmark.112 320 octets Windows clos retirés après archivage vérifié ; scratch Linux retiré par son propriétaire. Les [contrats Git ciblés](test/benchmarks/reports/scoped-inventory-20261027/README.md) restent exercés. Mesurer ensuite le coût CMake479,3s du garde des includes, sans désactiver les contrôles de fraîcheur ; pas de qualification globale déduite.
 
 La boucle Java de développement conserve les sorties et verrous de projet
 avec le build natif de l’hôte ; les caches de dépendances restent partagés sur
