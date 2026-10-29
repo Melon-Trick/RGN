@@ -97,7 +97,7 @@ std::optional<BodyContact> collide(const JPH::Shape& moving,
     // Reuse this norm for the existing zero/remainder decisions; no measured
     // throughput or asymptotic improvement is claimed.
     const float travel = displacement.length();
-    if (!displacement.finite() || !std::isfinite(travel))
+    if (!displacement.finite() || !std::isfinite(displacement.lengthSquared()) || !std::isfinite(travel))
         throw std::runtime_error("Balayage corporel non representable");
     JPH::CollideShapeSettings overlapSettings;
     overlapSettings.mBackFaceMode = JPH::EBackFaceMode::CollideWithBackFaces;
