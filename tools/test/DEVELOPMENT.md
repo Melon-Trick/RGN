@@ -74,6 +74,12 @@ scopes utilise le seul `--python-test test_development_scopes.py` sous `tools`.
 Les flags injectés ne prouvent pas l’épuisement réel des caches ni la consommation
 du temps/refus dans LabRunner. [Preuves et limites](../../test/benchmarks/reports/lab-update-observation-20261029/README.md).
 
+`lab-physics-admission` appelle le même `runLab` que le CLI, via `rgn_lab_runner`,
+avec le témoin Jolt de `tests/support`. Le parcours normal vérifie un update réel
+par pas déclaré jusqu’au rapport terminal. Le test est soumis à la même capacité
+de wrapping que `lab-update-observation`. Il prépare le reçu d’échec composé ;
+sa qualification normale ne valide pas encore l’horloge après un refus tardif.
+
 Pour la seule admission/publication des observations d'acteurs Studio, choisir
 `actor-publication-contract` : `editor-actor-frame` et `editor-actor-motion`,
 sans Runner, Jolt, Java ou campagne de benchmarks. Ces deux contrats consomment

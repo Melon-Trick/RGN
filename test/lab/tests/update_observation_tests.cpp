@@ -3,80 +3,22 @@
 #include <rgn/test_lab/physics_world.h>
 #include <rgn/test_lab/scenario.h>
 #include <rgn/test_lab/terrain.h>
+#include "support/update_witness.h"
 
 #include <array>
-#include <bit>
 #include <cstddef>
-#include <cstdint>
 #include <exception>
 #include <iostream>
 #include <limits>
 #include <stdexcept>
 
-// Jolt requires its prelude before its narrower headers.
-// clang-format off
-#include <Jolt/Jolt.h> // IWYU pragma: keep
-// clang-format on
-#include <Jolt/Math/Real.h>
-#include <Jolt/Physics/Body/BodyID.h>
-#include <Jolt/Physics/Body/BodyInterface.h>
-#include <Jolt/Physics/Body/MotionType.h>
-#include <Jolt/Physics/EPhysicsUpdateError.h>
-#include <Jolt/Physics/PhysicsSystem.h>
-
 namespace {
 using namespace rgn;
 using namespace rgn::test_lab;
-using JPH::EPhysicsUpdateError;
+using EPhysicsUpdateError = rgn::test_lab::support::UpdateError;
 
-struct UpdateWitness {
-    PhysicsState actual;
-    EPhysicsUpdateError injected{EPhysicsUpdateError::None};
-    EPhysicsUpdateError backend{EPhysicsUpdateError::None};
-    std::size_t calls{};
-    bool terrainContact{};
-};
-
-// Synchronous, single-world test owner, read only after the real update has joined
-// its jobs. No hook, alternate backend or fault setting enters the shipped Lab.
-UpdateWitness witness;
-
-constexpr EPhysicsUpdateError combinedFlags(EPhysicsUpdateError first, EPhysicsUpdateError second) {
-    // Jolt documents this fixed-uint32 enum as a bit field, including combined
-    // errors. Preserve that representation without the vendor operator's enum
-    // cast, which clang-analyzer incorrectly diagnoses for combinations 6/7.
-    return std::bit_cast<EPhysicsUpdateError>(static_cast<std::uint32_t>(first)
-                                              | static_cast<std::uint32_t>(second));
-}
-
-Vec3 navigationPosition(JPH::RVec3Arg value) {
-    return {static_cast<float>(value.GetX()), static_cast<float>(value.GetZ()), static_cast<float>(value.GetY())};
-}
-
-void observeBackend(JPH::PhysicsSystem& physics) {
-    auto& bodies = physics.GetBodyInterface();
-    JPH::BodyIDVector ids;
-    physics.GetBodies(ids);
-    JPH::BodyID agent;
-    JPH::BodyID terrain;
-    for (const auto id : ids) {
-        switch (bodies.GetMotionType(id)) {
-        case JPH::EMotionType::Dynamic:
-            agent = id;
-            witness.actual.position = navigationPosition(bodies.GetPosition(id));
-            witness.actual.velocity = navigationPosition(bodies.GetLinearVelocity(id));
-            witness.actual.active = bodies.IsActive(id);
-            break;
-        case JPH::EMotionType::Kinematic:
-            witness.actual.obstaclePosition = navigationPosition(bodies.GetPosition(id));
-            break;
-        case JPH::EMotionType::Static:
-            terrain = id;
-            break;
-        }
-    }
-    witness.terrainContact = physics.WereBodiesInContact(agent, terrain);
-}
+auto& witness = rgn::test_lab::support::updateWitness();
+using rgn::test_lab::support::combinedFlags;
 
 void require(bool value, const char* message) {
     if (!value)
@@ -149,26 +91,6 @@ void journey(Audit& audit, float scale, float halfHeight, Vec3 axis, float inter
     ++audit.variants;
 }
 } // namespace
-
-// GNU/Itanium link ABI: this symbol is PhysicsSystem::Update(float,int,
-// TempAllocator*,JobSystem*). --wrap applies to this executable only. Call the
-// real library first, capture independent body observations, then OR the requested
-// status bits; real backend failures are never masked. No source/library patch.
-extern "C" JPH::EPhysicsUpdateError realUpdate(JPH::PhysicsSystem*, float, int, JPH::TempAllocator*, JPH::JobSystem*)
-    asm("__real_" RGN_LAB_UPDATE_SYMBOL);
-extern "C" JPH::EPhysicsUpdateError witnessedUpdate(JPH::PhysicsSystem*, float, int, JPH::TempAllocator*, JPH::JobSystem*)
-    asm("__wrap_" RGN_LAB_UPDATE_SYMBOL);
-
-extern "C" JPH::EPhysicsUpdateError witnessedUpdate(JPH::PhysicsSystem* physics,
-                                                   float deltaTime,
-                                                   int collisionSteps,
-                                                   JPH::TempAllocator* allocator,
-                                                   JPH::JobSystem* jobs) {
-    witness.backend = realUpdate(physics, deltaTime, collisionSteps, allocator, jobs);
-    observeBackend(*physics);
-    ++witness.calls;
-    return combinedFlags(witness.backend, witness.injected);
-}
 
 int main() {
     try {

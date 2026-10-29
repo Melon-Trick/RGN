@@ -1,6 +1,12 @@
 {
   "version": 1,
   "scopes": {
+    "lab-physics-admission": {
+      "targets": ["rgn.lab-physics-admission"],
+      "tests": ["lab-physics-admission"],
+      "java": false,
+      "python": false
+    },
     "lab-update-observation": {
       "targets": ["rgn.lab-update-observation"],
       "tests": ["lab-update-observation"],
