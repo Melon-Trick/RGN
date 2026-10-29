@@ -38,6 +38,12 @@ composantes perdues, sous-débordement et milieux binaires. Ajouter seulement
 les consommateurs directs nécessaires lors d'un changement du helper ; sa
 revue et son Memcheck ne qualifient pas le contact physique.
 
+`vector-norm` sélectionne le seul noyau `rgn.vector-norm`, sans provider/Engine :
+normes et directions sur toutes les puissances binary32, vecteurs mixtes, normes
+débordantes, seuils utilisateur/zéro et conservation des bits ordinaires.
+Ajouter les seuls consommateurs de suivi ou physiques affectés par le défaut
+observé ; le relink du SDK ne demande pas une campagne Java/Studio globale.
+
 `discrete-frontier` conserve les parcours historiques et les nouvelles réponses
 filtrées ; `rgn.controller-frontier --filtered-step-only` limite une sonde mémoire
 aux 120 nouveaux cas de représentation/refus/bornes, sans relancer ses anciens

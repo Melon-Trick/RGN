@@ -10,6 +10,16 @@
 #include <utility>
 
 namespace rgn {
+namespace {
+/// Finite binary32 components fit a binary64 Euclidean norm even when their
+/// binary32 squares underflow/overflow. This pure value helper owns only the
+/// range-stable calculation, never a navigation tolerance or physical policy.
+/// For D=3: O(D) time, O(1) auxiliary/retained storage, no allocation, callback,
+/// publication or reclamation. libm costs remain separate; no CPU gain claimed.
+double widenedMagnitude(Vec3 value) noexcept {
+    return std::hypot(double(value.x), double(value.y), double(value.z));
+}
+} // namespace
 
 bool Vec3::finite() const noexcept {
     return std::isfinite(x) && std::isfinite(y) && std::isfinite(z);
@@ -18,11 +28,31 @@ float Vec3::lengthSquared() const noexcept {
     return dot(*this, *this);
 }
 float Vec3::length() const noexcept {
-    return std::sqrt(lengthSquared());
+    const float squared = lengthSquared();
+    // Preserve the ordinary normal-square result bit for bit. Only the fragile
+    // finite range uses a widened norm; a nonzero direction must not become zero
+    // merely because its square is unrepresentable. Nonfinite inputs retain the
+    // existing IEEE sqrt behavior. A genuinely unrepresentable float norm is inf.
+    if (std::isnormal(squared) || !finite())
+        return std::sqrt(squared);
+    return static_cast<float>(widenedMagnitude(*this));
 }
 Vec3 Vec3::normalized(float epsilon) const noexcept {
-    const float magnitude = length();
-    return magnitude > epsilon ? *this / magnitude : Vec3{};
+    const float squared = lengthSquared();
+    if (std::isnormal(squared) || !finite()) {
+        const float magnitude = std::sqrt(squared);
+        return magnitude > epsilon ? *this / magnitude : Vec3{};
+    }
+    const double magnitude = widenedMagnitude(*this);
+    // Compare the public float magnitude with the unchanged caller epsilon, but
+    // divide before narrowing: subnormal rounding and an overflowing float norm
+    // must not destroy a finite vector's direction. O(D) time/O(1) storage as
+    // above; the ordinary path keeps its original operations and output bits.
+    if (!(static_cast<float>(magnitude) > epsilon))
+        return {};
+    return {static_cast<float>(double(x) / magnitude),
+            static_cast<float>(double(y) / magnitude),
+            static_cast<float>(double(z) / magnitude)};
 }
 float distance(Vec3 lhs, Vec3 rhs) noexcept {
     return (lhs - rhs).length();

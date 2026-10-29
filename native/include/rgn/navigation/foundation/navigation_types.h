@@ -121,8 +121,12 @@ struct Vec3 {
     float z{};
 
     [[nodiscard]] bool finite() const noexcept;
+    /// Raw binary32 dot product; squaring can underflow or overflow.
     [[nodiscard]] float lengthSquared() const noexcept;
+    /// Range-stable norm of finite components; infinity if the norm exceeds float.
     [[nodiscard]] float length() const noexcept;
+    /// Zero if length() <= epsilon; otherwise a normalized finite direction,
+    /// including finite inputs whose squared magnitude is unrepresentable.
     [[nodiscard]] Vec3 normalized(float epsilon = 1.0e-6F) const noexcept;
 
     constexpr Vec3 operator+() const noexcept {

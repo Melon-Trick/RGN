@@ -1,6 +1,12 @@
 {
   "version": 1,
   "scopes": {
+    "vector-norm": {
+      "targets": ["rgn.vector-norm"],
+      "tests": ["vector-norm"],
+      "java": false,
+      "python": false
+    },
     "lab-physics-admission": {
       "targets": ["rgn.lab-physics-admission"],
       "tests": ["lab-physics-admission"],

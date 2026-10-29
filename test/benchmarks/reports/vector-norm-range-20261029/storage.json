@@ -1,0 +1,16 @@
+{
+  "retired_files": 309,
+  "retired_logical_bytes": 128080288.0,
+  "retired_owner_bytes": 49271564,
+  "retained_archive_bytes": 14860648,
+  "free_C_before": 161323335680,
+  "free_C_after": 161449648128,
+  "scope": "Closed unit owner and three archived generated output folders only; configured builds and physical/historical references retained. Logical bytes do not imply VHD compaction.",
+  "retired_closed_experiment_bytes": 22378362,
+  "retired_verifier_bytecode_bytes": 15402,
+  "total_retired_windows_logical_bytes": 150474052,
+  "wsl_owned_scratch_audit": {
+    "rgn-vector-norm-*": [],
+    "rgn-norm-plot-*": []
+  }
+}
