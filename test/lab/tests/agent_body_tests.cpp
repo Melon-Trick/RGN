@@ -3,6 +3,7 @@
 #include <rgn/test_lab/scenario.h>
 #include <rgn/test_lab/terrain.h>
 
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <exception>
@@ -72,6 +73,91 @@ void rejectsNonfiniteAgentValues() {
     std::cout << "nonfinite_agent_refusals=" << count << '\n';
 }
 
+struct ScalarAudit {
+    std::size_t cases{};
+    std::size_t unexpectedAdmissions{};
+};
+
+template <typename Settings, std::size_t Size, typename Select>
+void auditNonfiniteFields(ScalarAudit& audit,
+                         PhysicsWorld& world,
+                         const Terrain& terrain,
+                         const Scenario& original,
+                         const std::array<float Settings::*, Size>& fields,
+                         Select select) {
+    const auto before = world.state();
+    for (const auto field : fields)
+        for (const auto value : {std::numeric_limits<float>::infinity(),
+                                 -std::numeric_limits<float>::infinity(),
+                                 std::numeric_limits<float>::quiet_NaN()}) {
+            auto invalid = original;
+            select(invalid).*field = value;
+            ++audit.cases;
+            if (select(invalid).valid() || invalid.valid()) {
+                ++audit.unexpectedAdmissions;
+                continue; // Retain every bad admission without passing nonfinite inputs to Jolt.
+            }
+            require(!world.initialize(terrain, invalid, {0, 0, 3}),
+                    "nonfinite settings refuse before replacing the physical world");
+            require(sameState(before, world.state()), "refused settings retain the physical observation");
+        }
+}
+
+void rejectsOtherNonfiniteSettings() {
+    const auto original = fixture(1, .5F);
+    const Terrain terrain{original};
+    PhysicsWorld world;
+    require(world.initialize(terrain, original, {0, 0, 3}), "valid scalar-audit world initialized");
+    ScalarAudit audit;
+    auditNonfiniteFields(audit, world, terrain, original,
+                         std::array{&TerrainSettings::cellSize, &TerrainSettings::baseHeight,
+                                    &TerrainSettings::amplitude, &TerrainSettings::frequency,
+                                    &TerrainSettings::persistence},
+                         [](Scenario& value) -> TerrainSettings& { return value.terrain; });
+    auditNonfiniteFields(audit, world, terrain, original,
+                         std::array{&AgentSettings::gravityFactor, &AgentSettings::preferredClearanceMargin},
+                         [](Scenario& value) -> AgentSettings& { return value.agent; });
+    auditNonfiniteFields(audit, world, terrain, original,
+                         std::array{&ObstacleSettings::travelDistance, &ObstacleSettings::periodSeconds,
+                                    &ObstacleSettings::phaseFraction, &ObstacleSettings::predictionSeconds},
+                         [](Scenario& value) -> ObstacleSettings& { return value.obstacle; });
+    auditNonfiniteFields(audit, world, terrain, original,
+                         std::array{&Scenario::timeStep, &Scenario::navigationVoxelSize,
+                                    &Scenario::replanIntervalSeconds, &Scenario::maximumInitialQueryMilliseconds},
+                         [](Scenario& value) -> Scenario& { return value; });
+    auditNonfiniteFields(audit, world, terrain, original,
+                         std::array{&ExpectationSettings::minimumObservedClearance,
+                                    &ExpectationSettings::minimumObstacleSeparation},
+                         [](Scenario& value) -> ExpectationSettings& { return value.expectations; });
+    std::cout << "nonfinite_other_cases=" << audit.cases
+              << " unexpected_admissions=" << audit.unexpectedAdmissions << '\n';
+    require(audit.cases == 51 && audit.unexpectedAdmissions == 0,
+            "all other scalar settings reject nonfinite values through their owners");
+}
+
+void preservesFiniteScalarBounds() {
+    struct Field {
+        float& (*value)(Scenario&);
+        bool allowsZero;
+    };
+    constexpr Field fields[]{
+        {[](Scenario& value) -> float& { return value.obstacle.travelDistance; }, true},
+        {[](Scenario& value) -> float& { return value.obstacle.periodSeconds; }, false},
+        {[](Scenario& value) -> float& { return value.navigationVoxelSize; }, false},
+        {[](Scenario& value) -> float& { return value.replanIntervalSeconds; }, false},
+        {[](Scenario& value) -> float& { return value.maximumInitialQueryMilliseconds; }, false}};
+    std::size_t count{};
+    for (const auto& field : fields)
+        for (const auto value : {-1.F, 0.F, std::nextafter(0.F, 1.F), std::numeric_limits<float>::max()}) {
+            auto scenario = fixture(1, .5F);
+            field.value(scenario) = value;
+            require(scenario.valid() == (value > 0 || (value == 0 && field.allowsZero)),
+                    "finite scalar admission bounds remain unchanged, including zero travel");
+            ++count;
+        }
+    std::cout << "finite_scalar_boundaries=" << count << '\n';
+}
+
 void settles(PhysicsWorld& world, const Scenario& scenario, std::size_t& tick) {
     // A zero velocity servo also brakes gravity: this is not a ballistic fall.
     // Use the scenario's existing caller-owned horizon, not a second hidden cap.
@@ -137,6 +223,8 @@ void bodyJourney(float scale, float halfHeight, Vec3 axis) {
 int main() {
     try {
         rejectsNonfiniteAgentValues();
+        rejectsOtherNonfiniteSettings();
+        preservesFiniteScalarBounds();
         std::size_t variants{};
         for (float scale : {.5F, 1.F, 2.F})
             for (float halfHeight : {0.F, .5F, 1.F})

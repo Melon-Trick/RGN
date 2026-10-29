@@ -56,7 +56,8 @@ Leur retour non nul conserve les cas refusés, même si les autres parcours arri
 La campagne d’une seule fixture ne qualifie pas les autres modes, Studio ou Java.
 
 `lab-agent-body` sélectionne seulement le contrat des entrées et corps physiques
-Lab : 18 refus non finis, sphères/capsules, contacts, sommeil/réveil et maintien.
+Lab : 69 refus non finis sur les23 scalaires flottants directs,20 bornes finies,
+sphères/capsules, contacts, sommeil/réveil et maintien.
 Pour une modification de leur construction, ajouter uniquement les deux
 consommateurs directs `lab-ground-physics` et `lab-world-regression` ci-dessus.
 Les corps réels conservent le plafond cumulatif du scénario fourni ; ces tests

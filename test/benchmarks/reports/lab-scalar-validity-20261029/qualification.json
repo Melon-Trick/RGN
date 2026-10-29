@@ -1,0 +1,34 @@
+{
+  "base": "bbcd73b94690e60b6527e94729be7470f24a24e6",
+  "source_sha256_lf": {
+    "test/lab/src/scenario.cpp": "a88a4153861b50c8bdb6755abccfe9017f7991dafa960dadf7e912adf91452fa",
+    "test/lab/tests/agent_body_tests.cpp": "afa60f64cfce97e454972fc2dfed229ad6a2351ffa4e2c7f1590668a576db48f",
+    "test/lab/include/rgn/test_lab/scenario.h": "1745f7de71192ca8803a31a3da75c2485551c5657ef748f0c31c46fbcac342cc"
+  },
+  "archive_sha256": "482f0b71e023088b4c10aa3aa569d12c1f32f7fd6b4c429f5c5a42397a434a68",
+  "archive_bytes": 1147008,
+  "owner_logical_bytes": 3056316,
+  "owner_files": 42,
+  "selected_tests": [
+    "rgn.lab-agent-body",
+    "rgn.lab-ground-physics",
+    "rgn.lab-procedural-hills"
+  ],
+  "windows_receipt": "owner/windows-final/20261029-115036-4cd2979f/regression.json",
+  "linux_receipt": "development/20261029-115923-c2f35ec2/regression.json",
+  "red_receipt": "owner/red-windows-env/20261029-114706-ecc1b791/regression.json",
+  "red_tests_log": "owner/red-windows-env/20261029-114706-ecc1b791/tests.log",
+  "direct_float_fields": 23,
+  "nonfinite_cases": 69,
+  "finite_boundaries": 20,
+  "parent_linux_archive": "owner/linux-first.tar.xz",
+  "body_journeys": 18,
+  "holds": 576,
+  "invalid_step_refusals": 72,
+  "limitations": [
+    "Finite admission only; finite-extreme derived representability not qualified",
+    "Lab defaults/configuration migration, late Jolt error observation still open",
+    "Continuous/net V/A/J, other Engine bodies and in-flight mutations still open",
+    "Linear barrier failures unchanged; no new memory-clean claim"
+  ]
+}

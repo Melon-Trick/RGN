@@ -52,7 +52,8 @@ bool AgentSettings::valid() const noexcept {
 bool ObstacleSettings::valid() const noexcept {
     return center.finite() && halfExtents.finite() && halfExtents.x > 0.0F && halfExtents.y > 0.0F
            && halfExtents.z > 0.0F && travelAxis.finite() && travelAxis.lengthSquared() > 0.5F
-           && travelDistance >= 0.0F && periodSeconds > 0.0F && std::isfinite(phaseFraction)
+           && travelDistance >= 0.0F && std::isfinite(travelDistance)
+           && periodSeconds > 0.0F && std::isfinite(periodSeconds) && std::isfinite(phaseFraction)
            && phaseFraction >= 0.0F && phaseFraction < 1.0F && std::isfinite(predictionSeconds)
            && predictionSeconds >= 0.0F && predictionSeconds <= periodSeconds;
 }
@@ -66,6 +67,8 @@ bool Scenario::valid() const noexcept {
     return !name.empty() && std::isfinite(timeStep) && timeStep > 0.0F && timeStep <= 0.1F
            && maximumSteps > 0 && telemetryStride > 0 && navigationVoxelSize > 0.0F
            && replanIntervalSeconds > 0.0F && maximumInitialQueryMilliseconds > 0.0F
+           && std::isfinite(navigationVoxelSize) && std::isfinite(replanIntervalSeconds)
+           && std::isfinite(maximumInitialQueryMilliseconds)
            && terrain.valid() && agent.valid() && obstacle.valid() && expectations.valid();
 }
 
