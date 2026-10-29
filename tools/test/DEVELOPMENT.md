@@ -8,6 +8,13 @@ le changement. `auto` et `full` restent disponibles pour les campagnes complète
 explicitement demandées ; ils ne sont pas le retour court de développement.
 Un passage ciblé ne qualifie que les contrats effectivement exécutés.
 
+`ground-route-anchors` sélectionne seulement `rgn.ground-straight-capacity`
+et `rgn.ground-path-support` : fidélité des ancres, capacités et support Ground.
+Le filtre `rgn.ground-straight-capacity --near-anchors-only` conserve les 1 296
+requêtes de points voisins pour une sonde mémoire, sans relancer les anciennes
+routes. Ajouter les consommateurs de trajectoires/actions/physique seulement
+si le changement les affecte ; aucun passage Java/Studio général n’en découle.
+
 `kinematic-progress` construit et exécute seulement `rgn.kinematic-position` :
 composantes perdues, sous-débordement et milieux binaires. Ajouter seulement
 les consommateurs directs nécessaires lors d'un changement du helper ; sa

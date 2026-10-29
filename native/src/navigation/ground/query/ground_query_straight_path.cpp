@@ -22,6 +22,8 @@
 #include "ground_query_common.h"
 #include "ground_query_status.h"
 
+#include <algorithm>
+
 rgnGroundQueryStatus rgnGroundQueryNavMeshQuery::appendVertex(const float* pos, const unsigned char flags, const rgnGroundQueryPolyRef ref,
 									  float* straightPath, unsigned char* straightPathFlags, rgnGroundQueryPolyRef* straightPathRefs,
 									  int* straightPathCount, const int maxStraightPath) const
@@ -29,13 +31,20 @@ rgnGroundQueryStatus rgnGroundQueryNavMeshQuery::appendVertex(const float* pos, 
 	// A full buffer is not necessarily an incomplete path: an equal next vertex
 	// can still merge, and a terminal vertex may occupy the last available slot.
 	// Refuse only a distinct vertex that would exceed caller-owned storage, before
-	// touching any output. Keep the existing equality, flag and reference semantics.
-	// O(1) time/auxiliary space per emission; no allocation, callback or retention.
+	// touching any output. Only identical coordinate triplets share an output slot.
+	// A portal intersection can round close to a mandatory funnel corner without
+	// being that corner. Merging by distance retains the old coordinates while
+	// assigning the corner's flags/reference: its next chord can leave the surface.
+	// Preserve every distinct anchor, including close terminal/action positions;
+	// truly coincident endpoints keep the existing flag/reference update semantics.
+	// Three scalar equalities cost O(1) time/auxiliary space per emission, with no
+	// allocation, callback or retention. More distinct anchors consume actual slots;
+	// capacity exhaustion is reported before any out-of-range output is touched.
 	// A full buffer can require further existing funnel/portal traversal to decide
 	// whether the next output merges or needs another slot. That traversal cost is
 	// separate from this emission contract; capacity and caller work budgets do not grow.
 	// This is a correctness fix, not a claimed CPU/asymptotic optimization.
-	if ((*straightPathCount) > 0 && rgnGroundQueryVequal(rgnGroundQueryTupleAt(straightPath, (*straightPathCount) - 1, 3), pos))
+	if ((*straightPathCount) > 0 && std::equal(pos, pos + 3, rgnGroundQueryTupleAt(straightPath, (*straightPathCount) - 1, 3)))
 	{
 		// The vertices are equal, update flags and poly.
 		if (straightPathFlags)

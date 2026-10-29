@@ -1,0 +1,14 @@
+{
+  "scratch_roots": [
+    "build/ground-exact-anchors-20261029",
+    "build/Windows/editor/test/lab/ground-physics-contracts",
+    "build/Windows/editor/tools/editor/route-trace-contracts"
+  ],
+  "logical_retired_bytes": 97308703,
+  "omitted_binary": {
+    "path": "build/ground-exact-anchors-20261029/reference-ground-navigation",
+    "bytes": 776576,
+    "sha256": "8d6ad56a59d5b2ad82e7dae0df592354327f5f3ca7d3cbed3904ef0f9c496b23"
+  },
+  "retention": "Archive verified bytewise before removal; WSL wrappers archived/verified and retired in same live process; preserve active original linear physical reference and historical reserved reference."
+}

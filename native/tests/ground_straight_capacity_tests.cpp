@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdlib>
 #include <iostream>
@@ -140,6 +141,65 @@ Output query(Fixture& fixture, const Route& input, int capacity, int options, un
     return result;
 }
 
+bool nearEndpointOutput(const Fixture& fixture,
+                        const Route& input,
+                        int capacity,
+                        unsigned outputs,
+                        const Output& result) {
+    bool valid = result.guards() && !rgnGroundQueryStatusFailed(result.status)
+                 && result.count == (capacity < 2 ? 1 : 2)
+                 && rgnGroundQueryStatusDetail(result.status, RGN_GROUND_QUERY_BUFFER_TOO_SMALL)
+                        == (capacity < 2)
+                 && std::equal(input.start.begin(), input.start.end(), result.points.begin() + 3);
+    if (capacity >= 2)
+        valid = valid && std::equal(input.end.begin(), input.end.end(), result.points.begin() + 6);
+    if (outputs & 1U)
+        valid = valid && result.flags[1] == RGN_GROUND_QUERY_STRAIGHTPATH_START
+                && (capacity < 2 || result.flags[2] == RGN_GROUND_QUERY_STRAIGHTPATH_END);
+    if (outputs & 2U)
+        valid = valid && result.references[1] == fixture.base
+                && (capacity < 2 || result.references[2] == 0);
+    return valid;
+}
+bool nearEndpointCase(Fixture& fixture, int axis, float sign) {
+    Route input;
+    input.polygons[0] = fixture.base;
+    input.count = 1;
+    input.start = fixture.point(1);
+    input.end = input.start;
+    input.end[static_cast<std::size_t>(axis)] = std::nextafter(
+        input.start[static_cast<std::size_t>(axis)], sign * std::numeric_limits<float>::infinity());
+    for (int options : {0,
+                        static_cast<int>(RGN_GROUND_QUERY_STRAIGHTPATH_AREA_CROSSINGS),
+                        static_cast<int>(RGN_GROUND_QUERY_STRAIGHTPATH_ALL_CROSSINGS)})
+        for (unsigned outputs = 0; outputs < 4; ++outputs)
+            for (int capacity : {1, 2, 3}) {
+                const auto result = query(fixture, input, capacity, options, outputs);
+                if (!require(
+                        nearEndpointOutput(fixture, input, capacity, outputs, result),
+                        "distinct nearby endpoints must remain exact or report capacity refusal"))
+                    return false;
+            }
+    return true;
+}
+bool nearEndpoints() {
+    unsigned variants{};
+    for (float scale : {.25F, 1.F, 4.F})
+        for (float origin : {-32.F, 0.F, 17.F}) {
+            Fixture fixture(scale, origin);
+            if (!require(fixture.ready, "near-endpoint fixture must build"))
+                return false;
+            for (int axis : {0, 2})
+                for (float sign : {-1.F, 1.F}) {
+                    if (!nearEndpointCase(fixture, axis, sign))
+                        return false;
+                    ++variants;
+                }
+        }
+    std::cout << "near_endpoint_variants=" << variants << " guarded_queries=" << variants * 36
+              << '\n';
+    return variants == 36;
+}
 bool guardedContracts() {
     bool ok = true;
     std::size_t calls{};
@@ -421,7 +481,10 @@ bool retainsCollinearLinkInStraightPath() {
 int main(int argc, char** argv) {
     if (argc == 2 && std::string_view(argv[1]) == "--partial-memory")
         return partialMemory() ? EXIT_SUCCESS : EXIT_FAILURE;
-    bool ok = guardedContracts();
+    if (argc == 2 && std::string_view(argv[1]) == "--near-anchors-only")
+        return nearEndpoints() ? EXIT_SUCCESS : EXIT_FAILURE;
+    bool ok = nearEndpoints();
+    ok &= guardedContracts();
     ok &= publicContracts();
     ok &= retainsCollinearLinkInStraightPath();
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

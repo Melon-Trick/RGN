@@ -1,0 +1,111 @@
+{
+  "base": "38cdcca3b2172ea419ff2bff024cbc1dd707f4a4",
+  "scope": "Exact native Ground route anchors and only six direct consumers per OS",
+  "source_sha256_lf": {
+    "native/src/navigation/ground/query/ground_query_straight_path.cpp": "c125cad1930a5bf635c5bcc83ba3296027c8221b65a2a60337804760d97cbfde",
+    "native/tests/ground_straight_capacity_tests.cpp": "d8fbc2e6cf86a69153282627a9f83def76c5c990bb4b72a68a4e9924e5d25a66",
+    "tools/test/development.json": "d40c4cc1f27b8424bf3dc23ae216089913e8d68ce85c8c034c0df634d82d8d3f"
+  },
+  "results": {
+    "windows": {
+      "0": {
+        "arrivals": 1,
+        "roundtrips": 0,
+        "holds": 32,
+        "observations": 16321,
+        "refusals": 7,
+        "timeouts": 5,
+        "minimum_normalized_capsule_box_clearance": -0.0006777039999998902
+      },
+      "7": {
+        "arrivals": 24,
+        "roundtrips": 12,
+        "holds": 768,
+        "observations": 7817,
+        "refusals": 0,
+        "timeouts": 0,
+        "minimum_normalized_capsule_box_clearance": 0.05048963780402549
+      },
+      "8": {
+        "arrivals": 24,
+        "roundtrips": 12,
+        "holds": 768,
+        "observations": 7883,
+        "refusals": 0,
+        "timeouts": 0,
+        "minimum_normalized_capsule_box_clearance": 0.09612799542085548
+      },
+      "flat": {
+        "arrivals": 24,
+        "roundtrips": 12,
+        "holds": 768,
+        "observations": 16198,
+        "refusals": 0,
+        "timeouts": 0
+      }
+    },
+    "linux": {
+      "0": {
+        "arrivals": 1,
+        "roundtrips": 0,
+        "holds": 32,
+        "observations": 16321,
+        "refusals": 7,
+        "timeouts": 5,
+        "minimum_normalized_capsule_box_clearance": -0.0006777039999998902
+      },
+      "7": {
+        "arrivals": 24,
+        "roundtrips": 12,
+        "holds": 768,
+        "observations": 7817,
+        "refusals": 0,
+        "timeouts": 0,
+        "minimum_normalized_capsule_box_clearance": 0.05048963780402549
+      },
+      "8": {
+        "arrivals": 24,
+        "roundtrips": 12,
+        "holds": 768,
+        "observations": 7882,
+        "refusals": 0,
+        "timeouts": 0,
+        "minimum_normalized_capsule_box_clearance": 0.09612799542085548
+      },
+      "flat": {
+        "arrivals": 24,
+        "roundtrips": 12,
+        "holds": 768,
+        "observations": 16198,
+        "refusals": 0,
+        "timeouts": 0
+      }
+    }
+  },
+  "archive_bytes": 10570476,
+  "archive_sha256": "e619ec2e56aaa8b7f499ebeb73a2f838045e55fde3050e578386a1ed2ea67a75",
+  "archive_files": 201,
+  "archive_raw_bytes": 96664492,
+  "windows_receipt": "owner/windows-final/20261029-075205-fe0aa347/regression.json",
+  "linux_receipt": "development/20261029-075214-cdcc3d57/regression.json",
+  "red_receipt": "owner/red-final-fixture/20261029-073415-25ebfb0c/regression.json",
+  "selected_tests": [
+    "rgn.editor-route-trace",
+    "rgn.ground-path-support",
+    "rgn.ground-straight-capacity",
+    "rgn.ground-streaming-actions",
+    "rgn.ground-trajectory",
+    "rgn.lab-ground-physics"
+  ],
+  "reference_archive_sha256": {
+    "../ground-physical-preparation-20261029/evidence.tar.xz": "b5879b01bd69ae6eb85f1e216697c9bf819a783de9875dd059b12e6e6dd771ad",
+    "../ground-rounded-step-20261029/evidence.tar.xz": "38e16699f502058535c1f9347e35a9eaa5027d0e065bc6312c7132292d4e7db6"
+  },
+  "limitations": [
+    "Linear physical witness remains 7 refusals/5 caps; original reference retained",
+    "Physical separation is sampled actual poses, not continuous Jolt response or net V/A/J qualification",
+    "Four Recast incomplete/four unavailable still open",
+    "Five inherited cognitive findings unchanged; changed functions clean",
+    "No Java/general Studio/full suite qualification or CPU gain"
+  ]
+}
