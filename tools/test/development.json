@@ -1,6 +1,12 @@
 {
   "version": 1,
   "scopes": {
+    "jolt-runtime": {
+      "targets": ["rgn.jolt-runtime"],
+      "tests": ["jolt-runtime"],
+      "java": false,
+      "python": false
+    },
     "vector-norm": {
       "targets": ["rgn.vector-norm"],
       "tests": ["vector-norm"],

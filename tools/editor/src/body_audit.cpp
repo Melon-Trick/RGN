@@ -1,4 +1,5 @@
 #include <rgn/navigation/foundation/navigation_shape.h>
+#include <rgn/test_runtime/jolt_runtime.h>
 
 #include <cmath>
 #include <memory>
@@ -11,41 +12,18 @@
 // clang-format off
 #include <Jolt/Jolt.h> // IWYU pragma: keep
 // clang-format on
-#include <Jolt/Core/Factory.h>
 #include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
 #include <Jolt/Physics/Collision/CollisionDispatch.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
 #include <Jolt/Physics/Collision/Shape/MeshShape.h>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
-#include <Jolt/RegisterTypes.h>
 #include <rgn_editor/actors/body.h>
 #include <rgn_editor/actors/definition.h>
 #include <rgn_editor/body_audit.h>
 
 namespace rgn_editor {
 namespace {
-// The editor does not instantiate the lab's PhysicsWorld. Its runtime outlives
-// every query mesh (including simultaneous runners), without per-run teardown.
-struct Runtime {
-    Runtime() {
-        JPH::RegisterDefaultAllocator();
-        JPH::Factory::sInstance = new JPH::Factory;
-        JPH::RegisterTypes();
-    }
-    ~Runtime() {
-        JPH::UnregisterTypes();
-        delete JPH::Factory::sInstance;
-        JPH::Factory::sInstance = nullptr;
-    }
-    Runtime(const Runtime&) = delete;
-    Runtime& operator=(const Runtime&) = delete;
-    Runtime(Runtime&&) = delete;
-    Runtime& operator=(Runtime&&) = delete;
-};
-void initialize() {
-    static const Runtime runtime;
-}
 JPH::Vec3 vector(Vec3 value) {
     return {value.x, value.y, value.z};
 }
@@ -92,8 +70,11 @@ std::optional<BodyContact> collide(const JPH::Shape& moving,
     // Constant-size arithmetic checks: O(1) work/stack, no retained state.
     // Successful checks allocate nothing. Exception construction, shape
     // allocation, Jolt queries/collectors and reclamation have separate costs.
-    // Finite anchors can still overflow a relative displacement or
-    // its binary32 norm; those cannot enter Jolt as a collision-free query.
+    // Jolt's casts square their displacement in binary32. The shared robust
+    // length can remain finite when that backend intermediate overflows; keep
+    // the backend's squared-norm precondition explicit at this adapter boundary.
+    // Finite anchors can also overflow their relative displacement. Neither
+    // failure can enter Jolt as a collision-free query.
     // Reuse this norm for the existing zero/remainder decisions; no measured
     // throughput or asymptotic improvement is claimed.
     const float travel = displacement.length();
@@ -166,11 +147,12 @@ std::optional<BodyContact> collide(const JPH::Shape& moving,
 }
 } // namespace
 struct BodyAudit::Implementation {
+    // Mesh references release before the shared registration lease.
+    rgn::test_runtime::JoltRuntimeLease runtime;
     JPH::RefConst<JPH::Shape> mesh;
 };
 BodyAudit::BodyAudit(std::span<const Triangle> geometry)
     : implementation_(std::make_unique<Implementation>()) {
-    initialize();
     JPH::TriangleList triangles;
     triangles.reserve(geometry.size());
     for (const auto& triangle : geometry) {
@@ -208,7 +190,7 @@ std::optional<BodyContact> BodyAudit::actors(const ActorDefinition& first,
     static_cast<void>(checkedCenter(second, secondTo));
     const auto firstDisplacement = checkedDisplacement(firstFrom, firstTo);
     const auto secondDisplacement = checkedDisplacement(secondFrom, secondTo);
-    initialize();
+    const rgn::test_runtime::JoltRuntimeLease runtime;
     const auto body = shape(first), other = shape(second);
     auto hit = collide(*body,
                        transform(first.body, firstCenter),

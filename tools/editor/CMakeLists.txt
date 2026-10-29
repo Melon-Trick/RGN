@@ -210,7 +210,7 @@ target_include_directories(rgn_editor_simulation PUBLIC include
     "${PROJECT_SOURCE_DIR}/test/lab/include")
 target_include_directories(rgn_editor_simulation SYSTEM PUBLIC
     "${PROJECT_SOURCE_DIR}/test/integrations/json/single_include")
-target_link_libraries(rgn_editor_simulation PUBLIC RGN::Native rgn_editor_view rgn_editor_timeline rgn_editor_reporting rgn_editor_io rgn_editor_actor_codec rgn_editor_scene rgn_editor_actor_motion rgn_editor_avoidance_runtime rgn_editor_navigation_build PRIVATE Jolt)
+target_link_libraries(rgn_editor_simulation PUBLIC RGN::Native rgn_editor_view rgn_editor_timeline rgn_editor_reporting rgn_editor_io rgn_editor_actor_codec rgn_editor_scene rgn_editor_actor_motion rgn_editor_avoidance_runtime rgn_editor_navigation_build PRIVATE Jolt rgn_jolt_runtime)
 target_sources(rgn_editor_actors PRIVATE
     src/actors/behavior/registry.cpp src/actors/behavior/once.cpp src/actors/behavior/ping_pong.cpp
     src/actors/behavior/patrol.cpp src/actors/behavior/loop.cpp src/actors/behavior/circle.cpp src/actors/behavior/idle.cpp)

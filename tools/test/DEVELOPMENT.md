@@ -72,10 +72,19 @@ Il couvre aussi320 cas de préparation pure du servo : points fixes, inversion
 libre, plafond isotrope, masse et refus typés, sans appliquer de force pendant
 cette partie. Le helper et le reçu sont dans `test/lab/include/rgn/test_lab/physics` ;
 la façade World reste l’unique propriétaire de l’avance physique.
+
 Pour une modification de leur construction, ajouter uniquement les deux
 consommateurs directs `lab-ground-physics` et `lab-world-regression` ci-dessus.
 Les corps réels conservent le plafond cumulatif du scénario fourni ; ces tests
 ne qualifient pas les chemins Engine d’autres corps ou la dynamique nette.
+
+`jolt-runtime` sélectionne uniquement le cycle de vie partagé Jolt : baux
+concurrents, ordres de destruction, transferts de World, coexistence Lab/Studio,
+Factory externe, callbacks d’allocation et refus d’une paire incomplète.
+Les parties Lab/Studio sont compilées seulement si leurs propriétaires existent
+dans le build configuré. Ajouter leurs consommateurs physiques directs seulement
+quand la composition de ces propriétaires change ; une correction du seul test
+de bail ne demande pas de rejouer les scènes. [Contrat](../../test/runtime/jolt/README.md).
 
 `lab-update-observation` sélectionne seulement le témoin du vrai update Jolt et
 des retours d’erreur après cette avance :288 variantes,252 échecs tardifs,

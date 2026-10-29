@@ -80,6 +80,10 @@ if(RGN_BUILD_LAB)
     add_subdirectory(test)
 endif()
 
+if(BUILD_TESTING AND TARGET rgn_jolt_runtime)
+    add_subdirectory(test/runtime/jolt/tests)
+endif()
+
 option(RGN_BUILD_DOCUMENTATION
     "Build the public native SDK reference with Doxygen" OFF)
 if(RGN_BUILD_DOCUMENTATION)

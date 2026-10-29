@@ -4,6 +4,7 @@
 #include <rgn/test_lab/physics_world.h>
 #include <rgn/test_lab/scenario.h>
 #include <rgn/test_lab/terrain.h>
+#include <rgn/test_runtime/jolt_runtime.h>
 
 #include <atomic>
 #include <cmath>
@@ -18,10 +19,8 @@
 // clang-format on
 
 #include <Jolt/Core/Core.h>
-#include <Jolt/Core/Factory.h>
 #include <Jolt/Core/IssueReporting.h>
 #include <Jolt/Core/JobSystemThreadPool.h>
-#include <Jolt/Core/Memory.h>
 #include <Jolt/Core/Reference.h>
 #include <Jolt/Core/TempAllocator.h>
 #include <Jolt/Geometry/Triangle.h>
@@ -47,7 +46,6 @@
 #include <Jolt/Physics/EPhysicsUpdateError.h>
 #include <Jolt/Physics/PhysicsSettings.h>
 #include <Jolt/Physics/PhysicsSystem.h>
-#include <Jolt/RegisterTypes.h>
 
 namespace rgn::test_lab {
 namespace {
@@ -124,6 +122,9 @@ struct PhysicsWorld::Implementation final : JPH::ContactListener {
     static constexpr std::uint64_t agentTag = 1;
     static constexpr std::uint64_t obstacleTag = 2;
 
+    // Declared first, released last: physics, bodies, shapes, jobs and allocator
+    // must all be destroyed before registration is eligible for teardown.
+    test_runtime::JoltRuntimeLease runtime;
     BroadPhaseLayerMap broadPhaseLayerMap;
     ObjectPairFilter objectPairFilter;
     ObjectBroadPhaseFilter objectBroadPhaseFilter;
@@ -139,7 +140,6 @@ struct PhysicsWorld::Implementation final : JPH::ContactListener {
     std::atomic_size_t obstacleContacts;
     std::atomic_size_t terrainContacts;
     std::string error;
-    bool registered{};
     bool initialized{};
 
     // Only the serialized world owner calls this after initialization or after
@@ -158,14 +158,7 @@ struct PhysicsWorld::Implementation final : JPH::ContactListener {
         state = observed;
     }
 
-    Implementation() {
-        JPH::RegisterDefaultAllocator();
-        if (JPH::Factory::sInstance == nullptr) {
-            JPH::Factory::sInstance = new JPH::Factory();
-            JPH::RegisterTypes();
-            registered = true;
-        }
-    }
+    Implementation() = default;
 
     Implementation(const Implementation&) = delete;
     Implementation& operator=(const Implementation&) = delete;
@@ -181,11 +174,6 @@ struct PhysicsWorld::Implementation final : JPH::ContactListener {
                     bodies.DestroyBody(body);
                 }
             }
-        }
-        if (registered) {
-            JPH::UnregisterTypes();
-            delete JPH::Factory::sInstance;
-            JPH::Factory::sInstance = nullptr;
         }
     }
 

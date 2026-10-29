@@ -14,7 +14,7 @@ target_include_directories(rgn_lab_world PUBLIC include)
 target_include_directories(rgn_lab_world SYSTEM PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../integrations/jolt)
 target_link_libraries(rgn_lab_world PUBLIC RGN::Native PRIVATE
-    Jolt nlohmann_json::nlohmann_json)
+    Jolt rgn_jolt_runtime nlohmann_json::nlohmann_json)
 rgn_enable_clang_tidy(rgn_lab_world)
 rgn_enable_owned_warnings(rgn_lab_world)
 
