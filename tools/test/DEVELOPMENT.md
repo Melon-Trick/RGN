@@ -86,7 +86,9 @@ les remplacements sans perte du monde précédent et les inverses représentable
 la masse maximale conserve son refus de force selon le pas demandé. Trois catégories
 de bornes agent/obstacle vérifient aussi les refus initiaux, les remplacements
 conservant le monde précédent et les cibles mobiles finies aux bornes non représentables.
-Une extraction
+Le contrat inclut aussi trois catégories d’observation d’actuation : valeurs/ownership,
+réponse libre avec paramètres réellement lus et contre-exemples aux contacts.
+Ces derniers restent une limite du modèle libre. Une extraction
 Terrain seule ne demande pas de rejouer les témoins Update/admission ou Jolt.
 
 Pour une modification de leur construction, ajouter uniquement les deux

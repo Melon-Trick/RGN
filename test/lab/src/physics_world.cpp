@@ -417,19 +417,11 @@ PhysicsStepResult PhysicsWorld::stepWithReceipt(Vec3 desiredVelocity, float simu
     }
 
     auto& bodies = implementation.physics.GetBodyInterface();
-    Vec3 currentVelocity;
-    float damping{};
-    {
-        const JPH::BodyLockRead lock(implementation.physics.GetBodyLockInterface(),
-                                     implementation.agentBody);
-        if (!lock.Succeeded()) {
-            return reject(PhysicsStepFailure::unavailableBody, "cannot observe the agent velocity servo");
-        }
-        currentVelocity = fromPhysics(lock.GetBody().GetLinearVelocity());
-        damping = lock.GetBody().GetMotionProperties()->GetLinearDamping();
-    }
-    const auto servo = prepareVelocityServo(currentVelocity, desiredVelocity, damping,
-        implementation.inputs->agent.maximumAcceleration, implementation.inputs->agent.mass, deltaTime);
+    const auto observed = actuationObservation();
+    if (!observed)
+        return reject(PhysicsStepFailure::unavailableBody, "cannot observe the agent velocity servo");
+    const auto servo = prepareVelocityServo(observed->velocity, desiredVelocity, observed->linearDamping,
+        observed->maximumAcceleration, observed->actuatorMass, deltaTime);
     if (!servo.prepared())
         return reject(servo.failure, servo.message);
     const auto movingObstacle = sampleObstaclePosition(
@@ -465,6 +457,24 @@ PhysicsStepResult PhysicsWorld::stepWithReceipt(Vec3 desiredVelocity, float simu
 
 PhysicsState PhysicsWorld::state() const noexcept {
     return implementation_->state;
+}
+
+std::optional<PhysicsActuationObservation> PhysicsWorld::actuationObservation() const {
+    if (!implementation_ || !implementation_->initialized || implementation_->agentBody.IsInvalid())
+        return std::nullopt;
+    const auto& implementation = *implementation_;
+    const JPH::BodyLockRead lock(implementation.physics.GetBodyLockInterface(), implementation.agentBody);
+    if (!lock.Succeeded())
+        return std::nullopt;
+    const auto* motion = lock.GetBody().GetMotionProperties();
+    return PhysicsActuationObservation{fromPhysics(lock.GetBody().GetLinearVelocity()),
+                                      fromPhysics(implementation.physics.GetGravity()),
+                                      motion->GetGravityFactor(),
+                                      motion->GetLinearDamping(),
+                                      motion->GetInverseMass(),
+                                      motion->GetMaxLinearVelocity(),
+                                      implementation.inputs->agent.mass,
+                                      implementation.inputs->agent.maximumAcceleration};
 }
 
 const std::string& PhysicsWorld::error() const noexcept {

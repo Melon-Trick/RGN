@@ -4,6 +4,7 @@
 #include <rgn/test_lab/scenario.h>
 
 #include <memory>
+#include <optional>
 #include <string>
 
 namespace rgn::test_lab {
@@ -49,6 +50,12 @@ public:
     // adapter. No implicit retry, rollback, renewal or interval refund.
     [[nodiscard]] PhysicsStepResult stepWithReceipt(Vec3 desiredVelocity, float simulationTime, float deltaTime);
     [[nodiscard]] PhysicsState state() const noexcept;
+    // Read the same actuator/body inputs consumed by step's pure force proposal.
+    // Call between serialized steps; no mutation, Update, allocation or retained
+    // body borrow. Absence means no observable initialized agent. A copy can be
+    // kept for diagnostics after this World dies, but grants no future admission
+    // or contact/support prediction and is not refreshed by a later step/reset.
+    [[nodiscard]] std::optional<PhysicsActuationObservation> actuationObservation() const;
     // Borrowed until the next mutating World call; copy for retained diagnostics.
     [[nodiscard]] const std::string& error() const noexcept;
 

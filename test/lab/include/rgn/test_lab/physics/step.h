@@ -19,6 +19,24 @@ struct PhysicsState {
     [[nodiscard]] bool finite() const noexcept;
 };
 
+// Synchronous facts from the initialized actuator and its actual backend body.
+// A value copy retains no body/World. This is neither a contact prediction nor
+// a capability/source-validity certificate for a later step or another World.
+// A failed update can leave an observed nonfinite velocity: do not replace it
+// with a default or infer support from the separate cumulative contact count.
+struct PhysicsActuationObservation {
+    Vec3 velocity{};
+    Vec3 worldGravity{};
+    float gravityFactor{};
+    float linearDamping{};
+    float inverseMass{};
+    float maximumLinearVelocity{};
+    // User-owned servo inputs; inverseMass is the backend's stored reciprocal,
+    // not a new mass inferred by inverting its rounded representation.
+    float actuatorMass{};
+    float maximumAcceleration{};
+};
+
 enum class PhysicsStepPhase { rejected, completed };
 
 enum class PhysicsStepFailure {
