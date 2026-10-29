@@ -29,7 +29,8 @@ enum class PhysicsStepFailure {
     unrepresentableVelocity,
     unrepresentableForce,
     backendUpdate,
-    nonfiniteObservation
+    nonfiniteObservation,
+    unrepresentableObstacle
 };
 
 // A completed backend call consumes its requested interval even on failure.

@@ -1,6 +1,12 @@
 {
   "version": 1,
   "scopes": {
+    "studio-box-geometry": {
+      "targets": ["rgn.editor-scene-geometry-tests"],
+      "tests": ["editor-scene-geometry"],
+      "java": false,
+      "python": false
+    },
     "studio-terrain-inputs": {
       "targets": ["rgn.editor-scene-edit-tests"],
       "tests": ["editor-scene-edit"],

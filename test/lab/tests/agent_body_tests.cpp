@@ -5,6 +5,7 @@
 
 #include "support/velocity_servo_contract.h"
 #include "support/world_inputs_contract.h"
+#include "support/terrain_numeric_contract.h"
 
 #include <array>
 #include <cmath>
@@ -227,6 +228,7 @@ int main() {
     try {
         require(test::velocityServoContracts(), "pure velocity-servo preparation preserves its contract");
         test::worldInputsContracts();
+        test::terrainNumericContracts();
         rejectsNonfiniteAgentValues();
         rejectsOtherNonfiniteSettings();
         preservesFiniteScalarBounds();

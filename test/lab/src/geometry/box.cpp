@@ -34,12 +34,7 @@ Vec3 rotate(Vec3 point, Vec3 degrees) noexcept {
             pitched.z};
 }
 
-} // namespace
-namespace geometry_detail {
-void addBox(std::vector<Triangle>& triangles,
-            const StaticBoxSettings& box,
-            float& minimumHeight,
-            float& maximumHeight) {
+std::array<Vec3, 8> boxVertices(const StaticBoxSettings& box) noexcept {
     const Vec3 extent = box.halfExtents;
     std::array<Vec3, 8> vertices{Vec3{-extent.x, -extent.y, -extent.z},
                                  Vec3{extent.x, -extent.y, -extent.z},
@@ -51,6 +46,18 @@ void addBox(std::vector<Triangle>& triangles,
                                  Vec3{-extent.x, extent.y, extent.z}};
     for (auto& vertex : vertices) {
         vertex = rotate(vertex, box.rotationDegrees) + box.center;
+    }
+    return vertices;
+}
+
+} // namespace
+namespace geometry_detail {
+void addBox(std::vector<Triangle>& triangles,
+            const StaticBoxSettings& box,
+            float& minimumHeight,
+            float& maximumHeight) {
+    const auto vertices = boxVertices(box);
+    for (const auto& vertex : vertices) {
         minimumHeight = std::min(minimumHeight, vertex.z);
         maximumHeight = std::max(maximumHeight, vertex.z);
     }
@@ -73,8 +80,11 @@ void addBox(std::vector<Triangle>& triangles,
 
 } // namespace geometry_detail
 bool StaticBoxSettings::valid() const noexcept {
-    return center.finite() && halfExtents.finite() && rotationDegrees.finite()
-           && halfExtents.x > 0.0F && halfExtents.y > 0.0F && halfExtents.z > 0.0F;
+    if (!center.finite() || !halfExtents.finite() || !rotationDegrees.finite()
+        || halfExtents.x <= 0.0F || halfExtents.y <= 0.0F || halfExtents.z <= 0.0F)
+        return false;
+    const auto vertices = boxVertices(*this);
+    return std::all_of(vertices.begin(), vertices.end(), [](Vec3 vertex) { return vertex.finite(); });
 }
 
 void appendBoxGeometry(std::vector<Triangle>& triangles, const StaticBoxSettings& box) {

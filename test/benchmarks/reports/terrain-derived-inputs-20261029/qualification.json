@@ -1,0 +1,659 @@
+{
+  "base": "0f520edc646ebc311ba5d6ccdb312fc2697c3947",
+  "campaign_base": "0f520edc646ebc311ba5d6ccdb312fc2697c3947",
+  "source_sha256_lf": {
+    "test/lab/src/terrain.cpp": "82cfef8759ca768e2b99fb2c68e75d48591bb5a55db712032a109df28cff425d",
+    "test/lab/src/geometry/box.cpp": "e3f78b8c618407fee1494bc24c67a5ac293d8df41b44f9ca97c5a8061f28664f",
+    "test/lab/src/obstacle_motion.cpp": "4fc37519ccca844a25846f8b893cadfe29a0deb4a4591796669e9be61eefc787",
+    "test/lab/src/physics_world.cpp": "b79870347f744a0865863f31bf3999ce492386a3221ad35befea4367363f2d55",
+    "test/lab/include/rgn/test_lab/terrain.h": "0b88aa69aad652ae59a62a9a94267be2c9e1ff6d80440a4f23bd2941f75aa68e",
+    "test/lab/include/rgn/test_lab/geometry/box.h": "e6dba08443779017502b7d2bc1ef00965335dd4484f25eec6608aae6856cda2a",
+    "test/lab/include/rgn/test_lab/physics/step.h": "1e0dcc063bef9847ac92f5b90d51ff8800128af2028af933d32ff9db46511f43",
+    "test/lab/tests/agent_body_tests.cpp": "3d796f91234e1e61fb48e54c0816926b6f4d8d0ba1ee74bf4aac80e9f497c888",
+    "test/lab/tests/support/terrain_numeric_contract.h": "7ae529c9ef571ce8f99f171f7c7baaeb3f61ddb3ad78af379f5bebbadb83b768",
+    "tools/test/development.json": "493774a8c06e7e7145c8ffdfc7743b8ca0c92332281af503ea78e1a074df22f6"
+  },
+  "cache_files": {
+    "build/Windows/editor/test/lab/ground-physics-contracts/0.500000-0-0-0.csv": {
+      "bytes": 149242,
+      "sha256": "df5613d5c7f2ffce6e44eb48ce4cf1acc22cdae9c9c6a91d5cbe9edf4806787d",
+      "alias": {
+        "archive": "owner/linux-evidence.tar.xz",
+        "member": "outputs/flat/0.500000-0-0-0.csv",
+        "newline": "crlf"
+      }
+    },
+    "build/Windows/editor/test/lab/ground-physics-contracts/0.500000-0-1-0.csv": {
+      "bytes": 147616,
+      "sha256": "26cf91893765b6c2dc176e5e55e2a2867fa6a159e300227913254259ed979608",
+      "alias": {
+        "archive": "owner/linux-evidence.tar.xz",
+        "member": "outputs/flat/0.500000-0-1-0.csv",
+        "newline": "crlf"
+      }
+    },
+    "build/Windows/editor/test/lab/ground-physics-contracts/0.500000-1-0-0.csv": {
+      "bytes": 148611,
+      "sha256": "110859738379ad8fbb9140b19be05560daad759b0560e2c087f78496b5fa1286",
+      "archive_name": "windows-cache/test/lab/ground-physics-contracts/0.500000-1-0-0.csv"
+    },
+    "build/Windows/editor/test/lab/ground-physics-contracts/0.500000-1-1-0.csv": {
+      "bytes": 149094,
+      "sha256": "ca48eacdf2b24059a0305231f655f0316ee6f8f6ad7c3aea1141b225cdf0178c",
+      "alias": {
+        "archive": "owner/linux-evidence.tar.xz",
+        "member": "outputs/flat/0.500000-1-1-0.csv",
+        "newline": "crlf"
+      }
+    },
+    "build/Windows/editor/test/lab/ground-physics-contracts/1.000000-0-0-0.csv": {
+      "bytes": 287514,
+      "sha256": "e4b0ac1f0c37ff191f3570749e8b33d5ad92336403ffdede5f62b787f06612d5",
+      "archive_name": "windows-cache/test/lab/ground-physics-contracts/1.000000-0-0-0.csv"
+    },
+    "build/Windows/editor/test/lab/ground-physics-contracts/1.000000-0-1-0.csv": {
+      "bytes": 280842,
+      "sha256": "45b35f677e0a51e575dcaba91f975ea6a39d96ece4436d6c98f6f8eed6fbc2e5",
+      "archive_name": "windows-cache/test/lab/ground-physics-contracts/1.000000-0-1-0.csv"
+    },
+    "build/Windows/editor/test/lab/ground-physics-contracts/1.000000-1-0-0.csv": {
+      "bytes": 284080,
+      "sha256": "2e486a0085201ad0d5952a6bd0bff5a4f81a6c2d3b1035a29138a083e757a6d6",
+      "archive_name": "windows-cache/test/lab/ground-physics-contracts/1.000000-1-0-0.csv"
+    },
+    "build/Windows/editor/test/lab/ground-physics-contracts/1.000000-1-1-0.csv": {
+      "bytes": 279988,
+      "sha256": "3bc1ce0ab1206c43be6ab3ba8654793c247a87ce14d57e78227f4565df6b1125",
+      "archive_name": "windows-cache/test/lab/ground-physics-contracts/1.000000-1-1-0.csv"
+    },
+    "build/Windows/editor/test/lab/ground-physics-contracts/2.000000-0-0-0.csv": {
+      "bytes": 559293,
+      "sha256": "9f1adf472decf94b9de45bf0093ccb78564b52db0adfd3e876fc02d4a2877361",
+      "alias": {
+        "archive": "owner/linux-evidence.tar.xz",
+        "member": "outputs/flat/2.000000-0-0-0.csv",
+        "newline": "crlf"
+      }
+    },
+    "build/Windows/editor/test/lab/ground-physics-contracts/2.000000-0-1-0.csv": {
+      "bytes": 549238,
+      "sha256": "8d73bf421df7dfccb527bad28084245d28eaeb08991dd3e3752b2f3aca23073d",
+      "archive_name": "windows-cache/test/lab/ground-physics-contracts/2.000000-0-1-0.csv"
+    },
+    "build/Windows/editor/test/lab/ground-physics-contracts/2.000000-1-0-0.csv": {
+      "bytes": 558013,
+      "sha256": "41e9f79dd911b45cabe0c39c42ff6182a0cf621b09595486a129468f1722447d",
+      "archive_name": "windows-cache/test/lab/ground-physics-contracts/2.000000-1-0-0.csv"
+    },
+    "build/Windows/editor/test/lab/ground-physics-contracts/2.000000-1-1-0.csv": {
+      "bytes": 544496,
+      "sha256": "4e7572bed2b88b93ecff209e9317c2e2f2b9313adf5d23782dfeb8757c3ba285",
+      "archive_name": "windows-cache/test/lab/ground-physics-contracts/2.000000-1-1-0.csv"
+    },
+    "build/Windows/editor/test/lab/artifacts/procedural_hills/events.ndjson": {
+      "bytes": 181,
+      "sha256": "77eddd65396f1c0e2e7be291f863ae973b8f0f7d81e4b6632697c92f2a7d60cb",
+      "alias": {
+        "archive": "owner/linux-evidence.tar.xz",
+        "member": "outputs/artifacts/procedural_hills/events.ndjson",
+        "newline": "crlf"
+      }
+    },
+    "build/Windows/editor/test/lab/artifacts/procedural_hills/frames.ndjson": {
+      "bytes": 196798,
+      "sha256": "790e0ee9e0e12351dbae9871261ea9dc0ed0829fc460bf1442b91fd64ee2d26e",
+      "archive_name": "windows-cache/test/lab/artifacts/procedural_hills/frames.ndjson"
+    },
+    "build/Windows/editor/test/lab/artifacts/procedural_hills/geometry.ndjson": {
+      "bytes": 639086,
+      "sha256": "869517088e8df004ebe5db4e7ed3da296ea2cf359fc5f65082f038140a99c824",
+      "alias": {
+        "archive": "owner/linux-evidence.tar.xz",
+        "member": "outputs/artifacts/procedural_hills/geometry.ndjson",
+        "newline": "crlf"
+      }
+    },
+    "build/Windows/editor/test/lab/artifacts/procedural_hills/scenario.json": {
+      "bytes": 1214,
+      "sha256": "2f8c74aa5be7e4040711545098192b98fc5238a75507fb5124c3b8bec6cc030d",
+      "alias": {
+        "archive": "owner/linux-evidence.tar.xz",
+        "member": "outputs/artifacts/procedural_hills/scenario.json",
+        "newline": "lf"
+      }
+    },
+    "build/Windows/editor/test/lab/artifacts/procedural_hills/summary.json": {
+      "bytes": 1611,
+      "sha256": "19a0e1a1b1e3c2e494dbb0e7f46c83b76ff531e9e30d34da826724f1ef099c59",
+      "archive_name": "windows-cache/test/lab/artifacts/procedural_hills/summary.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-0/events.ndjson": {
+      "bytes": 223,
+      "sha256": "1dee271c3a30333a047a13cece16c0bb9bd60276a7cc8ee071ba4e441f05ae61",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-0/events.ndjson"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-0/frames.ndjson": {
+      "bytes": 1183,
+      "sha256": "cfd5634a689fe64397f191d0d20fc2b2987423909beed328228a4f82ed27220c",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-0/frames.ndjson"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-0/geometry.ndjson": {
+      "bytes": 639086,
+      "sha256": "869517088e8df004ebe5db4e7ed3da296ea2cf359fc5f65082f038140a99c824",
+      "alias": {
+        "archive": "owner/linux-evidence.tar.xz",
+        "member": "outputs/artifacts/procedural_hills/geometry.ndjson",
+        "newline": "crlf"
+      }
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-0/input.json": {
+      "bytes": 972,
+      "sha256": "b40f95f2552c988d77094ac01c1f0d1b8897f9aa0b0d10019b18ce21e4f1f0bb",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-0/input.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-0/scenario.json": {
+      "bytes": 972,
+      "sha256": "b40f95f2552c988d77094ac01c1f0d1b8897f9aa0b0d10019b18ce21e4f1f0bb",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-0/scenario.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-0/summary.json": {
+      "bytes": 1672,
+      "sha256": "cf06d1695110126bfbcd2576e4acd1c8a90d40c84f0627240ed402b22168d3b3",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-0/summary.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-1/events.ndjson": {
+      "bytes": 212,
+      "sha256": "f5ee43bae95099870094b957860045e610787a094b0c8c4d3b35095acb937d2b",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-1/events.ndjson"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-1/frames.ndjson": {
+      "bytes": 1834,
+      "sha256": "202ed65fcb22ead76d01cb5340c8157eb099ffb946f7f9bd17b9149c70467c5c",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-1/frames.ndjson"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-1/geometry.ndjson": {
+      "bytes": 639086,
+      "sha256": "869517088e8df004ebe5db4e7ed3da296ea2cf359fc5f65082f038140a99c824",
+      "alias": {
+        "archive": "owner/linux-evidence.tar.xz",
+        "member": "outputs/artifacts/procedural_hills/geometry.ndjson",
+        "newline": "crlf"
+      }
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-1/input.json": {
+      "bytes": 961,
+      "sha256": "e2d4a4bcbda2b54f44f6a76ddffe9ff856a8d90cbcb546be55f4c1d2dd00bf4c",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-1/input.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-1/scenario.json": {
+      "bytes": 961,
+      "sha256": "e2d4a4bcbda2b54f44f6a76ddffe9ff856a8d90cbcb546be55f4c1d2dd00bf4c",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-1/scenario.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-1/summary.json": {
+      "bytes": 1661,
+      "sha256": "a0d3ae9bb41e0bedba05ebdc5733a8064b339742f7b9d0e4cba321faabfc2c2f",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-1/summary.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-10/events.ndjson": {
+      "bytes": 212,
+      "sha256": "f5ee43bae95099870094b957860045e610787a094b0c8c4d3b35095acb937d2b",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-10/events.ndjson"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-10/frames.ndjson": {
+      "bytes": 1834,
+      "sha256": "202ed65fcb22ead76d01cb5340c8157eb099ffb946f7f9bd17b9149c70467c5c",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-10/frames.ndjson"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-10/geometry.ndjson": {
+      "bytes": 639086,
+      "sha256": "869517088e8df004ebe5db4e7ed3da296ea2cf359fc5f65082f038140a99c824",
+      "alias": {
+        "archive": "owner/linux-evidence.tar.xz",
+        "member": "outputs/artifacts/procedural_hills/geometry.ndjson",
+        "newline": "crlf"
+      }
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-10/input.json": {
+      "bytes": 961,
+      "sha256": "e2d4a4bcbda2b54f44f6a76ddffe9ff856a8d90cbcb546be55f4c1d2dd00bf4c",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-10/input.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-10/scenario.json": {
+      "bytes": 961,
+      "sha256": "e2d4a4bcbda2b54f44f6a76ddffe9ff856a8d90cbcb546be55f4c1d2dd00bf4c",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-10/scenario.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-10/summary.json": {
+      "bytes": 1661,
+      "sha256": "601cf0f65e16e8dbb8bff5f191344f4bd4966b81fbd4b33fff1631077314095b",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-10/summary.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-11/events.ndjson": {
+      "bytes": 224,
+      "sha256": "e31db4e4221d6c23cdb47d9475a15b36da382d248ca066d75973887d718c793a",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-11/events.ndjson"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-11/frames.ndjson": {
+      "bytes": 2534,
+      "sha256": "c182eb94aea8a1142fe7663be5babdc202cfd29576b1f29d8f647bf727c1251b",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-11/frames.ndjson"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-11/geometry.ndjson": {
+      "bytes": 639086,
+      "sha256": "869517088e8df004ebe5db4e7ed3da296ea2cf359fc5f65082f038140a99c824",
+      "alias": {
+        "archive": "owner/linux-evidence.tar.xz",
+        "member": "outputs/artifacts/procedural_hills/geometry.ndjson",
+        "newline": "crlf"
+      }
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-11/input.json": {
+      "bytes": 973,
+      "sha256": "ec8d09f049dca66b4ad0bd36f3331dc1f5b0bb1ae2cbcd19d5e1333055ad5b47",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-11/input.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-11/scenario.json": {
+      "bytes": 973,
+      "sha256": "ec8d09f049dca66b4ad0bd36f3331dc1f5b0bb1ae2cbcd19d5e1333055ad5b47",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-11/scenario.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-11/summary.json": {
+      "bytes": 1672,
+      "sha256": "e5b37a51b443acabd58c27cc5e0e4ecb834e64b183324c7ae4bec86c01da3389",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-11/summary.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-2/events.ndjson": {
+      "bytes": 224,
+      "sha256": "e31db4e4221d6c23cdb47d9475a15b36da382d248ca066d75973887d718c793a",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-2/events.ndjson"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-2/frames.ndjson": {
+      "bytes": 2534,
+      "sha256": "c182eb94aea8a1142fe7663be5babdc202cfd29576b1f29d8f647bf727c1251b",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-2/frames.ndjson"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-2/geometry.ndjson": {
+      "bytes": 639086,
+      "sha256": "869517088e8df004ebe5db4e7ed3da296ea2cf359fc5f65082f038140a99c824",
+      "alias": {
+        "archive": "owner/linux-evidence.tar.xz",
+        "member": "outputs/artifacts/procedural_hills/geometry.ndjson",
+        "newline": "crlf"
+      }
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-2/input.json": {
+      "bytes": 973,
+      "sha256": "ec8d09f049dca66b4ad0bd36f3331dc1f5b0bb1ae2cbcd19d5e1333055ad5b47",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-2/input.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-2/scenario.json": {
+      "bytes": 973,
+      "sha256": "ec8d09f049dca66b4ad0bd36f3331dc1f5b0bb1ae2cbcd19d5e1333055ad5b47",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-2/scenario.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-2/summary.json": {
+      "bytes": 1672,
+      "sha256": "621412acc317ec3916871031de5a2b32da820c4d5a8218911c2f3d48036476f8",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-2/summary.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-3/events.ndjson": {
+      "bytes": 223,
+      "sha256": "1dee271c3a30333a047a13cece16c0bb9bd60276a7cc8ee071ba4e441f05ae61",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-3/events.ndjson"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-3/frames.ndjson": {
+      "bytes": 1183,
+      "sha256": "cfd5634a689fe64397f191d0d20fc2b2987423909beed328228a4f82ed27220c",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-3/frames.ndjson"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-3/geometry.ndjson": {
+      "bytes": 639086,
+      "sha256": "869517088e8df004ebe5db4e7ed3da296ea2cf359fc5f65082f038140a99c824",
+      "alias": {
+        "archive": "owner/linux-evidence.tar.xz",
+        "member": "outputs/artifacts/procedural_hills/geometry.ndjson",
+        "newline": "crlf"
+      }
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-3/input.json": {
+      "bytes": 972,
+      "sha256": "b40f95f2552c988d77094ac01c1f0d1b8897f9aa0b0d10019b18ce21e4f1f0bb",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-3/input.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-3/scenario.json": {
+      "bytes": 972,
+      "sha256": "b40f95f2552c988d77094ac01c1f0d1b8897f9aa0b0d10019b18ce21e4f1f0bb",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-3/scenario.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-3/summary.json": {
+      "bytes": 1671,
+      "sha256": "2347f8b2a70b0467dbe81b93f124f86a4975822276f4688ebafdcc358efa7a37",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-3/summary.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-4/events.ndjson": {
+      "bytes": 212,
+      "sha256": "f5ee43bae95099870094b957860045e610787a094b0c8c4d3b35095acb937d2b",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-4/events.ndjson"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-4/frames.ndjson": {
+      "bytes": 1834,
+      "sha256": "202ed65fcb22ead76d01cb5340c8157eb099ffb946f7f9bd17b9149c70467c5c",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-4/frames.ndjson"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-4/geometry.ndjson": {
+      "bytes": 639086,
+      "sha256": "869517088e8df004ebe5db4e7ed3da296ea2cf359fc5f65082f038140a99c824",
+      "alias": {
+        "archive": "owner/linux-evidence.tar.xz",
+        "member": "outputs/artifacts/procedural_hills/geometry.ndjson",
+        "newline": "crlf"
+      }
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-4/input.json": {
+      "bytes": 961,
+      "sha256": "e2d4a4bcbda2b54f44f6a76ddffe9ff856a8d90cbcb546be55f4c1d2dd00bf4c",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-4/input.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-4/scenario.json": {
+      "bytes": 961,
+      "sha256": "e2d4a4bcbda2b54f44f6a76ddffe9ff856a8d90cbcb546be55f4c1d2dd00bf4c",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-4/scenario.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-4/summary.json": {
+      "bytes": 1660,
+      "sha256": "26a10322fc730425feaa8f983ee2e8896266071b6bd980f26e403b029ad9f4a4",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-4/summary.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-5/events.ndjson": {
+      "bytes": 224,
+      "sha256": "e31db4e4221d6c23cdb47d9475a15b36da382d248ca066d75973887d718c793a",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-5/events.ndjson"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-5/frames.ndjson": {
+      "bytes": 2534,
+      "sha256": "c182eb94aea8a1142fe7663be5babdc202cfd29576b1f29d8f647bf727c1251b",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-5/frames.ndjson"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-5/geometry.ndjson": {
+      "bytes": 639086,
+      "sha256": "869517088e8df004ebe5db4e7ed3da296ea2cf359fc5f65082f038140a99c824",
+      "alias": {
+        "archive": "owner/linux-evidence.tar.xz",
+        "member": "outputs/artifacts/procedural_hills/geometry.ndjson",
+        "newline": "crlf"
+      }
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-5/input.json": {
+      "bytes": 973,
+      "sha256": "ec8d09f049dca66b4ad0bd36f3331dc1f5b0bb1ae2cbcd19d5e1333055ad5b47",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-5/input.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-5/scenario.json": {
+      "bytes": 973,
+      "sha256": "ec8d09f049dca66b4ad0bd36f3331dc1f5b0bb1ae2cbcd19d5e1333055ad5b47",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-5/scenario.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-5/summary.json": {
+      "bytes": 1670,
+      "sha256": "7638e52edf219099c18bc5f1e261db6b1d6d75af5e36a89fc15d0658f3a8c925",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-5/summary.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-6/events.ndjson": {
+      "bytes": 223,
+      "sha256": "1dee271c3a30333a047a13cece16c0bb9bd60276a7cc8ee071ba4e441f05ae61",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-6/events.ndjson"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-6/frames.ndjson": {
+      "bytes": 1183,
+      "sha256": "cfd5634a689fe64397f191d0d20fc2b2987423909beed328228a4f82ed27220c",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-6/frames.ndjson"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-6/geometry.ndjson": {
+      "bytes": 639086,
+      "sha256": "869517088e8df004ebe5db4e7ed3da296ea2cf359fc5f65082f038140a99c824",
+      "alias": {
+        "archive": "owner/linux-evidence.tar.xz",
+        "member": "outputs/artifacts/procedural_hills/geometry.ndjson",
+        "newline": "crlf"
+      }
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-6/input.json": {
+      "bytes": 972,
+      "sha256": "b40f95f2552c988d77094ac01c1f0d1b8897f9aa0b0d10019b18ce21e4f1f0bb",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-6/input.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-6/scenario.json": {
+      "bytes": 972,
+      "sha256": "b40f95f2552c988d77094ac01c1f0d1b8897f9aa0b0d10019b18ce21e4f1f0bb",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-6/scenario.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-6/summary.json": {
+      "bytes": 1672,
+      "sha256": "05fa9f2c1ca37efcef31f53fab4e883f3453ad70f21ed48bc46429c89615eabd",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-6/summary.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-7/events.ndjson": {
+      "bytes": 212,
+      "sha256": "f5ee43bae95099870094b957860045e610787a094b0c8c4d3b35095acb937d2b",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-7/events.ndjson"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-7/frames.ndjson": {
+      "bytes": 1834,
+      "sha256": "202ed65fcb22ead76d01cb5340c8157eb099ffb946f7f9bd17b9149c70467c5c",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-7/frames.ndjson"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-7/geometry.ndjson": {
+      "bytes": 639086,
+      "sha256": "869517088e8df004ebe5db4e7ed3da296ea2cf359fc5f65082f038140a99c824",
+      "alias": {
+        "archive": "owner/linux-evidence.tar.xz",
+        "member": "outputs/artifacts/procedural_hills/geometry.ndjson",
+        "newline": "crlf"
+      }
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-7/input.json": {
+      "bytes": 961,
+      "sha256": "e2d4a4bcbda2b54f44f6a76ddffe9ff856a8d90cbcb546be55f4c1d2dd00bf4c",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-7/input.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-7/scenario.json": {
+      "bytes": 961,
+      "sha256": "e2d4a4bcbda2b54f44f6a76ddffe9ff856a8d90cbcb546be55f4c1d2dd00bf4c",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-7/scenario.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-7/summary.json": {
+      "bytes": 1659,
+      "sha256": "dbde9f05b23f0b3a41d8e6028c8d1fb32ae305a0fc35cc3a6ce871f01fdd5790",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-7/summary.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-8/events.ndjson": {
+      "bytes": 224,
+      "sha256": "e31db4e4221d6c23cdb47d9475a15b36da382d248ca066d75973887d718c793a",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-8/events.ndjson"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-8/frames.ndjson": {
+      "bytes": 2534,
+      "sha256": "c182eb94aea8a1142fe7663be5babdc202cfd29576b1f29d8f647bf727c1251b",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-8/frames.ndjson"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-8/geometry.ndjson": {
+      "bytes": 639086,
+      "sha256": "869517088e8df004ebe5db4e7ed3da296ea2cf359fc5f65082f038140a99c824",
+      "alias": {
+        "archive": "owner/linux-evidence.tar.xz",
+        "member": "outputs/artifacts/procedural_hills/geometry.ndjson",
+        "newline": "crlf"
+      }
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-8/input.json": {
+      "bytes": 973,
+      "sha256": "ec8d09f049dca66b4ad0bd36f3331dc1f5b0bb1ae2cbcd19d5e1333055ad5b47",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-8/input.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-8/scenario.json": {
+      "bytes": 973,
+      "sha256": "ec8d09f049dca66b4ad0bd36f3331dc1f5b0bb1ae2cbcd19d5e1333055ad5b47",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-8/scenario.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-8/summary.json": {
+      "bytes": 1672,
+      "sha256": "4ceb5b168013fc7b8278ce8a06a82710094a6aa6482ad3f67472900cb26edbb0",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-8/summary.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-9/events.ndjson": {
+      "bytes": 223,
+      "sha256": "1dee271c3a30333a047a13cece16c0bb9bd60276a7cc8ee071ba4e441f05ae61",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-9/events.ndjson"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-9/frames.ndjson": {
+      "bytes": 1183,
+      "sha256": "cfd5634a689fe64397f191d0d20fc2b2987423909beed328228a4f82ed27220c",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-9/frames.ndjson"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-9/geometry.ndjson": {
+      "bytes": 639086,
+      "sha256": "869517088e8df004ebe5db4e7ed3da296ea2cf359fc5f65082f038140a99c824",
+      "alias": {
+        "archive": "owner/linux-evidence.tar.xz",
+        "member": "outputs/artifacts/procedural_hills/geometry.ndjson",
+        "newline": "crlf"
+      }
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-9/input.json": {
+      "bytes": 972,
+      "sha256": "b40f95f2552c988d77094ac01c1f0d1b8897f9aa0b0d10019b18ce21e4f1f0bb",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-9/input.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-9/scenario.json": {
+      "bytes": 972,
+      "sha256": "b40f95f2552c988d77094ac01c1f0d1b8897f9aa0b0d10019b18ce21e4f1f0bb",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-9/scenario.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/late-9/summary.json": {
+      "bytes": 1672,
+      "sha256": "6c3f9a8cf91ea51a17a9d3cc5cca1aaaf9a4e6c94824588539fe5e0fb385597f",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/late-9/summary.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/no-visible-displacement/events.ndjson": {
+      "bytes": 225,
+      "sha256": "4c0678b98a146bce4a9de79f374d207ac2d0f83e37baf1ada352ae0ed20c04de",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/no-visible-displacement/events.ndjson"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/no-visible-displacement/frames.ndjson": {
+      "bytes": 1160,
+      "sha256": "c2838358a70f64668e605d274dc2639b369cf01d45edbb7803f3a31d09a927bc",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/no-visible-displacement/frames.ndjson"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/no-visible-displacement/geometry.ndjson": {
+      "bytes": 639086,
+      "sha256": "869517088e8df004ebe5db4e7ed3da296ea2cf359fc5f65082f038140a99c824",
+      "alias": {
+        "archive": "owner/linux-evidence.tar.xz",
+        "member": "outputs/artifacts/procedural_hills/geometry.ndjson",
+        "newline": "crlf"
+      }
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/no-visible-displacement/input.json": {
+      "bytes": 974,
+      "sha256": "9a8873ead6bff7865ff8343f5b27f5887f1758a856b6cc403888ada7755f096a",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/no-visible-displacement/input.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/no-visible-displacement/scenario.json": {
+      "bytes": 974,
+      "sha256": "9a8873ead6bff7865ff8343f5b27f5887f1758a856b6cc403888ada7755f096a",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/no-visible-displacement/scenario.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/no-visible-displacement/summary.json": {
+      "bytes": 1676,
+      "sha256": "13c8ece59bfde44df5cacce460b8c5637df00b5bba64f81fd51e76c6d0a7d938",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/no-visible-displacement/summary.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/preflight/events.ndjson": {
+      "bytes": 212,
+      "sha256": "65a8053b6c063e0a228cd3064cebe3bed8dd6c22be3c3858ec3f9b6e9d999105",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/preflight/events.ndjson"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/preflight/frames.ndjson": {
+      "bytes": 506,
+      "sha256": "5fcd19b436a2eadf90eb97fc648c82d5776d76004a16c5d508b814e5e5e6c973",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/preflight/frames.ndjson"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/preflight/geometry.ndjson": {
+      "bytes": 639086,
+      "sha256": "869517088e8df004ebe5db4e7ed3da296ea2cf359fc5f65082f038140a99c824",
+      "alias": {
+        "archive": "owner/linux-evidence.tar.xz",
+        "member": "outputs/artifacts/procedural_hills/geometry.ndjson",
+        "newline": "crlf"
+      }
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/preflight/input.json": {
+      "bytes": 973,
+      "sha256": "77ebfd390eb8619edcf151edea7762811977bbd6dad265316bf5661e67392244",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/preflight/input.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/preflight/scenario.json": {
+      "bytes": 973,
+      "sha256": "77ebfd390eb8619edcf151edea7762811977bbd6dad265316bf5661e67392244",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/preflight/scenario.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/preflight/summary.json": {
+      "bytes": 1644,
+      "sha256": "b6a4a73c9c930154c010d53464bdf1eef0e893b9bebda55db88ae01798a88df0",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/preflight/summary.json"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/success/events.ndjson": {
+      "bytes": 181,
+      "sha256": "77eddd65396f1c0e2e7be291f863ae973b8f0f7d81e4b6632697c92f2a7d60cb",
+      "alias": {
+        "archive": "owner/linux-evidence.tar.xz",
+        "member": "outputs/artifacts/procedural_hills/events.ndjson",
+        "newline": "crlf"
+      }
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/success/frames.ndjson": {
+      "bytes": 196798,
+      "sha256": "790e0ee9e0e12351dbae9871261ea9dc0ed0829fc460bf1442b91fd64ee2d26e",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/success/frames.ndjson"
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/success/geometry.ndjson": {
+      "bytes": 639086,
+      "sha256": "869517088e8df004ebe5db4e7ed3da296ea2cf359fc5f65082f038140a99c824",
+      "alias": {
+        "archive": "owner/linux-evidence.tar.xz",
+        "member": "outputs/artifacts/procedural_hills/geometry.ndjson",
+        "newline": "crlf"
+      }
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/success/scenario.json": {
+      "bytes": 1214,
+      "sha256": "2f8c74aa5be7e4040711545098192b98fc5238a75507fb5124c3b8bec6cc030d",
+      "alias": {
+        "archive": "owner/linux-evidence.tar.xz",
+        "member": "outputs/artifacts/procedural_hills/scenario.json",
+        "newline": "lf"
+      }
+    },
+    "build/Windows/editor/test/lab/physics-admission-contracts/success/summary.json": {
+      "bytes": 1611,
+      "sha256": "932ba3416ba74f66007658390afa5bd16c6ec619bca7aca5901cf31da1eeae8d",
+      "archive_name": "windows-cache/test/lab/physics-admission-contracts/success/summary.json"
+    }
+  },
+  "generated_not_archived": {
+    "owner/certificate.png": {
+      "bytes": 48099,
+      "sha256": "0fe00e6fb377261ead92c70596e6ce6b5bc2beb64ba755eeb5fc639913cc8a0a"
+    }
+  },
+  "free_C_before": 167765417984,
+  "owner_files": 55,
+  "owner_bytes": 3440246,
+  "cache_bytes": 14640430,
+  "cache_aliases": 24,
+  "archive_raw_bytes": 6799166,
+  "visualization_sha256": "0fe00e6fb377261ead92c70596e6ce6b5bc2beb64ba755eeb5fc639913cc8a0a",
+  "archive_sha256": "299bfde290ec8239f6c7cc266d299fc8308c06cd7f5eb98ffb6223bbd5405274",
+  "archive_bytes": 2865708
+}

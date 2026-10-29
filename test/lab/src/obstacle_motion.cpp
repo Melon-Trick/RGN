@@ -5,14 +5,22 @@
 #include <rgn/test_lab/terrain.h>
 
 #include <cmath>
+#include <limits>
 
 namespace rgn::test_lab {
 
 Vec3 sampleObstaclePosition(const Terrain& terrain, const ObstacleSettings& settings, float time) {
     const auto phase = math::tau * (time / settings.periodSeconds + settings.phaseFraction);
+    float wave{};
+    if (std::isfinite(phase))
+        wave = std::sin(phase);
+    else if (settings.travelDistance != 0)
+        wave = std::numeric_limits<float>::quiet_NaN();
+    // A stationary obstacle needs no representable phase. Moving targets with
+    // an invalid phase remain nonfinite proposals for the host to refuse.
     auto position =
         settings.center
-        + settings.travelAxis.normalized() * (std::sin(phase) * settings.travelDistance);
+        + settings.travelAxis.normalized() * (wave * settings.travelDistance);
     position.z = terrain.height(position.x, position.y) + settings.halfExtents.z;
     return position;
 }

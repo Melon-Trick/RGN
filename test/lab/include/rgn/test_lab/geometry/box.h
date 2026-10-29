@@ -8,6 +8,7 @@ struct StaticBoxSettings {
     Vec3 halfExtents{1.0F, 1.0F, 1.0F};
     Vec3 rotationDegrees{};
 
+    // Requires finite scalar inputs and finite transformed vertices.
     [[nodiscard]] bool valid() const noexcept;
 };
 

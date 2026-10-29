@@ -78,6 +78,11 @@ remplacement réussi. Pour modifier ces propriétaires, ajouter leurs seuls
 consommateurs physiques directs et `jolt-runtime`. `studio-terrain-inputs`
 sélectionne le seul `editor-scene-edit`, dont `Document.generate()` consomme
 Terrain ; le test de primitives `editor-scene-geometry` ne couvre pas ce chemin.
+`studio-box-geometry` sélectionne séparément ce seul test de primitives pour
+les changements du helper de boîtes partagé. Le contrat corporel Lab inclut
+aussi cinq catégories de frontières numériques : lattice/étendue, poids,
+boîtes dérivées, lookup et admission des cibles d’obstacle. Une extraction
+Terrain seule ne demande pas de rejouer les témoins Update/admission ou Jolt.
 
 Pour une modification de leur construction, ajouter uniquement les deux
 consommateurs directs `lab-ground-physics` et `lab-world-regression` ci-dessus.

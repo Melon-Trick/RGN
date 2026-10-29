@@ -32,6 +32,8 @@ public:
     [[nodiscard]] float extent() const noexcept;
     [[nodiscard]] float minimumHeight() const noexcept;
     [[nodiscard]] float maximumHeight() const noexcept;
+    // Finite queries clamp to the grid. Nonfinite/unrepresentable query
+    // coordinates return NaN; an invalid terrain retains its legacy zero result.
     [[nodiscard]] float height(float x, float y) const noexcept;
     [[nodiscard]] const std::vector<float>& samples() const noexcept;
     [[nodiscard]] const TriangleSoup& geometry() const noexcept;

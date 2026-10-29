@@ -323,6 +323,10 @@ bool PhysicsWorld::Implementation::prepare(const Terrain& sourceTerrain, const S
     }
 
     const auto obstacleStart = sampleObstaclePosition(terrain, obstacle, 0.0F);
+    if (!obstacleStart.finite()) {
+        implementation.error = "initial obstacle position is not representable";
+        return false;
+    }
     const auto halfExtents = obstacle.halfExtents;
     const JPH::RefConst<JPH::Shape> box =
         new JPH::BoxShape({halfExtents.x, halfExtents.z, halfExtents.y});
@@ -394,6 +398,8 @@ PhysicsStepResult PhysicsWorld::stepWithReceipt(Vec3 desiredVelocity, float simu
         return reject(servo.failure, servo.message);
     const auto movingObstacle = sampleObstaclePosition(
         implementation.inputs->terrain, implementation.inputs->obstacle, simulationTime + deltaTime);
+    if (!movingObstacle.finite())
+        return reject(PhysicsStepFailure::unrepresentableObstacle, "obstacle step position is not representable");
     bodies.MoveKinematic(
         implementation.obstacleBody, toPhysics(movingObstacle), JPH::Quat::sIdentity(), deltaTime);
     // A zero target still brakes an active body through the same bounded force.
