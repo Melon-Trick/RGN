@@ -26,6 +26,8 @@ public:
     // refusal/exception retains the previous bodies/observation/configuration.
     // Success replaces the world without consuming physical time. No state is
     // shared between their execution authorities and no live setting is reread.
+    // Valid scalar settings still require representable backend quantities,
+    // including Jolt's binary32 inverse mass; refusal never clamps the input.
     [[nodiscard]] bool initialize(const Terrain& terrain, const Scenario& scenario, Vec3 start);
     // Explicit host permission, not an immediate stop. Jolt owns its sleep timer,
     // contact response and wake-up. Legacy initialization keeps sleeping disabled.

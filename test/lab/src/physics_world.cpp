@@ -237,6 +237,15 @@ bool PhysicsWorld::Implementation::prepare(const Terrain& sourceTerrain, const S
     const auto& terrain = inputs->terrain;
     const auto& agent = inputs->agent;
     const auto& obstacle = inputs->obstacle;
+    // Lab's scalar contract permits every finite positive mass. Jolt's
+    // translational MotionProperties stores 1 / mass in binary32, so finitude
+    // of the input alone does not certify that backend representation. Reject
+    // this private candidate before creating bodies; do not clamp the user's
+    // mass or constrain unused rotational inertia (this body locks rotation).
+    if (!std::isfinite(1.0F / agent.mass)) {
+        implementation.error = "agent inverse mass is not representable in Jolt";
+        return false;
+    }
     // The public scenario permits a zero cylindrical half-height. Jolt's direct
     // CapsuleShape constructor requires a positive one; its settings factory owns
     // the valid compact-body conversion to a sphere. Retain its checked result
