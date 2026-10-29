@@ -83,7 +83,10 @@ les changements du helper de boîtes partagé. Le contrat corporel Lab inclut
 aussi cinq catégories de frontières numériques : lattice/étendue, poids,
 boîtes dérivées, lookup et admission des cibles d’obstacle. Les trois catégories de masse physique vérifient aussi les refus initiaux,
 les remplacements sans perte du monde précédent et les inverses représentables ;
-la masse maximale conserve son refus de force selon le pas demandé. Une extraction
+la masse maximale conserve son refus de force selon le pas demandé. Trois catégories
+de bornes agent/obstacle vérifient aussi les refus initiaux, les remplacements
+conservant le monde précédent et les cibles mobiles finies aux bornes non représentables.
+Une extraction
 Terrain seule ne demande pas de rejouer les témoins Update/admission ou Jolt.
 
 Pour une modification de leur construction, ajouter uniquement les deux

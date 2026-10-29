@@ -27,7 +27,8 @@ public:
     // Success replaces the world without consuming physical time. No state is
     // shared between their execution authorities and no live setting is reread.
     // Valid scalar settings still require representable backend quantities,
-    // including Jolt's binary32 inverse mass; refusal never clamps the input.
+    // including Jolt's binary32 inverse mass and local/translated agent/obstacle
+    // bounds (endpoints, center and size); refusal never clamps the input.
     [[nodiscard]] bool initialize(const Terrain& terrain, const Scenario& scenario, Vec3 start);
     // Explicit host permission, not an immediate stop. Jolt owns its sleep timer,
     // contact response and wake-up. Legacy initialization keeps sleeping disabled.
@@ -38,6 +39,8 @@ public:
     // the acceleration limit bounds actuator force/mass, not total contact acceleration.
     // Non-invertible damping intervals or unrepresentable forces refuse before applying
     // force/moving the obstacle and preserves the previous observation. Every
+    // obstacle target must also retain representable backend bounds before any
+    // command is applied; a finite position alone is not that certificate. Every
     // completed Jolt update refreshes actual body/contact observations, including
     // on failure: false is not a physics rollback or a collision certificate.
     [[nodiscard]] bool step(Vec3 desiredVelocity, float simulationTime, float deltaTime);

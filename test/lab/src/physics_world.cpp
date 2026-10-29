@@ -25,7 +25,9 @@
 #include <Jolt/Core/JobSystemThreadPool.h>
 #include <Jolt/Core/Reference.h>
 #include <Jolt/Core/TempAllocator.h>
+#include <Jolt/Geometry/AABox.h>
 #include <Jolt/Geometry/Triangle.h>
+#include <Jolt/Math/Mat44.h>
 #include <Jolt/Math/Quat.h>
 #include <Jolt/Math/Real.h>
 #include <Jolt/Physics/Body/AllowedDOFs.h>
@@ -116,6 +118,27 @@ public:
     return {static_cast<float>(value.GetX()),
             static_cast<float>(value.GetZ()),
             static_cast<float>(value.GetY())};
+}
+
+[[nodiscard]] bool finitePhysicsVector(JPH::Vec3Arg value) noexcept {
+    return std::isfinite(value.GetX()) && std::isfinite(value.GetY()) && std::isfinite(value.GetZ());
+}
+
+[[nodiscard]] bool representableBounds(const JPH::AABox& bounds) noexcept {
+    // AABox::IsValid only orders endpoints, including infinite ones. Jolt's
+    // GetCenter/GetSize also require their binary32 sums/differences to remain
+    // finite (see AABox::sBiggest). Validate those actual backend operations,
+    // not an arbitrary coordinate or body-size threshold. This certificate
+    // does not prove collision feasibility or all subsequent solver arithmetic.
+    return bounds.IsValid() && finitePhysicsVector(bounds.mMin) && finitePhysicsVector(bounds.mMax)
+           && finitePhysicsVector(bounds.GetCenter()) && finitePhysicsVector(bounds.GetSize());
+}
+
+[[nodiscard]] bool shapeBoundsRepresentable(const JPH::Shape& shape, Vec3 position) {
+    if (!position.finite() || !representableBounds(shape.GetLocalBounds()))
+        return false;
+    return representableBounds(shape.GetWorldSpaceBounds(
+        JPH::RMat44::sTranslation(toPhysics(position)), JPH::Vec3::sReplicate(1.0F)));
 }
 
 // Captured together after public validation; no borrowed mutable Scenario or
@@ -258,6 +281,18 @@ bool PhysicsWorld::Implementation::prepare(const Terrain& sourceTerrain, const S
         implementation.error = agentShape.GetError();
         return false;
     }
+    if (!shapeBoundsRepresentable(*agentShape.Get(), start)) {
+        implementation.error = "agent bounds are not representable in Jolt";
+        return false;
+    }
+    const auto obstacleStart = sampleObstaclePosition(terrain, obstacle, 0.0F);
+    const auto halfExtents = obstacle.halfExtents;
+    const JPH::RefConst<JPH::Shape> box =
+        new JPH::BoxShape({halfExtents.x, halfExtents.z, halfExtents.y});
+    if (!shapeBoundsRepresentable(*box, obstacleStart)) {
+        implementation.error = "initial obstacle position or bounds are not representable in Jolt";
+        return false;
+    }
 
     implementation.allocator = std::make_unique<JPH::TempAllocatorImpl>(16U * 1024U * 1024U);
     const auto hardwareThreads = std::thread::hardware_concurrency();
@@ -331,14 +366,6 @@ bool PhysicsWorld::Implementation::prepare(const Terrain& sourceTerrain, const S
         return false;
     }
 
-    const auto obstacleStart = sampleObstaclePosition(terrain, obstacle, 0.0F);
-    if (!obstacleStart.finite()) {
-        implementation.error = "initial obstacle position is not representable";
-        return false;
-    }
-    const auto halfExtents = obstacle.halfExtents;
-    const JPH::RefConst<JPH::Shape> box =
-        new JPH::BoxShape({halfExtents.x, halfExtents.z, halfExtents.y});
     JPH::BodyCreationSettings obstacleSettings(box,
                                                toPhysics(obstacleStart),
                                                JPH::Quat::sIdentity(),
@@ -407,8 +434,8 @@ PhysicsStepResult PhysicsWorld::stepWithReceipt(Vec3 desiredVelocity, float simu
         return reject(servo.failure, servo.message);
     const auto movingObstacle = sampleObstaclePosition(
         implementation.inputs->terrain, implementation.inputs->obstacle, simulationTime + deltaTime);
-    if (!movingObstacle.finite())
-        return reject(PhysicsStepFailure::unrepresentableObstacle, "obstacle step position is not representable");
+    if (!shapeBoundsRepresentable(*bodies.GetShape(implementation.obstacleBody), movingObstacle))
+        return reject(PhysicsStepFailure::unrepresentableObstacle, "obstacle step position or bounds are not representable in Jolt");
     bodies.MoveKinematic(
         implementation.obstacleBody, toPhysics(movingObstacle), JPH::Quat::sIdentity(), deltaTime);
     // A zero target still brakes an active body through the same bounded force.
