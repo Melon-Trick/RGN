@@ -1402,3 +1402,17 @@ porte uniquement la lecture du format et la correspondance des cinq artefacts.
 `modules/rgn-java/build.gradle.kts` compose l’implémentation pour le seul dépôt
 `verification`. Aucun service ni I/O ajouté au SDK de navigation.
 [Qualification bornée](../test/benchmarks/reports/java-publication-retention-20261030/README.md).
+
+## Preuves du garde headless
+
+`modules/rgn-studio/tests/retained_attempt.py` porte le cycle de vie
+`RetainedAttempt`, un contrat de context manager synchrone qui prête un chemin
+privé. La composition du garde sélectionne le port d’archivage existant
+`campaign.evidence.archive_reports` ; celui-ci vérifie les octets et ne retire
+jamais les sources. Le propriétaire de tentative conserve une seule archive,
+exclut les concurrents et ne retire que son scratch après publication vérifiée.
+Timeout/interruption et échecs d’I/O gardent la réservation pour inspection, sans
+nouvelle allocation au retry. Deux adaptateurs d’archive satisfont la même suite
+de cycle de vie. L’orchestration des huit cas headless reste dans `exercise` ;
+aucune responsabilité native ou sémantique de campagne transférée.
+[Qualification ciblée](../test/benchmarks/reports/headless-retention-20261030/README.md).

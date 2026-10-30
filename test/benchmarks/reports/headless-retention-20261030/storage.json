@@ -1,0 +1,32 @@
+{
+  "retired_root": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\headless-retention-20261030",
+  "files_retired": 217,
+  "logical_bytes_retired": 254219404,
+  "evidence_archive_bytes": 7309660,
+  "retained_default_guard_outputs": {
+    "windows": {
+      "latest.zip": {
+        "bytes": 4927333,
+        "sha256": "00841229303707872e0448662c35bcea314bb23907e9536a1d3d26ed078fa818"
+      },
+      "owner.txt": {
+        "bytes": 32,
+        "sha256": "f38f597c05ad97e38666ded111f6ba69c45305af3f3c64b51f22477e386015ad"
+      }
+    },
+    "linux": {
+      "latest.zip": {
+        "bytes": 4926319,
+        "sha256": "c74dbb9ac3a9d64d4762b1cffeb512ad9681329cd39b103f99ee70eadee908e7"
+      },
+      "owner.txt": {
+        "bytes": 31,
+        "sha256": "f5e3e439f98e3f78cc03e5480608610ccde3dcd7b547fe9567a61a113541f27a"
+      }
+    }
+  },
+  "wsl_scratch": "rgn-headless-contracts-*, rgn-headless-qualified-* and rgn-headless-feedback-* absent after qualification",
+  "active_validation_jobs": [],
+  "retained_references": "Current configured Native/Gradle outputs and historical/physical reference worktrees unchanged",
+  "free_bytes_after": 162286551040
+}

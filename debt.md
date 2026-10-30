@@ -897,9 +897,11 @@ inchangées,15 commentaires générés et un include adaptés ;25 fichiers vendo
 entrées authored intacts,1083 décisions conservées. Huit seuls CTests Windows/
 sept Linux,48 tests Python par OS et trois essais du vrai lanceur Windows passent ;
 SDK/outils/recettes identiques, deux captures GUI inspectées. IDE/CI distante et
-conformité transversale restent ouverts. La rétention automatique des `contracts-*`
-du garde headless reste à qualifier avec les autres writers sous ARCH-001/PUB-001 ;
-ce lot retire uniquement ses nouvelles sorties après archive vérifiée. Le [sélecteur Bash du formatter](test/benchmarks/reports/engine-bash-format-owner-20261030/README.md)
+conformité transversale restent ouverts. Le [garde headless](test/benchmarks/reports/headless-retention-20261030/README.md)
+conserve maintenant une seule archive vérifiée, avec scratch privé retiré seulement
+après archivage et réservation conservée sur timeout/échec I/O. L’ancien import
+`tools.editor` du test direct d’archives est réparé. Les autres writers restent
+sous ARCH-001/PUB-001 ; aucune qualification transversale déduite. Le [sélecteur Bash du formatter](test/benchmarks/reports/engine-bash-format-owner-20261030/README.md)
 est réconcilié avec le propriétaire Engine :2094 inputs comme PowerShell, sans
 formatter lancé ni changement C++. Les [identités de revue](test/benchmarks/reports/review-source-identity-20261030/README.md)
 sont qualifiées indépendamment par huit contrats Python par OS, sans nouvelle approbation.

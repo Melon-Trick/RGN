@@ -4,16 +4,16 @@ import hashlib
 import json
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "modules/rgn-studio"))
+
+from campaign.evidence import archive_reports
+from retained_attempt import RetainedAttempt
 
 
-def main():
-    executable, output = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
-    output.mkdir(parents=True, exist_ok=True)
-    work = Path(tempfile.mkdtemp(prefix="contracts-", dir=output))
+def exercise(executable, work):
     source = ROOT / "modules/rgn-studio/examples/campaign/warehouse-chicanes.json"
     prefix = [
         sys.executable,
@@ -29,8 +29,9 @@ def main():
         )
         (work / (name + ".log")).write_bytes(completed.stdout + completed.stderr)
         results.append(
-            {"name": name, "exit_code": completed.returncode, "expected": expected}
+            {"name": name, "command": prefix + arguments, "exit_code": completed.returncode, "expected": expected}
         )
+        (work / "cases.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
         if completed.returncode != expected:
             raise AssertionError(f"{name}: {completed.returncode}, expected {expected}")
 
@@ -96,14 +97,20 @@ def main():
             ["--all", "--manifest", str(manifest), "--output", str(work / name)],
             expected,
         )
-    (output / "summary.json").write_text(
-        json.dumps({"passed": True, "directory": str(work), "cases": results}, indent=2)
+    (work / "summary.json").write_text(
+        json.dumps({"passed": True, "directory": ".", "cases": results}, indent=2)
         + "\n",
         encoding="utf-8",
     )
     print(
         "Native arrival, bounded run, changed inputs and evidence preservation passed"
     )
+
+
+def main():
+    executable, output = Path(sys.argv[1]).absolute(), Path(sys.argv[2]).absolute()
+    with RetainedAttempt(output, archive_reports) as work:
+        exercise(executable, work)
 
 
 if __name__ == "__main__":

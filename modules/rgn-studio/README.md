@@ -234,6 +234,18 @@ une scène seule. Une arrivée hors critères renvoie un échec et conserve les 
 CTest exécute le catalogue entier avec `editor-campaign`, et les variantes des
 six régressions avec `editor-fluidity`. Chaque campagne conserve un nouveau dossier
 de rapports ; un second lancement n'écrase pas les preuves du premier.
+Le garde ciblé `editor-headless-launcher` a un cycle séparé des campagnes :
+il conserve une seule archive complète dans
+`<build>/tools/editor/headless-contracts/retained-contracts/latest.zip`.
+La tentative courante utilise le répertoire temporaire de l’hôte (Linux `/tmp`) ;
+chaque fichier est vérifié dans l’archive avant retrait du scratch. Une nouvelle
+invocation explicite remplace l’archive précédente, même en échec : conserver
+ailleurs une preuve encore nécessaire avant reprise. Un timeout/interruption ou
+un échec de stockage conserve la réservation `active` et les diagnostics ;
+aucun nouvel essai n’est alloué tant que cette situation n’est pas inspectée.
+Les anciens `contracts-*` et le `summary.json` historique ne sont pas adoptés
+ni supprimés. [Contrat et reprise explicite](../../docs/storage_lifecycle.md#Garde-headless-Studio).
+
 Ces bornes détectent les régressions du catalogue, sans certifier un mouvement
 optimal ou une simulation physique complète dans tout monde.
 

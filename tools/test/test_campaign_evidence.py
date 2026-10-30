@@ -2,13 +2,18 @@
 
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from tools.editor.campaign.evidence import archive_reports
-from tools.editor.tests import campaign_contracts
+STUDIO = Path(__file__).resolve().parents[2] / "modules/rgn-studio"
+sys.path.insert(0, str(STUDIO))
+sys.path.insert(0, str(STUDIO / "tests"))
+
+from campaign.evidence import archive_reports
+import campaign_contracts
 
 
 class CampaignEvidenceTests(unittest.TestCase):
@@ -44,7 +49,7 @@ class CampaignEvidenceTests(unittest.TestCase):
             archive_reports(self.source, self.source / "recursive.zip")
 
     def test_changed_source_is_not_published_or_removed(self):
-        import tools.editor.campaign.evidence as evidence
+        import campaign.evidence as evidence
         digest = evidence._digest
         count = 0
 

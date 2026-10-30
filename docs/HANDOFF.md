@@ -21,8 +21,11 @@ Le [writer Maven de vérification](../test/benchmarks/reports/java-publication-r
 possède maintenant un résultat validé et un candidat, sous verrou JVM/processus ;
 les cinq payloads doivent correspondre aux sorties Gradle courantes. Les dépôts
 anciens/utilisateur restent intacts ; aucune nouvelle écriture SDK.
-Suite : rétention des `contracts-*` du garde headless, dans un lot distinct. Ensuite reprendre la provenance attente réservée/
-action du corps piloté sous ses contrats physiques. Les anciennes limites restent
+Le [garde headless](../test/benchmarks/reports/headless-retention-20261030/README.md) conserve une seule
+archive vérifiée ; concurrence, timeout et échecs de stockage gardent leurs
+refus/diagnostics. L’ancien import du test d’archives est réparé, sans campagne
+générale. Suite : provenance attente réservée/action du corps piloté sous ses
+contrats physiques. Les anciennes limites restent
 ouvertes ; aucune case close par le regroupement. Compteur128/222,11 tickets actifs.
 [Commandes et propriétaires](gradle_build.md). Aucun job vivant après qualification.
 

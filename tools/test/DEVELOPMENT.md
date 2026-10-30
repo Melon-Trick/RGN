@@ -19,6 +19,14 @@ graphique se vérifie séparément avec
 Les sources Studio sont dans `modules/rgn-studio` ; les exécutables et sorties
 CTest restent dans `<build>/tools/editor`.
 
+`headless-retention` construit seulement `rgn.editor-report` et exécute le seul
+CTest `editor-headless-launcher`. Ajouter ses régressions Python exactes avec
+`--python-test test_headless_retention.py --python-test test_campaign_evidence.py
+--python-test test_development_scopes.py`. Il ne sélectionne aucune campagne de
+cartes, Java, CBS ou GUI. La dernière preuve du garde est dans
+`<build>/tools/editor/headless-contracts/retained-contracts/latest.zip` ; voir
+[son cycle de vie](../../docs/storage_lifecycle.md#Garde-headless-Studio).
+
 `engine-module-package` vérifie la relocalisation du SDK : ownership des packages,
 API/ABI C++/C, exports, configuration générée et shader. Il construit seulement
 les bibliothèques et quatre probes nécessaires. `engine-module-consumers` ajoute

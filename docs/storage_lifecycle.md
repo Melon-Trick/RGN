@@ -88,6 +88,35 @@ Le contrat ne borne pas la taille des JAR produits et ne couvre pas les autres
 writers. Anciennes sorties, MavenLocal et dépôts utilisateur ne sont pas adoptés
 ni effacés. [Cinq catégories de validation et limites](../test/benchmarks/reports/java-publication-retention-20261030/README.md).
 
+<a id="Garde-headless-Studio"></a>
+## Garde headless Studio
+
+Le seul garde `editor-headless-launcher` utilise
+`<sortie choisie>/retained-contracts`, marqué par son protocole. Il conserve une
+seule `latest.zip`, vérifiée avec `campaign.evidence.archive_reports` avant
+remplacement, puis retire son scratch exact. Les rapports natifs, entrées, logs,
+commandes, résultats par cas et exception éventuelle sont dans cette archive.
+La nouvelle invocation explicite remplace la preuve précédente, même échouée :
+l’archiver ailleurs d’abord si son investigation reste ouverte. La réservation
+`active` obtenue par mkdir exclut les concurrents ; sa présence signifie une
+réservation ou une interruption, jamais une preuve de processus vivant.
+
+Après timeout/interruption, l’état des descendants peut être inconnu : aucune
+archive ni suppression du scratch n’est tentée. Un échec d’archivage ou de retrait
+conserve également la réservation et interdit une nouvelle allocation lors
+d’un retry. Lire `active/work.txt`, vérifier les processus réels, arrêter les
+écrivains éventuels, préserver/vérifier la preuve nécessaire et seulement ensuite
+retirer explicitement les sorties possédées et la réservation pour reprendre.
+Ne jamais supprimer un chemin seulement parce qu’il figure dans ce fichier.
+Il n’y a ni reprise implicite, ni expiration arbitraire du verrou.
+
+Liens/jonctions et entrées inconnues du conteneur sont refusés avant mutation.
+Les anciens `contracts-*`/`summary.json`, les campagnes utilisateur, Native et
+les autres writers gardent leurs contrats ; aucun nettoyage par glob. Ce contrat
+coopératif suppose un système local compatible et aucune mutation extérieure
+des fichiers possédés. Il borne les générations, pas la taille du rapport produit.
+[Qualification et limites](../test/benchmarks/reports/headless-retention-20261030/README.md).
+
 ## Produit et application hôte
 
 La navigation ordinaire ne doit pas créer de fichiers de rapports, profils,

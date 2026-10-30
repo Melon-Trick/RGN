@@ -1,6 +1,12 @@
 {
   "version": 1,
   "scopes": {
+    "headless-retention": {
+      "targets": ["rgn.editor-report"],
+      "tests": ["editor-headless-launcher"],
+      "java": false,
+      "python": true
+    },
     "studio-module-layout": {
       "targets": ["rgn.editor-report", "rgn.editor-scene-edit-tests", "rgn.editor-actor-codec-tests"],
       "tests": ["editor-scene-edit", "editor-actor-codec", "editor-serialization-keys", "editor-vendor", "editor-boundaries", "editor-boundaries-guard", "editor-headless-launcher"],
