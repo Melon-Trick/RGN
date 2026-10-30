@@ -1,0 +1,44 @@
+{
+  "owner": "build/driven-origin-20261030",
+  "files": 126,
+  "retired_logical_bytes": 2737687,
+  "archive_bytes": 89620,
+  "free_windows_before_retirement": 159783161856,
+  "linux_scratch_verified_and_retired": [
+    {
+      "path": "/tmp/rgn-driven-origin-before-ov49wp2r",
+      "verified_copy": true
+    },
+    {
+      "path": "/tmp/rgn-driven-origin-after-wwxqw33x",
+      "verified_copy": true
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "tools/visualization/render_metric_table.py",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/benchmarks/reports/driven-origin-20261030/outcomes.csv",
+        "/tmp/rgn-driven-origin-render-ddaam356/outcomes.png",
+        "--title",
+        "Origine du pas préparé : faits contrôlés",
+        "--footer",
+        "Comptes par OS ; modèle libre sans contact. Écarts = témoins négatifs conservés."
+      ],
+      "code": 0,
+      "scratch": "/tmp/rgn-driven-origin-render-ddaam356",
+      "verified_copy": true,
+      "png_sha256": "4b3140b6e0e15e1f55e835a0b835bdd33dddc772639683953937f641356a917f"
+    }
+  ],
+  "linux_prefix_absent": true,
+  "no_sdk_copies": true,
+  "retained": [
+    "build/Windows/editor",
+    "build/Linux/editor-headless",
+    "build/ground-host-contact-reference",
+    "build/historical-reserved-20261028"
+  ],
+  "notes": "Logical scratch bytes only; no checkout-wide, VHD-size or runtime storage qualification.",
+  "owner_retired": true
+}

@@ -1,5 +1,6 @@
 #include <rgn/engine/agents/navigation_observation_settings.h>
 #include <rgn/engine/session/execution/action_step.h>
+#include <rgn/engine/session/execution/driven_step_access.h>
 #include <rgn/engine/session/execution/movement_step.h>
 #include <rgn/engine/session/navigation_service.h>
 #include <rgn/engine/session/navigation_service_state.h>
@@ -14,7 +15,6 @@
 #include <rgn/planning/core/navigation_domain_route.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/multi_domain/multi_domain_planner.h>
-#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <cmath>
@@ -178,9 +178,9 @@ NavigationService::updateImpl(NavigationAgentHandle agent,
                               float deltaTime,
                               const NavigationDrivenForecast* dynamics,
                               const MovementState* actionProposal,
-                              std::optional<TrajectoryConstraintStamp>* drivenStamp) {
-    if (drivenStamp)
-        drivenStamp->reset();
+                              std::optional<engine_detail::DrivenStepReceipt>* drivenReceipt) {
+    if (drivenReceipt)
+        drivenReceipt->reset();
     if (!implementation_)
         return {};
     auto* selected = implementation_->resolve(agent);
@@ -207,7 +207,7 @@ NavigationService::updateImpl(NavigationAgentHandle agent,
         return implementation_->output(agent, selected);
     }
     Implementation::StepContext context{
-        *implementation_, *selected, agent, state, deltaTime, dynamics, {}, drivenStamp};
+        *implementation_, *selected, agent, state, deltaTime, dynamics, {}, drivenReceipt};
     if (selected->state == NavigationServiceState::executingTransition) {
         Implementation::ActionStep step{context, actionProposal};
         if (auto result = step.advance())

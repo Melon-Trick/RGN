@@ -1,8 +1,10 @@
 #include <rgn/engine/navigation_engine.h>
 #include <rgn/engine/navigation_engine_types.h>
+#include <rgn/engine/session/execution/driven_step_access.h>
 #include <rgn/engine/session/navigation_service.h>
 #include <rgn/motion/actions/navigation_action_system.h>
 #include <rgn/motion/agent/agent_profile.h>
+#include <rgn/motion/control/driven_step_origin.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
 #include <rgn/motion/control/navigation_reservation_recovery.h>
@@ -25,6 +27,7 @@
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <tuple>
 #include <vector>
 using namespace rgn;
 namespace {
@@ -33,6 +36,166 @@ void require(bool condition, const char* message) {
         throw std::runtime_error(message);
 }
 constexpr float dt = 1.F / 60.F;
+auto commandValues(const MovementCommand& value) {
+    return std::tie(value.desiredDirection,
+                    value.desiredVelocity,
+                    value.desiredAcceleration,
+                    value.desiredJerk,
+                    value.desiredForward,
+                    value.desiredUp,
+                    value.target,
+                    value.desiredSpeed,
+                    value.remainingDistance,
+                    value.pathPointIndex,
+                    value.reachedPathEnd,
+                    value.valid);
+}
+auto bodyValues(const NavigationDrivenState& value) {
+    return std::tie(value.motion.state.transform,
+                    value.motion.state.linearVelocity,
+                    value.motion.state.angularVelocity,
+                    value.motion.state.engineSpeedRadians,
+                    value.motion.state.gear,
+                    value.motion.linearAcceleration,
+                    value.motion.angularAcceleration,
+                    value.motion.tractionUsage,
+                    value.motion.rolloverRisk,
+                    value.motion.stalled,
+                    value.control.throttle,
+                    value.control.brake,
+                    value.control.steering,
+                    value.control.pitch,
+                    value.control.yaw,
+                    value.control.roll,
+                    value.control.lift,
+                    value.observedAcceleration,
+                    value.support);
+}
+void samePreparedFrame(const NavigationServiceOutput& expected,
+                       const NavigationServiceOutput& actual) {
+    require(expected.state == actual.state && expected.pathStatus == actual.pathStatus
+                && expected.request == actual.request
+                && expected.segmentIndex == actual.segmentIndex
+                && expected.driven.has_value() == actual.driven.has_value()
+                && commandValues(expected.movement) == commandValues(actual.movement),
+            "receipt adapter preserves lifecycle and complete movement command");
+    if (!expected.driven)
+        return;
+    require(expected.driven->status == actual.driven->status
+                && expected.driven->modelSteps == actual.driven->modelSteps
+                && bodyValues(expected.driven->next) == bodyValues(actual.driven->next)
+                && commandValues(expected.driven->movement)
+                       == commandValues(actual.driven->movement),
+            "receipt adapter preserves complete body, controls and work");
+}
+void verifyOriginPlayback(const NavigationService& source,
+                          NavigationAgentHandle agent,
+                          NavigationDrivenForecast observed,
+                          const NavigationMotionScheduleSettings& settings) {
+    auto legacy = source.snapshotPlayback(agent), prepared = source.snapshotPlayback(agent);
+    require(legacy && prepared, "origin playback snapshots");
+    std::array<std::size_t, 5> counts{};
+    std::optional<engine_detail::DrivenStepReceipt> receipt;
+    for (std::size_t tick = 0; tick < settings.maximumSteps; ++tick) {
+        const auto expected = legacy->drive(agent, observed, settings.timeStep);
+        const auto actual = engine_detail::DrivenStepAccess::drive(
+            *prepared, agent, observed, settings.timeStep, receipt);
+        samePreparedFrame(expected, actual);
+        require(actual.driven && actual.movement.valid && receipt && receipt->constraint,
+                "every applicable playback body carries its producer and certificate");
+        ++counts.at(static_cast<std::size_t>(receipt->origin));
+        observed.observed = actual.driven->next;
+        if (actual.state == NavigationServiceState::succeeded) {
+            const auto terminal = engine_detail::DrivenStepAccess::drive(
+                *prepared, agent, observed, settings.timeStep, receipt);
+            require(!terminal.movement.valid && !receipt, "terminal call clears the last producer");
+            require(counts[1] > 0 && counts[3] > 0, "parking and action are explicit producers");
+            std::cout << "driven_origin_playback model=" << counts[0] << " parking=" << counts[1]
+                      << " wait=" << counts[2] << " action=" << counts[3] << " ack=" << counts[4]
+                      << '\n';
+            return;
+        }
+    }
+    throw std::runtime_error("origin playback did not complete");
+}
+void beginOriginAction(NavigationService& service,
+                       NavigationAgentHandle agent,
+                       NavigationDrivenForecast& observed) {
+    std::optional<engine_detail::DrivenStepReceipt> receipt;
+    const auto frame =
+        engine_detail::DrivenStepAccess::drive(service, agent, observed, dt, receipt);
+    require(frame.driven && frame.movement.valid && service.pendingAction(agent),
+            "entry body prepares the existing external action");
+    observed.observed = frame.driven->next;
+}
+void verifyOriginRefusals(const NavigationService& source,
+                          NavigationAgentHandle agent,
+                          NavigationDrivenForecast observed) {
+    auto service = source.snapshotPlayback(agent);
+    require(static_cast<bool>(service), "origin refusal snapshot");
+    beginOriginAction(*service, agent, observed);
+    const auto before = service->pendingAction(agent);
+    std::optional<engine_detail::DrivenStepReceipt> receipt{
+        engine_detail::DrivenStepReceipt{motion_detail::DrivenStepOrigin::model, {}}};
+    observed.settings.actions(
+        [](const auto&, const auto&, float) -> std::optional<NavigationDrivenActionPrediction> {
+            return std::nullopt;
+        });
+    const auto refused =
+        engine_detail::DrivenStepAccess::drive(*service, agent, observed, dt, receipt);
+    require(!refused.movement.valid && !receipt, "refused action clears an earlier origin");
+    observed.settings.actions(
+        [](const auto&, const auto&, float) -> std::optional<NavigationDrivenActionPrediction> {
+            throw std::runtime_error("origin predictor witness");
+        });
+    receipt = engine_detail::DrivenStepReceipt{motion_detail::DrivenStepOrigin::hostParking, {}};
+    bool threw{};
+    try {
+        static_cast<void>(
+            engine_detail::DrivenStepAccess::drive(*service, agent, observed, dt, receipt));
+    } catch (const std::runtime_error&) {
+        threw = true;
+    }
+    require(threw && !receipt
+                && service->pendingAction(agent)->execution.elapsedSeconds
+                       == before->execution.elapsedSeconds,
+            "throwing preparation clears origin without consuming the action clock");
+    receipt = engine_detail::DrivenStepReceipt{motion_detail::DrivenStepOrigin::model, {}};
+    const auto invalid =
+        engine_detail::DrivenStepAccess::drive(*service, {}, observed, dt, receipt);
+    require(!invalid.movement.valid && !receipt, "invalid owner clears origin before callbacks");
+}
+void verifyOriginAcknowledgement(const NavigationService& source,
+                                 NavigationAgentHandle agent,
+                                 NavigationDrivenForecast observed) {
+    auto service = source.snapshotPlayback(agent);
+    require(static_cast<bool>(service), "origin interruption snapshot");
+    beginOriginAction(*service, agent, observed);
+    require(service->setBraking(agent, true), "explicitly interrupt the engaged external action");
+    observed.settings.actions([](const auto& pending, const auto& state, float) {
+        require(pending.braking, "interruption predictor sees explicit braking");
+        return std::optional{NavigationDrivenActionPrediction{state, false, true}};
+    });
+    std::optional<engine_detail::DrivenStepReceipt> receipt;
+    const auto prediction =
+        engine_detail::DrivenStepAccess::drive(*service, agent, observed, dt, receipt);
+    require(prediction.driven && prediction.movement.valid && receipt
+                && receipt->origin == motion_detail::DrivenStepOrigin::actionPrediction,
+            "action prediction remains distinct from its later acknowledgement");
+    observed.observed = prediction.driven->next;
+    observed.settings.actions(
+        [](const auto&, const auto&, float) -> std::optional<NavigationDrivenActionPrediction> {
+            throw std::runtime_error("acknowledgement must not re-run the action predictor");
+        });
+    const auto acknowledged =
+        engine_detail::DrivenStepAccess::drive(*service, agent, observed, dt, receipt);
+    require(acknowledged.state == NavigationServiceState::cancelled && acknowledged.driven
+                && acknowledged.movement.valid && receipt
+                && receipt->origin == motion_detail::DrivenStepOrigin::observedActionAcknowledgement
+                && bodyValues(acknowledged.driven->next) == bodyValues(observed.observed),
+            "acknowledgement consumes the observed resting body without a new action prediction");
+    std::cout << "driven_origin_acknowledgement=1\n";
+}
 NavigationDrivenForecast physics(Vec3 start, bool flight, bool reverse) {
     NavigationDrivenForecast result;
     result.settings.parking();
@@ -148,6 +311,9 @@ void actionBoundaryStamp(bool reverse, bool landingIsGoal, bool flight, Vec3 off
     require(service.status(*agent).state == NavigationServiceState::followingPath
                 && service.status(*agent).segmentIndex == 0,
             "forecast certificate capture cannot advance live lifecycle");
+    verifyOriginPlayback(service, *agent, observed, settings);
+    verifyOriginRefusals(service, *agent, observed);
+    verifyOriginAcknowledgement(service, *agent, observed);
 }
 std::size_t actionBoundaryVariants() {
     std::size_t failures{};

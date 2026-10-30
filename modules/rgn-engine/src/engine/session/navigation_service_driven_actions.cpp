@@ -1,9 +1,10 @@
+#include <rgn/engine/session/execution/driven_step_access.h>
 #include <rgn/engine/session/navigation_service.h>
 #include <rgn/engine/session/navigation_service_state.h>
 #include <rgn/motion/actions/navigation_action_system.h>
+#include <rgn/motion/control/driven_step_origin.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
-#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <cmath>
 #include <optional>
@@ -36,6 +37,14 @@ DrivenActionPreparation prepareActionBody(const NavigationPendingAction& pending
     return {predicted, {}};
 }
 } // namespace
+NavigationServiceOutput
+engine_detail::DrivenStepAccess::drive(NavigationService& service,
+                                       NavigationAgentHandle agent,
+                                       const NavigationDrivenForecast& observed,
+                                       float deltaTime,
+                                       std::optional<DrivenStepReceipt>& receipt) {
+    return service.driveImpl(agent, observed, deltaTime, &receipt);
+}
 NavigationServiceOutput NavigationService::drive(NavigationAgentHandle agent,
                                                  const NavigationDrivenForecast& observed,
                                                  float deltaTime) {
@@ -45,13 +54,13 @@ NavigationServiceOutput
 NavigationService::driveImpl(NavigationAgentHandle agent,
                              const NavigationDrivenForecast& observed,
                              float deltaTime,
-                             std::optional<TrajectoryConstraintStamp>* drivenStamp) {
-    if (drivenStamp)
-        drivenStamp->reset();
+                             std::optional<engine_detail::DrivenStepReceipt>* drivenReceipt) {
+    if (drivenReceipt)
+        drivenReceipt->reset();
     const auto pending = pendingAction(agent);
     if (!pending || !observed.valid() || !std::isfinite(deltaTime) || deltaTime <= 0)
         return updateImpl(
-            agent, observed.observed.movementState(), deltaTime, &observed, nullptr, drivenStamp);
+            agent, observed.observed.movementState(), deltaTime, &observed, nullptr, drivenReceipt);
     auto result = status(agent);
     result.movement = {};
     if (!implementation_->actions.acceptsExternalProposal(pending->execution.id, true))
@@ -59,12 +68,13 @@ NavigationService::driveImpl(NavigationAgentHandle agent,
     // Capture the action owner's immutable source before admission/acknowledgement
     // can activate the next segment. No model work or completion flag identifies
     // that source. The receipt is published only with an applicable proposal.
-    const auto actionPlan = drivenStamp ? motionPlan(agent) : std::nullopt;
+    const auto actionPlan = drivenReceipt ? motionPlan(agent) : std::nullopt;
     const auto actionLeaf = actionPlan ? actionPlan->segment(pending->segmentIndex) : std::nullopt;
     const auto actionStamp = actionLeaf ? actionLeaf->constraintStamp() : std::nullopt;
     NavigationDrivenActionPrediction proposal{observed.observed, false, false};
     const bool predict =
         implementation_->actions.acceptsExternalProposal(pending->execution.id, false);
+    auto origin = motion_detail::DrivenStepOrigin::observedActionAcknowledgement;
     if (predict) {
         const auto prepared = prepareActionBody(*pending, observed, deltaTime);
         if (!prepared.candidate) {
@@ -73,13 +83,14 @@ NavigationService::driveImpl(NavigationAgentHandle agent,
             return result;
         }
         proposal = *prepared.candidate;
+        origin = motion_detail::DrivenStepOrigin::actionPrediction;
     }
     const auto acknowledgement = proposal.state.movementState();
     if (!predict) {
         // Consume the fresh landing observation, then integrate the next model segment
         // during this tick. A queued acknowledgement is not a stationary physical step.
-        result =
-            updateImpl(agent, acknowledgement, deltaTime, &observed, &acknowledgement, drivenStamp);
+        result = updateImpl(
+            agent, acknowledgement, deltaTime, &observed, &acknowledgement, drivenReceipt);
         if (result.driven || !result.movement.valid)
             return result;
     } else {
@@ -106,8 +117,8 @@ NavigationService::driveImpl(NavigationAgentHandle agent,
                                              std::move(proposal.state),
                                              result.movement,
                                              0};
-    if (drivenStamp)
-        *drivenStamp = actionStamp;
+    if (drivenReceipt)
+        *drivenReceipt = engine_detail::DrivenStepReceipt{origin, actionStamp};
     return result;
 }
 } // namespace rgn

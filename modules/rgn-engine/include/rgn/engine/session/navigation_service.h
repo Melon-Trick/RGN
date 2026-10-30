@@ -29,6 +29,8 @@ class RetainedMemoryBudget;
 namespace engine_detail {
 struct ServicePlanning;
 struct RegionPublication;
+struct DrivenStepReceipt;
+struct DrivenStepAccess;
 } // namespace engine_detail
 
 struct NavigationServiceAgentTag;
@@ -260,22 +262,23 @@ public:
     void clearDiagnostics() noexcept;
 
 private:
-    /// Optional synchronous receipt of the segment that prepared the physical proposal.
+    /// Optional synchronous receipt of the owner that prepared the physical proposal.
     /// It is independent of final lifecycle cursor, completion status and model work.
     [[nodiscard]] NavigationServiceOutput
     driveImpl(NavigationAgentHandle agent,
               const NavigationDrivenForecast& observed,
               float deltaTime,
-              std::optional<TrajectoryConstraintStamp>* drivenStamp);
+              std::optional<engine_detail::DrivenStepReceipt>* drivenReceipt);
     [[nodiscard]] NavigationServiceOutput
     updateImpl(NavigationAgentHandle agent,
                const MovementState& state,
                float deltaTime,
                const NavigationDrivenForecast* dynamics,
                const MovementState* actionProposal = nullptr,
-               std::optional<TrajectoryConstraintStamp>* drivenStamp = nullptr);
+               std::optional<engine_detail::DrivenStepReceipt>* drivenReceipt = nullptr);
     friend struct engine_detail::ServicePlanning;
     friend struct engine_detail::RegionPublication;
+    friend struct engine_detail::DrivenStepAccess;
     struct Implementation;
     std::unique_ptr<Implementation> implementation_;
 };

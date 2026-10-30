@@ -36,6 +36,8 @@ rgn_enable_owned_warnings(rgn.lab)
 
 add_executable(rgn.lab-agent-body tests/agent_body_tests.cpp)
 target_link_libraries(rgn.lab-agent-body PRIVATE rgn_lab_world)
+# Internal receipt qualification only; no SDK-private dependency in the World/Runner libraries.
+target_include_directories(rgn.lab-agent-body PRIVATE "${PROJECT_SOURCE_DIR}/modules/rgn-engine/internal")
 rgn_enable_clang_tidy(rgn.lab-agent-body)
 rgn_enable_owned_warnings(rgn.lab-agent-body)
 add_test(NAME rgn.lab-agent-body COMMAND rgn.lab-agent-body)

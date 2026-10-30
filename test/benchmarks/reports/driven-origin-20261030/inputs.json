@@ -1,0 +1,85 @@
+{
+  "base": "121f86e8b46ab611e090ae86dcd042bb371aa2ed",
+  "normalization": "LF",
+  "qualified": {
+    "modules/rgn-engine/src/motion/control/navigation_driven_motion.cpp": {
+      "lf_sha256": "da3774d7bbe4e813c2594d21a06cafa11a517880ff6c9e9bbae36b63af964ba0",
+      "bytes": 11914
+    },
+    "modules/rgn-engine/src/motion/control/navigation_reserved_driven_movement.cpp": {
+      "lf_sha256": "55414a41872385f8f4b96928198df852d2ec2d4a7f755df92cc98daabec73e3c",
+      "bytes": 4441
+    },
+    "modules/rgn-engine/include/rgn/engine/session/navigation_service.h": {
+      "lf_sha256": "0c405e53c6ba4e35d413b2f63c07c43e9bd894794d21aef2dc9a92740b64409a",
+      "bytes": 15394
+    },
+    "modules/rgn-engine/internal/rgn/engine/session/execution/step_context.h": {
+      "lf_sha256": "1db3b3eba6dc84082248366194febb9caaccc984e75108e99b92f4bc38565c62",
+      "bytes": 1075
+    },
+    "modules/rgn-engine/src/engine/session/execution/movement_command.cpp": {
+      "lf_sha256": "e7faf751af60e9ca646192168af0d6806b9808a8d24ff1eec683cb4695207be0",
+      "bytes": 4256
+    },
+    "modules/rgn-engine/src/engine/session/execution/step_context.cpp": {
+      "lf_sha256": "17c83cacea2fa24e3c0cb95aa9b2e7a042f0eaed7dcd88830760afc124f51ede",
+      "bytes": 618
+    },
+    "modules/rgn-engine/src/engine/session/navigation_service_execution.cpp": {
+      "lf_sha256": "9734e90e058306c6d484e5e3c7c6762e421b40ec30c62e061fd9863cffa931a2",
+      "bytes": 10862
+    },
+    "modules/rgn-engine/src/engine/session/navigation_service_driven_actions.cpp": {
+      "lf_sha256": "078407af980f8fd6fff3c18c1f38e611481d7e8f24fd38e8fe778a393837791a",
+      "bytes": 6542
+    },
+    "modules/rgn-engine/src/engine/session/navigation_service_driven_schedule.cpp": {
+      "lf_sha256": "ed955ddfc0bd673461d63246cbe33f939348b45aa5375fd356b96d751671e2b4",
+      "bytes": 4869
+    },
+    "modules/rgn-engine/tests/CMakeLists.txt": {
+      "lf_sha256": "aac9e48f8d5c72907d05d6164960362e7b72ace542c5f45e4fedcd77bfcf3a5a",
+      "bytes": 76694
+    },
+    "modules/rgn-engine/tests/driven_motion_tests.cpp": {
+      "lf_sha256": "6c467805f578e3b32f4e59df2bbf0e93cc1e5dd5db23bc12114d9f499063c0a0",
+      "bytes": 19523
+    },
+    "modules/rgn-engine/tests/engine_driven_tests.cpp": {
+      "lf_sha256": "d50f1ce856373fd33cc5ee90754dc6503e22bc887a5ae365773c8a5ec2f84963",
+      "bytes": 36151
+    },
+    "test/lab/CMakeLists.txt": {
+      "lf_sha256": "c6da53e79618ae10c59315a199c7122faeb90348a74c0c7a4e5491946bf5bd31",
+      "bytes": 6516
+    },
+    "test/lab/tests/support/physical_parking_contract.h": {
+      "lf_sha256": "e1ee865d31a99cb6b4eae645b98a23189e5dd9e2bacdc18a8e9e956a633d6680",
+      "bytes": 20696
+    },
+    "modules/rgn-engine/internal/rgn/motion/control/driven_step_origin.h": {
+      "lf_sha256": "cd49abffe2fe62a6da6f88fca84833013d433c169681c43e4beefc93f78a78ce",
+      "bytes": 2222
+    },
+    "modules/rgn-engine/internal/rgn/engine/session/execution/driven_step_access.h": {
+      "lf_sha256": "e5dc210c702d84079273e02f6ce2a525a99cef47b80b06580c1e30291b4b88e1",
+      "bytes": 1478
+    }
+  },
+  "unchanged": {
+    "modules/rgn-engine/include/rgn/motion/control/navigation_driven_motion.h": "7562d8efb843bead40bd41afb4f634bb60f79c274193a192136c3604a2c7e0de",
+    "modules/rgn-engine/include/rgn/native_api.h": "37757717cb871817d52c55bcbe6fd5c58644f3c3bab037924a5caf1d1ba6a099",
+    "modules/rgn-engine/src/ffi/agents/native_api_driven_motion.cpp": "b096513a014ab469a5903fb285b687d769b726c5ddf069a2d346268886622980",
+    "modules/rgn-engine/src/ffi/engine/native_api_engine_driven.cpp": "d76262ebd5c0ac7bb66d770419b5b0802d3e2612a1af985c00111de30319caa6",
+    "modules/rgn-java/src/main/java/fr/vriege/rgn/navigation/models/DrivenMovement.java": "7d97c9d4a2b081536eac9afe643312b2074a86d095df8510279c2758a71c36ce",
+    "modules/rgn-java/src/main/java/fr/vriege/rgn/internal/motion/execution/NativeDrivenMotion.java": "56abe71eef9e685e1a51dba53f1743540e1fef703014d6a63f1f9c13c25383b0",
+    "modules/rgn-studio/src/runner_commands.cpp": "1129bac0d0cc40b6886c442da1505410da537bb2b8d1074440fdd04ed9cb30c8",
+    "modules/rgn-studio/src/action_session_driven.cpp": "d48aa9599b93c1162766470e65be5ae7d38f55e5828bc872a18c124595186938",
+    "test/lab/src/physics_world.cpp": "62b061d82aa8eb479bfec0f48a4f90174fe166c3106162efec877d8db6bfa459",
+    "test/lab/tests/agent_body_tests.cpp": "876c968171f167af7608fbe31dba5035caba4eaee46bed5064a578ec6388aa12",
+    "config/navigation.schema.json": "87fa2cade854635e26d2d0b18fc146d08b9451dc26b5a6e07b9e2e961870cdc6",
+    "NavigationService existing public declarations": "4f10ff114143d430122598593b5d96f5ef93536750906251ae1d9fd117043e5d"
+  },
+  "service_private_change": "receipt pointer, forward declarations and friend only"
+}

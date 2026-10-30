@@ -1,0 +1,166 @@
+{
+  "windows": {
+    "platform": "windows",
+    "tests": {
+      "rgn.lab-agent-body": {
+        "historical_stdout_equal": true,
+        "before_lines": 87,
+        "after_lines": 142
+      },
+      "rgn.engine-driven-interruption": {
+        "historical_stdout_equal": true,
+        "before_lines": 26,
+        "after_lines": 26
+      },
+      "rgn.driven-motion": {
+        "historical_stdout_equal": true,
+        "before_lines": 16,
+        "after_lines": 16
+      },
+      "rgn.engine-composite-traffic": {
+        "historical_stdout_equal": true,
+        "before_lines": 10,
+        "after_lines": 10
+      },
+      "rgn.driven-motion-api": {
+        "historical_stdout_equal": true,
+        "before_lines": 1,
+        "after_lines": 1
+      },
+      "rgn.engine-driven": {
+        "historical_stdout_equal": true,
+        "before_lines": 16,
+        "after_lines": 40
+      }
+    },
+    "producer_frame_counts": [
+      149,
+      27,
+      0,
+      12,
+      0
+    ],
+    "action_acknowledgements": 12,
+    "refused_exception_invalid_receipts": 36,
+    "physical_model_cases": 54,
+    "max_free_model_velocity_error": 0.0,
+    "response_as_request_counterexamples": 33,
+    "physical_parking_variants": 18,
+    "parking_origins_checked": 36,
+    "parking_control_counterexamples": 18,
+    "exception_origins_cleared": 18,
+    "inherited_composedReplay_cognitive": 55,
+    "inherited_composedReplay_body_sha256": "3ae84869a7742b723d48520ebe84a631aff9f007a6fafb245c705341a622a614",
+    "qualified_inputs_still_frozen": true
+  },
+  "linux": {
+    "platform": "linux",
+    "tests": {
+      "rgn.engine-composite-traffic": {
+        "historical_stdout_equal": true,
+        "before_lines": 10,
+        "after_lines": 10
+      },
+      "rgn.engine-driven-interruption": {
+        "historical_stdout_equal": true,
+        "before_lines": 26,
+        "after_lines": 26
+      },
+      "rgn.driven-motion": {
+        "historical_stdout_equal": true,
+        "before_lines": 16,
+        "after_lines": 16
+      },
+      "rgn.engine-driven": {
+        "historical_stdout_equal": true,
+        "before_lines": 16,
+        "after_lines": 40
+      },
+      "rgn.driven-motion-api": {
+        "historical_stdout_equal": true,
+        "before_lines": 1,
+        "after_lines": 1
+      },
+      "rgn.lab-agent-body": {
+        "historical_stdout_equal": true,
+        "before_lines": 87,
+        "after_lines": 142
+      }
+    },
+    "producer_frame_counts": [
+      149,
+      27,
+      0,
+      12,
+      0
+    ],
+    "action_acknowledgements": 12,
+    "refused_exception_invalid_receipts": 36,
+    "physical_model_cases": 54,
+    "max_free_model_velocity_error": 0.0,
+    "response_as_request_counterexamples": 33,
+    "physical_parking_variants": 18,
+    "parking_origins_checked": 36,
+    "parking_control_counterexamples": 18,
+    "exception_origins_cleared": 18,
+    "inherited_composedReplay_cognitive": 55,
+    "inherited_composedReplay_body_sha256": "3ae84869a7742b723d48520ebe84a631aff9f007a6fafb245c705341a622a614",
+    "qualified_inputs_still_frozen": true
+  },
+  "reviews": {
+    "strict_passed": 10,
+    "cognitive_passed": 9,
+    "inherited_cognitive": [
+      {
+        "mode": "cognitive",
+        "source": "modules/rgn-engine/tests/engine_driven_tests.cpp",
+        "code": 1,
+        "command": [
+          "clang-tidy-22",
+          "modules/rgn-engine/tests/engine_driven_tests.cpp",
+          "-p",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless",
+          "--config-file",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/.clang-tidy",
+          "--warnings-as-errors=*",
+          "--extra-arg=-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/internal",
+          "--checks=-*,readability-function-cognitive-complexity"
+        ],
+        "log": "build/driven-origin-20261030/review-repaired/engine_driven_tests-cognitive.log"
+      }
+    ]
+  },
+  "scope": [
+    "driven-body",
+    "lab-agent-body"
+  ],
+  "limits": [
+    "No new public receipt or C/Java/Studio parity.",
+    "No general contact model or parking executor.",
+    "NavigationEngine facade still needs the same per-call receipt."
+  ],
+  "visual_inspected": true,
+  "format": {
+    "command": [
+      "clang-format-22",
+      "--dry-run",
+      "--Werror",
+      "modules/rgn-engine/src/motion/control/navigation_driven_motion.cpp",
+      "modules/rgn-engine/src/motion/control/navigation_reserved_driven_movement.cpp",
+      "modules/rgn-engine/include/rgn/engine/session/navigation_service.h",
+      "modules/rgn-engine/internal/rgn/engine/session/execution/step_context.h",
+      "modules/rgn-engine/src/engine/session/execution/movement_command.cpp",
+      "modules/rgn-engine/src/engine/session/execution/step_context.cpp",
+      "modules/rgn-engine/src/engine/session/navigation_service_execution.cpp",
+      "modules/rgn-engine/src/engine/session/navigation_service_driven_actions.cpp",
+      "modules/rgn-engine/src/engine/session/navigation_service_driven_schedule.cpp",
+      "modules/rgn-engine/tests/driven_motion_tests.cpp",
+      "modules/rgn-engine/tests/engine_driven_tests.cpp",
+      "test/lab/tests/support/physical_parking_contract.h",
+      "modules/rgn-engine/internal/rgn/motion/control/driven_step_origin.h",
+      "modules/rgn-engine/internal/rgn/engine/session/execution/driven_step_access.h"
+    ],
+    "code": 0,
+    "files": 14
+  }
+}

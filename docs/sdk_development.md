@@ -140,10 +140,18 @@ est maintenant isolée dans son propriétaire natif : elle reçoit des valeurs e
 le contrat du modèle, puis produit un candidat privé portant son origine
 modèle/parking. Un refus ne contient pas de candidat et conserve le travail
 mesuré renvoyé. Le contrôleur, les oracles et la transaction de publication
-restent hors de ce calcul. Cette origine privée ne change aucun statut ou
-transport public ; attentes réservées et actions gardent leurs propriétaires.
-Leur raccordement devra préserver cette distinction avant d’annoncer une
-réalisation physique interchangeable.
+restent hors de ce calcul. Le [reçu interne par appel](../test/benchmarks/reports/driven-origin-20261030/README.md)
+transporte désormais l'origine effective jusqu'au service : modèle, parking,
+attente réservée, prédiction d'action ou observation d'acquittement. Source,
+certificat et travail restent distincts ; refus/exception vident la sortie.
+`DrivenStepAccess` réutilise le propriétaire existant, sans autre runtime ni état
+retenu par agent. Les entrées publiques gardent leurs types et leur comportement.
+Les 54 pas du modèle libre permanent appliquent réellement ses contrôles et
+conservent 33 contre-exemples quand sa réponse devient une nouvelle consigne ;
+les 18 contre-exemples de capture par les anciens contrôles restent présents.
+Ces tests ne livrent pas de modèle de contact ni de backend de parking.
+Suite : propager ce reçu dans `NavigationEngine` sous les mêmes portes
+asynchrones/de publication, puis qualifier C/Java/Studio avant exposition publique.
 
 ## Retrouver le bon étage
 

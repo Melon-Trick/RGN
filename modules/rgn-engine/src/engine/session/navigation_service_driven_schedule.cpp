@@ -1,8 +1,10 @@
+#include <rgn/engine/session/execution/driven_step_access.h>
 #include <rgn/engine/session/navigation_service.h>
 #include <rgn/engine/session/navigation_service_state.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
 #include <rgn/motion/control/schedule/driven_rollout.h>
+#include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
 
@@ -28,6 +30,35 @@ motion_detail::DrivenScheduleFrame classifyDrivenFrame(const NavigationServiceOu
                           || (braking && frame.state == NavigationServiceState::followingPath
                               && frame.driven->status == NavigationDrivenStatus::parked);
     return {*frame.driven, complete};
+}
+// One synchronous step producer: validate the retained source before callbacks,
+// execute through the existing service owner, then append only the certificate
+// of an applicable proposal. The rollout owns cumulative work and publication.
+motion_detail::DrivenScheduleFrame
+preparePlaybackFrame(NavigationService& service,
+                     NavigationAgentHandle handle,
+                     const NavigationDrivenForecast& forecast,
+                     const MotionPlan& plan,
+                     float deltaTime,
+                     bool braking,
+                     std::vector<TrajectoryConstraintStamp>* provenance) {
+    const auto leaf = provenance ? plan.segment(service.status(handle).segmentIndex) : std::nullopt;
+    if (provenance && (!leaf || !leaf->constraintStamp()))
+        return {};
+    std::optional<engine_detail::DrivenStepReceipt> receipt;
+    const auto frame =
+        provenance
+            ? engine_detail::DrivenStepAccess::drive(service, handle, forecast, deltaTime, receipt)
+            : service.drive(handle, forecast, deltaTime);
+    const auto classified = classifyDrivenFrame(frame, braking);
+    if (!classified.movement.movement.valid)
+        return classified;
+    if (provenance) {
+        if (!receipt || !receipt->constraint)
+            return {};
+        provenance->push_back(*receipt->constraint);
+    }
+    return classified;
 }
 } // namespace
 NavigationDrivenSchedule NavigationService::Implementation::forecastDrivenPlayback(
@@ -57,26 +88,14 @@ NavigationDrivenSchedule NavigationService::Implementation::forecastDrivenPlayba
         initial.observed,
         settings,
         [&](const auto& state) {
-            // Preserve refusal before model/action callbacks when the active
-            // segment has no certificate. The actual step owner supplies the
-            // resulting stamp below; this preflight does not infer its origin.
-            const auto leaf =
-                stamps ? plan->segment(copy->status(handle).segmentIndex) : std::nullopt;
-            if (stamps && (!leaf || !leaf->constraintStamp()))
-                return motion_detail::DrivenScheduleFrame{};
-            std::optional<TrajectoryConstraintStamp> stamp;
             forecast.observed = state;
-            const auto frame =
-                copy->driveImpl(handle, forecast, settings.timeStep, stamps ? &stamp : nullptr);
-            const auto classified = classifyDrivenFrame(frame, settings.braking);
-            if (!classified.movement.movement.valid)
-                return classified;
-            if (stamps) {
-                if (!stamp)
-                    return motion_detail::DrivenScheduleFrame{};
-                provenance.push_back(*stamp);
-            }
-            return classified;
+            return preparePlaybackFrame(*copy,
+                                        handle,
+                                        forecast,
+                                        *plan,
+                                        settings.timeStep,
+                                        settings.braking,
+                                        stamps ? &provenance : nullptr);
         },
         execution);
     if (stamps && result.schedule.status == PathStatus::success) {

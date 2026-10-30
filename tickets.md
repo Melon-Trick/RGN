@@ -14,7 +14,9 @@ mouvement/action. L’origine d’actionnement physique reste à raccorder et qu
 Les tickets globaux restent ouverts.
 ARCH-001/KIN-001 : le [coût du mouvement réservé](test/benchmarks/reports/reserved-driven-work-20261030/README.md)
 est conservé même sur refus ; douze variantes et le transport C contrôlent les
-appels réels. Origine d'actionnement et application physique restent ouvertes.
+appels réels. Le [reçu interne du noyau/service](test/benchmarks/reports/driven-origin-20261030/README.md)
+est qualifié : cinq origines explicites, 54 applications libres et 18 contre-exemples
+de parking par OS. Façade Engine, parité publique et capacités physiques restent ouvertes.
 Coût multidomaine qualifié : borne pure partagée, sans cache ni allocation ;
 2 352 variantes par OS, 17 contrats puis quatre finaux et FFM/publication,
 208 captures Recast, 29 variantes streaming et 21 benchmarks passent.

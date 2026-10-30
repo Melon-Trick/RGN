@@ -14,6 +14,11 @@ sa source. Raccorder ensuite l’origine d’actionnement au consommateur physiq
 sans nouveau mode et avec les parités nécessaires. Le [coût des refus réservés](test/benchmarks/reports/reserved-driven-work-20261030/README.md)
 est préservé séparément : un refus ne rembourse pas les évaluations du modèle
 et ce compteur ne démontre aucune origine d'actionnement.
+Le [reçu interne du noyau/service](test/benchmarks/reports/driven-origin-20261030/README.md)
+fournit maintenant cette origine depuis son producteur ; aucun nouveau mode public.
+Propager ensuite le même reçu dans `NavigationEngine` sans contourner attente,
+replanification ou publication ; qualifier C/Java/Studio avant exposition publique.
+La physique reste propriétaire de l'application et de ses observations réelles.
 Le [garde motion hérité est réconcilié](test/benchmarks/reports/motion-package-owner-20261030/README.md) séparément du déplacement, avec ses refus de frontières conservés.
 Sous-packages par fonctionnalité, sans module par helper. Le bail borne
 les writers d'une invocation ; scopes et parallélisme natifs restent explicites,

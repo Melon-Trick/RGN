@@ -1,4 +1,6 @@
+#include <rgn/engine/session/execution/driven_step_access.h>
 #include <rgn/engine/session/execution/movement_step.h>
+#include <rgn/motion/control/driven_step_origin.h>
 #include <rgn/motion/control/navigation_reservation_execution.h>
 
 #include <optional>
@@ -17,33 +19,38 @@ MovementCommand NavigationService::Implementation::MovementStep::computeMovement
         // This copies an existing certificate value, with O(1) retained space;
         // the plan accessor keeps its existing traversal cost. No oracle/model
         // callback, allocation, work credit or physical authority is introduced.
-        const auto* preparedPlan = step.drivenStamp ? step.target.controller.motionPlan() : nullptr;
+        const auto* preparedPlan =
+            step.drivenReceipt ? step.target.controller.motionPlan() : nullptr;
         const auto preparedStamp = preparedPlan ? preparedPlan->constraintStamp() : std::nullopt;
+        std::optional<motion_detail::DrivenStepOrigin> origin;
         if (step.target.reservationExecution) {
-            auto reserved = executeReservedDrivenMovement(step.target.controller,
-                                                          *step.dynamics->model,
-                                                          step.dynamics->settings,
-                                                          step.dynamics->observed,
-                                                          *step.target.reservationExecution,
-                                                          step.deltaTime);
+            auto reserved = motion_detail::executeReservedDrivenMovementWithOrigin(
+                step.target.controller,
+                *step.dynamics->model,
+                step.dynamics->settings,
+                step.dynamics->observed,
+                *step.target.reservationExecution,
+                step.deltaTime,
+                origin);
             step.target.reservationResult = reserved.reservation;
             step.driven = std::move(reserved.driven);
         } else {
-            step.driven = driveMovement(step.target.controller,
-                                        *step.dynamics->model,
-                                        step.dynamics->settings,
-                                        step.dynamics->observed,
-                                        step.deltaTime);
+            step.driven = motion_detail::driveMovementWithOrigin(step.target.controller,
+                                                                 *step.dynamics->model,
+                                                                 step.dynamics->settings,
+                                                                 step.dynamics->observed,
+                                                                 step.deltaTime,
+                                                                 origin);
         }
         movement = step.driven->movement;
         if (step.driven->status != NavigationDrivenStatus::parked)
             movement.reachedPathEnd = false;
         step.driven->movement = movement;
-        if (step.drivenStamp && movement.valid) {
+        if (step.drivenReceipt && movement.valid && origin) {
             // Snapshot the actual prepared segment, including reserved holds and
             // host parking. Cursor completion below may clear this controller;
             // modelSteps is work accounting, never certificate provenance.
-            *step.drivenStamp = preparedStamp;
+            *step.drivenReceipt = engine_detail::DrivenStepReceipt{*origin, preparedStamp};
         }
     } else if (step.target.reservationExecution) {
         const auto reserved = executeReservedMovement(

@@ -34,7 +34,16 @@ physique pour modèle/parking/action/attente, avec parités nécessaires. Le
 [coût du mouvement réservé](../test/benchmarks/reports/reserved-driven-work-20261030/README.md)
 est désormais conservé sur refus : douze variantes et témoin C par OS ; cinq
 seuls contrats directs par OS et revues stricte/cognitive des trois unités passent.
-Pas d'ABI nouveau ; aucune capacité physique déduite du compteur. Les anciennes limites restent
+Pas d'ABI nouveau ; aucune capacité physique déduite du compteur. Le
+[reçu interne noyau/service](../test/benchmarks/reports/driven-origin-20261030/README.md)
+transporte les cinq origines effectives, sans état retenu d'agent. Six seuls
+contrats par OS avant/après, anciennes sorties identiques ; 54 applications du
+modèle libre à erreur de vitesse nulle, 33 contre-exemples réponse/consigne et 18
+contre-exemples de parking conservés. Douze parcours d'action comparent les deux
+entrées ; douze acquittements sans rappel du prédicteur et 36 refus/exception/
+identité. Dix unités strictes, sept de production cognitives ; `composedReplay`55
+hérité reste identique. Suite : façade `NavigationEngine`, puis parité publique
+C/Java/Studio et réalisation des capacités physiques. Les anciennes limites restent
 ouvertes ; aucune case close par le regroupement. Compteur128/222,11 tickets actifs.
 [Commandes et propriétaires](gradle_build.md). Aucun job vivant après qualification.
 
