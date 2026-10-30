@@ -93,8 +93,16 @@ il n’applique pas cette pose calculée et n’ajoute aucun certificat de conta
 
 Pour composer une réponse pilotée, examiner d’abord `INavigationMotionModel`,
 `driveMovement` et leur certification de l’état complet proposé. Leurs contrôles
-normalisés doivent correspondre au véritable actionnement ; un modèle libre ou
-un chevauchement actuel ne représente pas le solveur de contacts. L’hôte garde
+normalisés doivent correspondre au véritable actionnement. Le
+[raccord expérimental](../test/benchmarks/reports/ground-driven-bridge-20261030/README.md)
+reproduit 54 réponses libres via les contrôles choisis et conserve 30
+contre-exemples lorsque la vitesse prédite est réinjectée comme consigne du
+servo. `NavigationDrivenMovement.next.control` porte l’entrée sélectionnée du
+modèle ; `movement.desiredVelocity` décrit sa réponse prévue. L’hôte applique
+une commande dont l’effet correspond au contrat modélisé, après ses contrôles ;
+recalculer un autre servo depuis cette réponse ne conserve pas sa certification.
+Les 36 parcours composés restent incomplets : un modèle libre ou un
+chevauchement actuel ne représente pas le solveur de contacts. L’hôte garde
 l’unique autorité, les observations brutes et l’acquittement. Toute adaptation
 doit expliciter source, état et limites de validité, rester pure pendant la
 préparation et conserver les refus hors capacités ; ne pas capturer un World

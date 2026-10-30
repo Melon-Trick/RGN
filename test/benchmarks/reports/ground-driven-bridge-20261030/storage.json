@@ -1,0 +1,8 @@
+{
+  "retired_files": 97,
+  "retired_logical_bytes": 29604118,
+  "retained_archive_bytes": 1981936,
+  "free_C_before": 164156157952,
+  "free_C_after": 164185960448,
+  "scope": "Closed diagnostic owner only; verified archive retained; configured builds and references unchanged; no VHD compaction claim."
+}

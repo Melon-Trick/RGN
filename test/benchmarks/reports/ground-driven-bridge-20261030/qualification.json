@@ -1,0 +1,68 @@
+{
+  "base": "d51de030c2a8cf55ebef5abeb31e857ba67544bd",
+  "scope": "Windows diagnostic only:54 isolated free-actuator cases,36 composed red journeys,one historical Ground CTest.",
+  "sources_lf_sha256": {
+    "test/lab/tests/ground_physics_tests.cpp": "08e0ed072edf54ecab6ad316b5779ba9a3a8ec45d92a7f8dfda13619af8c1ff2",
+    "test/lab/src/physics_world.cpp": "465f58ba956a2e9f12cb4f73a88779b6865cb98c293352d41b77a66e3e959906",
+    "test/lab/include/rgn/test_lab/physics/step.h": "1a5e22e1dd1e682c328b85d7109e367a51294253c32741c53470d21e89b70df1",
+    "test/lab/include/rgn/test_lab/physics/velocity_servo.h": "242f37d01513d5d963879669496b004d8562a86217a95f629907f2cd3abf1d57",
+    "test/lab/include/rgn/test_lab/physics/terrain_contact.h": "9cf96dbc60f205a54056de0edfe8d126178f8a7508e0d4e9f3b577d9660e4d36",
+    "test/lab/include/rgn/test_lab/physics_world.h": "4dab07c7b757378f624e934112449781e835b0a1261c79c35336facf4a252d73",
+    "test/lab/include/rgn/test_lab/scenario.h": "617115eeb3ccb27f2e38394e8cfde9a8c02bda8e5341f93f7d965bf20baa6e11",
+    "native/include/rgn/motion/control/navigation_driven_motion.h": "7562d8efb843bead40bd41afb4f634bb60f79c274193a192136c3604a2c7e0de",
+    "native/include/rgn/motion/models/navigation_motion_model.h": "4a959e0cf26cb1e7e8041495dd032245ce7322f8ceab4ad72cb2cdf7374cea07",
+    "native/include/rgn/motion/models/navigation_motion_driver.h": "afacabf5e6bb058af93c88a91b2fcbc553c24ee81cd37701a92590ab74372d8a",
+    "native/src/motion/control/navigation_driven_motion.cpp": "2fab029198bfc5bbc55dbfe27827c75438d7f577d6421140169f86ba3ed8aac9",
+    "native/src/motion/models/navigation_motion_driver.cpp": "965ff7e7ce383d38d68ea67bdbf9a3616e294b1838aa13f584cbc8bedbbbd01e",
+    "native/src/motion/models/navigation_motion_model.cpp": "dd07bea3232bcc5994c3b8754ca3f5503d3d46f7b80ab0a96ba435197b7f938b",
+    "native/src/engine/session/navigation_service_execution.cpp": "b451a0c4d1a391494b8586458040a7e44a05a68a2795a03067abf8c818f75fc0",
+    "native/src/motion/trajectory/ground_trajectory_constraint.cpp": "63e08dff2822824c23c1d3f4aa3841b74b15e599ba271a2ce19aeb2315ee4262",
+    "native/include/rgn/navigation/configuration/navigation_defaults.h": "7e6c51e4e8040d2b8aa4128394b3e4cd7c1068d8bde276e731b65eb2b33858bb"
+  },
+  "cached_tools": {
+    "CMAKE_CXX_COMPILER:STRING": "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+    "CMAKE_C_COMPILER:STRING": "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/gcc.exe",
+    "CMAKE_MAKE_PROGRAM:FILEPATH": "C:/PROGRA~1/JETBRA~1/CLION2~1.3/bin/ninja/win/x64/ninja.exe",
+    "CMAKE_COMMAND:INTERNAL": "C:/Program Files/JetBrains/CLion 2025.3/bin/cmake/win/x64/bin/cmake.exe"
+  },
+  "linked_libraries": {
+    "test/lab/librgn_lab_world.a": {
+      "bytes": 426392,
+      "sha256": "cc6520a0a57806d60dae1556586e00ca00d95d7038ddbbd3ddd10cbb1d9bae3c"
+    },
+    "native/librgn_native.a": {
+      "bytes": 20044866,
+      "sha256": "602bb5b5a7c618d78278b935b2ec58242cee3a140665b1e65b71eeb2b89b567a"
+    },
+    "tools/editor/librgn_jolt_runtime.a": {
+      "bytes": 8212,
+      "sha256": "f9cf57e48a5a1d67c6a520b1213a2f17e7205807628695996b354a5faaa706c6"
+    },
+    "dependencies/jolt/libJolt.a": {
+      "bytes": 6245390,
+      "sha256": "13a13d8b2a39e72216d5df1b3a6f14b6f82b540c91792d477b6fc6e625df7124"
+    }
+  },
+  "generated_not_archived": {
+    "owner/contracts.exe": {
+      "bytes": 3237183,
+      "sha256": "e9d7b992fedf41ea5e78869545256247417f6149b0c2c89f3fe8e88ce212d9ab"
+    },
+    "owner/contracts.obj": {
+      "bytes": 24468,
+      "sha256": "1ef0f8d81a4b09b312c823e2eb757d670c3326ef693c2338cf949983f5a6e30d"
+    },
+    "owner/driven_probe.exe": {
+      "bytes": 13124929,
+      "sha256": "f9f5736e620b4098df7c21a66cedfe87686a81f2645b24d8820da54d203cd93d"
+    },
+    "owner/driven_probe.obj": {
+      "bytes": 100907,
+      "sha256": "405e7e6af324707af314e67a49787a9662e4c3fafc11ca180c125c55c1a5a255"
+    }
+  },
+  "archive_bytes": 1981936,
+  "archive_sha256": "4d4907a25ba6fdb51d151c232cf74fd86ad1c50bfb2189fca9866b6ca2da4c9e",
+  "remaining_checked": 128,
+  "remaining_total": 222
+}
