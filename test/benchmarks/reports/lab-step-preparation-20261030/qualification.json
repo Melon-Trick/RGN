@@ -1,0 +1,39 @@
+{
+  "base": "1797f61786bd444c308353e5ea74c960d9393f65",
+  "scope": "One World production TU;five direct Lab CTests/OS,36 barrier plus12 flat captures/OS,5 ordinary CLI files/OS.",
+  "sources_lf_sha256": {
+    "test/lab/src/physics_world.cpp": "62b061d82aa8eb479bfec0f48a4f90174fe166c3106162efec877d8db6bfa459",
+    "test/lab/include/rgn/test_lab/physics_world.h": "4dab07c7b757378f624e934112449781e835b0a1261c79c35336facf4a252d73",
+    "test/lab/include/rgn/test_lab/physics/step.h": "1a5e22e1dd1e682c328b85d7109e367a51294253c32741c53470d21e89b70df1",
+    "test/lab/include/rgn/test_lab/physics/velocity_servo.h": "242f37d01513d5d963879669496b004d8562a86217a95f629907f2cd3abf1d57",
+    "test/lab/src/obstacle_motion.cpp": "4fc37519ccca844a25846f8b893cadfe29a0deb4a4591796669e9be61eefc787",
+    "test/lab/tests/agent_body_tests.cpp": "752a2c94ee2cf11d1b411706459d00a3da5d4d29760cff7ef51fd63807b81985",
+    "test/lab/tests/update_observation_tests.cpp": "b82cc9904f5f54a89c76843bbbb6bee9916d4b543add1f576e8d9e1eed165697",
+    "test/lab/tests/ground_physics_tests.cpp": "08e0ed072edf54ecab6ad316b5779ba9a3a8ec45d92a7f8dfda13619af8c1ff2",
+    "test/lab/tests/physics_admission_tests.cpp": "bbff8f388deb5c301684ce9a6530662adc69808bba1154163b01acdfebcad202",
+    "test/lab/tests/support/update_witness.cpp": "50606cee8eb07f94023056a1b22425c84eba7a98affbfdb61579448c2c0e2062",
+    "test/lab/tests/support/actuation_settings_contract.h": "626245bc8da4e1fb3a10ab33ac8282affc2a05b7b79dadf5ea61302e0c8f0d59",
+    "test/lab/tests/support/scenario_actuation_contract.h": "3691392b8ed16ea9a6975f134acb123f07812f4940f242c42dbc92704939d279",
+    "test/lab/src/lab_runner.cpp": "4b3978095c4f956c587dc710dc4e905ce5d0e5214476f526acac54c23f85d987",
+    "test/lab/scenarios/procedural_hills.json": "2f8c74aa5be7e4040711545098192b98fc5238a75507fb5124c3b8bec6cc030d"
+  },
+  "cached_tools": {
+    "windows": {
+      "CMAKE_CXX_COMPILER:STRING": "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/g++.exe",
+      "CMAKE_C_COMPILER:STRING": "C:/Program Files/JetBrains/CLion 2025.3/bin/mingw/bin/gcc.exe",
+      "CMAKE_MAKE_PROGRAM:FILEPATH": "C:/PROGRA~1/JETBRA~1/CLION2~1.3/bin/ninja/win/x64/ninja.exe",
+      "CMAKE_COMMAND:INTERNAL": "C:/Program Files/JetBrains/CLion 2025.3/bin/cmake/win/x64/bin/cmake.exe"
+    },
+    "linux": {
+      "CMAKE_CXX_COMPILER:FILEPATH": "/usr/bin/c++",
+      "CMAKE_C_COMPILER:FILEPATH": "/usr/bin/cc",
+      "CMAKE_MAKE_PROGRAM:FILEPATH": "/usr/bin/ninja",
+      "CMAKE_COMMAND:INTERNAL": "/usr/bin/cmake"
+    }
+  },
+  "generated_not_archived": {},
+  "archive_bytes": 5331152,
+  "archive_sha256": "7c22507731a6062c667a6385913e38104ac93f36e14111b262ae17e7816045c7",
+  "remaining_checked": 128,
+  "remaining_total": 222
+}

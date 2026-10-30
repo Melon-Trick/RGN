@@ -90,6 +90,14 @@ Les [entrées d’actionnement Lab](../test/benchmarks/reports/lab-actuation-con
 choisies dans le scénario et capturées par World, avec défauts générés préservés.
 Le garde refuse une réponse libre ou des bornes non représentables avant Update ;
 il n’applique pas cette pose calculée et n’ajoute aucun certificat de contact.
+La [préparation complète du pas](../test/benchmarks/reports/lab-step-preparation-20261030/README.md)
+est séparée de son application dans World. La commande privée contient force,
+cible d’obstacle, activation et intervalle ; un refus ne porte pas de commande
+applicable. Elle ne quitte pas l’appel sérialisé qui la prépare et la consomme :
+aucune capacité publique ou persistante n’en découle. L’application ne refait
+pas de servo, avance le backend une fois puis observe sa vraie réponse. Une
+future exposition d’un candidat retenu devra définir provenance, péremption et
+revalidation ; cette extraction ne lui accorde pas implicitement ces garanties.
 
 Pour composer une réponse pilotée, examiner d’abord `INavigationMotionModel`,
 `driveMovement` et leur certification de l’état complet proposé. Leurs contrôles

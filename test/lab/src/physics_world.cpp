@@ -16,6 +16,7 @@
 #include <thread>
 #include <tuple>
 #include <utility>
+#include <variant>
 
 // Jolt requires its prelude before every narrower Jolt header.
 // clang-format off
@@ -241,6 +242,29 @@ struct InitializedPhysicsInputs {
     Vec3 gravity;
 };
 
+// Private one-call command, never a retained/public capability. Preparation and
+// application run under the same serialized World operation, with no callback,
+// reentry or mutation between them. Shapes/observations belong to that owner;
+// no candidate or borrowed body can escape to another World or later tick.
+// Store the actual backend inputs, not the expected velocity/pose response.
+// This preserves the distinction needed by a model-driven host: applying a
+// predicted velocity to another servo would prepare a different force.
+struct PreparedPhysicsStep {
+    JPH::Vec3 force;
+    JPH::RVec3 obstaclePosition;
+    JPH::EActivation activation;
+    float interval;
+};
+
+struct PhysicsStepRefusal {
+    PhysicsStepFailure cause;
+    const char* message;
+};
+
+// A refusal has no applicable command. Diagnostic text is borrowed static
+// storage; only the typed cause carries failure semantics.
+using PhysicsStepPreparation = std::variant<PreparedPhysicsStep, PhysicsStepRefusal>;
+
 } // namespace
 
 struct PhysicsWorld::Implementation final : JPH::ContactListener {
@@ -285,6 +309,17 @@ struct PhysicsWorld::Implementation final : JPH::ContactListener {
     // Candidate-only initialization; the public owner validates all source
     // arguments before construction and publishes only after observe() succeeds.
     [[nodiscard]] bool prepare(const Terrain& sourceTerrain, const Scenario& sourceScenario, Vec3 start);
+
+    // Read-only preparation for an initialized, validated request and its fresh
+    // actuation snapshot. Keeps the original servo/response/obstacle refusal
+    // order. Numerical admission is not a contact or external-physics promise.
+    [[nodiscard]] PhysicsStepPreparation prepareStep(const PhysicsActuationObservation& observed,
+                                                     Vec3 desiredVelocity,
+                                                     float simulationTime,
+                                                     float deltaTime) const;
+    // Consume only the command prepared within the current serialized call.
+    // Exactly one Update, followed by actual observation even on backend error.
+    [[nodiscard]] PhysicsStepResult applyStep(const PreparedPhysicsStep& command);
 
     Implementation() = default;
 
@@ -517,44 +552,59 @@ PhysicsStepResult PhysicsWorld::stepWithReceipt(Vec3 desiredVelocity, float simu
         return reject(PhysicsStepFailure::invalidRequest, "invalid physics step");
     }
 
-    auto& bodies = implementation.physics.GetBodyInterface();
     const auto observed = actuationObservation();
     if (!observed)
         return reject(PhysicsStepFailure::unavailableBody, "cannot observe the agent velocity servo");
-    const auto servo = prepareVelocityServo(observed->velocity, desiredVelocity, observed->linearDamping,
-        observed->maximumAcceleration, observed->actuatorMass, deltaTime);
+    const auto preparation = implementation.prepareStep(*observed, desiredVelocity, simulationTime, deltaTime);
+    if (const auto* refusal = std::get_if<PhysicsStepRefusal>(&preparation))
+        return reject(refusal->cause, refusal->message);
+    return implementation.applyStep(std::get<PreparedPhysicsStep>(preparation));
+}
+
+PhysicsStepPreparation PhysicsWorld::Implementation::prepareStep(const PhysicsActuationObservation& observed,
+                                                                Vec3 desiredVelocity,
+                                                                float simulationTime,
+                                                                float deltaTime) const {
+    const auto& bodies = physics.GetBodyInterface();
+    const auto servo = prepareVelocityServo(observed.velocity, desiredVelocity, observed.linearDamping,
+        observed.maximumAcceleration, observed.actuatorMass, deltaTime);
     if (!servo.prepared())
-        return reject(servo.failure, servo.message);
-    if (!representableActuationResponse(*observed, servo.force, implementation.state.position,
-                                        deltaTime, *bodies.GetShape(implementation.agentBody)))
-        return reject(PhysicsStepFailure::unrepresentableResponse,
-                      "linear actuator response or free bounds are not representable in Jolt");
+        return PhysicsStepRefusal{servo.failure, servo.message};
+    if (!representableActuationResponse(observed, servo.force, state.position,
+                                        deltaTime, *bodies.GetShape(agentBody)))
+        return PhysicsStepRefusal{PhysicsStepFailure::unrepresentableResponse,
+                                 "linear actuator response or free bounds are not representable in Jolt"};
     const auto movingObstacle = sampleObstaclePosition(
-        implementation.inputs->terrain, implementation.inputs->obstacle, simulationTime + deltaTime);
-    if (!shapeBoundsRepresentable(*bodies.GetShape(implementation.obstacleBody), movingObstacle))
-        return reject(PhysicsStepFailure::unrepresentableObstacle, "obstacle step position or bounds are not representable in Jolt");
+        inputs->terrain, inputs->obstacle, simulationTime + deltaTime);
+    if (!shapeBoundsRepresentable(*bodies.GetShape(obstacleBody), movingObstacle))
+        return PhysicsStepRefusal{PhysicsStepFailure::unrepresentableObstacle,
+                                 "obstacle step position or bounds are not representable in Jolt"};
+    return PreparedPhysicsStep{toPhysicsVector(servo.force), toPhysics(movingObstacle),
+                               desiredVelocity == Vec3{} ? JPH::EActivation::DontActivate
+                                                         : JPH::EActivation::Activate,
+                               deltaTime};
+}
+
+PhysicsStepResult PhysicsWorld::Implementation::applyStep(const PreparedPhysicsStep& command) {
+    auto& bodies = physics.GetBodyInterface();
     bodies.MoveKinematic(
-        implementation.obstacleBody, toPhysics(movingObstacle), JPH::Quat::sIdentity(), deltaTime);
+        obstacleBody, command.obstaclePosition, JPH::Quat::sIdentity(), command.interval);
     // A zero target still brakes an active body through the same bounded force.
     // It must not reset Jolt's sleep timer on every servo tick, or a host that
     // explicitly permits sleeping can never observe solver-owned rest. A nonzero
     // target wakes the body; contacts retain Jolt's ordinary wake-up semantics.
     // No velocity, acceleration or position is rounded or overwritten here.
-    bodies.AddForce(implementation.agentBody,
-                    toPhysicsVector(servo.force),
-                    desiredVelocity == Vec3{} ? JPH::EActivation::DontActivate
-                                              : JPH::EActivation::Activate);
+    bodies.AddForce(agentBody, command.force, command.activation);
 
-    const auto updateError = implementation.physics.Update(
-        deltaTime, 1, implementation.allocator.get(), implementation.jobs.get());
-    implementation.observe();
-    PhysicsStepResult result{PhysicsStepPhase::completed, PhysicsStepFailure::none, implementation.state,
-                             static_cast<double>(deltaTime), static_cast<std::uint32_t>(updateError)};
+    const auto updateError = physics.Update(command.interval, 1, allocator.get(), jobs.get());
+    observe();
+    PhysicsStepResult result{PhysicsStepPhase::completed, PhysicsStepFailure::none, state,
+                             static_cast<double>(command.interval), static_cast<std::uint32_t>(updateError)};
     if (updateError != JPH::EPhysicsUpdateError::None) {
-        implementation.error = "Jolt reported a physics update error";
+        error = "Jolt reported a physics update error";
         result.failure = PhysicsStepFailure::backendUpdate;
     } else if (!result.observation.finite()) {
-        implementation.error = "physics observation is not finite";
+        error = "physics observation is not finite";
         result.failure = PhysicsStepFailure::nonfiniteObservation;
     }
     return result;
