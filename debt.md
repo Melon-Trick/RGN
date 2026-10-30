@@ -890,7 +890,9 @@ Caches, outils et namespace binaire `native/` conservés ; SDK installé C/C++ e
 smoke FFM vérifiés. Le garde motion refuse déjà ControllerIntent dans le parent ;
 son [correctif séparé](test/benchmarks/reports/motion-package-owner-20261030/README.md) passe : huit mutations, neuf contrats de sélection
 et le seul CTest du garde par OS ; aucun changement de navigation. Studio, IDE/CI exécutée et conformité
-transversale restent ouverts. Les [identités de revue](test/benchmarks/reports/review-source-identity-20261030/README.md)
+transversale restent ouverts. Le [sélecteur Bash du formatter](test/benchmarks/reports/engine-bash-format-owner-20261030/README.md)
+est réconcilié avec le propriétaire Engine :2094 inputs comme PowerShell, sans
+formatter lancé ni changement C++. Les [identités de revue](test/benchmarks/reports/review-source-identity-20261030/README.md)
 sont qualifiées indépendamment par huit contrats Python par OS, sans nouvelle approbation.
 
 Les [entrées physiques possédées](test/benchmarks/reports/lab-owned-inputs-20261029/README.md)

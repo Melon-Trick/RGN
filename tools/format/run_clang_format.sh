@@ -48,11 +48,11 @@ mapfile -t sources < <(
         ls-files --cached --others --exclude-standard -- \
             '*.c' '*.cc' '*.cpp' '*.h' '*.hpp' |
         awk '
-            /^(native\/|test\/lab\/|test\/benchmarks\/|tools\/editor\/(src|include|tests)\/|tools\/scene\/)/ &&
-            (!/^native\/.*\/navigation\/(avoidance\/reciprocal|ground\/(build|query))\// ||
+            /^(modules\/rgn-engine\/|test\/lab\/|test\/benchmarks\/|tools\/editor\/(src|include|tests)\/|tools\/scene\/)/ &&
+            (!/^modules\/rgn-engine\/.*\/navigation\/(avoidance\/reciprocal|ground\/(build|query))\// ||
              /\/navigation\/ground\/build\/ground_builder_contours[^/]*\.(cpp|h)$/) &&
             !/^test\/benchmarks\/reports\// &&
-            !/^native\/include\/rgn\/(configuration_defaults|navigation\/configuration\/navigation_defaults)\.h$/
+            !/^modules\/rgn-engine\/include\/rgn\/(configuration_defaults|navigation\/configuration\/navigation_defaults)\.h$/
         ' |
         sed "s#^#${repository_root}/#" |
         while IFS= read -r source; do
