@@ -3,17 +3,16 @@
 Gradle orchestre trois produits : `:rgn-engine` (C++ et transport C), `:rgn-java`
 (API et bindings FFM) et `:rgn-studio` (application native). Les fonctionnalités
 restent des sous-packages cohésifs, pas des modules Gradle supplémentaires.
-Les dossiers physiques restent `native`, `bindings/java` et `tools/editor` pendant
-la première étape ; les déplacer exige encore la qualification de leurs consommateurs.
+Java est situé dans `modules/rgn-java`. Engine et Studio restent respectivement
+dans `native` et `tools/editor` jusqu'à leur migration séparée.
 Le schéma partagé reste sous `config`. Aucun runtime Spring n'est ajouté ; le
 formatage Java existant reste inchangé dans ce lot.
 
 ## Propriétaires
 
-Le wrapper racine est l'unique distribution Gradle. Les deux wrappers historiques
-sous `bindings/java` redirigent vers lui en conservant les arguments et le dossier
-appelant. Les commandes CI existantes avec `-p bindings/java` restent valides ;
-depuis ce dossier, les tâches sans préfixe sélectionnent aussi ce module.
+Le wrapper racine est l'unique entrée Gradle. Les wrappers de l'ancien dossier
+Java sont retirés avec leur propriétaire. Depuis la racine, utiliser les tâches
+qualifiées `:rgn-java:...` ; `-p modules/rgn-java` sélectionne aussi ce module.
 La publication Java garde ses coordonnées,
 son niveau Java25 et ses tâches `contractTest`, `nativeTest`, `verifyPublication`.
 Construire Java ne construit pas Studio ni le moteur ; `nativeTest` garde la
@@ -69,11 +68,23 @@ sélections natives et ne sont pas la boucle de feedback ordinaire.
 
 `clean` racine compose uniquement les sorties Gradle des modules et son propre
 `build/gradle/root`. Les sorties natives Gradle sont sous `build/gradle/rgn-engine`
-et `build/gradle/rgn-studio` ; Java conserve `bindings/java/build` ou son override
-explicite. Aucun `clean` ne supprime les arbres CMake, SDK ou worktrees de référence
+et `build/gradle/rgn-studio` ; Java utilise `build/gradle/rgn-java` ou le choix
+`rgn.java.buildDir`. Un override explicite de layout, notamment celui du runner
+de développement par hôte, reste prioritaire sur cette convention.
+Aucun `clean` ne supprime les arbres CMake, SDK ou worktrees de référence
 contenus dans le parent `build/`. Les caches de dépendances de l'hôte restent partagés.
 
-La suite est de déplacer les trois sources vers `modules/` après inventaire des
-références CMake, scripts, CI, documentation et tests, puis qualification des
-installations/publications et lancements Studio. Le présent graphe ne prouve pas
-ces déplacements et ne ferme pas ARCH-001 ou les autres dettes de composition.
+Les runners Java autonomes restent des outils optionnels, utilisés aussi en CI.
+Leurs sorties par défaut sont sous `build/<OS>/java-manual`, avec le choix
+`-OutputRoot` Windows conservé. Ne pas les relancer après un check Gradle pour
+compiler une deuxième fois : réutiliser `nativeTest` comme indiqué par le guide
+de développement.
+
+La suite est de déplacer Engine et Studio après inventaire des références CMake,
+scripts, CI, documentation et tests, puis qualification des installations et
+lancements. La migration Java ne ferme pas ARCH-001 ou les autres dettes de composition.
+
+La [qualification du déplacement Java](../test/benchmarks/reports/java-module-layout-20261030/README.md) conserve les classes,
+bibliothèques et recettes natives ; les cinq lecteurs de CSV et le smoke FFM
+sont explicitement bornés. Les anciennes publications de vérification étaient
+accumulées : leur rétention automatique reste suivie sous ARCH-001/PUB-001.

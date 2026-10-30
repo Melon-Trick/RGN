@@ -611,7 +611,7 @@ releases before removal; an ABI-1 symbol is never removed from ABI 1.
 
 ## Binding architecture
 
-The Java 25+ SDK under `bindings/java` uses FFM over `RGN::CAPI`,
+The Java 25+ SDK under `modules/rgn-java` uses FFM over `RGN::CAPI`,
 negotiates the versioned function table through `rgn_native_get_api`, represents
 handles with deterministic `AutoCloseable` owners and preserves numeric status
 and capability values. JavaScript bindings should use the same C contract

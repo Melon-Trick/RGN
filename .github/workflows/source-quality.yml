@@ -7,7 +7,7 @@ on:
       - "native/include/**"
       - "native/internal/**"
       - "native/src/**"
-      - "bindings/java/src/main/java/**"
+      - "modules/rgn-java/src/main/java/**"
       - ".jscpd.json"
       - "tools/lint/**"
       - "native/tests/**"
@@ -19,14 +19,14 @@ on:
       - "tools/editor/include/**"
       - "tools/editor/tests/**"
       - "tools/scene/**"
-      - "bindings/java/src/**"
+      - "modules/rgn-java/src/**"
       - ".github/workflows/source-quality.yml"
   pull_request:
     paths:
       - "native/include/**"
       - "native/internal/**"
       - "native/src/**"
-      - "bindings/java/src/main/java/**"
+      - "modules/rgn-java/src/main/java/**"
       - ".jscpd.json"
       - "tools/lint/**"
       - "native/tests/**"
@@ -38,7 +38,7 @@ on:
       - "tools/editor/include/**"
       - "tools/editor/tests/**"
       - "tools/scene/**"
-      - "bindings/java/src/**"
+      - "modules/rgn-java/src/**"
       - ".github/workflows/source-quality.yml"
 
 permissions:

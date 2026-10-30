@@ -125,9 +125,9 @@ def java_steps(args, report):
         if len(candidates) != 1:
             raise ValueError("Specify --layout-tool (no unique ABI probe)")
         layout = candidates[0]
-    wrapper = ROOT / "bindings/java" / ("gradlew.bat" if os.name == "nt" else "gradlew")
+    wrapper = ROOT / ("gradlew.bat" if os.name == "nt" else "gradlew")
     # nativeTest already exists. One Gradle graph compiles once, reuses inputs and runs the full FFM suite.
-    command = [wrapper, "-p", ROOT / "bindings/java", "--console=plain", "check", "nativeTest",
+    command = [wrapper, "-p", ROOT / "modules/rgn-java", "--console=plain", "check", "nativeTest",
                f"-Drgn.native.library={library.resolve()}",
                f"-Drgn.native.abi.layout.tool={layout.resolve()}"]
     # A configured native build belongs to one host/toolchain. Its default Java

@@ -237,7 +237,7 @@ Ordinary `connect`/`links().add` register authored data without this collision p
 On Windows, from the repository root:
 
 ```powershell
-.\bindings\java\run_tests.ps1
+.\modules\rgn-java\run_tests.ps1
 ```
 
 The runner locates or builds `RGN::CAPI` and the native ABI-layout
@@ -247,7 +247,7 @@ integration suite against the real DLL. An explicit binary can be selected
 with:
 
 ```powershell
-.\bindings\java\run_tests.ps1 `
+.\modules\rgn-java\run_tests.ps1 `
   -NativeLibrary C:\absolute\path\to\rgn_c.dll `
   -AbiLayoutTool C:\absolute\path\to\rgn.java-abi-layout.exe `
   -SkipNativeBuild
@@ -256,7 +256,7 @@ with:
 Linux/WSL uses:
 
 ```sh
-bash bindings/java/run_tests.sh
+bash modules/rgn-java/run_tests.sh
 ```
 
 The suite verifies every Java-consumed native size and field offset against the
@@ -338,8 +338,9 @@ On Linux, macOS or WSL:
 ```
 
 Generated reference documentation is written below
-`bindings/java/build/docs/javadoc`. The verified Maven repository is written
-below `bindings/java/build/repository`. Gradle validates packaging and Javadoc;
+`build/gradle/rgn-java/docs/javadoc`. The verified Maven repository is written
+below `build/gradle/rgn-java/repository`, unless the caller selects another build
+directory. Gradle validates packaging and Javadoc;
 the repository runner remains the canonical real-native integration check.
 
 La politique ORCA par agent expose aussi `velocityPlaneNormal(Vec3)` : zéro garde

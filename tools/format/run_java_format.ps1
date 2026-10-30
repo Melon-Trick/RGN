@@ -7,7 +7,7 @@ $ErrorActionPreference = "Stop"
 $repositoryRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..\..")).Path
 $task = if ($Check) { "spotlessCheck" } else { "spotlessApply" }
 $projects = @(
-    Join-Path $repositoryRoot "bindings\java"
+    Join-Path $repositoryRoot "modules\rgn-java"
 )
 
 foreach ($projectRoot in $projects) {

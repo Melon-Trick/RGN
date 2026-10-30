@@ -16,14 +16,11 @@ import subprocess
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from tree_sitter import Language, Parser
-import tree_sitter_cpp
-import tree_sitter_java
 
 
 ROOT = Path(__file__).resolve().parents[2]
 ROOTS = ("native/include/", "native/internal/", "native/src/", "native/tests/",
-         "native/benchmarks/", "bindings/java/src/", "native/tools/", "test/lab/",
+         "native/benchmarks/", "modules/rgn-java/src/", "native/tools/", "test/lab/",
          "test/benchmarks/",
          "tools/editor/src/", "tools/editor/include/", "tools/editor/tests/", "tools/scene/",)
 CPP = {".c", ".cc", ".cpp", ".cxx", ".h", ".hpp"}
@@ -75,6 +72,10 @@ def body_tokens(body, source: bytes, normalized: bool) -> list[str]:
 
 
 def analyze(files: list[str]) -> dict:
+    # Inventory is independent of the optional parser implementations.
+    from tree_sitter import Language, Parser
+    import tree_sitter_cpp
+    import tree_sitter_java
     parsers = {"cpp": Parser(Language(tree_sitter_cpp.language())),
                "java": Parser(Language(tree_sitter_java.language()))}
     groups = {mode: defaultdict(list) for mode in ("exact", "normalized")}

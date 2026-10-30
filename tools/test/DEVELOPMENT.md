@@ -4,6 +4,9 @@ Le [graphe Gradle racine](../../docs/gradle_build.md) compose Engine, Java et
 Studio. Les checks natifs y délèguent à ce même runner avec scopes explicites ;
 ils ne remplacent pas sa sélection. L'initialisation Java ne redirige que
 `:rgn-java`, pour préserver les dossiers de sortie/clean des autres modules.
+Le module Java se trouve dans `modules/rgn-java` ; le runner utilise uniquement
+le wrapper racine. `java-module-fixtures` sélectionne les cinq seuls consommateurs
+C/C++/Studio des CSV partagés déplacés avec Java, sans lancer Gradle ou Python.
 
 Consigne utilisateur du 26 octobre : tester uniquement le composant modifié et
 ses régressions directes. Choisir les scopes explicites avec `--list-scopes` et

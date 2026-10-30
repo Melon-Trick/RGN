@@ -4,7 +4,7 @@
 
 RGN is an engine-agnostic navigation stack. The repository contains
 its C++20 implementation as the `native` package, a Java 25+ SDK under
-`bindings/java`, and engine/game adapters under `platforms`. The Java package
+`modules/rgn-java`, and engine/game adapters under `platforms`. The Java package
 targets the stable C ABI without binding to compiler-specific C++ symbols. A
 future JavaScript binding can use the same contract independently.
 
@@ -180,10 +180,10 @@ asynchronous scheduling, trajectories and movement controllers. Run its complete
 integration suite from PowerShell:
 
 ```powershell
-.\bindings\java\run_tests.ps1
+.\modules\rgn-java\run_tests.ps1
 ```
 
-See [`bindings/java/README.md`](bindings/java/README.md) for loading,
+See [`modules/rgn-java/README.md`](modules/rgn-java/README.md) for loading,
 deployment, Javadoc and lifecycle guidance. The Java SDK remains actively maintained,
 with its own architecture, ABI, native integration and publication checks.
 
@@ -396,7 +396,7 @@ CLion (the IDE does not permit a second inspection instance):
 Reports are written below `build/Windows/clion-inspections` and can be imported
 through CLion's **Code | Analyze Code | View Offline Inspection Results**.
 
-Java quality uses two complementary analyzers for `bindings/java`. Qodana Community JVM runs the versioned IntelliJ
+Java quality uses two complementary analyzers for `modules/rgn-java`. Qodana Community JVM runs the versioned IntelliJ
 recommended inspection profile, while SonarQube for IDE performs local,
 standalone maintainability analysis. The repository Gradle root composes the
 three products described in [the build guide](docs/gradle_build.md); the Java

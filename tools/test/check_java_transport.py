@@ -5,9 +5,9 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-JAVA = ROOT / "bindings/java/src/main/java/fr/vriege/rgn"
+JAVA = ROOT / "modules/rgn-java/src/main/java/fr/vriege/rgn"
 BASE = "fr.vriege.rgn."
-POLICY = ROOT / "bindings/java/internal-packages.json"
+POLICY = ROOT / "modules/rgn-java/internal-packages.json"
 
 # Imports and qualified references have identical rules. Keep these narrow:
 # the memory protocol is not allowed to acquire geometry or navigation policy.

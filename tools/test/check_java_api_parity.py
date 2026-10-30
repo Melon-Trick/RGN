@@ -15,7 +15,7 @@ from pathlib import Path
 import algorithm_parity
 
 ROOT = Path(__file__).resolve().parents[2]
-JAVA = ROOT / "bindings/java/src/main/java/fr/vriege/rgn"
+JAVA = ROOT / "modules/rgn-java/src/main/java/fr/vriege/rgn"
 NATIVE = ROOT / "native/include/rgn"
 SETTINGS = {
     "AvoidanceSettings": ("OrcaConfig", "OrcaSetup", "OrcaSettings"),

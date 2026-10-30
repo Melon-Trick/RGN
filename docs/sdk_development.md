@@ -149,7 +149,7 @@ réalisation physique interchangeable.
 
 | Besoin | C++ | Java | Retour ciblé |
 | --- | --- | --- | --- |
-| Navigation hôte, agents, monde | `engine/navigation_engine.h` ; [contrat Engine](navigation_engine.md) | `NavigationEngine`, types `navigation.*` ; [SDK](../bindings/java/README.md) | `session-actions`, puis contrats du domaine concerné |
+| Navigation hôte, agents, monde | `engine/navigation_engine.h` ; [contrat Engine](navigation_engine.md) | `NavigationEngine`, types `navigation.*` ; [SDK](../modules/rgn-java/README.md) | `session-actions`, puis contrats du domaine concerné |
 | Préparer et publier un catalogue CBS depuis les agents | `NavigationEngine::navigateReservationCatalog` / `replanReservationCatalog` ; `engine/routing/navigation_reservation_route_catalog.h` | Mêmes opérations de `navigation.engine.NavigationEngine` | `reservation-recovery` ; ce parcours ne qualifie pas toutes les foules |
 | Coordonner des prévisions déjà préparées | `previewCbsReservationCatalog` / `publishCbsReservationCatalog` dans `motion/control/navigation_reservation_catalog.h` | `navigation.coordination.Reservations.previewCatalog` / `publishCatalog` | `reservation-recovery` ; le producteur reste responsable des sources et de la physique |
 | Routage incrémental et champs | `planning/incremental/navigation_incremental_routes.h` | `navigation.world.IncrementalConfig` et `IncrementalSetup` | `incremental`, ou `incremental-kernel` pour le noyau isolé |
@@ -388,7 +388,7 @@ d'ajouter une récupération propre au consommateur.
 Lire les consommateurs exécutables plutôt que recopier un exemple non testé :
 le [contrat natif varié](../native/tests/include/prepared_intent_admission_contract.h)
 compare admission explicite et synchrone ; le [client C](../native/tests/prepared_avoidance_api_tests.cpp)
-vérifie le transport et la publication ; le [client Java FFM](../bindings/java/src/test/java/fr/vriege/rgn/JavaIntentPreparationTest.java)
+vérifie le transport et la publication ; le [client Java FFM](../modules/rgn-java/src/test/java/fr/vriege/rgn/JavaIntentPreparationTest.java)
 utilise les mêmes opérations publiques et conserve la commande native dérivée.
 Ces tests appartiennent aux scopes ci-dessus et restent les exemples maintenus
 avec le contrat, sans wrapper de démonstration supplémentaire.
@@ -452,7 +452,7 @@ Le builder peut être réutilisé ; sérialiser ses setters et appels à `build(
 Un membre déjà construit garde ses valeurs et sa
 liste de modes. Construire ces données n'appelle ni terrain ni préparation native.
 Les ressources empruntées doivent rester vivantes jusqu'à la préparation native.
-Le [client FFM](../bindings/java/src/test/java/fr/vriege/rgn/JavaStationaryCohortTest.java)
+Le [client FFM](../modules/rgn-java/src/test/java/fr/vriege/rgn/JavaStationaryCohortTest.java)
 emploie cette construction sur les vrais cas de cohorte.
 [Qualification et limites](../test/benchmarks/reports/cohort-named-inputs-20261021/README.md).
 

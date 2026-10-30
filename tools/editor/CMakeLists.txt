@@ -381,7 +381,7 @@ target_link_libraries(rgn.editor-cohort-publication-tests PRIVATE rgn_editor_mod
 rgn_enable_clang_tidy(rgn.editor-cohort-publication-tests)
 add_test(NAME rgn.editor-cohort-publication COMMAND rgn.editor-cohort-publication-tests
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/imported-plane.json"
-    "${PROJECT_SOURCE_DIR}/bindings/java/src/test/resources/composition-capabilities.csv")
+    "${PROJECT_SOURCE_DIR}/modules/rgn-java/src/test/resources/composition-capabilities.csv")
 set_tests_properties(rgn.editor-cohort-publication PROPERTIES LABELS "editor;coordination;reservations;motion" TIMEOUT 120)
 target_link_libraries(rgn.editor-stationary-preparation-tests PRIVATE rgn_editor_model)
 rgn_enable_clang_tidy(rgn.editor-stationary-preparation-tests)

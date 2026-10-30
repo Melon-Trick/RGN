@@ -8,5 +8,5 @@ npx --yes jscpd@4.0.5 \
   native/include \
   native/internal \
   native/src \
-  bindings/java/src/main/java \
+  modules/rgn-java/src/main/java \
   tools/editor/src tools/editor/include tools/editor/tests tools/scene

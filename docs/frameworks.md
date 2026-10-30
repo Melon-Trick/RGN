@@ -29,7 +29,7 @@ exerce le transfert après changement de source, sans dupliquer la géométrie o
 le contrôleur témoin. Scope ciblé `ground-landing-publication` ; aucun composant
 de production n'est câblé par cette fixture de test.
 Les ports publics réutilisent aussi une [fixture C](../native/tests/include/rgn_test/ground_jump/c_fixture.h)
-et une [fixture Java](../bindings/java/src/test/java/fr/vriege/rgn/JavaGroundJumpFixture.java)
+et une [fixture Java](../modules/rgn-java/src/test/java/fr/vriege/rgn/JavaGroundJumpFixture.java)
 pour les parcours historiques, publications possédées et notifications terminales.
 Le scope `ground-action-ports` et le main Java `JavaGroundActionPublicationTest`
 restent ciblés sur ces consommateurs ; physique/contact simulés par l'hôte,
@@ -108,7 +108,7 @@ premier triangle ; l'adaptateur emprunté conserve la capacité contiguë prouv�
 Pas de nouveau moteur, réglage ni autorité de mouvement. [Qualification et limites](../test/benchmarks/reports/ground-raster-owner-20261026/README.md).
 Le [catalogue et son générateur](../tools/config/generate_navigation_config.py)
 décrivent la borne angulaire ouverte et la capacité de polygonisation existantes ;
-le [record Java](../bindings/java/src/main/java/fr/vriege/rgn/navigation/ground/GroundNavigationConfig.java)
+le [record Java](../modules/rgn-java/src/main/java/fr/vriege/rgn/navigation/ground/GroundNavigationConfig.java)
 valide les invariants de valeur sans recopier les capacités du backend. La fixture
 CSV générée reste réservée aux tests et rejouée contre les vrais ports natifs.
 [Qualification des trois bornes](../test/benchmarks/reports/ground-domain-bounds-20261024/README.md).
@@ -832,7 +832,7 @@ paire reste précédée de l'admission commune. Positifs et étendues non repré
 utilisent la politique physique. Ce port ne certifie pas la faisabilité.
 [Substitutions, ressources et vrais profils](../test/benchmarks/reports/cbs-pass-clear-reuse-20261013/README.md).
 
-Le [transport CBS Java](../bindings/java/src/main/java/fr/vriege/rgn/internal/coordination/cbs/NativeCbsQuery.java)
+Le [transport CBS Java](../modules/rgn-java/src/main/java/fr/vriege/rgn/internal/coordination/cbs/NativeCbsQuery.java)
 porte le codec ABI et l’emprunt synchrone du ledger. La carte de packages déclare
 ses quatre dépendances et ses six packages consommateurs ; les imports inverses
 restent refusés. [Garde corrigé](../test/benchmarks/reports/java-cbs-transport-20261009/README.md).
@@ -1215,13 +1215,13 @@ leurs espaces d'entrée. Aucun consommateur ne refait le prédicat géométrique
 | --- | --- |
 | Binding C et helpers de transport | [Carte FFI](../native/src/ffi/readme.md) : souspackages métier et `ffi/framework/{ownership,transport,execution}` |
 | C : préfixes de sortie extensibles | [structure_access.h](../native/internal/rgn/ffi/framework/transport/structure_access.h) : validation/présence de champs et `writeStructurePrefix`, capacité du buffer conservée et octets futurs intacts ; la feature compose ses groupes optionnels, sans algorithme dans le transport |
-| Java : cycle de vie, emprunts, contrôles d'exécution | [runtime](../bindings/java/src/main/java/fr/vriege/rgn/runtime) ; notamment `NativeResource` et `ExecutionControl` |
-| Java : allocation et en-têtes ABI | [framework/memory](../bindings/java/src/main/java/fr/vriege/rgn/internal/framework/memory) : `NativeStructures`, sans dépendance aux politiques métier ; garde `java-transport-boundaries` |
+| Java : cycle de vie, emprunts, contrôles d'exécution | [runtime](../modules/rgn-java/src/main/java/fr/vriege/rgn/runtime) ; notamment `NativeResource` et `ExecutionControl` |
+| Java : allocation et en-têtes ABI | [framework/memory](../modules/rgn-java/src/main/java/fr/vriege/rgn/internal/framework/memory) : `NativeStructures`, sans dépendance aux politiques métier ; garde `java-transport-boundaries` |
 | Java : conversions des valeurs métier | Codecs dans `internal/{query,world,ground,surface,engine,motion/{profile,trajectory,control,steering}}` ; géométrie partagée dans `NativeGeometry`. L'ancienne façade `NativeMemory` est supprimée |
-| Java : chargement, layouts et ownership des callbacks | [framework](../bindings/java/src/main/java/fr/vriege/rgn/internal/framework) : `loading`, `abi`, `ownership`, `memory`, sans dépendance métier |
-| Java : appels FFM | [Carte des 46 familles](../bindings/java/src/main/java/fr/vriege/rgn/internal/calls/README.md) ; bootstrap/statuts/handles partagés dans `calls/runtime/NativeCallContext`, composition typée dans `NativeFunctions` |
-| Java : mécanisme d'invocation FFM | [framework/invocation](../bindings/java/src/main/java/fr/vriege/rgn/internal/framework/invocation) : `NativeDowncalls`, signatures et invocation sans dépendance SDK ; erreurs hôtes conservées |
-| Java : adaptateurs par fonctionnalité | [internal](../bindings/java/src/main/java/fr/vriege/rgn/internal) : `query`, `planning`, `coordination`, `motion`, `world`, `ground`, `surface`, `engine`, `inspection`, `archive` ; [dépendances autorisées](../bindings/java/internal-packages.json) |
+| Java : chargement, layouts et ownership des callbacks | [framework](../modules/rgn-java/src/main/java/fr/vriege/rgn/internal/framework) : `loading`, `abi`, `ownership`, `memory`, sans dépendance métier |
+| Java : appels FFM | [Carte des 46 familles](../modules/rgn-java/src/main/java/fr/vriege/rgn/internal/calls/README.md) ; bootstrap/statuts/handles partagés dans `calls/runtime/NativeCallContext`, composition typée dans `NativeFunctions` |
+| Java : mécanisme d'invocation FFM | [framework/invocation](../modules/rgn-java/src/main/java/fr/vriege/rgn/internal/framework/invocation) : `NativeDowncalls`, signatures et invocation sans dépendance SDK ; erreurs hôtes conservées |
+| Java : adaptateurs par fonctionnalité | [internal](../modules/rgn-java/src/main/java/fr/vriege/rgn/internal) : `query`, `planning`, `coordination`, `motion`, `world`, `ground`, `surface`, `engine`, `inspection`, `archive` ; [dépendances autorisées](../modules/rgn-java/internal-packages.json) |
 | Studio : écriture atomique JSON | [framework/io](../tools/editor/include/rgn_editor/framework/io), cible `rgn_editor_io` sans modèle ni SDK natif |
 | Studio : verdicts et export des rapports | [reporting](../tools/editor/include/rgn_editor/reporting) : valeurs liées sans scène/runner, export séparé comme adaptateur ; identités de cause `RunFailureCode`/`RunFailureKind` possédées par les valeurs, noms de rapport stables et extensions inconnues conservées ; classification pure des seules stagnations par prédicat typé, poursuite bornée explicite dans [RunExecution](../tools/editor/include/rgn_editor/run_execution.h), échecs immuables et état terminal observé distinct du verdict |
 | Studio : comparaison des observations de cohorte | [campaign/progress.py](../tools/editor/campaign/progress.py), contrat pur partagé ; [CLI](../tools/editor/compare_crowd_progress.py) exige des scènes identiques. La comparaison entre politiques ne certifie pas leurs entrées : relation à prouver séparément, horloges/cohortes et résultats individuels protégés, sûreté et verdicts natifs distincts. [Qualification ciblée](../test/benchmarks/reports/ground-cohort-comparison-20261020/README.md) |

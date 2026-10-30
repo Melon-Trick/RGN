@@ -1,20 +1,19 @@
 # Reprendre RGN
 
-Les [identités de revue](../test/benchmarks/reports/review-source-identity-20261030/README.md)
-sont prêtes au déplacement Java : huit contrats Python par OS, sans changer les
-décisions ni masquer fragments/occurrences modifiés. La relocation Java est en
-préparation dans le working tree et reste exclue du commit de ce garde.
-
-Le [graphe Gradle à trois produits](../test/benchmarks/reports/gradle-product-graph-20261030/README.md)
-est qualifié Windows/WSL : wrapper racine, modules mappés sur les dossiers actuels,
-CMake conservé,30 tests Python ciblés/deux seuls CTests par OS et commandes Java
-historiques avec publication. Clean conserve les empreintes des caches/binaires
-et artefacts de référence vérifiés ; bail avec contrôle concurrent négatif.
-Prochaine étape de build : inventorier les références avant déplacement vers
-`modules/`, puis qualifier installation/publication/lancement ; aucun dossier
-source déplacé ni qualification globale IDE/CI/SDK par cette façade. Les extractions
-de mouvement ci-dessous restent qualifiées dans leurs périmètres et leur suite
-de provenance attend la fin de ce lot d'organisation. [Commandes](gradle_build.md).
+Le [module Java](../test/benchmarks/reports/java-module-layout-20261030/README.md)
+est déplacé dans `modules/rgn-java` : seul wrapper racine, sorties Gradle hors
+sources et overrides du runner conservés.710 sources Java/quatre CSV inchangés,
+1159 classes/JAR binaire et Javadoc identiques par OS ; lien README seul changé
+dans le sources JAR.85 tests Python Windows/83 exécutés et deux skips Linux,
+cinq lecteurs natifs et smoke FFM par OS passent ; bibliothèques/recettes/outils
+natifs inchangés.1083 IDs et décisions de revue préservés ; le [garde séparé](../test/benchmarks/reports/review-source-identity-20261030/README.md)
+ne donne aucune nouvelle approbation. Anciennes sorties et snapshots Maven
+remplacés retirés après preuve ; la rétention du writer reste à fixer séparément.
+Suite : déplacer Engine, puis Studio, chacun avec ses consommateurs et validations
+propres ; réutiliser les arbres natifs et mesurer le coût de changement des chemins
+sources avant la compilation. Aucun SDK copié pour un retry. Les propriétaires de
+mouvement ci-dessous gardent leurs limites ; leur suite reprend après ce lot
+avec les mêmes contrats physiques. [Commandes](gradle_build.md).
 
 Appliquer la [revue SOLID obligatoire](../CODE_REVIEW.md#solid-obligatoire) en plus des cinq contrats et des conventions existantes. Nommer propriétaire, contrat, consommateurs et composition ; vérifier responsabilités, extension, substitution, interfaces et dépendances. Ne pas déduire une conformité globale des lots déjà verts ; constats hérités sous ARCH-001.
 
@@ -1126,7 +1125,7 @@ Capture d’intentions décomposée dans son propriétaire unique : orchestrateu
 | Pression d'occupation des alternatives | [contrat](../native/internal/rgn/engine/session/reservation_route_occupancy.h), [implémentation](../native/src/engine/session/navigation_reservation_occupancy.cpp) |
 | Consommateurs Engine et Studio | [catalogue Engine](../native/src/engine/session/navigation_service_reservation_catalog.cpp), [catalogue Studio](../tools/editor/src/runner_reservation_catalog.cpp) |
 | Régressions de composition | [coordination_variants.py](../tools/editor/tests/coordination_variants.py), [formation_routing.py](../tools/editor/tests/formation_routing.py) |
-| Frameworks, ABI et Java | [carte](frameworks.md), [transport C](../native/src/ffi/readme.md), [SDK Java](../bindings/java/README.md), [matrice de parité](extensibility_audit.md) |
+| Frameworks, ABI et Java | [carte](frameworks.md), [transport C](../native/src/ffi/readme.md), [SDK Java](../modules/rgn-java/README.md), [matrice de parité](extensibility_audit.md) |
 
 ## Garde-fous de reprise
 

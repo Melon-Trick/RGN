@@ -18,7 +18,7 @@ Pour ajouter un appel :
 4. Ajouter le contrat C/Java et lancer la portée `bindings` du runner de développement.
 
 Une nouvelle famille doit avoir un propriétaire explicite dans
-`bindings/java/internal-packages.json` et un accès typé dans la composition.
+`modules/rgn-java/internal-packages.json` et un accès typé dans la composition.
 Les familles ne dépendent pas entre elles. Le garde de parité découvre leurs
 fichiers, exige la couverture de chaque entrée C et recherche leurs consommateurs.
 La garde d'architecture refuse le retour de downcalls dans la composition.

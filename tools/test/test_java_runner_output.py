@@ -21,7 +21,7 @@ class JavaOutputSafety(unittest.TestCase):
             sentinel.write_bytes(content)
             result = subprocess.run(
                 [SHELL, "-NoProfile", "-NonInteractive", "-File",
-                 str(ROOT / "bindings/java/run_tests.ps1"), "-SkipNativeBuild",
+                 str(ROOT / "modules/rgn-java/run_tests.ps1"), "-SkipNativeBuild",
                  "-OutputRoot", str(output), "-NativeLibrary", str(output / "absent.dll"),
                  "-AbiLayoutTool", str(output / "absent.exe")],
                 capture_output=True, timeout=30, check=False,

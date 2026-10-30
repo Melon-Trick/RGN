@@ -12,7 +12,7 @@ def automatic_scope(paths):
     for name in paths:
         if name.endswith(".md"):
             categories.add("docs")
-        elif name.startswith("bindings/java/"):
+        elif name.startswith("modules/rgn-java/"):
             categories.add("bindings")
         else:
             # This includes selector/guard changes, which cannot certify themselves narrowly.

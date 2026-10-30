@@ -10,7 +10,7 @@ $ErrorActionPreference = 'Stop'
 $bindingRoot = $PSScriptRoot
 $repositoryRoot = (Resolve-Path -LiteralPath (Join-Path $bindingRoot '..\..')).Path
 if (-not $OutputRoot) {
-    $OutputRoot = Join-Path $bindingRoot 'build\manual'
+    $OutputRoot = Join-Path $repositoryRoot 'build\Windows\java-manual'
 }
 $outputRoot = [IO.Path]::GetFullPath($OutputRoot)
 # This runner owns only javac's main/test directories, never a native build or source tree.

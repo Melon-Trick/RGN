@@ -3,7 +3,7 @@ set -euo pipefail
 
 binding_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repository_root="$(cd "${binding_root}/../.." && pwd)"
-output_root="${binding_root}/build/manual"
+output_root="${repository_root}/build/$(uname -s)/java-manual"
 native_library="${RGN_NATIVE_LIBRARY:-}"
 abi_layout_tool="${RGN_NATIVE_ABI_LAYOUT_TOOL:-}"
 native_preset_root="${repository_root}/build/$(uname -s)/native-minimal/native"

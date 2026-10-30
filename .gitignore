@@ -6,8 +6,8 @@
 /.gradle/
 /buildSrc/.gradle/
 /buildSrc/build/
-/bindings/java/.gradle/
-/bindings/java/build/
+/modules/*/.gradle/
+/modules/*/build/
 /test/artifacts/
 /tools/profiling/.cache/
 __pycache__/

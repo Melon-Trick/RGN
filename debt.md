@@ -875,20 +875,18 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
 
-L'[identité de revue préparée au déplacement Java](test/benchmarks/reports/review-source-identity-20261030/README.md)
-conserve les décisions existantes sans autoriser de fragments ou occurrences
-modifiés. Huit seuls contrats Python par OS ; aucun scan global ni déplacement
-livré par ce commit. La migration des chemins reste une tranche distincte.
-
-Le [graphe de produits Gradle](test/benchmarks/reports/gradle-product-graph-20261030/README.md)
-compose Engine/Java/Studio dans les dossiers actuels, avec wrapper unique et
-CMake propriétaire.30 tests Python ciblés et deux seuls CTests par OS, commandes
-Java historiques/publication et clean borné qualifiés Windows/WSL ; bail vérifié
-avec contrôle concurrent négatif. Déplacements physiques, qualification IDE/CI
-exécutée et conformité globale restent ouverts. Les checks multi-produits font
-encore des passes incrémentales distinctes ; lenteur WSL de vérification des globs
-conservée, sans gain de build revendiqué. Suite : inventorier les consommateurs
-avant `native`/bindings/Studio vers `modules/`, sans nouveau runtime ni défaut.
+Le [module Java relocalisé](test/benchmarks/reports/java-module-layout-20261030/README.md)
+vit dans `modules/rgn-java`, derrière le seul wrapper racine. Ses710 sources Java,
+quatre CSV,1159 classes et JAR binaire/Javadoc restent identiques par OS ; seul un
+lien README change dans le JAR sources.85 tests Python Windows/83 exécutés et deux
+skips Linux, cinq seuls lecteurs C/C++/Studio et smoke FFM par OS passent. Outils,
+recettes et bibliothèques natifs restent identiques ;1083 IDs/décisions de revue
+conservés, sans scan global. Les sorties quittent le code source ; ancien dépôt
+Maven de vérification de768,4Mo et sorties remplacées retirés après conservation
+vérifiée. Sa rétention automatique reste une dette distincte ARCH-001/PUB-001.
+Engine et Studio restent à déplacer séparément ; IDE/CI exécutée et conformité
+transversale restent ouvertes. Les [identités de revue](test/benchmarks/reports/review-source-identity-20261030/README.md)
+sont qualifiées indépendamment par huit contrats Python par OS, sans nouvelle approbation.
 
 Les [entrées physiques possédées](test/benchmarks/reports/lab-owned-inputs-20261029/README.md)
 retirent les emprunts vivants et conservent l’ancien monde sur refus d’admission.

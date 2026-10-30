@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[2]
-JAVA = ROOT / "bindings/java/src"
+JAVA = ROOT / "modules/rgn-java/src"
 LEXEME = re.compile(
     r'(?P<javadoc>/\*\*[\s\S]*?\*/)'
     r'|//[^\n]*|/\*[\s\S]*?\*/'

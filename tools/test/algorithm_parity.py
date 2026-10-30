@@ -47,7 +47,7 @@ def _upper(name: str) -> str:
 
 def audit(root: Path, source: Callable[[Path], str]) -> list[str]:
     native = root / "native/include/rgn"
-    java = root / "bindings/java/src/main/java/fr/vriege/rgn/navigation"
+    java = root / "modules/rgn-java/src/main/java/fr/vriege/rgn/navigation"
     header = source(native / "native_api.h")
     families = (
         ("GroundRegionPartitioning", "navigation/ground/ground_navigation_provider.h", "ground/GroundRegionPartitioning.java",

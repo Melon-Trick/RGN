@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "bindings/java/**"
+      - "modules/rgn-java/**"
       - "gradle/**"
       - "gradlew*"
       - "*.gradle.kts"
@@ -16,7 +16,7 @@ on:
       - ".github/workflows/java-quality.yml"
   pull_request:
     paths:
-      - "bindings/java/**"
+      - "modules/rgn-java/**"
       - "gradle/**"
       - "gradlew*"
       - "*.gradle.kts"
@@ -46,7 +46,7 @@ jobs:
       - uses: gradle/actions/wrapper-validation@v4
       - uses: gradle/actions/setup-gradle@v4
       - name: Check Java SDK formatting
-        run: ./bindings/java/gradlew -p bindings/java spotlessCheck
+        run: ./gradlew :rgn-java:spotlessCheck
 
   intellij-inspections:
     name: IntelliJ inspections

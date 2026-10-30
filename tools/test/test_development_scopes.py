@@ -51,7 +51,7 @@ class ScopeCompositionTests(unittest.TestCase):
 
     def test_auto_preserves_conservative_selection_and_rejects_mixing(self):
         for paths, expected in (([], "full"), (["native/src/a.cpp"], "full"),
-                                (["README.md"], "docs"), (["bindings/java/A.java"], "bindings")):
+                                (["README.md"], "docs"), (["modules/rgn-java/A.java"], "bindings")):
             for requested in (None, ["auto"], ["auto", "auto"]):
                 names, result = compose_scopes(self.policy, requested, paths)
                 self.assertEqual(names, [expected])

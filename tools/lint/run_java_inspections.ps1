@@ -57,7 +57,7 @@ try {
 
     foreach ($entry in $projects.GetEnumerator()) {
         $projectRoot = $entry.Value
-        $profile = Join-Path $repositoryRoot "bindings\java\.idea\inspectionProfiles\Project_Default.xml"
+        $profile = Join-Path $repositoryRoot "modules\rgn-java\.idea\inspectionProfiles\Project_Default.xml"
         $outputDirectory = Join-Path $reportRoot $entry.Key
 
         if (-not (Test-Path -LiteralPath $profile -PathType Leaf)) {

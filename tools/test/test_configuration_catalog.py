@@ -74,7 +74,7 @@ class ConfigurationCatalogTests(unittest.TestCase):
                 self.assertIn(f"maximumVerticesPerPolygon,{item['minimum']},{item['maximum']},false", text)
 
     def test_fixture_is_part_of_the_staleness_guard(self):
-        self.assertEqual(GENERATOR.OUTPUTS[ROOT / 'bindings/java/src/test/resources/ground_configuration_bounds.csv'], 'ground_bounds')
+        self.assertEqual(GENERATOR.OUTPUTS[ROOT / 'modules/rgn-java/src/test/resources/ground_configuration_bounds.csv'], 'ground_bounds')
 
     def test_lab_wire_catalog_matches_independent_schema_and_reader(self):
         schema = json.loads((ROOT / 'test/lab/scenarios/scenario.schema.json').read_text())

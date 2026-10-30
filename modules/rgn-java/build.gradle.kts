@@ -4,6 +4,14 @@ plugins {
     id("com.diffplug.spotless") version "8.10.0"
 }
 
+// Source relocation must not create another generated tree inside the module.
+// A caller's explicit layout override (including the development runner) wins.
+layout.buildDirectory.convention(
+    providers.gradleProperty("rgn.java.buildDir")
+        .map { rootProject.layout.projectDirectory.dir(it) }
+        .orElse(rootProject.layout.projectDirectory.dir("build/gradle/rgn-java"))
+)
+
 group = "fr.vriege.rgn"
 version = "0.2.0-SNAPSHOT"
 

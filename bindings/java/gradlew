@@ -1,4 +1,0 @@
-#!/bin/sh
-# Compatibility entry point: the repository root owns the only wrapper/build graph.
-binding_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd) || exit
-exec "$binding_dir/../../gradlew" "$@"

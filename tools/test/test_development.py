@@ -3,6 +3,7 @@
 from contextlib import redirect_stderr
 import io
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -233,12 +234,12 @@ class DevelopmentTests(unittest.TestCase):
     def test_unknown_and_empty_changes_require_full(self):
         for paths in ([], ["native/include/api.h"], ["test/fixtures/scene.obj"],
                       ["tools/test/development.py"], ["CMakeLists.txt"],
-                      ["bindings/java/src/A.java", "native/src/B.cpp"]):
+                      ["modules/rgn-java/src/A.java", "native/src/B.cpp"]):
             self.assertEqual(automatic_scope(paths), "full")
 
     def test_narrow_automatic_scope(self):
         self.assertEqual(automatic_scope(["docs/actions.md"]), "docs")
-        self.assertEqual(automatic_scope(["bindings/java/src/A.java", "README.md"]), "bindings")
+        self.assertEqual(automatic_scope(["modules/rgn-java/src/A.java", "README.md"]), "bindings")
 
     def test_policy_rejects_unbuildable_or_ambiguous_scope(self):
         policy = load_policy(POLICY)
@@ -302,6 +303,8 @@ class DevelopmentTests(unittest.TestCase):
                                        publication=True, timeout=17)
                 java_steps(args, report)
                 command = report.run.call_args.args[1]
+                self.assertEqual(command[0], ROOT / ("gradlew.bat" if os.name == "nt" else "gradlew"))
+                self.assertEqual(command[command.index("-p") + 1], ROOT / "modules/rgn-java")
                 self.assertIn("--project-cache-dir", command)
                 cache = command[command.index("--project-cache-dir") + 1]
                 self.assertEqual(cache, build.resolve() / "java-development" / "project-cache")

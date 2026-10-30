@@ -22,8 +22,7 @@ OUTPUTS = {
     / "configuration"
     / "navigation_defaults.h": "cpp",
     ROOT
-    / "bindings"
-    / "java"
+    / "modules" / "rgn-java"
     / "src"
     / "main"
     / "java"
@@ -34,7 +33,7 @@ OUTPUTS = {
     / "configuration"
     / "NavigationDefaults.java": "java",
     ROOT / "docs" / "configuration_reference.md": "docs",
-    ROOT / "bindings" / "java" / "src" / "test" / "resources" / "ground_configuration_bounds.csv": "ground_bounds",
+    ROOT / "modules" / "rgn-java" / "src" / "test" / "resources" / "ground_configuration_bounds.csv": "ground_bounds",
 }
 
 

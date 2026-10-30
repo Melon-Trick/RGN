@@ -6,8 +6,8 @@ pas un journal de livraison. [tickets.md](tickets.md) est l'état courant,
 [Passation et commandes](docs/HANDOFF.md).
 
 Construction : un seul graphe Gradle à trois produits Engine/Java/Studio, CMake
-gardant le graphe natif et le SDK autonome. Façade d'abord, déplacement physique
-ensuite ; sous-packages par fonctionnalité, sans module par helper. Le bail borne
+gardant le graphe natif et le SDK autonome. [Java est déplacé dans `modules/`](test/benchmarks/reports/java-module-layout-20261030/README.md); Engine et Studio suivent dans des commits distincts.
+Sous-packages par fonctionnalité, sans module par helper. Le bail borne
 les writers d'une invocation ; scopes et parallélisme natifs restent explicites,
 clean limité aux sorties possédées. [Qualification Windows/WSL et limites](test/benchmarks/reports/gradle-product-graph-20261030/README.md).
 Les identités de revue restent stables lors d'un déplacement de propriétaire,
@@ -944,7 +944,7 @@ résultats au lieu de prétendre à une parité invérifiable.
 | `engine` | requête produit → lifecycle atomique | sessions, jobs, cache, streaming, publication, diagnostics, façade et ABI |
 
 Les forks Recast/Detour et les stockages SVO sont des backends de `navigation`, pas des couches du
-produit. `bindings/java` transporte les contrats et possède les ressources natives.
+produit. `modules/rgn-java` transporte les contrats et possède les ressources natives.
 L’hôte capture le monde, fournit les observations physiques et applique les commandes natives.
 Le SDK Java reste un binding maintenu, indépendant des intégrations applicatives.
 Java et les applications hôtes ne doivent jamais réimplémenter une recherche, une trajectoire générique ou un
