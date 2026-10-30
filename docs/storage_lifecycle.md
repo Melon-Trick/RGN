@@ -73,6 +73,21 @@ perte des preuves reste possible après comparaison de chaque fichier : le
 [complément du 25 octobre](../test/benchmarks/reports/storage-retention-20261025/README.md)
 donne les remplacements de deux ZIP historiques et le retrait des copies WSL.
 
+## Vérification Maven
+
+Le writer Gradle de vérification possède un conteneur exclusif choisi par
+`-Prgn.java.verificationDir`, par défaut `<build Java>/verification-publication`.
+Il garde un résultat validé et au plus un candidat de tentative. `previous/` est
+un état transitoire de renommage/récupération, pas une copie supplémentaire.
+Le verrou est interprocessus ; liens, jonctions, chemins inconnus et dépôts non
+possédés sont refusés avant nettoyage. Une publication échouée garde son candidat
+jusqu’à la prochaine invocation explicite : archiver ce diagnostic avant reprise.
+Les cinq payloads doivent correspondre octet pour octet aux sorties Gradle
+courantes ; aucune génération historique ne peut compléter un candidat incomplet.
+Le contrat ne borne pas la taille des JAR produits et ne couvre pas les autres
+writers. Anciennes sorties, MavenLocal et dépôts utilisateur ne sont pas adoptés
+ni effacés. [Cinq catégories de validation et limites](../test/benchmarks/reports/java-publication-retention-20261030/README.md).
+
 ## Produit et application hôte
 
 La navigation ordinaire ne doit pas créer de fichiers de rapports, profils,

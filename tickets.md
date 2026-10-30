@@ -3,6 +3,11 @@
 État du **30 octobre 2026** ; migration RGN, suivi physique et consommation des
 conflits Studio [qualifiés dans leurs périmètres](test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
 **11 tickets actifs ; aucun clos par ces lots.**
+ARCH-001/PUB-001 : [rétention Maven possédée](test/benchmarks/reports/java-publication-retention-20261030/README.md),
+un résultat validé et un candidat ; validation des cinq artefacts courants,
+verrou JVM/processus et refus des chemins non possédés. Aucun writer SDK ajouté.
+Suite : rétention `contracts-*` du garde headless, puis provenance physique
+attente réservée/action. Les tickets globaux restent ouverts.
 Coût multidomaine qualifié : borne pure partagée, sans cache ni allocation ;
 2 352 variantes par OS, 17 contrats puis quatre finaux et FFM/publication,
 208 captures Recast, 29 variantes streaming et 21 benchmarks passent.

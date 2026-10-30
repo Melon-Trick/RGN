@@ -91,11 +91,22 @@ de développement.
 
 Les trois propriétaires sont physiquement regroupés sous `modules/`, sans
 ancien build feuille ni wrapper concurrent. Cette organisation ne ferme pas
-ARCH-001 ou les autres dettes de composition. La rétention des publications
-de vérification Maven et les propriétaires physiques encore partiels restent
-des lots distincts, avant la reprise fonctionnelle de PLAN-001.
+ARCH-001 ou les autres dettes de composition. La rétention du garde headless et
+les propriétaires physiques encore partiels restent des lots distincts, avant
+la reprise fonctionnelle de PLAN-001.
 
 La [qualification du déplacement Java](../test/benchmarks/reports/java-module-layout-20261030/README.md) conserve les classes,
 bibliothèques et recettes natives ; les cinq lecteurs de CSV et le smoke FFM
 sont explicitement bornés. Les anciennes publications de vérification étaient
-accumulées : leur rétention automatique reste suivie sous ARCH-001/PUB-001.
+accumulées ; le [propriétaire de vérification](../test/benchmarks/reports/java-publication-retention-20261030/README.md)
+borne maintenant ses sorties à un résultat validé et un candidat.
+`-Prgn.java.verificationDir=<conteneur exclusif>` choisit ce conteneur ; défaut
+`<build Java>/verification-publication`, résultat Maven sous `repository/`.
+Une nouvelle publication explicite remplace le candidat précédent, même échoué ;
+archiver d’abord son diagnostic si nécessaire. Le verrou couvre toute la publication
+et la validation des cinq artefacts courants précède le remplacement par renommage.
+Les dépôts ordinaires, MavenLocal et l’ancien `<build Java>/repository` gardent
+leurs propriétaires ; ce writer ne les nettoie pas. Le contrat exige un système de
+fichiers local avec verrou/renommage atomique et aucune mutation extérieure dans
+son conteneur. Une erreur tardive indique si le nouveau résultat est déjà publié ;
+la prochaine tentative explicite termine la récupération, sans retry implicite.

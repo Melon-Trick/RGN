@@ -1,0 +1,46 @@
+{
+  "contract_checks": {
+    "windows": 44,
+    "linux": 45
+  },
+  "real_snapshot_repeats": {
+    "windows": [
+      {
+        "files": 37,
+        "bytes": 8858933
+      },
+      {
+        "files": 37,
+        "bytes": 8858933
+      },
+      {
+        "files": 37,
+        "bytes": 8858933
+      }
+    ],
+    "linux": [
+      {
+        "files": 37,
+        "bytes": 8851541
+      },
+      {
+        "files": 37,
+        "bytes": 8851541
+      },
+      {
+        "files": 37,
+        "bytes": 8851541
+      }
+    ]
+  },
+  "final_gradle_cases": {
+    "windows": 5,
+    "linux": 4
+  },
+  "scope": "Only publication storage and direct Gradle consumers; no SDK/native/Studio campaign",
+  "remaining": {
+    "checked": 128,
+    "total": 222
+  },
+  "active_tickets": 11
+}

@@ -1,3 +1,10 @@
+import fr.vriege.rgn.build.publication.PublicationRepository.Artifact
+import fr.vriege.rgn.build.publication.VerificationPublicationService
+import java.nio.file.Path
+import org.gradle.api.publish.maven.tasks.GenerateMavenPom
+import org.gradle.api.publish.maven.tasks.PublishToMavenRepository
+import org.gradle.api.publish.tasks.GenerateModuleMetadata
+
 plugins {
     `java-library`
     `maven-publish`
@@ -111,7 +118,20 @@ tasks.check {
     dependsOn(verifyArchitecture)
 }
 
-val verificationRepository = layout.buildDirectory.dir("repository")
+// An exclusive output owner, never an existing Maven repository. Its two slots
+// are lifecycle states (candidate/last verified result), not a history quota.
+val verificationOutput = providers.gradleProperty("rgn.java.verificationDir")
+    .map { rootProject.layout.projectDirectory.dir(it) }
+    .orElse(layout.buildDirectory.dir("verification-publication"))
+val verificationService = gradle.sharedServices.registerIfAbsent(
+    "rgnJavaVerificationPublication", VerificationPublicationService::class
+) {
+    parameters.outputDirectory.set(verificationOutput)
+    parameters.groupId.set(provider { (publishing.publications.getByName("java") as MavenPublication).groupId })
+    parameters.artifactId.set(provider { (publishing.publications.getByName("java") as MavenPublication).artifactId })
+    parameters.version.set(provider { (publishing.publications.getByName("java") as MavenPublication).version })
+    maxParallelUsages.set(1)
+}
 
 publishing {
     publications {
@@ -141,9 +161,27 @@ publishing {
     repositories {
         maven {
             name = "verification"
-            url = uri(verificationRepository)
+            url = uri(verificationOutput.map { it.dir("candidate") })
         }
     }
+}
+
+tasks.named<PublishToMavenRepository>("publishJavaPublicationToVerificationRepository") {
+    usesService(verificationService)
+    doFirst {
+        check(repository.url.scheme == "file" && Path.of(repository.url).toAbsolutePath().normalize() ==
+            verificationOutput.get().dir("candidate").asFile.toPath().toAbsolutePath().normalize()) {
+            "Verification publication requires its dedicated candidate; use -Prgn.java.verificationDir"
+        }
+        verificationService.get().prepare(listOf(
+            Artifact("", "jar", tasks.named<Jar>("jar").get().archiveFile.get().asFile.toPath()),
+            Artifact("sources", "jar", tasks.named<Jar>("sourcesJar").get().archiveFile.get().asFile.toPath()),
+            Artifact("javadoc", "jar", tasks.named<Jar>("javadocJar").get().archiveFile.get().asFile.toPath()),
+            Artifact("", "pom", tasks.named<GenerateMavenPom>("generatePomFileForJavaPublication").get().destinationFile.get().asFile.toPath()),
+            Artifact("", "module", tasks.named<GenerateModuleMetadata>("generateMetadataFileForJavaPublication").get().outputFile.get().asFile.toPath())
+        ))
+    }
+    doLast { verificationService.get().commit() }
 }
 
 val verifyPublication = tasks.register("verifyPublication") {
@@ -151,29 +189,4 @@ val verifyPublication = tasks.register("verifyPublication") {
     description = "Publishes the SDK locally and verifies its complete Maven artifact set."
     dependsOn(tasks.named("publishJavaPublicationToVerificationRepository"))
 
-    doLast {
-        val artifactDirectory = verificationRepository.get().asFile
-            .resolve("fr/vriege/rgn/navigation/$version")
-        val publishedArtifacts = artifactDirectory.listFiles()
-            ?.filter(File::isFile)
-            ?.map(File::getName)
-            .orEmpty()
-        val requiredArtifacts = mapOf<String, (String) -> Boolean>(
-            "binary JAR" to {
-                it.endsWith(".jar") &&
-                    !it.endsWith("-sources.jar") &&
-                    !it.endsWith("-javadoc.jar")
-            },
-            "sources JAR" to { it.endsWith("-sources.jar") },
-            "Javadoc JAR" to { it.endsWith("-javadoc.jar") },
-            "Maven POM" to { it.endsWith(".pom") },
-            "Gradle module metadata" to { it.endsWith(".module") }
-        )
-        val missingArtifacts = requiredArtifacts.filterValues { predicate ->
-            publishedArtifacts.none(predicate)
-        }.keys
-        check(artifactDirectory.isDirectory && missingArtifacts.isEmpty()) {
-            "Incomplete Maven publication; missing: ${missingArtifacts.joinToString()}"
-        }
-    }
 }

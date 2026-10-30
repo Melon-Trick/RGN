@@ -883,7 +883,10 @@ skips Linux, cinq seuls lecteurs C/C++/Studio et smoke FFM par OS passent. Outil
 recettes et bibliothèques natifs restent identiques ;1083 IDs/décisions de revue
 conservés, sans scan global. Les sorties quittent le code source ; ancien dépôt
 Maven de vérification de768,4Mo et sorties remplacées retirés après conservation
-vérifiée. Sa rétention automatique reste une dette distincte ARCH-001/PUB-001.
+vérifiée. Le [writer de vérification](test/benchmarks/reports/java-publication-retention-20261030/README.md) possède maintenant sa rétention :
+un résultat et un candidat, validation des cinq payloads courants avant remplacement,
+verrous JVM/processus et refus des sorties non possédées. Les autres writers
+restent sous ARCH-001/PUB-001 ; aucun audit global du stockage déduit.
 [Engine est déplacé dans `modules/rgn-engine`](test/benchmarks/reports/engine-module-layout-20261030/README.md) :1317 entrées C/C++ de
 production inchangées ;14 tests ne changent que leur include du helper de scène.
 Caches, outils et namespace binaire `native/` conservés ; SDK installé C/C++ et

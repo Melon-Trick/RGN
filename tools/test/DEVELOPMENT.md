@@ -56,6 +56,13 @@ sont exécutés dans l’ordre demandé et consignés dans `python_tests` et leu
 stages distincts ; un échec ne déclenche ni autre suite ni retry. Une sortie sans
 compte unittest ou avec zéro test ne qualifie pas la sélection. Les skips restent
 visibles dans les logs, sans prouver le comportement ignoré.
+
+Pour le seul stockage de publication Gradle, utiliser `--scope tools
+--python-test test_publication_storage.py --path buildSrc
+--path modules/rgn-java/build.gradle.kts`. Ce test appelle uniquement
+`:buildSrc:publicationContractTest`, avec JDK25 et le wrapper existant ; aucun
+build SDK natif, `check` Java ou FFM n'en découle. La publication réelle se
+qualifie ensuite avec `:rgn-java:verifyPublication` et les sorties Java déjà choisies.
 L’option exige des scopes explicites compatibles et leur admission précède tout
 inventaire Git. Les autres scopes demandés conservent leurs propres contrôles.
 Sans cette option, la découverte Python complète existante reste inchangée pour

@@ -1389,3 +1389,16 @@ ARCH-001 reste ouvert pour les fichiers Studio encore
 à plat, les responsabilités d’Engine et la revue de couverture du kernel
 et des dépendances/complexités. Un fichier déplacé ne compte pas comme une
 responsabilité découplée ni comme une interface testée.
+
+## Vérification de publication Gradle
+
+Le sous-package `buildSrc/.../build/publication` porte le contrat
+`PublicationRepository` : préparation exclusive, validation et remplacement,
+refus typés et visibilité du résultat après erreur. `LocalPublicationRepository`
+possède le stockage/verrou/récupération ; son port de renommage atomique permet
+la qualification des échecs avant et après mutation. `MavenPublicationLayout`
+porte uniquement la lecture du format et la correspondance des cinq artefacts.
+`VerificationPublicationService` adapte ce contrat au cycle de vie Gradle ;
+`modules/rgn-java/build.gradle.kts` compose l’implémentation pour le seul dépôt
+`verification`. Aucun service ni I/O ajouté au SDK de navigation.
+[Qualification bornée](../test/benchmarks/reports/java-publication-retention-20261030/README.md).

@@ -17,8 +17,11 @@ sans nouveau scan global. Les [qualifications Java](../test/benchmarks/reports/j
 [Engine](../test/benchmarks/reports/engine-module-layout-20261030/README.md) et du
 [garde motion](../test/benchmarks/reports/motion-package-owner-20261030/README.md)
 gardent leurs périmètres datés. Aucun parcours général ou CI/IDE distant déduit.
-Suite : rétention du dépôt Maven de vérification, puis des `contracts-*` du
-garde headless, en lots séparés. Ensuite reprendre la provenance attente réservée/
+Le [writer Maven de vérification](../test/benchmarks/reports/java-publication-retention-20261030/README.md)
+possède maintenant un résultat validé et un candidat, sous verrou JVM/processus ;
+les cinq payloads doivent correspondre aux sorties Gradle courantes. Les dépôts
+anciens/utilisateur restent intacts ; aucune nouvelle écriture SDK.
+Suite : rétention des `contracts-*` du garde headless, dans un lot distinct. Ensuite reprendre la provenance attente réservée/
 action du corps piloté sous ses contrats physiques. Les anciennes limites restent
 ouvertes ; aucune case close par le regroupement. Compteur128/222,11 tickets actifs.
 [Commandes et propriétaires](gradle_build.md). Aucun job vivant après qualification.

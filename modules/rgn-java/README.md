@@ -339,8 +339,22 @@ On Linux, macOS or WSL:
 
 Generated reference documentation is written below
 `build/gradle/rgn-java/docs/javadoc`. The verified Maven repository is written
-below `build/gradle/rgn-java/repository`, unless the caller selects another build
-directory. Gradle validates packaging and Javadoc;
+below `build/gradle/rgn-java/verification-publication/repository`, unless the caller
+selects another build directory. `-Prgn.java.verificationDir=<path>` selects a
+dedicated output container independently; it must be empty or owned by this
+verification protocol, never an existing user Maven repository. Symlinks/junctions
+and foreign files are refused before cleanup. An external override is not erased
+by Gradle `clean` and remains under the caller's retention responsibility.
+
+The owner retains one validated repository and one candidate. Successful
+publication atomically replaces the result after all five payloads match their
+current build inputs and snapshot metadata. A failed candidate remains until the
+next explicit publication replaces that attempt; archive diagnostics first when
+needed. Move/retirement failures report whether the new result is visible, or
+unknown if observation failed. No snapshot history accumulates. The legacy
+`<build>/repository` directory is left untouched. Only this verification publisher
+uses these rules; other repositories and `publishToMavenLocal` are unchanged.
+Gradle validates packaging and Javadoc;
 the repository runner remains the canonical real-native integration check.
 
 La politique ORCA par agent expose aussi `velocityPlaneNormal(Vec3)` : zéro garde
