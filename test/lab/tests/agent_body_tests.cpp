@@ -9,6 +9,7 @@
 #include "support/physics_mass_contract.h"
 #include "support/physics_bounds_contract.h"
 #include "support/world_actuation_contract.h"
+#include "support/world_contact_contract.h"
 
 #include <array>
 #include <cmath>
@@ -229,6 +230,7 @@ void bodyJourney(float scale, float halfHeight, Vec3 axis) {
 
 int main() {
     try {
+        test::worldContactContracts();
         test::worldActuationContracts();
         test::physicsBoundsContracts();
         test::physicsMassContracts();

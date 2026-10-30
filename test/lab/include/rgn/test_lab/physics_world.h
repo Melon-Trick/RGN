@@ -1,6 +1,7 @@
 #pragma once
 
 #include <rgn/test_lab/physics/step.h> // IWYU pragma: export
+#include <rgn/test_lab/physics/terrain_contact.h>
 #include <rgn/test_lab/scenario.h>
 
 #include <memory>
@@ -56,6 +57,13 @@ public:
     // kept for diagnostics after this World dies, but grants no future admission
     // or contact/support prediction and is not refreshed by a later step/reset.
     [[nodiscard]] std::optional<PhysicsActuationObservation> actuationObservation() const;
+    // Explicit synchronous read: no Update, wake-up or implicit query per step.
+    // Uses pinned backend shapes at their actual poses, including sleeping bodies;
+    // dynamic obstacles are outside this terrain-only predicate. No body lock or
+    // borrow escapes. Serialize with every World mutation. The returned value
+    // carries no future validity/terrain admission or external physics authority.
+    [[nodiscard]] PhysicsTerrainContactObservation
+    terrainContact(const PhysicsTerrainContactQuery& query) const;
     // Borrowed until the next mutating World call; copy for retained diagnostics.
     [[nodiscard]] const std::string& error() const noexcept;
 

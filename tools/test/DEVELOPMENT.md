@@ -88,7 +88,11 @@ de bornes agent/obstacle vérifient aussi les refus initiaux, les remplacements
 conservant le monde précédent et les cibles mobiles finies aux bornes non représentables.
 Le contrat inclut aussi trois catégories d’observation d’actuation : valeurs/ownership,
 réponse libre avec paramètres réellement lus et contre-exemples aux contacts.
-Ces derniers restent une limite du modèle libre. Une extraction
+Ces derniers restent une limite du modèle libre. Trois catégories de lecture géométrique
+qualifient aussi les refus de requête, sol/murs/plafond contre les contacts
+spéculatifs, puis sommeil et source remplacée. La lecture ne crée pas de support
+physique ; les précisions sont explicites. Le témoin d’échec Ground la consomme
+sans changer les commandes ou transformer un refus en passage. Une extraction
 Terrain seule ne demande pas de rejouer les témoins Update/admission ou Jolt.
 
 Pour une modification de leur construction, ajouter uniquement les deux

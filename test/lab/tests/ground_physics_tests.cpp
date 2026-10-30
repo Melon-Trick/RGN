@@ -9,6 +9,7 @@
 #include <rgn/navigation/ground/ground_navigation_provider.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/test_lab/physics_world.h>
+#include <rgn/test_lab/physics/terrain_contact.h>
 #include <rgn/test_lab/scenario.h>
 #include <rgn/test_lab/terrain.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
@@ -119,6 +120,12 @@ struct PhysicalJourney {
     }
 
     void recordConstraintWitness(const MovementState& state, std::size_t index) const {
+        const PhysicsTerrainContactQuery query{{0, 0, 1}, .0001F * scenario.terrain.cellSize, .0001F};
+        const auto contact = world.terrainContact(query);
+        std::cout << "physical_terrain_witness status=" << static_cast<int>(contact.status)
+                  << " normal=" << contact.normal.x << ',' << contact.normal.y << ',' << contact.normal.z
+                  << " point=" << contact.position.x << ',' << contact.position.y << ',' << contact.position.z
+                  << " penetration=" << contact.penetration << '\n';
         const auto plan = engine.motionPlan(agent);
         if (!plan)
             return;

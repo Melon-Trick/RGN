@@ -1,5 +1,6 @@
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/test_lab/obstacle_motion.h>
+#include <rgn/test_lab/physics/terrain_contact.h>
 #include <rgn/test_lab/physics/velocity_servo.h>
 #include <rgn/test_lab/physics_world.h>
 #include <rgn/test_lab/scenario.h>
@@ -13,6 +14,7 @@
 #include <optional>
 #include <string>
 #include <thread>
+#include <tuple>
 #include <utility>
 
 // Jolt requires its prelude before every narrower Jolt header.
@@ -40,12 +42,15 @@
 #include <Jolt/Physics/Body/MotionQuality.h>
 #include <Jolt/Physics/Body/MotionType.h>
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayer.h>
+#include <Jolt/Physics/Collision/CollideShape.h>
+#include <Jolt/Physics/Collision/CollisionCollector.h>
 #include <Jolt/Physics/Collision/ContactListener.h>
 #include <Jolt/Physics/Collision/ObjectLayer.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
 #include <Jolt/Physics/Collision/Shape/MeshShape.h>
 #include <Jolt/Physics/Collision/Shape/Shape.h>
+#include <Jolt/Physics/Collision/TransformedShape.h>
 #include <Jolt/Physics/EActivation.h>
 #include <Jolt/Physics/EPhysicsUpdateError.h>
 #include <Jolt/Physics/PhysicsSettings.h>
@@ -140,6 +145,54 @@ public:
     return representableBounds(shape.GetWorldSpaceBounds(
         JPH::RMat44::sTranslation(toPhysics(position)), JPH::Vec3::sReplicate(1.0F)));
 }
+
+// One collector per query, behind Jolt's existing collision-collector contract.
+// For H delivered hits, O(H) selection time and O(1) own stack/retained result;
+// no all-hit vector, callbacks into World/user code, or retained shape/body.
+// World locks/snapshot pins, backend BVH traversal/GJK/EPA work and temporary
+// storage/reclamation are separate costs. Whole-query worst case remains O(T)
+// in source triangles; this is not a measured CPU/asymptotic improvement.
+class TerrainContactCollector final : public JPH::CollideShapeCollector {
+public:
+    TerrainContactCollector(Vec3 preference, JPH::RVec3Arg baseOffset)
+        : preference_(preference), baseOffset_(baseOffset) {}
+
+    void AddHit(const JPH::CollideShapeResult& hit) override {
+        if (!std::isfinite(hit.mPenetrationDepth)) {
+            invalid_ = true;
+            return;
+        }
+        // Negative depth is a separated/speculative result, never an overlap.
+        if (hit.mPenetrationDepth < 0)
+            return;
+        const auto axis = fromPhysics(hit.mPenetrationAxis);
+        const auto normal = -axis.normalized();
+        const auto position = fromPhysics(baseOffset_ + hit.mContactPointOn2);
+        if (!axis.finite() || !normal.finite() || normal == Vec3{} || !position.finite()) {
+            invalid_ = true;
+            return;
+        }
+        const auto score = std::tuple{dot(normal, preference_), hit.mPenetrationDepth,
+                                      normal.x, normal.y, normal.z, position.x, position.y, position.z};
+        if (result_.status != PhysicsTerrainContactStatus::overlap || score > score_) {
+            score_ = score;
+            result_ = {PhysicsTerrainContactStatus::overlap, position, normal, hit.mPenetrationDepth};
+        }
+    }
+
+    [[nodiscard]] PhysicsTerrainContactObservation observation() const noexcept {
+        if (invalid_)
+            return {PhysicsTerrainContactStatus::unrepresentableResult};
+        return result_;
+    }
+
+private:
+    Vec3 preference_;
+    JPH::RVec3 baseOffset_;
+    std::tuple<float, float, float, float, float, float, float, float> score_;
+    PhysicsTerrainContactObservation result_{PhysicsTerrainContactStatus::noOverlap};
+    bool invalid_{};
+};
 
 // Captured together after public validation; no borrowed mutable Scenario or
 // height sampler can silently diverge from the initialized physical bodies.
@@ -475,6 +528,43 @@ std::optional<PhysicsActuationObservation> PhysicsWorld::actuationObservation() 
                                       motion->GetMaxLinearVelocity(),
                                       implementation.inputs->agent.mass,
                                       implementation.inputs->agent.maximumAcceleration};
+}
+
+PhysicsTerrainContactObservation
+PhysicsWorld::terrainContact(const PhysicsTerrainContactQuery& query) const {
+    if (!query.valid())
+        return {PhysicsTerrainContactStatus::invalidRequest};
+    if (!implementation_ || !implementation_->initialized || implementation_->agentBody.IsInvalid())
+        return {};
+    const auto& implementation = *implementation_;
+    const auto actuator = actuationObservation();
+    if (!actuator)
+        return {};
+    const auto& bodies = implementation.physics.GetBodyInterface();
+    const auto agent = bodies.GetTransformedShape(implementation.agentBody);
+    const auto terrain = bodies.GetTransformedShape(implementation.terrainBody);
+    if (!agent.mShape || !terrain.mShape)
+        return {};
+    // This World owns unit-scaled bodies with identity rotation. Snapshot reads
+    // release their locks before collision dispatch; the serialized owner is the
+    // sole writer, so the two poses cannot change during this synchronous query.
+    if (!actuator->velocity.finite()
+        || !shapeBoundsRepresentable(*agent.mShape, fromPhysics(agent.mShapePositionCOM))
+        || !shapeBoundsRepresentable(*terrain.mShape, fromPhysics(terrain.mShapePositionCOM)))
+        return {PhysicsTerrainContactStatus::unrepresentableInput};
+    JPH::CollideShapeSettings settings;
+    settings.mCollisionTolerance = query.collisionTolerance;
+    settings.mPenetrationTolerance = query.penetrationTolerance;
+    settings.mMaxSeparationDistance = 0; // Zero separation margin; requested numerical tolerances still apply.
+    settings.mBackFaceMode = JPH::EBackFaceMode::IgnoreBackFaces; // Same oriented terrain as rigid-body collision.
+    settings.mActiveEdgeMode = implementation.physics.GetPhysicsSettings().mCheckActiveEdges
+                                  ? JPH::EActiveEdgeMode::CollideOnlyWithActive
+                                  : JPH::EActiveEdgeMode::CollideWithAll;
+    settings.mActiveEdgeMovementDirection = {actuator->velocity.x, actuator->velocity.z, actuator->velocity.y};
+    TerrainContactCollector collector(query.preferredNormal.normalized(), agent.mShapePositionCOM);
+    terrain.CollideShape(agent.mShape, agent.GetShapeScale(), agent.GetCenterOfMassTransform(),
+                         settings, agent.mShapePositionCOM, collector);
+    return collector.observation();
 }
 
 const std::string& PhysicsWorld::error() const noexcept {
