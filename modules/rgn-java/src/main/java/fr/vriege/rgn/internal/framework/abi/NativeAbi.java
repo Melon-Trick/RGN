@@ -2,7 +2,7 @@ package fr.vriege.rgn.internal.framework.abi;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.140. */
+/** Canonical 64-bit memory contract for native ABI 1.141. */
 public final class NativeAbi {
     public static final class StationaryCohortMember {
         public static final int SIZE = 216;
@@ -1738,6 +1738,17 @@ public final class NativeAbi {
         private DrivenInput() {}
     }
 
+    public static final class DrivenStepReceipt {
+        public static final int SIZE = 48;
+        public static final long PRESENT = 8;
+        public static final long ORIGIN = 12;
+        public static final long HAS_CONSTRAINT = 16;
+        public static final long RESERVED = 20;
+        public static final long CONSTRAINT = 24;
+
+        private DrivenStepReceipt() {}
+    }
+
     public static final class DrivenMovement {
         public static final int SIZE = 328;
         public static final long STATUS = 8;
@@ -1941,7 +1952,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 4640;
+        public static final int NATIVE_API = 4664;
         public static final int GROUND_LOD_LEVEL_REQUEST = 40;
         public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 56;
@@ -2587,6 +2598,9 @@ public final class NativeAbi {
 
     public static final class Api {
         public static final long ENGINE_REPLACE_GROUND = 4632;
+        public static final long DRIVEN_STEP_WITH_RECEIPT = 4640;
+        public static final long DRIVEN_RESERVED_STEP_WITH_RECEIPT = 4648;
+        public static final long ENGINE_DRIVEN_STEP_WITH_RECEIPT = 4656;
         public static final long RESERVATIONS_PREVIEW_CATALOG = 4232;
         public static final long RESERVATIONS_PUBLISH_CATALOG = 4240;
         public static final long ENGINE_REPLAN_CATALOG = 4248;
@@ -3967,6 +3981,15 @@ public final class NativeAbi {
                 entry("RgnNativeApi.stationary_cohort_candidate", Api.STATIONARY_COHORT_CANDIDATE),
                 entry("RgnNativeApi.stationary_cohort_source_status", Api.STATIONARY_COHORT_SOURCE_STATUS),
                 entry("RgnNativeApi.engine_replace_ground", Api.ENGINE_REPLACE_GROUND),
+                entry("RgnNativeApi.driven_step_with_receipt", Api.DRIVEN_STEP_WITH_RECEIPT),
+                entry("RgnNativeApi.driven_reserved_step_with_receipt", Api.DRIVEN_RESERVED_STEP_WITH_RECEIPT),
+                entry("RgnNativeApi.engine_driven_step_with_receipt", Api.ENGINE_DRIVEN_STEP_WITH_RECEIPT),
+                entry("RgnDrivenStepReceipt.size", DrivenStepReceipt.SIZE),
+                entry("RgnDrivenStepReceipt.present", DrivenStepReceipt.PRESENT),
+                entry("RgnDrivenStepReceipt.origin", DrivenStepReceipt.ORIGIN),
+                entry("RgnDrivenStepReceipt.has_constraint", DrivenStepReceipt.HAS_CONSTRAINT),
+                entry("RgnDrivenStepReceipt.reserved", DrivenStepReceipt.RESERVED),
+                entry("RgnDrivenStepReceipt.constraint", DrivenStepReceipt.CONSTRAINT),
                 entry("RgnNativeApi.mapf_copy_steps", Api.MAPF_COPY_STEPS),
                 entry("RgnMapfRouteInfo.step_count", MapfRouteInfo.STEP_COUNT),
                 entry("RgnMovingFormationSettings.size", MovingFormationSettings.SIZE),

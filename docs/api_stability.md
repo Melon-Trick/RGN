@@ -1,3 +1,26 @@
+## ABI 1.141 — Reçu piloté séparé
+
+Trois entrées transportent le fait du producteur natif dans
+`RgnDrivenStepReceipt`, séparé des résultats V1 : `rgn_driven_step_with_receipt`,
+`rgn_driven_reserved_step_with_receipt` et
+`rgn_navigation_engine_driven_step_with_receipt`. Les trois slots terminaux
+commencent à4640 ; la table fait4664 octets sur64 bits. Les anciens offsets,
+structures imbriquées et champs réservés sont conservés.
+
+Le reçu fait48 octets, avec présence, origine et certificat optionnel.
+Le contrôleur fournit l'origine seule ; Engine fournit le certificat du segment
+préparé si disponible. Ce reçu ne confère aucune autorité physique. Un stockage
+de reçu valide est vidé avant validation/callbacks et reste vide sur erreur,
+refus ou commande finale masquée ; un stockage invalide laisse les sorties
+intactes. Aucun pointeur de sortie n'est retenu. Les entrées et callbacks gardent
+leurs contrats existants ; sorties exclusives et sans chevauchement durant l'appel.
+Le suffixe futur du reçu et le préfixe ancien du dispatch restent préservés.
+
+Le catalogue Java connaît1.141 ; son chargeur reste au minimum1.140 tant que
+les nouvelles fonctions ne sont pas liées par l'API Java publique. Cinq seuls
+contrats C/ABI et le parcours Java historique passent par OS ; les consommateurs
+Java du reçu et Studio restent à qualifier. [Preuves et limites](../test/benchmarks/reports/driven-receipt-abi-20261030/README.md).
+
 ## ABI 1.140 — Remplacement Ground monolithique
 
 `engine_replace_ground` est ajouté en fin de `RgnNativeApi`, après le préfixe

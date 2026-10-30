@@ -2693,6 +2693,15 @@ int main(int argumentCount, char** arguments) {
         RGN_EMIT_OFFSET(RgnNativeApi, stationary_cohort_candidate);
         RGN_EMIT_OFFSET(RgnNativeApi, stationary_cohort_source_status);
         RGN_EMIT_OFFSET(RgnNativeApi, engine_replace_ground);
+        RGN_EMIT_OFFSET(RgnNativeApi, driven_step_with_receipt);
+        RGN_EMIT_OFFSET(RgnNativeApi, driven_reserved_step_with_receipt);
+        RGN_EMIT_OFFSET(RgnNativeApi, engine_driven_step_with_receipt);
+        RGN_EMIT_SIZE(RgnDrivenStepReceipt);
+        RGN_EMIT_OFFSET(RgnDrivenStepReceipt, present);
+        RGN_EMIT_OFFSET(RgnDrivenStepReceipt, origin);
+        RGN_EMIT_OFFSET(RgnDrivenStepReceipt, has_constraint);
+        RGN_EMIT_OFFSET(RgnDrivenStepReceipt, reserved);
+        RGN_EMIT_OFFSET(RgnDrivenStepReceipt, constraint);
 
         RGN_EMIT_OFFSET(RgnNavigationProviderSettings, inspect);
         RGN_EMIT_OFFSET(RgnNavigationProviderSettings, capture_constraint);

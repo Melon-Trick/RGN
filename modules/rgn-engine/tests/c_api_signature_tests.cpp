@@ -17,6 +17,10 @@ static_assert(rgn::navigation_actions::groundLink.value() == UINT64_C(5563679953
     static_assert(std::is_same_v<decltype(&(function)), decltype(RgnNativeApi::field)>,            \
                   "C ABI signature drift: " #function)
 
+RGN_ASSERT_API_SIGNATURE(rgn_driven_step_with_receipt, driven_step_with_receipt);
+RGN_ASSERT_API_SIGNATURE(rgn_driven_reserved_step_with_receipt, driven_reserved_step_with_receipt);
+RGN_ASSERT_API_SIGNATURE(rgn_navigation_engine_driven_step_with_receipt,
+                         engine_driven_step_with_receipt);
 RGN_ASSERT_API_SIGNATURE(rgn_native_api_version, api_version);
 RGN_ASSERT_API_SIGNATURE(rgn_native_get_version, get_version);
 RGN_ASSERT_API_SIGNATURE(rgn_native_get_last_error, get_last_error);

@@ -22,6 +22,7 @@
 #include <rgn/planning/core/navigation_planner.h>
 #include <rgn/planning/core/navigation_query_policy.h>
 #include <rgn/test/counted_motion_model.h>
+#include <rgn/test/driven_receipt_transport.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
 #include <rgn/world/geometry/triangle_soup.h>
 #include <rgn/world/volume/volume.h>
@@ -42,6 +43,22 @@ namespace {
 void require(bool value, const char* message) {
     if (!value)
         throw std::runtime_error(message);
+}
+TrajectoryConstraintStamp preparedActionStamp(const NavigationEngine& engine,
+                                              NavigationEngineAgentHandle agent,
+                                              std::size_t segment) {
+    const auto plan = engine.motionPlan(agent);
+    require(plan.has_value(), "C receipt reference plan");
+    const auto leaf = plan->segment(segment);
+    const auto stamp = leaf ? leaf->constraintStamp() : std::nullopt;
+    require(stamp.has_value(), "C receipt reference segment stamp");
+    return *stamp;
+}
+bool matchesStamp(const RgnDrivenStepReceipt& receipt, const TrajectoryConstraintStamp& expected) {
+    return receipt.has_constraint == 1 && !receipt.reserved
+           && receipt.constraint.domain == expected.domain.value()
+           && receipt.constraint.source == expected.source
+           && receipt.constraint.revision == expected.revision;
 }
 void compareCapturedForecasts() {
     RgnMovementState terminal{sizeof(RgnMovementState),
@@ -135,6 +152,17 @@ void reservedWorkTransport(const RgnDrivenInput& source) {
               << " reported=" << output.driven.model_steps << '\n';
     require(output.driven.model_steps == counter->calls(),
             "C refusal must encode spent model work");
+    const auto beforeReceipt = counter->calls();
+    RgnDrivenStepReceipt receipt = RGN_DRIVEN_STEP_RECEIPT_INIT;
+    receipt.present = receipt.has_constraint = 1;
+    require(
+        rgn_driven_reserved_step_with_receipt(&input, &reservations, &body, .02F, &output, &receipt)
+                == RGN_NAVIGATION_SUCCESS
+            && output.reservation.status == RGN_RESERVATION_STALE && !output.driven.movement.valid
+            && !receipt.present && !receipt.has_constraint
+            && output.driven.model_steps == counter->calls() - beforeReceipt,
+        "C spent work on a reserved refusal never publishes a receipt");
+    std::cout << "C_receipt_reserved_refusal work=" << output.driven.model_steps << " present=0\n";
 }
 } // namespace
 int main() {
@@ -170,6 +198,7 @@ int main() {
                                 0};
         RgnDrivenInput input{sizeof(RgnDrivenInput), 1, &controller, &model, &config, &observed};
         reservedWorkTransport(input);
+        test::drivenReceiptControllerContracts(support, config);
         RgnDrivenMovement output{};
         output.struct_size = sizeof(output);
         output.struct_version = 1;
@@ -250,16 +279,26 @@ int main() {
         RgnNavigationEngineFrame frame = RGN_NAVIGATION_ENGINE_FRAME_INIT;
         auto engineInput = input;
         engineInput.controller = nullptr;
+        RgnDrivenStepReceipt receipt = RGN_DRIVEN_STEP_RECEIPT_INIT;
+        receipt.present = receipt.has_constraint = 1;
         for (int i = 0; i < 16 && callbacks == 0; ++i)
-            require(rgn_navigation_engine_driven_step(
-                        &engine, &handle, &engineInput, .02F, &frame, &output)
+            require(rgn_navigation_engine_driven_step_with_receipt(
+                        &engine, &handle, &engineInput, .02F, &frame, &output, &receipt)
                         == RGN_NAVIGATION_SUCCESS,
                     "public C full-state callback step");
         require(callbacks == 1 && output.next.motion.state.gear == 3
                     && output.next.motion.state.engine_speed_radians == 123.F
                     && output.next.motion.state.angular_velocity.z == .5F
-                    && output.next.control.throttle == .4F,
-                "C callback preserves complete body state");
+                    && output.next.control.throttle == .4F && receipt.present
+                    && receipt.has_constraint
+                    && receipt.origin == RGN_DRIVEN_STEP_ACTION_PREDICTION,
+                "C callback preserves complete body state and actual action producer");
+        const auto completedPending = engine.value->pendingAction(*agent);
+        require(completedPending
+                    && matchesStamp(
+                        receipt,
+                        preparedActionStamp(*engine.value, *agent, completedPending->segmentIndex)),
+                "C action receipt encodes all native prepared stamp fields");
         struct InterruptionContext {
             uint32_t outcome{};
             bool braking{};
@@ -294,36 +333,44 @@ int main() {
                     "C interrupted approach");
         const auto pending = engine.value->pendingAction(*agent);
         require(pending.has_value(), "C interrupted action engaged");
+        const auto interruptionStamp =
+            preparedActionStamp(*engine.value, *agent, pending->segmentIndex);
         interruption.outcome = 3;
-        require(
-            rgn_navigation_engine_driven_step(&engine, &handle, &engineInput, .02F, &frame, &output)
-                    == RGN_NAVIGATION_SUCCESS
-                && !output.movement.valid,
-            "C unknown action outcome rejected");
+        require(rgn_navigation_engine_driven_step_with_receipt(
+                    &engine, &handle, &engineInput, .02F, &frame, &output, &receipt)
+                        == RGN_NAVIGATION_SUCCESS
+                    && !output.movement.valid && !receipt.present && !receipt.has_constraint,
+                "C unknown action outcome rejected");
         require(engine.value->pendingAction(*agent)->execution.elapsedSeconds
                     == pending->execution.elapsedSeconds,
                 "C invalid outcome preserves action clock");
         interruption.outcome = RGN_DRIVEN_ACTION_INTERRUPTED;
-        require(
-            rgn_navigation_engine_driven_step(&engine, &handle, &engineInput, .02F, &frame, &output)
-                    == RGN_NAVIGATION_SUCCESS
-                && !output.movement.valid && !interruption.braking,
-            "C interruption requires braking intent");
+        require(rgn_navigation_engine_driven_step_with_receipt(
+                    &engine, &handle, &engineInput, .02F, &frame, &output, &receipt)
+                        == RGN_NAVIGATION_SUCCESS
+                    && !output.movement.valid && !interruption.braking && !receipt.present
+                    && !receipt.has_constraint,
+                "C interruption requires braking intent");
         require(rgn_navigation_engine_set_braking(&engine, &handle, 1) == RGN_NAVIGATION_SUCCESS,
                 "C request interruption braking");
-        require(
-            rgn_navigation_engine_driven_step(&engine, &handle, &engineInput, .02F, &frame, &output)
-                    == RGN_NAVIGATION_SUCCESS
-                && output.movement.valid && interruption.braking,
-            "C full-body interruption queued");
+        require(rgn_navigation_engine_driven_step_with_receipt(
+                    &engine, &handle, &engineInput, .02F, &frame, &output, &receipt)
+                        == RGN_NAVIGATION_SUCCESS
+                    && output.movement.valid && interruption.braking && receipt.present
+                    && matchesStamp(receipt, interruptionStamp)
+                    && receipt.origin == RGN_DRIVEN_STEP_ACTION_PREDICTION,
+                "C full-body interruption queued");
         const auto beforeAcknowledgement = interruption.calls;
-        require(
-            rgn_navigation_engine_driven_step(&engine, &handle, &engineInput, .02F, &frame, &output)
-                    == RGN_NAVIGATION_SUCCESS
-                && output.status == RGN_DRIVEN_PARKED
-                && engine.value->status(*agent).state == NavigationEngineAgentState::cancelled
-                && interruption.calls == beforeAcknowledgement,
-            "C interruption acknowledgement preserves resting observation without callback");
+        require(rgn_navigation_engine_driven_step_with_receipt(
+                    &engine, &handle, &engineInput, .02F, &frame, &output, &receipt)
+                        == RGN_NAVIGATION_SUCCESS
+                    && output.status == RGN_DRIVEN_PARKED
+                    && engine.value->status(*agent).state == NavigationEngineAgentState::cancelled
+                    && interruption.calls == beforeAcknowledgement && receipt.present
+                    && matchesStamp(receipt, interruptionStamp)
+                    && receipt.origin == RGN_DRIVEN_STEP_OBSERVED_ACTION_ACKNOWLEDGEMENT,
+                "C interruption acknowledgement preserves resting observation without callback");
+        std::cout << "C_receipt_actions predictions=2 acknowledgements=1 refusals=2\n";
         config.action_prediction = nullptr;
         config.action_context = nullptr;
         auto settings = RgnMotionScheduleSettings RGN_MOTION_SCHEDULE_SETTINGS_INIT;

@@ -11,6 +11,7 @@
 #include <rgn/ffi/world/vector_conversion.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/motion/control/navigation_reservation_execution.h>
 #include <rgn/motion/control/navigation_reservation_recovery.h>
 #include <rgn/motion/models/navigation_support_state.h>
@@ -153,10 +154,11 @@ RgnNavigationStatus copyDrivenSchedule(const NavigationDrivenSchedule& result,
     return RGN_NAVIGATION_SUCCESS;
 }
 } // namespace rgn::ffi_detail
-extern "C" {
-RgnNavigationStatus RGN_NATIVE_CALL rgn_driven_step(const RgnDrivenInput* input,
-                                                    float dt,
-                                                    RgnDrivenMovement* output) {
+namespace {
+RgnNavigationStatus drivenStep(const RgnDrivenInput* input,
+                               float dt,
+                               RgnDrivenMovement* output,
+                               RgnDrivenStepReceipt* receipt) {
     if (!validStructure(output, sizeof(*output)) || !std::isfinite(dt) || dt <= 0)
         return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid driven step storage or time");
     return protect([&]() -> RgnNavigationStatus {
@@ -164,11 +166,91 @@ RgnNavigationStatus RGN_NATIVE_CALL rgn_driven_step(const RgnDrivenInput* input,
         if (!source)
             return fail(RGN_NAVIGATION_INVALID_ARGUMENT,
                         "invalid physical observation or settings");
-        *output = encodeDriven(driveMovement(
-            *input->controller->value, *source->model, source->settings, source->observed, dt));
+        std::optional<NavigationDrivenStepOrigin> origin;
+        const auto result = driveMovement(*input->controller->value,
+                                          *source->model,
+                                          source->settings,
+                                          source->observed,
+                                          dt,
+                                          origin);
+        *output = encodeDriven(result);
+        if (receipt)
+            *receipt = encodeDrivenReceipt(origin);
         return RGN_NAVIGATION_SUCCESS;
     });
 }
+RgnNavigationStatus reservedDrivenStep(const RgnDrivenInput* input,
+                                       const RgnReservations* table,
+                                       const RgnDrivenReservationBody* body,
+                                       float dt,
+                                       RgnReservedDrivenMovement* output,
+                                       RgnDrivenStepReceipt* receipt) {
+    if (!validStructure(output, sizeof(*output)) || !table || !table->value || !body
+        || !std::isfinite(dt) || dt <= 0)
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid reserved physical step");
+    return protect([&]() -> RgnNavigationStatus {
+        const auto source = drivenForecast(input, true);
+        if (!source)
+            return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid reserved physical observation");
+        std::optional<NavigationDrivenStepOrigin> origin;
+        const auto result = executeReservedDrivenMovement(*input->controller->value,
+                                                          *source->model,
+                                                          source->settings,
+                                                          source->observed,
+                                                          reservationExecution(*table, *body),
+                                                          dt,
+                                                          origin);
+        RgnReservedDrivenMovement encoded{};
+        encoded.struct_size = sizeof(encoded);
+        encoded.struct_version = 1;
+        encoded.driven = encodeDriven(result.driven);
+        encoded.reservation = {sizeof(RgnReservationConflict),
+                               1,
+                               static_cast<uint32_t>(result.reservation.status),
+                               0,
+                               result.reservation.otherAgent,
+                               result.reservation.seconds};
+        encoded.waiting = result.waiting ? 1U : 0U;
+        *output = encoded;
+        if (receipt)
+            *receipt = encodeDrivenReceipt(origin);
+        return RGN_NAVIGATION_SUCCESS;
+    });
+}
+} // namespace
+extern "C" {
+RgnNavigationStatus RGN_NATIVE_CALL rgn_driven_step(const RgnDrivenInput* input,
+                                                    float dt,
+                                                    RgnDrivenMovement* output) {
+    return drivenStep(input, dt, output, nullptr);
+}
+RgnNavigationStatus RGN_NATIVE_CALL rgn_driven_step_with_receipt(const RgnDrivenInput* input,
+                                                                 float dt,
+                                                                 RgnDrivenMovement* output,
+                                                                 RgnDrivenStepReceipt* receipt) {
+    if (!clearDrivenReceipt(receipt))
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid driven receipt storage");
+    return drivenStep(input, dt, output, receipt);
+}
+RgnNavigationStatus RGN_NATIVE_CALL rgn_driven_reserved_step(const RgnDrivenInput* input,
+                                                             const RgnReservations* table,
+                                                             const RgnDrivenReservationBody* body,
+                                                             float dt,
+                                                             RgnReservedDrivenMovement* output) {
+    return reservedDrivenStep(input, table, body, dt, output, nullptr);
+}
+RgnNavigationStatus RGN_NATIVE_CALL
+rgn_driven_reserved_step_with_receipt(const RgnDrivenInput* input,
+                                      const RgnReservations* table,
+                                      const RgnDrivenReservationBody* body,
+                                      float dt,
+                                      RgnReservedDrivenMovement* output,
+                                      RgnDrivenStepReceipt* receipt) {
+    if (!clearDrivenReceipt(receipt))
+        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid driven receipt storage");
+    return reservedDrivenStep(input, table, body, dt, output, receipt);
+}
+
 RgnNavigationStatus RGN_NATIVE_CALL rgn_driven_schedule(const RgnDrivenInput* input,
                                                         const RgnMotionScheduleSettings* settings,
                                                         RgnTimedPoint* points,
@@ -187,39 +269,6 @@ RgnNavigationStatus RGN_NATIVE_CALL rgn_driven_schedule(const RgnDrivenInput* in
                                                 source->observed,
                                                 *motionScheduleSettings(settings));
         return copyDrivenSchedule(result, points, capacity, output);
-    });
-}
-RgnNavigationStatus RGN_NATIVE_CALL rgn_driven_reserved_step(const RgnDrivenInput* input,
-                                                             const RgnReservations* table,
-                                                             const RgnDrivenReservationBody* body,
-                                                             float dt,
-                                                             RgnReservedDrivenMovement* output) {
-    if (!validStructure(output, sizeof(*output)) || !table || !table->value || !body
-        || !std::isfinite(dt) || dt <= 0)
-        return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid reserved physical step");
-    return protect([&]() -> RgnNavigationStatus {
-        const auto source = drivenForecast(input, true);
-        if (!source)
-            return fail(RGN_NAVIGATION_INVALID_ARGUMENT, "invalid reserved physical observation");
-        const auto result = executeReservedDrivenMovement(*input->controller->value,
-                                                          *source->model,
-                                                          source->settings,
-                                                          source->observed,
-                                                          reservationExecution(*table, *body),
-                                                          dt);
-        RgnReservedDrivenMovement encoded{};
-        encoded.struct_size = sizeof(encoded);
-        encoded.struct_version = 1;
-        encoded.driven = encodeDriven(result.driven);
-        encoded.reservation = {sizeof(RgnReservationConflict),
-                               1,
-                               static_cast<uint32_t>(result.reservation.status),
-                               0,
-                               result.reservation.otherAgent,
-                               result.reservation.seconds};
-        encoded.waiting = result.waiting ? 1U : 0U;
-        *output = encoded;
-        return RGN_NAVIGATION_SUCCESS;
     });
 }
 RgnNavigationStatus RGN_NATIVE_CALL

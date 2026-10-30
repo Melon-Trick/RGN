@@ -19,11 +19,14 @@ fournit maintenant cette origine depuis son producteur ; aucun nouveau mode publ
 Le [contrat C++ commun](test/benchmarks/reports/driven-public-contract-20261030/README.md) retire trois accès privés et garde
 les signatures historiques ; les tests utilisent les surcharges publiques,
 sans includes internes. Six seuls contrats par OS avant/après, sorties
-identiques ; parité C/Java/Studio et capacités physiques restent à livrer.
+identiques. Le [transport C séparé](test/benchmarks/reports/driven-receipt-abi-20261030/README.md) est qualifié en ABI1.141 :
+cinq seuls CTests et dix tests de sélection par OS, catalogue Java et ancien
+parcours piloté. Livrer maintenant l'API Java publique du reçu, puis Studio et
+les capacités physiques ; chaque unité cohérente reste un commit distinct.
 Le [raccord de façade](test/benchmarks/reports/engine-driven-origin-20261030/README.md)
 transmet désormais ce même reçu après attente/replanification/publication.
-Qualifier maintenant un transport C++/C/Java/Studio compatible avant exposition publique ;
-ne pas recycler les champs réservés ou changer les offsets imbriqués V1.
+C++ et C exposent désormais leurs contrats séparés ; poursuivre les consommateurs
+Java/Studio sans recycler les champs réservés ou changer les offsets imbriqués V1.
 La physique reste propriétaire de l'application et de ses observations réelles.
 Le [garde motion hérité est réconcilié](test/benchmarks/reports/motion-package-owner-20261030/README.md) séparément du déplacement, avec ses refus de frontières conservés.
 Sous-packages par fonctionnalité, sans module par helper. Le bail borne

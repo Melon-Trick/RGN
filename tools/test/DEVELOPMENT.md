@@ -48,6 +48,14 @@ le changement. `auto` et `full` restent disponibles pour les campagnes complète
 explicitement demandées ; ils ne sont pas le retour court de développement.
 Un passage ciblé ne qualifie que les contrats effectivement exécutés.
 
+`driven-receipt-abi` sélectionne seulement le port C piloté, sonde de layout,
+signatures, ancien préfixe ABI1.7 et exports. Aucun producteur natif isolé, Studio,
+Lab ou benchmark n’est lancé. Le main Gradle `fr.vriege.rgn.JavaDrivenReceiptAbiTest`
+vérifie séparément le catalogue Java et le parcours piloté historique, avec
+`nativeTest -PnativeTestMain=...` et les sorties Gradle de l’OS existantes ; cela
+ne qualifie pas encore une API Java publique du nouveau reçu. Pour le scope,
+ajouter uniquement `--scope tools --python-test test_development_scopes.py`.
+
 `driven-work` sélectionne seulement le mouvement piloté natif et son port C :
 comptage des évaluations réellement effectuées, refus sans mouvement applicable,
 attentes sans modèle et prévalidation. Combiner `driven-provenance` pour vérifier

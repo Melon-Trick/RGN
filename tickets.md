@@ -21,8 +21,12 @@ conserve le reçu après les portes Engine ; cinq seuls contrats par OS, attente
 publications masquées contrôlées. Le
 [contrat C++ commun](test/benchmarks/reports/driven-public-contract-20261030/README.md) remplace les trois accès privés par
 les surcharges des propriétaires, sans état retenu ni changement des résultats
-historiques. Six seuls contrats par OS ; transport C/Java/Studio et capacités
-physiques restent ouverts.
+historiques. Le [transport C séparé](test/benchmarks/reports/driven-receipt-abi-20261030/README.md) est qualifié : ABI1.141,
+253 autres corps de structures et550 anciennes affectations inchangés,
+cinq seuls CTests et dix tests de sélection par OS. Le catalogue ABI et le
+parcours Java historique passent aussi par OS ; API Java publique du reçu,
+Studio et capacités physiques restent ouverts. Le probe de layout garde sa
+complexité cognitive héritée29 sous ARCH-001/LINT-002.
 Coût multidomaine qualifié : borne pure partagée, sans cache ni allocation ;
 2 352 variantes par OS, 17 contrats puis quatre finaux et FFM/publication,
 208 captures Recast, 29 variantes streaming et 21 benchmarks passent.

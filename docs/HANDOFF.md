@@ -50,8 +50,13 @@ extraite sous600 lignes, dans Engine, sans nouvelle autorité ni dépendance Run
 vers façade. Le [contrat C++ commun](../test/benchmarks/reports/driven-public-contract-20261030/README.md) remplace maintenant les trois accès
 privés : surcharges des propriétaires et valeur commune, sans nouveau champ
 dans les résultats existants. Six seuls contrats par OS avant/après, sorties
-identiques ; trois tests compilent sans include interne. Suite : transport
-C/Java/Studio compatible, puis consommation et capacités physiques. Les anciennes limites restent
+identiques ; trois tests compilent sans include interne. Le [transport C séparé](../test/benchmarks/reports/driven-receipt-abi-20261030/README.md)
+est maintenant qualifié : trois ports ABI1.141, cinq seuls CTests et dix tests
+de sélection par OS, catalogue Java et ancien parcours piloté. Les253 autres
+corps de structures et550 anciennes affectations sont identiques ; le probe de
+layout garde son `main` cognitif29 hérité sous ARCH-001/LINT-002. Suite : API
+Java publique du reçu, puis Studio, en commits distincts ; consommation et
+capacités physiques ensuite. Les anciennes limites restent
 ouvertes ; aucune case close par le regroupement. Compteur128/222,11 tickets actifs.
 [Commandes et propriétaires](gradle_build.md). Aucun job vivant après qualification.
 

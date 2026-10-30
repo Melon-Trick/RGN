@@ -1,0 +1,110 @@
+{
+  "base": "9ad30275f6528f07fdc5491356af42fd898f064b",
+  "inputs": [
+    {
+      "path": "modules/rgn-engine/include/rgn/native_api.h",
+      "lf_sha256": "cb2a621696bb58b4ba240b0e50e82bba3669adf62f99ab2285f854368465047d",
+      "bytes": 539039
+    },
+    {
+      "path": "modules/rgn-engine/internal/rgn/ffi/agents/native_api_driven_shared.h",
+      "lf_sha256": "961581d8a3f5c7d7dde8a4a909c19bbe7b309d89b73dd305ecae3917fad1d933",
+      "bytes": 1481
+    },
+    {
+      "path": "modules/rgn-engine/src/ffi/agents/native_api_driven_receipt.cpp",
+      "lf_sha256": "888c1570dd1d68eb2d725c2f2e28faa01f1e6ecb9902735f8c6371b593f249d3",
+      "bytes": 2094
+    },
+    {
+      "path": "modules/rgn-engine/src/ffi/agents/native_api_driven_motion.cpp",
+      "lf_sha256": "cb567c2da154681c05ed35e8debfeea69c8238bda450e69c92d8d0620c77078c",
+      "bytes": 16321
+    },
+    {
+      "path": "modules/rgn-engine/src/ffi/engine/native_api_engine_driven.cpp",
+      "lf_sha256": "38c5b9387e34d8bb5d91407bd7b13e9250577a15377807d1d813add6962f957a",
+      "bytes": 5300
+    },
+    {
+      "path": "modules/rgn-engine/src/ffi/abi/native_api_dispatch.cpp",
+      "lf_sha256": "aa0043a62325267edb85bc9680f4fd8633babe151369c53ac6c092af57c2a893",
+      "bytes": 37890
+    },
+    {
+      "path": "modules/rgn-engine/src/ffi/abi/native_api_driven_dispatch.cpp",
+      "lf_sha256": "0b5a5f313ee50abc7b1bfd13d5c28aa5430cfd9b43b5fb210da2c9ad6e404edd",
+      "bytes": 1231
+    },
+    {
+      "path": "modules/rgn-engine/internal/rgn/ffi/abi/driven_dispatch.h",
+      "lf_sha256": "d0181a11277fb8a1609f268dae89c9627b130c02396c8020a96d98cf417f9cf4",
+      "bytes": 459
+    },
+    {
+      "path": "modules/rgn-engine/cmake/sources.cmake",
+      "lf_sha256": "c0b3779505602f4192d7f312bba41fc2463ea71f21c0de4dd76ad255e7faa0f9",
+      "bytes": 48343
+    },
+    {
+      "path": "modules/rgn-engine/abi/native_api_1.exports",
+      "lf_sha256": "533ce1c2354a11f3120d0ee10347ed87e75bd58b6bed5059c4a214e664b6a463",
+      "bytes": 19953
+    },
+    {
+      "path": "modules/rgn-engine/tests/c_api_signature_tests.cpp",
+      "lf_sha256": "05ee2c0925ec22546766305ff4a12322d075fbaf5754b557fdc3292d655e2841",
+      "bytes": 11647
+    },
+    {
+      "path": "modules/rgn-engine/tests/java_abi_layout.cpp",
+      "lf_sha256": "add20f94d3c815e5e7b12f0a87ede483002039e064460e2200e154cbafde2c40",
+      "bytes": 163907
+    },
+    {
+      "path": "modules/rgn-engine/tests/driven_motion_api_tests.cpp",
+      "lf_sha256": "475b05f37c0e6519dfa7010bdff0be4af405eceebadf0e92b50ce2a6cbfff65c",
+      "bytes": 21929
+    },
+    {
+      "path": "modules/rgn-engine/tests/driven_receipt_controller_tests.cpp",
+      "lf_sha256": "546684aca421c4fb66bc4d072d5d4cc426591210cf61949a5090447354ea9b89",
+      "bytes": 20317
+    },
+    {
+      "path": "modules/rgn-engine/tests/include/rgn/test/driven_receipt_transport.h",
+      "lf_sha256": "c2fac26a1464d59541272995b7ba467c42c1826ada30423d02ac81f2884c71a8",
+      "bytes": 308
+    },
+    {
+      "path": "modules/rgn-engine/tests/CMakeLists.txt",
+      "lf_sha256": "54c8901d0e755680876e3f47aa51ff7beb054fe014ef13cd456b90ec3ec1f981",
+      "bytes": 76600
+    },
+    {
+      "path": "modules/rgn-java/src/main/java/fr/vriege/rgn/internal/framework/abi/NativeAbi.java",
+      "lf_sha256": "cae6fb2d63751298cd933dd00c9bdfd205588b5f7bd35c41416fdf4c2dcd6654",
+      "bytes": 409596
+    },
+    {
+      "path": "modules/rgn-java/src/test/java/fr/vriege/rgn/JavaDrivenReceiptAbiTest.java",
+      "lf_sha256": "2dff7247ebd716aa52eeb136871983626eef3bbe9dbf3221ea761c1169a81123",
+      "bytes": 443
+    },
+    {
+      "path": "tools/test/development.json",
+      "lf_sha256": "d905b770fdc31ede1255204fb147a153897c0a2b0b19862cdcbbe1868e2c38ea",
+      "bytes": 97536
+    },
+    {
+      "path": "tools/test/test_development_scopes.py",
+      "lf_sha256": "06c89283906f7d709f4ab1c849d83feb55eba924a1a9e2c34f3a7bf817658036",
+      "bytes": 6903
+    },
+    {
+      "path": "tools/test/DEVELOPMENT.md",
+      "lf_sha256": "2e60ea435103af4f127ea0200651137d79e828b4a5e88bd302954ac5802f986c",
+      "bytes": 86780
+    }
+  ]
+}

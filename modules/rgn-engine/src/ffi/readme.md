@@ -33,6 +33,15 @@ la conversion reste O(T) en temps et mémoire temporaire ; aucun gain ou budget
 mémoire transversal n'est déduit de cette extraction. Le remplacement refuse
 les régions stream/périmées et les bornes modifiées sans publier de préfixe.
 
+`agents/native_api_driven_receipt.cpp` encode seulement les faits du producteur
+natif dans le reçu séparé ABI1.141. Les anciens résultats imbriqués et champs
+réservés restent inchangés. Les entrées pilotées anciennes/nouvelles partagent
+les mêmes propriétaires ; stockage valide vidé avant validation/callbacks,
+aucun pointeur de sortie retenu ni nouvelle autorité physique.
+`abi/native_api_driven_dispatch.cpp` assemble les onze anciens ports pilotés
+et trois nouveaux ; le dispatch central conserve version et copie bornée.
+[Contrats, refus et qualification](../../../../test/benchmarks/reports/driven-receipt-abi-20261030/README.md).
+
 `abi/native_api_provider_dispatch.cpp` assemble les ports publics des services
 fournisseurs, estimations et contraintes retenues. Son contrat privé n'importe
 que l'ABI publique ; le dispatch principal garde version et copie bornée de la

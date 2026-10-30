@@ -171,9 +171,15 @@ La [façade Native](../test/benchmarks/reports/engine-driven-origin-20261030/REA
 transmet maintenant le même reçu sous ses portes asynchrones et de publication.
 Un corps préparé conservé dans une frame à commande vide ne reçoit aucun reçu
 applicable. Les sorties sont vidées avant callbacks ; aucune origine retenue
-par agent. Le contrat C++ est qualifié ; suite : transporter le reçu en
-C/Java/Studio avec un
-transport qui conserve les layouts V1, puis les capacités d’application réelles.
+par agent. Le [transport C séparé](../test/benchmarks/reports/driven-receipt-abi-20261030/README.md) est qualifié en ABI1.141 :
+`rgn_driven_step_with_receipt`, `rgn_driven_reserved_step_with_receipt` et
+`rgn_navigation_engine_driven_step_with_receipt`. `RgnDrivenStepReceipt` est
+séparé des résultats V1 ; stockage valide vidé avant validation/callbacks,
+absence sur refus ou commande masquée. L'ancien résultat garde son contrat.
+Le catalogue Java et l'ancien parcours sont contrôlés ; suite : API Java
+publique du reçu, Studio, puis capacités d'application réelles. Utiliser le
+scope `driven-receipt-abi` pour les cinq seuls contrats C/ABI directs ; le main
+Java ciblé est `JavaDrivenReceiptAbiTest`, sans qualification Studio implicite.
 
 ## Retrouver le bon étage
 

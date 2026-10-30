@@ -68,6 +68,12 @@
       "java": false,
       "python": false
     },
+    "driven-receipt-abi": {
+      "targets": ["rgn.driven-motion-api", "rgn.java-abi-layout", "rgn.c-api-signatures"],
+      "tests": ["driven-motion-api", "java-abi-layout", "c-api-signatures", "c-api-v1-7-layout", "c-api-exports"],
+      "java": false,
+      "python": false
+    },
     "driven-work": {
       "targets": ["rgn.driven-motion", "rgn.driven-motion-api"],
       "tests": ["driven-motion", "driven-motion-api"],

@@ -88,7 +88,7 @@ enum {
     RGN_PRODUCT_VERSION_MINOR = 2,
     RGN_PRODUCT_VERSION_PATCH = 0,
     RGN_NATIVE_ABI_VERSION_MAJOR = 1,
-    RGN_NATIVE_ABI_VERSION_MINOR = 140,
+    RGN_NATIVE_ABI_VERSION_MINOR = 141,
     RGN_NATIVE_ABI_VERSION_PATCH = 0,
     RGN_NATIVE_API_VERSION_MAJOR = RGN_NATIVE_ABI_VERSION_MAJOR,
     RGN_NATIVE_API_VERSION_MINOR = RGN_NATIVE_ABI_VERSION_MINOR,
@@ -5568,6 +5568,55 @@ typedef struct RgnDrivenReservationAgent {
     RgnDrivenInput input;
     RgnDrivenReservationBody body;
 } RgnDrivenReservationAgent;
+/** ABI 1.141: computational producer, independent of completion and model work.
+ * These identities describe facts, never an actuator command or execution grant. */
+typedef enum RgnDrivenStepOrigin {
+    RGN_DRIVEN_STEP_MODEL,
+    RGN_DRIVEN_STEP_HOST_PARKING,
+    RGN_DRIVEN_STEP_RESERVED_HOLD,
+    RGN_DRIVEN_STEP_ACTION_PREDICTION,
+    RGN_DRIVEN_STEP_OBSERVED_ACTION_ACKNOWLEDGEMENT
+} RgnDrivenStepOrigin;
+/** Per-call metadata separate from all existing movement layouts. origin is meaningful only
+ * when present is 1; constraint only when has_constraint is 1. A stamp identifies the checked
+ * source, not host contact/actuation or fresh-observation validity. Neither fact grants authority.
+ * An observed acknowledgement consumes a host observation, never permission to replay a prediction.
+ */
+typedef struct RgnDrivenStepReceipt {
+    uint32_t struct_size, struct_version;
+    uint32_t present, origin;
+    uint32_t has_constraint, reserved;
+    RgnTrajectoryConstraintStamp constraint;
+} RgnDrivenStepReceipt;
+#define RGN_DRIVEN_STEP_RECEIPT_INIT                                                               \
+    {sizeof(RgnDrivenStepReceipt), RGN_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, {0, 0, 0}}
+/** Execute the same single step as the legacy entry point, without moving a host body.
+ * Initialize receipt's header. Invalid receipt storage leaves all outputs unchanged. Valid
+ * receipt storage is cleared BEFORE input validation/callbacks; it stays absent on API error,
+ * domain refusal or a final frame without an applicable command. Other outputs retain their
+ * legacy failure contract. Borrow input descriptors under their existing contracts; own output
+ * storage exclusively through callbacks/reentrancy. receipt must not overlap inputs or other
+ * outputs. No output pointer is retained; existing model/action callback lifetime contracts apply.
+ * Controller entries report origin only; Engine may also report its prepared-segment stamp.
+ * Work/rollback, host contact/actuation/acknowledgement and parking promises remain mandatory. */
+RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL rgn_driven_step_with_receipt(
+    const RgnDrivenInput*, float, RgnDrivenMovement*, RgnDrivenStepReceipt*);
+RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL
+rgn_driven_reserved_step_with_receipt(const RgnDrivenInput*,
+                                      const RgnReservations*,
+                                      const RgnDrivenReservationBody*,
+                                      float,
+                                      RgnReservedDrivenMovement*,
+                                      RgnDrivenStepReceipt*);
+RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL
+rgn_navigation_engine_driven_step_with_receipt(RgnNavigationEngine*,
+                                               const RgnNavigationEngineHandle*,
+                                               const RgnDrivenInput*,
+                                               float,
+                                               RgnNavigationEngineFrame*,
+                                               RgnDrivenMovement*,
+                                               RgnDrivenStepReceipt*);
+
 /** On API failure, output and controller remain unchanged. Domain refusal returns SUCCESS with
  * an explicit driven status and invalid movement. Caller initializes outer output headers. */
 RGN_NATIVE_API RgnNavigationStatus RGN_NATIVE_CALL rgn_driven_step(const RgnDrivenInput*,
@@ -8779,6 +8828,26 @@ typedef struct RgnNativeApi {
                                                                 const RgnAabb*,
                                                                 const RgnGroundNavigationSettings*,
                                                                 RgnNavigationEngineRegionInfo*);
+    /** ABI 1.141: separate per-call metadata; existing dispatch prefixes stay unchanged. */
+    RgnNavigationStatus(RGN_NATIVE_CALL* driven_step_with_receipt)(const RgnDrivenInput*,
+                                                                   float,
+                                                                   RgnDrivenMovement*,
+                                                                   RgnDrivenStepReceipt*);
+    RgnNavigationStatus(RGN_NATIVE_CALL* driven_reserved_step_with_receipt)(
+        const RgnDrivenInput*,
+        const RgnReservations*,
+        const RgnDrivenReservationBody*,
+        float,
+        RgnReservedDrivenMovement*,
+        RgnDrivenStepReceipt*);
+    RgnNavigationStatus(RGN_NATIVE_CALL* engine_driven_step_with_receipt)(
+        RgnNavigationEngine*,
+        const RgnNavigationEngineHandle*,
+        const RgnDrivenInput*,
+        float,
+        RgnNavigationEngineFrame*,
+        RgnDrivenMovement*,
+        RgnDrivenStepReceipt*);
 } RgnNativeApi;
 
 /** Bounded event stream. kind: 1 query, 2 chunk, 3 registry.

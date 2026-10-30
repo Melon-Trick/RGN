@@ -18,6 +18,13 @@ class ScopeCompositionTests(unittest.TestCase):
     def setUp(self):
         self.policy = development.load_policy(development.POLICY)
 
+    def test_driven_receipt_abi_selects_only_transport_and_layout(self):
+        _, selected = compose_scopes(self.policy, ["driven-receipt-abi"], [])
+        self.assertEqual(selected["targets"], ["rgn.driven-motion-api", "rgn.java-abi-layout", "rgn.c-api-signatures"])
+        self.assertEqual(selected["tests"], ["driven-motion-api", "java-abi-layout", "c-api-signatures", "c-api-v1-7-layout", "c-api-exports"])
+        self.assertFalse(selected["java"])
+        self.assertFalse(selected["python"])
+
     def test_single_scopes_preserve_every_existing_selection(self):
         before = json.dumps(self.policy, sort_keys=True)
         for name, expected in self.policy["scopes"].items():

@@ -273,6 +273,7 @@ set_tests_properties(rgn.action-trajectory PROPERTIES ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:rgn_c>")
 
 rgn_native_test(rgn.driven-motion-api driven_motion_api_tests.cpp)
+target_sources(rgn.driven-motion-api PRIVATE driven_receipt_controller_tests.cpp)
 target_link_libraries(rgn.driven-motion-api PRIVATE RGN::CAPI)
 target_include_directories(rgn.driven-motion-api PRIVATE "${PROJECT_SOURCE_DIR}/modules/rgn-engine/internal")
 set_tests_properties(rgn.driven-motion-api PROPERTIES ENVIRONMENT_MODIFICATION

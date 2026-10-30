@@ -1,3 +1,4 @@
+#include <rgn/ffi/abi/driven_dispatch.h>
 #include <rgn/ffi/abi/provider_dispatch.h>
 #include <rgn/ffi/abi/stationary_cohort_dispatch.h>
 #include <rgn/ffi/framework/transport/error_boundary.h>
@@ -500,17 +501,7 @@ RgnNavigationStatus RGN_NATIVE_CALL rgn_native_get_api(uint32_t requested_abi_ma
     api.formation_copy_assignments = &rgn_navigation_formation_copy_assignments;
     api.movement_set_braking = &rgn_movement_controller_set_braking;
     api.movement_get_braking = &rgn_movement_controller_get_braking;
-    api.driven_step = &rgn_driven_step;
-    api.driven_schedule = &rgn_driven_schedule;
-    api.driven_reserved_step = &rgn_driven_reserved_step;
-    api.driven_recover = &rgn_driven_recover;
-    api.engine_model_recover_reservations = &rgn_navigation_engine_model_recover_reservations;
-    api.engine_model_replan_reservations = &rgn_navigation_engine_model_replan_reservations;
-    api.engine_model_navigate_reservations = &rgn_navigation_engine_model_navigate_reservations;
-    api.engine_model_navigate_formation = &rgn_navigation_engine_model_navigate_formation;
-    api.engine_model_reconsider_reservations = &rgn_navigation_engine_model_reconsider_reservations;
-    api.engine_driven_step = &rgn_navigation_engine_driven_step;
-    api.engine_driven_schedule = &rgn_navigation_engine_driven_schedule;
+    bindDrivenMotion(api);
     api.action_trajectory_create = &rgn_action_trajectory_create;
     api.action_trajectory_destroy = &rgn_action_trajectory_destroy;
     api.action_trajectory_sample = &rgn_action_trajectory_sample;
