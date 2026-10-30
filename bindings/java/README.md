@@ -328,13 +328,13 @@ The checked-in, checksum-pinned Gradle Wrapper builds the binary, source and
 Javadoc jars without requiring a system Gradle installation:
 
 ```powershell
-.\bindings\java\gradlew.bat -p bindings/java clean build verifyPublication
+.\gradlew.bat :rgn-java:clean :rgn-java:build :rgn-java:verifyPublication
 ```
 
 On Linux, macOS or WSL:
 
 ```sh
-bash bindings/java/gradlew -p bindings/java clean build verifyPublication
+./gradlew :rgn-java:clean :rgn-java:build :rgn-java:verifyPublication
 ```
 
 Generated reference documentation is written below

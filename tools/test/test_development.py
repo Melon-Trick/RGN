@@ -306,6 +306,8 @@ class DevelopmentTests(unittest.TestCase):
                 cache = command[command.index("--project-cache-dir") + 1]
                 self.assertEqual(cache, build.resolve() / "java-development" / "project-cache")
                 self.assertIn(f"-Drgn.development.buildDirectory={cache.parent / 'build'}", command)
+                initialization = (output / "java-layout.init.gradle").read_text(encoding="utf-8")
+                self.assertIn("if (project.path != ':rgn-java') return", initialization)
                 self.assertNotIn("--gradle-user-home", command)
                 self.assertIn("nativeTest", command)
                 self.assertIn("verifyPublication", command)

@@ -140,6 +140,7 @@ def java_steps(args, report):
     initialization = report.output / "java-layout.init.gradle"
     initialization.write_text(
         "gradle.beforeProject { project ->\n"
+        "    if (project.path != ':rgn-java') return\n"
         "    project.layout.buildDirectory.set(new File(\n"
         "        System.getProperty('rgn.development.buildDirectory')))\n"
         "}\n", encoding="utf-8")

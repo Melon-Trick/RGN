@@ -1,5 +1,16 @@
 # Reprendre RGN
 
+Le [graphe Gradle à trois produits](../test/benchmarks/reports/gradle-product-graph-20261030/README.md)
+est qualifié Windows/WSL : wrapper racine, modules mappés sur les dossiers actuels,
+CMake conservé,30 tests Python ciblés/deux seuls CTests par OS et commandes Java
+historiques avec publication. Clean conserve les empreintes des caches/binaires
+et artefacts de référence vérifiés ; bail avec contrôle concurrent négatif.
+Prochaine étape de build : inventorier les références avant déplacement vers
+`modules/`, puis qualifier installation/publication/lancement ; aucun dossier
+source déplacé ni qualification globale IDE/CI/SDK par cette façade. Les extractions
+de mouvement ci-dessous restent qualifiées dans leurs périmètres et leur suite
+de provenance attend la fin de ce lot d'organisation. [Commandes](gradle_build.md).
+
 Appliquer la [revue SOLID obligatoire](../CODE_REVIEW.md#solid-obligatoire) en plus des cinq contrats et des conventions existantes. Nommer propriétaire, contrat, consommateurs et composition ; vérifier responsabilités, extension, substitution, interfaces et dépendances. Ne pas déduire une conformité globale des lots déjà verts ; constats hérités sous ARCH-001.
 
 La [capture post-update](../test/benchmarks/reports/lab-update-observation-20261029/README.md) est partagée par initialisation et pas terminés, avant le retour d’erreur :288 variantes/252 échecs tardifs par OS, zéro état périmé, 576 refus avant backend. Le même test avec l’ancien objet retrouve252 états périmés ; quatre seuls CTests Lab par OS, revues stricte/cognitive et catalogue de scopes passent. Les12 CSV Ground restent identiques ; une coordonnée d’obstacle procédural corrigée d’un ULP. Le [reçu physique consommé](../test/benchmarks/reports/lab-step-receipt-20261029/README.md) est qualifié dans LabRunner : 14 parcours d’échec et288 variantes par OS, temps/frames/événements et finitude réels conservés, six refus typés avant Update sans temps consommé. Rejeu du seul objet original :14 erreurs de finitude et13 de temps/frame/événement, toutes corrigées ;12 CSV Ground et télémétrie historique identiques par OS. Cinq seuls contrats Lab par OS, strict final des quatre unités ; runLab cognitif86 hérité reste sous LINT-002/ARCH-001. Saturation réelle des caches, contacts/mutations, autres corps et dynamique nette restent ouverts.

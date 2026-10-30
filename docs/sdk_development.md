@@ -5,6 +5,10 @@ les validations correspondantes. La [passation](HANDOFF.md) décrit les limites
 actuelles ; la [carte des frameworks](frameworks.md) sert à trouver un service
 existant. Ce guide ne déclare pas le projet entièrement simplifié.
 
+Le [graphe de build commun](gradle_build.md) expose trois modules Gradle avec
+CMake comme propriétaire natif ; les dossiers actuels restent mappés sans
+déplacement physique. Les commandes ciblées et les frontières de clean y sont précisées.
+
 ## Pipeline globale de navigation multi-agent
 
 Le [mandat de composition](../CODE_REVIEW.md#composition-par-cinq-contrats) définit

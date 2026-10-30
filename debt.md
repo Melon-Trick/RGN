@@ -875,6 +875,16 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
 
+Le [graphe de produits Gradle](test/benchmarks/reports/gradle-product-graph-20261030/README.md)
+compose Engine/Java/Studio dans les dossiers actuels, avec wrapper unique et
+CMake propriétaire.30 tests Python ciblés et deux seuls CTests par OS, commandes
+Java historiques/publication et clean borné qualifiés Windows/WSL ; bail vérifié
+avec contrôle concurrent négatif. Déplacements physiques, qualification IDE/CI
+exécutée et conformité globale restent ouverts. Les checks multi-produits font
+encore des passes incrémentales distinctes ; lenteur WSL de vérification des globs
+conservée, sans gain de build revendiqué. Suite : inventorier les consommateurs
+avant `native`/bindings/Studio vers `modules/`, sans nouveau runtime ni défaut.
+
 Les [entrées physiques possédées](test/benchmarks/reports/lab-owned-inputs-20261029/README.md)
 retirent les emprunts vivants et conservent l’ancien monde sur refus d’admission.
 Les [frontières numériques Terrain/hôte](test/benchmarks/reports/terrain-derived-inputs-20261029/README.md)

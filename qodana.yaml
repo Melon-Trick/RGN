@@ -4,4 +4,4 @@ withinDocker: false
 profile:
   name: qodana.recommended
 rootJavaProjects:
-  - "./bindings/java"
+  - "."

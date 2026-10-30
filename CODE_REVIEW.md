@@ -22,6 +22,14 @@ résultat d'échec disque plein ; aucune suppression de fichiers hors de sa port
 Une reconstruction après échec réutilise son arbre configuré et conserve le
 diagnostic original, sans multiplier les SDK ni les copies de sources.
 
+Le [graphe Gradle racine](docs/gradle_build.md) compose les produits Engine,
+Java et Studio. CMake garde l'autorité du graphe natif et du SDK autonome ; les
+tâches partagent l'adaptateur et le bail de compilation, sans recopier les sources
+ou la politique des tests. Un module correspond à une frontière cohérente de
+dépendances/livraison, pas à chaque helper ou fonctionnalité. Ne pas recréer de
+build Gradle feuille indépendant. Les clean restent bornés aux sorties possédées ;
+qualifier les déplacements physiques et leurs consommateurs dans un lot distinct.
+
 ## 1. Contrats obligatoires pour toutes les fonctionnalités
 
 Toute implémentation de comportement dépend d'une **abstraction explicite**.

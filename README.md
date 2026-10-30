@@ -398,8 +398,9 @@ through CLion's **Code | Analyze Code | View Offline Inspection Results**.
 
 Java quality uses two complementary analyzers for `bindings/java`. Qodana Community JVM runs the versioned IntelliJ
 recommended inspection profile, while SonarQube for IDE performs local,
-standalone maintainability analysis. Each Gradle root carries the shared
-IntelliJ profile and declares the Sonar plugin as an IDE dependency. Sonar is
+standalone maintainability analysis. The repository Gradle root composes the
+three products described in [the build guide](docs/gradle_build.md); the Java
+module retains the shared IntelliJ profile and Sonar IDE dependency. Sonar is
 not connected to a server and requires no account, URL or token. No Docker
 runtime is required. Close IntelliJ before invoking its headless inspector;
 inspections remain live inside the IDE while it is open:

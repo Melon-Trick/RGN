@@ -3,6 +3,9 @@
 /build-*/
 /install-*/
 /out/
+/.gradle/
+/buildSrc/.gradle/
+/buildSrc/build/
 /bindings/java/.gradle/
 /bindings/java/build/
 /test/artifacts/

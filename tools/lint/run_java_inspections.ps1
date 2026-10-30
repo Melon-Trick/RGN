@@ -38,7 +38,7 @@ if ($runningIdea.Count -gt 0) {
 }
 
 $projects = [ordered]@{
-    "java-sdk" = Join-Path $repositoryRoot "bindings\java"
+    "java-sdk" = $repositoryRoot
 }
 
 New-Item -ItemType Directory -Force -Path $reportRoot, $cacheRoot | Out-Null
@@ -57,7 +57,7 @@ try {
 
     foreach ($entry in $projects.GetEnumerator()) {
         $projectRoot = $entry.Value
-        $profile = Join-Path $projectRoot ".idea\inspectionProfiles\Project_Default.xml"
+        $profile = Join-Path $repositoryRoot "bindings\java\.idea\inspectionProfiles\Project_Default.xml"
         $outputDirectory = Join-Path $reportRoot $entry.Key
 
         if (-not (Test-Path -LiteralPath $profile -PathType Leaf)) {

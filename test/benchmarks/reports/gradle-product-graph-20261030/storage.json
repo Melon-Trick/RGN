@@ -1,0 +1,41 @@
+{
+  "retainedGradleMetadata": [
+    {
+      "logicalBytes": 74530.0,
+      "files": 14,
+      "root": ".gradle"
+    },
+    {
+      "logicalBytes": 48250.0,
+      "files": 4,
+      "root": "buildSrc/build"
+    },
+    {
+      "logicalBytes": 50869.0,
+      "files": 5,
+      "root": "buildSrc/.gradle"
+    }
+  ],
+  "freeCBytes": 163177500672,
+  "retired": [
+    {
+      "logicalBytes": 2314119,
+      "absent": true,
+      "files": 91,
+      "root": "build/gradle-facade-20261030"
+    },
+    {
+      "logicalBytes": 6182919,
+      "absent": true,
+      "files": 16,
+      "root": "bindings/java/.gradle"
+    }
+  ],
+  "linuxScratch": {
+    "path": "/tmp/rgn-gradle-facade-mnj6vw1c",
+    "copied_files": 28,
+    "verified_copy": true
+  },
+  "scope": "Logical files only; native trees, current Java outputs and reference artifacts retained; no VHD/SDK-size claim.",
+  "archiveBytes": 349636
+}

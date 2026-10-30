@@ -5,6 +5,12 @@ pas un journal de livraison. [tickets.md](tickets.md) est l'état courant,
 [remaining.md](remaining.md) les actions, [debt.md](debt.md) les diagnostics.
 [Passation et commandes](docs/HANDOFF.md).
 
+Construction : un seul graphe Gradle à trois produits Engine/Java/Studio, CMake
+gardant le graphe natif et le SDK autonome. Façade d'abord, déplacement physique
+ensuite ; sous-packages par fonctionnalité, sans module par helper. Le bail borne
+les writers d'une invocation ; scopes et parallélisme natifs restent explicites,
+clean limité aux sorties possédées. [Qualification Windows/WSL et limites](test/benchmarks/reports/gradle-product-graph-20261030/README.md).
+
 Le [cycle de vie du stockage](docs/storage_lifecycle.md) est obligatoire :
 arbre de build réutilisé après échec, preuves vérifiées avant retrait des copies
 remplacées, bilan disque à chaque lot et aucun writer persistant implicite en

@@ -1,5 +1,10 @@
 # Boucle courte de développement
 
+Le [graphe Gradle racine](../../docs/gradle_build.md) compose Engine, Java et
+Studio. Les checks natifs y délèguent à ce même runner avec scopes explicites ;
+ils ne remplacent pas sa sélection. L'initialisation Java ne redirige que
+`:rgn-java`, pour préserver les dossiers de sortie/clean des autres modules.
+
 Consigne utilisateur du 26 octobre : tester uniquement le composant modifié et
 ses régressions directes. Choisir les scopes explicites avec `--list-scopes` et
 vérifier leur sélection avec `--plan`. Le relink d'une bibliothèque partagée ne

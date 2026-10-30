@@ -3,6 +3,10 @@
 Point d'entrée pour trouver un contrat, un service partagé ou son adaptateur.
 Cette carte décrit les emplacements réels, pas une certification de conformité.
 Les règles permanentes sont dans [CODE_REVIEW.md](../CODE_REVIEW.md).
+Le [graphe de build](gradle_build.md) compose trois produits : paramètres/lease
+natifs dans `gradle/cmake-module.gradle` et `NativeBuildLease` sous `buildSrc`,
+adaptateur dans `tools/build/gradle_native.py`. Celui-ci réutilise cache/outils et
+sélection de `tools/test/development.py` ; CMake reste propriétaire de la compilation.
 Les valeurs de politique C/plugins partagent
 [`visitPathPolicy`](../native/internal/rgn/engine/plugins/plugin_query_configuration.h) :
 un seul mapping de champs et deux projections de valeurs, sous les contrats de

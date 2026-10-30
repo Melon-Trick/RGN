@@ -109,6 +109,12 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
   owning helpers. Keep that map current when moving a framework. C transport code
   belongs to the feature subpackages documented in [native/src/ffi/readme.md](native/src/ffi/readme.md);
   shared transport mechanisms belong to `ffi/framework`, never native algorithms.
+- The repository Gradle root composes the Engine, Java and Studio products; follow
+  [docs/gradle_build.md](docs/gradle_build.md). CMake owns the native source graph,
+  incremental objects and standalone SDK. Reuse the shared native adapter/lease,
+  explicit component scopes and configured tools. Never recreate an independent
+  leaf Gradle build or let root clean erase the parent `build/`. Qualify source
+  relocation separately from the facade; keep feature packages inside their owners.
 - When the user authorizes a multi-agent team, follow [docs/team_workflow.md](docs/team_workflow.md).
   Assign file ownership and centralize shared ABI changes, build scheduling and Git integration.
 - Keep native C++ generic across host worlds. Maintain the host-neutral Java bindings,
