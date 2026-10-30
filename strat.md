@@ -10,6 +10,9 @@ gardant le graphe natif et le SDK autonome. Façade d'abord, déplacement physiq
 ensuite ; sous-packages par fonctionnalité, sans module par helper. Le bail borne
 les writers d'une invocation ; scopes et parallélisme natifs restent explicites,
 clean limité aux sorties possédées. [Qualification Windows/WSL et limites](test/benchmarks/reports/gradle-product-graph-20261030/README.md).
+Les identités de revue restent stables lors d'un déplacement de propriétaire,
+avec fragments et occurrences authentifiés et diagnostics physiques :
+[contrats et limites](test/benchmarks/reports/review-source-identity-20261030/README.md).
 
 Le [cycle de vie du stockage](docs/storage_lifecycle.md) est obligatoire :
 arbre de build réutilisé après échec, preuves vérifiées avant retrait des copies

@@ -13,7 +13,29 @@ import json
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
-from audit_method_duplication import ROOT, source_files
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def source_files():
+    # Only a complete parser inventory needs the optional Tree-sitter toolchain.
+    # Review identity/validation is a separate pure contract used by its tests.
+    from audit_method_duplication import source_files as inventory
+    return inventory()
+
+
+def identity_path(path):
+    """Keep the serialized approval identity when its source owner relocates.
+
+    This is an identity namespace, never a filesystem fallback. The current
+    physical path still owns file reads, source inventories and diagnostics.
+    Fragment hashes and the complete occurrence multiset remain in the ID;
+    changed bodies/additions/removals therefore still require review.
+    """
+    roots = {"modules/rgn-java/": "bindings/java/"}
+    for physical, identity in roots.items():
+        if path.startswith(physical):
+            return identity + path[len(physical):]
+    return path
 
 
 def sha(data):
@@ -26,7 +48,7 @@ def read(path):
 
 def relative(path):
     value = path.replace('\\', '/')
-    for prefix in ('native/', 'bindings/', 'platforms/', 'test/', 'tools/'):
+    for prefix in ('native/', 'bindings/', 'modules/', 'platforms/', 'test/', 'tools/'):
         if value.startswith(prefix):
             return value
         marker = '/' + prefix
@@ -57,7 +79,7 @@ def candidate(detector, scope, language, size, occurrences):
         details.append(dict(file=path, line=start, end_line=end,
                             source_sha256=sha(fragment.encode())))
     identity = dict(detector=detector, scope=scope, language=language, size=size,
-                    occurrences=sorted((o['file'], o['source_sha256']) for o in details))
+                    occurrences=sorted((identity_path(o['file']), o['source_sha256']) for o in details))
     return dict(id=sha(json.dumps(identity, sort_keys=True).encode()),
                 detector=detector, scope=scope, language=language, size=size,
                 occurrences=details)

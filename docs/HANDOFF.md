@@ -1,5 +1,10 @@
 # Reprendre RGN
 
+Les [identités de revue](../test/benchmarks/reports/review-source-identity-20261030/README.md)
+sont prêtes au déplacement Java : huit contrats Python par OS, sans changer les
+décisions ni masquer fragments/occurrences modifiés. La relocation Java est en
+préparation dans le working tree et reste exclue du commit de ce garde.
+
 Le [graphe Gradle à trois produits](../test/benchmarks/reports/gradle-product-graph-20261030/README.md)
 est qualifié Windows/WSL : wrapper racine, modules mappés sur les dossiers actuels,
 CMake conservé,30 tests Python ciblés/deux seuls CTests par OS et commandes Java

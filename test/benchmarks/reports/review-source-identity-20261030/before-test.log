@@ -1,0 +1,20 @@
+test_relocation_preserves_id_with_current_physical_diagnostics (identity_cases.RelocatedReviewIdentity.test_relocation_preserves_id_with_current_physical_diagnostics) ... ERROR
+
+======================================================================
+ERROR: test_relocation_preserves_id_with_current_physical_diagnostics (identity_cases.RelocatedReviewIdentity.test_relocation_preserves_id_with_current_physical_diagnostics)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\riege\Documents\perso\MelonTrick\BeyondTheStars\tools\test\test_duplication_contract.py", line 45, in test_relocation_preserves_id_with_current_physical_diagnostics
+    actual = self.candidate(path)
+             ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\riege\Documents\perso\MelonTrick\BeyondTheStars\tools\test\test_duplication_contract.py", line 33, in candidate
+    return review.candidate("tree-sitter/exact", "production", "java", "short",
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "baseline_review.py", line 50, in candidate
+  File "baseline_review.py", line 35, in relative
+ValueError: unknown source root: modules/rgn-java/src/Example.java
+
+----------------------------------------------------------------------
+Ran 1 test in 0.018s
+
+FAILED (errors=1)

@@ -3,6 +3,9 @@
 Point d'entrée pour trouver un contrat, un service partagé ou son adaptateur.
 Cette carte décrit les emplacements réels, pas une certification de conformité.
 Les règles permanentes sont dans [CODE_REVIEW.md](../CODE_REVIEW.md).
+L'identité sérialisée des revues appartient à `tools/lint/check_duplication_review.py` :
+un déplacement du module Java conserve l'identité, les lectures/diagnostics restent
+physiques et les fragments/occurrences restent authentifiés. [Contrats ciblés](../test/benchmarks/reports/review-source-identity-20261030/README.md).
 Le [graphe de build](gradle_build.md) compose trois produits : paramètres/lease
 natifs dans `gradle/cmake-module.gradle` et `NativeBuildLease` sous `buildSrc`,
 adaptateur dans `tools/build/gradle_native.py`. Celui-ci réutilise cache/outils et
