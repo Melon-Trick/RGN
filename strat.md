@@ -1,6 +1,6 @@
 # Stratégie et décisions de développement
 
-Consolidation du **30 octobre 2026**. Ce document porte les décisions et objectifs,
+Consolidation du **31 octobre 2026**. Ce document porte les décisions et objectifs,
 pas un journal de livraison. [tickets.md](tickets.md) est l'état courant,
 [remaining.md](remaining.md) les actions, [debt.md](debt.md) les diagnostics.
 [Passation et commandes](docs/HANDOFF.md).
@@ -23,12 +23,14 @@ identiques. Le [transport C séparé](test/benchmarks/reports/driven-receipt-abi
 cinq seuls CTests et dix tests de sélection par OS, catalogue Java et ancien
 parcours piloté. Le [contrat Java public](test/benchmarks/reports/java-driven-receipt-20261030/README.md) est qualifié séparément :
 résultat immuable de l'appel, faits optionnels natifs et chargeur1.141 avant
-liaison. Livrer maintenant le consommateur Studio, puis les capacités physiques ;
+liaison. Le [raccord Studio](test/benchmarks/reports/studio-driven-receipt-20261031/README.md) conserve maintenant le reçu avec le
+corps publié et ses captures/rapports ; aucune autorité n'en est déduite.
+Poursuivre les capacités physiques, en conservant les refus et les plafonds ;
 chaque unité cohérente reste un commit distinct.
 Le [raccord de façade](test/benchmarks/reports/engine-driven-origin-20261030/README.md)
 transmet désormais ce même reçu après attente/replanification/publication.
-C++, C et Java exposent désormais leurs contrats ; poursuivre le consommateur
-Studio sans recycler les champs réservés ou changer les offsets imbriqués V1.
+C++, C, Java et Studio transportent désormais les mêmes faits dans leurs
+périmètres qualifiés ; préserver les champs réservés et offsets imbriqués V1.
 La physique reste propriétaire de l'application et de ses observations réelles.
 Le [garde motion hérité est réconcilié](test/benchmarks/reports/motion-package-owner-20261030/README.md) séparément du déplacement, avec ses refus de frontières conservés.
 Sous-packages par fonctionnalité, sans module par helper. Le bail borne

@@ -1,0 +1,17 @@
+{
+  "owner": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\studio-driven-receipt-20261030",
+  "source_files": 199,
+  "source_bytes": 6149443,
+  "archive_bytes": 1178820,
+  "archive_verified": true,
+  "scratch_retired": true,
+  "windows_free_before_bytes": 164912201728,
+  "linux": {
+    "final_temporary_owners": [],
+    "unit_scratch_retired": true,
+    "free_bytes": 839077445632,
+    "scope": "Only temporary owners from this Studio unit checked. Configured builds and active references preserved; no global /tmp/VHD/product storage qualification."
+  },
+  "scope": "Only the explicit Studio receipt scratch is retired. One compressed original JSON baseline per OS plus final differences/hashes; no second final scene/trace tree or SDK copy. Configured builds and reference worktrees/libraries preserved. No VHD/global storage qualification.",
+  "windows_free_after_bytes": 164918128640
+}

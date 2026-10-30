@@ -1,0 +1,171 @@
+{
+  "base": "7a0a9afb2773c21128bd1bdeca1384cca957a65a",
+  "date": "2026-10-31",
+  "execution_inputs": 21,
+  "platforms": {
+    "windows": {
+      "tests": [
+        "rgn.editor-actor-admission",
+        "rgn.editor-actor-frame",
+        "rgn.editor-actor-motion",
+        "rgn.editor-composed-dynamics",
+        "rgn.editor-dynamics",
+        "rgn.editor-frame-recording",
+        "rgn.editor-serialization-keys"
+      ],
+      "before_passed": true,
+      "after_passed": true,
+      "final_selected_replay": [
+        "rgn.editor-composed-dynamics"
+      ],
+      "final_scope": "studio-driven-receipt-journeys",
+      "execution_cohorts": "Seven contracts before/after on final production code; subsequently only the composed test and scope regression assertions changed. One contract replayed with final21 input hashes plus12 scope tests; no unrelated replay.",
+      "exact_file_python_tests": 12,
+      "receipt_rows": [
+        "Studio_receipt_json variants=10 legacy_absence=1",
+        "Studio_receipt_history independent_frames=2",
+        "Studio_receipt_publication variants=30 refused_sync=36 refused_allocation=3",
+        "Studio_receipt_read_set mutations=7",
+        "Studio_receipt_composed ladder-loading-dock-forward-reserved model=333 action=196 parking=2 acknowledgement=0 hold=0 absent=0",
+        "Studio_receipt_composed ladder-loading-dock-reverse-reserved model=332 action=196 parking=3 acknowledgement=0 hold=0 absent=0",
+        "Studio_receipt_composed parkour-islands-forward-reserved model=788 action=226 parking=6 acknowledgement=0 hold=0 absent=0",
+        "Studio_receipt_composed parkour-islands-reverse-reserved model=785 action=236 parking=7 acknowledgement=0 hold=0 absent=0",
+        "Studio_receipt_composed ladder-loading-dock-forward-traffic model=333 action=196 parking=2 acknowledgement=0 hold=0 absent=0",
+        "Studio_receipt_composed ladder-loading-dock-reverse-traffic model=332 action=196 parking=3 acknowledgement=0 hold=0 absent=0",
+        "Studio_receipt_composed parkour-islands-forward-traffic model=788 action=226 parking=6 acknowledgement=0 hold=0 absent=0",
+        "Studio_receipt_composed parkour-islands-reverse-traffic model=785 action=236 parking=7 acknowledgement=0 hold=0 absent=0"
+      ],
+      "live_composed": {
+        "journeys": 8,
+        "model": 4476,
+        "action": 1708,
+        "parking": 36,
+        "observed_acknowledgement": 0,
+        "reserved_hold": 0,
+        "absent": 0
+      },
+      "comparisons": {
+        "files": 53,
+        "all_regenerated": true,
+        "primary_fields_equal": true,
+        "native_legacy_stdout_equal": true,
+        "lexical_python_stdout_equal_except_elapsed": true,
+        "receipt_report_additions": 19,
+        "staging_slots": {
+          "before": 248,
+          "after": 296
+        },
+        "bounded_one_actor_ledger": {
+          "before": 400,
+          "after": 448
+        },
+        "ceilings_unchanged": true
+      },
+      "scope": "Seven direct Studio CTests and exact-file scope tests only; no Java, Lab, Recast, benchmark, GUI execution or global qualification."
+    },
+    "linux": {
+      "tests": [
+        "rgn.editor-actor-admission",
+        "rgn.editor-actor-frame",
+        "rgn.editor-actor-motion",
+        "rgn.editor-composed-dynamics",
+        "rgn.editor-dynamics",
+        "rgn.editor-frame-recording",
+        "rgn.editor-serialization-keys"
+      ],
+      "before_passed": true,
+      "after_passed": true,
+      "final_selected_replay": [
+        "rgn.editor-composed-dynamics"
+      ],
+      "final_scope": "studio-driven-receipt-journeys",
+      "execution_cohorts": "Seven contracts before/after on final production code; subsequently only the composed test and scope regression assertions changed. One contract replayed with final21 input hashes plus12 scope tests; no unrelated replay.",
+      "exact_file_python_tests": 12,
+      "receipt_rows": [
+        "Studio_receipt_json variants=10 legacy_absence=1",
+        "Studio_receipt_composed ladder-loading-dock-forward-reserved model=333 action=196 parking=2 acknowledgement=0 hold=0 absent=0",
+        "Studio_receipt_composed ladder-loading-dock-reverse-reserved model=332 action=196 parking=3 acknowledgement=0 hold=0 absent=0",
+        "Studio_receipt_composed parkour-islands-forward-reserved model=788 action=226 parking=6 acknowledgement=0 hold=0 absent=0",
+        "Studio_receipt_composed parkour-islands-reverse-reserved model=785 action=236 parking=5 acknowledgement=0 hold=0 absent=0",
+        "Studio_receipt_composed ladder-loading-dock-forward-traffic model=333 action=196 parking=2 acknowledgement=0 hold=0 absent=0",
+        "Studio_receipt_composed ladder-loading-dock-reverse-traffic model=332 action=196 parking=3 acknowledgement=0 hold=0 absent=0",
+        "Studio_receipt_composed parkour-islands-forward-traffic model=788 action=226 parking=6 acknowledgement=0 hold=0 absent=0",
+        "Studio_receipt_composed parkour-islands-reverse-traffic model=785 action=236 parking=5 acknowledgement=0 hold=0 absent=0",
+        "Studio_receipt_history independent_frames=2",
+        "Studio_receipt_publication variants=30 refused_sync=36 refused_allocation=3",
+        "Studio_receipt_read_set mutations=7"
+      ],
+      "live_composed": {
+        "journeys": 8,
+        "model": 4476,
+        "action": 1708,
+        "parking": 32,
+        "observed_acknowledgement": 0,
+        "reserved_hold": 0,
+        "absent": 0
+      },
+      "comparisons": {
+        "files": 53,
+        "all_regenerated": true,
+        "primary_fields_equal": true,
+        "native_legacy_stdout_equal": true,
+        "lexical_python_stdout_equal_except_elapsed": true,
+        "receipt_report_additions": 19,
+        "staging_slots": {
+          "before": 248,
+          "after": 296
+        },
+        "bounded_one_actor_ledger": {
+          "before": 400,
+          "after": 448
+        },
+        "ceilings_unchanged": true
+      },
+      "scope": "Seven direct Studio CTests and exact-file scope tests only; no Java, Lab, Recast, benchmark, GUI execution or global qualification."
+    }
+  },
+  "cross_platform_difference": {
+    "identical_origin_row_claim": false,
+    "baseline": "The two reverse parkour journeys already took1028frames/17.1333s on Windows and1026frames/17.1s on Linux before this change. Their legacy rows remain identical per OS.",
+    "observed": "4476 model and1708 action receipts each OS; parking36Windows/32Linux. Final accounting confirms no uncounted hold/absent frames, no live resting acknowledgement. This unit does not establish the cause of inherited cross-platform arrival variance or require identical step counts across platforms."
+  },
+  "static_review": {
+    "strict_units": 12,
+    "strict_passed": true,
+    "production_cognitive_clean_units": 5,
+    "inherited_production": {
+      "prepareActorCommands": 27,
+      "saveRunReport": 134
+    },
+    "inherited_tests": {
+      "reservedContracts": 48,
+      "runnerContracts": 35,
+      "composed_main": 129
+    },
+    "inherited_before_after_equal": true,
+    "formatted_changed_cpp_files": 15,
+    "generated_key_header_owned_by_catalog": true,
+    "new_test_helpers_below_threshold": true,
+    "scope": "Old Git sources with current compatible headers prove inherited control-flow scores; no global cognitive qualification."
+  },
+  "native_java_trees_unchanged": true,
+  "architecture": {
+    "owners": "Native producer -> ActionFrame/DynamicsFrame candidate -> existing body/reservation gates -> atomic actor publication -> observation/read-set/timeline/report",
+    "lifecycle": "Receipts are values paired with body payloads, never read to construct later proposals. Actor publication without a new dynamics payload clears its receipt. Unchanged actors retain their last committed observation; snapshots are historical facts, not new commands.",
+    "public_native_contract": "NavigationDrivenStepOrigin/Receipt reused; no status/work inference or fabricated lower-controller stamp.",
+    "direct_model": "The existing fitter port executes the model; composition records model origin after success with no invented certificate.",
+    "cost": "Fixed-size48-byte optional receipt. Staging slots248->296, bounded one-actor ledger400->448. Existing sizeof-based staging/history accounting and explicit user limits retained; no memory/performance reduction claimed.",
+    "authority": "Existing Runner owns body publication. Native controllers/service propose; no new engine, execution owner, retry, credit refund or physical capability."
+  },
+  "limits": [
+    "Live composed journeys produce model/action/parking only; no live reserved-hold or resting-acknowledgement claim. Five-origin value transport is tested synthetically in publication and JSON; native C++/C/Java producer tests remain separate evidence.",
+    "No GUI execution or generalized dense/perturbed navigation qualification. Existing rendering reads the unchanged primary data members; frame type is now owned by Studio.",
+    "Contact/parking backend and incomplete Ground journeys remain open. remaining128/222,94open,11tickets unchanged."
+  ],
+  "retained_diagnostics": [
+    "Review refused an unregistered private include before CMake regeneration; no TU was analyzed by that preflight.",
+    "First strict review found missing direct headers, repaired without suppressions. New assertions initially inflated test main143; cohesive receipt test owner restores inherited129. runnerContracts36 restored35.",
+    "Two repair-harness assertions stopped before helper rewrite completion; includes stayed valid, scripts resumed at explicit sections before final formatting/testing.",
+    "An initial frozen manifest was captured before the formatter terminal; no validation used it. Final21 hashes match both terminal final execution cohorts."
+  ]
+}

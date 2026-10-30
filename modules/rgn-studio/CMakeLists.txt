@@ -664,6 +664,7 @@ if(Python3_Interpreter_FOUND)
         LABELS "editor;headless;navigation;regression" TIMEOUT 300)
 endif()
 add_executable(rgn.editor-dynamics-tests tests/dynamics_tests.cpp)
+target_include_directories(rgn.editor-dynamics-tests PRIVATE src)
 target_link_libraries(rgn.editor-dynamics-tests PRIVATE rgn_editor_model)
 rgn_enable_clang_tidy(rgn.editor-dynamics-tests)
 add_test(NAME rgn.editor-dynamics COMMAND rgn.editor-dynamics-tests

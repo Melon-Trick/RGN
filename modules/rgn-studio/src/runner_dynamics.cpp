@@ -1,4 +1,5 @@
 #include <rgn/motion/avoidance/physical_avoidance.h>
+#include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/motion/models/navigation_motion_driver.h>
 
 #include <cstddef>
@@ -10,6 +11,7 @@
 #include <rgn_editor/actors/dynamics.h>
 #include <rgn_editor/actors/runtime/motion_publication.h>
 #include <rgn_editor/body_audit.h>
+#include <rgn_editor/reporting/run_failure_code.h>
 #include <rgn_editor/reporting/run_report.h>
 #include <rgn_editor/runner.h>
 #include <rgn_editor/scene/document.h>
@@ -23,13 +25,22 @@ bool Runner::proposeDynamics(const Document& document) {
             const auto target = avoidanceRuntime_->solver().velocity(actor.avoidanceId);
             if (!target)
                 throw std::runtime_error("Observation avoidance absente");
-            actor.proposedDynamics = driveMotionModel(*actor.model,
-                                                      document.actors[i].dynamics.driver,
-                                                      document.actors[i].dynamics.environment,
-                                                      actor.dynamics.motion.state,
-                                                      actor.dynamics.control,
-                                                      *target,
-                                                      timeStep);
+            const auto fitted = driveMotionModel(*actor.model,
+                                                 document.actors[i].dynamics.driver,
+                                                 document.actors[i].dynamics.environment,
+                                                 actor.dynamics.motion.state,
+                                                 actor.dynamics.control,
+                                                 *target,
+                                                 timeStep);
+            // This port executes the model fitter itself, not a navigation-step
+            // classifier. Record its actual producer after success; it supplies
+            // no prepared-segment certificate. Never infer from work or velocity.
+            actor.proposedDynamics =
+                DynamicsFrame{fitted.motion,
+                              fitted.control,
+                              fitted.modelSteps,
+                              rgn::NavigationDrivenStepReceipt{
+                                  rgn::NavigationDrivenStepOrigin::model, std::nullopt}};
         } catch (const std::exception& error) {
             fail(i, RunFailureKind::dynamicsStepFailed, error.what(), actor.position);
             report_.agents[i].navigation = RunVerdict::failed;

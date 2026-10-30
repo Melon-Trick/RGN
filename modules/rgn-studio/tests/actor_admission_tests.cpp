@@ -1,11 +1,15 @@
+#include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/motion/models/navigation_motion_model.h>
 #include <rgn/motion/models/navigation_support_state.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <array>
 #include <cstddef>
 #include <exception>
 #include <iostream>
 #include <memory>
+#include <optional>
 
 #include <rgn_editor/actors/runtime/admission.h>
 
@@ -142,6 +146,25 @@ void observationValidity() {
                       [](auto& a) { a.dynamics.motion.rolloverRisk += 1; },
                       [](auto& a) { a.dynamics.motion.stalled = true; },
                       [](auto& a) { a.model.reset(); }});
+        mutations(actor, std::array<Mutation, 1>{[](auto& a) {
+                      a.dynamics.receipt = rgn::NavigationDrivenStepReceipt{
+                          rgn::NavigationDrivenStepOrigin::model, std::nullopt};
+                  }});
+        actor.dynamics.receipt = rgn::NavigationDrivenStepReceipt{
+            rgn::NavigationDrivenStepOrigin::model,
+            rgn::TrajectoryConstraintStamp{rgn::navigation_domains::volume, 17, 19}};
+        mutations(actor,
+                  std::array<Mutation, 6>{
+                      [](auto& a) { a.dynamics.receipt.reset(); },
+                      [](auto& a) {
+                          a.dynamics.receipt->origin = rgn::NavigationDrivenStepOrigin::hostParking;
+                      },
+                      [](auto& a) { a.dynamics.receipt->constraint.reset(); },
+                      [](auto& a) {
+                          a.dynamics.receipt->constraint->domain = rgn::navigation_domains::ground;
+                      },
+                      [](auto& a) { ++a.dynamics.receipt->constraint->source; },
+                      [](auto& a) { ++a.dynamics.receipt->constraint->revision; }});
         mutations(actor,
                   std::array<Mutation, 8>{[](auto& a) { a.dynamics.control.throttle += 1; },
                                           [](auto& a) { a.dynamics.control.brake += 1; },
@@ -152,6 +175,7 @@ void observationValidity() {
                                           [](auto& a) { a.dynamics.control.lift += 1; },
                                           [](auto& a) { ++a.dynamics.modelSteps; }});
     }
+    std::cout << "Studio_receipt_read_set mutations=7\n";
     std::cout << "observation_movement=14 program=20 source=2 model=11 actuator=8\n";
 }
 } // namespace

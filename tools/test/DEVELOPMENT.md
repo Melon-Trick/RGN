@@ -48,6 +48,14 @@ le changement. `auto` et `full` restent disponibles pour les campagnes complète
 explicitement demandées ; ils ne sont pas le retour court de développement.
 Un passage ciblé ne qualifie que les contrats effectivement exécutés.
 
+`studio-driven-receipt` sélectionne sept seuls contrats : dynamique, parcours
+composés, publication d'acteur/groupe, admission, enregistrement et catalogue des
+clés. Aucun Java, Lab, Recast, benchmark ou passage GUI implicite. Pour une
+modification du seul témoin de parcours, `studio-driven-receipt-journeys` construit
+et exécute uniquement `editor-composed-dynamics`. Ajouter `--scope tools
+--python-test test_development_scopes.py` pour les seules régressions de sélection.
+Les deux scopes réutilisent l'arbre Studio configuré et ses sorties.
+
 `java-driven-receipt` construit seulement la sonde de layout et exécute les
 trois gardes de layout/parité/imports Java. Ajouter `--scope tools --python-test
 test_development_scopes.py` pour les seules régressions du nouveau scope.

@@ -1,5 +1,6 @@
 #pragma once
 #include <rgn/engine/session/navigation_service.h>
+#include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/planning/core/navigation_domain_transition.h>
 
 #include <memory>
@@ -20,6 +21,7 @@ struct ActionFrame {
     bool landed{};
     std::optional<rgn::NavigationDrivenState> dynamics;
     std::size_t modelSteps{};
+    std::optional<rgn::NavigationDrivenStepReceipt> receipt{};
     [[nodiscard]] std::optional<rgn::MovementState> apply(const rgn::MovementState& observed,
                                                           float dt) const;
 };

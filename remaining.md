@@ -1,6 +1,6 @@
 # Travail restant — RGN
 
-État du **30 octobre 2026**. Ce document suit des actions et des périmètres
+État du **31 octobre 2026**. Ce document suit des actions et des périmètres
 qualifiés ; les mesures citées restent celles de leurs rapports datés.
 [Prise en main et rejeux](docs/HANDOFF.md).
 [Revue du suivi avant reprise de l’objectif](test/benchmarks/reports/remaining-conformity-20261023/README.md).
@@ -12,7 +12,7 @@ porte maintenant l'origine effective, distincte du coût et du certificat ; 54
 applications libres réelles et 18 contre-exemples de parking par OS. La façade
 `NavigationEngine` est [raccordée en interne](test/benchmarks/reports/engine-driven-origin-20261030/README.md) :
 le reçu suit la frame finale applicable, sans survivre aux attentes/refus. Suite :
-consommateurs Java/Studio et implémentation physique des capacités. Le
+implémentation physique des capacités après transport des faits. Le
 [contrat C++ du reçu](test/benchmarks/reports/driven-public-contract-20261030/README.md) remplace maintenant trois accès privés :
 surcharges des propriétaires existants, six seuls contrats par OS avant/après
 et anciennes sorties identiques. Trois consommateurs de test compilent sans
@@ -22,8 +22,11 @@ anciennes affectations. Cinq seuls CTests et dix tests de sélection passent par
 OS ; catalogue ABI et ancien parcours Java également. Le [contrat Java public](test/benchmarks/reports/java-driven-receipt-20261030/README.md)
 est qualifié : cinq origines explicites, trois anciens résultats inchangés,
 24 comparaisons contrôleur et huit Engine par OS, huit parcours d'action par OS.
-Trois gardes directs et onze tests de sélection par OS ; suite : Studio puis
-capacités physiques, en lots distincts. Budgets inchangés.
+Trois gardes directs et onze tests de sélection par OS. Le [raccord Studio](test/benchmarks/reports/studio-driven-receipt-20261031/README.md)
+est qualifié dans son périmètre : cinq groupes de transport, sept seuls contrats
+avant/après et53 JSON par OS ; un seul contrat rejoué après extension du témoin.
+Douze tests de sélection par OS, aucun plafond relevé. Suite : capacités
+physiques de contact/parking et leurs parcours Ground ; aucune clôture globale.
 Compteur128/222 inchangé ; aucune case composite close.
 
 | Périmètre | État et suite |

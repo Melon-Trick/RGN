@@ -1,6 +1,7 @@
 #include <rgn/engine/session/navigation_service.h>
 #include <rgn/motion/actions/navigation_action_system.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
 #include <rgn/motion/models/navigation_support_state.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
@@ -55,7 +56,8 @@ ActionFrame ActionSession::drive(const NavigationDrivenForecast& observed, float
     auto physical = observed;
     physical.settings.actions(drivenPredictor());
     const auto before = service_.pendingAction(agent_);
-    const auto frame = service_.drive(agent_, physical, dt);
+    std::optional<NavigationDrivenStepReceipt> receipt;
+    const auto frame = service_.drive(agent_, physical, dt, receipt);
     ActionFrame result;
     result.message = frame.message;
     result.movement = frame.movement;
@@ -68,6 +70,7 @@ ActionFrame ActionSession::drive(const NavigationDrivenForecast& observed, float
     }
     result.dynamics = frame.driven->next;
     result.modelSteps = frame.driven->modelSteps;
+    result.receipt = receipt;
     if (plan_)
         result.support = plan_->segment(frame.segmentIndex);
     pending_ = service_.pendingAction(agent_);

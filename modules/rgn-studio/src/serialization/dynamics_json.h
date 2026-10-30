@@ -66,26 +66,42 @@ inline void from_json(const nlohmann::json& j, ActorDynamics& value) {
 inline nlohmann::json dynamicsFrameJson(const DynamicsFrame& frame) {
     const auto& s = frame.motion.state;
     const auto& c = frame.control;
-    return {{dynamics_fields::position, jsonValue(s.transform.translation)},
-            {dynamics_fields::forward, jsonValue(s.transform.forward)},
-            {dynamics_fields::up, jsonValue(s.transform.up)},
-            {dynamics_fields::velocity, jsonValue(s.linearVelocity)},
-            {dynamics_fields::angular_velocity, jsonValue(s.angularVelocity)},
-            {dynamics_fields::engine_speed_rad_s, s.engineSpeedRadians},
-            {dynamics_fields::gear, s.gear},
-            {dynamics_fields::acceleration, jsonValue(frame.motion.linearAcceleration)},
-            {dynamics_fields::angular_acceleration, jsonValue(frame.motion.angularAcceleration)},
-            {dynamics_fields::traction_usage, frame.motion.tractionUsage},
-            {dynamics_fields::rollover_risk, frame.motion.rolloverRisk},
-            {dynamics_fields::stalled, frame.motion.stalled},
-            {dynamics_fields::model_steps, frame.modelSteps},
-            {dynamics_fields::control,
-             {{dynamics_fields::throttle, c.throttle},
-              {dynamics_fields::brake, c.brake},
-              {dynamics_fields::steering, c.steering},
-              {dynamics_fields::pitch, c.pitch},
-              {dynamics_fields::yaw, c.yaw},
-              {dynamics_fields::roll, c.roll},
-              {dynamics_fields::lift, c.lift}}}};
+    nlohmann::json result{
+        {dynamics_fields::position, jsonValue(s.transform.translation)},
+        {dynamics_fields::forward, jsonValue(s.transform.forward)},
+        {dynamics_fields::up, jsonValue(s.transform.up)},
+        {dynamics_fields::velocity, jsonValue(s.linearVelocity)},
+        {dynamics_fields::angular_velocity, jsonValue(s.angularVelocity)},
+        {dynamics_fields::engine_speed_rad_s, s.engineSpeedRadians},
+        {dynamics_fields::gear, s.gear},
+        {dynamics_fields::acceleration, jsonValue(frame.motion.linearAcceleration)},
+        {dynamics_fields::angular_acceleration, jsonValue(frame.motion.angularAcceleration)},
+        {dynamics_fields::traction_usage, frame.motion.tractionUsage},
+        {dynamics_fields::rollover_risk, frame.motion.rolloverRisk},
+        {dynamics_fields::stalled, frame.motion.stalled},
+        {dynamics_fields::model_steps, frame.modelSteps},
+        {dynamics_fields::control,
+         {{dynamics_fields::throttle, c.throttle},
+          {dynamics_fields::brake, c.brake},
+          {dynamics_fields::steering, c.steering},
+          {dynamics_fields::pitch, c.pitch},
+          {dynamics_fields::yaw, c.yaw},
+          {dynamics_fields::roll, c.roll},
+          {dynamics_fields::lift, c.lift}}}};
+    if (frame.receipt) {
+        const auto& receipt = *frame.receipt;
+        nlohmann::json stamp = nullptr;
+        if (receipt.constraint) {
+            stamp = {{dynamics_fields::domain, receipt.constraint->domain.value()},
+                     {dynamics_fields::source, receipt.constraint->source},
+                     {dynamics_fields::revision, receipt.constraint->revision}};
+        }
+        // Native closed origin identities are serialized verbatim, not as
+        // presentation labels or values inferred from model work/completion.
+        result[dynamics_fields::step_receipt] = {
+            {dynamics_fields::origin, static_cast<unsigned>(receipt.origin)},
+            {dynamics_fields::constraint, std::move(stamp)}};
+    }
+    return result;
 }
 } // namespace rgn_editor

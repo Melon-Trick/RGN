@@ -1,9 +1,12 @@
 #include <rgn/motion/avoidance/avoidance_settings.h>
 #include <rgn/motion/avoidance/local_avoidance.h>
 #include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/motion/models/navigation_support_state.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/navigation/foundation/navigation_shape.h>
 #include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <array>
@@ -95,6 +98,9 @@ struct Fixture {
             actor.movement.desiredUp = {0, 0, 1};
             actor.trail = {actor.position};
             actor.runnable = true;
+            actor.dynamics.receipt = NavigationDrivenStepReceipt{
+                NavigationDrivenStepOrigin::hostParking,
+                TrajectoryConstraintStamp{navigation_domains::volume, 11, 13}};
             const auto id = solver.addAgent(actor.position);
             require(id.has_value(), "fixture solver identity");
             actor.avoidanceId = *id;
@@ -103,6 +109,9 @@ struct Fixture {
         actors.back().proposedDynamics->motion.state.transform.translation =
             actors.back().proposedMotion->position;
         actors.back().proposedDynamics->motion.state.linearVelocity = {scale, 0, 0};
+        actors.back().proposedDynamics->receipt = NavigationDrivenStepReceipt{
+            NavigationDrivenStepOrigin::actionPrediction,
+            TrajectoryConstraintStamp{navigation_domains::volume, 23, 29}};
         if (reverse) {
             std::swap(actors.front(), actors.back());
             std::swap(original.front(), original.back());
@@ -115,7 +124,13 @@ struct Fixture {
                         && actors[i].velocity == Vec3{scale, 0, 0}
                         && actors[i].acceleration == Vec3{0, scale, 0}
                         && actors[i].physicalSupport == NavigationSupportState::unknown
-                        && actors[i].dynamics.motion.state.transform.translation == Vec3{},
+                        && actors[i].dynamics.motion.state.transform.translation == Vec3{}
+                        && actors[i].dynamics.receipt
+                        && actors[i].dynamics.receipt->origin
+                               == NavigationDrivenStepOrigin::hostParking
+                        && actors[i].dynamics.receipt->constraint
+                               == std::optional{TrajectoryConstraintStamp{
+                                   navigation_domains::volume, 11, 13}},
                     "no physical observation or trace prefix is published");
         }
         require(std::ranges::any_of(
@@ -156,6 +171,51 @@ void refusals(float scale, bool reverse) {
                         "foreign solver may be partial and needs reset");
         }
     }
+}
+void receiptPublications() {
+    std::size_t variants{};
+    for (const float scale : {.5F, 1.F, 4.F})
+        for (const bool reverse : {false, true})
+            for (const auto origin : {NavigationDrivenStepOrigin::model,
+                                      NavigationDrivenStepOrigin::hostParking,
+                                      NavigationDrivenStepOrigin::reservedHold,
+                                      NavigationDrivenStepOrigin::actionPrediction,
+                                      NavigationDrivenStepOrigin::observedActionAcknowledgement}) {
+                Fixture f(scale, reverse);
+                std::array<bool, 3> proposed{};
+                for (std::size_t i = 0; i < f.actors.size(); ++i) {
+                    proposed[i] = f.actors[i].proposedDynamics.has_value();
+                    if (proposed[i])
+                        f.actors[i].proposedDynamics->receipt->origin = origin;
+                }
+                f.solver.before = [&](std::size_t) {
+                    f.unchanged();
+                    return true;
+                };
+                require(f.publish().status == ActorPublicationStatus::success,
+                        "receipt group publication");
+                for (std::size_t i = 0; i < f.actors.size(); ++i) {
+                    const auto& receipt = f.actors[i].dynamics.receipt;
+                    require(receipt.has_value() == proposed[i],
+                            "only the current dynamics payload has a receipt");
+                    if (receipt)
+                        require(receipt->origin == origin
+                                    && receipt->constraint
+                                           == std::optional{TrajectoryConstraintStamp{
+                                               navigation_domains::volume, 23, 29}},
+                                "origin and complete source publish with the actual body");
+                }
+                f.solver.before = {};
+                require(f.publish().status == ActorPublicationStatus::success,
+                        "following non-model frame");
+                require(std::ranges::none_of(
+                            f.actors,
+                            [](const auto& actor) { return actor.dynamics.receipt.has_value(); }),
+                        "a later frame cannot reuse the previous receipt");
+                ++variants;
+            }
+    std::cout << "Studio_receipt_publication variants=" << variants
+              << " refused_sync=36 refused_allocation=3\n";
 }
 void allocationContracts() {
     for (std::size_t at = 0; at < 3; ++at) {
@@ -419,6 +479,7 @@ int main() {
         for (const float scale : {.5F, 1.F, 4.F})
             for (const bool reverse : {false, true})
                 refusals(scale, reverse);
+        receiptPublications();
         allocationContracts();
         boundsAndRecording();
         invalidObservations();

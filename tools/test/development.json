@@ -68,6 +68,18 @@
       "java": false,
       "python": false
     },
+    "studio-driven-receipt-journeys": {
+      "targets": ["rgn.editor-composed-dynamics-tests"],
+      "tests": ["editor-composed-dynamics"],
+      "java": false,
+      "python": false
+    },
+    "studio-driven-receipt": {
+      "targets": ["rgn.editor-dynamics-tests", "rgn.editor-composed-dynamics-tests", "rgn.editor-actor-motion-tests", "rgn.editor-actor-frame-tests", "rgn.editor-actor-admission-tests", "rgn.editor-frame-recording-tests"],
+      "tests": ["editor-dynamics", "editor-composed-dynamics", "editor-actor-motion", "editor-actor-frame", "editor-actor-admission", "editor-frame-recording", "editor-serialization-keys"],
+      "java": false,
+      "python": false
+    },
     "java-driven-receipt": {
       "targets": ["rgn.java-abi-layout"],
       "tests": ["java-abi-layout", "java-import-style", "java-api-parity"],

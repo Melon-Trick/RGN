@@ -1,0 +1,110 @@
+{
+  "base": "7a0a9afb2773c21128bd1bdeca1384cca957a65a",
+  "inputs": [
+    {
+      "path": "modules/rgn-studio/include/rgn_editor/actors/dynamics.h",
+      "bytes": 1637,
+      "lf_sha256": "5e017ae5d14125012efe5d03762528777c6eb10a56fc7da79721b14e69ed1ead"
+    },
+    {
+      "path": "modules/rgn-studio/include/rgn_editor/action_session.h",
+      "bytes": 4545,
+      "lf_sha256": "c289eafc7b9f8f91a3f8dd949b35b8ee41ba8df58a840d3661a7f701662588cf"
+    },
+    {
+      "path": "modules/rgn-studio/include/rgn_editor/actors/runtime/observation.h",
+      "bytes": 883,
+      "lf_sha256": "39f4a3aed1fa95afe31592994682d4d24c501ac5f76fed432f56e91739df52f2"
+    },
+    {
+      "path": "modules/rgn-studio/CMakeLists.txt",
+      "bytes": 73027,
+      "lf_sha256": "11ac4317df3e0e45c745ae565f1067986a553c8d350598a10243c4590461454b"
+    },
+    {
+      "path": "modules/rgn-studio/src/action_session_driven.cpp",
+      "bytes": 4487,
+      "lf_sha256": "5c963da037139b89956147654fd19b06166b101998153d33253704c86300b743"
+    },
+    {
+      "path": "modules/rgn-studio/src/runner_commands.cpp",
+      "bytes": 4040,
+      "lf_sha256": "f9080031e07ef1876d9a3fe3bc9d6b63170e3928b9bb6bd7c1c6bcdfd763da44"
+    },
+    {
+      "path": "modules/rgn-studio/src/runner_action_commands.cpp",
+      "bytes": 3258,
+      "lf_sha256": "0d203ed1486a7ee37ad84aac66e07502ed1ef903be78bda8fd6e96cac4622a46"
+    },
+    {
+      "path": "modules/rgn-studio/src/runner_dynamics.cpp",
+      "bytes": 4868,
+      "lf_sha256": "35b917e1f2e6d70476111741d0bb6f4c1871e60175fa704f57491ab2cb2900f1"
+    },
+    {
+      "path": "modules/rgn-studio/src/actors/runtime/motion_publication.cpp",
+      "bytes": 11368,
+      "lf_sha256": "21979ac3510dfebcdc5909caf1eec862b0c1604463948359a9a53127ea1b98f6"
+    },
+    {
+      "path": "modules/rgn-studio/src/actors/runtime/admission.cpp",
+      "bytes": 7029,
+      "lf_sha256": "fb49de42266656852846c110d6c176e46eae51d75bc3b878736af45add647606"
+    },
+    {
+      "path": "modules/rgn-studio/src/serialization/dynamics_json.h",
+      "bytes": 5325,
+      "lf_sha256": "1119a9b09921912a658c42af556d84aae740b98d191300445c04c56fbb8e8227"
+    },
+    {
+      "path": "modules/rgn-studio/serialization/keys.json",
+      "bytes": 23997,
+      "lf_sha256": "34efbf0898cd010ea49614c77785660cb980bd1455fabeab968f7a9922571547"
+    },
+    {
+      "path": "modules/rgn-studio/src/serialization/keys/dynamics_keys.h",
+      "bytes": 2141,
+      "lf_sha256": "54789b4e8b2b028e78e18fd1c9500d334cfaf71dadd69b4d6019a303440d9713"
+    },
+    {
+      "path": "modules/rgn-studio/tests/actor_motion_tests.cpp",
+      "bytes": 11595,
+      "lf_sha256": "6076a7466733d17e58281f91a611858afd6f6814d86901dc46d922daea2d0364"
+    },
+    {
+      "path": "modules/rgn-studio/tests/actor_frame_publication_tests.cpp",
+      "bytes": 22063,
+      "lf_sha256": "07c25048fc3f9bb174426f4f6ff0dde3c99e903768dd0b7c98a7aed6b9a525d3"
+    },
+    {
+      "path": "modules/rgn-studio/tests/actor_admission_tests.cpp",
+      "bytes": 10048,
+      "lf_sha256": "cedf8ec8bc2d68b4f96a3d3670e5456c323eb2c8a829f9cd4d6cf1ca64d9aa3c"
+    },
+    {
+      "path": "modules/rgn-studio/tests/composed_dynamics_tests.cpp",
+      "bytes": 14042,
+      "lf_sha256": "644158b8c0c86538e12739b08bf91e1ec18b298fc27f5ca92642be0e015083c4"
+    },
+    {
+      "path": "modules/rgn-studio/tests/dynamics_tests.cpp",
+      "bytes": 24803,
+      "lf_sha256": "c90c6e14bbe6d7b53f38429e0cb62eab36036f1af26fa70bdaf664ebf627df1f"
+    },
+    {
+      "path": "modules/rgn-studio/tests/actor_frame_recording_tests.cpp",
+      "bytes": 9720,
+      "lf_sha256": "c3492290cc8a36dd256c4da9fbac509027d4bf9e7fbf51bf3e0bf5ba66592731"
+    },
+    {
+      "path": "tools/test/development.json",
+      "bytes": 98419,
+      "lf_sha256": "48842a0853ec29926d00cb7cee8e28db5e1c8eae361c2205de4e043c0604d90b"
+    },
+    {
+      "path": "tools/test/test_development_scopes.py",
+      "bytes": 8274,
+      "lf_sha256": "29d6b62ce4b9f8b86c33f5a0eaf1bb5063b0ab32b5a16a517d2025e4eb09548f"
+    }
+  ]
+}

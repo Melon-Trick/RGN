@@ -138,6 +138,8 @@ void applyMotion(ActorState& actor, const ActorMotionPublication& prepared) noex
     static_assert(std::is_trivially_copyable_v<rgn::Vec3>);
     if (prepared.dynamics)
         actor.dynamics = *prepared.dynamics;
+    else
+        actor.dynamics.receipt.reset();
     actor.position = prepared.pose.position;
     actor.velocity = prepared.pose.velocity;
     actor.acceleration = prepared.acceleration;

@@ -18,6 +18,15 @@ class ScopeCompositionTests(unittest.TestCase):
     def setUp(self):
         self.policy = development.load_policy(development.POLICY)
 
+    def test_studio_driven_receipt_selects_direct_consumers_only(self):
+        _, journey = compose_scopes(self.policy, ["studio-driven-receipt-journeys"], [])
+        self.assertEqual(journey, {"targets": ["rgn.editor-composed-dynamics-tests"], "tests": ["editor-composed-dynamics"], "java": False, "python": False})
+        _, selected = compose_scopes(self.policy, ["studio-driven-receipt"], [])
+        self.assertEqual(selected["targets"], ["rgn.editor-dynamics-tests", "rgn.editor-composed-dynamics-tests", "rgn.editor-actor-motion-tests", "rgn.editor-actor-frame-tests", "rgn.editor-actor-admission-tests", "rgn.editor-frame-recording-tests"])
+        self.assertEqual(selected["tests"], ["editor-dynamics", "editor-composed-dynamics", "editor-actor-motion", "editor-actor-frame", "editor-actor-admission", "editor-frame-recording", "editor-serialization-keys"])
+        self.assertFalse(selected["java"])
+        self.assertFalse(selected["python"])
+
     def test_java_driven_receipt_keeps_gradle_main_separate(self):
         _, selected = compose_scopes(self.policy, ["java-driven-receipt"], [])
         self.assertEqual(selected["targets"], ["rgn.java-abi-layout"])

@@ -1,9 +1,11 @@
 #include <rgn/motion/constraints/movement_state_identity.h>
+#include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/motion/models/navigation_motion_model.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 
 #include <cstddef>
 #include <exception>
+#include <optional>
 #include <stdexcept>
 #include <vector>
 
@@ -19,6 +21,14 @@ namespace rgn_editor {
 namespace {
 using rgn::motion_detail::identicalFloat;
 using rgn::motion_detail::identicalVector;
+bool sameReceipt(const std::optional<rgn::NavigationDrivenStepReceipt>& a,
+                 const std::optional<rgn::NavigationDrivenStepReceipt>& b) noexcept {
+    // Fixed-size fact comparison: O(1) time/space, no allocation, callback or
+    // retained state. This preserves the complete observation read-set; it
+    // neither certifies contacts nor turns metadata into execution authority.
+    return a.has_value() == b.has_value()
+           && (!a || (a->origin == b->origin && a->constraint == b->constraint));
+}
 bool sameControl(const rgn::NavigationMotionControl& a,
                  const rgn::NavigationMotionControl& b) noexcept {
     return identicalFloat(a.throttle, b.throttle) && identicalFloat(a.brake, b.brake)
@@ -87,7 +97,8 @@ bool matchesActorObservation(const ActorState& state, const ActorObservation& ob
     return !observed.dynamics
            || (sameMotion(state.dynamics.motion, observed.dynamics->motion)
                && sameControl(state.dynamics.control, observed.dynamics->control)
-               && state.dynamics.modelSteps == observed.dynamics->modelSteps);
+               && state.dynamics.modelSteps == observed.dynamics->modelSteps
+               && sameReceipt(state.dynamics.receipt, observed.dynamics->receipt));
 }
 void restoreActorObservation(ActorState& state, const ActorObservation& observed) {
     state.position = observed.movement.position;

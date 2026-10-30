@@ -1,6 +1,6 @@
 # Tickets actifs
 
-État du **30 octobre 2026** ; migration RGN, suivi physique et consommation des
+État du **31 octobre 2026** ; migration RGN, suivi physique et consommation des
 conflits Studio [qualifiés dans leurs périmètres](test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
 **11 tickets actifs ; aucun clos par ces lots.**
 ARCH-001/PUB-001 : [rétention Maven possédée](test/benchmarks/reports/java-publication-retention-20261030/README.md),
@@ -27,8 +27,13 @@ cinq seuls CTests et dix tests de sélection par OS. Le catalogue ABI et le
 parcours Java historique passent aussi par OS. Le [reçu Java public](test/benchmarks/reports/java-driven-receipt-20261030/README.md)
 est maintenant qualifié : résultats historiques conservés,24 comparaisons
 contrôleur et huit Engine par OS, huit parcours d'action par OS, trois seuls
-gardes et onze tests de sélection par OS. Studio et capacités physiques
-restent ouverts ; chargeur Java1.141 vérifié contre l'ancien1.140 Linux. Le probe de layout garde sa
+gardes et onze tests de sélection par OS ; chargeur Java1.141 vérifié contre
+l'ancien1.140 Linux. Le [raccord Studio](test/benchmarks/reports/studio-driven-receipt-20261031/README.md) conserve les faits avec le
+corps jusqu'à la publication, au read-set, à la timeline et au rapport : sept
+seuls contrats avant/après par OS, puis un seul rejeu composé final ; douze
+tests de sélection par OS.53 JSON régénérés par OS conservent leurs anciens
+champs hors CPU et stockage réellement chargé (+48 octets par slot).
+Les capacités physiques restent ouvertes. Le probe de layout garde sa
 complexité cognitive héritée29 sous ARCH-001/LINT-002.
 Coût multidomaine qualifié : borne pure partagée, sans cache ni allocation ;
 2 352 variantes par OS, 17 contrats puis quatre finaux et FFM/publication,

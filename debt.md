@@ -490,7 +490,7 @@ réponses libres réelles et 18 contre-exemples de parking ; aucune qualificatio
 de contact. La [façade est raccordée](test/benchmarks/reports/engine-driven-origin-20261030/README.md)
 avec publication du reçu après sa commande finale ; 18 refus d’entrée, deux corps
 masqués, 16 variantes d’action et quatre attentes de worker par OS. Les
-consommateurs Java/Studio et la réalisation physique restent ouverts. Le [contrat C++](test/benchmarks/reports/driven-public-contract-20261030/README.md)
+capacités de réalisation physique restent ouvertes après transport C++/C/Java/Studio. Le [contrat C++](test/benchmarks/reports/driven-public-contract-20261030/README.md)
 porte maintenant les mêmes faits avec les surcharges Motion/Service/Engine ;
 trois accès privés supprimés, aucune donnée ajoutée aux anciens résultats.
 Les six contrats directs et trois consommateurs sans accès interne passent
@@ -503,8 +503,16 @@ est maintenant exposé et qualifié : trois résultats historiques conservés,
 24 comparaisons contrôleur et huit Engine par OS ; quatre arrivées et quatre
 interruptions acquittées par OS. Trois gardes directs et onze tests de sélection
 par OS. La complétion suivie d'un pas modèle décrit ce dernier producteur ;
-l'acquittement au repos a sa propre origine. Studio puis la réalisation des
-capacités physiques restent à raccorder ; aucun nouveau mode de navigation.
+l'acquittement au repos a sa propre origine. Le [raccord Studio](test/benchmarks/reports/studio-driven-receipt-20261031/README.md)
+transporte maintenant les faits avec le candidat et le corps publié, puis ses
+captures/rapports, sans état parallèle de dernière origine. Sept contrats
+avant/après par OS,53 JSON régénérés et douze tests de sélection par OS ;
+seul le témoin composé est rejoué après son comptage final. Le stockage
+effectivement chargé augmente de48 octets par slot, plafonds inchangés.
+Douze unités strictes passent ; scores hérités27/134 en production et48/35/129
+en tests reproduits à l'identique sous ARCH-001/LINT-002. La différence de deux
+frames sur les deux parcours inversés Linux était déjà présente à la référence.
+Les capacités physiques restent à raccorder ; aucun nouveau mode de navigation.
 Le probe de layout garde son `main` cognitif29 hérité, reproduit à la référence ;
 constat ARCH-001/LINT-002, sans prétendre une revue cognitive globale passante.
 Le scratch du lot est archivé puis retiré. L'inventaire WSL conserve onze

@@ -1,16 +1,20 @@
 #include <rgn/engine/registry/navigation_motion_model_registry.h>
+#include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/motion/control/navigation_traffic_arbitration.h>
 #include <rgn/motion/models/navigation_motion_driver.h>
 #include <rgn/motion/models/navigation_motion_model.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/planning/coordination/navigation_formation.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <filesystem>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -22,6 +26,7 @@
 #include <rgn_editor/actors/dynamics.h>
 #include <rgn_editor/framework/io/json_file.h>
 #include <rgn_editor/jobs/scene_job.h>
+#include <rgn_editor/jobs/scene_preparation.h>
 #include <rgn_editor/reporting/report_io.h>
 #include <rgn_editor/reporting/run_report.h>
 #include <rgn_editor/runner.h>
@@ -30,6 +35,7 @@
 #include <rgn_editor/scene/scene_json.h>
 
 #include "assertions.h"
+#include "serialization/dynamics_json.h"
 namespace {
 using namespace rgn_editor;
 using namespace rgn;
@@ -73,6 +79,42 @@ Document scene(const std::filesystem::path& source, DynamicsKind kind, bool reve
     actor.dynamics.kind = kind;
     actor.dynamics.forward = reverse ? Vec3{-1, 0, 0} : Vec3{1, 0, 0};
     return document;
+}
+void requireModelReceipt(const DynamicsFrame& frame) {
+    require(frame.receipt && frame.receipt->origin == NavigationDrivenStepOrigin::model
+                && !frame.receipt->constraint,
+            "ordinary native model producer is retained with its timeline body without an invented "
+            "stamp");
+}
+void receiptJson() {
+    DynamicsFrame frame;
+    require(!dynamicsFrameJson(frame).contains("step_receipt"),
+            "old frame JSON has no invented receipt");
+    std::size_t variants{};
+    for (const auto origin : {NavigationDrivenStepOrigin::model,
+                              NavigationDrivenStepOrigin::hostParking,
+                              NavigationDrivenStepOrigin::reservedHold,
+                              NavigationDrivenStepOrigin::actionPrediction,
+                              NavigationDrivenStepOrigin::observedActionAcknowledgement})
+        for (const bool stamped : {false, true}) {
+            frame.receipt = NavigationDrivenStepReceipt{origin, std::nullopt};
+            if (stamped)
+                frame.receipt->constraint = TrajectoryConstraintStamp{
+                    navigation_domains::volume, std::numeric_limits<std::uint64_t>::max(), 71};
+            const auto json = dynamicsFrameJson(frame);
+            const auto& receipt = json.at("step_receipt");
+            require(receipt.at("origin") == static_cast<unsigned>(origin),
+                    "JSON preserves native origin identity");
+            const auto& stamp = receipt.at("constraint");
+            require(stamp.is_null() != stamped, "JSON preserves optional certificate absence");
+            if (stamped)
+                require(stamp.at("domain") == navigation_domains::volume.value()
+                            && stamp.at("source") == std::numeric_limits<std::uint64_t>::max()
+                            && stamp.at("revision") == 71,
+                        "JSON preserves all unsigned stamp identities");
+            ++variants;
+        }
+    std::cout << "Studio_receipt_json variants=" << variants << " legacy_absence=1\n";
 }
 void fitting() {
     ActorDynamics config;
@@ -276,6 +318,7 @@ void runnerContracts(const std::filesystem::path& source, const std::filesystem:
         const auto& history = runner.timeline().frames();
         require(history.size() > 2 && history[1].actors[0].dynamics.has_value(),
                 "timeline must retain model state and actuator controls");
+        requireModelReceipt(*history[1].actors[0].dynamics);
         const auto saved = history[1].actors[0].dynamics->motion.state.transform;
         require(runner.reset(document) && saved.translation != runner.actors()[0].position,
                 "reset must not rewrite captured native poses");
@@ -421,6 +464,7 @@ int main(int argc, char** argv) {
     try {
         const std::filesystem::path output = argv[2];
         std::filesystem::create_directories(output);
+        receiptJson();
         fitting();
         collision(argv[1]);
         rejectActions(argv[3]);

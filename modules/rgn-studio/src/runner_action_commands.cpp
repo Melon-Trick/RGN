@@ -9,7 +9,9 @@
 #include <utility>
 
 #include <rgn_editor/action_session.h>
+#include <rgn_editor/actors/definition.h>
 #include <rgn_editor/actors/dynamics.h>
+#include <rgn_editor/reporting/run_failure_code.h>
 #include <rgn_editor/reporting/run_report.h>
 #include <rgn_editor/runner.h>
 #include <rgn_editor/scene/document.h>
@@ -50,8 +52,8 @@ bool Runner::prepareActionCommand(std::size_t index,
                 index, RunFailureKind::actionReservationDeviation, "Action hors reservation");
     }
     if (frame.dynamics) {
-        actor.proposedDynamics =
-            DynamicsFrame{frame.dynamics->motion, frame.dynamics->control, frame.modelSteps};
+        actor.proposedDynamics = DynamicsFrame{
+            frame.dynamics->motion, frame.dynamics->control, frame.modelSteps, frame.receipt};
         actor.proposedMotion = frame.dynamics->movementState();
     }
     command = frame.movement;

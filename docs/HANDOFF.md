@@ -60,7 +60,15 @@ historique et les faits optionnels du même appel ; aucun état retenu ni nouvea
 mode.24 comparaisons contrôleur et huit Engine par OS, huit parcours d'action
 par OS ; trois gardes directs et onze tests de sélection par OS. Chargeur1.141,
 ancien1.140 Linux refusé avant liaison ; Javadoc de cinq fichiers publics passe.
-Suite : Studio dans un commit distinct, puis consommation et capacités physiques. Les anciennes limites restent
+Le [raccord Studio](../test/benchmarks/reports/studio-driven-receipt-20261031/README.md) est intégré dans son propre lot : candidat,
+publication atomique, observation/read-set, timeline et rapport partagent le
+reçu avec le corps. Sept seuls contrats avant/après par OS et douze tests de
+sélection ; un seul rejeu composé final.53 JSON régénérés par OS conservent les
+anciens champs hors CPU et coût du payload (+48 octets par slot, plafonds
+inchangés). Douze unités strictes ; cinq complexités héritées27/134/48/35/129
+inchangées et suivies. Aucun modèle de contact qualifié par ces faits.
+Suite : capacités physiques de contact/parking et refus Ground, dans le
+consommateur Lab/World existant, sans nouvelle autorité ou budget caché. Les anciennes limites restent
 ouvertes ; aucune case close par le regroupement. Compteur128/222,11 tickets actifs.
 [Commandes et propriétaires](gradle_build.md). Aucun job vivant après qualification.
 

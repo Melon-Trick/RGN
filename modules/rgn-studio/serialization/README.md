@@ -27,6 +27,13 @@ partagés de leurs champs ; leurs chemins sont référencés dans le catalogue.
 La clé stable `LayerDefinition::key` est indépendante du libellé `label` : les
 anciens noms sauvegardés restent inchangés lorsque la présentation évolue.
 
+Le payload de rapport `dynamicsFrameJson` ajoute un `step_receipt` optionnel :
+origine numérique native et certificat optionnel (`domain`, `source`, `revision`).
+Les six noms appartiennent au format `dynamics`. L'absence n'invente pas de reçu ;
+les anciens champs et scènes restent inchangés. Le reçu décrit le producteur de
+ce payload, y compris dans une capture historique ou un candidat refusé ; il
+ne certifie aucun contact et n'autorise pas à rejouer un mouvement.
+
 Les états et modes fermés utilisent leurs enums et catalogues de valeurs existants.
 Les chaînes comme `"cbs"`, `"priority"` ou `"fixed"` sont des **valeurs** du
 format, distinctes des noms de champs. Les identifiants extensibles de plugins,

@@ -1,5 +1,6 @@
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/motion/control/navigation_reservation_execution.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
 
@@ -26,17 +27,23 @@ MovementCommand prepareMovementCommand(ActorState& actor,
     MovementCommand command;
     if (actor.reservation && actor.model) {
         const auto physical = actor.drivenForecast(definition);
+        std::optional<NavigationDrivenStepOrigin> origin;
         const auto step = executeReservedDrivenMovement(actor.controller,
                                                         *actor.model,
                                                         physical.settings,
                                                         physical.observed,
                                                         *actor.reservation,
-                                                        timeStep);
+                                                        timeStep,
+                                                        origin);
         actor.reservationResult = step.reservation;
         if (step.reservation.status == ReservationStatus::success) {
             command = step.driven.movement;
             actor.proposedDynamics = DynamicsFrame{
-                step.driven.next.motion, step.driven.next.control, step.driven.modelSteps};
+                step.driven.next.motion,
+                step.driven.next.control,
+                step.driven.modelSteps,
+                origin ? std::optional{NavigationDrivenStepReceipt{*origin, std::nullopt}}
+                       : std::nullopt};
         }
     } else if (actor.reservation) {
         const auto step =

@@ -1,11 +1,18 @@
+#include <rgn/motion/control/navigation_driven_step_receipt.h>
+#include <rgn/motion/models/navigation_motion_model.h>
 #include <rgn/navigation/configuration/navigation_defaults.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <exception>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 
@@ -15,6 +22,7 @@
 #include <rgn_editor/scene/document.h>
 #include <rgn_editor/scene/scene_io.h>
 #include <rgn_editor/scene/scene_json.h>
+#include <rgn_editor/timeline/run_timeline.h>
 
 #include "assertions.h"
 namespace {
@@ -77,6 +85,27 @@ Document fixture(const std::filesystem::path& input) {
     d.actors.front().start = {-4, 0, 0};
     d.actors.front().goal = {4, 0, 0};
     return d;
+}
+void receiptHistory() {
+    std::array<ActorState, 1> actors;
+    actors.front().model = std::make_shared<rgn::GroundVehicleMotionModel>();
+    actors.front().dynamics.receipt = rgn::NavigationDrivenStepReceipt{
+        rgn::NavigationDrivenStepOrigin::reservedHold,
+        rgn::TrajectoryConstraintStamp{rgn::navigation_domains::ground, 47, 53}};
+    RunTimeline history;
+    history.record(actors, 1, .25);
+    actors.front().dynamics.receipt.reset();
+    history.record(actors, 2, .5);
+    require(history.frames().size() == 2, "two historical observations retained");
+    const auto& before = history.frames().front().actors.front().dynamics->receipt;
+    const auto& after = history.frames().back().actors.front().dynamics->receipt;
+    require(before && before->origin == rgn::NavigationDrivenStepOrigin::reservedHold
+                && before->constraint
+                       == std::optional{rgn::TrajectoryConstraintStamp{
+                           rgn::navigation_domains::ground, 47, 53}}
+                && !after,
+            "timeline owns receipt with its original body; later absence does not rewrite history");
+    std::cout << "Studio_receipt_history independent_frames=2\n";
 }
 void runtime(const std::filesystem::path& input, const std::filesystem::path& output) {
     for (const std::size_t points : {0U, 1U, 3U})
@@ -153,6 +182,7 @@ int main(int argc, char** argv) {
         require(argc == 3, "fixture and output directory required");
         const std::filesystem::path output(argv[2]);
         std::filesystem::create_directories(output);
+        receiptHistory();
         codecs(output);
         runtime(argv[1], output);
         std::cout << "frame_recording_roundtrips=9 invalid_limits=10 runtime_limits=6 "

@@ -182,11 +182,18 @@ Le [contrat Java public](../test/benchmarks/reports/java-driven-receipt-20261030
 conserve le résultat historique et un `Optional<DrivenStepReceipt>` du même
 appel ; les trois anciens records sont inchangés. Le décodeur partagé ne déduit
 jamais l'origine du statut ou du travail. Le chargeur exige1.141 avant liaison.
-Suite : Studio puis capacités d'application réelles. Le scope `java-driven-receipt`
+Le [raccord Studio](../test/benchmarks/reports/studio-driven-receipt-20261031/README.md) utilise le même reçu : `ActionFrame`, puis
+`DynamicsFrame` candidat/publié, `ActorObservation`, timeline et rapport. Le
+read-set compare aussi les faits ; l'ancien alias natif est remplacé par la
+valeur possédée des acteurs. Ne jamais employer une capture historique comme
+nouvelle commande ou déduire une capacité physique de l'origine.
+Les scopes `studio-driven-receipt` (sept contrats) et
+`studio-driven-receipt-journeys` (un seul composé) gardent leurs portées explicites.
+Suite : capacités d'application réelles. Le scope `java-driven-receipt`
 sélectionne trois seuls gardes Java/ABI ; le main Gradle ciblé est
 `JavaDrivenReceiptTest`. Le scope C distinct `driven-receipt-abi` garde ses
 cinq seuls contrats ; son main minimal `JavaDrivenReceiptAbiTest` reste utile
-pour catalogue/ancien consommateur. Aucun de ces passages ne qualifie Studio.
+pour catalogue/ancien consommateur. Les qualifications Java et Studio restent distinctes.
 
 ## Retrouver le bon étage
 

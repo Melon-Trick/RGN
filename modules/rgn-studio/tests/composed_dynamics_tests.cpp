@@ -1,3 +1,5 @@
+#include <rgn/motion/control/navigation_driven_step_receipt.h>
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -10,6 +12,7 @@
 
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
+#include <rgn_editor/actors/runtime/actor_state.h>
 #include <rgn_editor/framework/io/json_file.h>
 #include <rgn_editor/reporting/report_io.h>
 #include <rgn_editor/reporting/run_report.h>
@@ -23,6 +26,52 @@
 #include "rgn/motion/control/navigation_traffic_arbitration.h"
 #include "rgn/navigation/foundation/navigation_types.h"
 #include "rgn_editor/actors/dynamics.h"
+
+namespace {
+// Receipt transport has its own test owner; route simulation and physical
+// assertions keep the existing journey's control flow and thresholds.
+struct ReceiptCounts {
+    std::size_t models{}, actions{}, parking{}, acknowledgements{}, holds{}, absent{};
+    void observe(const rgn_editor::ActorState& actor) {
+        using rgn::NavigationDrivenStepOrigin;
+        if (!actor.dynamics.receipt) {
+            ++absent;
+            return;
+        }
+        const auto& receipt = *actor.dynamics.receipt;
+        editor_tests::require(receipt.constraint.has_value(),
+                              "action-session native step retains its prepared source");
+        switch (receipt.origin) {
+            case NavigationDrivenStepOrigin::model:
+                ++models;
+                break;
+            case NavigationDrivenStepOrigin::actionPrediction:
+                ++actions;
+                break;
+            case NavigationDrivenStepOrigin::hostParking:
+                ++parking;
+                break;
+            case NavigationDrivenStepOrigin::observedActionAcknowledgement:
+                ++acknowledgements;
+                break;
+            case NavigationDrivenStepOrigin::reservedHold:
+                ++holds;
+                break;
+        }
+    }
+    void verify(const std::string& label, std::size_t observations) const {
+        editor_tests::require(models > 0 && actions > 0,
+                              "real Studio route publishes model and action producer receipts");
+        editor_tests::require(
+            models + actions + parking + acknowledgements + holds + absent == observations,
+            "every observed frame is accounted without inferring its native producer");
+        std::cout << "Studio_receipt_composed " << label << " model=" << models
+                  << " action=" << actions << " parking=" << parking
+                  << " acknowledgement=" << acknowledgements << " hold=" << holds
+                  << " absent=" << absent << '\n';
+    }
+};
+} // namespace
 
 int main(int argc, char** argv) {
     using namespace rgn_editor;
@@ -81,6 +130,7 @@ int main(int argc, char** argv) {
                     double peakSpeed{}, peakAcceleration{}, peakJerk{};
                     std::size_t measuredSteps{};
                     std::size_t observationChecks{};
+                    ReceiptCounts receipts;
                     auto trace = nlohmann::json::array();
                     const auto magnitude = [](Vec3 v) {
                         return std::hypot(double(v.x), double(v.y), double(v.z));
@@ -116,6 +166,7 @@ int main(int argc, char** argv) {
                                     && actor.dynamics.control.valid(),
                                 "all model/action steps publish valid native state and control");
                             ++observationChecks;
+                            receipts.observe(actor);
                             trace.push_back(
                                 {{"seconds", runner.seconds},
                                  {"actor", i},
@@ -150,6 +201,7 @@ int main(int argc, char** argv) {
                             ++measuredSteps;
                         }
                     }
+                    receipts.verify(label, observationChecks);
                     require(measuredSteps > 0, "continuous model steps measured");
                     if (!reserved)
                         require(compared > 0, "composite individual forecasts compared in Studio");

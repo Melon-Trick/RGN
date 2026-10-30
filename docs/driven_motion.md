@@ -66,7 +66,8 @@ Ne pas rejouer une prédiction acquittée ni transformer une origine parking en
 capacité de contact/maintien physique. L'hôte reste seul propriétaire de
 l'application et doit fournir une observation fraîche au pas suivant.
 Le chargeur Java exige1.141 avant de lier les trois ports ;
-[qualification et limites](../test/benchmarks/reports/java-driven-receipt-20261030/README.md). Studio reste à raccorder.
+[qualification et limites](../test/benchmarks/reports/java-driven-receipt-20261030/README.md). Le [raccord Studio](../test/benchmarks/reports/studio-driven-receipt-20261031/README.md) conserve les mêmes faits dans la publication,
+les captures et rapports. Ils ne fournissent toujours aucune capacité de contact/parking.
 
 ## Observation et exécution
 

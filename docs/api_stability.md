@@ -21,7 +21,9 @@ Java lie désormais les trois ports après contrôle du minimum1.141.
 avec les faits optionnels ; les anciens résultats, constructeurs et méthodes
 restent conservés. Une JVM Linux avec la vraie bibliothèque1.140 vérifie son
 refus avant liaison. Le [contrat Java et ses limites](../test/benchmarks/reports/java-driven-receipt-20261030/README.md) est qualifié
-séparément du lot C/ABI ; Studio reste à raccorder. [Preuves et limites](../test/benchmarks/reports/driven-receipt-abi-20261030/README.md).
+séparément du lot C/ABI. Le [transport Studio](../test/benchmarks/reports/studio-driven-receipt-20261031/README.md) possède son
+payload C++ et le reçu avec la publication corporelle ; aucun layout C/Java
+n'est modifié par ce raccord et aucune capacité physique n'est implicite. [Preuves et limites](../test/benchmarks/reports/driven-receipt-abi-20261030/README.md).
 
 ## ABI 1.140 — Remplacement Ground monolithique
 
