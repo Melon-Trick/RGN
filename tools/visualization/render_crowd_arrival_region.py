@@ -13,7 +13,7 @@ import numpy as np
 
 from render_crowd_matrix import color, load
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "editor"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "modules/rgn-studio"))
 from campaign.outcomes import summarize_outcomes
 
 

@@ -102,9 +102,9 @@ class GradleNativeContract(unittest.TestCase):
             self.assertEqual(selected[-2:], ["--scope", "vector-norm"])
             self.assertEqual(selected[selected.index("--cmake") + 1], config["CMAKE_COMMAND"])
             self.assertEqual(selected[selected.index("--path") + 1], "modules/rgn-engine")
-            args.path = "tools\\editor"
+            args.path = "modules\\rgn-studio"
             selected = BRIDGE.command(args)
-            self.assertEqual(selected[selected.index("--path") + 1], "tools/editor")
+            self.assertEqual(selected[selected.index("--path") + 1], "modules/rgn-studio")
 
     def test_broad_empty_or_recursive_check_selection_is_rejected(self):
         for scopes in (None, ["auto"], ["full"], ["bindings"], ["tools"], ["docs"], ["unknown"], [""]):

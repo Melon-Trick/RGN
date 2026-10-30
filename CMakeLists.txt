@@ -73,7 +73,8 @@ add_subdirectory(modules/rgn-engine native)
 option(RGN_BUILD_EDITOR "Build the native desktop navigation editor" OFF)
 option(RGN_BUILD_EDITOR_HEADLESS "Build the shared editor runner without graphics" OFF)
 if(RGN_BUILD_EDITOR OR RGN_BUILD_EDITOR_HEADLESS)
-    add_subdirectory(tools/editor)
+    # Keep the configured binary namespace used by launchers and consumers.
+    add_subdirectory(modules/rgn-studio tools/editor)
 endif()
 
 option(RGN_BUILD_LAB

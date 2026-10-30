@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ROOTS = ("modules/rgn-engine/include/", "modules/rgn-engine/internal/", "modules/rgn-engine/src/", "modules/rgn-engine/tests/",
          "modules/rgn-engine/benchmarks/", "modules/rgn-java/src/", "modules/rgn-engine/tools/", "test/lab/",
          "test/benchmarks/",
-         "tools/editor/src/", "tools/editor/include/", "tools/editor/tests/", "tools/scene/",)
+         "modules/rgn-studio/src/", "modules/rgn-studio/include/", "modules/rgn-studio/tests/", "tools/scene/",)
 CPP = {".c", ".cc", ".cpp", ".cxx", ".h", ".hpp"}
 FUNCTIONS = {"function_definition", "method_declaration", "constructor_declaration",
              "compact_constructor_declaration"}
@@ -38,7 +38,7 @@ def source_files() -> list[str]:
 
 
 def scope(path: str) -> str:
-    if path.startswith(("modules/rgn-engine/tools/", "test/lab/", "test/benchmarks/", "tools/editor/", "tools/scene/",)):
+    if path.startswith(("modules/rgn-engine/tools/", "test/lab/", "test/benchmarks/", "modules/rgn-studio/", "tools/scene/",)):
         return "support"
     if path.startswith(("modules/rgn-engine/tests/", "modules/rgn-engine/benchmarks/")) or any(
         f"/src/{part}/" in path for part in ("test", "nativeIntegrationTest", "testFixtures")

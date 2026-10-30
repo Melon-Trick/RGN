@@ -92,7 +92,7 @@ From PowerShell, use WSL for the same commands, or launch the existing editor:
 wsl cmake --preset lab
 wsl cmake --build --preset lab
 wsl ctest --preset lab
-.\tools\editor\run.ps1 test\lab\scenarios\procedural_hills.json
+.\modules\rgn-studio\run.ps1 test\lab\scenarios\procedural_hills.json
 ```
 
 For one scenario under Linux/WSL:
@@ -105,7 +105,7 @@ For one scenario under Linux/WSL:
 
 The lab always runs headless. `--headless` remains accepted for existing callers;
 `--live` and `--connect` have been removed with Rerun. The existing
-[Navigation Studio](../../tools/editor/README.md) imports scenario geometry and
+[Navigation Studio](../../modules/rgn-studio/README.md) imports scenario geometry and
 agent settings and provides its own execution, reports and timeline. Importing a
 scenario does not replay the lab's recorded Jolt dynamics or moving obstacle.
 

@@ -17,6 +17,7 @@ class JavaSourceInventory(unittest.TestCase):
                  "bindings/java/src/main/java/A.java", "modules/rgn-java/build/A.java",
                  "test/integrations/vendor/A.java", "modules/rgn-java/src/main/java/Missing.java",
                  "modules/rgn-engine/src/a.cpp", "native/src/a.cpp", "modules/rgn-java/src/main/java/A.java"]
+        names.extend(["modules/rgn-studio/src/b.cpp", "tools/editor/src/b.cpp"])
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             for name in names:
@@ -29,9 +30,10 @@ class JavaSourceInventory(unittest.TestCase):
             with patch.object(inventory, "ROOT", root), patch.object(inventory.subprocess, "run", return_value=result):
                 self.assertEqual(inventory.source_files(),
                                  ["modules/rgn-engine/src/a.cpp", "modules/rgn-java/src/main/java/A.java",
-                                  "modules/rgn-java/src/test/java/B.java"])
+                                  "modules/rgn-java/src/test/java/B.java", "modules/rgn-studio/src/b.cpp"])
 
     def test_source_roles_survive_the_owner_relocation(self):
+        self.assertEqual(inventory.scope("modules/rgn-studio/src/b.cpp"), "support")
         self.assertEqual(inventory.scope("modules/rgn-java/src/main/java/A.java"), "production")
         for source_set in ("test", "nativeIntegrationTest", "testFixtures"):
             self.assertEqual(inventory.scope(f"modules/rgn-java/src/{source_set}/java/A.java"), "verification")

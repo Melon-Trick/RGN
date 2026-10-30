@@ -1,6 +1,18 @@
 {
   "version": 1,
   "scopes": {
+    "studio-module-layout": {
+      "targets": ["rgn.editor-report", "rgn.editor-scene-edit-tests", "rgn.editor-actor-codec-tests"],
+      "tests": ["editor-scene-edit", "editor-actor-codec", "editor-serialization-keys", "editor-vendor", "editor-boundaries", "editor-boundaries-guard", "editor-headless-launcher"],
+      "java": false,
+      "python": false
+    },
+    "studio-module-desktop": {
+      "targets": ["rgn.editor", "rgn.editor-input-tests"],
+      "tests": ["editor-input"],
+      "java": false,
+      "python": false
+    },
     "motion-package-ownership": {
       "targets": ["rgn_native"],
       "tests": ["motion-control-packages"],

@@ -1,9 +1,9 @@
 name: desktop-editor
 on:
   push:
-    paths: ["tools/editor/**", "tools/scene/**", "modules/rgn-engine/**", "test/lab/**", "CMakeLists.txt", ".github/workflows/editor.yml"]
+    paths: ["modules/rgn-studio/**", "tools/scene/**", "modules/rgn-engine/**", "test/lab/**", "CMakeLists.txt", ".github/workflows/editor.yml"]
   pull_request:
-    paths: ["tools/editor/**", "tools/scene/**", "modules/rgn-engine/**", "test/lab/**", "CMakeLists.txt", ".github/workflows/editor.yml"]
+    paths: ["modules/rgn-studio/**", "tools/scene/**", "modules/rgn-engine/**", "test/lab/**", "CMakeLists.txt", ".github/workflows/editor.yml"]
 jobs:
   editor:
     strategy:
@@ -24,7 +24,7 @@ jobs:
         run: ctest --test-dir build/editor -C Release -R editor- --output-on-failure --output-junit editor-contracts.xml
       - name: Linux native image
         if: runner.os == 'Linux'
-        run: xvfb-run -a python3 tools/editor/capture_scenarios.py --build build/editor/tools/editor --output build/editor/evidence
+        run: xvfb-run -a python3 modules/rgn-studio/capture_scenarios.py --build build/editor/tools/editor --output build/editor/evidence
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -38,4 +38,4 @@ tools/test/test_configuration_catalog.py text eol=lf
 # Preserve exact upstream corpus bytes, including CRLF/trailing spaces, for SHA-256 checks.
 test/fixtures/recast-v1.6.0/*.obj -text -whitespace
 test/fixtures/recast-v1.6.0/License.txt -text -whitespace
-tools/editor/vendor/** -text -whitespace
+modules/rgn-studio/vendor/** -text -whitespace

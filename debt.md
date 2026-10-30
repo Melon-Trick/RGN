@@ -833,7 +833,7 @@ visuelles `view` ; l’adaptateur est lié dans `rgn_editor_interaction`, ancien
 chemins supprimés. Refus initial conservé et contrats actuels inclus dans la
 suite Studio. [Frontière](test/benchmarks/reports/studio-cbs-panel-boundary-20261009/README.md).
 
-Le lancement Windows par `tools/editor/run.ps1` est restauré sur GCC13
+Le lancement Windows par `modules/rgn-studio/run.ps1` est restauré sur GCC13
 MinGW x86_64 Release : copies, masquages, invariants nullable explicites et
 tri lexicographique du tableau de six sommets corrigés sans warning désactivé.
 Build desktop/capture inspectée, coordination35/Java/publication, incrémental22
@@ -868,7 +868,7 @@ Le catalogue historique 24/24 et ses variantes ne couvrent pas toutes les foules
 Le saut hors portée est corrigé sous Windows ; Linux ciblé ultérieur ne vaut pas
 qualification globale. `physics=not_simulated` doit rester explicite : les
 balayages de corps et arrivées ne constituent pas un moteur physique hôte complet.
-[Usage](tools/editor/README.md), [fluidité](test/benchmarks/reports/map-fluidity-20260915/README.md),
+[Usage](modules/rgn-studio/README.md), [fluidité](test/benchmarks/reports/map-fluidity-20260915/README.md),
 [saut](test/benchmarks/reports/jump-range-20260916/README.md),
 [reprise Linux ciblée](test/benchmarks/reports/postprocess-api-20260921/README.md).
 
@@ -889,8 +889,14 @@ production inchangées ;14 tests ne changent que leur include du helper de scèn
 Caches, outils et namespace binaire `native/` conservés ; SDK installé C/C++ et
 smoke FFM vérifiés. Le garde motion refuse déjà ControllerIntent dans le parent ;
 son [correctif séparé](test/benchmarks/reports/motion-package-owner-20261030/README.md) passe : huit mutations, neuf contrats de sélection
-et le seul CTest du garde par OS ; aucun changement de navigation. Studio, IDE/CI exécutée et conformité
-transversale restent ouverts. Le [sélecteur Bash du formatter](test/benchmarks/reports/engine-bash-format-owner-20261030/README.md)
+et le seul CTest du garde par OS ; aucun changement de navigation. [Studio est déplacé](test/benchmarks/reports/studio-module-layout-20261030/README.md) :463 fichiers,319 entrées C/C++ possédées
+inchangées,15 commentaires générés et un include adaptés ;25 fichiers vendor/31
+entrées authored intacts,1083 décisions conservées. Huit seuls CTests Windows/
+sept Linux,48 tests Python par OS et trois essais du vrai lanceur Windows passent ;
+SDK/outils/recettes identiques, deux captures GUI inspectées. IDE/CI distante et
+conformité transversale restent ouverts. La rétention automatique des `contracts-*`
+du garde headless reste à qualifier avec les autres writers sous ARCH-001/PUB-001 ;
+ce lot retire uniquement ses nouvelles sorties après archive vérifiée. Le [sélecteur Bash du formatter](test/benchmarks/reports/engine-bash-format-owner-20261030/README.md)
 est réconcilié avec le propriétaire Engine :2094 inputs comme PowerShell, sans
 formatter lancé ni changement C++. Les [identités de revue](test/benchmarks/reports/review-source-identity-20261030/README.md)
 sont qualifiées indépendamment par huit contrats Python par OS, sans nouvelle approbation.

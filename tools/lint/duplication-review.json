@@ -9233,8 +9233,8 @@
       "scope": "support",
       "size": "short",
       "occurrences": [
-        "tools/editor/src/scene_history.cpp:75-77",
-        "tools/editor/src/scene_history.cpp:78-80"
+        "modules/rgn-studio/src/scene_history.cpp:75-77",
+        "modules/rgn-studio/src/scene_history.cpp:78-80"
       ]
     },
     {
@@ -9256,7 +9256,7 @@
       "size": "short",
       "occurrences": [
         "test/lab/src/terrain.cpp:194-196",
-        "tools/editor/include/rgn_editor/action_trajectory.h:32-34"
+        "modules/rgn-studio/include/rgn_editor/action_trajectory.h:32-34"
       ]
     },
     {
@@ -9266,8 +9266,8 @@
       "scope": "support",
       "size": "short",
       "occurrences": [
-        "tools/editor/src/body_audit.cpp:47-49",
-        "tools/editor/src/scene_io.cpp:35-37"
+        "modules/rgn-studio/src/body_audit.cpp:47-49",
+        "modules/rgn-studio/src/scene_io.cpp:35-37"
       ]
     },
     {
@@ -9278,8 +9278,8 @@
       "size": "short",
       "occurrences": [
         "test/lab/src/physics_world.cpp:106-108",
-        "tools/editor/src/body_audit.cpp:47-49",
-        "tools/editor/src/scene_io.cpp:35-37"
+        "modules/rgn-studio/src/body_audit.cpp:47-49",
+        "modules/rgn-studio/src/scene_io.cpp:35-37"
       ]
     },
     {
@@ -9301,8 +9301,8 @@
       "scope": "support",
       "size": "short",
       "occurrences": [
-        "tools/editor/include/rgn_editor/runner.h:54-56",
-        "tools/editor/src/runner.cpp:35-37"
+        "modules/rgn-studio/include/rgn_editor/runner.h:54-56",
+        "modules/rgn-studio/src/runner.cpp:35-37"
       ]
     },
     {
@@ -9317,22 +9317,22 @@
         "test/lab/src/terrain.cpp:191-193",
         "test/lab/src/terrain.cpp:194-196",
         "test/lab/src/terrain.cpp:197-199",
-        "tools/editor/include/rgn_editor/action_session.h:25-27",
-        "tools/editor/include/rgn_editor/action_session.h:28-30",
-        "tools/editor/include/rgn_editor/action_session.h:31-33",
-        "tools/editor/include/rgn_editor/action_session.h:34-36",
-        "tools/editor/include/rgn_editor/action_session.h:37-39",
-        "tools/editor/include/rgn_editor/action_trajectory.h:29-31",
-        "tools/editor/include/rgn_editor/action_trajectory.h:32-34",
-        "tools/editor/include/rgn_editor/document.h:141-143",
-        "tools/editor/include/rgn_editor/document.h:144-146",
-        "tools/editor/include/rgn_editor/run_timeline.h:47-49",
-        "tools/editor/include/rgn_editor/run_timeline.h:53-55",
-        "tools/editor/include/rgn_editor/runner.h:48-50",
-        "tools/editor/include/rgn_editor/runner.h:51-53",
-        "tools/editor/include/rgn_editor/runner.h:60-62",
-        "tools/editor/include/rgn_editor/runner.h:65-67",
-        "tools/editor/include/rgn_editor/runner.h:68-70"
+        "modules/rgn-studio/include/rgn_editor/action_session.h:25-27",
+        "modules/rgn-studio/include/rgn_editor/action_session.h:28-30",
+        "modules/rgn-studio/include/rgn_editor/action_session.h:31-33",
+        "modules/rgn-studio/include/rgn_editor/action_session.h:34-36",
+        "modules/rgn-studio/include/rgn_editor/action_session.h:37-39",
+        "modules/rgn-studio/include/rgn_editor/action_trajectory.h:29-31",
+        "modules/rgn-studio/include/rgn_editor/action_trajectory.h:32-34",
+        "modules/rgn-studio/include/rgn_editor/document.h:141-143",
+        "modules/rgn-studio/include/rgn_editor/document.h:144-146",
+        "modules/rgn-studio/include/rgn_editor/run_timeline.h:47-49",
+        "modules/rgn-studio/include/rgn_editor/run_timeline.h:53-55",
+        "modules/rgn-studio/include/rgn_editor/runner.h:48-50",
+        "modules/rgn-studio/include/rgn_editor/runner.h:51-53",
+        "modules/rgn-studio/include/rgn_editor/runner.h:60-62",
+        "modules/rgn-studio/include/rgn_editor/runner.h:65-67",
+        "modules/rgn-studio/include/rgn_editor/runner.h:68-70"
       ]
     },
     {
@@ -9342,8 +9342,8 @@
       "scope": "support",
       "size": "substantial",
       "occurrences": [
-        "tools/editor/src/runner_capabilities.cpp:67-72",
-        "tools/editor/src/runner_capabilities.cpp:73-78"
+        "modules/rgn-studio/src/runner_capabilities.cpp:67-72",
+        "modules/rgn-studio/src/runner_capabilities.cpp:73-78"
       ]
     },
     {
@@ -9353,8 +9353,8 @@
       "scope": "support",
       "size": "substantial",
       "occurrences": [
-        "tools/editor/src/run_report.cpp:15-29",
-        "tools/editor/src/run_report.cpp:30-44"
+        "modules/rgn-studio/src/run_report.cpp:15-29",
+        "modules/rgn-studio/src/run_report.cpp:30-44"
       ]
     },
     {
@@ -9364,10 +9364,10 @@
       "scope": "support",
       "size": "short",
       "occurrences": [
-        "tools/editor/include/rgn_editor/document.h:141-143",
-        "tools/editor/include/rgn_editor/document.h:144-146",
-        "tools/editor/include/rgn_editor/run_timeline.h:47-49",
-        "tools/editor/include/rgn_editor/run_timeline.h:53-55"
+        "modules/rgn-studio/include/rgn_editor/document.h:141-143",
+        "modules/rgn-studio/include/rgn_editor/document.h:144-146",
+        "modules/rgn-studio/include/rgn_editor/run_timeline.h:47-49",
+        "modules/rgn-studio/include/rgn_editor/run_timeline.h:53-55"
       ]
     },
     {
@@ -9377,8 +9377,8 @@
       "scope": "support",
       "size": "partial",
       "occurrences": [
-        "tools/editor/src/agent_capability_panel.cpp:43-66",
-        "tools/editor/src/agent_capability_panel.cpp:76-99"
+        "modules/rgn-studio/src/agent_capability_panel.cpp:43-66",
+        "modules/rgn-studio/src/agent_capability_panel.cpp:76-99"
       ]
     },
     {
@@ -9388,8 +9388,8 @@
       "scope": "support",
       "size": "partial",
       "occurrences": [
-        "tools/editor/include/rgn_editor/document.h:58-62",
-        "tools/editor/include/rgn_editor/document.h:66-70"
+        "modules/rgn-studio/include/rgn_editor/document.h:58-62",
+        "modules/rgn-studio/include/rgn_editor/document.h:66-70"
       ]
     },
     {
@@ -9659,8 +9659,8 @@
       "occurrences": [
         "test/lab/src/physics_world.cpp:187-187",
         "test/lab/src/telemetry.cpp:45-45",
-        "tools/editor/include/rgn_editor/run_execution.h:11-11",
-        "tools/editor/src/file_dialog.cpp:22-22"
+        "modules/rgn-studio/include/rgn_editor/run_execution.h:11-11",
+        "modules/rgn-studio/src/file_dialog.cpp:22-22"
       ]
     },
     {
@@ -9672,8 +9672,8 @@
       "occurrences": [
         "test/lab/src/physics_world.cpp:187-187",
         "test/lab/src/telemetry.cpp:45-45",
-        "tools/editor/include/rgn_editor/run_execution.h:11-11",
-        "tools/editor/src/file_dialog.cpp:22-22"
+        "modules/rgn-studio/include/rgn_editor/run_execution.h:11-11",
+        "modules/rgn-studio/src/file_dialog.cpp:22-22"
       ]
     },
     {
@@ -11827,19 +11827,19 @@
       "scope": "support",
       "size": "empty",
       "occurrences": [
-        "tools/editor/src/settings_json.h:14-29",
-        "tools/editor/src/settings_json.h:65-91",
-        "tools/editor/src/settings_json.h:92-102",
-        "tools/editor/src/settings_json.h:103-109",
-        "tools/editor/src/settings_json.h:110-116",
-        "tools/editor/src/settings_json.h:117-118",
-        "tools/editor/src/settings_json.h:119-125",
-        "tools/editor/src/settings_json.h:126-129",
-        "tools/editor/src/settings_json.h:130-135",
-        "tools/editor/src/settings_json.h:136-137",
-        "tools/editor/src/settings_json.h:138-144",
-        "tools/editor/src/settings_json.h:145-149",
-        "tools/editor/src/settings_json.h:150-150"
+        "modules/rgn-studio/src/settings_json.h:14-29",
+        "modules/rgn-studio/src/settings_json.h:65-91",
+        "modules/rgn-studio/src/settings_json.h:92-102",
+        "modules/rgn-studio/src/settings_json.h:103-109",
+        "modules/rgn-studio/src/settings_json.h:110-116",
+        "modules/rgn-studio/src/settings_json.h:117-118",
+        "modules/rgn-studio/src/settings_json.h:119-125",
+        "modules/rgn-studio/src/settings_json.h:126-129",
+        "modules/rgn-studio/src/settings_json.h:130-135",
+        "modules/rgn-studio/src/settings_json.h:136-137",
+        "modules/rgn-studio/src/settings_json.h:138-144",
+        "modules/rgn-studio/src/settings_json.h:145-149",
+        "modules/rgn-studio/src/settings_json.h:150-150"
       ]
     },
     {
@@ -11943,19 +11943,19 @@
       "scope": "support",
       "size": "empty",
       "occurrences": [
-        "tools/editor/src/settings_json.h:14-29",
-        "tools/editor/src/settings_json.h:65-91",
-        "tools/editor/src/settings_json.h:92-102",
-        "tools/editor/src/settings_json.h:103-109",
-        "tools/editor/src/settings_json.h:110-116",
-        "tools/editor/src/settings_json.h:117-118",
-        "tools/editor/src/settings_json.h:119-125",
-        "tools/editor/src/settings_json.h:126-129",
-        "tools/editor/src/settings_json.h:130-135",
-        "tools/editor/src/settings_json.h:136-137",
-        "tools/editor/src/settings_json.h:138-144",
-        "tools/editor/src/settings_json.h:145-149",
-        "tools/editor/src/settings_json.h:150-150"
+        "modules/rgn-studio/src/settings_json.h:14-29",
+        "modules/rgn-studio/src/settings_json.h:65-91",
+        "modules/rgn-studio/src/settings_json.h:92-102",
+        "modules/rgn-studio/src/settings_json.h:103-109",
+        "modules/rgn-studio/src/settings_json.h:110-116",
+        "modules/rgn-studio/src/settings_json.h:117-118",
+        "modules/rgn-studio/src/settings_json.h:119-125",
+        "modules/rgn-studio/src/settings_json.h:126-129",
+        "modules/rgn-studio/src/settings_json.h:130-135",
+        "modules/rgn-studio/src/settings_json.h:136-137",
+        "modules/rgn-studio/src/settings_json.h:138-144",
+        "modules/rgn-studio/src/settings_json.h:145-149",
+        "modules/rgn-studio/src/settings_json.h:150-150"
       ]
     },
     {

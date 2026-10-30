@@ -8,6 +8,17 @@ Le module Java se trouve dans `modules/rgn-java` ; le runner utilise uniquement
 le wrapper racine. `java-module-fixtures` sélectionne les cinq seuls consommateurs
 C/C++/Studio des CSV partagés déplacés avec Java, sans lancer Gradle ou Python.
 
+`studio-module-layout` sélectionne seulement les deux codecs/éditeurs de scène,
+le catalogue de clés, les dépendances épinglées, les deux gardes d'ownership et
+le lanceur headless. Il construit `rgn.editor-report` et les deux probes des
+codecs. `studio-module-desktop` ajoute la compilation graphique et le seul
+contrat d'entrées GUI ; il nécessite un arbre desktop existant. Ces scopes ne
+déclenchent pas les campagnes de cartes, CBS ou performances. Le vrai lanceur
+graphique se vérifie séparément avec
+`modules/rgn-studio/tests/launcher_smoke.py --build-directory <arbre> --output <sortie>`.
+Les sources Studio sont dans `modules/rgn-studio` ; les exécutables et sorties
+CTest restent dans `<build>/tools/editor`.
+
 `engine-module-package` vérifie la relocalisation du SDK : ownership des packages,
 API/ABI C++/C, exports, configuration générée et shader. Il construit seulement
 les bibliothèques et quatre probes nécessaires. `engine-module-consumers` ajoute
@@ -428,7 +439,7 @@ ne lie ni SDK ni Jolt ; rejouer ensuite un scénario physique lorsque le
 consommateur du writer change. Les SDK sans laboratoire n'exposent pas ce scope.
 
 `editor-serialization` construit les consommateurs scènes/acteurs/formations/rapports
-et vérifie le [catalogue de clés Studio](../editor/serialization/README.md), ses
+et vérifie le [catalogue de clés Studio](../../modules/rgn-studio/serialization/README.md), ses
 consommateurs C++/Python, les macros de champs et les frontières/configurations.
 Une modification d'un format de politique exige aussi les tests de sa fonctionnalité.
 Le garde est également inclus dans `editor-architecture`.
@@ -830,7 +841,7 @@ Pour diagnostiquer les buts ponctuels distincts, le même producteur accepte
 `--exact-targets` et `--smoothing-mode 1`. Exemple :
 
 ```sh
-python tools/editor/tests/crowd_arrival_region.py <reporter> <sortie> --case counterflow64 --agents 4 --dynamics original --dynamics slower --dynamics faster --smoothing-mode 1 --exact-targets
+python modules/rgn-studio/tests/crowd_arrival_region.py <reporter> <sortie> --case counterflow64 --agents 4 --dynamics original --dynamics slower --dynamics faster --smoothing-mode 1 --exact-targets
 ```
 
 Ces 18 entrées conservent les six anciens flux lents, leurs buts, tolérances
@@ -1045,7 +1056,7 @@ rejouent passage, trou et flux opposés à quatre et huit agents, avec les même
 budgets. Le second exige la collecte et le routage effectif des acteurs.
 Ce scope compte douze contrats CTest et conserve les garde-fous historiques.
 La campagne diagnostique complète contient aussi trois cas PLAN-001 en échec ;
-elle conserve son verdict négatif. Voir [scènes et rejeu](../editor/tests/CROWD_MATRIX.md).
+elle conserve son verdict négatif. Voir [scènes et rejeu](../../modules/rgn-studio/tests/CROWD_MATRIX.md).
 
 `editor-crowd-generality` vérifie l'ellipse 128 après rotation et translation de
 tout le monde dans trois ordres, les quatre ordres historiques et l'oracle.
@@ -1181,7 +1192,7 @@ exécute toutes les scènes du catalogue. Il complète les foules, corpus Recast
 et contrats ciblés ; aucun succès des autres profils ne remplace cette campagne.
 
 La campagne CTest `editor-campaign` conserve chaque exécution dans
-`<build>/tools/editor/campaign-contracts/rgn-campaign-<id>.zip`, y compris les
+`<build>/modules/rgn-studio/campaign-contracts/rgn-campaign-<id>.zip`, y compris les
 échecs et les rapports partiels d'un timeout. Tous les fichiers sont relus et
 vérifiés par SHA-256 avant suppression du répertoire temporaire. Si l'archivage
 échoue, ce répertoire est conservé et son chemin affiché. Les ZIP n'écrasent
@@ -1191,7 +1202,7 @@ jamais une campagne précédente. Pour inspecter les JSON avec les outils exista
 python -m zipfile -e <campagne.zip> build/evidence-review/<id>
 ```
 
-Les sorties explicitement demandées à `tools/editor/headless.py --output`
+Les sorties explicitement demandées à `modules/rgn-studio/headless.py --output`
 restent des JSON directement utilisables. Conserver les builds configurés,
 les références de comparaison et les preuves suivies dans Git lors d'un
 nettoyage ; les copies brutes de rapports terminés peuvent être archivées.

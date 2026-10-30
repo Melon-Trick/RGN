@@ -1,0 +1,58 @@
+{
+  "archive_verified_before_retirement": true,
+  "headless50files_match_archive": true,
+  "owners_absent_before_headless_run": true,
+  "retired": [
+    {
+      "path": "build/Windows/editor/tools/editor/headless-contracts",
+      "files": 25,
+      "bytes": 40532647,
+      "removed": true
+    },
+    {
+      "path": "build/Linux/editor-headless/tools/editor/headless-contracts",
+      "files": 25,
+      "bytes": 40526274,
+      "removed": true
+    },
+    {
+      "path": "build/studio-module-layout-20261030",
+      "files": 96,
+      "bytes": 16309357,
+      "removed": true
+    }
+  ],
+  "bytecode_before_move": [
+    {
+      "bytes": 2272.0,
+      "files": 1,
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\tools\\editor\\__pycache__"
+    },
+    {
+      "bytes": 26984.0,
+      "files": 5,
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\tools\\editor\\campaign\\__pycache__"
+    },
+    {
+      "bytes": 8199.0,
+      "files": 1,
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\tools\\editor\\serialization\\__pycache__"
+    },
+    {
+      "bytes": 151927.0,
+      "files": 20,
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\tools\\editor\\tests\\__pycache__"
+    }
+  ],
+  "free_before": 161963687936,
+  "free_after": 162061352960,
+  "native_caches_retained": [
+    "build/Windows/editor",
+    "build/Linux/editor-headless"
+  ],
+  "reference_inputs_retained": [
+    "build/ground-host-contact-reference",
+    "build/historical-reserved-20261028"
+  ],
+  "wsl": "Completed reports SHA256 copied and scratch retired; no VHD contraction claim"
+}

@@ -79,7 +79,7 @@ noms sont des champs alias, pas des constantes supplémentaires dans `values()`.
 
 L'éditeur affiche **Courbe** et **Optimiseur** dans la popup de l'agent. Le même
 mode numérique est sauvegardé et repris par le runner headless ; par exemple
-`tools/editor/headless.py --all --smoothing gradient-catmull-rom`.
+`modules/rgn-studio/headless.py --all --smoothing gradient-catmull-rom`.
 Une stratégie hôte remplace l'optimiseur, puis conserve le fitter et l'oracle
 communs : voir [contrat des stratégies](smoothing_strategies.md).
 

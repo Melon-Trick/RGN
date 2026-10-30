@@ -3,8 +3,8 @@
 Gradle orchestre trois produits : `:rgn-engine` (C++ et transport C), `:rgn-java`
 (API et bindings FFM) et `:rgn-studio` (application native). Les fonctionnalités
 restent des sous-packages cohésifs, pas des modules Gradle supplémentaires.
-Java est situé dans `modules/rgn-java`, Engine dans `modules/rgn-engine`.
-Studio reste dans `tools/editor` jusqu'à sa migration séparée.
+Les trois produits sont situés dans `modules/rgn-java`, `modules/rgn-engine`
+et `modules/rgn-studio`.
 Le schéma partagé reste sous `config`. Aucun runtime Spring n'est ajouté ; le
 formatage Java existant reste inchangé dans ce lot.
 
@@ -31,6 +31,10 @@ L'entrée CMake reste la racine du dépôt (`cmake -S . -B <arbre>`), qui compos
 le module Engine. Son sous-arbre **binaire** reste `<arbre>/native` ; les noms de
 bibliothèques, cibles, exports et probes ABI restent les mêmes. Ce dossier de
 sortie n'est pas un second propriétaire de sources.
+
+Studio garde de même `<arbre>/tools/editor` comme namespace binaire. Ses lanceurs
+sont désormais `modules/rgn-studio/run.ps1` et `modules/rgn-studio/run.sh` ; ils
+conservent leurs choix de build et la signification des chemins du caller.
 
 Un bail Gradle sérialise les tâches natives dans une invocation, même sous
 `--parallel`. Ne pas lancer simultanément un autre CMake/Gradle sur le même arbre.
@@ -85,9 +89,11 @@ Leurs sorties par défaut sont sous `build/<OS>/java-manual`, avec le choix
 compiler une deuxième fois : réutiliser `nativeTest` comme indiqué par le guide
 de développement.
 
-La suite est de déplacer Studio après inventaire des références CMake,
-scripts, CI, documentation et tests, puis qualification des installations et
-lancements. Les déplacements Java/Engine ne ferment pas ARCH-001 ou les autres dettes de composition.
+Les trois propriétaires sont physiquement regroupés sous `modules/`, sans
+ancien build feuille ni wrapper concurrent. Cette organisation ne ferme pas
+ARCH-001 ou les autres dettes de composition. La rétention des publications
+de vérification Maven et les propriétaires physiques encore partiels restent
+des lots distincts, avant la reprise fonctionnelle de PLAN-001.
 
 La [qualification du déplacement Java](../test/benchmarks/reports/java-module-layout-20261030/README.md) conserve les classes,
 bibliothèques et recettes natives ; les cinq lecteurs de CSV et le smoke FFM

@@ -48,7 +48,7 @@ mapfile -t sources < <(
         ls-files --cached --others --exclude-standard -- \
             '*.c' '*.cc' '*.cpp' '*.h' '*.hpp' |
         awk '
-            /^(modules\/rgn-engine\/|test\/lab\/|test\/benchmarks\/|tools\/editor\/(src|include|tests)\/|tools\/scene\/)/ &&
+            /^(modules\/rgn-engine\/|test\/lab\/|test\/benchmarks\/|modules\/rgn-studio\/(src|include|tests)\/|tools\/scene\/)/ &&
             (!/^modules\/rgn-engine\/.*\/navigation\/(avoidance\/reciprocal|ground\/(build|query))\// ||
              /\/navigation\/ground\/build\/ground_builder_contours[^/]*\.(cpp|h)$/) &&
             !/^test\/benchmarks\/reports\// &&

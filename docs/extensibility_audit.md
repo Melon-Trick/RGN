@@ -226,7 +226,7 @@ cumulatif ; seules les admissions réussies publient observations/destinations.
 Les contextes privés `ServicePlanning::ReservationCatalogPreparation`
 ([Engine](../modules/rgn-engine/src/engine/session/navigation_service_reservation_catalog.cpp))
 et `Runner::ReservationCatalogPreparation`
-([Studio](../tools/editor/src/runner_reservation_catalog.cpp)) possèdent les
+([Studio](../modules/rgn-studio/src/runner_reservation_catalog.cpp)) possèdent les
 ressources, candidats et vues pendant leur appel synchrone. Ils composent le
 même `CatalogAcquisitionDriver` ; chaque domaine garde ses captures, certificats et
 contrôles existants. Non copiables/non déplaçables, ils détruisent les données

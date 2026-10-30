@@ -1,23 +1,27 @@
 # Reprendre RGN
 
-Les produits Java et Engine vivent dans `modules/rgn-java` et
-`modules/rgn-engine`, avec le seul wrapper Gradle racine. Le
-[déplacement Engine](../test/benchmarks/reports/engine-module-layout-20261030/README.md)
-préserve1317 entrées C/C++ de production ;14 tests adaptent uniquement leur
-include du helper de scène. CMake reste autonome ; outils/caches conservés et
-sorties `<build>/native` stables. SDK installé C/C++ et smoke FFM ciblés passent.
-Le [garde motion hérité](../test/benchmarks/reports/motion-package-owner-20261030/README.md) est réconcilié dans un commit distinct : huit
-mutations, neuf contrats de sélection et un seul CTest par OS passent. Les refus
-de fonctionnalités à plat, cycles et dépendances CBS restent vérifiés. Déplacer
-ensuite Studio avec ses seuls consommateurs.
-Ne pas recommencer les campagnes générales ni copier le SDK après un échec.
-La [qualification Java](../test/benchmarks/reports/java-module-layout-20261030/README.md)
-et les [identités de revue](../test/benchmarks/reports/review-source-identity-20261030/README.md)
-gardent leurs périmètres datés ;1083 décisions et164 réglages numériques restent
-identiques après rebasage des occurrences. La rétention du writer Maven reste
-une dette distincte. Les propriétaires de mouvement ci-dessous gardent leurs
-limites ; leur suite reprend après l'organisation des produits.
-[Commandes et propriétaires](gradle_build.md). Compteur128/222,11 tickets actifs.
+Les trois produits vivent dans `modules/rgn-engine`, `modules/rgn-java` et
+`modules/rgn-studio`, derrière le seul wrapper Gradle racine. Le
+[déplacement Studio](../test/benchmarks/reports/studio-module-layout-20261030/README.md)
+regroupe463 fichiers :319 entrées C/C++ possédées inchangées,15 commentaires
+générés et un include de helper adaptés ;25 fichiers vendor et31 entrées authored
+intacts. Huit seuls CTests Windows/sept Linux,48 tests Python par OS et trois
+essais du vrai lanceur Windows passent ; deux captures GUI inspectées. Les
+bibliothèques, outils et recettes SDK sont identiques avant/après sur les deux OS.
+CMake reste autonome ; les sorties `<build>/native` et `<build>/tools/editor`
+sont conservées. Lancer Studio avec `modules/rgn-studio/run.ps1` ou `run.sh`.
+Le [formatter Bash](../test/benchmarks/reports/engine-bash-format-owner-20261030/README.md)
+est corrigé dans un commit distinct ; Bash/PowerShell sélectionnent les2094
+mêmes inputs actuels sans formater le projet.1083 décisions de revue conservées,
+sans nouveau scan global. Les [qualifications Java](../test/benchmarks/reports/java-module-layout-20261030/README.md),
+[Engine](../test/benchmarks/reports/engine-module-layout-20261030/README.md) et du
+[garde motion](../test/benchmarks/reports/motion-package-owner-20261030/README.md)
+gardent leurs périmètres datés. Aucun parcours général ou CI/IDE distant déduit.
+Suite : rétention du dépôt Maven de vérification, puis des `contracts-*` du
+garde headless, en lots séparés. Ensuite reprendre la provenance attente réservée/
+action du corps piloté sous ses contrats physiques. Les anciennes limites restent
+ouvertes ; aucune case close par le regroupement. Compteur128/222,11 tickets actifs.
+[Commandes et propriétaires](gradle_build.md). Aucun job vivant après qualification.
 
 Appliquer la [revue SOLID obligatoire](../CODE_REVIEW.md#solid-obligatoire) en plus des cinq contrats et des conventions existantes. Nommer propriétaire, contrat, consommateurs et composition ; vérifier responsabilités, extension, substitution, interfaces et dépendances. Ne pas déduire une conformité globale des lots déjà verts ; constats hérités sous ARCH-001.
 
@@ -891,7 +895,7 @@ unité au-delà de 2^53 refusée, 142 tests d'outillage exécutés (trois ignor�
 les mesures de timing ne sont pas relancées pour ce lot d'outillage.
 [Garde et régression](../test/benchmarks/reports/resource-integer-guard-20261003/README.md).
 
-Studio Windows : `tools/editor/run.ps1` compile et lance à nouveau le desktop
+Studio Windows : `modules/rgn-studio/run.ps1` compile et lance à nouveau le desktop
 GCC13 x86_64 strict ; capture inspectée, neuf unités natives strictes et
 coordination35/Java/publication, incrémental22, CBS/Recast18 passent.
 L’import d’un acteur refusé conserve maintenant le document et son rapport
@@ -917,7 +921,7 @@ ou de qualification multiplateforme/globale. [Import et limites](../test/benchma
    et CBS comme stratégie, sans qualification globale de la récupération Ground.
    [boucle de validation](../tools/test/DEVELOPMENT.md),
    [régressions contrôlées](../tools/test/NATIVE_REGRESSION.md) et
-   [Studio](../tools/editor/README.md).
+   [Studio](../modules/rgn-studio/README.md).
    Garde CMake : 9 894 classifications inchangées par OS, canonicalisations
    26 697→12 993 sans nouveau cache ; [cinq catégories et limites](../test/benchmarks/reports/sdk-include-resolution-20261021/README.md).
    Inventaire partagé pendant la configuration : 114 sous-racines/1 291 fichiers
@@ -1015,12 +1019,12 @@ multiplateforme. Le backend optionnel exige des headers Vulkan au configure,
 [configuration, sélection du pilote et limites](gpu_routing.md). Un GPU absent
 ne doit jamais être remplacé silencieusement par CPU pour valider son profil.
 
-Studio graphique, depuis la racine : `./tools/editor/run.sh` ou
-`.\tools\editor\run.ps1`. Fermer le GUI Windows avant de remplacer son exécutable.
-Le [lanceur headless](../tools/editor/headless.py) n'ouvre aucune fenêtre :
+Studio graphique, depuis la racine : `./modules/rgn-studio/run.sh` ou
+`.\modules\rgn-studio\run.ps1`. Fermer le GUI Windows avant de remplacer son exécutable.
+Le [lanceur headless](../modules/rgn-studio/headless.py) n'ouvre aucune fenêtre :
 
 ```sh
-python tools/editor/headless.py --all
+python modules/rgn-studio/headless.py --all
 ```
 
 ## Valider sans reconstruire tout le projet
@@ -1106,10 +1110,10 @@ peut servir à diagnostiquer, jamais à remplacer le verdict de référence.
 Matrice de foule complète, attendue en échec tant que les neuf cas persistent :
 
 ```sh
-python tools/editor/tests/crowd_matrix.py build/Windows/native-dev/tools/editor/rgn.editor-report.exe build/handoff-crowd --unique-run
+python modules/rgn-studio/tests/crowd_matrix.py build/Windows/native-dev/tools/editor/rgn.editor-report.exe build/handoff-crowd --unique-run
 ```
 
-[Catalogue, transformations et oracle](../tools/editor/tests/CROWD_MATRIX.md).
+[Catalogue, transformations et oracle](../modules/rgn-studio/tests/CROWD_MATRIX.md).
 `editor-crowd-diverse` ne sélectionne que les cas déjà réussis : son passage
 n'est pas un 27/27. Garder le rejeu initial, puis varier ordre, échelle,
 transformations, corps, dynamique et topologie pour tout correctif générique.
@@ -1127,8 +1131,8 @@ Capture d’intentions décomposée dans son propriétaire unique : orchestrateu
 | Frontière de recherche CBS, quotas et ordre | [kernel.h](../modules/rgn-engine/internal/rgn/motion/control/cbs/search/kernel.h) |
 | Domaines de routes/délais, bornes et partitions | [relative.h](../modules/rgn-engine/internal/rgn/motion/control/cbs/domains/relative.h) |
 | Pression d'occupation des alternatives | [contrat](../modules/rgn-engine/internal/rgn/engine/session/reservation_route_occupancy.h), [implémentation](../modules/rgn-engine/src/engine/session/navigation_reservation_occupancy.cpp) |
-| Consommateurs Engine et Studio | [catalogue Engine](../modules/rgn-engine/src/engine/session/navigation_service_reservation_catalog.cpp), [catalogue Studio](../tools/editor/src/runner_reservation_catalog.cpp) |
-| Régressions de composition | [coordination_variants.py](../tools/editor/tests/coordination_variants.py), [formation_routing.py](../tools/editor/tests/formation_routing.py) |
+| Consommateurs Engine et Studio | [catalogue Engine](../modules/rgn-engine/src/engine/session/navigation_service_reservation_catalog.cpp), [catalogue Studio](../modules/rgn-studio/src/runner_reservation_catalog.cpp) |
+| Régressions de composition | [coordination_variants.py](../modules/rgn-studio/tests/coordination_variants.py), [formation_routing.py](../modules/rgn-studio/tests/formation_routing.py) |
 | Frameworks, ABI et Java | [carte](frameworks.md), [transport C](../modules/rgn-engine/src/ffi/readme.md), [SDK Java](../modules/rgn-java/README.md), [matrice de parité](extensibility_audit.md) |
 
 ## Garde-fous de reprise
@@ -1136,7 +1140,7 @@ Capture d’intentions décomposée dans son propriétaire unique : orchestrateu
 - `git status --short`, `git diff`, `git log -5` avant toute modification.
   À la préparation de cette passation, plusieurs fichiers natifs apparaissent
   modifiés sans diff textuel ; ne pas les normaliser ni les indexer en masse.
-- `tools/editor/examples/port-montagne-2.json` est une scène personnelle non
+- `modules/rgn-studio/examples/port-montagne-2.json` est une scène personnelle non
   suivie, laissée intacte. Elle ne part pas dans un clone ; transmettre séparément
   si nécessaire. Les scènes de reproduction requises sont dans les preuves suivies.
 - `main` uniquement, petits commits `[PLAN-001] fix: ...` ou ticket propriétaire.

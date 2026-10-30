@@ -13,7 +13,7 @@ import re
 import stat
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2] / "tools/editor"
+ROOT = Path(__file__).resolve().parents[2] / "modules/rgn-studio"
 INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"\n]+)[>"]', re.MULTILINE)
 RULES = {
     "viewport-backend": ("include/rgn_editor/viewport/sokol_renderer.h", "src/viewport/sokol/"),

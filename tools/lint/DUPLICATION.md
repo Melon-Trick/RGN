@@ -45,9 +45,9 @@ permet de choisir l'exécutable et `--output` le répertoire des résultats.
 
 Les manifests Python utilisent `git ls-files --cached --others --exclude-standard`.
 Ils couvrent les extensions C/C++/Java des sources natives et du SDK Java, avec les tests séparés. Le support (`modules/rgn-engine/tools`, `test/lab`,
-`test/benchmarks`, `tools/editor/{src,include,tests}`, `tools/scene`) est
+`test/benchmarks`, `modules/rgn-studio/{src,include,tests}`, `tools/scene`) est
 inventorié séparément. Les kernels intégrés sont inclus. Les dépendances sous
-`test/integrations`, `tools/editor/vendor`, le clone de Codebase Memory, les sorties ignorées et les
+`test/integrations`, `modules/rgn-studio/vendor`, le clone de Codebase Memory, les sorties ignorées et les
 langages de scripts ne font pas partie de ces manifests. Le runner jscpd ajoute
 les sources propres à l'éditeur à son périmètre historique ; ses totaux ne sont
 pas directement comparables à ceux des autres détecteurs.

@@ -24,7 +24,7 @@ class ProductIdentityTests(unittest.TestCase):
         self.assertFalse(identity.violations("modules/rgn-engine/include/rgn/api.h", "RGN_API RgnVec3 rgn_editor beyond limits debts"))
 
     def test_preserves_external_evidence(self):
-        for path in ("test/integrations/foxglove/api.java", "test/fixtures/recast/report.json", "test/benchmarks/reports/old/report.txt", "tools/editor/vendor/api.h"):
+        for path in ("test/integrations/foxglove/api.java", "test/fixtures/recast/report.json", "test/benchmarks/reports/old/report.txt", "modules/rgn-studio/vendor/api.h"):
             self.assertFalse(identity.violations(path, "BTS_API BeyondTheStars"))
 
     def test_archive_exception_is_exact_and_read_only(self):

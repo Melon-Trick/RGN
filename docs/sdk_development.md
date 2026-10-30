@@ -159,7 +159,7 @@ réalisation physique interchangeable.
 | Préparer une cohorte au repos | `motion/control/stationary_cohort_preparation.h` | `navigation.coordination.guidance.PreparedStationaryCohort` | `stationary-cohort-preparation` ; variante `-headless` selon le build |
 | Modifier le noyau de cohorte / ses ports | Contrats `planning/coordination/serial_cohort.h` interne et `motion/control/stationary_cohort_preparation.h` public | Même noyau derrière `PreparedStationaryCohort` | `stationary-cohort-core` puis composer `bindings` ; aucune dépendance Studio |
 | Exécuter des mouvements réservés | `motion/control/reserved_movement_continuation.h` | `navigation.movement.ReservedMovementContinuation` | `movement-continuation` |
-| Configurer/publier la cohorte Studio | `tools/editor/include/rgn_editor/coordination/cohorts/cohort_publication.h` ; [contrat](studio_reserved_execution.md) | Consommateur du SDK natif, aucun algorithme Java à ajouter | `stationary-cohort-publication` ; `stationary-cohort-policy` requiert le GUI |
+| Configurer/publier la cohorte Studio | `modules/rgn-studio/include/rgn_editor/coordination/cohorts/cohort_publication.h` ; [contrat](studio_reserved_execution.md) | Consommateur du SDK natif, aucun algorithme Java à ajouter | `stationary-cohort-publication` ; `stationary-cohort-policy` requiert le GUI |
 
 Les chemins C++ de la table sont relatifs à `modules/rgn-engine/include/rgn/`, sauf Studio
 et le propriétaire interne indiqué explicitement ;
@@ -276,7 +276,7 @@ cumulatif ; seules les admissions réussies publient observations/destinations.
 Les contextes privés `ServicePlanning::ReservationCatalogPreparation`
 ([Engine](../modules/rgn-engine/src/engine/session/navigation_service_reservation_catalog.cpp))
 et `Runner::ReservationCatalogPreparation`
-([Studio](../tools/editor/src/runner_reservation_catalog.cpp)) possèdent les
+([Studio](../modules/rgn-studio/src/runner_reservation_catalog.cpp)) possèdent les
 ressources, candidats et vues pendant leur appel synchrone. Ils composent le
 même `CatalogAcquisitionDriver` ; chaque domaine garde ses captures, certificats et
 contrôles existants. Non copiables/non déplaçables, ils détruisent les données
@@ -435,7 +435,7 @@ pas leurs API et ne garantit pas une compilation globale plus rapide.
 
 En C++20, utiliser les initialisations désignées de `StationaryGroundCohortMember` :
 chaque expression indique son champ, dans l'ordre de déclaration. Les vrais
-consommateurs [Studio](../tools/editor/src/coordination/cohorts/cohort_publication.cpp),
+consommateurs [Studio](../modules/rgn-studio/src/coordination/cohorts/cohort_publication.cpp),
 [transport C](../modules/rgn-engine/src/ffi/coordination/native_api_stationary_cohort.cpp) et
 [contrat natif](../modules/rgn-engine/tests/stationary_cohort_owner_tests.cpp) montrent cette
 construction sans introduire une seconde représentation des données.

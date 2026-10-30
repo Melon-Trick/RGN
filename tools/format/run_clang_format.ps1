@@ -51,7 +51,7 @@ function Get-OwnedSources {
         throw "git could not enumerate the repository source files."
     }
 
-    $ownedRoots = '^(modules/rgn-engine/|test/lab/|test/benchmarks/|tools/editor/(src|include|tests)/|tools/scene/)'
+    $ownedRoots = '^(modules/rgn-engine/|test/lab/|test/benchmarks/|modules/rgn-studio/(src|include|tests)/|tools/scene/)'
     $externalSources = '^modules/rgn-engine/.*/navigation/(avoidance/reciprocal|ground/(build|query))/'
     $migratedSources = '/navigation/ground/build/ground_builder_contours[^/]*\.(cpp|h)$'
     $generatedSources = '^modules/rgn-engine/include/rgn/(configuration_defaults|navigation/configuration/navigation_defaults)\.h$'

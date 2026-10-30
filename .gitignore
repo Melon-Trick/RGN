@@ -59,8 +59,8 @@ navigation-studio*.ini
 # Local editor reports. Keep authored scenes and retained test evidence visible.
 /navigation-report*.json
 /*-navigation-report.json
-/tools/editor/**/navigation-report*.json
-/tools/editor/**/*-navigation-report.json
+/modules/rgn-studio/**/navigation-report*.json
+/modules/rgn-studio/**/*-navigation-report.json
 
 # Upstream text meshes used by native corpus validation.
 !/test/fixtures/recast-v1.6.0/*.obj

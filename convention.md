@@ -27,8 +27,8 @@ autoriser de nouveaux réglages manuels.
 
 Les noms de champs persistés appartiennent au catalogue de leur format, partagé
 par les lecteurs et écrivains. Pour Studio, modifier
-[le catalogue de clés](tools/editor/serialization/keys.json) et appliquer
-[son parcours de génération et de compatibilité](tools/editor/serialization/README.md).
+[le catalogue de clés](modules/rgn-studio/serialization/keys.json) et appliquer
+[son parcours de génération et de compatibilité](modules/rgn-studio/serialization/README.md).
 Ne pas recopier les noms dans les consommateurs ni les convertir en enum métier.
 Les ensembles fermés d'états/modes utilisent leurs types et catalogues de valeurs ;
 les identifiants extensibles, diagnostics et labels gardent leurs contrats propres.

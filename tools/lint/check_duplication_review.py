@@ -31,7 +31,8 @@ def identity_path(path):
     Fragment hashes and the complete occurrence multiset remain in the ID;
     changed bodies/additions/removals therefore still require review.
     """
-    roots = {"modules/rgn-java/": "bindings/java/", "modules/rgn-engine/": "native/"}
+    roots = {"modules/rgn-java/": "bindings/java/", "modules/rgn-engine/": "native/",
+             "modules/rgn-studio/": "tools/editor/"}
     for physical, identity in roots.items():
         if path.startswith(physical):
             return identity + path[len(physical):]

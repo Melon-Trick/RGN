@@ -90,10 +90,10 @@ outstanding guarantees remain in [tickets.md](tickets.md).
 
 ## Navigation Studio — visual regression workbench
 
-Launch from the repository root with `.\tools\editor\run.ps1` (PowerShell) or
-`./tools/editor/run.sh` (Linux/WSL/macOS). These scripts build and launch the existing editor.
+Launch from the repository root with `.\modules\rgn-studio\run.ps1` (PowerShell) or
+`./modules/rgn-studio/run.sh` (Linux/WSL/macOS). These scripts build and launch the existing editor.
 
-[Navigation Studio](tools/editor/README.md) is the desktop workbench for reproducing
+[Navigation Studio](modules/rgn-studio/README.md) is the desktop workbench for reproducing
 navigation problems: edit or import the source terrain, configure individual agents,
 inspect native meshes/corridors, execute routes and seek through recorded states.
 It is a development and validation entry point, not just a demo renderer. A useful
@@ -109,17 +109,17 @@ six-DoF or host motion models, with shared GUI/headless state, controls and repo
 see [editor dynamics](docs/editor_dynamics.md). Full contact response remains
 separate; a successful route does not certify physics.
 The existing native/corpus/performance suites and the physical laboratory remain
-required. See the [tool replacement audit](tools/editor/TOOL_AUDIT.md).
+required. See the [tool replacement audit](modules/rgn-studio/TOOL_AUDIT.md).
 
 Run the editable 24-map catalog **without opening a window** with
-`python tools/editor/headless.py --all`. The headless executable and GUI share
+`python modules/rgn-studio/headless.py --all`. The headless executable and GUI share
 the same fixed-step runner; their report comparison is a separate desktop test.
 Use the `editor-headless` CMake preset to build without graphics dependencies.
 The current catalog passes all 24 scenarios and 24 additional route/terrain variants
 on Windows and Linux ARM64. Configurable duration, speed and slowdown checks turn
 an arrival outside the quality policy into a campaign failure. See the
 [retained evidence](test/benchmarks/reports/map-fluidity-20260915/README.md) and
-[commands and limits](tools/editor/README.md#tester-toutes-les-cartes-sans-fenêtre).
+[commands and limits](modules/rgn-studio/README.md#tester-toutes-les-cartes-sans-fenêtre).
 
 Single-Volume route repair, bounded rejoin and complete diagnostics are shared by C++/C/Java.
 See [route repair](docs/route_repair.md). Priority-based semantic areas also expose

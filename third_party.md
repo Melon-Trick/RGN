@@ -59,7 +59,7 @@ transitive Rust dependencies are version-locked by its integrated `Cargo.lock`.
 Foxglove and Corrosion remain retained source snapshots, outside the current
 laboratory build. The application-facing laboratory code is under `test/lab` and
 writes JSON/NDJSON directly. Rerun, its SDK, viewer installers and Arrow dependency
-were removed; Navigation Studio is the existing visual tool under `tools/editor`.
+were removed; Navigation Studio is the existing visual tool under `modules/rgn-studio`.
 
 The clearance implementation is a modernized, product-native derivative of the
 dynamicEDT3D propagation algorithm. It uses contiguous storage, bounded

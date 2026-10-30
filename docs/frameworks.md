@@ -288,7 +288,7 @@ cumulatif ; seules les admissions réussies publient observations/destinations.
 Les contextes privés `ServicePlanning::ReservationCatalogPreparation`
 ([Engine](../modules/rgn-engine/src/engine/session/navigation_service_reservation_catalog.cpp))
 et `Runner::ReservationCatalogPreparation`
-([Studio](../tools/editor/src/runner_reservation_catalog.cpp)) possèdent les
+([Studio](../modules/rgn-studio/src/runner_reservation_catalog.cpp)) possèdent les
 ressources, candidats et vues pendant leur appel synchrone. Ils composent le
 même `CatalogAcquisitionDriver` ; chaque domaine garde ses captures, certificats et
 contrôles existants. Non copiables/non déplaçables, ils détruisent les données
@@ -299,17 +299,17 @@ Le contexte de tentative entre opérations, ses provenances et portées de quota
 restent à restructurer/qualifier.
 
 Les observations de continuation Studio sont capturées/restaurées/comparées par
-[l'admission des acteurs](../tools/editor/src/actors/runtime/admission.cpp), avec
+[l'admission des acteurs](../modules/rgn-studio/src/actors/runtime/admission.cpp), avec
 le noyau natif d'identité du mouvement et les champs modèle/programme/source.
-[Document](../tools/editor/include/rgn_editor/scene/document.h) possède une identité
+[Document](../modules/rgn-studio/include/rgn_editor/scene/document.h) possède une identité
 opaque, partagée par ses copies/snapshots et distincte à chaque nouveau chargement.
-[Runner](../tools/editor/src/runner_continuation.cpp) épingle cette source avec
+[Runner](../modules/rgn-studio/src/runner_continuation.cpp) épingle cette source avec
 configuration, horloge, révision du monde et observations avant remplacement ;
 exécution et rapport ont leurs pins séparés. Une instance vide prépare seulement
-un candidat. [SceneJob](../tools/editor/src/jobs/scene_job.cpp), via `preparePinned`,
+un candidat. [SceneJob](../modules/rgn-studio/src/jobs/scene_job.cpp), via `preparePinned`,
 conserve une capture immuable unique et impose le reçu origine/version/read-set
 indépendamment du préparateur substituable. L'import reçoit le document source,
-sans ancienne surcharge scalaire. [Application](../tools/editor/src/application_jobs.cpp)
+sans ancienne surcharge scalaire. [Application](../modules/rgn-studio/src/application_jobs.cpp)
 revalide origine et destination avant publication. Les requêtes étrangères sont
 refusées avant cancellation/révocation ; les éditions de même source doivent
 toujours avancer sa révision. [Qualification ciblée et limites](../test/benchmarks/reports/studio-document-source-20261028/README.md).
@@ -744,7 +744,7 @@ contrainte fournie par l'hôte n'est supprimée implicitement.
 [Ownership et limites](../test/benchmarks/reports/plan-support-ownership-20261018/README.md).
 Les observations physiques et les deux adaptateurs de formations utilisent aussi ce
 port ;les façades MotionPlan seulement propriétaires d’oracle sont retirées.
-Le compositeur Editor [makeGroundBodySupport](../tools/editor/include/rgn_editor/ground_motion.h)
+Le compositeur Editor [makeGroundBodySupport](../modules/rgn-studio/include/rgn_editor/ground_motion.h)
 sépare cet ownership de la correction/fitting des routes. Son interface conserve
 les stamps,le score de place et la capacité concurrente des oracles injectés.
 [Consommateurs et limites](../test/benchmarks/reports/support-consumers-20261018/README.md).
@@ -959,7 +959,7 @@ Les records privés ne retiennent que le payload publié ; les requêtes utilise
 chacune un `ActorState` temporaire, sans recopier les historiques d'exécution.
 Les buts publics restent distincts des sous-régions d'exécution. Cette
 orchestration réactive complète par les hôtes C/Java reste non qualifiée.
-Le [snapshot d'acteur](../tools/editor/include/rgn_editor/actors/runtime/actor_state.h)
+Le [snapshot d'acteur](../modules/rgn-studio/include/rgn_editor/actors/runtime/actor_state.h)
 termine son observation seulement après construction de l'exécuteur : les samples
 bruts de corridor devenus redondants sont libérés, les points bruts, la topologie
 et les diagnostics sont conservés. Le plan/session d'action reste propriétaire
@@ -996,10 +996,10 @@ services PMR/admission/pic/annulation. C et Java transportent les mêmes donnée
 en ABI1.129 ; le writer de sous-région est commun aux deux transports C.
 Il ne sélectionne pas un algorithme de packing et ne publie pas de contrôleurs.
 La transaction physique et les stamps restent propriétaires. Studio compose
-[`IRestedArrivalRetarget`](../tools/editor/include/rgn_editor/coordination/arrival/rested_retarget.h)
+[`IRestedArrivalRetarget`](../modules/rgn-studio/include/rgn_editor/coordination/arrival/rested_retarget.h)
 et son implémentation dans `coordination/arrival`, hors intentions asynchrones.
 La préparation dépend du port privé
-[`IArrivalPlanPreparation`](../tools/editor/src/coordination/arrival/plan_preparation.h),
+[`IArrivalPlanPreparation`](../modules/rgn-studio/src/coordination/arrival/plan_preparation.h),
 avec entrée gardée, configuration possédée par valeur et résultat temporaire
 admis au ledger. Son garde pur `configurationCurrent` relit la permission ordonnée
 après le dernier oracle, avant les swaps et sans callback. `ArrivalForecastWork`
@@ -1008,14 +1008,14 @@ natif, admet une copie initiale du contrôleur sélectionné et conserve le diag
 typé. La liste explicite appartient au propriétaire de guidance pendant tout le
 freinage ; aucune stratégie physique n’est réimplémentée dans Studio.
 La composition injecte le préparateur stateless
-[`RestedEndpointPreparation`](../tools/editor/src/coordination/arrival/rested_endpoint.cpp).
+[`RestedEndpointPreparation`](../modules/rgn-studio/src/coordination/arrival/rested_endpoint.cpp).
 Le port privé
-[`IArrivalRecoveryPolicy`](../tools/editor/src/coordination/arrival/recovery_policy.h)
+[`IArrivalRecoveryPolicy`](../modules/rgn-studio/src/coordination/arrival/recovery_policy.h)
 sépare éligibilité, capacités, cible et politique de nouvelle tentative. Le
 coordinateur conserve freinage, permissions, stamps et swaps de groupe ;
 [qualification et limites](../test/benchmarks/reports/arrival-plan-preparation-20261018/README.md).
 La composition de guidance stationnaire est dans son fichier propriétaire
-[`stationary_guidance.cpp`](../tools/editor/src/coordination/arrival/stationary_guidance.cpp).
+[`stationary_guidance.cpp`](../modules/rgn-studio/src/coordination/arrival/stationary_guidance.cpp).
 Elle partage la transaction et l'admission des identifiants, conserve les cibles
 initiales et compose la
 [chaîne native de préparation](../modules/rgn-engine/internal/rgn/motion/control/guidance/stationary_controller.h)
@@ -1050,9 +1050,9 @@ avant callbacks, résultat possédé et contrôles cumulatifs ; [preuves et limi
 La [transaction Studio](studio_stationary_cohort.md) compose la capture hôte,
 une table privée, le propriétaire natif et le commit sans préfixe dans
 `coordination/cohorts/cohort_publication`. Son mécanisme partagé appartient à
-[`publication_workspace`](../tools/editor/src/coordination/cohorts/publication_workspace.h) :
+[`publication_workspace`](../modules/rgn-studio/src/coordination/cohorts/publication_workspace.h) :
 contrôles, staging des résultats natifs sous `PreparedCohortTrajectories`, table,
-capture, read-set et swaps. Le [reçu commun](../tools/editor/include/rgn_editor/coordination/cohorts/cohort_publication_types.h)
+capture, read-set et swaps. Le [reçu commun](../modules/rgn-studio/include/rgn_editor/coordination/cohorts/cohort_publication_types.h)
 reste distinct du producteur stationnaire ; aucun routage n'est copié. Marge et
 horloge utilisent le grant figé natif. [Validation et limites](../test/benchmarks/reports/cohort-publication-workspace-20261022/README.md).
 Le [freinage initial](initial_braking_cohort.md) fournit un second producteur
@@ -1199,7 +1199,7 @@ privés sous `modules/rgn-engine/internal/rgn`, les implémentations sous
 | Préparation du corps piloté | [navigation_driven_motion.cpp](../modules/rgn-engine/src/motion/control/navigation_driven_motion.cpp), `prepareDrivenBody` privé | Profil, modèle, réglages, observation, intention et freinage empruntés pour un appel ; aucun contrôleur ou oracle transmis. Candidat complet optionnel, origine modèle/parking distincte de l’achèvement, travail mesuré conservé sur refus renvoyé. Le caller garde validité, support et transaction de publication ; aucune nouvelle autorité physique ou identité publique. [Qualification ciblée](../test/benchmarks/reports/driven-body-owner-20261030/README.md). |
 | Admission physique synchrone ou différée | [avoidance/intents](../modules/rgn-engine/internal/rgn/motion/avoidance/intents), [contrat public](../modules/rgn-engine/include/rgn/motion/avoidance/prepared_avoidance_intents.h) | `IntentStep`, `IntentRuntime`, `IPhysicalAvoidanceStep` et `IPhysicalAvoidanceIntents` ; capture, prévision et certificat final communs. La capture conserve ses étapes privées dans le même propriétaire : préflight worker, admission/copie du graphe et premières commandes sous read-set ; aucun nouveau wrapper public ou état retenu. [Composition et retour ciblé](../test/benchmarks/reports/intent-capture-pipeline-20261022/README.md). Reprise : support du MotionPlan et preview utilisateur emprunté via [ControllerIntentAccess](../modules/rgn-engine/internal/rgn/motion/control/controller_intent_access.h). [Qualification ciblée](../test/benchmarks/reports/ground-intent-continuation-20261015/README.md) |
 | Enveloppe corporelle axiale | [contrat de valeur](../modules/rgn-engine/internal/rgn/motion/constraints/axial_body_projection.h), [certificat](../modules/rgn-engine/internal/rgn/motion/avoidance/intents/intent_forecast_collision.h) | Observation par valeur de la forme réelle ; projection exacte par suppression de coordonnée. Le certificat de paire réutilise l’oracle continu commun, conserve sa réserve numérique et charge chaque appel au quota existant. Remplacement terminal et réutilisation doivent préserver toutes les enveloppes. Capacités absentes : preuve sphérique conservée ; aucune rotation hôte prédite. |
-| Publication de frame Studio | [runner](../tools/editor/include/rgn_editor/runner) | `FramePublication` conserve les métadonnées visibles ; `RunnerIntentStep` possède, annule et joint le travail natif avant libération. Son attente de complétion prend une échéance choisie par le propriétaire, garde le ticket et ne publie rien ; `Runner::step` conserve les contrôles finaux. `stepFrame` compose ses phases privées `finishPendingFrame`, `prepareOrdinaryFrame` et `updateArrivalRecovery` ; `FrameReadiness` rapporte seulement le fait local, sans nouveau budget, état retenu ou autorité. Poll GUI et attente explicite partagent le même future, sans prévision recopiée ni pool supplémentaire. [Contrats et coût](../test/benchmarks/reports/studio-intent-completion-20261019/README.md) |
+| Publication de frame Studio | [runner](../modules/rgn-studio/include/rgn_editor/runner) | `FramePublication` conserve les métadonnées visibles ; `RunnerIntentStep` possède, annule et joint le travail natif avant libération. Son attente de complétion prend une échéance choisie par le propriétaire, garde le ticket et ne publie rien ; `Runner::step` conserve les contrôles finaux. `stepFrame` compose ses phases privées `finishPendingFrame`, `prepareOrdinaryFrame` et `updateArrivalRecovery` ; `FrameReadiness` rapporte seulement le fait local, sans nouveau budget, état retenu ou autorité. Poll GUI et attente explicite partagent le même future, sans prévision recopiée ni pool supplémentaire. [Contrats et coût](../test/benchmarks/reports/studio-intent-completion-20261019/README.md) |
 | Monde, terrain et algorithmes de navigation | [world](../modules/rgn-engine/include/rgn/world), [navigation](../modules/rgn-engine/include/rgn/navigation), [planning](../modules/rgn-engine/include/rgn/planning) | Contrats et implémentations restent dans leur domaine propriétaire |
 
 Le certificat initial de cohorte partage son premier témoin sous forme de
@@ -1222,15 +1222,15 @@ leurs espaces d'entrée. Aucun consommateur ne refait le prédicat géométrique
 | Java : appels FFM | [Carte des 46 familles](../modules/rgn-java/src/main/java/fr/vriege/rgn/internal/calls/README.md) ; bootstrap/statuts/handles partagés dans `calls/runtime/NativeCallContext`, composition typée dans `NativeFunctions` |
 | Java : mécanisme d'invocation FFM | [framework/invocation](../modules/rgn-java/src/main/java/fr/vriege/rgn/internal/framework/invocation) : `NativeDowncalls`, signatures et invocation sans dépendance SDK ; erreurs hôtes conservées |
 | Java : adaptateurs par fonctionnalité | [internal](../modules/rgn-java/src/main/java/fr/vriege/rgn/internal) : `query`, `planning`, `coordination`, `motion`, `world`, `ground`, `surface`, `engine`, `inspection`, `archive` ; [dépendances autorisées](../modules/rgn-java/internal-packages.json) |
-| Studio : écriture atomique JSON | [framework/io](../tools/editor/include/rgn_editor/framework/io), cible `rgn_editor_io` sans modèle ni SDK natif |
-| Studio : verdicts et export des rapports | [reporting](../tools/editor/include/rgn_editor/reporting) : valeurs liées sans scène/runner, export séparé comme adaptateur ; identités de cause `RunFailureCode`/`RunFailureKind` possédées par les valeurs, noms de rapport stables et extensions inconnues conservées ; classification pure des seules stagnations par prédicat typé, poursuite bornée explicite dans [RunExecution](../tools/editor/include/rgn_editor/run_execution.h), échecs immuables et état terminal observé distinct du verdict |
-| Studio : comparaison des observations de cohorte | [campaign/progress.py](../tools/editor/campaign/progress.py), contrat pur partagé ; [CLI](../tools/editor/compare_crowd_progress.py) exige des scènes identiques. La comparaison entre politiques ne certifie pas leurs entrées : relation à prouver séparément, horloges/cohortes et résultats individuels protégés, sûreté et verdicts natifs distincts. [Qualification ciblée](../test/benchmarks/reports/ground-cohort-comparison-20261020/README.md) |
-| Studio : noms de champs persistés | [catalogue propriétaire](../tools/editor/serialization/keys.json), [générateur et contrat](../tools/editor/serialization/README.md) ; constantes C++ privées par format, rapport Python issu de la même déclaration, 19 macros surveillées et propriétaires de champs dynamiques référencés ; couches à clé stable séparée du libellé ; aucun réglage ou dispatch dans le catalogue |
-| Studio : édition et persistance des scènes | [scene](../tools/editor/include/rgn_editor/scene/README.md), `rgn_editor_scene`, sans Runner/Jolt ; document, édition, historique et codecs sous leur propriétaire ; [codec de formations](../tools/editor/src/serialization/formation_json.h) à candidat privé et publication finale unique |
-| Studio : contrôles de routage de graphe | [incremental_controls.h](../tools/editor/include/rgn_editor/panels/incremental_controls.h), adaptateur GUI partagé par acteur et guidance ; configuration empruntée, aucune recherche ni substitution de backend. La politique [ArrivalPlacementPolicy](../tools/editor/include/rgn_editor/coordination/arrival/placement.h) possède le choix optionnel indépendant ; omission = héritage, requête préparée copiée avant callback, codec partagé pour les plafonds entiers. |
-| Studio : admission des agents | [préparation](../tools/editor/src/runner/preparation/README.md) : orchestration Runner ; observations et admission de modèles sous `actors/runtime`, registre natif partagé |
-| Studio : propriétés et états des agents | [actors](../tools/editor/include/rgn_editor/actors) : configuration indépendante de Document ; état sous `runtime` indépendant du Runner |
-| Studio : réglages hôtes des actions | [ActorActionSettings](../tools/editor/include/rgn_editor/actors/actions/settings.h) : défauts du schéma partagé, validation de données indépendante du Runner ; codec acteur et panneau empruntent ce propriétaire. ActionSession consomme délai/budgets/dégagement et la permission de projection ; son helper emprunte INavigationProvider. Le calcul pur ActorActionSettings::permitsAccessProjection applique un rayon utilisateur en cellules, distinct de l’incertitude native ; aucun certificat du corps. ActionTrajectory consomme gravité/échantillonnage. Le contrôleur garde son unique tolérance publique. Le service natif possède le cycle de vie ; aucune nouvelle autorité. |
+| Studio : écriture atomique JSON | [framework/io](../modules/rgn-studio/include/rgn_editor/framework/io), cible `rgn_editor_io` sans modèle ni SDK natif |
+| Studio : verdicts et export des rapports | [reporting](../modules/rgn-studio/include/rgn_editor/reporting) : valeurs liées sans scène/runner, export séparé comme adaptateur ; identités de cause `RunFailureCode`/`RunFailureKind` possédées par les valeurs, noms de rapport stables et extensions inconnues conservées ; classification pure des seules stagnations par prédicat typé, poursuite bornée explicite dans [RunExecution](../modules/rgn-studio/include/rgn_editor/run_execution.h), échecs immuables et état terminal observé distinct du verdict |
+| Studio : comparaison des observations de cohorte | [campaign/progress.py](../modules/rgn-studio/campaign/progress.py), contrat pur partagé ; [CLI](../modules/rgn-studio/compare_crowd_progress.py) exige des scènes identiques. La comparaison entre politiques ne certifie pas leurs entrées : relation à prouver séparément, horloges/cohortes et résultats individuels protégés, sûreté et verdicts natifs distincts. [Qualification ciblée](../test/benchmarks/reports/ground-cohort-comparison-20261020/README.md) |
+| Studio : noms de champs persistés | [catalogue propriétaire](../modules/rgn-studio/serialization/keys.json), [générateur et contrat](../modules/rgn-studio/serialization/README.md) ; constantes C++ privées par format, rapport Python issu de la même déclaration, 19 macros surveillées et propriétaires de champs dynamiques référencés ; couches à clé stable séparée du libellé ; aucun réglage ou dispatch dans le catalogue |
+| Studio : édition et persistance des scènes | [scene](../modules/rgn-studio/include/rgn_editor/scene/README.md), `rgn_editor_scene`, sans Runner/Jolt ; document, édition, historique et codecs sous leur propriétaire ; [codec de formations](../modules/rgn-studio/src/serialization/formation_json.h) à candidat privé et publication finale unique |
+| Studio : contrôles de routage de graphe | [incremental_controls.h](../modules/rgn-studio/include/rgn_editor/panels/incremental_controls.h), adaptateur GUI partagé par acteur et guidance ; configuration empruntée, aucune recherche ni substitution de backend. La politique [ArrivalPlacementPolicy](../modules/rgn-studio/include/rgn_editor/coordination/arrival/placement.h) possède le choix optionnel indépendant ; omission = héritage, requête préparée copiée avant callback, codec partagé pour les plafonds entiers. |
+| Studio : admission des agents | [préparation](../modules/rgn-studio/src/runner/preparation/README.md) : orchestration Runner ; observations et admission de modèles sous `actors/runtime`, registre natif partagé |
+| Studio : propriétés et états des agents | [actors](../modules/rgn-studio/include/rgn_editor/actors) : configuration indépendante de Document ; état sous `runtime` indépendant du Runner |
+| Studio : réglages hôtes des actions | [ActorActionSettings](../modules/rgn-studio/include/rgn_editor/actors/actions/settings.h) : défauts du schéma partagé, validation de données indépendante du Runner ; codec acteur et panneau empruntent ce propriétaire. ActionSession consomme délai/budgets/dégagement et la permission de projection ; son helper emprunte INavigationProvider. Le calcul pur ActorActionSettings::permitsAccessProjection applique un rayon utilisateur en cellules, distinct de l’incertitude native ; aucun certificat du corps. ActionTrajectory consomme gravité/échantillonnage. Le contrôleur garde son unique tolérance publique. Le service natif possède le cycle de vie ; aucune nouvelle autorité. |
 | Lab : orchestration et témoin composé | `rgn_lab_runner` possède `runLab`/télémétrie, partagé par CLI et test composé ; `rgn_lab_world` reste le propriétaire physique. `tests/support/update_witness` porte le contrat synchrone de capture/faute après vrai update, dans le seul lien des tests. [Preuves et limites](../test/benchmarks/reports/lab-runner-composition-20261029/README.md). |
 | Registration Jolt des outils | [bail partagé](../test/runtime/jolt/include/rgn/test_runtime/jolt_runtime.h), [contrat](../test/runtime/jolt/README.md), `rgn_jolt_runtime` | Ressource commune sans SDK/algorithme : acquisition/libération synchronisées, Factory possédée jusqu’au dernier bail ou Factory hôte empruntée. Corps/maillages/jobs détruits avant le bail ; callbacks hôtes complets conservés, configuration partielle refusée. Lab et Studio composent ce propriétaire ; anciennes registrations concurrentes retirées. |
 | Lab/Studio : admission numérique du terrain | [Terrain](../test/lab/src/terrain.cpp), [boîtes](../test/lab/src/geometry/box.cpp) | Cellule de lattice et hauteur spectrale sont des propositions pures vérifiées ; sommets finis sous contrat partagé de boîte. Le constructeur admet uniquement les échantillons/triangles finis et stocke un certificat immuable O(1). Lookup invalide→NaN ; World refuse une proposition d’obstacle non représentable avant toute mutation/avance. Aucune nouvelle autorité ou stratégie ; [preuves et limites](../test/benchmarks/reports/terrain-derived-inputs-20261029/README.md). |
@@ -1238,23 +1238,23 @@ leurs espaces d'entrée. Aucun consommateur ne refait le prédicat géométrique
 | Lab : lecture géométrique actuelle du terrain | [physics/terrain_contact.h](../test/lab/include/rgn/test_lab/physics/terrain_contact.h), [PhysicsWorld](../test/lab/src/physics_world.cpp) | Requête à précisions/préférence obligatoires, snapshots des corps/formes réellement retenus, zéro marge de séparation ; collector Jolt local O(1) sans historique de contacts. Lecture possible au sommeil et après remplacement de source, sans Update/réveil ni grant de support. Le diagnostic Ground consomme le même contrat ; [qualification et limites](../test/benchmarks/reports/ground-contact-source-20261030/README.md). Le [diagnostic des deux hôtes](../test/benchmarks/reports/ground-execution-gap-20261030/README.md) distingue réponse physique, intégration exacte et enveloppe baked complète ; aucune de ces lectures ne remplace un modèle de réponse future. |
 | Lab : préparation pure d’actuation | [physics/velocity_servo.h](../test/lab/include/rgn/test_lab/physics/velocity_servo.h), [reçu partagé](../test/lab/include/rgn/test_lab/physics/step.h) | `prepareVelocityServo` propose une force finie ou le refus typé historique ; vecteurs/scalaires copiés, aucun corps, Jolt, callback ou état retenu. Calcul O(D)/stockage O(D), D=3 ; aucune autorité de mouvement ni certificat de contact. World compose cette préparation puis applique/observe une seule fois ; `actuationObservation()` capture sous le même propriétaire les paramètres réels du corps et les entrées utilisateur dans `PhysicsActuationObservation` (`physics/step.h`), sans référence retenue ni grant de support/fraîcheur. Le pas consomme cette même lecture ; ancien bloc de lecture retiré. [Qualification et limites du modèle](../test/benchmarks/reports/ground-response-composition-20261029/README.md) ; le scénario possède maintenant gravité, amortissement et plafond de vitesse issus du schéma, et la lecture inclut la force accumulée réelle. Le garde Jolt vérifie le calcul libre et les bornes avant mutation, sans certificat de contact ni application de cette pose prévue. [Configuration/admission qualifiée](../test/benchmarks/reports/lab-actuation-config-20261030/README.md). Autres réglages manuels encore ouverts ; façade réexportant les types existants, ancienne formule retirée du pas. [Qualification et limites](../test/benchmarks/reports/lab-servo-preparation-20261029/README.md) |
 | Lab : monde physique partagé | [PhysicsWorld](../test/lab/include/rgn/test_lab/physics_world.h), `rgn_lab_world` ; entrées terrain/réglages possédées et hôte Jolt uniques pour LabRunner et le contrat Engine Ground. Permission de sommeil synchrone explicite, force bornée puis observations réelles ; Native conserve requête, plan/certificats/admission, seul l’hôte avance le corps. Contacts cumulés distincts d’une normale/support. [Sol plat et limites](../test/benchmarks/reports/ground-host-contact-20261028/README.md). Capture partagée après initialisation/tout update terminé, même en erreur ; refus avant backend sans nouvelle capture. [Observation et limites](../test/benchmarks/reports/lab-update-observation-20261029/README.md) ; [PhysicsStepResult](../test/lab/include/rgn/test_lab/physics/step.h) possède phase/cause/observation/durée/masque ; LabRunner consomme le reçu avant échec et publie la dernière frame finie sans retry. La [préparation/application interne](../test/benchmarks/reports/lab-step-preparation-20261030/README.md) passe par `Implementation::prepareStep` puis `applyStep` dans `physics_world.cpp` : commande complète privée (force/cible/activation/intervalle) ou refus, sans mutation entre préparation et consommation sous le même appel sérialisé. Aucune capacité retenue publique ni seconde physique ; servo/sampling non recalculés à l’application. Bool step conserve un adaptateur à exécution unique ; [preuves ciblées](../test/benchmarks/reports/lab-step-receipt-20261029/README.md). Saturation réelle et physique continue restent ouvertes. |
-| Studio : géométrie partagée des corps et objets | [geometry](../tools/editor/include/rgn_editor/geometry), `rgn_editor_geometry` ; primitives sans Document/Runner/acteurs, génération de boîte partagée avec le laboratoire |
-| Studio : pinceaux de terrain | [scene/terrain](../tools/editor/include/rgn_editor/scene/terrain), `rgn_editor_terrain_brush` ; contrat de stratégie, table exhaustive, déformation partagée, aucun document retenu |
-| Studio : codec et identité canonique des acteurs | [actors/serialization](../tools/editor/include/rgn_editor/actors/serialization) ; partagé entre scènes et continuation, sans dépendance Document/Runner/Jolt |
-| Studio : capture de l’historique | [timeline](../tools/editor/include/rgn_editor/timeline) ; `rgn_editor_timeline` lié sans runner, Jolt ni GUI, ownership des snapshots testé |
-| Studio : options de vue et catalogue visuel | [view](../tools/editor/include/rgn_editor/view) ; cible `rgn_editor_view` sans Engine/physique/backend graphique |
-| Studio : configuration des réservations | [scene/reservation_settings.h](../tools/editor/include/rgn_editor/scene/reservation_settings.h), adaptateur pur Document → réglages natifs partagé par codec, runner, rapport et panneau ; cadence indépendante, aucune expansion de fenêtre, sans dépendance Runner/GUI/physique |
-| Studio : adaptateurs de configuration des panneaux | [panels](../tools/editor/include/rgn_editor/panels) ; adaptateur CBS dans `rgn_editor_interaction`, réglages publics empruntés pendant le dessin, catalogue natif partagé ; hors des valeurs de vue isolées |
-| Studio : composition du runtime avoidance | [avoidance](../tools/editor/include/rgn_editor/avoidance/README.md), contrat `IAvoidanceRuntime` ; seul l’adaptateur possède le solveur concret |
-| Studio : construction de navigation | [navigation](../tools/editor/include/rgn_editor/navigation/README.md) : `INavigationBuilder`, cible sans Document/Runner/Jolt ; Ground, variantes et Volume séparés |
-| Studio : caméra | [presentation/camera.h](../tools/editor/include/rgn_editor/presentation/camera.h) : valeurs orbitales et matrices Z-up, sans fenêtre/backend |
-| Studio : commandes de sélection | [PointerInput](../tools/editor/include/rgn_editor/viewport/selection.h), `rgn_editor_selection` : `ISelectionHost`, contexte emprunté sans Application/Runner/GUI, commandes propriétaires, substitution et garde transitif |
-| Studio : contrôles de viewport | [viewport](../tools/editor/src/viewport/README.md) : étapes UI, contrôles de caméra, gizmo, palette et gestes, sans backend Sokol |
-| Studio : backend de viewport | [IViewportRenderer](../tools/editor/include/rgn_editor/rendering/viewport_renderer.h), implémentation [Sokol](../tools/editor/src/viewport/sokol) ; textures empruntées, ressources RAII possédées par Application |
-| Studio : recettes de rendu | [rendering](../tools/editor/include/rgn_editor/rendering/README.md) : vues empruntées `ISceneView`, sortie `IRenderSink`, budget/primitives partagés ; sans orchestrateurs ni backend graphique |
-| Studio : jobs de préparation | [jobs](../tools/editor/include/rgn_editor/jobs/README.md) : `IScenePreparer`, candidat propriétaire, erreur globale distincte du rapport d’acteur ; prévision initiale sur succès, continuation entièrement admise, publication dans Application |
-| Studio : durée de vie d’une tâche différée | [framework/tasks](../tools/editor/include/rgn_editor/framework/tasks) : admission unique, signal partagé, résultat consommé une fois et jointure RAII, sans domaine |
-| Studio : stratégies de comportement et géométrie | [actors/behavior](../tools/editor/include/rgn_editor/actors/behavior/README.md), [geometry/primitives](../tools/editor/src/geometry/primitives) |
+| Studio : géométrie partagée des corps et objets | [geometry](../modules/rgn-studio/include/rgn_editor/geometry), `rgn_editor_geometry` ; primitives sans Document/Runner/acteurs, génération de boîte partagée avec le laboratoire |
+| Studio : pinceaux de terrain | [scene/terrain](../modules/rgn-studio/include/rgn_editor/scene/terrain), `rgn_editor_terrain_brush` ; contrat de stratégie, table exhaustive, déformation partagée, aucun document retenu |
+| Studio : codec et identité canonique des acteurs | [actors/serialization](../modules/rgn-studio/include/rgn_editor/actors/serialization) ; partagé entre scènes et continuation, sans dépendance Document/Runner/Jolt |
+| Studio : capture de l’historique | [timeline](../modules/rgn-studio/include/rgn_editor/timeline) ; `rgn_editor_timeline` lié sans runner, Jolt ni GUI, ownership des snapshots testé |
+| Studio : options de vue et catalogue visuel | [view](../modules/rgn-studio/include/rgn_editor/view) ; cible `rgn_editor_view` sans Engine/physique/backend graphique |
+| Studio : configuration des réservations | [scene/reservation_settings.h](../modules/rgn-studio/include/rgn_editor/scene/reservation_settings.h), adaptateur pur Document → réglages natifs partagé par codec, runner, rapport et panneau ; cadence indépendante, aucune expansion de fenêtre, sans dépendance Runner/GUI/physique |
+| Studio : adaptateurs de configuration des panneaux | [panels](../modules/rgn-studio/include/rgn_editor/panels) ; adaptateur CBS dans `rgn_editor_interaction`, réglages publics empruntés pendant le dessin, catalogue natif partagé ; hors des valeurs de vue isolées |
+| Studio : composition du runtime avoidance | [avoidance](../modules/rgn-studio/include/rgn_editor/avoidance/README.md), contrat `IAvoidanceRuntime` ; seul l’adaptateur possède le solveur concret |
+| Studio : construction de navigation | [navigation](../modules/rgn-studio/include/rgn_editor/navigation/README.md) : `INavigationBuilder`, cible sans Document/Runner/Jolt ; Ground, variantes et Volume séparés |
+| Studio : caméra | [presentation/camera.h](../modules/rgn-studio/include/rgn_editor/presentation/camera.h) : valeurs orbitales et matrices Z-up, sans fenêtre/backend |
+| Studio : commandes de sélection | [PointerInput](../modules/rgn-studio/include/rgn_editor/viewport/selection.h), `rgn_editor_selection` : `ISelectionHost`, contexte emprunté sans Application/Runner/GUI, commandes propriétaires, substitution et garde transitif |
+| Studio : contrôles de viewport | [viewport](../modules/rgn-studio/src/viewport/README.md) : étapes UI, contrôles de caméra, gizmo, palette et gestes, sans backend Sokol |
+| Studio : backend de viewport | [IViewportRenderer](../modules/rgn-studio/include/rgn_editor/rendering/viewport_renderer.h), implémentation [Sokol](../modules/rgn-studio/src/viewport/sokol) ; textures empruntées, ressources RAII possédées par Application |
+| Studio : recettes de rendu | [rendering](../modules/rgn-studio/include/rgn_editor/rendering/README.md) : vues empruntées `ISceneView`, sortie `IRenderSink`, budget/primitives partagés ; sans orchestrateurs ni backend graphique |
+| Studio : jobs de préparation | [jobs](../modules/rgn-studio/include/rgn_editor/jobs/README.md) : `IScenePreparer`, candidat propriétaire, erreur globale distincte du rapport d’acteur ; prévision initiale sur succès, continuation entièrement admise, publication dans Application |
+| Studio : durée de vie d’une tâche différée | [framework/tasks](../modules/rgn-studio/include/rgn_editor/framework/tasks) : admission unique, signal partagé, résultat consommé une fois et jointure RAII, sans domaine |
+| Studio : stratégies de comportement et géométrie | [actors/behavior](../modules/rgn-studio/include/rgn_editor/actors/behavior/README.md), [geometry/primitives](../modules/rgn-studio/src/geometry/primitives) |
 | Tests et régressions partagés | [development](../tools/test/DEVELOPMENT.md), [framework de régression](../tools/test/NATIVE_REGRESSION.md) |
 | Règles de packages et dépendances CMake | [modules](../modules/rgn-engine/cmake/modules.cmake), [validation](../modules/rgn-engine/cmake/validate_architecture.cmake), [inventaire surveillé partagé](../modules/rgn-engine/cmake/source_inventory.cmake) limité à la configuration |
 
@@ -1278,7 +1278,7 @@ les anciennes routes terminales n'autorisent pas une nouvelle tentative.
 copier la route ni les diagnostics. L'invalidation des requêtes déjà acceptées
 et non publiées conserve sa voie et ses gardes d'identité existantes.
 
-Publication corporelle Studio : [contrat acteur](../tools/editor/include/rgn_editor/actors/runtime/motion_publication.h),
+Publication corporelle Studio : [contrat acteur](../modules/rgn-studio/include/rgn_editor/actors/runtime/motion_publication.h),
 cible `rgn_editor_actor_motion` sans Runner/scène/Jolt. Les interfaces natives
 portent observation et synchronisation ; la politique de réception reste au Studio.
 `selectActorPose` partage l'autorité de position/vitesse entre certification et
@@ -1287,7 +1287,7 @@ position d'action, état physique ordinaire ou intégration réservée/ordinaire
 Ce sélecteur de valeur ne publie aucune frame et n'ordonnance aucun agent.
 `observeActorPose` interroge seulement les observations requises par cette source ;
 support, publication et certification corporelle utilisent cette même adaptation.
-Les requêtes [BodyAudit](../tools/editor/src/body_audit.cpp) convertissent la
+Les requêtes [BodyAudit](../modules/rgn-studio/src/body_audit.cpp) convertissent la
 forme partagée `actorCollisionShape`, propriétaire d'identité/dimensions dans
 `actors/body`, en primitifs Jolt. Une identité inconnue est refusée ; géométrie
 retenue et balayages relatifs restent distincts d'une réponse dynamique aux
@@ -1320,7 +1320,7 @@ réutilisent ces contrats sur 32 parcours par OS ; scope court
 `studio-publication-producers`, sans qualification de contacts physiques déduite.
 [Qualification bornée](../test/benchmarks/reports/studio-actor-frame-20261021/README.md).
 
-Continuation réservée Studio : [contrat](../tools/editor/include/rgn_editor/coordination/reservations/actor_continuation.h),
+Continuation réservée Studio : [contrat](../modules/rgn-studio/include/rgn_editor/coordination/reservations/actor_continuation.h),
 cible `rgn_editor_actor_continuation` sans Runner/scène/Jolt. L'adaptateur possède
 les indices, bindings et buffers de renouvellement admis, puis délègue au
 propriétaire natif ; aucune copie du moteur de mouvement. Le Runner choisit cette
@@ -1339,7 +1339,7 @@ tous les emplacements hôtes.
 ## Rangement et travail restant
 
 La projection des résultats de foule appartient à
-`tools/editor/campaign/outcomes.py` : contrat pur sur les lignes natives, partagé
+`modules/rgn-studio/campaign/outcomes.py` : contrat pur sur les lignes natives, partagé
 par les campagnes, le garde de continuation et la visualisation. Événements,
 observations terminales et verdicts restent indépendants ; les observations
 historiques absentes ne sont pas reconstituées. Aucun algorithme natif ne dépend

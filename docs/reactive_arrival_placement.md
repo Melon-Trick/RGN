@@ -91,7 +91,7 @@ suivis sous ARCH-001 et PLAN-001.
 
 Le scope `tools/test/development.py --scope reactive-arrival --publication`
 réunit les contrats ciblés, anciens consommateurs et Java FFM. La campagne
-`tools/editor/tests/reactive_arrival_placement.py --matrix` complète les quatre
+`modules/rgn-studio/tests/reactive_arrival_placement.py --matrix` complète les quatre
 régressions causales par les topologies, populations, transformations, ordres
 et dynamiques. Ajouter `--algorithm minimum_cost_perimeter` sélectionne le nouveau
 mode et ses neuf témoins ciblés ; `--matrix` étend le même choix à 109 scènes.

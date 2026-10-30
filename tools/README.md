@@ -6,7 +6,7 @@ indiquent des usages possibles, pas une mesure de fréquence d'exécution.
 
 | Répertoire | Usage conservé | Point d'entrée |
 | --- | --- | --- |
-| `editor` | Éditeur de terrain et navigation natifs, deux vues, imports, runner multi-acteurs | [Utilisation](editor/README.md), [audit des remplacements](editor/TOOL_AUDIT.md) |
+| `../modules/rgn-studio` | Produit Studio : terrain et navigation natifs, deux vues, imports, runner multi-acteurs | [Utilisation](../modules/rgn-studio/README.md), [audit des remplacements](../modules/rgn-studio/TOOL_AUDIT.md) |
 | `scene` | Lecteur OBJ commun à l’éditeur et aux contrats Recast | `obj_mesh.h` |
 | `config` | Génération et contrôle du schéma de configuration ; tests CMake | `generate_navigation_config.py`, `audit_numeric_defaults.py` |
 | `docs` | Contrôle des commentaires d'en-têtes publics | `check_public_header_docs.cmake` |
@@ -32,7 +32,7 @@ groupes issus de CTest `group-navigation` : CSV, journal natif complet, PNG.
 
 Rerun, son SDK, ses installateurs et son ancien lanceur sont retirés. Le laboratoire
 conserve ses contrats JSON/NDJSON et ses scénarios CTest. L'outil visuel existant se
-lance avec `editor/run.ps1` ou `editor/run.sh` ; voir [Navigation Studio](editor/README.md).
+lance avec `../modules/rgn-studio/run.ps1` ou `../modules/rgn-studio/run.sh` ; voir [Navigation Studio](../modules/rgn-studio/README.md).
 
 Le bootstrap de profilage télécharge désormais seulement FlameGraph par défaut.
 Les sept autres sources épinglées sont optionnelles (`--tool` / `--all`) et ne sont

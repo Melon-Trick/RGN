@@ -499,7 +499,7 @@ la reprise depuis les poses dans la Chronologie. Le terrain est préparé dans u
 runner privé, puis publié avec les nouveaux trajets et horaires ; aucun échec
 ne remplace le runner courant. La simulation est suspendue pendant le worker.
 Actions, modèles dynamiques et politiques externes restent à compléter ; ce lot
-ne ferme pas PLAN-001. Voir le [contrat Studio](../tools/editor/README.md).
+ne ferme pas PLAN-001. Voir le [contrat Studio](../modules/rgn-studio/README.md).
 
 ### Ordres de départ bornés — ABI 1.85
 

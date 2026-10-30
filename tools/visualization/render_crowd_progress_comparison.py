@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "editor"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "modules/rgn-studio"))
 from compare_crowd_progress import compare_reports
 
 

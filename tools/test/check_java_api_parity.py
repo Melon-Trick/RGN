@@ -512,7 +512,7 @@ def _audit(source) -> dict:
     if java_ops != operations or c_ops != dict(zip(operations, range(3))):
         failures.append("Query policy operation identities differ across C/Java")
     # Persistence is a consumer of the same value policy, not a second partial configuration.
-    editor_codec = source(ROOT / "tools/editor/src/serialization/settings_json.h")
+    editor_codec = source(ROOT / "modules/rgn-studio/src/serialization/settings_json.h")
     editor_policies = {}
     for policy in ("SearchPolicy", "TraversalPolicy", "PostProcessPolicy", "TrajectoryPolicy", "HierarchyPolicy", "KinematicLimits", "QueryPathPolicy"):
         declarations = block(source(NATIVE / "planning/core/query_options.h"), f"struct {policy} {{", "\n};").split("[[nodiscard]]", 1)[0]
