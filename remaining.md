@@ -5,6 +5,11 @@ qualifiés ; les mesures citées restent celles de leurs rapports datés.
 [Prise en main et rejeux](docs/HANDOFF.md).
 [Revue du suivi avant reprise de l’objectif](test/benchmarks/reports/remaining-conformity-20261023/README.md).
 
+Le [coût des refus de mouvement réservé](test/benchmarks/reports/reserved-driven-work-20261030/README.md)
+est maintenant conservé : douze variantes/OS et témoin C, cinq seuls contrats
+directs/OS. Suite : origine d'actionnement et application physique, distinctes du
+coût et du certificat de terrain. Compteur128/222 inchangé ; aucune case composite close.
+
 | Périmètre | État et suite |
 | --- | --- |
 | Identités publiques RGN | Migration qualifiée dans son [périmètre conservé](test/benchmarks/reports/rgn-identity-20261002/README.md), selon le [contrat d'identité](docs/product_identity.md). Ne pas relancer ce renommage. |

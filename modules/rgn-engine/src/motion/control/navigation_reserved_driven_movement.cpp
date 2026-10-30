@@ -46,6 +46,10 @@ executeReservedDrivenMovement(MovementController& controller,
     } else {
         proposal = driveMovement(controller, model, dynamics, observed, deltaTime);
     }
+    // Rejected candidates still spent this model work; rollback cannot refund it.
+    // O(1) time and space: copy the measured count, without another model call,
+    // callback or allocation. Candidate state remains private until admission.
+    result.driven.modelSteps = proposal.modelSteps;
     if (proposal.status != NavigationDrivenStatus::advanced
         && proposal.status != NavigationDrivenStatus::parked) {
         result.driven.status = proposal.status;

@@ -11,7 +11,10 @@ le [garde headless](test/benchmarks/reports/headless-retention-20261030/README.m
 rétention vérifiée. Le [certificat par pas](test/benchmarks/reports/driven-step-stamp-20261030/README.md)
 vient du propriétaire de préparation ; aucun compteur de travail ne sélectionne
 sa source. Raccorder ensuite l’origine d’actionnement au consommateur physique,
-sans nouveau mode et avec les parités nécessaires. Le [garde motion hérité est réconcilié](test/benchmarks/reports/motion-package-owner-20261030/README.md) séparément du déplacement, avec ses refus de frontières conservés.
+sans nouveau mode et avec les parités nécessaires. Le [coût des refus réservés](test/benchmarks/reports/reserved-driven-work-20261030/README.md)
+est préservé séparément : un refus ne rembourse pas les évaluations du modèle
+et ce compteur ne démontre aucune origine d'actionnement.
+Le [garde motion hérité est réconcilié](test/benchmarks/reports/motion-package-owner-20261030/README.md) séparément du déplacement, avec ses refus de frontières conservés.
 Sous-packages par fonctionnalité, sans module par helper. Le bail borne
 les writers d'une invocation ; scopes et parallélisme natifs restent explicites,
 clean limité aux sorties possédées. [Qualification Windows/WSL et limites](test/benchmarks/reports/gradle-product-graph-20261030/README.md).

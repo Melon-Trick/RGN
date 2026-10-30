@@ -1,0 +1,36 @@
+{
+  "normalization": "LF",
+  "qualified": {
+    "modules/rgn-engine/src/motion/control/navigation_reserved_driven_movement.cpp": {
+      "lf_sha256": "8b2696277052995855853676aa44652c3bb9ae5dd1267ef91d64353895052e75",
+      "bytes": 3611
+    },
+    "modules/rgn-engine/tests/driven_motion_tests.cpp": {
+      "lf_sha256": "fb6e81fac017e4402f1826c5eaf44930bd26ff69b90d49bd952fd18c8e39cc7d",
+      "bytes": 18586
+    },
+    "modules/rgn-engine/tests/driven_motion_api_tests.cpp": {
+      "lf_sha256": "06bf8394fab5fe1ee6b34409722385979e004ad6ce35ca063e186b55ce1fab70",
+      "bytes": 18695
+    },
+    "modules/rgn-engine/tests/include/rgn/test/counted_motion_model.h": {
+      "lf_sha256": "22c50fe9d447cd5a0de1db9c43f1441c65452affa27f7b71e0c90e2f83d3afca",
+      "bytes": 1364
+    },
+    "tools/test/development.json": {
+      "lf_sha256": "d5ec5318585a901f813f9af8b49bd4a24a28a670470a1980e8980e30e4bcf067",
+      "bytes": 96868
+    },
+    "tools/test/DEVELOPMENT.md": {
+      "lf_sha256": "2912dbc0eaea40f5b06460e10e6e42ed9ef7517b41a98905b52d921df69382de",
+      "bytes": 85958
+    }
+  },
+  "unchanged_public_and_codecs": {
+    "modules/rgn-engine/include/rgn/motion/control/navigation_driven_motion.h": "7562d8efb843bead40bd41afb4f634bb60f79c274193a192136c3604a2c7e0de",
+    "modules/rgn-engine/include/rgn/native_api.h": "37757717cb871817d52c55bcbe6fd5c58644f3c3bab037924a5caf1d1ba6a099",
+    "modules/rgn-engine/src/ffi/agents/native_api_driven_motion.cpp": "b096513a014ab469a5903fb285b687d769b726c5ddf069a2d346268886622980",
+    "modules/rgn-java/src/main/java/fr/vriege/rgn/navigation/models/DrivenMovement.java": "7d97c9d4a2b081536eac9afe643312b2074a86d095df8510279c2758a71c36ce",
+    "modules/rgn-java/src/main/java/fr/vriege/rgn/internal/motion/execution/NativeDrivenMotion.java": "56abe71eef9e685e1a51dba53f1743540e1fef703014d6a63f1f9c13c25383b0"
+  }
+}

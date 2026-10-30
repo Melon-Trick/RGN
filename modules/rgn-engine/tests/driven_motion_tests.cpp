@@ -10,6 +10,7 @@
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/test/counted_motion_model.h>
 #include <rgn/test/motion_plan_fixture.h>
 #include <rgn/world/geometry/triangle_soup.h>
 
@@ -221,6 +222,64 @@ void parkingIsHostCapture(NavigationEngine& engine) {
                        == -state.motion.state.angularVelocity / dt,
             "explicit host parking captures residual rotation and reports its angular impulse");
 }
+bool reservedWorkCase(NavigationEngine& engine, Vec3 start, int kind) {
+    auto controller = route(engine, start, start + Vec3{8, 0, 0});
+    const auto baseline = snapshotMotionController(controller);
+    require(baseline.has_value(), "reserved work snapshot");
+    NavigationDrivenState observed;
+    observed.motion.state.transform.translation = start;
+    NavigationDrivenSettings settings;
+    auto table = std::make_shared<NavigationReservations>();
+    require(table->advance(1, 0) == ReservationStatus::success, "work clock");
+    const std::array hold{NavigationTimedPoint{start, 0}, NavigationTimedPoint{start, 2}};
+    require(table->reserve(1, 1, .251F, hold).status == ReservationStatus::success, "work owner");
+    auto execution =
+        NavigationReservationExecution{}.source(table).owner(kind == 2 ? 2 : 1, 1).body(.25F);
+    UncontrollableAccelerationModel impossible;
+    EscapingModel escaping;
+    GroundVehicleMotionModel vehicle;
+    const auto& delegate = kind == 0   ? static_cast<const INavigationMotionModel&>(impossible)
+                           : kind == 1 ? static_cast<const INavigationMotionModel&>(escaping)
+                                       : static_cast<const INavigationMotionModel&>(vehicle);
+    test::CountedMotionModel model(delegate);
+    if (kind == 3)
+        execution.radius = 0;
+    if (kind == 4)
+        settings.parking(true);
+    const auto result =
+        executeReservedDrivenMovement(controller, model, settings, observed, execution, dt);
+    const bool accepted = kind >= 4;
+    require(result.driven.movement.valid == accepted, "refused work never authorizes a proposal");
+    if (kind == 0)
+        require(result.driven.status == NavigationDrivenStatus::commandRejected,
+                "inadmissible body refused");
+    if (kind == 1)
+        require(result.driven.status == NavigationDrivenStatus::supportRejected,
+                "unsupported chord refused");
+    if (kind == 2)
+        require(result.reservation.status == ReservationStatus::stale, "stale reservation refused");
+    if (kind < 3 || kind == 5)
+        require(model.calls() > 0, "this path actually spent model work");
+    else
+        require(model.calls() == 0, "preflight and held waits perform no model work");
+    if (!accepted || result.waiting)
+        unchanged(controller, *baseline);
+    require(table->sample(1, 1, 0).position == start && table->info().seconds == 0,
+            "work receipt cannot publish occupancy or advance its clock");
+    const bool complete = result.driven.modelSteps == model.calls();
+    std::cout << "reserved_work kind=" << kind << " origin_y=" << start.y
+              << " actual=" << model.calls() << " reported=" << result.driven.modelSteps
+              << " preserved=" << complete << '\n';
+    return complete;
+}
+void reservedWorkContracts(NavigationEngine& engine) {
+    std::size_t missing{};
+    for (float y : {0.F, 3.F})
+        for (int kind = 0; kind != 6; ++kind)
+            if (!reservedWorkCase(engine, {-4, y, 0}, kind))
+                ++missing;
+    require(missing == 0, "reserved refusals lost measured model work");
+}
 void rejectionAndWait(NavigationEngine& engine) {
     const Vec3 start{-4, 0, 0};
     auto controller = route(engine, start, {4, 0, 0});
@@ -289,6 +348,7 @@ int main() {
         require(
             static_cast<bool>(engine.buildVolume(TriangleSoup{}, {{-12, -12, -12}, {12, 12, 12}})),
             "world");
+        reservedWorkContracts(engine);
         rejectionAndWait(engine);
         parkingIsHostCapture(engine);
         for (bool flight : {false, true})

@@ -3,6 +3,7 @@
 #include <rgn/engine/navigation_engine_types.h>
 #include <rgn/engine/plugins/plugin_motion_model.h>
 #include <rgn/engine/world/volume_registry.h>
+#include <rgn/ffi/coordination/native_api_coordination_internal.h> // IWYU pragma: keep (opaque handle definition)
 #include <rgn/ffi/engine/engine_handles.h> // IWYU pragma: keep (opaque handle definition)
 #include <rgn/ffi/motion/motion_handles.h> // IWYU pragma: keep (opaque handle definition)
 #include <rgn/ffi/motion/native_motion_model_handle.h> // IWYU pragma: keep (opaque handle definition)
@@ -16,9 +17,11 @@
 #include <rgn/navigation/foundation/navigation_action.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/navigation_planner.h>
 #include <rgn/planning/core/navigation_query_policy.h>
+#include <rgn/test/counted_motion_model.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
 #include <rgn/world/geometry/triangle_soup.h>
 #include <rgn/world/volume/volume.h>
@@ -101,6 +104,38 @@ void compareCapturedForecasts() {
                 && info.status == RGN_PATH_INVALID_REQUEST && info.decision == RGN_TRAFFIC_FAILED,
             "C different destination cannot replace route");
 }
+void reservedWorkTransport(const RgnDrivenInput& source) {
+    const auto baseline = snapshotMotionController(*source.controller->value);
+    require(baseline.has_value(), "C work snapshot");
+    GroundVehicleMotionModel delegate;
+    auto counter = std::make_shared<test::CountedMotionModel>(delegate);
+    RgnMotionModel model{counter};
+    auto settings = *source.settings;
+    settings.parking_enabled = 0;
+    auto input = source;
+    input.model = &model;
+    input.settings = &settings;
+    RgnReservations reservations{std::make_shared<NavigationReservations>()};
+    require(reservations.value->advance(1, 0) == ReservationStatus::success, "C work clock");
+    const RgnDrivenReservationBody body{2, 1, 1, {}};
+    RgnReservedDrivenMovement output{};
+    output.struct_size = sizeof(output);
+    output.struct_version = 1;
+    require(rgn_driven_reserved_step(&input, &reservations, &body, .02F, &output)
+                    == RGN_NAVIGATION_SUCCESS
+                && output.reservation.status == RGN_RESERVATION_STALE
+                && output.driven.movement.valid == 0 && output.waiting == 0,
+            "C domain refusal returns no applicable body");
+    const auto before = baseline->progress(), after = source.controller->value->progress();
+    require(before.status == after.status && before.pathPointIndex == after.pathPointIndex
+                && before.secondsWithoutProgress == after.secondsWithoutProgress,
+            "C work receipt preserves controller progress");
+    require(counter->calls() > 0, "C refused call actually evaluated the model");
+    std::cout << "C_reserved_work actual=" << counter->calls()
+              << " reported=" << output.driven.model_steps << '\n';
+    require(output.driven.model_steps == counter->calls(),
+            "C refusal must encode spent model work");
+}
 } // namespace
 int main() {
     try {
@@ -134,6 +169,7 @@ int main() {
                                 {},
                                 0};
         RgnDrivenInput input{sizeof(RgnDrivenInput), 1, &controller, &model, &config, &observed};
+        reservedWorkTransport(input);
         RgnDrivenMovement output{};
         output.struct_size = sizeof(output);
         output.struct_version = 1;

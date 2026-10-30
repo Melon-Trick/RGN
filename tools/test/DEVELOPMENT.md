@@ -48,6 +48,11 @@ le changement. `auto` et `full` restent disponibles pour les campagnes complète
 explicitement demandées ; ils ne sont pas le retour court de développement.
 Un passage ciblé ne qualifie que les contrats effectivement exécutés.
 
+`driven-work` sélectionne seulement le mouvement piloté natif et son port C :
+comptage des évaluations réellement effectuées, refus sans mouvement applicable,
+attentes sans modèle et prévalidation. Combiner `driven-provenance` pour vérifier
+les trois consommateurs Engine directs ; aucun Java, Lab ou Studio implicite.
+
 `driven-provenance` sélectionne seulement les trois contrats Engine de mouvement
 piloté, interruption et trafic composite. Il qualifie le certificat fourni par
 le propriétaire du pas, sans ajouter modèle isolé, C/Java, Lab ou Studio. Le seul

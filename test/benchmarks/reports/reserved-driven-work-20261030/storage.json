@@ -1,0 +1,44 @@
+{
+  "owner": "build/reserved-driven-work-20261030",
+  "files": 78,
+  "retired_logical_bytes": 2947080,
+  "archive_bytes": 83336,
+  "free_windows_before_retirement": 160061755392,
+  "linux_scratch_copied_verified_retired": [
+    {
+      "path": "/tmp/rgn-reserved-work-red-h2w4trsk",
+      "verified_copy": true
+    },
+    {
+      "path": "/tmp/rgn-reserved-work-green-rndy7h0m",
+      "verified_copy": true
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "tools/visualization/render_metric_table.py",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/benchmarks/reports/reserved-driven-work-20261030/outcomes.csv",
+        "/tmp/rgn-reserved-work-render-ci38m163/outcomes.png",
+        "--title",
+        "Mouvement réservé : le refus conserve le coût réel",
+        "--footer",
+        "Sommes sur 12 cas par OS ; mêmes mesures Windows/Linux. Aucun gain CPU déduit."
+      ],
+      "code": 0,
+      "scratch": "/tmp/rgn-reserved-work-render-ci38m163",
+      "verified_copy": true,
+      "png_sha256": "d17f8517f02dd71bda2d9bebc700a56dc31c3e82bb56bb612d2816c5b682671a"
+    }
+  ],
+  "retained": [
+    "build/Windows/editor",
+    "build/Linux/editor-headless",
+    "build/ground-host-contact-reference",
+    "build/historical-reserved-20261028"
+  ],
+  "no_sdk_copies": true,
+  "notes": "Logical scratch bytes only; no whole checkout, VHD or runtime storage claim.",
+  "owner_retired": true,
+  "linux_prefix_absent": true
+}

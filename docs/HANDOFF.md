@@ -30,7 +30,11 @@ travail ne le sélectionne plus. Douze variantes par OS,36 refus/exception/quota
 et trois seuls contrats Engine passent ; API publique inchangée. Les cinq
 unités de production passent strict/cognitif, fixture historique `composedReplay`55
 identique conservée sous LINT-002. Suite : origine d’actionnement et application
-physique pour modèle/parking/action/attente, avec parités nécessaires. Les anciennes limites restent
+physique pour modèle/parking/action/attente, avec parités nécessaires. Le
+[coût du mouvement réservé](../test/benchmarks/reports/reserved-driven-work-20261030/README.md)
+est désormais conservé sur refus : douze variantes et témoin C par OS ; cinq
+seuls contrats directs par OS et revues stricte/cognitive des trois unités passent.
+Pas d'ABI nouveau ; aucune capacité physique déduite du compteur. Les anciennes limites restent
 ouvertes ; aucune case close par le regroupement. Compteur128/222,11 tickets actifs.
 [Commandes et propriétaires](gradle_build.md). Aucun job vivant après qualification.
 
