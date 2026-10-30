@@ -8,6 +8,13 @@ le changement. `auto` et `full` restent disponibles pour les campagnes complète
 explicitement demandées ; ils ne sont pas le retour court de développement.
 Un passage ciblé ne qualifie que les contrats effectivement exécutés.
 
+`driven-body` sélectionne les cinq consommateurs directs du calcul de corps
+piloté : mouvement natif, port C, Engine, interruption et trafic composite.
+Il n'ajoute ni Java, ni benchmark, ni les autres familles de prédiction.
+Combiner `lab-agent-body` seulement quand les contrats physiques de parking
+et d'actionnement sont concernés. Le scope ne qualifie pas la dynamique de
+contact du backend hôte ou une capacité générale de parking.
+
 Pour les outils Python, ajouter `--python-test test_development.py` à un scope
 Python explicite, par exemple `--scope tools`, et répéter l’option pour ses seuls
 consommateurs directs. Fournir le nom exact d’un fichier sous `tools/test`, sans

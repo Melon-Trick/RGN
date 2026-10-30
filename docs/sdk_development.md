@@ -131,6 +131,15 @@ pas l’activer si son hôte ne sait pas la tenir sous les hypothèses du certif
 Un corps endormi, une vitesse proche de zéro ou une compensation de gravité ne
 créent pas cette capacité. Les tests physiques conservent les observations brutes ;
 aucun contrôleur de contact ou backend de parking n’est livré par cette qualification.
+La [préparation du corps piloté](../test/benchmarks/reports/driven-body-owner-20261030/README.md)
+est maintenant isolée dans son propriétaire natif : elle reçoit des valeurs et
+le contrat du modèle, puis produit un candidat privé portant son origine
+modèle/parking. Un refus ne contient pas de candidat et conserve le travail
+mesuré renvoyé. Le contrôleur, les oracles et la transaction de publication
+restent hors de ce calcul. Cette origine privée ne change aucun statut ou
+transport public ; attentes réservées et actions gardent leurs propriétaires.
+Leur raccordement devra préserver cette distinction avant d’annoncer une
+réalisation physique interchangeable.
 
 ## Retrouver le bon étage
 

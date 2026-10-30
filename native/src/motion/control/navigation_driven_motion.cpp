@@ -1,3 +1,4 @@
+#include <rgn/motion/agent/agent_profile.h>
 #include <rgn/motion/control/controller_intent_access.h>
 #include <rgn/motion/control/controller_step_transaction.h>
 #include <rgn/motion/control/movement_controller.h>
@@ -11,6 +12,7 @@
 
 #include <cmath>
 #include <cstddef>
+#include <optional>
 
 #include "rgn/navigation/foundation/navigation_types.h"
 
@@ -32,6 +34,100 @@ bool NavigationDrivenSettings::valid() const noexcept {
            && std::isfinite(parkingAngularSpeed) && parkingAngularSpeed >= 0;
 }
 namespace {
+// Computational provenance, not completion or physical authority. In particular,
+// a host parking capture can still report advanced while removing linear motion.
+// A returned refusal has no candidate; its measured model work is still retained.
+enum class DrivenBodySource {
+    model,
+    hostParking
+};
+struct DrivenBodyCandidate {
+    NavigationDrivenState next;
+    DrivenBodySource source;
+};
+struct DrivenBodyPreparation {
+    std::optional<DrivenBodyCandidate> candidate;
+    std::size_t modelSteps{};
+};
+
+// Borrow already validated intent/settings/profile/observation for this call.
+// The model contract permits pure thread-safe forecasts, never live-body writes.
+// No controller cursor, lifecycle, terrain/reservation oracle or publication is
+// accessible here. A hostParking source records the caller's explicit promise,
+// not an observed hold or a new capability/certificate. The caller separately
+// validates the full result, support and transactional controller publication.
+// This is an extraction, not an optimization: D-dimensional fixed state work
+// uses O(D) time/stack; fitting keeps its existing counted model evaluations.
+// Model/callback time, allocations, support queries, rollback and host effects
+// retain their owners/costs. No performance or asymptotic gain is claimed.
+DrivenBodyPreparation prepareDrivenBody(const NavigationAgentProfile& agent,
+                                        const INavigationMotionModel& model,
+                                        const NavigationDrivenSettings& settings,
+                                        const NavigationDrivenState& observed,
+                                        const MovementCommand& command,
+                                        bool braking,
+                                        float deltaTime) {
+    DrivenBodyPreparation result;
+    const auto state = observed.movementState();
+    auto next = observed;
+    const bool parked =
+        settings.parkingEnabled && (command.reachedPathEnd || braking)
+        && observed.motion.state.linearVelocity.length() <= settings.parkingSpeed
+        && observed.motion.state.angularVelocity.length() <= settings.parkingAngularSpeed
+        && motion_detail::permitsDrivenVelocity(
+            agent, state.velocity, state.acceleration, {}, deltaTime);
+    if (parked) {
+        next.motion.state.linearVelocity = {};
+        next.motion.state.angularVelocity = {};
+        next.observedAcceleration = -observed.motion.state.linearVelocity / deltaTime;
+        next.motion.linearAcceleration = next.observedAcceleration;
+        next.motion.angularAcceleration = -observed.motion.state.angularVelocity / deltaTime;
+    } else {
+        auto forward = observed.motion.state.transform.forward;
+        Vec3 angular;
+        const auto delta = command.target - observed.motion.state.transform.translation;
+        if (!command.reachedPathEnd && !braking && delta.lengthSquared() > 0) {
+            forward = delta.normalized(0);
+            const auto axis = cross(observed.motion.state.transform.forward, forward);
+            const float angle =
+                std::atan2(axis.length(), dot(observed.motion.state.transform.forward, forward));
+            const auto direction =
+                axis.lengthSquared() > 0 ? axis.normalized(0) : observed.motion.state.transform.up;
+            angular = direction * (angle / settings.driver.horizon);
+        }
+        // The geometric bearing is independent of the jerk-limited one-tick velocity.
+        // Track the angular rate needed to close it, rather than penalizing every turn.
+        const auto reference =
+            motion_detail::shapeVelocityIntent(agent,
+                                               state,
+                                               command.desiredVelocity,
+                                               deltaTime,
+                                               0,
+                                               true,
+                                               braking || command.reachedPathEnd);
+        auto driven = motion_detail::driveMotionTarget(
+            model,
+            settings.driver,
+            settings.environment,
+            observed.motion.state,
+            observed.control,
+            motion_detail::MotionDriverTarget{
+                reference.desiredVelocity, forward, angular, &agent, observed.observedAcceleration},
+            deltaTime);
+        result.modelSteps = driven.result.modelSteps;
+        if (!driven.admissible) {
+            return result;
+        }
+        next.motion = driven.result.motion;
+        next.control = driven.result.control;
+        next.observedAcceleration =
+            (next.motion.state.linearVelocity - observed.motion.state.linearVelocity) / deltaTime;
+    }
+    result.candidate =
+        DrivenBodyCandidate{next, parked ? DrivenBodySource::hostParking : DrivenBodySource::model};
+    return result;
+}
+
 NavigationDrivenMovement driveMovementStep(MovementController& controller,
                                            const INavigationMotionModel& model,
                                            const NavigationDrivenSettings& settings,
@@ -56,64 +152,15 @@ NavigationDrivenMovement driveMovementStep(MovementController& controller,
         result.status = NavigationDrivenStatus::commandRejected;
         return result;
     }
-    auto next = observed;
-    const bool parked =
-        settings.parkingEnabled && (command.reachedPathEnd || controller.isBraking())
-        && observed.motion.state.linearVelocity.length() <= settings.parkingSpeed
-        && observed.motion.state.angularVelocity.length() <= settings.parkingAngularSpeed
-        && motion_detail::permitsDrivenVelocity(
-            controller.agent(), state.velocity, state.acceleration, {}, deltaTime);
-    if (parked) {
-        next.motion.state.linearVelocity = {};
-        next.motion.state.angularVelocity = {};
-        next.observedAcceleration = -observed.motion.state.linearVelocity / deltaTime;
-        next.motion.linearAcceleration = next.observedAcceleration;
-        next.motion.angularAcceleration = -observed.motion.state.angularVelocity / deltaTime;
-    } else {
-        auto forward = observed.motion.state.transform.forward;
-        Vec3 angular;
-        const auto delta = command.target - observed.motion.state.transform.translation;
-        if (!command.reachedPathEnd && !controller.isBraking() && delta.lengthSquared() > 0) {
-            forward = delta.normalized(0);
-            const auto axis = cross(observed.motion.state.transform.forward, forward);
-            const float angle =
-                std::atan2(axis.length(), dot(observed.motion.state.transform.forward, forward));
-            const auto direction =
-                axis.lengthSquared() > 0 ? axis.normalized(0) : observed.motion.state.transform.up;
-            angular = direction * (angle / settings.driver.horizon);
-        }
-        // The geometric bearing is independent of the jerk-limited one-tick velocity.
-        // Track the angular rate needed to close it, rather than penalizing every turn.
-        const auto reference =
-            motion_detail::shapeVelocityIntent(controller.agent(),
-                                               state,
-                                               command.desiredVelocity,
-                                               deltaTime,
-                                               0,
-                                               true,
-                                               controller.isBraking() || command.reachedPathEnd);
-        auto driven = motion_detail::driveMotionTarget(
-            model,
-            settings.driver,
-            settings.environment,
-            observed.motion.state,
-            observed.control,
-            motion_detail::MotionDriverTarget{reference.desiredVelocity,
-                                              forward,
-                                              angular,
-                                              &controller.agent(),
-                                              observed.observedAcceleration},
-            deltaTime);
-        result.modelSteps = driven.result.modelSteps;
-        if (!driven.admissible) {
-            result.status = NavigationDrivenStatus::commandRejected;
-            return result;
-        }
-        next.motion = driven.result.motion;
-        next.control = driven.result.control;
-        next.observedAcceleration =
-            (next.motion.state.linearVelocity - observed.motion.state.linearVelocity) / deltaTime;
+    const auto body = prepareDrivenBody(
+        controller.agent(), model, settings, observed, command, controller.isBraking(), deltaTime);
+    result.modelSteps = body.modelSteps;
+    if (!body.candidate) {
+        result.status = NavigationDrivenStatus::commandRejected;
+        return result;
     }
+    const auto& candidate = *body.candidate;
+    const auto& next = candidate.next;
     if (!next.valid())
         return result;
     if (!plan->constraint()->permitsSegment(
@@ -131,9 +178,10 @@ NavigationDrivenMovement driveMovementStep(MovementController& controller,
     command.desiredSpeed = command.desiredVelocity.length();
     command.desiredDirection = command.desiredVelocity.normalized(0);
     result.movement = command;
-    result.status = parked && next.observedAcceleration == Vec3{}
-                        ? NavigationDrivenStatus::parked
-                        : NavigationDrivenStatus::advanced;
+    result.status =
+        candidate.source == DrivenBodySource::hostParking && next.observedAcceleration == Vec3{}
+            ? NavigationDrivenStatus::parked
+            : NavigationDrivenStatus::advanced;
     transaction.commit();
     return result;
 }
