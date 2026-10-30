@@ -11,6 +11,7 @@
 #include "support/world_actuation_contract.h"
 #include "support/world_contact_contract.h"
 #include "support/actuation_settings_contract.h"
+#include "support/physical_parking_contract.h"
 
 #include <array>
 #include <cmath>
@@ -232,6 +233,7 @@ void bodyJourney(float scale, float halfHeight, Vec3 axis) {
 
 int main() {
     try {
+        test::physicalParkingContracts();
         test::actuationSettingsContracts();
         test::worldContactContracts();
         test::worldActuationContracts();

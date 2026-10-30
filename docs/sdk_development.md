@@ -105,16 +105,32 @@ normalisés doivent correspondre au véritable actionnement. Le
 [raccord expérimental](../test/benchmarks/reports/ground-driven-bridge-20261030/README.md)
 reproduit 54 réponses libres via les contrôles choisis et conserve 30
 contre-exemples lorsque la vitesse prédite est réinjectée comme consigne du
-servo. `NavigationDrivenMovement.next.control` porte l’entrée sélectionnée du
-modèle ; `movement.desiredVelocity` décrit sa réponse prévue. L’hôte applique
-une commande dont l’effet correspond au contrat modélisé, après ses contrôles ;
-recalculer un autre servo depuis cette réponse ne conserve pas sa certification.
+servo. Pour un pas ordinaire réellement ajusté au modèle,
+`NavigationDrivenMovement.next.control` porte l’entrée sélectionnée du modèle ;
+`movement.desiredVelocity` décrit sa réponse prévue. Cette correspondance ne
+s’étend pas automatiquement au parking ou aux actions fournies par l’hôte.
+L’hôte réalise la proposition complète sous son contrat, après ses contrôles ;
+recalculer un autre servo depuis une réponse prévue ne conserve pas sa certification.
 Les 36 parcours composés restent incomplets : un modèle libre ou un
 chevauchement actuel ne représente pas le solveur de contacts. L’hôte garde
 l’unique autorité, les observations brutes et l’acquittement. Toute adaptation
 doit expliciter source, état et limites de validité, rester pure pendant la
 préparation et conserver les refus hors capacités ; ne pas capturer un World
 mutable dans une prévision ou transformer un refus en replanification implicite.
+
+Le [contrat de maintien/réveil](../test/benchmarks/reports/physical-parking-20261030/README.md)
+distingue aussi la capture et le repos : avec une promesse explicite de parking,
+`driveMovement` peut retourner `advanced` pendant la mise à vitesse nulle,
+sans appel au modèle, avant de retourner `parked` à dérivée linéaire nulle.
+Les contrôles antérieurs peuvent rester dans `next.control` ; les rejouer seuls
+ne réalise pas nécessairement cette proposition. Le statut ne décrit donc pas
+à lui seul l’actionneur utilisé, et le nombre d’évaluations n’est pas une commande.
+`parkingEnabled` est une promesse de réalisation du corps complet, pas une
+permission de remplacer une observation par un état prédit. Le caller ne doit
+pas l’activer si son hôte ne sait pas la tenir sous les hypothèses du certificat.
+Un corps endormi, une vitesse proche de zéro ou une compensation de gravité ne
+créent pas cette capacité. Les tests physiques conservent les observations brutes ;
+aucun contrôleur de contact ou backend de parking n’est livré par cette qualification.
 
 ## Retrouver le bon étage
 

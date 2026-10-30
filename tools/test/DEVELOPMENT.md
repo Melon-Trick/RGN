@@ -96,6 +96,14 @@ physique ; les précisions sont explicites. Le témoin d’échec Ground la cons
 sans changer les commandes ou transformer un refus en passage. Une extraction
 Terrain seule ne demande pas de rejouer les témoins Update/admission ou Jolt.
 
+Le même scope `lab-agent-body` couvre les cinq frontières de parking/réveil :
+opt-in absent avec exception du modèle et rollback, capture native sans pas
+modèle, repos effectivement observé, réveil par petite consigne et équilibre
+libre compensé restant actif. Dix-huit variantes par catégorie, sphère/capsule,
+trois échelles et trois intervalles ; les contrôles retenus ne sont pas une
+implémentation de parking. Une modification de cette seule fixture demande
+ce seul scope ; aucun contrat Ground, Engine/C/Java ou Studio ne s’en déduit.
+
 La configuration d’actuation possède aussi quatre catégories : défauts historiques,
 18 choix/72 pas libres,15 refus d’entrée/intervalle et cinq réponses numériques
 refusées avant Update,15 transferts/mutations/remplacements. `lab-physics-admission`
