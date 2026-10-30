@@ -1,12 +1,10 @@
-#include <rgn/engine/execution/driven_step_access.h>
 #include <rgn/engine/navigation_engine.h>
 #include <rgn/engine/navigation_engine_runtime.h>
 #include <rgn/engine/navigation_engine_settings.h>
 #include <rgn/engine/navigation_engine_types.h>
-#include <rgn/engine/session/execution/driven_step_access.h>
-#include <rgn/motion/control/driven_step_origin.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/motion/models/navigation_motion_model.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/navigation/foundation/navigation_types.h>
@@ -53,10 +51,9 @@ bool awaitingDrivenReceipt(NavigationEngine& engine, NavigationEngineAgentHandle
     const auto counter = std::make_shared<test::CountedMotionModel>(delegate);
     NavigationDrivenForecast observed;
     observed.model = counter;
-    std::optional<engine_detail::DrivenStepReceipt> receipt{
-        engine_detail::DrivenStepReceipt{motion_detail::DrivenStepOrigin::actionPrediction, {}}};
-    const auto frame =
-        engine_detail::DrivenEngineAccess::drive(engine, agent, observed, .05F, receipt);
+    std::optional<NavigationDrivenStepReceipt> receipt{
+        NavigationDrivenStepReceipt{NavigationDrivenStepOrigin::actionPrediction, {}}};
+    const auto frame = engine.drive(agent, observed, .05F, receipt);
     return require(frame.state == NavigationEngineAgentState::awaitingPath && !frame.movement.valid
                        && !receipt && counter->calls() == 0,
                    "waiting request clears a prior receipt without invoking the motion model");

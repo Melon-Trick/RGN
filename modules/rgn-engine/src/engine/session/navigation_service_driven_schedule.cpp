@@ -1,7 +1,7 @@
-#include <rgn/engine/session/execution/driven_step_access.h>
 #include <rgn/engine/session/navigation_service.h>
 #include <rgn/engine/session/navigation_service_state.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
 #include <rgn/motion/control/schedule/driven_rollout.h>
 #include <rgn/motion/trajectory/motion_plan.h>
@@ -45,11 +45,9 @@ preparePlaybackFrame(NavigationService& service,
     const auto leaf = provenance ? plan.segment(service.status(handle).segmentIndex) : std::nullopt;
     if (provenance && (!leaf || !leaf->constraintStamp()))
         return {};
-    std::optional<engine_detail::DrivenStepReceipt> receipt;
-    const auto frame =
-        provenance
-            ? engine_detail::DrivenStepAccess::drive(service, handle, forecast, deltaTime, receipt)
-            : service.drive(handle, forecast, deltaTime);
+    std::optional<NavigationDrivenStepReceipt> receipt;
+    const auto frame = provenance ? service.drive(handle, forecast, deltaTime, receipt)
+                                  : service.drive(handle, forecast, deltaTime);
     const auto classified = classifyDrivenFrame(frame, braking);
     if (!classified.movement.movement.valid)
         return classified;

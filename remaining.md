@@ -12,7 +12,12 @@ porte maintenant l'origine effective, distincte du coût et du certificat ; 54
 applications libres réelles et 18 contre-exemples de parking par OS. La façade
 `NavigationEngine` est [raccordée en interne](test/benchmarks/reports/engine-driven-origin-20261030/README.md) :
 le reçu suit la frame finale applicable, sans survivre aux attentes/refus. Suite :
-ports C/Java/Studio et implémentation physique des capacités.
+ports C/Java/Studio et implémentation physique des capacités. Le
+[contrat C++ du reçu](test/benchmarks/reports/driven-public-contract-20261030/README.md) remplace maintenant trois accès privés :
+surcharges des propriétaires existants, six seuls contrats par OS avant/après
+et anciennes sorties identiques. Trois consommateurs de test compilent sans
+répertoire interne ; formats C/Java et budgets inchangés. La parité du nouveau
+reçu et les capacités physiques restent ouvertes.
 Compteur128/222 inchangé ; aucune case composite close.
 
 | Périmètre | État et suite |

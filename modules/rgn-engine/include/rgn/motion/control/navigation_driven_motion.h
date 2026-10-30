@@ -1,5 +1,6 @@
 #pragma once
 
+#include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
 #include <rgn/motion/control/navigation_reservation_execution.h>
 #include <rgn/motion/models/navigation_motion_driver.h>
@@ -151,4 +152,22 @@ executeReservedDrivenMovement(MovementController& controller,
                               const NavigationDrivenState& observed,
                               const NavigationReservationExecution& execution,
                               float deltaTime);
+/// Same steps with computational origin only: no terrain/host-contact certificate.
+/// Clear origin before validation/callbacks; publish only after existing admission.
+/// Output borrowing, refusal/exception and work contracts match NavigationDrivenStepReceipt.
+[[nodiscard]] NavigationDrivenMovement
+driveMovement(MovementController& controller,
+              const INavigationMotionModel& model,
+              const NavigationDrivenSettings& settings,
+              const NavigationDrivenState& observed,
+              float deltaTime,
+              std::optional<NavigationDrivenStepOrigin>& origin);
+[[nodiscard]] NavigationReservedDrivenMovement
+executeReservedDrivenMovement(MovementController& controller,
+                              const INavigationMotionModel& model,
+                              const NavigationDrivenSettings& dynamics,
+                              const NavigationDrivenState& observed,
+                              const NavigationReservationExecution& execution,
+                              float deltaTime,
+                              std::optional<NavigationDrivenStepOrigin>& origin);
 } // namespace rgn

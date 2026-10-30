@@ -1,7 +1,7 @@
 #include <rgn/motion/control/controller_step_transaction.h>
-#include <rgn/motion/control/driven_step_origin.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/motion/control/navigation_reservation_execution.h>
 #include <rgn/motion/control/reservation/wait.h>
 #include <rgn/motion/models/navigation_motion_model.h>
@@ -11,14 +11,14 @@
 #include <optional>
 
 namespace rgn {
-NavigationReservedDrivenMovement motion_detail::executeReservedDrivenMovementWithOrigin(
-    MovementController& controller,
-    const INavigationMotionModel& model,
-    const NavigationDrivenSettings& dynamics,
-    const NavigationDrivenState& observed,
-    const NavigationReservationExecution& execution,
-    float deltaTime,
-    std::optional<DrivenStepOrigin>& origin) {
+NavigationReservedDrivenMovement
+executeReservedDrivenMovement(MovementController& controller,
+                              const INavigationMotionModel& model,
+                              const NavigationDrivenSettings& dynamics,
+                              const NavigationDrivenState& observed,
+                              const NavigationReservationExecution& execution,
+                              float deltaTime,
+                              std::optional<NavigationDrivenStepOrigin>& origin) {
     origin.reset();
     NavigationReservedDrivenMovement result;
     const auto* plan = controller.motionPlan();
@@ -34,9 +34,9 @@ NavigationReservedDrivenMovement motion_detail::executeReservedDrivenMovementWit
                                 controller, execution, state, deltaTime, seconds)
                           : std::nullopt;
     NavigationDrivenMovement proposal;
-    std::optional<DrivenStepOrigin> proposalOrigin;
+    std::optional<NavigationDrivenStepOrigin> proposalOrigin;
     if (wait) {
-        proposalOrigin = DrivenStepOrigin::reservedHold;
+        proposalOrigin = NavigationDrivenStepOrigin::reservedHold;
         proposal.next = observed;
         proposal.movement = *wait;
         proposal.status = NavigationDrivenStatus::parked;
@@ -49,8 +49,7 @@ NavigationReservedDrivenMovement motion_detail::executeReservedDrivenMovementWit
             probe.commit();
         }
     } else {
-        proposal = driveMovementWithOrigin(
-            controller, model, dynamics, observed, deltaTime, proposalOrigin);
+        proposal = driveMovement(controller, model, dynamics, observed, deltaTime, proposalOrigin);
     }
     // Rejected candidates still spent this model work; rollback cannot refund it.
     // O(1) time and space: copy the measured count, without another model call,
@@ -87,8 +86,8 @@ executeReservedDrivenMovement(MovementController& controller,
                               const NavigationDrivenState& observed,
                               const NavigationReservationExecution& execution,
                               float deltaTime) {
-    std::optional<motion_detail::DrivenStepOrigin> origin;
-    return motion_detail::executeReservedDrivenMovementWithOrigin(
+    std::optional<NavigationDrivenStepOrigin> origin;
+    return executeReservedDrivenMovement(
         controller, model, dynamics, observed, execution, deltaTime, origin);
 }
 } // namespace rgn

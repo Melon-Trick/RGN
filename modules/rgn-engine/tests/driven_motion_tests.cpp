@@ -1,10 +1,10 @@
 #include <rgn/engine/navigation_engine.h>
 #include <rgn/motion/agent/agent_profile.h>
 #include <rgn/motion/control/driven_motion_setup.h>
-#include <rgn/motion/control/driven_step_origin.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/movement_prediction_mode.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
 #include <rgn/motion/models/navigation_motion_model.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
@@ -212,19 +212,16 @@ void parkingIsHostCapture(NavigationEngine& engine) {
     NavigationDrivenSettings settings;
     settings.environment.gravity = {};
     settings.environment.fluidDensity = 0;
-    std::optional<motion_detail::DrivenStepOrigin> origin{
-        motion_detail::DrivenStepOrigin::actionPrediction};
-    const auto rotating =
-        motion_detail::driveMovementWithOrigin(controller, model, settings, state, dt, origin);
+    std::optional<NavigationDrivenStepOrigin> origin{NavigationDrivenStepOrigin::actionPrediction};
+    const auto rotating = driveMovement(controller, model, settings, state, dt, origin);
     require(rotating.status == NavigationDrivenStatus::advanced
-                && origin == motion_detail::DrivenStepOrigin::model
+                && origin == NavigationDrivenStepOrigin::model
                 && rotating.next.motion.state.angularVelocity == state.motion.state.angularVelocity,
             "zero-torque model cannot remove angular momentum without host parking");
     settings.parking(true).parkingThresholds(.001F, .001F);
-    const auto captured =
-        motion_detail::driveMovementWithOrigin(controller, model, settings, state, dt, origin);
+    const auto captured = driveMovement(controller, model, settings, state, dt, origin);
     require(captured.status == NavigationDrivenStatus::parked && captured.modelSteps == 0
-                && origin == motion_detail::DrivenStepOrigin::hostParking
+                && origin == NavigationDrivenStepOrigin::hostParking
                 && captured.next.motion.state.angularVelocity == Vec3{}
                 && captured.next.motion.angularAcceleration
                        == -state.motion.state.angularVelocity / dt,
@@ -254,16 +251,15 @@ bool reservedWorkCase(NavigationEngine& engine, Vec3 start, int kind) {
         execution.radius = 0;
     if (kind == 4)
         settings.parking(true);
-    std::optional<motion_detail::DrivenStepOrigin> origin{
-        motion_detail::DrivenStepOrigin::hostParking};
-    const auto result = motion_detail::executeReservedDrivenMovementWithOrigin(
-        controller, model, settings, observed, execution, dt, origin);
+    std::optional<NavigationDrivenStepOrigin> origin{NavigationDrivenStepOrigin::hostParking};
+    const auto result =
+        executeReservedDrivenMovement(controller, model, settings, observed, execution, dt, origin);
     if (kind < 4)
         require(!origin, "reserved refusal clears an earlier origin receipt");
     else
         require(origin
-                    == (kind == 4 ? motion_detail::DrivenStepOrigin::reservedHold
-                                  : motion_detail::DrivenStepOrigin::model),
+                    == (kind == 4 ? NavigationDrivenStepOrigin::reservedHold
+                                  : NavigationDrivenStepOrigin::model),
                 "reserved origin is admitted independently from work and completion");
     const bool accepted = kind >= 4;
     require(result.driven.movement.valid == accepted, "refused work never authorizes a proposal");

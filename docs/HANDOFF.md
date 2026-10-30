@@ -47,7 +47,11 @@ reçu local jusqu’à la frame finale applicable ; 18 refus d’entrée, deux c
 masqués, 16 variantes d’action, 32 refus/exceptions et quatre attentes de worker
 par OS. Cinq seuls contrats avant/après, anciennes sorties identiques. Exécution
 extraite sous600 lignes, dans Engine, sans nouvelle autorité ni dépendance Runtime
-vers façade. Suite : transport C++/C/Java/Studio compatible et capacités physiques. Les anciennes limites restent
+vers façade. Le [contrat C++ commun](../test/benchmarks/reports/driven-public-contract-20261030/README.md) remplace maintenant les trois accès
+privés : surcharges des propriétaires et valeur commune, sans nouveau champ
+dans les résultats existants. Six seuls contrats par OS avant/après, sorties
+identiques ; trois tests compilent sans include interne. Suite : transport
+C/Java/Studio compatible, puis consommation et capacités physiques. Les anciennes limites restent
 ouvertes ; aucune case close par le regroupement. Compteur128/222,11 tickets actifs.
 [Commandes et propriétaires](gradle_build.md). Aucun job vivant après qualification.
 

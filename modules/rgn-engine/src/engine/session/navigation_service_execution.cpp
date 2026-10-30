@@ -1,6 +1,5 @@
 #include <rgn/engine/agents/navigation_observation_settings.h>
 #include <rgn/engine/session/execution/action_step.h>
-#include <rgn/engine/session/execution/driven_step_access.h>
 #include <rgn/engine/session/execution/movement_step.h>
 #include <rgn/engine/session/navigation_service.h>
 #include <rgn/engine/session/navigation_service_state.h>
@@ -9,6 +8,7 @@
 #include <rgn/motion/agent/agent_profile.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/motion/control/navigation_reservation_execution.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
@@ -178,7 +178,7 @@ NavigationService::updateImpl(NavigationAgentHandle agent,
                               float deltaTime,
                               const NavigationDrivenForecast* dynamics,
                               const MovementState* actionProposal,
-                              std::optional<engine_detail::DrivenStepReceipt>* drivenReceipt) {
+                              std::optional<NavigationDrivenStepReceipt>* drivenReceipt) {
     if (drivenReceipt)
         drivenReceipt->reset();
     if (!implementation_)

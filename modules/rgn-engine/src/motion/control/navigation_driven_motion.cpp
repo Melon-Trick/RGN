@@ -1,10 +1,10 @@
 #include <rgn/motion/agent/agent_profile.h>
 #include <rgn/motion/control/controller_intent_access.h>
 #include <rgn/motion/control/controller_step_transaction.h>
-#include <rgn/motion/control/driven_step_origin.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/movement_prediction_mode.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/motion/control/velocity_intent.h>
 #include <rgn/motion/models/motion_driver_target.h>
 #include <rgn/motion/models/navigation_motion_driver.h>
@@ -40,7 +40,7 @@ namespace {
 // A returned refusal has no candidate; its measured model work is still retained.
 struct DrivenBodyCandidate {
     NavigationDrivenState next;
-    motion_detail::DrivenStepOrigin source;
+    NavigationDrivenStepOrigin source;
 };
 struct DrivenBodyPreparation {
     std::optional<DrivenBodyCandidate> candidate;
@@ -120,9 +120,8 @@ DrivenBodyPreparation prepareDrivenBody(const NavigationAgentProfile& agent,
         next.observedAcceleration =
             (next.motion.state.linearVelocity - observed.motion.state.linearVelocity) / deltaTime;
     }
-    result.candidate = DrivenBodyCandidate{next,
-                                           parked ? motion_detail::DrivenStepOrigin::hostParking
-                                                  : motion_detail::DrivenStepOrigin::model};
+    result.candidate = DrivenBodyCandidate{
+        next, parked ? NavigationDrivenStepOrigin::hostParking : NavigationDrivenStepOrigin::model};
     return result;
 }
 
@@ -132,7 +131,7 @@ NavigationDrivenMovement driveMovementStep(MovementController& controller,
                                            const NavigationDrivenState& observed,
                                            float deltaTime,
                                            bool anticipate,
-                                           std::optional<motion_detail::DrivenStepOrigin>* origin) {
+                                           std::optional<NavigationDrivenStepOrigin>* origin) {
     NavigationDrivenMovement result;
     if (!controller.valid() || !model.valid() || !settings.valid() || !observed.valid()
         || !std::isfinite(deltaTime) || deltaTime <= 0)
@@ -177,7 +176,7 @@ NavigationDrivenMovement driveMovementStep(MovementController& controller,
     command.desiredSpeed = command.desiredVelocity.length();
     command.desiredDirection = command.desiredVelocity.normalized(0);
     result.movement = command;
-    result.status = candidate.source == motion_detail::DrivenStepOrigin::hostParking
+    result.status = candidate.source == NavigationDrivenStepOrigin::hostParking
                             && next.observedAcceleration == Vec3{}
                         ? NavigationDrivenStatus::parked
                         : NavigationDrivenStatus::advanced;
@@ -187,13 +186,12 @@ NavigationDrivenMovement driveMovementStep(MovementController& controller,
     return result;
 }
 } // namespace
-NavigationDrivenMovement
-motion_detail::driveMovementWithOrigin(MovementController& controller,
+NavigationDrivenMovement driveMovement(MovementController& controller,
                                        const INavigationMotionModel& model,
                                        const NavigationDrivenSettings& settings,
                                        const NavigationDrivenState& observed,
                                        float deltaTime,
-                                       std::optional<DrivenStepOrigin>& origin) {
+                                       std::optional<NavigationDrivenStepOrigin>& origin) {
     origin.reset();
     if (!movementPredictionSupportsDriven(controller.predictionMode())) {
         NavigationDrivenMovement unsupported;
@@ -233,8 +231,7 @@ NavigationDrivenMovement driveMovement(MovementController& controller,
                                        const NavigationDrivenSettings& settings,
                                        const NavigationDrivenState& observed,
                                        float deltaTime) {
-    std::optional<motion_detail::DrivenStepOrigin> origin;
-    return motion_detail::driveMovementWithOrigin(
-        controller, model, settings, observed, deltaTime, origin);
+    std::optional<NavigationDrivenStepOrigin> origin;
+    return driveMovement(controller, model, settings, observed, deltaTime, origin);
 }
 } // namespace rgn

@@ -1,5 +1,5 @@
 #include <rgn/engine/agents/destination_queue.h>
-#include <rgn/engine/execution/driven_step_access.h>
+#include <rgn/engine/execution/service_step.h>
 #include <rgn/engine/navigation_engine.h>
 #include <rgn/engine/navigation_engine_frame.h>
 #include <rgn/engine/navigation_engine_runtime.h>
@@ -16,6 +16,7 @@
 #include <rgn/motion/actions/navigation_action_system.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/motion/control/navigation_reservation_execution.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/navigation/foundation/navigation_types.h>
@@ -389,7 +390,7 @@ NavigationEngine::updateImpl(NavigationEngineAgentHandle agent,
                              const MovementState* actionProposal,
                              NavigationActionExecutionId execution,
                              NavigationMoveRequestId actionRequest,
-                             std::optional<engine_detail::DrivenStepReceipt>* prepared) {
+                             std::optional<NavigationDrivenStepReceipt>* prepared) {
     if (!implementation_)
         return failedFrame(agent, "navigation engine is invalid");
     if ((dynamics && !dynamics->valid()) || (actionProposal && !actionProposal->valid())

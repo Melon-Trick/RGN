@@ -1,6 +1,5 @@
-#include <rgn/engine/session/execution/driven_step_access.h>
 #include <rgn/engine/session/execution/movement_step.h>
-#include <rgn/motion/control/driven_step_origin.h>
+#include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/motion/control/navigation_reservation_execution.h>
 
 #include <optional>
@@ -22,25 +21,24 @@ MovementCommand NavigationService::Implementation::MovementStep::computeMovement
         const auto* preparedPlan =
             step.drivenReceipt ? step.target.controller.motionPlan() : nullptr;
         const auto preparedStamp = preparedPlan ? preparedPlan->constraintStamp() : std::nullopt;
-        std::optional<motion_detail::DrivenStepOrigin> origin;
+        std::optional<NavigationDrivenStepOrigin> origin;
         if (step.target.reservationExecution) {
-            auto reserved = motion_detail::executeReservedDrivenMovementWithOrigin(
-                step.target.controller,
-                *step.dynamics->model,
-                step.dynamics->settings,
-                step.dynamics->observed,
-                *step.target.reservationExecution,
-                step.deltaTime,
-                origin);
+            auto reserved = executeReservedDrivenMovement(step.target.controller,
+                                                          *step.dynamics->model,
+                                                          step.dynamics->settings,
+                                                          step.dynamics->observed,
+                                                          *step.target.reservationExecution,
+                                                          step.deltaTime,
+                                                          origin);
             step.target.reservationResult = reserved.reservation;
             step.driven = std::move(reserved.driven);
         } else {
-            step.driven = motion_detail::driveMovementWithOrigin(step.target.controller,
-                                                                 *step.dynamics->model,
-                                                                 step.dynamics->settings,
-                                                                 step.dynamics->observed,
-                                                                 step.deltaTime,
-                                                                 origin);
+            step.driven = driveMovement(step.target.controller,
+                                        *step.dynamics->model,
+                                        step.dynamics->settings,
+                                        step.dynamics->observed,
+                                        step.deltaTime,
+                                        origin);
         }
         movement = step.driven->movement;
         if (step.driven->status != NavigationDrivenStatus::parked)
@@ -50,7 +48,7 @@ MovementCommand NavigationService::Implementation::MovementStep::computeMovement
             // Snapshot the actual prepared segment, including reserved holds and
             // host parking. Cursor completion below may clear this controller;
             // modelSteps is work accounting, never certificate provenance.
-            *step.drivenReceipt = engine_detail::DrivenStepReceipt{*origin, preparedStamp};
+            *step.drivenReceipt = NavigationDrivenStepReceipt{*origin, preparedStamp};
         }
     } else if (step.target.reservationExecution) {
         const auto reserved = executeReservedMovement(

@@ -29,8 +29,6 @@ class RetainedMemoryBudget;
 namespace engine_detail {
 struct ServicePlanning;
 struct RegionPublication;
-struct DrivenStepReceipt;
-struct DrivenStepAccess;
 } // namespace engine_detail
 
 struct NavigationServiceAgentTag;
@@ -220,6 +218,13 @@ public:
     /// No host body is mutated. Apply frame.driven only after host collision acceptance.
     [[nodiscard]] NavigationServiceOutput
     drive(NavigationAgentHandle agent, const NavigationDrivenForecast& observed, float deltaTime);
+    /// Same admitted step, with per-call facts under NavigationDrivenStepReceipt's contract.
+    /// Clear receipt before validation/callbacks; refusal/exception leaves it absent.
+    [[nodiscard]] NavigationServiceOutput
+    drive(NavigationAgentHandle agent,
+          const NavigationDrivenForecast& observed,
+          float deltaTime,
+          std::optional<NavigationDrivenStepReceipt>& receipt);
     [[nodiscard]] NavigationDrivenSchedule
     drivenReservationTrajectory(NavigationAgentHandle handle,
                                 const NavigationDrivenForecast& observed,
@@ -268,17 +273,16 @@ private:
     driveImpl(NavigationAgentHandle agent,
               const NavigationDrivenForecast& observed,
               float deltaTime,
-              std::optional<engine_detail::DrivenStepReceipt>* drivenReceipt);
+              std::optional<NavigationDrivenStepReceipt>* drivenReceipt);
     [[nodiscard]] NavigationServiceOutput
     updateImpl(NavigationAgentHandle agent,
                const MovementState& state,
                float deltaTime,
                const NavigationDrivenForecast* dynamics,
                const MovementState* actionProposal = nullptr,
-               std::optional<engine_detail::DrivenStepReceipt>* drivenReceipt = nullptr);
+               std::optional<NavigationDrivenStepReceipt>* drivenReceipt = nullptr);
     friend struct engine_detail::ServicePlanning;
     friend struct engine_detail::RegionPublication;
-    friend struct engine_detail::DrivenStepAccess;
     struct Implementation;
     std::unique_ptr<Implementation> implementation_;
 };

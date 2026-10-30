@@ -35,9 +35,6 @@
 namespace rgn {
 class TrajectoryConstraint;
 class NavigationCongestion;
-namespace engine_detail {
-struct DrivenEngineAccess;
-}
 
 class GeometryProvider;
 class Volume;
@@ -284,6 +281,12 @@ public:
     [[nodiscard]] NavigationEngineFrame drive(NavigationEngineAgentHandle agent,
                                               const NavigationDrivenForecast& observed,
                                               float deltaTime);
+    /// Same step with per-call facts, published only if the final frame is applicable.
+    /// Clear receipt before validation/callbacks; waiting/refusal/exception leaves it absent.
+    [[nodiscard]] NavigationEngineFrame drive(NavigationEngineAgentHandle agent,
+                                              const NavigationDrivenForecast& observed,
+                                              float deltaTime,
+                                              std::optional<NavigationDrivenStepReceipt>& receipt);
     [[nodiscard]] NavigationEngineFrame drive(NavigationEngineAgentHandle agent,
                                               std::shared_ptr<const INavigationMotionModel> model,
                                               const NavigationDrivenState& observed,
@@ -460,12 +463,11 @@ private:
                const MovementState* actionProposal = nullptr,
                NavigationActionExecutionId execution = 0,
                NavigationMoveRequestId actionRequest = 0,
-               std::optional<engine_detail::DrivenStepReceipt>* prepared = nullptr);
+               std::optional<NavigationDrivenStepReceipt>* prepared = nullptr);
     [[nodiscard]] std::optional<NavTransitionId>
     connectRegionsImpl(const NavigationConnection& connection,
                        const TrajectoryConstraint* collision,
                        float agentRadius);
-    friend struct engine_detail::DrivenEngineAccess;
     struct Implementation;
     std::unique_ptr<Implementation> implementation_;
 };

@@ -1,0 +1,250 @@
+{
+  "base": "4da957dec7c09f8b3cb5f741dab31583e5705bca",
+  "tests": {
+    "windows": {
+      "rgn.engine-driven-interruption": {
+        "stdout_equal": true,
+        "lines": 26
+      },
+      "rgn.driven-motion": {
+        "stdout_equal": true,
+        "lines": 16
+      },
+      "rgn.engine-driven": {
+        "stdout_equal": true,
+        "lines": 60
+      },
+      "rgn.engine-async-publication": {
+        "stdout_equal": true,
+        "lines": 2
+      },
+      "rgn.driven-motion-api": {
+        "stdout_equal": true,
+        "lines": 1
+      },
+      "rgn.engine-composite-traffic": {
+        "stdout_equal": true,
+        "lines": 10
+      }
+    },
+    "linux": {
+      "rgn.engine-driven-interruption": {
+        "stdout_equal": true,
+        "lines": 26
+      },
+      "rgn.driven-motion": {
+        "stdout_equal": true,
+        "lines": 16
+      },
+      "rgn.engine-driven": {
+        "stdout_equal": true,
+        "lines": 60
+      },
+      "rgn.engine-async-publication": {
+        "stdout_equal": true,
+        "lines": 2
+      },
+      "rgn.driven-motion-api": {
+        "stdout_equal": true,
+        "lines": 1
+      },
+      "rgn.engine-composite-traffic": {
+        "stdout_equal": true,
+        "lines": 10
+      }
+    }
+  },
+  "metrics": {
+    "windows": {
+      "model_frames": 149,
+      "parking_frames": 27,
+      "reserved_wait_frames": 0,
+      "service_actions": 12,
+      "observed_acknowledgements": 12,
+      "facade_action_variants": 16,
+      "facade_invalid_clears": 18,
+      "suppressed_bodies": 2
+    },
+    "linux": {
+      "model_frames": 149,
+      "parking_frames": 27,
+      "reserved_wait_frames": 0,
+      "service_actions": 12,
+      "observed_acknowledgements": 12,
+      "facade_action_variants": 16,
+      "facade_invalid_clears": 18,
+      "suppressed_bodies": 2
+    }
+  },
+  "legacy_result_bodies_unchanged": {
+    "NavigationDrivenMovement": "0ff90254d7852e3bd7a174e5a74587185b908125487279ce347447ee358ae6b9",
+    "NavigationReservedDrivenMovement": "84ae3a827ba375b103c6e57e7be8bf7c52062537ff8f4698b405c98721d3b927",
+    "NavigationDrivenState": "2a1e545548b491258f8df0dd152733f221955adc64c55c304298238f7c070d61",
+    "NavigationDrivenSchedule": "e52bc41d14f4c6ec51def33730221ce5cc924f551f05e311659386dd12b41d6b",
+    "NavigationDrivenForecast": "9b32a6fc896a5da9235a20b713fd8a4dd12abd8c9f35063089b2b6766e5d15d5",
+    "NavigationEngineFrame": "72d1072a9c5213e4064b22cf5a3eb973c4d9172833ad294e54fb16681f1d5824",
+    "NavigationServiceOutput": "17a3f6092bcaaede30f36668d5dd64d04b362f9d34ae4f93bdc61675508fb613"
+  },
+  "c_abi_header_unchanged": true,
+  "inherited_composedReplay_unchanged_sha256": "3ae84869a7742b723d48520ebe84a631aff9f007a6fafb245c705341a622a614",
+  "removed_internal_contracts": [
+    "modules/rgn-engine/internal/rgn/motion/control/driven_step_origin.h",
+    "modules/rgn-engine/internal/rgn/engine/session/execution/driven_step_access.h",
+    "modules/rgn-engine/internal/rgn/engine/execution/driven_step_access.h"
+  ],
+  "public_consumers": [
+    {
+      "build": "build/Windows/editor",
+      "source": "driven_motion_tests.cpp",
+      "private_include": false,
+      "command": "C:\\PROGRA~1\\JETBRA~1\\CLION2~1.3\\bin\\mingw\\bin\\G__~1.EXE -DRGN_HAS_AVOIDANCE=1 -DRGN_HAS_GROUND=1 -IC:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/include -IC:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/tests/include -IC:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/tools/scene -O3 -DNDEBUG -std=gnu++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wformat=2 -Wundef -Wsign-conversion -Wnon-virtual-dtor -Woverloaded-virtual -Wold-style-cast -Wnull-dereference -Wdouble-promotion -Werror -o native\\tests\\CMakeFiles\\rgn.driven-motion.dir\\driven_motion_tests.cpp.obj -c C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\modules\\rgn-engine\\tests\\driven_motion_tests.cpp"
+    },
+    {
+      "build": "build/Windows/editor",
+      "source": "engine_driven_tests.cpp",
+      "private_include": false,
+      "command": "C:\\PROGRA~1\\JETBRA~1\\CLION2~1.3\\bin\\mingw\\bin\\G__~1.EXE -DRGN_HAS_AVOIDANCE=1 -DRGN_HAS_GROUND=1 -IC:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/include -IC:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/tests/include -IC:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/tools/scene -O3 -DNDEBUG -std=gnu++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wformat=2 -Wundef -Wsign-conversion -Wnon-virtual-dtor -Woverloaded-virtual -Wold-style-cast -Wnull-dereference -Wdouble-promotion -Werror -o native\\tests\\CMakeFiles\\rgn.engine-driven.dir\\engine_driven_tests.cpp.obj -c C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\modules\\rgn-engine\\tests\\engine_driven_tests.cpp"
+    },
+    {
+      "build": "build/Windows/editor",
+      "source": "engine_async_publication_tests.cpp",
+      "private_include": false,
+      "command": "C:\\PROGRA~1\\JETBRA~1\\CLION2~1.3\\bin\\mingw\\bin\\G__~1.EXE -DRGN_HAS_AVOIDANCE=1 -DRGN_HAS_GROUND=1 -IC:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/include -IC:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/tests/include -IC:/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/tools/scene -O3 -DNDEBUG -std=gnu++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wformat=2 -Wundef -Wsign-conversion -Wnon-virtual-dtor -Woverloaded-virtual -Wold-style-cast -Wnull-dereference -Wdouble-promotion -Werror -o native\\tests\\CMakeFiles\\rgn.engine-async-publication.dir\\engine_async_publication_tests.cpp.obj -c C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\modules\\rgn-engine\\tests\\engine_async_publication_tests.cpp"
+    },
+    {
+      "build": "build/Linux/editor-headless",
+      "source": "driven_motion_tests.cpp",
+      "private_include": false,
+      "command": "/usr/bin/c++ -DRGN_HAS_AVOIDANCE=1 -DRGN_HAS_GROUND=1 -I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/include -I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/tests/include -I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/tools/scene -O3 -DNDEBUG -std=gnu++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wformat=2 -Wundef -Wsign-conversion -Wnon-virtual-dtor -Woverloaded-virtual -Wold-style-cast -Wnull-dereference -Wdouble-promotion -Werror -o native/tests/CMakeFiles/rgn.driven-motion.dir/driven_motion_tests.cpp.o -c /mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/tests/driven_motion_tests.cpp"
+    },
+    {
+      "build": "build/Linux/editor-headless",
+      "source": "engine_driven_tests.cpp",
+      "private_include": false,
+      "command": "/usr/bin/c++ -DRGN_HAS_AVOIDANCE=1 -DRGN_HAS_GROUND=1 -I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/include -I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/tests/include -I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/tools/scene -O3 -DNDEBUG -std=gnu++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wformat=2 -Wundef -Wsign-conversion -Wnon-virtual-dtor -Woverloaded-virtual -Wold-style-cast -Wnull-dereference -Wdouble-promotion -Werror -o native/tests/CMakeFiles/rgn.engine-driven.dir/engine_driven_tests.cpp.o -c /mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/tests/engine_driven_tests.cpp"
+    },
+    {
+      "build": "build/Linux/editor-headless",
+      "source": "engine_async_publication_tests.cpp",
+      "private_include": false,
+      "command": "/usr/bin/c++ -DRGN_HAS_AVOIDANCE=1 -DRGN_HAS_GROUND=1 -I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/include -I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/tests/include -I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/tools/scene -O3 -DNDEBUG -std=gnu++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wformat=2 -Wundef -Wsign-conversion -Wnon-virtual-dtor -Woverloaded-virtual -Wold-style-cast -Wnull-dereference -Wdouble-promotion -Werror -o native/tests/CMakeFiles/rgn.engine-async-publication.dir/engine_async_publication_tests.cpp.o -c /mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/tests/engine_async_publication_tests.cpp"
+    }
+  ],
+  "qualified_inputs_match": true,
+  "linux_baseline": "LastTest.log and terminal completion retained. Original /tmp runner JSON was lost on WSL restart before copying; not reconstructed or claimed retained.",
+  "feedback": {
+    "windows": {
+      "tests": 6,
+      "selected": [
+        "rgn.driven-motion",
+        "rgn.driven-motion-api",
+        "rgn.engine-async-publication",
+        "rgn.engine-composite-traffic",
+        "rgn.engine-driven",
+        "rgn.engine-driven-interruption"
+      ],
+      "elapsed_seconds": 12.171537100000023,
+      "stages": [
+        {
+          "name": "diff",
+          "elapsed_ms": 86.75719999973808
+        },
+        {
+          "name": "revision",
+          "elapsed_ms": 37.62959999994564
+        },
+        {
+          "name": "build",
+          "elapsed_ms": 7320.250400000077
+        },
+        {
+          "name": "catalog",
+          "elapsed_ms": 371.10400000028676
+        },
+        {
+          "name": "tests",
+          "elapsed_ms": 4192.790699999932
+        }
+      ]
+    },
+    "linux": {
+      "tests": 6,
+      "selected": [
+        "rgn.driven-motion",
+        "rgn.driven-motion-api",
+        "rgn.engine-async-publication",
+        "rgn.engine-composite-traffic",
+        "rgn.engine-driven",
+        "rgn.engine-driven-interruption"
+      ],
+      "elapsed_seconds": 67.720382126,
+      "stages": [
+        {
+          "name": "diff",
+          "elapsed_ms": 431.53054699996574
+        },
+        {
+          "name": "revision",
+          "elapsed_ms": 48.077939999984665
+        },
+        {
+          "name": "build",
+          "elapsed_ms": 62240.53473599997
+        },
+        {
+          "name": "catalog",
+          "elapsed_ms": 1442.7408240001114
+        },
+        {
+          "name": "tests",
+          "elapsed_ms": 3026.9544999998743
+        }
+      ]
+    }
+  },
+  "review": {
+    "strict_passed": 11,
+    "production_cognitive_passed": 8,
+    "inherited_test_cognitive": "composedReplay55, unchanged body",
+    "format_code": 0,
+    "intentional_fixture_annotation": "One moved-owner Engine call: clang-analyzer-cplusplus.Move and bugprone-use-after-move; guarded null-implementation refusal is deliberately exercised. No production suppression.",
+    "format_files": 17
+  },
+  "visual_inspected": true,
+  "public_header_inventory_correction": {
+    "proof": {
+      "path": "modules/rgn-engine/include/rgn/motion/control/navigation_driven_motion.h",
+      "before_sha256": "990b27518605c5b87baaa0b8139bb3d3bbe1d6603b57cec71de18a7223fa7961",
+      "after_sha256": "62fc98c0cc8423d89472746f4b4cc38185f1818ea8ef0bf629ccf41d3edba18f",
+      "before_lf_sha256": "990b27518605c5b87baaa0b8139bb3d3bbe1d6603b57cec71de18a7223fa7961",
+      "after_lf_sha256": "62fc98c0cc8423d89472746f4b4cc38185f1818ea8ef0bf629ccf41d3edba18f",
+      "token_command": [
+        "clang++-22",
+        "-std=c++20",
+        "-fsyntax-only",
+        "-Xclang",
+        "-dump-tokens",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/include",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/include/rgn/motion/control/navigation_driven_motion.h"
+      ],
+      "before_tokens": {
+        "count": 580765,
+        "sha256": "01159d486532ebd54df1ba0fdd58f5ea76c3023f00d94081ed847c34ddc012aa"
+      },
+      "after_tokens": {
+        "count": 580765,
+        "sha256": "01159d486532ebd54df1ba0fdd58f5ea76c3023f00d94081ed847c34ddc012aa"
+      },
+      "tokens_equal": true,
+      "format_code": 0,
+      "qualification": "Compiled by native cohorts as a transitive dependency, omitted from initial checksum inventory. Added explicitly after whitespace-only formatting; exact Clang token sequence unchanged. Other seventeen inputs unchanged."
+    },
+    "public_probes_repeated": [
+      "windows",
+      "linux"
+    ],
+    "other_seventeen_inputs_unchanged": true,
+    "native_tests_repeated": false,
+    "reason": "The last header edit is formatting only; exact Clang token identity proves unchanged compilation semantics. Runtime cohorts already compile this header."
+  }
+}

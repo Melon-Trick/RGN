@@ -144,8 +144,25 @@ restent hors de ce calcul. Le [reçu interne par appel](../test/benchmarks/repor
 transporte désormais l'origine effective jusqu'au service : modèle, parking,
 attente réservée, prédiction d'action ou observation d'acquittement. Source,
 certificat et travail restent distincts ; refus/exception vident la sortie.
-`DrivenStepAccess` réutilise le propriétaire existant, sans autre runtime ni état
-retenu par agent. Les entrées publiques gardent leurs types et leur comportement.
+Le [contrat C++ commun](../test/benchmarks/reports/driven-public-contract-20261030/README.md) remplace les accès privés par
+`NavigationDrivenStepOrigin` et `NavigationDrivenStepReceipt`, dans
+`rgn/motion/control/navigation_driven_step_receipt.h`. Les surcharges
+`driveMovement(..., origin)` et `executeReservedDrivenMovement(..., origin)`
+fournissent uniquement l'origine. Les surcharges `NavigationService::drive` et
+`NavigationEngine::drive` fournissent aussi le certificat optionnel du segment
+préparé. Les anciennes signatures et structures de résultat sont conservées.
+Pas d'autre runtime, état retenu par agent ou autorité d'actionnement.
+
+```cpp
+std::optional<NavigationDrivenStepReceipt> receipt;
+const auto frame = engine.drive(agent, forecast, deltaTime, receipt);
+```
+
+Le reçu est absent sans commande applicable et vidé avant validation/callbacks,
+y compris sur exception. Il décrit cette proposition uniquement ; l'hôte garde
+les contrôles de contact, l'application et l'observation fraîche. Ne pas appliquer
+un ancien reçu, traiter une observation acquittée comme une nouvelle prédiction,
+ou transformer une promesse de parking en contrôles suffisants pour un backend.
 Les 54 pas du modèle libre permanent appliquent réellement ses contrôles et
 conservent 33 contre-exemples quand sa réponse devient une nouvelle consigne ;
 les 18 contre-exemples de capture par les anciens contrôles restent présents.
@@ -154,7 +171,8 @@ La [façade Native](../test/benchmarks/reports/engine-driven-origin-20261030/REA
 transmet maintenant le même reçu sous ses portes asynchrones et de publication.
 Un corps préparé conservé dans une frame à commande vide ne reçoit aucun reçu
 applicable. Les sorties sont vidées avant callbacks ; aucune origine retenue
-par agent. Suite : qualifier C++/C/Java/Studio avant exposition publique avec un
+par agent. Le contrat C++ est qualifié ; suite : transporter le reçu en
+C/Java/Studio avec un
 transport qui conserve les layouts V1, puis les capacités d’application réelles.
 
 ## Retrouver le bon étage

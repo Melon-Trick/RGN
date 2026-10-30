@@ -1,9 +1,8 @@
-#include <rgn/engine/session/execution/driven_step_access.h>
 #include <rgn/engine/session/navigation_service.h>
 #include <rgn/engine/session/navigation_service_state.h>
 #include <rgn/motion/actions/navigation_action_system.h>
-#include <rgn/motion/control/driven_step_origin.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <cmath>
@@ -38,12 +37,11 @@ DrivenActionPreparation prepareActionBody(const NavigationPendingAction& pending
 }
 } // namespace
 NavigationServiceOutput
-engine_detail::DrivenStepAccess::drive(NavigationService& service,
-                                       NavigationAgentHandle agent,
-                                       const NavigationDrivenForecast& observed,
-                                       float deltaTime,
-                                       std::optional<DrivenStepReceipt>& receipt) {
-    return service.driveImpl(agent, observed, deltaTime, &receipt);
+NavigationService::drive(NavigationAgentHandle agent,
+                         const NavigationDrivenForecast& observed,
+                         float deltaTime,
+                         std::optional<NavigationDrivenStepReceipt>& receipt) {
+    return driveImpl(agent, observed, deltaTime, &receipt);
 }
 NavigationServiceOutput NavigationService::drive(NavigationAgentHandle agent,
                                                  const NavigationDrivenForecast& observed,
@@ -54,7 +52,7 @@ NavigationServiceOutput
 NavigationService::driveImpl(NavigationAgentHandle agent,
                              const NavigationDrivenForecast& observed,
                              float deltaTime,
-                             std::optional<engine_detail::DrivenStepReceipt>* drivenReceipt) {
+                             std::optional<NavigationDrivenStepReceipt>* drivenReceipt) {
     if (drivenReceipt)
         drivenReceipt->reset();
     const auto pending = pendingAction(agent);
@@ -74,7 +72,7 @@ NavigationService::driveImpl(NavigationAgentHandle agent,
     NavigationDrivenActionPrediction proposal{observed.observed, false, false};
     const bool predict =
         implementation_->actions.acceptsExternalProposal(pending->execution.id, false);
-    auto origin = motion_detail::DrivenStepOrigin::observedActionAcknowledgement;
+    auto origin = NavigationDrivenStepOrigin::observedActionAcknowledgement;
     if (predict) {
         const auto prepared = prepareActionBody(*pending, observed, deltaTime);
         if (!prepared.candidate) {
@@ -83,7 +81,7 @@ NavigationService::driveImpl(NavigationAgentHandle agent,
             return result;
         }
         proposal = *prepared.candidate;
-        origin = motion_detail::DrivenStepOrigin::actionPrediction;
+        origin = NavigationDrivenStepOrigin::actionPrediction;
     }
     const auto acknowledgement = proposal.state.movementState();
     if (!predict) {
@@ -118,7 +116,7 @@ NavigationService::driveImpl(NavigationAgentHandle agent,
                                              result.movement,
                                              0};
     if (drivenReceipt)
-        *drivenReceipt = engine_detail::DrivenStepReceipt{origin, actionStamp};
+        *drivenReceipt = NavigationDrivenStepReceipt{origin, actionStamp};
     return result;
 }
 } // namespace rgn

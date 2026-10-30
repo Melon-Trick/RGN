@@ -16,6 +16,10 @@ est préservé séparément : un refus ne rembourse pas les évaluations du mod�
 et ce compteur ne démontre aucune origine d'actionnement.
 Le [reçu interne du noyau/service](test/benchmarks/reports/driven-origin-20261030/README.md)
 fournit maintenant cette origine depuis son producteur ; aucun nouveau mode public.
+Le [contrat C++ commun](test/benchmarks/reports/driven-public-contract-20261030/README.md) retire trois accès privés et garde
+les signatures historiques ; les tests utilisent les surcharges publiques,
+sans includes internes. Six seuls contrats par OS avant/après, sorties
+identiques ; parité C/Java/Studio et capacités physiques restent à livrer.
 Le [raccord de façade](test/benchmarks/reports/engine-driven-origin-20261030/README.md)
 transmet désormais ce même reçu après attente/replanification/publication.
 Qualifier maintenant un transport C++/C/Java/Studio compatible avant exposition publique ;
