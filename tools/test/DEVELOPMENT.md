@@ -48,6 +48,12 @@ le changement. `auto` et `full` restent disponibles pour les campagnes complète
 explicitement demandées ; ils ne sont pas le retour court de développement.
 Un passage ciblé ne qualifie que les contrats effectivement exécutés.
 
+`driven-provenance` sélectionne seulement les trois contrats Engine de mouvement
+piloté, interruption et trafic composite. Il qualifie le certificat fourni par
+le propriétaire du pas, sans ajouter modèle isolé, C/Java, Lab ou Studio. Le seul
+module Python `test_development_scopes.py` contrôle l’ajout du scope, séparément
+avec `--scope tools --python-test test_development_scopes.py`.
+
 `driven-body` sélectionne les cinq consommateurs directs du calcul de corps
 piloté : mouvement natif, port C, Engine, interruption et trafic composite.
 Il n'ajoute ni Java, ni benchmark, ni les autres familles de prédiction.

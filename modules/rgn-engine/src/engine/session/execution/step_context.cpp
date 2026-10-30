@@ -10,6 +10,10 @@ NavigationServiceOutput
 NavigationService::Implementation::StepContext::finish(MovementCommand command) const {
     auto result = service.output(handle, &target, std::move(command));
     result.driven = driven;
+    if (drivenStamp
+        && (!result.driven || !result.movement.valid
+            || result.state == NavigationServiceState::failed))
+        drivenStamp->reset();
     return result;
 }
 } // namespace rgn

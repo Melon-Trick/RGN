@@ -82,6 +82,15 @@ pas le segment obtenu en intégrant la vitesse souhaitée. N’appliquer une
 proposition que si la réservation réussit et si le contrôle corporel de l’hôte
 accepte aussi le mouvement. Un refus conserve l’occupation publiée.
 
+Les certificats de terrain par arête sont fournis par le segment qui prépare
+réellement le pas, avant qu’une complétion/acquittement ne change le curseur.
+Une réception d’action peut préparer un parking sans évaluation de modèle :
+`modelSteps` mesure uniquement le travail, jamais la provenance du certificat
+ni l’autorité d’actionnement. Un refus, une exception ou un budget incomplet
+ne publie pas de vecteur partiel de certificats. Ce reçu de terrain ne décrit
+pas comment l’hôte doit réaliser physiquement le mouvement.
+[Contrat et limites](../test/benchmarks/reports/driven-step-stamp-20261030/README.md).
+
 ## Prévision et groupe
 
 `buildDrivenSchedule` simule une copie du contrôleur avec exactement la même loi

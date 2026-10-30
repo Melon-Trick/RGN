@@ -1,6 +1,7 @@
 #include <rgn/engine/session/execution/movement_step.h>
 #include <rgn/motion/control/navigation_reservation_execution.h>
 
+#include <optional>
 #include <utility>
 
 #include "rgn/engine/session/navigation_service.h"
@@ -12,6 +13,12 @@ namespace rgn {
 MovementCommand NavigationService::Implementation::MovementStep::computeMovement() {
     MovementCommand movement;
     if (step.dynamics) {
+        // Capture before any controller update can complete/replace this segment.
+        // This copies an existing certificate value, with O(1) retained space;
+        // the plan accessor keeps its existing traversal cost. No oracle/model
+        // callback, allocation, work credit or physical authority is introduced.
+        const auto* preparedPlan = step.drivenStamp ? step.target.controller.motionPlan() : nullptr;
+        const auto preparedStamp = preparedPlan ? preparedPlan->constraintStamp() : std::nullopt;
         if (step.target.reservationExecution) {
             auto reserved = executeReservedDrivenMovement(step.target.controller,
                                                           *step.dynamics->model,
@@ -32,6 +39,12 @@ MovementCommand NavigationService::Implementation::MovementStep::computeMovement
         if (step.driven->status != NavigationDrivenStatus::parked)
             movement.reachedPathEnd = false;
         step.driven->movement = movement;
+        if (step.drivenStamp && movement.valid) {
+            // Snapshot the actual prepared segment, including reserved holds and
+            // host parking. Cursor completion below may clear this controller;
+            // modelSteps is work accounting, never certificate provenance.
+            *step.drivenStamp = preparedStamp;
+        }
     } else if (step.target.reservationExecution) {
         const auto reserved = executeReservedMovement(
             step.target.controller,

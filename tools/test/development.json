@@ -68,6 +68,12 @@
       "java": false,
       "python": false
     },
+    "driven-provenance": {
+      "targets": ["rgn.engine-driven", "rgn.engine-driven-interruption", "rgn.engine-composite-traffic"],
+      "tests": ["engine-driven", "engine-driven-interruption", "engine-composite-traffic"],
+      "java": false,
+      "python": false
+    },
     "driven-body": {
       "targets": ["rgn.driven-motion", "rgn.driven-motion-api", "rgn.engine-driven", "rgn.engine-driven-interruption", "rgn.engine-composite-traffic"],
       "tests": ["driven-motion", "driven-motion-api", "engine-driven", "engine-driven-interruption", "engine-composite-traffic"],

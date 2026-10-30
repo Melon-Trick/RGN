@@ -14,6 +14,7 @@
 #include <rgn/planning/core/navigation_domain_route.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/multi_domain/multi_domain_planner.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <cmath>
@@ -171,11 +172,15 @@ NavigationServiceOutput NavigationService::update(NavigationAgentHandle agent,
                                                   float deltaTime) {
     return updateImpl(agent, state, deltaTime, nullptr);
 }
-NavigationServiceOutput NavigationService::updateImpl(NavigationAgentHandle agent,
-                                                      const MovementState& state,
-                                                      float deltaTime,
-                                                      const NavigationDrivenForecast* dynamics,
-                                                      const MovementState* actionProposal) {
+NavigationServiceOutput
+NavigationService::updateImpl(NavigationAgentHandle agent,
+                              const MovementState& state,
+                              float deltaTime,
+                              const NavigationDrivenForecast* dynamics,
+                              const MovementState* actionProposal,
+                              std::optional<TrajectoryConstraintStamp>* drivenStamp) {
+    if (drivenStamp)
+        drivenStamp->reset();
     if (!implementation_)
         return {};
     auto* selected = implementation_->resolve(agent);
@@ -202,7 +207,7 @@ NavigationServiceOutput NavigationService::updateImpl(NavigationAgentHandle agen
         return implementation_->output(agent, selected);
     }
     Implementation::StepContext context{
-        *implementation_, *selected, agent, state, deltaTime, dynamics, {}};
+        *implementation_, *selected, agent, state, deltaTime, dynamics, {}, drivenStamp};
     if (selected->state == NavigationServiceState::executingTransition) {
         Implementation::ActionStep step{context, actionProposal};
         if (auto result = step.advance())

@@ -260,11 +260,20 @@ public:
     void clearDiagnostics() noexcept;
 
 private:
-    [[nodiscard]] NavigationServiceOutput updateImpl(NavigationAgentHandle agent,
-                                                     const MovementState& state,
-                                                     float deltaTime,
-                                                     const NavigationDrivenForecast* dynamics,
-                                                     const MovementState* actionProposal = nullptr);
+    /// Optional synchronous receipt of the segment that prepared the physical proposal.
+    /// It is independent of final lifecycle cursor, completion status and model work.
+    [[nodiscard]] NavigationServiceOutput
+    driveImpl(NavigationAgentHandle agent,
+              const NavigationDrivenForecast& observed,
+              float deltaTime,
+              std::optional<TrajectoryConstraintStamp>* drivenStamp);
+    [[nodiscard]] NavigationServiceOutput
+    updateImpl(NavigationAgentHandle agent,
+               const MovementState& state,
+               float deltaTime,
+               const NavigationDrivenForecast* dynamics,
+               const MovementState* actionProposal = nullptr,
+               std::optional<TrajectoryConstraintStamp>* drivenStamp = nullptr);
     friend struct engine_detail::ServicePlanning;
     friend struct engine_detail::RegionPublication;
     struct Implementation;

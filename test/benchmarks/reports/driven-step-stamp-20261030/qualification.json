@@ -1,0 +1,89 @@
+{
+  "base": "1954474293a063ebfe956b72ac0bb1741cd3e130",
+  "qualification": {
+    "windows": {
+      "report": "green-windows-final\\20261030-163514-21521933\\regression.json",
+      "tests": [
+        "rgn.engine-composite-traffic",
+        "rgn.engine-driven",
+        "rgn.engine-driven-interruption"
+      ],
+      "regressions": 12,
+      "zero_work_certificates_repaired": 8,
+      "refusal_exception_quota_checks": 36
+    },
+    "linux": {
+      "report": "green-linux\\development\\20261030-163942-ee8d199c\\regression.json",
+      "tests": [
+        "rgn.engine-composite-traffic",
+        "rgn.engine-driven",
+        "rgn.engine-driven-interruption"
+      ],
+      "regressions": 12,
+      "zero_work_certificates_repaired": 8,
+      "refusal_exception_quota_checks": 36
+    }
+  },
+  "native_stdout_comparisons": [
+    {
+      "host": "windows",
+      "test": "rgn.engine-driven-interruption",
+      "comparison": "byte-identical native stdout after CRLF/LF normalization",
+      "before_sha256": "bdef37734e7e57566d13127a15063784770408417986620d51b6e7a53639e603",
+      "after_sha256": "bdef37734e7e57566d13127a15063784770408417986620d51b6e7a53639e603"
+    },
+    {
+      "host": "windows",
+      "test": "rgn.engine-driven",
+      "comparison": "identical except8 corrected certificate flags and their expected old failure diagnostics",
+      "before_sha256": "0ecefd2db5d052cd024aa3a5f6a0c64734831f7ffeb8502f682456e932f900cb",
+      "after_sha256": "d62bcf63d94387e8de4331b407aedfa0efd4ae5834a55ce41745db3108f0f7de"
+    },
+    {
+      "host": "windows",
+      "test": "rgn.engine-composite-traffic",
+      "comparison": "byte-identical native stdout after CRLF/LF normalization",
+      "before_sha256": "22dfbdb9430100881a4846a8e99a0219efbb1becf10e2eb71e5057ca8f5a35b4",
+      "after_sha256": "22dfbdb9430100881a4846a8e99a0219efbb1becf10e2eb71e5057ca8f5a35b4"
+    },
+    {
+      "host": "linux",
+      "test": "rgn.engine-driven-interruption",
+      "comparison": "byte-identical native stdout after CRLF/LF normalization",
+      "before_sha256": "bdef37734e7e57566d13127a15063784770408417986620d51b6e7a53639e603",
+      "after_sha256": "bdef37734e7e57566d13127a15063784770408417986620d51b6e7a53639e603"
+    },
+    {
+      "host": "linux",
+      "test": "rgn.engine-driven",
+      "comparison": "identical except8 corrected certificate flags and their expected old failure diagnostics",
+      "before_sha256": "0ecefd2db5d052cd024aa3a5f6a0c64734831f7ffeb8502f682456e932f900cb",
+      "after_sha256": "d62bcf63d94387e8de4331b407aedfa0efd4ae5834a55ce41745db3108f0f7de"
+    },
+    {
+      "host": "linux",
+      "test": "rgn.engine-composite-traffic",
+      "comparison": "byte-identical native stdout after CRLF/LF normalization",
+      "before_sha256": "22dfbdb9430100881a4846a8e99a0219efbb1becf10e2eb71e5057ca8f5a35b4",
+      "after_sha256": "22dfbdb9430100881a4846a8e99a0219efbb1becf10e2eb71e5057ca8f5a35b4"
+    }
+  ],
+  "strict_units_passed": 6,
+  "production_cognitive_units_passed": 5,
+  "unchanged_test_cognitive": {
+    "function": "composedReplay",
+    "score": 55,
+    "threshold": 25,
+    "open": [
+      "LINT-002",
+      "ARCH-001",
+      "KIN-001"
+    ]
+  },
+  "remaining": {
+    "checked": 128,
+    "total": 222,
+    "active_tickets": 11
+  },
+  "scope": "Only3directEnginecontracts/OS; publicAPI/layoutdeclarationsunchanged;C/Java/Studio/Labnotrerun"
+}

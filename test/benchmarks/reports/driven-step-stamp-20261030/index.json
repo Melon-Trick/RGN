@@ -1,0 +1,55 @@
+{
+  "qualified_lf_inputs_and_archive_match_index": true,
+  "files": {
+    "modules/rgn-engine/include/rgn/engine/session/navigation_service.h": {
+      "blob": "36fbe6631ceb23fb109f251bdfc584be20af8e79",
+      "bytes": 15276,
+      "sha256": "d763af3714f8961f6170d4001e8924657591f972a3ef5e65d16070c72cc2627d"
+    },
+    "modules/rgn-engine/internal/rgn/engine/session/execution/step_context.h": {
+      "blob": "5ed98582924f7b8d9c221698e8c581c643613f5e",
+      "bytes": 1005,
+      "sha256": "45d925722fd191505b9e2334fedaa776e7223fe5b9b52ef8076824733edd36f9"
+    },
+    "modules/rgn-engine/src/engine/session/navigation_service_driven_actions.cpp": {
+      "blob": "48f2580b48c22d3888182c38bef5ad42b2e562e9",
+      "bytes": 5818,
+      "sha256": "ecdf9801271063c9e0689be674499201e463f6ca94027fc3a99f998ad200977c"
+    },
+    "modules/rgn-engine/src/engine/session/navigation_service_driven_schedule.cpp": {
+      "blob": "96fff712906639259a1e4eac6c276f68503092d1",
+      "bytes": 4043,
+      "sha256": "36c640dd05273f4914d475b6789c9b3e74a43eb73114651c7b95e6cbd28ae1b4"
+    },
+    "modules/rgn-engine/src/engine/session/navigation_service_execution.cpp": {
+      "blob": "b01729f5f53ffc1372972e4ad447ba2d81cecb6b",
+      "bytes": 10840,
+      "sha256": "3adeb4b4ffc4cd9ed8f7f0b30bc6cf934e3a53abc49902774773a0aecfd1a853"
+    },
+    "modules/rgn-engine/src/engine/session/execution/movement_command.cpp": {
+      "blob": "effd7e22a1a2146d2271013eb5f914cc9cbbb168",
+      "bytes": 3956,
+      "sha256": "abdd07b3f3d1636d4ea79a3c98c1295134ec2d8403826450b302d34891349a61"
+    },
+    "modules/rgn-engine/src/engine/session/execution/step_context.cpp": {
+      "blob": "15a626e7f6069a84b26c9fd30b438d91b36f2497",
+      "bytes": 614,
+      "sha256": "dfea1289be01abd89de705058b10a4358c185d7d29ec200b273c4f2ac4a2d04d"
+    },
+    "modules/rgn-engine/tests/engine_driven_tests.cpp": {
+      "blob": "8d5556e5f4f787ce8c6df7d6be8f78e7be1dddde",
+      "bytes": 26868,
+      "sha256": "74002bf41f353c9e514d0b3fea3f1c59cb91f34ddf395b2861912c13111cf3d9"
+    },
+    "tools/test/development.json": {
+      "blob": "4abd0940c47619e909b3282f6a2e7e3feab8115c",
+      "bytes": 96677,
+      "sha256": "03a7557c285c6bc5031f4695cd6148a9c84e0e25364ea5f1634372c0e353b8c9"
+    },
+    "test/benchmarks/reports/driven-step-stamp-20261030/evidence.tar.xz": {
+      "blob": "0cdc134e93ad9d53f156dd5311e697671d45013c",
+      "bytes": 66860,
+      "sha256": "b22f81e9654a56fb1f82cc81d146f3000c0f30edb2fa36deb64794ebaf92696d"
+    }
+  }
+}

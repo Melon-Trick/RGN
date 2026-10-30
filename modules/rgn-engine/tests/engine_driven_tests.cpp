@@ -1,16 +1,22 @@
 #include <rgn/engine/navigation_engine.h>
 #include <rgn/engine/navigation_engine_types.h>
+#include <rgn/engine/session/navigation_service.h>
 #include <rgn/motion/actions/navigation_action_system.h>
+#include <rgn/motion/agent/agent_profile.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
 #include <rgn/motion/control/navigation_reservation_recovery.h>
 #include <rgn/motion/models/navigation_motion_model.h>
 #include <rgn/motion/models/navigation_support_state.h>
 #include <rgn/navigation/foundation/navigation_action.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_domain_transition.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 #include <rgn/world/geometry/triangle_soup.h>
+#include <rgn/world/volume/volume.h>
 
 #include <array>
 #include <cstddef>
@@ -19,6 +25,7 @@
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <vector>
 using namespace rgn;
 namespace {
 void require(bool condition, const char* message) {
@@ -43,6 +50,121 @@ NavigationDrivenForecast physics(Vec3 start, bool flight, bool reverse) {
             result.observed.motion.state.transform.forward = {-1, 0, 0};
     }
     return result;
+}
+void verifyStampRefusals(NavigationService& service,
+                         NavigationAgentHandle agent,
+                         const NavigationDrivenForecast& initial,
+                         const NavigationMotionScheduleSettings& settings,
+                         TrajectoryConstraintStamp previous) {
+    std::vector<TrajectoryConstraintStamp> stamps{previous};
+    auto refused = initial;
+    refused.settings.actions(
+        [](const auto&, const auto&, float) -> std::optional<NavigationDrivenActionPrediction> {
+            return std::nullopt;
+        });
+    const auto result = service.drivenReservationTrajectory(agent, refused, settings, &stamps);
+    require(result.schedule.status != PathStatus::success && stamps.empty(),
+            "refused action must not publish or reuse certificates");
+    refused.settings.actions(
+        [](const auto&, const auto&, float) -> std::optional<NavigationDrivenActionPrediction> {
+            throw std::runtime_error("injected action preparation failure");
+        });
+    stamps = {previous};
+    bool threw{};
+    try {
+        static_cast<void>(service.drivenReservationTrajectory(agent, refused, settings, &stamps));
+    } catch (const std::runtime_error&) {
+        threw = true;
+    }
+    require(threw && stamps.empty(), "exception must not publish or reuse certificates");
+    auto bounded = settings;
+    bounded.steps(2);
+    stamps = {previous};
+    const auto exhausted = service.drivenReservationTrajectory(agent, initial, bounded, &stamps);
+    require(exhausted.schedule.status == PathStatus::budgetExceeded && stamps.empty(),
+            "incomplete forecast must not publish partial certificates");
+}
+// Certificate provenance is owned by the prepared step, not by model work.
+// In particular a fresh action landing can immediately capture a zero-length
+// destination with explicit parking, without evaluating the actuator model.
+void actionBoundaryStamp(bool reverse, bool landingIsGoal, bool flight, Vec3 offset) {
+    NavigationService service;
+    const auto first = Volume::empty({offset, offset + Vec3{4, 4, 4}});
+    const auto second = Volume::empty({offset + Vec3{6, 0, 0}, offset + Vec3{10, 4, 4}});
+    require(first && second, "provenance volumes");
+    const auto left = service.registerVolume(first.volume);
+    const auto right = service.registerVolume(second.volume);
+    require(left && right, "provenance providers");
+    const auto action = NavAction::fromName("test.driven-provenance");
+    require(service.registerActionHandler(action, NavigationActionRegistration::external()),
+            "provenance external action");
+    NavigationAgentProfile profile;
+    profile.domains = NavigationDomainSet{navigation_domains::volume};
+    profile.actions = NavigationActionSet{action};
+    profile.radius = .25F;
+    profile.height = .5F;
+    profile.maximumSpeed = 2;
+    const auto agent = service.registerAgent(profile);
+    require(agent.has_value(), "provenance agent");
+    NavDomainTransition transition;
+    transition.fromProvider = reverse ? *right : *left;
+    transition.toProvider = reverse ? *left : *right;
+    transition.entry = offset + Vec3{reverse ? 7.F : 3.F, 2, 2};
+    transition.exit = offset + Vec3{reverse ? 3.F : 7.F, 2, 2};
+    transition.action = action;
+    require(service.addTransition(transition).has_value(), "provenance transition");
+    const auto goal = transition.exit + Vec3{landingIsGoal ? 0.F : reverse ? -1.F : 1.F, 0, 0};
+    require(service.navigate(*agent, transition.entry, goal).has_value(), "provenance route");
+    const auto plan = service.motionPlan(*agent);
+    require(plan && plan->segmentCount() == 2, "provenance composite plan");
+    const auto initial = plan->segment(0)->constraintStamp();
+    const auto terminal = plan->segment(1)->constraintStamp();
+    require(initial && terminal && *initial != *terminal, "provenance distinct certificates");
+    auto observed = physics(transition.entry, flight, reverse);
+    observed.settings.actions([](const NavigationPendingAction& pending,
+                                 const NavigationDrivenState& state,
+                                 float) -> std::optional<NavigationDrivenActionPrediction> {
+        auto next = state;
+        next.motion.state.transform.translation = pending.landing;
+        next.motion.state.linearVelocity = {};
+        next.motion.state.angularVelocity = {};
+        next.observedAcceleration = {};
+        return NavigationDrivenActionPrediction{next, true, false};
+    });
+    std::vector<TrajectoryConstraintStamp> stamps;
+    const auto settings = NavigationMotionScheduleSettings{}.step(.03125F).steps(4096).hold(.25);
+    const auto forecast = service.drivenReservationTrajectory(*agent, observed, settings, &stamps);
+    require(forecast.schedule.status == PathStatus::success, "provenance full forecast");
+    require(stamps.size() + 1 == forecast.schedule.points.size(), "one certificate per chord");
+    require(!stamps.empty() && stamps.front() == *initial, "takeoff certificate preserved");
+    if (landingIsGoal)
+        require(forecast.modelSteps == 0, "parking landing must not invent actuator work");
+    std::cout << "action_boundary_stamp reverse=" << reverse << " landing_goal=" << landingIsGoal
+              << " flight=" << flight << " offset=" << offset.x
+              << " steps=" << forecast.schedule.steps << " model_work=" << forecast.modelSteps
+              << " terminal_correct=" << (stamps.back() == *terminal) << '\n';
+    require(stamps.back() == *terminal, "landing capture must retain destination certificate");
+    verifyStampRefusals(service, *agent, observed, settings, *terminal);
+    require(service.status(*agent).state == NavigationServiceState::followingPath
+                && service.status(*agent).segmentIndex == 0,
+            "forecast certificate capture cannot advance live lifecycle");
+}
+std::size_t actionBoundaryVariants() {
+    std::size_t failures{};
+    for (const auto offset : {Vec3{}, Vec3{17, -3, 2}})
+        for (const bool reverse : {false, true})
+            for (const bool flight : {false, true})
+                for (const bool landingIsGoal : {false, true}) {
+                    if (flight && !landingIsGoal)
+                        continue;
+                    try {
+                        actionBoundaryStamp(reverse, landingIsGoal, flight, offset);
+                    } catch (const std::exception& error) {
+                        ++failures;
+                        std::cerr << "action boundary variant failed: " << error.what() << '\n';
+                    }
+                }
+    return failures;
 }
 void world(NavigationEngine& engine) {
     require(static_cast<bool>(engine.buildVolume(TriangleSoup{}, {{-12, -12, -12}, {12, 12, 12}})),
@@ -357,6 +479,7 @@ void composedReplay(bool reverse, bool flight) {
 } // namespace
 int main() {
     try {
+        const auto provenanceFailures = actionBoundaryVariants();
         for (bool flight : {false, true})
             for (bool reverse : {false, true})
                 replay(flight, reverse);
@@ -364,6 +487,7 @@ int main() {
         for (bool flight : {false, true})
             for (bool reverse : {false, true})
                 composedReplay(reverse, flight);
+        require(provenanceFailures == 0, "action certificate provenance variants failed");
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';
         return 1;

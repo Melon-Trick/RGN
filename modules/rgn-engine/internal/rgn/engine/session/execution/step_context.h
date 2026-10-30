@@ -13,6 +13,10 @@ struct NavigationService::Implementation::StepContext {
     float deltaTime;
     const NavigationDrivenForecast* dynamics;
     std::optional<NavigationDrivenMovement> driven;
+    /// Borrowed only for this update. The movement owner captures its prepared
+    /// segment before completion can clear/replace the controller. finish() drops
+    /// the receipt when no applicable physical proposal is returned.
+    std::optional<TrajectoryConstraintStamp>* drivenStamp{};
 
     [[nodiscard]] NavigationServiceOutput finish(MovementCommand command = {}) const;
 };
