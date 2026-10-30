@@ -3,7 +3,7 @@
 Contributing to the SDK: [C++/Java development workflow](../../docs/sdk_development.md)
 maps public contracts, native transport owners and composable validation scopes.
 
-The Java package is a typed Java 25+ facade requiring native ABI 1.138. It uses the
+The Java package is a typed Java 25+ facade requiring native ABI 1.141. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
 dispatch table through `rgn_native_get_api`; it has no JNI glue and exposes no
 native pointer.
@@ -405,6 +405,11 @@ layouts take an empty slot list. See [group navigation](../../docs/group_navigat
 for ownership, quotas, indexing and execution limits.
 
 Physical models also share [controller execution, forecasts and reservations](../../docs/driven_motion.md), including fluent `DrivenConfig` and group recovery.
+`controller.driveWithReceipt(...)`, `controller.reservedDriveWithReceipt(...)` and
+`agent.driveWithReceipt(...)` return the existing result plus optional immutable
+native producer facts through `DrivenStepResult<T>`. Legacy methods and result
+records remain available. A receipt does not authorize host actuation or certify
+contacts; see [the qualified Java boundary](../../test/benchmarks/reports/java-driven-receipt-20261030/README.md).
 
 
 `agent.snapshotPlayback()` capture une lecture native indépendante du trajet,

@@ -13,6 +13,7 @@ import fr.vriege.rgn.navigation.models.DrivenConfig;
 import fr.vriege.rgn.navigation.models.DrivenSchedule;
 import fr.vriege.rgn.navigation.models.DrivenSetup;
 import fr.vriege.rgn.navigation.models.DrivenState;
+import fr.vriege.rgn.navigation.models.DrivenStepResult;
 import fr.vriege.rgn.navigation.models.MotionModel;
 import fr.vriege.rgn.navigation.movement.MovementState;
 import fr.vriege.rgn.navigation.query.NavigationPath;
@@ -30,6 +31,36 @@ import java.util.function.Consumer;
 
 /** Stale-safe agent owned by one {@link NavigationEngine}. */
 public final class NavigationEngineAgent implements AutoCloseable {
+    /** Same Engine step with facts from its final applicable proposal.
+     * A masked raw body has no receipt. This grants no physical authority.
+     * @param model pure retained model
+     * @param observed complete actual state
+     * @param deltaTime simulation step
+     * @param config physical settings
+     * @return lifecycle/body result and optional native producer facts */
+    public DrivenStepResult<NavigationDrivenFrame> driveWithReceipt(
+            MotionModel model, DrivenState observed, float deltaTime, DrivenConfig config) {
+        requireOpen();
+        return engine.driveWithReceipt(
+                index,
+                generation,
+                Objects.requireNonNull(model),
+                Objects.requireNonNull(observed),
+                deltaTime,
+                Objects.requireNonNull(config));
+    }
+
+    /** Fluent form of the same single Engine call.
+     * @param model pure retained model
+     * @param observed complete actual state
+     * @param deltaTime simulation step
+     * @param configure physical settings
+     * @return lifecycle/body and optional facts */
+    public DrivenStepResult<NavigationDrivenFrame> driveWithReceipt(
+            MotionModel model, DrivenState observed, float deltaTime, Consumer<DrivenSetup> configure) {
+        return driveWithReceipt(model, observed, deltaTime, DrivenConfig.configure(configure));
+    }
+
     /** Updates this agent using the shared physical controller and normal Engine lifecycle.
      * @param model pure retained model
      * @param observed complete actual state

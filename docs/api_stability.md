@@ -16,10 +16,12 @@ intactes. Aucun pointeur de sortie n'est retenu. Les entrées et callbacks garde
 leurs contrats existants ; sorties exclusives et sans chevauchement durant l'appel.
 Le suffixe futur du reçu et le préfixe ancien du dispatch restent préservés.
 
-Le catalogue Java connaît1.141 ; son chargeur reste au minimum1.140 tant que
-les nouvelles fonctions ne sont pas liées par l'API Java publique. Cinq seuls
-contrats C/ABI et le parcours Java historique passent par OS ; les consommateurs
-Java du reçu et Studio restent à qualifier. [Preuves et limites](../test/benchmarks/reports/driven-receipt-abi-20261030/README.md).
+Java lie désormais les trois ports après contrôle du minimum1.141.
+`driveWithReceipt`/`reservedDriveWithReceipt` renvoient un `DrivenStepResult<T>`
+avec les faits optionnels ; les anciens résultats, constructeurs et méthodes
+restent conservés. Une JVM Linux avec la vraie bibliothèque1.140 vérifie son
+refus avant liaison. Le [contrat Java et ses limites](../test/benchmarks/reports/java-driven-receipt-20261030/README.md) est qualifié
+séparément du lot C/ABI ; Studio reste à raccorder. [Preuves et limites](../test/benchmarks/reports/driven-receipt-abi-20261030/README.md).
 
 ## ABI 1.140 — Remplacement Ground monolithique
 

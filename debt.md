@@ -498,8 +498,13 @@ sur chaque OS ; cela ne qualifie pas le contact. Le [transport C séparé](test/
 expose maintenant ces faits par trois ports ABI1.141, sans toucher aux layouts
 imbriqués V1. Cinq seuls CTests et dix tests de sélection par OS ; catalogue
 Java et parcours historique également qualifiés. Les96 erreurs de contrôleur,
-huit suffixes et huit corps Engine masqués par OS sont conservés. API Java
-publique du reçu et Studio restent à raccorder avant consommation physique.
+huit suffixes et huit corps Engine masqués par OS sont conservés. Le [reçu Java](test/benchmarks/reports/java-driven-receipt-20261030/README.md)
+est maintenant exposé et qualifié : trois résultats historiques conservés,
+24 comparaisons contrôleur et huit Engine par OS ; quatre arrivées et quatre
+interruptions acquittées par OS. Trois gardes directs et onze tests de sélection
+par OS. La complétion suivie d'un pas modèle décrit ce dernier producteur ;
+l'acquittement au repos a sa propre origine. Studio puis la réalisation des
+capacités physiques restent à raccorder ; aucun nouveau mode de navigation.
 Le probe de layout garde son `main` cognitif29 hérité, reproduit à la référence ;
 constat ARCH-001/LINT-002, sans prétendre une revue cognitive globale passante.
 Le scratch du lot est archivé puis retiré. L'inventaire WSL conserve onze

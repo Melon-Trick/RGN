@@ -19,8 +19,11 @@ et anciennes sorties identiques. Trois consommateurs de test compilent sans
 répertoire interne. Le [transport C séparé](test/benchmarks/reports/driven-receipt-abi-20261030/README.md) ajoute maintenant
 trois ports ABI1.141, sans modifier les253 autres corps de structures ni les550
 anciennes affectations. Cinq seuls CTests et dix tests de sélection passent par
-OS ; catalogue ABI et ancien parcours Java également. Suite : API Java publique
-du reçu, puis Studio et capacités physiques, en lots distincts. Budgets inchangés.
+OS ; catalogue ABI et ancien parcours Java également. Le [contrat Java public](test/benchmarks/reports/java-driven-receipt-20261030/README.md)
+est qualifié : cinq origines explicites, trois anciens résultats inchangés,
+24 comparaisons contrôleur et huit Engine par OS, huit parcours d'action par OS.
+Trois gardes directs et onze tests de sélection par OS ; suite : Studio puis
+capacités physiques, en lots distincts. Budgets inchangés.
 Compteur128/222 inchangé ; aucune case composite close.
 
 | Périmètre | État et suite |

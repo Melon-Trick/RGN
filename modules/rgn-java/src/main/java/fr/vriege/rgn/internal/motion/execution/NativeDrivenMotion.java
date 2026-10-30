@@ -28,6 +28,8 @@ import fr.vriege.rgn.navigation.models.DrivenReservationObservation;
 import fr.vriege.rgn.navigation.models.DrivenSchedule;
 import fr.vriege.rgn.navigation.models.DrivenState;
 import fr.vriege.rgn.navigation.models.DrivenStatus;
+import fr.vriege.rgn.navigation.models.DrivenStepReceipt;
+import fr.vriege.rgn.navigation.models.DrivenStepResult;
 import fr.vriege.rgn.navigation.models.ReservedDrivenMovement;
 import fr.vriege.rgn.navigation.movement.MovementSupport;
 import fr.vriege.rgn.navigation.query.PathResultStatus;
@@ -36,6 +38,8 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.BiFunction;
 
 /** Shared physical execution marshalling; no model or movement implementation in Java. */
 public final class NativeDrivenMotion {
@@ -101,11 +105,39 @@ public final class NativeDrivenMotion {
             DrivenConfig config,
             DrivenState state,
             float dt) {
+        return executeStep(functions, controller, model, config, state, dt, false, (result, receipt) -> result);
+    }
+
+    public static DrivenStepResult<DrivenMovement> stepWithReceipt(
+            NativeFunctions functions,
+            MemorySegment controller,
+            MemorySegment model,
+            DrivenConfig config,
+            DrivenState state,
+            float dt) {
+        return executeStep(functions, controller, model, config, state, dt, true, DrivenStepResult::new);
+    }
+
+    private static <T> T executeStep(
+            NativeFunctions functions,
+            MemorySegment controller,
+            MemorySegment model,
+            DrivenConfig config,
+            DrivenState state,
+            float dt,
+            boolean includeReceipt,
+            BiFunction<DrivenMovement, Optional<DrivenStepReceipt>, T> decode) {
         try (var actions = new NativeDrivenActions(functions);
                 var arena = Arena.ofShared()) {
             var out = NativeStructures.structure(arena, NativeAbi.DrivenMovement.SIZE);
-            functions.model().drivenStep(input(arena, actions, controller, model, config, state), dt, out);
-            return readMovement(out);
+            var source = input(arena, actions, controller, model, config, state);
+            var receipt = includeReceipt
+                    ? NativeStructures.structure(arena, NativeAbi.DrivenStepReceipt.SIZE)
+                    : MemorySegment.NULL;
+            if (includeReceipt) functions.model().drivenStepWithReceipt(source, dt, out, receipt);
+            else functions.model().drivenStep(source, dt, out);
+            return decode.apply(
+                    readMovement(out), includeReceipt ? NativeDrivenReceipt.read(receipt) : Optional.empty());
         }
     }
 
@@ -149,19 +181,51 @@ public final class NativeDrivenMotion {
             float dt,
             ReservationExecution binding,
             MemorySegment table) {
+        return executeReservedStep(
+                functions, controller, model, config, state, dt, binding, table, false, (result, receipt) -> result);
+    }
+
+    public static DrivenStepResult<ReservedDrivenMovement> reservedStepWithReceipt(
+            NativeFunctions functions,
+            MemorySegment controller,
+            MemorySegment model,
+            DrivenConfig config,
+            DrivenState state,
+            float dt,
+            ReservationExecution binding,
+            MemorySegment table) {
+        return executeReservedStep(
+                functions, controller, model, config, state, dt, binding, table, true, DrivenStepResult::new);
+    }
+
+    private static <T> T executeReservedStep(
+            NativeFunctions functions,
+            MemorySegment controller,
+            MemorySegment model,
+            DrivenConfig config,
+            DrivenState state,
+            float dt,
+            ReservationExecution binding,
+            MemorySegment table,
+            boolean includeReceipt,
+            BiFunction<ReservedDrivenMovement, Optional<DrivenStepReceipt>, T> decode) {
         try (var actions = new NativeDrivenActions(functions);
                 var arena = Arena.ofShared()) {
             var sphere = arena.allocate(NativeAbi.DrivenReservationBody.SIZE, 8);
             NativeReservation.writeBody(sphere, binding);
             var out = NativeStructures.structure(arena, NativeAbi.ReservedDrivenMovement.SIZE);
-            functions
-                    .model()
-                    .drivenReservedStep(
-                            input(arena, actions, controller, model, config, state), table, sphere, dt, out);
-            return new ReservedDrivenMovement(
+            var source = input(arena, actions, controller, model, config, state);
+            var receipt = includeReceipt
+                    ? NativeStructures.structure(arena, NativeAbi.DrivenStepReceipt.SIZE)
+                    : MemorySegment.NULL;
+            if (includeReceipt)
+                functions.model().drivenReservedStepWithReceipt(source, table, sphere, dt, out, receipt);
+            else functions.model().drivenReservedStep(source, table, sphere, dt, out);
+            var result = new ReservedDrivenMovement(
                     readMovement(out.asSlice(NativeAbi.ReservedDrivenMovement.DRIVEN)),
                     NativeReservation.readConflict(out.asSlice(NativeAbi.ReservedDrivenMovement.RESERVATION)),
                     out.get(JAVA_INT, NativeAbi.ReservedDrivenMovement.WAITING) != 0);
+            return decode.apply(result, includeReceipt ? NativeDrivenReceipt.read(receipt) : Optional.empty());
         }
     }
 

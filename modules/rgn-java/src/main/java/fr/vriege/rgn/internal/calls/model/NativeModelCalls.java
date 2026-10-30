@@ -27,8 +27,10 @@ public final class NativeModelCalls {
     private final MethodHandle motionModelDestroy;
     private final MethodHandle motionModelStep;
     private final MethodHandle drivenStep;
+    private final MethodHandle drivenStepWithReceipt;
     private final MethodHandle drivenSchedule;
     private final MethodHandle drivenReservedStep;
+    private final MethodHandle drivenReservedStepWithReceipt;
     private final MethodHandle drivenRecover;
     private final MethodHandle motionModelDrive;
     private final MethodHandle motionModelRegistryCreate;
@@ -43,6 +45,13 @@ public final class NativeModelCalls {
         this.context = context;
         Linker linker = this.context.linker();
         MemorySegment dispatch = this.context.dispatch();
+        drivenReservedStepWithReceipt = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.DRIVEN_RESERVED_STEP_WITH_RECEIPT,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_FLOAT, ADDRESS, ADDRESS));
+        drivenStepWithReceipt = bind(
+                linker, dispatch, NativeAbi.Api.DRIVEN_STEP_WITH_RECEIPT, ofInt(ADDRESS, JAVA_FLOAT, ADDRESS, ADDRESS));
         motionModelCopyName = bind(
                 linker, dispatch, NativeAbi.Api.MOTION_MODEL_COPY_NAME, ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
         motionModelGroundVehicle =
@@ -107,6 +116,13 @@ public final class NativeModelCalls {
         voidCall(motionModelDestroy, a0);
     }
 
+    public void drivenStepWithReceipt(MemorySegment input, float dt, MemorySegment output, MemorySegment receipt) {
+        NativeCallbackOwner.invoke(() -> {
+            this.context.check(intCall(drivenStepWithReceipt, input, dt, output, receipt));
+            return null;
+        });
+    }
+
     public void drivenStep(MemorySegment input, float dt, MemorySegment output) {
         NativeCallbackOwner.invoke(() -> {
             this.context.check(intCall(drivenStep, input, dt, output));
@@ -118,6 +134,19 @@ public final class NativeModelCalls {
             MemorySegment input, MemorySegment settings, MemorySegment points, long capacity, MemorySegment output) {
         NativeCallbackOwner.invoke(() -> {
             this.context.check(intCall(drivenSchedule, input, settings, points, capacity, output));
+            return null;
+        });
+    }
+
+    public void drivenReservedStepWithReceipt(
+            MemorySegment input,
+            MemorySegment table,
+            MemorySegment body,
+            float dt,
+            MemorySegment output,
+            MemorySegment receipt) {
+        NativeCallbackOwner.invoke(() -> {
+            this.context.check(intCall(drivenReservedStepWithReceipt, input, table, body, dt, output, receipt));
             return null;
         });
     }

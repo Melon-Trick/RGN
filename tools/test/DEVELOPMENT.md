@@ -48,12 +48,24 @@ le changement. `auto` et `full` restent disponibles pour les campagnes complète
 explicitement demandées ; ils ne sont pas le retour court de développement.
 Un passage ciblé ne qualifie que les contrats effectivement exécutés.
 
+`java-driven-receipt` construit seulement la sonde de layout et exécute les
+trois gardes de layout/parité/imports Java. Ajouter `--scope tools --python-test
+test_development_scopes.py` pour les seules régressions du nouveau scope.
+Exécuter séparément `:rgn-java:nativeTest
+-PnativeTestMain=fr.vriege.rgn.JavaDrivenReceiptTest` avec les sorties Gradle
+existantes de l'OS : cinq origines, anciens résultats, refus et callbacks.
+`JavaDrivenReceiptOldAbiTest` est un main optionnel dans une JVM distincte,
+uniquement avec une vraie bibliothèque1.140 conservée ; il doit constater le
+refus du chargeur avant liaison. Ne pas le lancer avec la bibliothèque courante.
+Aucune campagne Studio, Lab, benchmark ou suite Java complète implicite.
+
 `driven-receipt-abi` sélectionne seulement le port C piloté, sonde de layout,
 signatures, ancien préfixe ABI1.7 et exports. Aucun producteur natif isolé, Studio,
 Lab ou benchmark n’est lancé. Le main Gradle `fr.vriege.rgn.JavaDrivenReceiptAbiTest`
 vérifie séparément le catalogue Java et le parcours piloté historique, avec
 `nativeTest -PnativeTestMain=...` et les sorties Gradle de l’OS existantes ; cela
-ne qualifie pas encore une API Java publique du nouveau reçu. Pour le scope,
+ne qualifie que ce parcours minimal ; utiliser le main `JavaDrivenReceiptTest`
+pour l'API Java publique du reçu. Pour le scope,
 ajouter uniquement `--scope tools --python-test test_development_scopes.py`.
 
 `driven-work` sélectionne seulement le mouvement piloté natif et son port C :

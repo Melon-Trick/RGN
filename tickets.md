@@ -24,8 +24,11 @@ les surcharges des propriétaires, sans état retenu ni changement des résultat
 historiques. Le [transport C séparé](test/benchmarks/reports/driven-receipt-abi-20261030/README.md) est qualifié : ABI1.141,
 253 autres corps de structures et550 anciennes affectations inchangés,
 cinq seuls CTests et dix tests de sélection par OS. Le catalogue ABI et le
-parcours Java historique passent aussi par OS ; API Java publique du reçu,
-Studio et capacités physiques restent ouverts. Le probe de layout garde sa
+parcours Java historique passent aussi par OS. Le [reçu Java public](test/benchmarks/reports/java-driven-receipt-20261030/README.md)
+est maintenant qualifié : résultats historiques conservés,24 comparaisons
+contrôleur et huit Engine par OS, huit parcours d'action par OS, trois seuls
+gardes et onze tests de sélection par OS. Studio et capacités physiques
+restent ouverts ; chargeur Java1.141 vérifié contre l'ancien1.140 Linux. Le probe de layout garde sa
 complexité cognitive héritée29 sous ARCH-001/LINT-002.
 Coût multidomaine qualifié : borne pure partagée, sans cache ni allocation ;
 2 352 variantes par OS, 17 contrats puis quatre finaux et FFM/publication,

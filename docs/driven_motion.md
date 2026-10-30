@@ -1,4 +1,4 @@
-# Mouvement physique et réservations — ABI 1.94
+# Mouvement physique et réservations
 
 `driveMovement` relie un `MovementController` à un modèle stateless
 `INavigationMotionModel`. Le solveur partagé ajuste les actuateurs, intègre le
@@ -36,6 +36,37 @@ de configuration et `table.recoverDriven(observations, settings -> ...)`.
 L’ABI C expose `rgn_driven_step`, `rgn_driven_schedule`,
 `rgn_driven_reserved_step` et `rgn_driven_recover`. Les mêmes modèles natifs ou
 callbacks sont utilisables ; Java ne réimplémente ni solveur ni intégration.
+
+## Reçu du producteur — ABI 1.141
+
+Les nouvelles méthodes Java `controller.driveWithReceipt(...)`,
+`controller.reservedDriveWithReceipt(...)` et `agent.driveWithReceipt(...)`
+renvoient `DrivenStepResult<T>`, avec le résultat historique et un reçu optionnel
+du même appel. Les anciennes méthodes, résultats et constructeurs restent
+inchangés. Exemple Engine :
+
+```java
+var step = agent.driveWithReceipt(model, observed, dt, policy);
+var frame = step.result();
+var receipt = step.receipt();
+```
+
+Le reçu décrit modèle, parking promis par l'hôte, attente réservée, prédiction
+d'action ou acquittement observé. Il n'est pas déduit du statut ou du travail.
+Le contrôleur fournit l'origine seule ; Engine peut ajouter le certificat du
+segment préparé. Une frame finale masquée n'a aucun reçu applicable, même si
+son corps brut est présent. Une erreur API/callback lève l'exception existante
+sans retourner de résultat ; un refus métier conserve sa cause et son travail,
+avec reçu vide. Aucun état de reçu retenu par agent.
+
+Une complétion d'action peut consommer l'observation et intégrer le segment
+suivant au même tick : son reçu décrit alors ce dernier pas modèle et sa source.
+L'acquittement qui conserve un corps au repos garde son origine distincte.
+Ne pas rejouer une prédiction acquittée ni transformer une origine parking en
+capacité de contact/maintien physique. L'hôte reste seul propriétaire de
+l'application et doit fournir une observation fraîche au pas suivant.
+Le chargeur Java exige1.141 avant de lier les trois ports ;
+[qualification et limites](../test/benchmarks/reports/java-driven-receipt-20261030/README.md). Studio reste à raccorder.
 
 ## Observation et exécution
 

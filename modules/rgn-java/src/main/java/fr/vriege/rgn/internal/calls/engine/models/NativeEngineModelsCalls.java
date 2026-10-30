@@ -18,12 +18,18 @@ import java.lang.invoke.MethodHandle;
 public final class NativeEngineModelsCalls {
     private final NativeCallContext context;
     private final MethodHandle engineDrivenStep;
+    private final MethodHandle engineDrivenStepWithReceipt;
     private final MethodHandle engineDrivenSchedule;
 
     public NativeEngineModelsCalls(NativeCallContext context) {
         this.context = context;
         Linker linker = this.context.linker();
         MemorySegment dispatch = this.context.dispatch();
+        engineDrivenStepWithReceipt = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_DRIVEN_STEP_WITH_RECEIPT,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_FLOAT, ADDRESS, ADDRESS, ADDRESS));
         engineDrivenStep = bind(
                 linker,
                 dispatch,
@@ -34,6 +40,21 @@ public final class NativeEngineModelsCalls {
                 dispatch,
                 NativeAbi.Api.ENGINE_DRIVEN_SCHEDULE,
                 ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
+    }
+
+    public void engineDrivenStepWithReceipt(
+            MemorySegment engine,
+            MemorySegment agent,
+            MemorySegment input,
+            float dt,
+            MemorySegment frame,
+            MemorySegment movement,
+            MemorySegment receipt) {
+        NativeCallbackOwner.invoke(() -> {
+            this.context.check(
+                    intCall(engineDrivenStepWithReceipt, engine, agent, input, dt, frame, movement, receipt));
+            return null;
+        });
     }
 
     public void engineDrivenStep(

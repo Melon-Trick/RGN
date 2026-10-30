@@ -23,7 +23,7 @@ import java.util.EnumSet;
 /** Negotiated ABI context and shared status/handle protocol for feature adapters. */
 public final class NativeCallContext {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 140;
+    private static final int REQUIRED_ABI_MINOR = 141;
     private final Path library;
     private final Linker linker;
     private final MemorySegment dispatch;

@@ -54,9 +54,13 @@ identiques ; trois tests compilent sans include interne. Le [transport C sépar�
 est maintenant qualifié : trois ports ABI1.141, cinq seuls CTests et dix tests
 de sélection par OS, catalogue Java et ancien parcours piloté. Les253 autres
 corps de structures et550 anciennes affectations sont identiques ; le probe de
-layout garde son `main` cognitif29 hérité sous ARCH-001/LINT-002. Suite : API
-Java publique du reçu, puis Studio, en commits distincts ; consommation et
-capacités physiques ensuite. Les anciennes limites restent
+layout garde son `main` cognitif29 hérité sous ARCH-001/LINT-002. Le [reçu Java public](../test/benchmarks/reports/java-driven-receipt-20261030/README.md)
+est qualifié : `driveWithReceipt`/`reservedDriveWithReceipt` renvoient le résultat
+historique et les faits optionnels du même appel ; aucun état retenu ni nouveau
+mode.24 comparaisons contrôleur et huit Engine par OS, huit parcours d'action
+par OS ; trois gardes directs et onze tests de sélection par OS. Chargeur1.141,
+ancien1.140 Linux refusé avant liaison ; Javadoc de cinq fichiers publics passe.
+Suite : Studio dans un commit distinct, puis consommation et capacités physiques. Les anciennes limites restent
 ouvertes ; aucune case close par le regroupement. Compteur128/222,11 tickets actifs.
 [Commandes et propriétaires](gradle_build.md). Aucun job vivant après qualification.
 

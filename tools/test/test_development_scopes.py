@@ -18,6 +18,13 @@ class ScopeCompositionTests(unittest.TestCase):
     def setUp(self):
         self.policy = development.load_policy(development.POLICY)
 
+    def test_java_driven_receipt_keeps_gradle_main_separate(self):
+        _, selected = compose_scopes(self.policy, ["java-driven-receipt"], [])
+        self.assertEqual(selected["targets"], ["rgn.java-abi-layout"])
+        self.assertEqual(selected["tests"], ["java-abi-layout", "java-import-style", "java-api-parity"])
+        self.assertFalse(selected["java"])
+        self.assertFalse(selected["python"])
+
     def test_driven_receipt_abi_selects_only_transport_and_layout(self):
         _, selected = compose_scopes(self.policy, ["driven-receipt-abi"], [])
         self.assertEqual(selected["targets"], ["rgn.driven-motion-api", "rgn.java-abi-layout", "rgn.c-api-signatures"])

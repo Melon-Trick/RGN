@@ -15,6 +15,7 @@ import fr.vriege.rgn.navigation.models.DrivenMovement;
 import fr.vriege.rgn.navigation.models.DrivenSchedule;
 import fr.vriege.rgn.navigation.models.DrivenSetup;
 import fr.vriege.rgn.navigation.models.DrivenState;
+import fr.vriege.rgn.navigation.models.DrivenStepResult;
 import fr.vriege.rgn.navigation.models.MotionModel;
 import fr.vriege.rgn.navigation.models.ReservedDrivenMovement;
 import fr.vriege.rgn.navigation.query.NavigationPath;
@@ -261,6 +262,67 @@ public final class MovementController extends NativeResource {
             latestProgress = NativeControllerCodec.readMovementProgress(progress);
             return NativeControllerCodec.readMovementCommand(command, 0);
         }
+    }
+
+    /** Same controller step with producer facts from that single native call.
+     * The receipt grants no host authority and has no fabricated constraint stamp.
+     * @param model pure model
+     * @param state actual observation
+     * @param dt fixed step
+     * @param config physical settings
+     * @return original proposal with optional producer facts */
+    public DrivenStepResult<DrivenMovement> driveWithReceipt(
+            MotionModel model, DrivenState state, float dt, DrivenConfig config) {
+        return NativeResource.borrowAll(nativeFunctions(), List.of(this, model), handles -> {
+            var result = NativeDrivenMotion.stepWithReceipt(
+                    nativeFunctions(), handles.get(0), handles.get(1), config, state, dt);
+            refreshProgress();
+            return result;
+        });
+    }
+
+    /** Fluent form of the same single call.
+     * @param model pure model
+     * @param state actual observation
+     * @param dt fixed step
+     * @param configure physical settings
+     * @return proposal and facts */
+    public DrivenStepResult<DrivenMovement> driveWithReceipt(
+            MotionModel model, DrivenState state, float dt, Consumer<DrivenSetup> configure) {
+        return driveWithReceipt(model, state, dt, DrivenConfig.configure(configure));
+    }
+
+    /** Reserved controller step and its optional native producer facts.
+     * @param model pure model
+     * @param state actual observation
+     * @param dt fixed step
+     * @param config physical settings
+     * @param execution reservation binding
+     * @return original admission result and facts, absent on refusal */
+    public DrivenStepResult<ReservedDrivenMovement> reservedDriveWithReceipt(
+            MotionModel model, DrivenState state, float dt, DrivenConfig config, ReservationExecution execution) {
+        return NativeResource.borrowAll(nativeFunctions(), List.of(this, model, execution.table()), handles -> {
+            var result = NativeDrivenMotion.reservedStepWithReceipt(
+                    nativeFunctions(), handles.get(0), handles.get(1), config, state, dt, execution, handles.get(2));
+            refreshProgress();
+            return result;
+        });
+    }
+
+    /** Fluent reserved step.
+     * @param model pure model
+     * @param state actual observation
+     * @param dt fixed step
+     * @param configure physical settings
+     * @param execution reservation binding
+     * @return admission result and facts */
+    public DrivenStepResult<ReservedDrivenMovement> reservedDriveWithReceipt(
+            MotionModel model,
+            DrivenState state,
+            float dt,
+            Consumer<DrivenSetup> configure,
+            ReservationExecution execution) {
+        return reservedDriveWithReceipt(model, state, dt, DrivenConfig.configure(configure), execution);
     }
 
     /** Integrates a physical proposal with the retained controller and stateless model.

@@ -34,6 +34,7 @@ import fr.vriege.rgn.internal.motion.constraints.NativeTrajectoryConstraint;
 import fr.vriege.rgn.internal.motion.control.NativeControllerCodec;
 import fr.vriege.rgn.internal.motion.execution.NativeDrivenActions;
 import fr.vriege.rgn.internal.motion.execution.NativeDrivenMotion;
+import fr.vriege.rgn.internal.motion.execution.NativeDrivenReceipt;
 import fr.vriege.rgn.internal.motion.profile.NativeAgentProfileCodec;
 import fr.vriege.rgn.internal.motion.schedule.NativeMotionSchedules;
 import fr.vriege.rgn.internal.motion.trajectory.NativeSmoothingStrategy;
@@ -75,6 +76,8 @@ import fr.vriege.rgn.navigation.inspection.NavigationInspection;
 import fr.vriege.rgn.navigation.models.DrivenConfig;
 import fr.vriege.rgn.navigation.models.DrivenSchedule;
 import fr.vriege.rgn.navigation.models.DrivenState;
+import fr.vriege.rgn.navigation.models.DrivenStepReceipt;
+import fr.vriege.rgn.navigation.models.DrivenStepResult;
 import fr.vriege.rgn.navigation.models.MotionModel;
 import fr.vriege.rgn.navigation.movement.MovementControllerConfig;
 import fr.vriege.rgn.navigation.movement.MovementState;
@@ -1384,23 +1387,45 @@ public final class NavigationEngine extends NativeResource {
 
     NavigationDrivenFrame drive(
             int index, int generation, MotionModel model, DrivenState state, float dt, DrivenConfig config) {
+        return executeDrivenStep(index, generation, model, state, dt, config, false, (result, receipt) -> result);
+    }
+
+    DrivenStepResult<NavigationDrivenFrame> driveWithReceipt(
+            int index, int generation, MotionModel model, DrivenState state, float dt, DrivenConfig config) {
+        return executeDrivenStep(index, generation, model, state, dt, config, true, DrivenStepResult::new);
+    }
+
+    private <T> T executeDrivenStep(
+            int index,
+            int generation,
+            MotionModel model,
+            DrivenState state,
+            float dt,
+            DrivenConfig config,
+            boolean includeReceipt,
+            BiFunction<NavigationDrivenFrame, Optional<DrivenStepReceipt>, T> decode) {
         return NativeResource.borrowAll(nativeFunctions(), List.of(this, model), handles -> {
             try (var actions = new NativeDrivenActions(nativeFunctions());
                     var arena = Arena.ofShared()) {
                 var frame = NativeStructures.structure(arena, NativeAbi.Size.ENGINE_FRAME);
                 var movement = NativeStructures.structure(arena, NativeAbi.DrivenMovement.SIZE);
-                nativeFunctions()
-                        .engineModels()
-                        .engineDrivenStep(
-                                handles.get(0),
-                                writeHandle(arena, index, generation),
-                                NativeDrivenMotion.input(
-                                        arena, actions, MemorySegment.NULL, handles.get(1), config, state),
-                                dt,
-                                frame,
-                                movement);
-                return new NavigationDrivenFrame(
+                var handle = writeHandle(arena, index, generation);
+                var source =
+                        NativeDrivenMotion.input(arena, actions, MemorySegment.NULL, handles.get(1), config, state);
+                var receipt = includeReceipt
+                        ? NativeStructures.structure(arena, NativeAbi.DrivenStepReceipt.SIZE)
+                        : MemorySegment.NULL;
+                if (includeReceipt)
+                    nativeFunctions()
+                            .engineModels()
+                            .engineDrivenStepWithReceipt(handles.get(0), handle, source, dt, frame, movement, receipt);
+                else
+                    nativeFunctions()
+                            .engineModels()
+                            .engineDrivenStep(handles.get(0), handle, source, dt, frame, movement);
+                var result = new NavigationDrivenFrame(
                         NativeEngineFrames.read(frame), NativeDrivenMotion.readMovement(movement));
+                return decode.apply(result, includeReceipt ? NativeDrivenReceipt.read(receipt) : Optional.empty());
             }
         });
     }

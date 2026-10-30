@@ -176,10 +176,17 @@ par agent. Le [transport C séparé](../test/benchmarks/reports/driven-receipt-a
 `rgn_navigation_engine_driven_step_with_receipt`. `RgnDrivenStepReceipt` est
 séparé des résultats V1 ; stockage valide vidé avant validation/callbacks,
 absence sur refus ou commande masquée. L'ancien résultat garde son contrat.
-Le catalogue Java et l'ancien parcours sont contrôlés ; suite : API Java
-publique du reçu, Studio, puis capacités d'application réelles. Utiliser le
-scope `driven-receipt-abi` pour les cinq seuls contrats C/ABI directs ; le main
-Java ciblé est `JavaDrivenReceiptAbiTest`, sans qualification Studio implicite.
+Le [contrat Java public](../test/benchmarks/reports/java-driven-receipt-20261030/README.md) expose maintenant
+`controller.driveWithReceipt`, `controller.reservedDriveWithReceipt` et
+`agent.driveWithReceipt`, avec leurs surcharges fluentes. `DrivenStepResult<T>`
+conserve le résultat historique et un `Optional<DrivenStepReceipt>` du même
+appel ; les trois anciens records sont inchangés. Le décodeur partagé ne déduit
+jamais l'origine du statut ou du travail. Le chargeur exige1.141 avant liaison.
+Suite : Studio puis capacités d'application réelles. Le scope `java-driven-receipt`
+sélectionne trois seuls gardes Java/ABI ; le main Gradle ciblé est
+`JavaDrivenReceiptTest`. Le scope C distinct `driven-receipt-abi` garde ses
+cinq seuls contrats ; son main minimal `JavaDrivenReceiptAbiTest` reste utile
+pour catalogue/ancien consommateur. Aucun de ces passages ne qualifie Studio.
 
 ## Retrouver le bon étage
 
