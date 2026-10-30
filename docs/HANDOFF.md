@@ -1,19 +1,21 @@
 # Reprendre RGN
 
-Le [module Java](../test/benchmarks/reports/java-module-layout-20261030/README.md)
-est déplacé dans `modules/rgn-java` : seul wrapper racine, sorties Gradle hors
-sources et overrides du runner conservés.710 sources Java/quatre CSV inchangés,
-1159 classes/JAR binaire et Javadoc identiques par OS ; lien README seul changé
-dans le sources JAR.85 tests Python Windows/83 exécutés et deux skips Linux,
-cinq lecteurs natifs et smoke FFM par OS passent ; bibliothèques/recettes/outils
-natifs inchangés.1083 IDs et décisions de revue préservés ; le [garde séparé](../test/benchmarks/reports/review-source-identity-20261030/README.md)
-ne donne aucune nouvelle approbation. Anciennes sorties et snapshots Maven
-remplacés retirés après preuve ; la rétention du writer reste à fixer séparément.
-Suite : déplacer Engine, puis Studio, chacun avec ses consommateurs et validations
-propres ; réutiliser les arbres natifs et mesurer le coût de changement des chemins
-sources avant la compilation. Aucun SDK copié pour un retry. Les propriétaires de
-mouvement ci-dessous gardent leurs limites ; leur suite reprend après ce lot
-avec les mêmes contrats physiques. [Commandes](gradle_build.md).
+Les produits Java et Engine vivent dans `modules/rgn-java` et
+`modules/rgn-engine`, avec le seul wrapper Gradle racine. Le
+[déplacement Engine](../test/benchmarks/reports/engine-module-layout-20261030/README.md)
+préserve1317 entrées C/C++ de production ;14 tests adaptent uniquement leur
+include du helper de scène. CMake reste autonome ; outils/caches conservés et
+sorties `<build>/native` stables. SDK installé C/C++ et smoke FFM ciblés passent.
+Le garde motion refuse déjà ControllerIntent dans le parent ; corriger ce constat
+hérité dans un commit distinct, puis déplacer Studio avec ses seuls consommateurs.
+Ne pas recommencer les campagnes générales ni copier le SDK après un échec.
+La [qualification Java](../test/benchmarks/reports/java-module-layout-20261030/README.md)
+et les [identités de revue](../test/benchmarks/reports/review-source-identity-20261030/README.md)
+gardent leurs périmètres datés ;1083 décisions et164 réglages numériques restent
+identiques après rebasage des occurrences. La rétention du writer Maven reste
+une dette distincte. Les propriétaires de mouvement ci-dessous gardent leurs
+limites ; leur suite reprend après l'organisation des produits.
+[Commandes et propriétaires](gradle_build.md). Compteur128/222,11 tickets actifs.
 
 Appliquer la [revue SOLID obligatoire](../CODE_REVIEW.md#solid-obligatoire) en plus des cinq contrats et des conventions existantes. Nommer propriétaire, contrat, consommateurs et composition ; vérifier responsabilités, extension, substitution, interfaces et dépendances. Ne pas déduire une conformité globale des lots déjà verts ; constats hérités sous ARCH-001.
 
@@ -1119,13 +1121,13 @@ Capture d’intentions décomposée dans son propriétaire unique : orchestrateu
 
 | Responsabilité | Point d'entrée |
 | --- | --- |
-| Contrôleur partagé des régions d’arrivée | [contrat](../native/internal/rgn/motion/control/arrival/controller.h), [implémentation](../native/src/motion/control/arrival/controller.cpp) |
-| Frontière de recherche CBS, quotas et ordre | [kernel.h](../native/internal/rgn/motion/control/cbs/search/kernel.h) |
-| Domaines de routes/délais, bornes et partitions | [relative.h](../native/internal/rgn/motion/control/cbs/domains/relative.h) |
-| Pression d'occupation des alternatives | [contrat](../native/internal/rgn/engine/session/reservation_route_occupancy.h), [implémentation](../native/src/engine/session/navigation_reservation_occupancy.cpp) |
-| Consommateurs Engine et Studio | [catalogue Engine](../native/src/engine/session/navigation_service_reservation_catalog.cpp), [catalogue Studio](../tools/editor/src/runner_reservation_catalog.cpp) |
+| Contrôleur partagé des régions d’arrivée | [contrat](../modules/rgn-engine/internal/rgn/motion/control/arrival/controller.h), [implémentation](../modules/rgn-engine/src/motion/control/arrival/controller.cpp) |
+| Frontière de recherche CBS, quotas et ordre | [kernel.h](../modules/rgn-engine/internal/rgn/motion/control/cbs/search/kernel.h) |
+| Domaines de routes/délais, bornes et partitions | [relative.h](../modules/rgn-engine/internal/rgn/motion/control/cbs/domains/relative.h) |
+| Pression d'occupation des alternatives | [contrat](../modules/rgn-engine/internal/rgn/engine/session/reservation_route_occupancy.h), [implémentation](../modules/rgn-engine/src/engine/session/navigation_reservation_occupancy.cpp) |
+| Consommateurs Engine et Studio | [catalogue Engine](../modules/rgn-engine/src/engine/session/navigation_service_reservation_catalog.cpp), [catalogue Studio](../tools/editor/src/runner_reservation_catalog.cpp) |
 | Régressions de composition | [coordination_variants.py](../tools/editor/tests/coordination_variants.py), [formation_routing.py](../tools/editor/tests/formation_routing.py) |
-| Frameworks, ABI et Java | [carte](frameworks.md), [transport C](../native/src/ffi/readme.md), [SDK Java](../modules/rgn-java/README.md), [matrice de parité](extensibility_audit.md) |
+| Frameworks, ABI et Java | [carte](frameworks.md), [transport C](../modules/rgn-engine/src/ffi/readme.md), [SDK Java](../modules/rgn-java/README.md), [matrice de parité](extensibility_audit.md) |
 
 ## Garde-fous de reprise
 

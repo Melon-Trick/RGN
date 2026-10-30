@@ -132,11 +132,11 @@ providers + ground + surface + volume
 planning + world + foundation
 ```
 
-`native/internal` is not another architectural layer. It contains private implementation headers
+`modules/rgn-engine/internal` is not another architectural layer. It contains private implementation headers
 for the public modules above. It is added to implementation targets as a private include path, is
 never installed, and public headers are checked at configure time for internal include leaks.
 
-The facade itself has a private `native/internal/rgn/engine` state and a dedicated `rgn_engine`
+The facade itself has a private `modules/rgn-engine/internal/rgn/engine` state and a dedicated `rgn_engine`
 object module. Lower modules are forbidden from including it. This keeps the dependency direction
 strict while the installed product remains the single `RGN::Native` library.
 

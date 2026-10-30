@@ -140,7 +140,7 @@ jobs:
         run: cmake --install build/native-dev --prefix build/stage
       - name: Configure installed-package consumer
         run: >-
-          cmake -S native/tests/consumer -B build/consumer
+          cmake -S modules/rgn-engine/tests/consumer -B build/consumer
           -DCMAKE_PREFIX_PATH=${{ github.workspace }}/build/stage
       - name: Build installed-package consumer
         run: cmake --build build/consumer --parallel 2

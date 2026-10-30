@@ -10,10 +10,10 @@ the current compilation dependency graph; they enforce those ownership boundarie
 
 ### Physical migration status
 
-The C transport now has feature subpackages under `native/src/ffi` and matching
-private headers under `native/internal/rgn/ffi`. Its shared ownership,
+The C transport now has feature subpackages under `modules/rgn-engine/src/ffi` and matching
+private headers under `modules/rgn-engine/internal/rgn/ffi`. Its shared ownership,
 bounded-copy and execution-control helpers live under `ffi/framework`. See the
-[FFI guide](../native/src/ffi/readme.md) and [framework map](frameworks.md).
+[FFI guide](../modules/rgn-engine/src/ffi/readme.md) and [framework map](frameworks.md).
 The exported C header, symbols and module ownership are unchanged. Configuration
 rejects flat FFI implementation/header files and reintroduction of the retired
 central handle header. Handles belong to feature-owned headers; converters declare
@@ -35,13 +35,13 @@ retains domain representation, generation and adapters; shared query contracts b
 to Planning. Configuration rejects retired package paths and undeclared dependencies.
 
 The `rgn.package-ownership` CTest runs positive and negative configurations through
-the production validator. The standalone `native/tests/cmake/sdk_consumer` project exercises
+the production validator. The standalone `modules/rgn-engine/tests/cmake/sdk_consumer` project exercises
 the installed public World/Motion API: configure it with `CMAKE_PREFIX_PATH` pointing to a fresh
 SDK installation, build it and run its CTest. It deliberately has no repository include directories.
 
 The native library is a modular monolith: consumers link one product, while implementation
 boundaries remain independently compiled and mechanically enforced. The architecture is declared
-once in `native/cmake/modules.cmake`; configuration generates `native_module_graph.dot` from those
+once in `modules/rgn-engine/cmake/modules.cmake`; configuration generates `native_module_graph.dot` from those
 same declarations.
 
 ## Dependency direction

@@ -13,9 +13,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = ROOT / "config" / "navigation.schema.json"
 OUTPUTS = {
-    ROOT / "native" / "include" / "rgn" / "configuration_defaults.h": "c",
-    ROOT
-    / "native"
+    ROOT / "modules" / "rgn-engine" / "include" / "rgn" / "configuration_defaults.h": "c",
+    ROOT / "modules" / "rgn-engine"
     / "include"
     / "rgn"
     / "navigation"

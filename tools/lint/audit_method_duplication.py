@@ -19,8 +19,8 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-ROOTS = ("native/include/", "native/internal/", "native/src/", "native/tests/",
-         "native/benchmarks/", "modules/rgn-java/src/", "native/tools/", "test/lab/",
+ROOTS = ("modules/rgn-engine/include/", "modules/rgn-engine/internal/", "modules/rgn-engine/src/", "modules/rgn-engine/tests/",
+         "modules/rgn-engine/benchmarks/", "modules/rgn-java/src/", "modules/rgn-engine/tools/", "test/lab/",
          "test/benchmarks/",
          "tools/editor/src/", "tools/editor/include/", "tools/editor/tests/", "tools/scene/",)
 CPP = {".c", ".cc", ".cpp", ".cxx", ".h", ".hpp"}
@@ -38,9 +38,9 @@ def source_files() -> list[str]:
 
 
 def scope(path: str) -> str:
-    if path.startswith(("native/tools/", "test/lab/", "test/benchmarks/", "tools/editor/", "tools/scene/",)):
+    if path.startswith(("modules/rgn-engine/tools/", "test/lab/", "test/benchmarks/", "tools/editor/", "tools/scene/",)):
         return "support"
-    if path.startswith(("native/tests/", "native/benchmarks/")) or any(
+    if path.startswith(("modules/rgn-engine/tests/", "modules/rgn-engine/benchmarks/")) or any(
         f"/src/{part}/" in path for part in ("test", "nativeIntegrationTest", "testFixtures")
     ):
         return "verification"

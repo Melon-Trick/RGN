@@ -22,7 +22,7 @@
 
 #include <rgn_test/reserved_corpus_cases.h>
 
-#include "../../tools/scene/obj_mesh.h"
+#include "obj_mesh.h"
 #include "coordination_path_support.h"
 #include "ground_path_evidence.h"
 #include "ground_path_support.h"

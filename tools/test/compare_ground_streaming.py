@@ -20,7 +20,7 @@ from regression.core import digest, relative_timing_check
 
 
 ROOT = Path(__file__).resolve().parents[2]
-BENCHMARK = ROOT / "native/benchmarks/ground_streaming_benchmark.cpp"
+BENCHMARK = ROOT / "modules/rgn-engine/benchmarks/ground_streaming_benchmark.cpp"
 INVARIANTS = (
     "triangles", "tiles", "warm_rebuilt_tiles", "dirty_rebuilt_tiles",
     "query_repetitions", "path_points", "query_checksum",
@@ -167,8 +167,8 @@ def main() -> None:
     parser.add_argument("--warmups", type=int, default=1)
     parser.add_argument("--rounds", type=int, default=8)
     parser.add_argument("--compiler", default="c++")
-    parser.add_argument("--before-include", type=Path, default=ROOT / "native/include")
-    parser.add_argument("--after-include", type=Path, default=ROOT / "native/include")
+    parser.add_argument("--before-include", type=Path, default=ROOT / "modules/rgn-engine/include")
+    parser.add_argument("--after-include", type=Path, default=ROOT / "modules/rgn-engine/include")
     parser.add_argument("--baseline", type=Path, default=BASELINE)
     parser.add_argument("--maximum-regression-percent", type=float, default=10.0)
     parser.add_argument("--routes-only", action="store_true")

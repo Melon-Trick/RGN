@@ -40,11 +40,11 @@ target_include_directories(rgn_editor_actor_motion PUBLIC include)
 target_link_libraries(rgn_editor_actor_motion PUBLIC RGN::Native)
 add_library(rgn_editor_actor_continuation STATIC src/coordination/reservations/actor_continuation.cpp)
 target_include_directories(rgn_editor_actor_continuation PUBLIC include
-    PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+    PRIVATE "${PROJECT_SOURCE_DIR}/modules/rgn-engine/internal")
 target_link_libraries(rgn_editor_actor_continuation PUBLIC RGN::Native)
 rgn_enable_clang_tidy(rgn_editor_actor_continuation)
 add_executable(rgn.editor-actor-continuation-tests tests/actor_continuation_tests.cpp)
-target_include_directories(rgn.editor-actor-continuation-tests PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+target_include_directories(rgn.editor-actor-continuation-tests PRIVATE "${PROJECT_SOURCE_DIR}/modules/rgn-engine/internal")
 target_link_libraries(rgn.editor-actor-continuation-tests PRIVATE rgn_editor_actor_continuation rgn_editor_actor_motion)
 rgn_enable_clang_tidy(rgn.editor-actor-continuation-tests)
 add_test(NAME rgn.editor-actor-continuation COMMAND rgn.editor-actor-continuation-tests)
@@ -56,8 +56,8 @@ rgn_enable_clang_tidy(rgn.editor-actor-motion-tests)
 add_test(NAME rgn.editor-actor-motion COMMAND rgn.editor-actor-motion-tests)
 set_tests_properties(rgn.editor-actor-motion PROPERTIES LABELS "editor;architecture;motion" TIMEOUT 30)
 add_executable(rgn.editor-actor-frame-tests tests/actor_frame_publication_tests.cpp
-    "${PROJECT_SOURCE_DIR}/native/tests/src/allocation_failure.cpp")
-target_include_directories(rgn.editor-actor-frame-tests PRIVATE "${PROJECT_SOURCE_DIR}/native/tests/include")
+    "${PROJECT_SOURCE_DIR}/modules/rgn-engine/tests/src/allocation_failure.cpp")
+target_include_directories(rgn.editor-actor-frame-tests PRIVATE "${PROJECT_SOURCE_DIR}/modules/rgn-engine/tests/include")
 target_link_libraries(rgn.editor-actor-frame-tests PRIVATE rgn_editor_actor_motion)
 rgn_enable_clang_tidy(rgn.editor-actor-frame-tests)
 add_test(NAME rgn.editor-actor-frame COMMAND rgn.editor-actor-frame-tests)
@@ -70,7 +70,7 @@ add_test(NAME rgn.editor-frame-recording COMMAND rgn.editor-frame-recording-test
     "${CMAKE_CURRENT_BINARY_DIR}/frame-recording-contracts")
 set_tests_properties(rgn.editor-frame-recording PROPERTIES LABELS "editor;configuration;publication" TIMEOUT 60)
 add_executable(rgn.editor-reserved-execution-tests tests/reserved_execution_tests.cpp)
-target_include_directories(rgn.editor-reserved-execution-tests PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+target_include_directories(rgn.editor-reserved-execution-tests PRIVATE "${PROJECT_SOURCE_DIR}/modules/rgn-engine/internal")
 target_link_libraries(rgn.editor-reserved-execution-tests PRIVATE rgn_editor_model)
 rgn_enable_clang_tidy(rgn.editor-reserved-execution-tests)
 add_test(NAME rgn.editor-reserved-execution COMMAND rgn.editor-reserved-execution-tests
@@ -101,13 +101,13 @@ add_library(rgn_editor_geometry STATIC src/geometry/scene_object.cpp
     src/geometry/primitives/stairs.cpp src/geometry/primitives/ladder.cpp src/geometry/primitives/column.cpp
     src/geometry/primitives/bridge.cpp "${PROJECT_SOURCE_DIR}/test/lab/src/geometry/box.cpp")
 target_include_directories(rgn_editor_geometry PUBLIC include
-    PRIVATE "${PROJECT_SOURCE_DIR}/native/internal" "${PROJECT_SOURCE_DIR}/test/lab/include")
+    PRIVATE "${PROJECT_SOURCE_DIR}/modules/rgn-engine/internal" "${PROJECT_SOURCE_DIR}/test/lab/include")
 target_link_libraries(rgn_editor_geometry PUBLIC RGN::Native)
 rgn_enable_clang_tidy(rgn_editor_geometry)
 
 # Actor definitions, capabilities and behavior contracts are independent of a scene/runner.
 add_library(rgn_editor_actors STATIC src/actors/body.cpp src/actors/dynamics.cpp src/actors/capabilities.cpp src/actors/behavior/behavior.cpp src/actors/runtime/admission.cpp)
-target_include_directories(rgn_editor_actors PUBLIC include PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+target_include_directories(rgn_editor_actors PUBLIC include PRIVATE "${PROJECT_SOURCE_DIR}/modules/rgn-engine/internal")
 target_sources(rgn_editor_actors PRIVATE src/actors/actions/settings.cpp)
 target_link_libraries(rgn_editor_actors PUBLIC RGN::Native PRIVATE rgn_editor_geometry)
 rgn_enable_clang_tidy(rgn_editor_actors)
@@ -147,7 +147,7 @@ add_library(rgn_editor_terrain_brush STATIC src/scene/terrain/terrain_brush.cpp
     src/scene/terrain/brush/registry.cpp src/scene/terrain/brush/elevate.cpp
     src/scene/terrain/brush/flatten.cpp src/scene/terrain/brush/smooth.cpp)
 target_include_directories(rgn_editor_terrain_brush PUBLIC include
-    PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+    PRIVATE "${PROJECT_SOURCE_DIR}/modules/rgn-engine/internal")
 target_link_libraries(rgn_editor_terrain_brush PUBLIC RGN::Native)
 rgn_enable_clang_tidy(rgn_editor_terrain_brush)
 
@@ -159,7 +159,7 @@ add_library(rgn_editor_scene STATIC
     "${PROJECT_SOURCE_DIR}/test/lab/src/terrain.cpp"
     "${PROJECT_SOURCE_DIR}/test/lab/src/scenario.cpp")
 target_include_directories(rgn_editor_scene PUBLIC include "${PROJECT_SOURCE_DIR}/test/lab/include"
-    PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+    PRIVATE "${PROJECT_SOURCE_DIR}/modules/rgn-engine/internal")
 target_link_libraries(rgn_editor_scene PUBLIC rgn_editor_actor_codec rgn_editor_view rgn_editor_io rgn_editor_geometry rgn_editor_terrain_brush)
 rgn_enable_clang_tidy(rgn_editor_scene)
 add_executable(rgn.editor-reservation-timing-tests tests/reservation_timing_tests.cpp)
@@ -214,7 +214,7 @@ target_link_libraries(rgn_editor_simulation PUBLIC RGN::Native rgn_editor_view r
 target_sources(rgn_editor_actors PRIVATE
     src/actors/behavior/registry.cpp src/actors/behavior/once.cpp src/actors/behavior/ping_pong.cpp
     src/actors/behavior/patrol.cpp src/actors/behavior/loop.cpp src/actors/behavior/circle.cpp src/actors/behavior/idle.cpp)
-target_include_directories(rgn_editor_simulation PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+target_include_directories(rgn_editor_simulation PRIVATE "${PROJECT_SOURCE_DIR}/modules/rgn-engine/internal")
 target_sources(rgn_editor_simulation PRIVATE src/ground_motion.cpp src/runner_dynamics.cpp src/runner_traffic.cpp src/runner_reserved_traffic.cpp)
 target_sources(rgn_editor_simulation PRIVATE src/runner_reservations.cpp src/runner_continuation.cpp)
 target_sources(rgn_editor_simulation PRIVATE src/runner_reserved_continuation.cpp)
@@ -315,7 +315,7 @@ if(WIN32)
 endif()
 rgn_enable_clang_tidy(rgn_editor_interaction)
 add_executable(rgn.editor-cohort-controls-tests tests/cohort_controls_tests.cpp)
-target_include_directories(rgn.editor-cohort-controls-tests PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+target_include_directories(rgn.editor-cohort-controls-tests PRIVATE "${PROJECT_SOURCE_DIR}/modules/rgn-engine/internal")
 target_link_libraries(rgn.editor-cohort-controls-tests PRIVATE rgn_editor_interaction)
 rgn_enable_clang_tidy(rgn.editor-cohort-controls-tests)
 add_test(NAME rgn.editor-cohort-controls COMMAND rgn.editor-cohort-controls-tests
@@ -367,7 +367,7 @@ add_executable(rgn.editor-rested-retarget-tests tests/rested_retarget_tests.cpp)
 add_executable(rgn.editor-stationary-guidance-tests tests/stationary_guidance_tests.cpp)
 add_executable(rgn.editor-stationary-preparation-tests tests/stationary_preparation_tests.cpp)
 add_executable(rgn.editor-initial-braking-tests tests/initial_braking_tests.cpp)
-target_include_directories(rgn.editor-initial-braking-tests PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+target_include_directories(rgn.editor-initial-braking-tests PRIVATE "${PROJECT_SOURCE_DIR}/modules/rgn-engine/internal")
 target_link_libraries(rgn.editor-initial-braking-tests PRIVATE rgn_editor_model)
 rgn_enable_clang_tidy(rgn.editor-initial-braking-tests)
 add_test(NAME rgn.editor-initial-braking COMMAND rgn.editor-initial-braking-tests
@@ -375,8 +375,8 @@ add_test(NAME rgn.editor-initial-braking COMMAND rgn.editor-initial-braking-test
 set_tests_properties(rgn.editor-initial-braking PROPERTIES LABELS "editor;coordination;reservations;motion" TIMEOUT 120)
 
 add_executable(rgn.editor-cohort-publication-tests tests/cohort_publication_tests.cpp)
-target_include_directories(rgn.editor-cohort-publication-tests PRIVATE "${PROJECT_SOURCE_DIR}/native/internal"
-    "${PROJECT_SOURCE_DIR}/native/tests/include")
+target_include_directories(rgn.editor-cohort-publication-tests PRIVATE "${PROJECT_SOURCE_DIR}/modules/rgn-engine/internal"
+    "${PROJECT_SOURCE_DIR}/modules/rgn-engine/tests/include")
 target_link_libraries(rgn.editor-cohort-publication-tests PRIVATE rgn_editor_model)
 rgn_enable_clang_tidy(rgn.editor-cohort-publication-tests)
 add_test(NAME rgn.editor-cohort-publication COMMAND rgn.editor-cohort-publication-tests
@@ -388,12 +388,12 @@ rgn_enable_clang_tidy(rgn.editor-stationary-preparation-tests)
 add_test(NAME rgn.editor-stationary-preparation COMMAND rgn.editor-stationary-preparation-tests)
 set_tests_properties(rgn.editor-stationary-preparation PROPERTIES LABELS "editor;navigation;regression" TIMEOUT 120)
 target_link_libraries(rgn.editor-stationary-guidance-tests PRIVATE rgn_editor_model)
-target_include_directories(rgn.editor-stationary-guidance-tests PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+target_include_directories(rgn.editor-stationary-guidance-tests PRIVATE "${PROJECT_SOURCE_DIR}/modules/rgn-engine/internal")
 rgn_enable_clang_tidy(rgn.editor-stationary-guidance-tests)
 add_test(NAME rgn.editor-stationary-guidance COMMAND rgn.editor-stationary-guidance-tests)
 set_tests_properties(rgn.editor-stationary-guidance PROPERTIES LABELS "editor;navigation;regression" TIMEOUT 120)
 target_link_libraries(rgn.editor-rested-retarget-tests PRIVATE rgn_editor_model)
-target_include_directories(rgn.editor-rested-retarget-tests PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+target_include_directories(rgn.editor-rested-retarget-tests PRIVATE "${PROJECT_SOURCE_DIR}/modules/rgn-engine/internal")
 rgn_enable_clang_tidy(rgn.editor-rested-retarget-tests)
 add_test(NAME rgn.editor-rested-retarget COMMAND rgn.editor-rested-retarget-tests)
 rgn_enable_clang_tidy(rgn.editor-arrival-placement-tests)
@@ -739,9 +739,9 @@ add_test(NAME rgn.editor-intent-step-stopping COMMAND rgn.editor-intent-step-tes
     "${CMAKE_CURRENT_BINARY_DIR}/intent-step-stopping-contracts" stopping)
 set_tests_properties(rgn.editor-intent-step-stopping PROPERTIES LABELS "editor;avoidance;async;regression" TIMEOUT 180 RUN_SERIAL TRUE)
 add_executable(rgn.editor-intent-job-tests tests/scene_job_intents_tests.cpp
-    "${PROJECT_SOURCE_DIR}/native/tests/src/allocation_failure.cpp")
+    "${PROJECT_SOURCE_DIR}/modules/rgn-engine/tests/src/allocation_failure.cpp")
 target_link_libraries(rgn.editor-intent-job-tests PRIVATE rgn_editor_model)
-target_include_directories(rgn.editor-intent-job-tests PRIVATE "${PROJECT_SOURCE_DIR}/native/tests/include")
+target_include_directories(rgn.editor-intent-job-tests PRIVATE "${PROJECT_SOURCE_DIR}/modules/rgn-engine/tests/include")
 rgn_enable_clang_tidy(rgn.editor-intent-job-tests)
 add_test(NAME rgn.editor-intent-job COMMAND rgn.editor-intent-job-tests)
 set_tests_properties(rgn.editor-intent-job PROPERTIES LABELS "editor;avoidance;async;regression" TIMEOUT 60)
@@ -757,7 +757,7 @@ set_tests_properties(rgn.editor-smoothing PROPERTIES
 add_executable(rgn.editor-incremental-tests tests/incremental_tests.cpp)
 add_executable(rgn.editor-crowd-routes-tests tests/crowd_routes_tests.cpp)
 target_link_libraries(rgn.editor-crowd-routes-tests PRIVATE rgn_editor_model)
-target_include_directories(rgn.editor-crowd-routes-tests PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+target_include_directories(rgn.editor-crowd-routes-tests PRIVATE "${PROJECT_SOURCE_DIR}/modules/rgn-engine/internal")
 rgn_enable_clang_tidy(rgn.editor-crowd-routes-tests)
 add_test(NAME rgn.editor-crowd-routes COMMAND rgn.editor-crowd-routes-tests
     "${CMAKE_CURRENT_BINARY_DIR}/crowd-routes-tests")
@@ -801,7 +801,7 @@ add_test(NAME rgn.editor-moving-formation-groups COMMAND rgn.editor-moving-forma
 set_tests_properties(rgn.editor-moving-formation-groups PROPERTIES TIMEOUT 240 LABELS "editor;coordination;regression")
 add_executable(rgn.editor-moving-formation-third-tests tests/moving_formation_third_tests.cpp)
 target_link_libraries(rgn.editor-moving-formation-third-tests PRIVATE rgn_editor_model)
-target_include_directories(rgn.editor-moving-formation-third-tests PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+target_include_directories(rgn.editor-moving-formation-third-tests PRIVATE "${PROJECT_SOURCE_DIR}/modules/rgn-engine/internal")
 rgn_enable_clang_tidy(rgn.editor-moving-formation-third-tests)
 add_test(NAME rgn.editor-moving-formation-third COMMAND rgn.editor-moving-formation-third-tests
     "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj" "${CMAKE_CURRENT_BINARY_DIR}/moving-formation-third")

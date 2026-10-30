@@ -26,7 +26,7 @@ Start with the [developer handoff](docs/HANDOFF.md) for the current baseline,
 open failures, setup, focused validation and reproducible Studio scenes.
 Find shared services, framework contracts and owned helpers in the
 [framework map](docs/frameworks.md), and C transport packages in the
-[FFI guide](native/src/ffi/readme.md).
+[FFI guide](modules/rgn-engine/src/ffi/readme.md).
 For the C++/Java contribution path and a searchable, composable validation
 catalog, start with [SDK development](docs/sdk_development.md).
 

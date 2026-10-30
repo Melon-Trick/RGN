@@ -6,7 +6,7 @@ import platform
 import re
 import sys
 
-from .cmake import cache, manifest, protected_files
+from .cmake import cache, engine_source, manifest, protected_files
 from .core import check_catalogs, check_junit, digest
 from .policy import command
 from .timing import environment, measure_benchmark
@@ -85,6 +85,9 @@ def run_campaign(args, policy, report):
                "jitter_ms": timing["jitter_ms"], "warmups": timing["warmups"]}
     for version in builds:
         context[f"{version}_source"] = str(sources[version])
+        field = f"{version}_engine_source"
+        if any("{" + field + "}" in token for check in policy["checks"].values() for token in check["command"]):
+            context[field] = str(engine_source(sources[version]))
         context[f"{version}_build"] = str(builds[version])
         context[f"{version}_benchmarks"] = {name: argv[0] for name, argv in manifests[version].items()}
     run_checks(policy["checks"], context, report, deadlines["check"])

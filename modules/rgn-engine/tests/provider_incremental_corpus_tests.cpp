@@ -17,7 +17,7 @@
 #include <stdexcept>
 #include <vector>
 
-#include "../../tools/scene/obj_mesh.h"
+#include "obj_mesh.h"
 #include "rgn/planning/core/query_options.h"
 #include "rgn/planning/incremental/navigation_incremental_routes.h"
 #include "rgn/world/volume/volume_build_settings.h"

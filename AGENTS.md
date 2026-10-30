@@ -107,7 +107,7 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
   PLAN-001 workstreams in the agreed order; PLAN-001/ARCH-001 remain partial.
 - Use [docs/frameworks.md](docs/frameworks.md) to find shared services and their
   owning helpers. Keep that map current when moving a framework. C transport code
-  belongs to the feature subpackages documented in [native/src/ffi/readme.md](native/src/ffi/readme.md);
+  belongs to the feature subpackages documented in [modules/rgn-engine/src/ffi/readme.md](modules/rgn-engine/src/ffi/readme.md);
   shared transport mechanisms belong to `ffi/framework`, never native algorithms.
 - The repository Gradle root composes the Engine, Java and Studio products; follow
   [docs/gradle_build.md](docs/gradle_build.md). CMake owns the native source graph,
@@ -194,7 +194,7 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
 - Before retiring an entry point, check CMake, CI, scripts, imports, documentation and tests found
   through discovery. A filename with no direct reference is not sufficient evidence of disuse.
   Document retained optional tools and remove stale references alongside a confirmed removal.
-- `native/tools` still contains the CMake/CI soak simulator; it is not deprecated by its location.
+- `modules/rgn-engine/tools` still contains the CMake/CI soak simulator; it is not deprecated by its location.
 - Reference worktrees under `build/` are validation inputs. Do not register them as additional IDE
   VCS roots: doing so displays the same Git history twice. Their detached HEAD can be intentional.
   Nested tool clones also stay outside the IDE VCS roots; show only the main repository there.

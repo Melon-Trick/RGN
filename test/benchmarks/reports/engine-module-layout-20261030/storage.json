@@ -1,0 +1,29 @@
+{
+  "before_unit_free_bytes": 163591778304,
+  "before_retirement_free_bytes": 163142770688,
+  "after_retirement_free_bytes": 163223613440,
+  "retired": [
+    {
+      "path": "build/engine-module-layout-20261030",
+      "files": 611,
+      "bytes": 79990866,
+      "removed": true
+    },
+    {
+      "path": "build/em-tmp",
+      "files": 0,
+      "bytes": 0,
+      "removed": true
+    }
+  ],
+  "archive_verified_before_retirement": true,
+  "reference_inputs_retained": [
+    "build/ground-host-contact-reference",
+    "build/historical-reserved-20261028"
+  ],
+  "native_builds_retained": [
+    "build/Windows/editor",
+    "build/Linux/editor-headless"
+  ],
+  "wsl_scratch": "Completed reports copied with SHA256 comparison, scratch retired; no VHD contraction claim"
+}

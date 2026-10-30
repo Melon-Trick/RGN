@@ -19,7 +19,7 @@ class NativeIncludeArchitectureTests(unittest.TestCase):
             path.write_text("// fixture\n", encoding="utf-8")
 
     def context_script(self, root, body, expected_error=None):
-        cmake_root = Path(os.environ.get("RGN_ARCHITECTURE_CMAKE", ROOT / "native/cmake"))
+        cmake_root = Path(os.environ.get("RGN_ARCHITECTURE_CMAKE", ROOT / "modules/rgn-engine/cmake"))
         driver = root / "CMakeLists.txt"
         driver.write_text('cmake_minimum_required(VERSION 3.25)\nproject(include_context NONE)\n'
                           f'include("{(cmake_root / "include_resolution.cmake").as_posix()}")\n'
@@ -193,7 +193,7 @@ endif()
             self.assertEqual(len(probes), 4, "Repeated search roots must not repeat metadata conditions")
 
     def resolve_script(self, root, body):
-        cmake_root = Path(os.environ.get("RGN_ARCHITECTURE_CMAKE", ROOT / "native/cmake"))
+        cmake_root = Path(os.environ.get("RGN_ARCHITECTURE_CMAKE", ROOT / "modules/rgn-engine/cmake"))
         driver = root / "resolve.cmake"
         driver.write_text(
             'cmake_minimum_required(VERSION 3.25)\n'
@@ -253,12 +253,12 @@ endif()
     def configure(self, spelling, *, public=False, allowed=False, bare_root=False, framework=False):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            cmake_root = Path(os.environ.get("RGN_ARCHITECTURE_CMAKE", ROOT / "native/cmake"))
+            cmake_root = Path(os.environ.get("RGN_ARCHITECTURE_CMAKE", ROOT / "modules/rgn-engine/cmake"))
             for name in ("validate_architecture.cmake", "include_resolution.cmake", "package_ownership.cmake",
                          "source_inventory.cmake"):
                 source = cmake_root / name
                 if not source.exists():
-                    source = ROOT / "native/cmake" / name
+                    source = ROOT / "modules/rgn-engine/cmake" / name
                 shutil.copyfile(source, root / name)
             consumer = root / ("include/rgn/first/api.h" if public else "src/first/code.cpp")
             private = root / "internal/rgn/second/private.h"

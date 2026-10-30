@@ -393,7 +393,7 @@ they do not implement collision certification or graph mutation in Java.
 | Stable plugin ABI | `plugin_api.h`, `RGN::PluginSDK` | Older ABI-1 minor plugins remain loadable |
 | Supported C++ API | `rgn.h`, `navigation/navigation.h`, `RGN::Native` | Source compatibility is preferred, but changes may occur before product 1.0 |
 | Experimental C++ modules | Headers outside the two umbrella APIs | May evolve with release notes and migration guidance |
-| Private implementation | `native/internal`, `native/src` | No compatibility promise and never installed |
+| Private implementation | `modules/rgn-engine/internal`, `modules/rgn-engine/src` | No compatibility promise and never installed |
 
 Stable ABI means existing functions, enum values, structure prefixes and
 handle semantics are not removed or reinterpreted during ABI major 1. New
@@ -601,7 +601,7 @@ identifies the C binary contract. A binding must reject an unsupported ABI
 major, negotiate optional behavior through capability flags, and ignore
 unknown tail fields and enum values.
 
-ABI-1 exports are checked against `native/abi/native_api_1.exports` in every
+ABI-1 exports are checked against `modules/rgn-engine/abi/native_api_1.exports` in every
 native test run. The complete ABI 1.7 layout/dispatch prefix and every current dispatch signature
 are frozen by compile-time and runtime tests. A program compiled from the archived ABI 1.1 header and a
 legacy ABI-1 plugin are also executed against the current library. A breaking

@@ -16,7 +16,7 @@ KERNEL_ROOTS = {
 }
 
 
-def audit(native=ROOT / "native"):
+def audit(native=ROOT / "modules" / "rgn-engine"):
     private = native / "internal"
     package = private / PREFIX
     sources = {PREFIX + path.relative_to(package).as_posix(): path.read_text(encoding="utf-8")

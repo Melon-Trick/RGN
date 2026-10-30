@@ -14,7 +14,7 @@ class NumericDefaultAuditTests(unittest.TestCase):
     def scan(self, text):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            api = root / "native/include/rgn"
+            api = root / "modules/rgn-engine/include/rgn"
             api.mkdir(parents=True)
             (api / "fixture.h").write_text(text, encoding="utf8")
             return AUDIT.candidates(root)

@@ -106,7 +106,7 @@ rebuild complet, soit 13,7×, avec 800 paires candidates au lieu de 51 000.
 
 Règle :
 
-`native/include/rgn/` contient uniquement l'API stable consommable.
+`modules/rgn-engine/include/rgn/` contient uniquement l'API stable consommable.
 Le header d'entrée réduit est `<rgn/rgn.h>` et le point
 d'entrée CMake public est unique : `RGN::Native`. L'agrégateur
 `<rgn/navigation/navigation.h>` est réservé aux applications qui
@@ -396,7 +396,7 @@ doit être isolée, attribuée conformément à la licence MIT et débarrassée 
 Maintenir ce domaine dans :
 
 ```text
-native/src/navigation
+modules/rgn-engine/src/navigation
 ```
 
 sans aucune dépendance moteur.

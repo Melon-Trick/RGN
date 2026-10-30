@@ -47,5 +47,5 @@ while IFS='|' read -r benchmark benchmark_executable; do
     "-DRGN_BENCHMARK_EXECUTABLE=${benchmark_executable}" \
     "-DRGN_BENCHMARK_BASELINE=${baseline}" \
     "-DRGN_BENCHMARK_OUTPUT_FILE=${result}" \
-    -P "${repository_root}/native/benchmarks/run_benchmark_contract.cmake"
+    -P "${repository_root}/modules/rgn-engine/benchmarks/run_benchmark_contract.cmake"
 done < "${manifest}"

@@ -24,7 +24,7 @@
 #include <utility>
 #include <vector>
 
-#include "../../tools/scene/obj_mesh.h"
+#include "obj_mesh.h"
 #include "ground_path_evidence.h"
 #include "ground_path_support.h"
 #include "rgn/navigation/foundation/navigation_topology.h"

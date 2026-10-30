@@ -16,7 +16,7 @@ class JavaSourceInventory(unittest.TestCase):
         names = ["modules/rgn-java/src/main/java/A.java", "modules/rgn-java/src/test/java/B.java",
                  "bindings/java/src/main/java/A.java", "modules/rgn-java/build/A.java",
                  "test/integrations/vendor/A.java", "modules/rgn-java/src/main/java/Missing.java",
-                 "native/src/a.cpp", "modules/rgn-java/src/main/java/A.java"]
+                 "modules/rgn-engine/src/a.cpp", "native/src/a.cpp", "modules/rgn-java/src/main/java/A.java"]
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             for name in names:
@@ -28,8 +28,8 @@ class JavaSourceInventory(unittest.TestCase):
             result = SimpleNamespace(stdout="\0".join(names).encode())
             with patch.object(inventory, "ROOT", root), patch.object(inventory.subprocess, "run", return_value=result):
                 self.assertEqual(inventory.source_files(),
-                                 ["modules/rgn-java/src/main/java/A.java", "modules/rgn-java/src/test/java/B.java",
-                                  "native/src/a.cpp"])
+                                 ["modules/rgn-engine/src/a.cpp", "modules/rgn-java/src/main/java/A.java",
+                                  "modules/rgn-java/src/test/java/B.java"])
 
     def test_source_roles_survive_the_owner_relocation(self):
         self.assertEqual(inventory.scope("modules/rgn-java/src/main/java/A.java"), "production")

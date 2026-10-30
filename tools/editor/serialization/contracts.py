@@ -137,7 +137,7 @@ class CatalogContracts(unittest.TestCase):
 
     def test_sources_stay_with_studio_owner(self):
         data = copy.deepcopy(self.data)
-        data["formats"]["formation"]["sources"] = ["native/src/engine.cpp"]
+        data["formats"]["formation"]["sources"] = ["modules/rgn-engine/src/engine.cpp"]
         with self.assertRaises(ValueError):
             self.load_variant(data)
 

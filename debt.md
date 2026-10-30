@@ -695,7 +695,7 @@ Le sélecteur emprunté des deux candidats partage le certificat géométrique ;
 La préparation ordonnée dépend d'un port de domaine ; source, contrôles, candidats
 et publication restent séparés. Le noyau et l'admission prioritaire atteignent 21
 de complexité cognitive, le nouveau cas d'exception15 et sa grille6. La fixture
-héritée `closedSpatialContacts` dans `native/tests/reservation_batch_tests.cpp`
+héritée `closedSpatialContacts` dans `modules/rgn-engine/tests/reservation_batch_tests.cpp`
 reste à62 : séparer ses données de variations et ses assertions sous ARCH-001 /
 PLAN-001 avant de déclarer une qualification globale de cette famille.
 [Contrats, mesures et limites](test/benchmarks/reports/cohort-preparation-contract-20261021/README.md).
@@ -884,8 +884,12 @@ recettes et bibliothèques natifs restent identiques ;1083 IDs/décisions de rev
 conservés, sans scan global. Les sorties quittent le code source ; ancien dépôt
 Maven de vérification de768,4Mo et sorties remplacées retirés après conservation
 vérifiée. Sa rétention automatique reste une dette distincte ARCH-001/PUB-001.
-Engine et Studio restent à déplacer séparément ; IDE/CI exécutée et conformité
-transversale restent ouvertes. Les [identités de revue](test/benchmarks/reports/review-source-identity-20261030/README.md)
+[Engine est déplacé dans `modules/rgn-engine`](test/benchmarks/reports/engine-module-layout-20261030/README.md) :1317 entrées C/C++ de
+production inchangées ;14 tests ne changent que leur include du helper de scène.
+Caches, outils et namespace binaire `native/` conservés ; SDK installé C/C++ et
+smoke FFM vérifiés. Le garde motion refuse déjà ControllerIntent dans le parent ;
+son correctif reste un lot distinct. Studio, IDE/CI exécutée et conformité
+transversale restent ouverts. Les [identités de revue](test/benchmarks/reports/review-source-identity-20261030/README.md)
 sont qualifiées indépendamment par huit contrats Python par OS, sans nouvelle approbation.
 
 Les [entrées physiques possédées](test/benchmarks/reports/lab-owned-inputs-20261029/README.md)
@@ -1561,8 +1565,8 @@ globale. Les trois clones historiques d'import Java restent à revoir.
 `NavSemantic` est fermé ; `NavAreaMetadata::valid()` borne encore les valeurs
 à `restricted` et le filtrage public utilise un masque de 32 bits. Une catégorie
 unique ne compose pas directement des propriétés orthogonales.
-[Contrat](native/include/rgn/planning/semantic/navigation_semantic.h),
-[validation](native/src/planning/semantic/navigation_semantic.cpp).
+[Contrat](modules/rgn-engine/include/rgn/planning/semantic/navigation_semantic.h),
+[validation](modules/rgn-engine/src/planning/semantic/navigation_semantic.cpp).
 
 Définir identités hôtes typées, catégories combinables, règles de priorité/coût,
 inconnus/doublons/collisions et limites déterministes. Migrer C++/C/Java sans

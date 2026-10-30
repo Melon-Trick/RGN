@@ -3,8 +3,8 @@
 Gradle orchestre trois produits : `:rgn-engine` (C++ et transport C), `:rgn-java`
 (API et bindings FFM) et `:rgn-studio` (application native). Les fonctionnalités
 restent des sous-packages cohésifs, pas des modules Gradle supplémentaires.
-Java est situé dans `modules/rgn-java`. Engine et Studio restent respectivement
-dans `native` et `tools/editor` jusqu'à leur migration séparée.
+Java est situé dans `modules/rgn-java`, Engine dans `modules/rgn-engine`.
+Studio reste dans `tools/editor` jusqu'à sa migration séparée.
 Le schéma partagé reste sous `config`. Aucun runtime Spring n'est ajouté ; le
 formatage Java existant reste inchangé dans ce lot.
 
@@ -26,6 +26,11 @@ du cache et refuse un outil absent. Il n'émet aucune commande de configuration/
 nettoyage et ne retente pas un échec. CMake peut régénérer son propre graphe pendant
 un build incrémental si ses entrées le demandent. Une migration d'outillage demeure
 une opération distincte.
+
+L'entrée CMake reste la racine du dépôt (`cmake -S . -B <arbre>`), qui compose
+le module Engine. Son sous-arbre **binaire** reste `<arbre>/native` ; les noms de
+bibliothèques, cibles, exports et probes ABI restent les mêmes. Ce dossier de
+sortie n'est pas un second propriétaire de sources.
 
 Un bail Gradle sérialise les tâches natives dans une invocation, même sous
 `--parallel`. Ne pas lancer simultanément un autre CMake/Gradle sur le même arbre.
@@ -80,9 +85,9 @@ Leurs sorties par défaut sont sous `build/<OS>/java-manual`, avec le choix
 compiler une deuxième fois : réutiliser `nativeTest` comme indiqué par le guide
 de développement.
 
-La suite est de déplacer Engine et Studio après inventaire des références CMake,
+La suite est de déplacer Studio après inventaire des références CMake,
 scripts, CI, documentation et tests, puis qualification des installations et
-lancements. La migration Java ne ferme pas ARCH-001 ou les autres dettes de composition.
+lancements. Les déplacements Java/Engine ne ferment pas ARCH-001 ou les autres dettes de composition.
 
 La [qualification du déplacement Java](../test/benchmarks/reports/java-module-layout-20261030/README.md) conserve les classes,
 bibliothèques et recettes natives ; les cinq lecteurs de CSV et le smoke FFM

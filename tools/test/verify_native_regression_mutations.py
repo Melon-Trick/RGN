@@ -36,7 +36,7 @@ def main():
         compiler = config["CMAKE_CXX_COMPILER"]
         binary = manifest(build, policy["build"])["ground-streaming"][0]
         library = build / "native/librgn_native.a"
-        source_path = ROOT / "native/benchmarks/ground_streaming_benchmark.cpp"
+        source_path = ROOT / "modules/rgn-engine/benchmarks/ground_streaming_benchmark.cpp"
         source = source_path.read_text(encoding="utf-8")
         report["benchmark_source_sha256"] = sha(source_path)
         report["library_sha256"] = sha(library)
@@ -57,7 +57,7 @@ def main():
             executable = output / name
             command = [compiler, "-O3", "-DNDEBUG", "-std=c++20",
                        "-DRGN_HAS_GROUND=1", "-DRGN_HAS_AVOIDANCE=1",
-                       f"-I{ROOT / 'native/include'}", str(mutated_source), str(library),
+                       f"-I{ROOT / 'modules/rgn-engine/include'}", str(mutated_source), str(library),
                        "-ldl", "-pthread", "-o", str(executable)]
             compiled = subprocess.run(command, capture_output=True, timeout=120)
             (output / f"{name}-compile.log").write_bytes(compiled.stdout + compiled.stderr)

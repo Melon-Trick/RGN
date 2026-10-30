@@ -49,11 +49,33 @@ def manifest(build, policy):
     return result
 
 
+def engine_source(source):
+    """Resolve one declared SDK source layout, independently for each revision.
+
+    Configured binary paths are unrelated and never probed here. A legacy
+    reference remains a valid input; duplicate/missing source owners refuse.
+    """
+    source = Path(source)
+    owners = [path for path in (source / "modules/rgn-engine", source / "native") if path.is_dir()]
+    if len(owners) != 1:
+        raise ValueError(f"Expected one Engine source owner (current or legacy): {source}")
+    return owners[0]
+
+
 def protected_files(sources, patterns):
     inventories = {}
     for version, source in sources.items():
-        files = {path.relative_to(source).as_posix(): text_sha(path)
-                 for pattern in patterns for path in source.glob(pattern) if path.is_file()}
+        files = {}
+        for pattern in patterns:
+            # The policy's native/ prefix is the stable workload identity, not
+            # the current checkout location. Content and missing-file checks
+            # remain unchanged across physical source relocation.
+            native = pattern.startswith("native/")
+            owner = engine_source(source) if native else source
+            for path in owner.glob(pattern[len("native/"):] if native else pattern):
+                if path.is_file():
+                    name = ("native/" if native else "") + path.relative_to(owner).as_posix()
+                    files[name] = text_sha(path)
         if not files:
             raise ValueError(f"Empty protected file inventory: {patterns}, {source}")
         inventories[version] = files

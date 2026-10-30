@@ -51,10 +51,10 @@ function Get-OwnedSources {
         throw "git could not enumerate the repository source files."
     }
 
-    $ownedRoots = '^(native/|test/lab/|test/benchmarks/|tools/editor/(src|include|tests)/|tools/scene/)'
-    $externalSources = '^native/.*/navigation/(avoidance/reciprocal|ground/(build|query))/'
+    $ownedRoots = '^(modules/rgn-engine/|test/lab/|test/benchmarks/|tools/editor/(src|include|tests)/|tools/scene/)'
+    $externalSources = '^modules/rgn-engine/.*/navigation/(avoidance/reciprocal|ground/(build|query))/'
     $migratedSources = '/navigation/ground/build/ground_builder_contours[^/]*\.(cpp|h)$'
-    $generatedSources = '^native/include/rgn/(configuration_defaults|navigation/configuration/navigation_defaults)\.h$'
+    $generatedSources = '^modules/rgn-engine/include/rgn/(configuration_defaults|navigation/configuration/navigation_defaults)\.h$'
     return @($trackedFiles |
         ForEach-Object { $_ -replace '\\', '/' } |
         Where-Object {

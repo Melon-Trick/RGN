@@ -4,7 +4,7 @@ PROJECT_BRIEF          = "Engine-neutral 3D navigation and movement SDK"
 OUTPUT_DIRECTORY       = "@RGN_DOCUMENTATION_OUTPUT@"
 CREATE_SUBDIRS         = NO
 
-INPUT                  = "@PROJECT_SOURCE_DIR@/native/include/rgn" \
+INPUT                  = "@PROJECT_SOURCE_DIR@/modules/rgn-engine/include/rgn" \
                          "@PROJECT_SOURCE_DIR@/docs/api_stability.md" \
                          "@PROJECT_SOURCE_DIR@/docs/plugin_sdk.md" \
                          "@PROJECT_SOURCE_DIR@/docs/cpp_api_documentation.md"
@@ -12,7 +12,7 @@ FILE_PATTERNS          = *.h *.md
 RECURSIVE              = YES
 USE_MDFILE_AS_MAINPAGE = "@PROJECT_SOURCE_DIR@/docs/cpp_api_documentation.md"
 STRIP_FROM_PATH        = "@PROJECT_SOURCE_DIR@"
-STRIP_FROM_INC_PATH    = "@PROJECT_SOURCE_DIR@/native/include"
+STRIP_FROM_INC_PATH    = "@PROJECT_SOURCE_DIR@/modules/rgn-engine/include"
 
 OUTPUT_LANGUAGE        = English
 MARKDOWN_SUPPORT       = YES

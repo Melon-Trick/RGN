@@ -66,7 +66,7 @@ def candidates(root: Path = ROOT) -> list[str]:
     found: list[str] = []
     # Policies retain the same audit when moving between the five physical pipelines. Generated
     # schema defaults are checked by their generator, not admitted as new handwritten tunables.
-    public_api = root / "native" / "include" / "rgn"
+    public_api = root / "modules" / "rgn-engine" / "include" / "rgn"
     for path in sorted((*public_api.rglob("*.h"), *public_api.rglob("*.hpp"))):
         if "configuration" in path.parts or path.name == "configuration_defaults.h":
             continue

@@ -15,7 +15,7 @@ if(PROJECT_IS_TOP_LEVEL)
             "-DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/package_ownership_tests"
             "-DTEST_GENERATOR=${CMAKE_GENERATOR}"
             "-DTEST_MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}"
-            -P "${CMAKE_CURRENT_SOURCE_DIR}/native/tests/cmake/package_ownership_test.cmake")
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/modules/rgn-engine/tests/cmake/package_ownership_test.cmake")
     set_tests_properties(rgn.package-ownership PROPERTIES LABELS architecture)
 
     find_package(Python3 QUIET COMPONENTS Interpreter)
@@ -66,7 +66,9 @@ if(PROJECT_IS_TOP_LEVEL)
     endif()
 endif()
 set(RGN_NATIVE_STANDALONE ${PROJECT_IS_TOP_LEVEL})
-add_subdirectory(native)
+# Source ownership follows the product layout; the existing binary namespace
+# remains stable for SDK consumers, probes and configured comparison trees.
+add_subdirectory(modules/rgn-engine native)
 
 option(RGN_BUILD_EDITOR "Build the native desktop navigation editor" OFF)
 option(RGN_BUILD_EDITOR_HEADLESS "Build the shared editor runner without graphics" OFF)

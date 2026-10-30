@@ -12,11 +12,11 @@ EXCLUDED = {
     "docs/product_identity.md",
 }
 READ_ONLY_ARCHIVE_HEADERS = {
-    "native/tests/math_svo_tests.cpp": {
+    "modules/rgn-engine/tests/math_svo_tests.cpp": {
         'legacyVolume.replace(0, 8, "BTSVOL01");',
         'legacyChunk.replace(0, 8, "BTSCHK01");',
     },
-    "native/tests/production_runtime_tests.cpp": {
+    "modules/rgn-engine/tests/production_runtime_tests.cpp": {
         'legacyArchive.replace(0, 8, "BTSWLD01");',
         'legacyArchive.replace(0, 8, "BTSNAVW1");',
     },

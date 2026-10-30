@@ -8,7 +8,7 @@
 #include <stdexcept>
 #include <vector>
 
-#include "../../tools/scene/obj_mesh.h"
+#include "obj_mesh.h"
 #include "ground_builder.h"
 #include "ground_builder_rasterization_contract.h"
 

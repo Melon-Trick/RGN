@@ -8,6 +8,13 @@ Le module Java se trouve dans `modules/rgn-java` ; le runner utilise uniquement
 le wrapper racine. `java-module-fixtures` sélectionne les cinq seuls consommateurs
 C/C++/Studio des CSV partagés déplacés avec Java, sans lancer Gradle ou Python.
 
+`engine-module-package` vérifie la relocalisation du SDK : ownership des packages,
+API/ABI C++/C, exports, configuration générée et shader. Il construit seulement
+les bibliothèques et quatre probes nécessaires. `engine-module-consumers` ajoute
+les deux seuls consommateurs directs Studio-port et Lab-agent-body. Ces scopes
+ne qualifient ni les scènes Studio, ni les familles de navigation. Les sources
+sont dans `modules/rgn-engine`, les sorties CMake restent sous `<build>/native`.
+
 Consigne utilisateur du 26 octobre : tester uniquement le composant modifié et
 ses régressions directes. Choisir les scopes explicites avec `--list-scopes` et
 vérifier leur sélection avec `--plan`. Le relink d'une bibliothèque partagée ne
@@ -38,7 +45,7 @@ Sans cette option, la découverte Python complète existante reste inchangée po
 les campagnes globales explicitement demandées.
 
 ```sh
-python tools/test/development.py --scope tools --python-test test_native_include_architecture.py --python-test test_native_source_inventory.py --path native/cmake/include_resolution.cmake --jobs 2
+python tools/test/development.py --scope tools --python-test test_native_include_architecture.py --python-test test_native_source_inventory.py --path modules/rgn-engine/cmake/include_resolution.cmake --jobs 2
 ```
 
 `ground-route-anchors` sélectionne seulement `rgn.ground-straight-capacity`
@@ -228,7 +235,7 @@ créent pas ces CSV. Aucune seconde exécution du contrôleur pour instrumenter.
 Avec des scopes explicites, répéter `--path <chemin-relatif>` pour limiter aussi
 l'inventaire Git et `diff --check` aux fichiers/répertoires du composant travaillé,
 y compris ses nouveaux headers et régressions. Exemple :
-`--scope path-tracking --path native/src/motion/following --path native/tests/path_following_tests.cpp`.
+`--scope path-tracking --path modules/rgn-engine/src/motion/following --path modules/rgn-engine/tests/path_following_tests.cpp`.
 Les chemins sont littéraux, sans glob ni sortie du dépôt. Le rapport marque
 `change_inventory=declared-paths` et retient la liste déclarée ; il ne qualifie
 pas les modifications hors de cette liste. Cette option ne sélectionne aucun
@@ -279,7 +286,7 @@ voir les [preuves et limites](../../test/benchmarks/reports/reserved-pinned-2026
 
 Le scope `ground-landing-publication` sélectionne uniquement la chaîne de saut
 Ground et son contrat de réception après publication. Ils partagent la fixture
-`native/tests/include/rgn_test/ground_jump/fixture.h` : préparation, vol hôte,
+`modules/rgn-engine/tests/include/rgn_test/ground_jump/fixture.h` : préparation, vol hôte,
 contact, acquittement et suite de route. Cinq catégories couvrent publication
 refusée/remplacée, acquittement en attente et priorité des refus physiques.
 Ce scope ne sélectionne ni Java/Studio ni benchmarks et ne certifie pas une

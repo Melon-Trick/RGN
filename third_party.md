@@ -28,7 +28,7 @@ legally required notices or stable serialized-format markers only.
 
 These implementations are private kernel source: they are built, profiled and evolved inside the
 RGN architecture rather than loaded as extension points. That technical ownership does
-not alter source provenance. The corresponding licence texts are centralized in `native/licenses`. Installation is conditional:
+not alter source provenance. The corresponding licence texts are centralized in `modules/rgn-engine/licenses`. Installation is conditional:
 a package receives only the notices for integrated source actually linked by its selected features.
 Only the library code and currently required notices are
 kept; upstream examples, demos, CI metadata, package files and nested `.git`
@@ -85,7 +85,7 @@ Stephen J. Guy, Jamie Snape, Ming C. Lin and Dinesh Manocha. The upstream
 project page is <https://gamma.cs.unc.edu/RVO2/> and its historical bug-report
 contact is `geom@cs.unc.edu`. RGN-modified files carry a compact
 SPDX notice and an explicit modification statement; the complete Apache-2.0
-text remains in `native/licenses/AVOIDANCE_LICENSE`.
+text remains in `modules/rgn-engine/licenses/AVOIDANCE_LICENSE`.
 
 ## Design reference
 

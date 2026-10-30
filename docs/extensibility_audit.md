@@ -87,7 +87,7 @@ par callback sont deux capacités distinctes à vérifier.
 La priorité actuelle est la restructuration de production avant nouvelles
 fonctionnalités : chaque famille expose des contrats substituables et des
 commandes/événements typés, avec propriétaire et ordre explicites. La traversée
-des routes d'un membre utilise le [port commun](../native/internal/rgn/motion/control/reservation/catalog/acquisition.h)
+des routes d'un membre utilise le [port commun](../modules/rgn-engine/internal/rgn/motion/control/reservation/catalog/acquisition.h)
 dans Engine et Studio ; ses transitions restent privées, sans transfert implicite
 d'autorité. Les adaptateurs Engine et contextes de tentative sont maintenant
 décomposés dans leurs propriétaires et qualifiés dans les lots ci-dessous.
@@ -111,12 +111,12 @@ physiques puis exécution contrôlée. Garder les réglages et modes publics exi
 | Rôle | Propriétaire existant à réutiliser | Frontière à vérifier |
 | --- | --- | --- |
 | `Intent` | `NavigationEngine::navigateReservationCatalog`, observations et configurations de réservation | Capturer objectifs, corps, permissions et contrôles ; ne pas confondre le succès d'un routage individuel avec l'autorisation de mouvement. |
-| `Candidate` | [préparateur Engine](../native/src/engine/session/navigation_service_reservation_candidate.cpp), `ReservationReplacement`, prévision native | Contrôleurs/plans privés et sources retenues, aucune installation active sur refus. |
-| `Certificate` | [publication CBS](../native/src/motion/control/navigation_cbs_publication.cpp), contraintes de plans et scheduler physique | Séparer géométrie, faisabilité du contrôleur et séparation sur l'horizon sous le corps/modèle demandés ; garder les limites du catalogue fourni. |
-| `Admission` | [catalogue Engine](../native/src/engine/session/navigation_service_reservation_catalog.cpp), `publishCbsCatalogChecked`, `NavigationReservations::reserveAll` | Revalidation des générations après callbacks, publication collective puis installation des contrôleurs sans nouveau point de refus non traité. |
-| `ExecutionAuthority` | Contrôleur actif Engine ou [continuation réservée](../native/include/rgn/motion/control/reserved_movement_continuation.h), selon le parcours | Un propriétaire par corps, horloge/observations exactes, application et acquittement hôte sans double intégration ; transfert explicite. |
+| `Candidate` | [préparateur Engine](../modules/rgn-engine/src/engine/session/navigation_service_reservation_candidate.cpp), `ReservationReplacement`, prévision native | Contrôleurs/plans privés et sources retenues, aucune installation active sur refus. |
+| `Certificate` | [publication CBS](../modules/rgn-engine/src/motion/control/navigation_cbs_publication.cpp), contraintes de plans et scheduler physique | Séparer géométrie, faisabilité du contrôleur et séparation sur l'horizon sous le corps/modèle demandés ; garder les limites du catalogue fourni. |
+| `Admission` | [catalogue Engine](../modules/rgn-engine/src/engine/session/navigation_service_reservation_catalog.cpp), `publishCbsCatalogChecked`, `NavigationReservations::reserveAll` | Revalidation des générations après callbacks, publication collective puis installation des contrôleurs sans nouveau point de refus non traité. |
+| `ExecutionAuthority` | Contrôleur actif Engine ou [continuation réservée](../modules/rgn-engine/include/rgn/motion/control/reserved_movement_continuation.h), selon le parcours | Un propriétaire par corps, horloge/observations exactes, application et acquittement hôte sans double intégration ; transfert explicite. |
 
-Les [tests d'arrivée Ground](../native/tests/reservation_arrival_engine_tests.cpp)
+Les [tests d'arrivée Ground](../modules/rgn-engine/tests/reservation_arrival_engine_tests.cpp)
 conservent les destinations communes et ajoutent un parcours à deux destinations
 croisées : dix configurations, coupure avec détour, déconnexion, annulation et
 quota de points, dans les deux directions. Treize contrats Windows et la suite
@@ -126,7 +126,7 @@ dans le [lot du catalogue commun](../test/benchmarks/reports/catalog-member-cont
 Java/publication et cinquante rapports historiques concordants par OS.
 [Cinq catégories et limites](../test/benchmarks/reports/ground-composition-journey-20261022/README.md).
 L'héritage des interruptions appartient à
-[`inheritQueryInterruption`](../native/internal/rgn/planning/core/query_interruption.h) :
+[`inheritQueryInterruption`](../modules/rgn-engine/internal/rgn/planning/core/query_interruption.h) :
 minimum des échéances absolues, rétention des signaux dans l'ordre, sans transfert
 de ledger/observer ni changement de quota de travail. Les six consommateurs
 Engine/Studio réutilisent ce contrat de données ; les règles de mémoire restent
@@ -135,7 +135,7 @@ le contrôle propre du scheduler gardent leurs contrats distincts.
 [Qualification bornée et portées](../test/benchmarks/reports/query-interruption-composition-20261022/README.md).
 
 Le replan collectif utilise `ServicePlanning::ReservationReplanPreparation` dans
-son [fichier propriétaire](../native/src/engine/session/navigation_service_reservation_replan.cpp).
+son [fichier propriétaire](../modules/rgn-engine/src/engine/session/navigation_service_reservation_replan.cpp).
 Ce contexte synchrone stable possède remplacements/playbacks et prévisions ; il
 emprunte contrôles et stratégie d'admission jusqu'au retour. Génération externe,
 interruption puis routes proposées/courantes gardent leur ordre ; un refus de
@@ -143,7 +143,7 @@ stratégie termine avant attribution finale/installation. La table précède le
 transfert des identifiants de requête. [Qualification et limites](../test/benchmarks/reports/collective-replan-owner-20261022/README.md).
 
 
-Le [trafic réservé Engine](../native/src/engine/navigation_engine_reserved_traffic.cpp)
+Le [trafic réservé Engine](../modules/rgn-engine/src/engine/navigation_engine_reserved_traffic.cpp)
 utilise `ReservedTrafficAttempt` : capture complète et source retenue, enregistrement
 de tentative avant le port `ServicePlanning`, metadata de remplacement seulement
 après publication native. Un refus garde l'horloge ; les callbacks synchrones et
@@ -215,7 +215,7 @@ interne sans nouveau comportement ;[périmètre qualifié](../test/benchmarks/re
 
 
 
-L'adaptateur [Engine des réservations](../native/src/engine/navigation_engine_reservations.cpp)
+L'adaptateur [Engine des réservations](../modules/rgn-engine/src/engine/navigation_engine_reservations.cpp)
 possède sa capture et ses files privées dans `ReservationReconciliation`, sous le
 même verrou d'opération. `ReservationAdmissionPolicy` contraint le port statique
 ordinaire/catalogue ; résultats typés et callbacks restent synchrones, empruntés
@@ -224,7 +224,7 @@ cumulatif ; seules les admissions réussies publient observations/destinations.
 [Contrats, tests communs et limites](../test/benchmarks/reports/engine-reservation-owner-20261022/README.md).
 
 Les contextes privés `ServicePlanning::ReservationCatalogPreparation`
-([Engine](../native/src/engine/session/navigation_service_reservation_catalog.cpp))
+([Engine](../modules/rgn-engine/src/engine/session/navigation_service_reservation_catalog.cpp))
 et `Runner::ReservationCatalogPreparation`
 ([Studio](../tools/editor/src/runner_reservation_catalog.cpp)) possèdent les
 ressources, candidats et vues pendant leur appel synchrone. Ils composent le
@@ -238,9 +238,9 @@ restent à restructurer/qualifier.
 
 Les appels ont des plafonds par opération ; un grant global de travail cumulé
 entre la navigation initiale et son remplacement n'est pas démontré. Les
-[tests du catalogue](../native/tests/cbs_catalog_engine_tests.cpp)
+[tests du catalogue](../modules/rgn-engine/tests/cbs_catalog_engine_tests.cpp)
 gardent leurs croisements Volume, distincts de ce parcours Ground. Les
-[tests de continuation](../native/tests/reserved_movement_continuation_tests.cpp)
+[tests de continuation](../modules/rgn-engine/tests/reserved_movement_continuation_tests.cpp)
 couvrent des refus et révocations de leur propriétaire autonome. Réutiliser ces
 contrats et leurs oracles ; leurs qualifications ne s'additionnent pas pour
 garantir toute composition avec une autorité hôte externe.
@@ -268,7 +268,7 @@ ne sont annoncés par cette cartographie. Les actions restent sous ARCH-001/PLAN
 
 ## Contrats observés et écarts
 
-Les chemins abrégés partent de `native/include/rgn/`.
+Les chemins abrégés partent de `modules/rgn-engine/include/rgn/`.
 
 | Famille | Contrat observé | Vérification / migration restante |
 | --- | --- | --- |
@@ -470,7 +470,7 @@ ce contrat. L'attente asynchrone ne consomme pas de pas physique.
 Le garde couvre 465 fonctions et 44 configurations. Actions/modèles réservés,
 réconciliation depuis une pose plus récente, graphes fins incrémentaux/flow fields
 et autres consommateurs PLAN-001 restent ouverts ; ce lot ne clôture pas ARCH-001.
-[Contrat](../docs/traffic_routing.md), [preuves](../test/benchmarks/reports/reserved-traffic-20260924/README.md).
+[Contrat](traffic_routing.md), [preuves](../test/benchmarks/reports/reserved-traffic-20260924/README.md).
 
 ### Pilotage des modèles — ABI 1.92, 25 septembre 2026
 

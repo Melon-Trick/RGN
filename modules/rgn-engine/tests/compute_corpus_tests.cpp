@@ -23,7 +23,7 @@
 #include <utility>
 #include <vector>
 
-#include "../../tools/scene/obj_mesh.h"
+#include "obj_mesh.h"
 #include "ground_path_support.h"
 #include "rgn/navigation/foundation/navigation_types.h"
 #include "rgn/planning/core/i_navigation_provider.h"

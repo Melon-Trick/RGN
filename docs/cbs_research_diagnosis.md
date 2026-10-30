@@ -45,12 +45,12 @@ temps CPU. Une baisse du nombre de nœuds ne démontre donc pas une baisse du
 coût : notre prototype hérité avec filtre admet 688 états à l'aller12 au lieu
 de817, mais consomme825 410 contrôles au lieu de690 750.
 
-Le [domaine relatif](../native/internal/rgn/motion/control/cbs/domains/relative.h)
+Le [domaine relatif](../modules/rgn-engine/internal/rgn/motion/control/cbs/domains/relative.h)
 partitionne d'abord les routes encore ouvertes d'une paire en conflit. Il
 introduit les contraintes de différence temporelle lorsque les deux routes
 sont fixées. Préparation, normalisation des supports, minima de paires,
 propagation et certification physique ont chacun un coût. Le
-[moteur commun](../native/internal/rgn/motion/control/cbs/search/kernel.h)
+[moteur commun](../modules/rgn-engine/internal/rgn/motion/control/cbs/search/kernel.h)
 conserve une priorité admissible et l'objectif exact. L'explosion des
 combinaisons et le coût des consultations sont deux causes distinctes à traiter.
 

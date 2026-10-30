@@ -9,9 +9,9 @@ Décision ferme : ce dépôt n'est pas un projet Unreal. Nav3D est cloné comme 
 sont portées ; aucun code dépendant d'Unreal n'entre dans le noyau compilé.
 
 Le projet final s'appelle **RGN**. Dans ce plan, le terme fonctionnel
-`volume SVO` désigne le domaine volumétrique situé sous `native/src/navigation` ;
+`volume SVO` désigne le domaine volumétrique situé sous `modules/rgn-engine/src/navigation` ;
 ce n'est ni un dépôt séparé, ni une dépendance, ni une seconde API. Le package
-C++ est `native`, son API est sous `native/include/rgn` et sa cible
+C++ est `native`, son API est sous `modules/rgn-engine/include/rgn` et sa cible
 CMake unique est `RGN::Native`.
 
 Le but final est de couvrir :

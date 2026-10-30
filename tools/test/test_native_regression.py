@@ -56,7 +56,7 @@ class BenchmarkContractTests(unittest.TestCase):
                 f"-DRGN_BENCHMARK_EXECUTABLE={sys.executable}",
                 f"-DRGN_BENCHMARK_ARGUMENTS={source}",
                 f"-DRGN_BENCHMARK_BASELINE={reviewed}", "-P",
-                str(ROOT / "native/benchmarks/run_benchmark_contract.cmake")],
+                str(ROOT / "modules/rgn-engine/benchmarks/run_benchmark_contract.cmake")],
                 env={**os.environ, "RGN_TEST_METRICS": output},
                 capture_output=True, text=True, timeout=30)
 

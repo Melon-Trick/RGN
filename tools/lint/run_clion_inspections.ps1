@@ -5,7 +5,7 @@ param(
 
     [switch]$ChangedFilesOnly,
 
-    [string]$Scope = "native",
+    [string]$Scope = "modules/rgn-engine",
 
     [string]$ClionHome
 )

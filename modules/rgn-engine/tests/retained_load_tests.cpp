@@ -18,7 +18,7 @@
 #include <utility>
 #include <vector>
 
-#include "../../tools/scene/obj_mesh.h"
+#include "obj_mesh.h"
 #include "../benchmarks/allocation_probe.h"
 #include "ground_path_evidence.h"
 #include "ground_path_support.h"

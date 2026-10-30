@@ -46,7 +46,8 @@ def _upper(name: str) -> str:
 
 
 def audit(root: Path, source: Callable[[Path], str]) -> list[str]:
-    native = root / "native/include/rgn"
+    engine = root / "modules/rgn-engine"
+    native = engine / "include/rgn"
     java = root / "modules/rgn-java/src/main/java/fr/vriege/rgn/navigation"
     header = source(native / "native_api.h")
     families = (
@@ -98,7 +99,7 @@ def audit(root: Path, source: Callable[[Path], str]) -> list[str]:
         if actual != [_upper(name) for name in expected]:
             failures.append(f"{enum}: C++/Java algorithm identities differ")
         registrations = re.findall(r"std::pair\s*\{\s*" + enum + r"::(\w+)\s*,",
-                                   source(root / ("native" if implementation.startswith("internal/") else "native/src") / implementation))
+            source(engine / ("" if implementation.startswith("internal/") else "src") / implementation))
         registered_modes = [mode for mode in expected if not (enum == "NavigationFormationShape" and mode == "custom")]
         if sorted(registrations) != sorted(registered_modes):
             failures.append(f"{enum}: native algorithm registration missing, duplicate or unknown")
@@ -149,11 +150,11 @@ def audit(root: Path, source: Callable[[Path], str]) -> list[str]:
         for index, name in enumerate(modes[enum]):
             if not re.search(prefix + _upper(name) + r"\s*=\s*" + str(index) + r"\b", header):
                 failures.append(f"{enum}: C ABI compute identity differs: {name}")
-    policies = source(root / "native/src/planning/incremental/search_policies.cpp")
+    policies = source(root / "modules/rgn-engine/src/planning/incremental/search_policies.cpp")
     registrations = re.findall(r"std::pair\s*\{\s*IncrementalAlgorithm::(\w+)\s*,", policies)
     if sorted(registrations) != sorted(modes["IncrementalAlgorithm"]):
         failures.append("IncrementalAlgorithm: native policy registration missing, duplicate or unknown")
-    registry = source(root / "native/internal/rgn/planning/incremental/compute_modes.h")
+    registry = source(root / "modules/rgn-engine/internal/rgn/planning/incremental/compute_modes.h")
     pairs = re.findall(r"std::pair\s*\{\s*IncrementalAlgorithm::(\w+)\s*,\s*NavigationComputeBackend::(\w+)\s*\}", registry)
     if len(pairs) != len(set(pairs)):
         failures.append("compute modes: duplicate algorithm/backend registration")

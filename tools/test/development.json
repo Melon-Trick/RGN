@@ -1,6 +1,43 @@
 {
   "version": 1,
   "scopes": {
+    "engine-module-package": {
+      "targets": [
+        "rgn_native",
+        "rgn_c",
+        "rgn.java-abi-layout",
+        "rgn.c-api-signatures",
+        "rgn.core-api",
+        "rgn.engine-setup"
+      ],
+      "tests": [
+        "package-ownership",
+        "core-api",
+        "engine-setup",
+        "java-abi-layout",
+        "c-api-signatures",
+        "c-api-v1-7-layout",
+        "c-api-exports",
+        "motion-control-packages",
+        "configuration-contract",
+        "numeric-default-baseline",
+        "compute-shader"
+      ],
+      "java": false,
+      "python": false
+    },
+    "engine-module-consumers": {
+      "targets": [
+        "rgn.editor-port-tests",
+        "rgn.lab-agent-body"
+      ],
+      "tests": [
+        "editor-port",
+        "lab-agent-body"
+      ],
+      "java": false,
+      "python": false
+    },
     "java-module-fixtures": {
       "targets": ["rgn.arrival-layout-corpus", "rgn.stationary-cohort-owner", "rgn.reservation-arrival-engine", "rgn.c-api-capsule-reservations", "rgn.editor-cohort-publication-tests"],
       "tests": ["arrival-layout-corpus", "stationary-cohort-owner", "reservation-capsule-engine", "c-api-capsule-reservations", "editor-cohort-publication"],

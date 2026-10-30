@@ -1,9 +1,9 @@
 name: desktop-editor
 on:
   push:
-    paths: ["tools/editor/**", "tools/scene/**", "native/**", "test/lab/**", "CMakeLists.txt", ".github/workflows/editor.yml"]
+    paths: ["tools/editor/**", "tools/scene/**", "modules/rgn-engine/**", "test/lab/**", "CMakeLists.txt", ".github/workflows/editor.yml"]
   pull_request:
-    paths: ["tools/editor/**", "tools/scene/**", "native/**", "test/lab/**", "CMakeLists.txt", ".github/workflows/editor.yml"]
+    paths: ["tools/editor/**", "tools/scene/**", "modules/rgn-engine/**", "test/lab/**", "CMakeLists.txt", ".github/workflows/editor.yml"]
 jobs:
   editor:
     strategy:

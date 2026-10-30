@@ -9,7 +9,7 @@ configure_file(
 add_custom_target(rgn-docs
     COMMAND
         "${CMAKE_COMMAND}"
-        "-DROOT=${PROJECT_SOURCE_DIR}/native/include/rgn"
+        "-DROOT=${PROJECT_SOURCE_DIR}/modules/rgn-engine/include/rgn"
         -P "${PROJECT_SOURCE_DIR}/tools/docs/check_public_header_docs.cmake"
     COMMAND
         "${DOXYGEN_EXECUTABLE}"

@@ -1,6 +1,6 @@
 # Contrôle de mouvement privé
 
-Ces headers sont privés. Les chemins publics sous `native/include/rgn` restent
+Ces headers sont privés. Les chemins publics sous `modules/rgn-engine/include/rgn` restent
 stables. Les types conservent leurs namespaces et leur ownership ; le rangement
 ne crée ni runtime, ni allocations, ni nouvelles identités ABI.
 
@@ -52,7 +52,7 @@ par le propriétaire. `StationaryCohortCertificate` garde source/certificat comp
 séparés de la préparation et de toute publication. Les entrées empruntées doivent
 être figées avant callbacks ; les crédits restent cumulatifs. Ce composant privé
 ne fournit pas encore le propriétaire public ni la récupération collective Studio.
-[Qualification et limites](../../../../../test/benchmarks/reports/stationary-cohort-preparation-20261021/README.md).
+[Qualification et limites](../../../../../../test/benchmarks/reports/stationary-cohort-preparation-20261021/README.md).
 
 [`guidance/cohort_certificate.h`](guidance/cohort_certificate.h) fournit le
 certificat continu privé sous le même port, avec vérification du read-set
@@ -61,7 +61,7 @@ vues logiques sans stockage dynamique. Le balayage de segments est partagé avec
 la table de réservations ; un parcours interrompu n'est jamais un certificat.
 Contrôles cumulatifs, marge et début absolu sont explicites. La capture publique,
 son grant et toute publication/exécution restent aux propriétaires.
-[Contrat et limites](../../../../../test/benchmarks/reports/stationary-continuous-certificate-20261021/README.md).
+[Contrat et limites](../../../../../../test/benchmarks/reports/stationary-continuous-certificate-20261021/README.md).
 
 L’acquisition de la cohorte de routes est partagée par Engine/Studio sous
 [`reservation/catalog/acquisition.h`](reservation/catalog/acquisition.h) :
@@ -106,7 +106,7 @@ physique ; le scheduler fournit les services à
 Ce module choisit les représentations et gère leur durée de vie sans inclure le
 moteur ou ses stratégies. Une composition minimale du domaine d'options est
 conservée uniquement dans les tests, face à l'oracle exhaustif indépendant :
-[3 456 paires et mesures](../../../../../test/benchmarks/reports/cbs-minimal-composition-20261009/README.md).
+[3 456 paires et mesures](../../../../../../test/benchmarks/reports/cbs-minimal-composition-20261009/README.md).
 Dimensionnement des caches et comparaison des grands catalogues restent
 suivis sous PLAN-001 / ARCH-001.
 Ce rangement ne prétend pas résoudre les grands cas exacts ni retirer les
@@ -121,7 +121,7 @@ de développement CBS, coordination et formations. La garde lexicale porte sur
 ces headers privés ; elle ne remplace pas la revue des autres modules.
 
 Preuves de migration et rejeux :
-[rapport](../../../../../test/benchmarks/reports/cbs-packages-20261009/README.md).
+[rapport](../../../../../../test/benchmarks/reports/cbs-packages-20261009/README.md).
 
 Huit anciens services hors composition native sont désormais des [références de
 test](../../../../tests/include/rgn_test/cbs/readme.md). Les implémentations de

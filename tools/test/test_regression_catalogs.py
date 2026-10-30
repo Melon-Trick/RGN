@@ -4,6 +4,7 @@ import copy
 import gzip
 import json
 from pathlib import Path
+import shutil
 import sys
 import tempfile
 import unittest
@@ -34,6 +35,10 @@ class CatalogTests(unittest.TestCase):
             (catalogs / "stress.json").write_text(json.dumps(catalog))
             for index in range(1, catalog_count):
                 (catalogs / f"stress{index}.json").write_text(json.dumps(catalog))
+            reference = root / "reference"
+            shutil.copytree(source, reference)
+            (reference / "native/include").mkdir(parents=True)
+            (source / "modules/rgn-engine/include").mkdir(parents=True)
             with gzip.open(ARCHIVE, "rt", encoding="utf-8") as stream:
                 recorded = json.load(stream)["catalogs"]["avoidance_stress.json"]
             metrics = recorded["samples"]["before"][0][SCENARIO]
@@ -49,6 +54,9 @@ class CatalogTests(unittest.TestCase):
             def run(report, name, command, timeout):
                 calls.append((name, list(map(str, command))))
                 if name.startswith("compile-"):
+                    include = (reference / "native/include" if name == "compile-before"
+                               else source / "modules/rgn-engine/include")
+                    self.assertIn(f"-I{include}", command)
                     Path(command[-1]).write_bytes(b"identical executable")
                     return ""
                 role = name.rsplit("-", 1)[-1]
@@ -61,7 +69,7 @@ class CatalogTests(unittest.TestCase):
                     "passed_count": 1, "passed": True, "scenarios": [result]}))
                 return ""
 
-            args = ["catalogs", "--before-source", str(source), "--after-source", str(source),
+            args = ["catalogs", "--before-source", str(reference), "--after-source", str(source),
                     "--before-library", str(library), "--after-library", str(library),
                     "--output", str(root / "report"), "--compiler", "c++", "--warmups", "1",
                     "--rounds", "8", "--maximum-regression-percent", "10", "--jitter-ms", "5"]

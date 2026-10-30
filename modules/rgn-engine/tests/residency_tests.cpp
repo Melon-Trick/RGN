@@ -20,7 +20,7 @@
 #include <utility>
 #include <vector>
 
-#include "../../tools/scene/obj_mesh.h"
+#include "obj_mesh.h"
 
 namespace {
 using namespace rgn;

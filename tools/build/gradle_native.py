@@ -40,7 +40,7 @@ def command(args):
         return [cmake, "--build", str(build), "--config", configuration,
                 "--parallel", str(args.jobs), "--target", *args.target]
     module_path = args.path.replace("\\", "/")
-    if args.target or not args.scope or not args.output or module_path not in {"native", "tools/editor"}:
+    if args.target or not args.scope or not args.output or module_path not in {"modules/rgn-engine", "tools/editor"}:
         raise ValueError("Check requires explicit scopes, an owned output and the module source path")
     if "auto" in args.scope or "full" in args.scope:
         raise ValueError("Gradle native checks require component scopes, not auto/full")

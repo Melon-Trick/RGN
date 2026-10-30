@@ -86,7 +86,7 @@ projet. Les caches en mémoire gardent leurs contrats séparés.
 
 L'installation CMake courante énumère les bibliothèques SDK, headers, métadonnées
 CMake et notices ; elle n'installe pas le dossier `build/` complet
-(`native/CMakeLists.txt`). Le runner de développement et les campagnes Studio
+(`modules/rgn-engine/CMakeLists.txt`). Le runner de développement et les campagnes Studio
 sont des outils explicites. Cela ne constitue pas un audit exhaustif de toutes
 les extensions ou écritures de l'application hôte : vérifier chaque nouveau
 writer à sa frontière, sans promettre une absence universelle d'I/O.

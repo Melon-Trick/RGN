@@ -21,7 +21,7 @@
 #include <utility>
 #include <vector>
 
-#include "../../tools/scene/obj_mesh.h"
+#include "obj_mesh.h"
 #include "rgn/engine/navigation_engine_settings.h"
 #include "rgn/engine/navigation_engine_types.h"
 #include "rgn/motion/control/movement_controller.h"

@@ -9,9 +9,9 @@ import struct
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = ROOT / "native/shaders/compute_routes.comp"
-HEADER = ROOT / "native/internal/rgn/planning/incremental/compute_shader.h"
-MANIFEST = ROOT / "native/shaders/compute_routes.json"
+SOURCE = ROOT / "modules/rgn-engine/shaders/compute_routes.comp"
+HEADER = ROOT / "modules/rgn-engine/internal/rgn/planning/incremental/compute_shader.h"
+MANIFEST = ROOT / "modules/rgn-engine/shaders/compute_routes.json"
 
 
 def digest(path: Path) -> str:

@@ -1,7 +1,7 @@
 # Validation laboratory
 
 `test` contains product-level validation infrastructure, not installed library
-code. Unit and focused integration tests remain in `native/tests`.
+code. Unit and focused integration tests remain in `modules/rgn-engine/tests`.
 
 ```text
 test/

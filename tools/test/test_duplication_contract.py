@@ -76,6 +76,23 @@ class RelocatedReviewIdentity(unittest.TestCase):
                             "bindings/java/src/Example.java")
         self.assertTrue(original["id"])
 
+    def test_engine_relocation_uses_the_same_authenticated_identity_contract(self):
+        old = self.root / "native/src/Example.cpp"
+        new = self.root / "modules/rgn-engine/src/Example.cpp"
+        old.parent.mkdir(parents=True)
+        old.write_text("int first() { return 1; }\n", encoding="utf-8")
+        def candidate(path):
+            return review.candidate("tree-sitter/exact", "production", "cpp", "short",
+                                    [dict(file=path.relative_to(self.root).as_posix(), line=1, end_line=1)])
+        original = candidate(old)
+        new.parent.mkdir(parents=True)
+        old.rename(new)
+        moved = candidate(new)
+        self.assertEqual(original["id"], moved["id"])
+        self.assertEqual(moved["occurrences"][0]["file"], "modules/rgn-engine/src/Example.cpp")
+        new.write_text("int first() { return 2; }\n", encoding="utf-8")
+        self.assertNotEqual(candidate(new)["id"], original["id"])
+
 
 def load_tests(loader, tests, pattern):
     tests.addTests(loader.loadTestsFromModule(EXISTING))

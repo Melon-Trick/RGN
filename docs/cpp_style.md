@@ -20,9 +20,9 @@ integration or SDK directories retain their upstream names and formatting.
 
 ## Files and boundaries
 
-- Installed headers live under `native/include/rgn`.
-- Private headers live under `native/internal/rgn`.
-- Implementations live under `native/src` and mirror their module hierarchy.
+- Installed headers live under `modules/rgn-engine/include/rgn`.
+- Private headers live under `modules/rgn-engine/internal/rgn`.
+- Implementations live under `modules/rgn-engine/src` and mirror their module hierarchy.
 - A public header exposes contracts, not backend implementation details.
 - New behavior enters through a focused interface, registry or policy rather
   than a central switch or god object.

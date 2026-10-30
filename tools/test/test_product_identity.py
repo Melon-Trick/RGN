@@ -21,14 +21,14 @@ class ProductIdentityTests(unittest.TestCase):
         self.assertTrue(identity.violations("java/fr/vriege/beyondthestar/Api.java", "package fr.vriege.rgn;"))
 
     def test_accepts_rgn_and_unrelated_words(self):
-        self.assertFalse(identity.violations("native/include/rgn/api.h", "RGN_API RgnVec3 rgn_editor beyond limits debts"))
+        self.assertFalse(identity.violations("modules/rgn-engine/include/rgn/api.h", "RGN_API RgnVec3 rgn_editor beyond limits debts"))
 
     def test_preserves_external_evidence(self):
         for path in ("test/integrations/foxglove/api.java", "test/fixtures/recast/report.json", "test/benchmarks/reports/old/report.txt", "tools/editor/vendor/api.h"):
             self.assertFalse(identity.violations(path, "BTS_API BeyondTheStars"))
 
     def test_archive_exception_is_exact_and_read_only(self):
-        path = "native/tests/math_svo_tests.cpp"
+        path = "modules/rgn-engine/tests/math_svo_tests.cpp"
         self.assertFalse(identity.violations(path, 'legacyVolume.replace(0, 8, "BTSVOL01");'))
         self.assertTrue(identity.violations(path, 'writer.write("BTSVOL01");'))
         self.assertTrue(identity.violations("native/new.cpp", 'legacyVolume.replace(0, 8, "BTSVOL01");'))

@@ -2,7 +2,7 @@
 
 Les sources de ce dossier adaptent les contrats natifs à l'ABI C. Les headers
 privés suivent les mêmes souspackages dans
-[`native/internal/rgn/ffi`](../../internal/rgn/ffi).
+[`modules/rgn-engine/internal/rgn/ffi`](../../internal/rgn/ffi).
 Le contrat public reste [`native_api.h`](../../include/rgn/native_api.h).
 
 | Souspackage | Responsabilité |
@@ -39,7 +39,7 @@ que l'ABI publique ; le dispatch principal garde version et copie bornée de la
 table. `queries/native_api_provider_services.cpp` transporte aussi le résultat
 typé des segments (ABI 1.133), sans interpréter un ancien refus booléen comme une
 collision. Le port natif et ses limites sont dans
-[`trajectory_query_status.md`](../../../docs/trajectory_query_status.md).
+[`trajectory_query_status.md`](../../../../docs/trajectory_query_status.md).
 
 `agents/native_api_movement_policy.cpp` transporte aussi le mode de prévision
 ordinaire. Son champ ABI 1.132 commence après le préfixe complet 1.131 ; le padding
@@ -58,7 +58,7 @@ ABI 1.136 des occupations déjà publiées : capture, frame entière, état et r
 Les lecteurs synchrones alimentent directement le propriétaire natif admis, sans
 vecteur intermédiaire non admis. Aucun choix de départ, intégrateur, rollback ou
 certificat n'est recopié dans le transport. Voir le
-[contrat de continuation](../../../docs/movement_continuation.md).
+[contrat de continuation](../../../../docs/movement_continuation.md).
 
 `coordination/native_api_stationary_ground.cpp` transporte aussi le choix de
 visibilité ABI 1.135. Son champ optionnel commence après le préfixe 1.130 complet
@@ -73,7 +73,7 @@ et copies bulk sans préfixe partiel. Le port de composition
 `abi/stationary_cohort_dispatch.h` ne dépend que des types ABI publics ; le dispatch
 central garde la copie/version des anciens préfixes. Le handle de candidat réutilise
 le propriétaire `RgnPreparedMovement` partagé par `motion`, sans second algorithme
-ni représentation concurrente. Voir le [contrat de cohorte](../../../docs/stationary_cohort_preparation.md).
+ni représentation concurrente. Voir le [contrat de cohorte](../../../../docs/stationary_cohort_preparation.md).
 
 `framework/transport` possède le contrat d'erreur par thread et l'admission des
 préfixes de structures. Les helpers d'ownership et de copie l'utilisent sans

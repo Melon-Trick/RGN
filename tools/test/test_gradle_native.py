@@ -27,7 +27,7 @@ class GradleNativeContract(unittest.TestCase):
                   **{key: str(path) for key, path in tools.items()}}
         self.write_cache(build, config)
         args = SimpleNamespace(operation="build", build=build, configuration=None, jobs=2,
-                               target=["rgn_native", "rgn_c"], scope=None, path="native", output=None)
+                               target=["rgn_native", "rgn_c"], scope=None, path="modules/rgn-engine", output=None)
         for key, value in overrides.items():
             setattr(args, key, value)
         return args, config
@@ -101,7 +101,7 @@ class GradleNativeContract(unittest.TestCase):
                                            str(BRIDGE.ROOT / "tools/test/development.py")])
             self.assertEqual(selected[-2:], ["--scope", "vector-norm"])
             self.assertEqual(selected[selected.index("--cmake") + 1], config["CMAKE_COMMAND"])
-            self.assertEqual(selected[selected.index("--path") + 1], "native")
+            self.assertEqual(selected[selected.index("--path") + 1], "modules/rgn-engine")
             args.path = "tools\\editor"
             selected = BRIDGE.command(args)
             self.assertEqual(selected[selected.index("--path") + 1], "tools/editor")
@@ -134,7 +134,7 @@ class GradleNativeContract(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             args, _ = self.fixture(directory)
             argv = ["bridge", "--operation", "build", "--build", str(args.build),
-                    "--jobs", "2", "--path", "native", "--target", "rgn_native"]
+                    "--jobs", "2", "--path", "modules/rgn-engine", "--target", "rgn_native"]
             with patch.object(BRIDGE.sys, "argv", argv), \
                     patch.object(BRIDGE.subprocess, "run", return_value=SimpleNamespace(returncode=17)) as run:
                 self.assertEqual(BRIDGE.main(), 17)

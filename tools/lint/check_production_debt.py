@@ -10,9 +10,9 @@ from pathlib import Path
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 PRODUCTION_ROOTS = (
-    REPOSITORY_ROOT / "native" / "include",
-    REPOSITORY_ROOT / "native" / "internal",
-    REPOSITORY_ROOT / "native" / "src",
+    REPOSITORY_ROOT / "modules" / "rgn-engine" / "include",
+    REPOSITORY_ROOT / "modules" / "rgn-engine" / "internal",
+    REPOSITORY_ROOT / "modules" / "rgn-engine" / "src",
     REPOSITORY_ROOT / "modules" / "rgn-java" / "src",
 )
 SOURCE_SUFFIXES = {".c", ".cc", ".cpp", ".cxx", ".h", ".hpp", ".java", ".kt", ".kts"}

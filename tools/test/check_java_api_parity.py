@@ -16,7 +16,7 @@ import algorithm_parity
 
 ROOT = Path(__file__).resolve().parents[2]
 JAVA = ROOT / "modules/rgn-java/src/main/java/fr/vriege/rgn"
-NATIVE = ROOT / "native/include/rgn"
+NATIVE = ROOT / "modules/rgn-engine/include/rgn"
 SETTINGS = {
     "AvoidanceSettings": ("OrcaConfig", "OrcaSetup", "OrcaSettings"),
     "AvoidanceAgentSettings": ("OrcaAgentConfig", "OrcaAgentSetup", "OrcaAgentSettings"),

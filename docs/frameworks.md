@@ -11,31 +11,31 @@ natifs dans `gradle/cmake-module.gradle` et `NativeBuildLease` sous `buildSrc`,
 adaptateur dans `tools/build/gradle_native.py`. Celui-ci réutilise cache/outils et
 sélection de `tools/test/development.py` ; CMake reste propriétaire de la compilation.
 Les valeurs de politique C/plugins partagent
-[`visitPathPolicy`](../native/internal/rgn/engine/plugins/plugin_query_configuration.h) :
+[`visitPathPolicy`](../modules/rgn-engine/internal/rgn/engine/plugins/plugin_query_configuration.h) :
 un seul mapping de champs et deux projections de valeurs, sous les contrats de
 [configuration des plugins](plugin_query_contract.md#configuration).
 Le décodeur refuse zéro et conserve les autres identités inconnues jusqu'à `QueryOptions::valid()` ;
 le port C (`ffi/queries/path_conversion.cpp`) refuse ensuite la requête.
 Permissions, callbacks et autorité d'exécution restent dans leurs adaptateurs,
 sans nouveau catalogue de modes ni état publié par ce helper de valeurs.
-Les ports-tests C partagent [le contrôle et le diagnostic littéral](../native/tests/c_api_test_check.h) :
+Les ports-tests C partagent [le contrôle et le diagnostic littéral](../modules/rgn-engine/tests/c_api_test_check.h) :
 conditions évaluées par l’appelant,écriture synchrone sur un stream emprunté,
-sans dépendance aux algorithmes du SDK. Le [contrat C11/C++20](../native/tests/c_api_test_check_tests.c)
+sans dépendance aux algorithmes du SDK. Le [contrat C11/C++20](../modules/rgn-engine/tests/c_api_test_check_tests.c)
 est raccordé au scope `bindings` ;[preuves et limites](../test/benchmarks/reports/c-check-diagnostics-20261024/README.md).
 Les parcours de saut Ground C++ partagent leur
-[fixture de préparation/vol/contact/acquittement](../native/tests/include/rgn_test/ground_jump/fixture.h).
+[fixture de préparation/vol/contact/acquittement](../modules/rgn-engine/tests/include/rgn_test/ground_jump/fixture.h).
 `ground-jump-journey` conserve sa matrice historique ; `ground-jump-publication`
 exerce le transfert après changement de source, sans dupliquer la géométrie ou
 le contrôleur témoin. Scope ciblé `ground-landing-publication` ; aucun composant
 de production n'est câblé par cette fixture de test.
-Les ports publics réutilisent aussi une [fixture C](../native/tests/include/rgn_test/ground_jump/c_fixture.h)
+Les ports publics réutilisent aussi une [fixture C](../modules/rgn-engine/tests/include/rgn_test/ground_jump/c_fixture.h)
 et une [fixture Java](../modules/rgn-java/src/test/java/fr/vriege/rgn/JavaGroundJumpFixture.java)
 pour les parcours historiques, publications possédées et notifications terminales.
 Le scope `ground-action-ports` et le main Java `JavaGroundActionPublicationTest`
 restent ciblés sur ces consommateurs ; physique/contact simulés par l'hôte,
 sans algorithme ni propriétaire de production supplémentaire.
-Les kernels Ground adaptés conservent leurs [ports d’allocation Builder](../native/internal/rgn/navigation/ground/build/ground_builder_allocation.h)
-et [Query](../native/internal/rgn/navigation/ground/query/ground_query_allocation.h),
+Les kernels Ground adaptés conservent leurs [ports d’allocation Builder](../modules/rgn-engine/internal/rgn/navigation/ground/build/ground_builder_allocation.h)
+et [Query](../modules/rgn-engine/internal/rgn/navigation/ground/query/ground_query_allocation.h),
 ainsi que leurs callbacks d’assertion. La registration stocke des pointeurs empruntés
 à l’instance liée du kernel ;dispatch synchrone,sans synchronisation interne ni
 rétention du code/contexte. L’appelant sérialise les remplacements et conserve des
@@ -53,17 +53,17 @@ Le workspace de sweeps réutilise ce propriétaire,son ancien helper de croissan
 Les sorties privées peuvent rester partielles sur false ;seule l’admission du provider
 publie le maillage complet. Aucune autorité de mouvement ni nouveau bus.
 [Contrat,cinq catégories et limites](../test/benchmarks/reports/ground-storage-contract-20261024/README.md).
-Le [propriétaire géométrique du maillage](../native/src/navigation/ground/build/ground_builder_mesh_internal.h)
+Le [propriétaire géométrique du maillage](../modules/rgn-engine/src/navigation/ground/build/ground_builder_mesh_internal.h)
 partage orientation/distances exactes64 bits et préparation pure des coordonnées/comptes
 avant encodage16 bits. Les contours non encodables refusent sans allocation ni mutation
 de sortie ;triangulation,fusion et pontage réutilisent les mesures sans dispatch parallèle.
-Le [contrat de bornes Query](../native/internal/rgn/navigation/ground/query/ground_query_bounds.h)
+Le [contrat de bornes Query](../modules/rgn-engine/internal/rgn/navigation/ground/query/ground_query_bounds.h)
 essaie la quantification BV avec bool explicite et sortie intacte sur refus ;le
-[visiteur partagé](../native/internal/rgn/navigation/ground/query/ground_query_tile_polygons.h)
+[visiteur partagé](../modules/rgn-engine/internal/rgn/navigation/ground/query/ground_query_tile_polygons.h)
 emploie alors les bornes flottantes existantes,avec sommets de détail comme le producteur BV.
 Portée physique,arrêt anticipé et exclusion off-mesh conservés ;aucune nouvelle autorité.
 [Cinq catégories et limites](../test/benchmarks/reports/ground-mesh-coordinates-20261024/README.md).
-Le [producteur privé des points du corridor](../native/src/navigation/ground/query/ground_query_straight_path.cpp)
+Le [producteur privé des points du corridor](../modules/rgn-engine/src/navigation/ground/query/ground_query_straight_path.cpp)
 possède l’émission bornée :fusion d’une position égale avant contrôle de place,
 refus avant écriture d’une nouvelle position et succès terminal à capacité exacte.
 L’extracteur conserve les portails/échantillons obligatoires et refuse les sorties
@@ -71,7 +71,7 @@ partielles ;aucun préfixe admis ni transfert d’autorité de mouvement. Le mê
 contrat privé alimente le provider et ses transports,sans algorithme Java.
 [Qualification et limites](../test/benchmarks/reports/ground-straight-capacity-20261024/README.md).
 La canonisation d'un point détaillé appartient au
-[contrat Query `roundSurfacePoint`](../native/internal/rgn/navigation/ground/query/ground_query_mesh.h),
+[contrat Query `roundSurfacePoint`](../modules/rgn-engine/internal/rgn/navigation/ground/query/ground_query_mesh.h),
 partagé par l'attachement des actions et l'extraction du corridor. Le calcul reste
 unique, sans recherche d'étage ni tolérance spatiale ; le module numérique dépend
 explicitement des primitives pures Foundation. L'attachement vérifie ensuite son
@@ -81,7 +81,7 @@ Les anciens assembleurs privés de plusieurs maillages et leur copie sans consom
 sont retirés ;la fusion active des polygones pendant la construction reste dans
 le propriétaire géométrique partagé. Les identités de timers survivants sont conservées.
 [Découverte et qualification](../test/benchmarks/reports/ground-mesh-retirement-20261024/README.md).
-Les politiques de construction Ground passent par le [propriétaire de préparation](../native/internal/rgn/navigation/ground/build/ground_build_configuration.h) :
+Les politiques de construction Ground passent par le [propriétaire de préparation](../modules/rgn-engine/internal/rgn/navigation/ground/build/ground_build_configuration.h) :
 validation scalaire partagée par `GroundBuildSettings::valid()` et le build, conversions
 vérifiées et aires exactes64 bits sans réduction de la plage publique. Le build capture
 une valeur d’intention complète avant callbacks ; préparation, grille et politique de
@@ -89,7 +89,7 @@ requête publiée consomment la même valeur. La primitive d’arrondi de grille
 reste partagée, avec refus de quota distinct du dépassement d’index/octet natif.
 Ports C/Java natifs, admission existante et autorité de mouvement conservées ; aucun
 second moteur, aucun tableau régional élargi. [Contrat et limites](../test/benchmarks/reports/ground-build-configuration-20261024/README.md).
-Le [propriétaire streaming Ground](../native/src/engine/streaming/ground/ground_navigation_stream.cpp)
+Le [propriétaire streaming Ground](../modules/rgn-engine/src/engine/streaming/ground/ground_navigation_stream.cpp)
 capture aussi la politique de build par valeur avant les callbacks de géométrie.
 La politique streaming est déjà possédée par `effectiveSettings` ; builds, refinement,
 fingerprint et publication consomment une même intention. Les mutations appelantes
@@ -99,7 +99,7 @@ L'identité privée des tuiles inclut leurs six coordonnées de construction ; u
 modification de plage verticale invalide le raster concerné sans remplacer les
 tuiles étrangères à une mise à jour partielle. La transaction et les refus restent
 chez ce propriétaire. [Cache et limites](../test/benchmarks/reports/ground-stream-bounds-20261026/README.md).
-La [préparation du repère raster](../native/internal/rgn/navigation/ground/build/ground_raster_frame.h)
+La [préparation du repère raster](../modules/rgn-engine/internal/rgn/navigation/ground/build/ground_raster_frame.h)
 appartient à Ground : contrat pur léger, enclosure XY par résolution et refus
 de représentation/quota ; son implémentation réutilise la préparation de grille
 existante. Le stream retient le repère au commit, garde Z explicite et capture
@@ -112,7 +112,7 @@ le [record Java](../modules/rgn-java/src/main/java/fr/vriege/rgn/navigation/grou
 valide les invariants de valeur sans recopier les capacités du backend. La fixture
 CSV générée reste réservée aux tests et rejouée contre les vrais ports natifs.
 [Qualification des trois bornes](../test/benchmarks/reports/ground-domain-bounds-20261024/README.md).
-Le [contrat privé d'encodage des spans](../native/internal/rgn/navigation/ground/build/ground_builder_rasterization_contract.h)
+Le [contrat privé d'encodage des spans](../modules/rgn-engine/internal/rgn/navigation/ground/build/ground_builder_rasterization_contract.h)
 partage la préparation pure après clipping entre triangles, quads et boîtes.
 Arrondis/épaisseur historiques conservés ; représentation vérifiée avant cast,
 sans saturer une géométrie ni imposer de hauteur globale aux bornes inutilisées.
@@ -131,23 +131,23 @@ acceptent les bornes nulles de polygonisation déjà prises en charge nativement
 existant conserve leurs bits ;le snapshot de callback Engine réutilise ce même propriétaire.
 Le catalogue partagé porte leurs minima0 ;les conversions/capacités restent natives.
 [Qualification ciblée et limites](../test/benchmarks/reports/java-ground-zero-bounds-20261024/README.md).
-Le [contrat privé des régions](../native/src/navigation/ground/build/ground_builder_regions_internal.h)
+Le [contrat privé des régions](../modules/rgn-engine/src/navigation/ground/build/ground_builder_regions_internal.h)
 porte `isInteriorRegionId` : zéro non assigné et bit haut réservé aux bordures.
 Les producteurs de balayage et watershed le consomment avant filtrage/publication
 d’une nouvelle région ; une tentative de remplissage sans région ne consomme
 pas d’identité. Prédicat pur O(1) temps/mémoire, sans quota, allocation ou callback ;
 candidats, scratch, filtres et publication restent chez leurs propriétaires.
 [Frontière encodable et limites](../test/benchmarks/reports/ground-region-identity-20261025/README.md).
-La [préparation des capacités compactes](../native/internal/rgn/navigation/ground/build/ground_builder_compact_capacity.h)
+La [préparation des capacités compactes](../modules/rgn-engine/internal/rgn/navigation/ground/build/ground_builder_compact_capacity.h)
 valide les index/comptes réellement encodés, sans allocation ni quota implicite. Le
-[kernel de compaction](../native/src/navigation/ground/build/ground_builder_compact.cpp)
+[kernel de compaction](../modules/rgn-engine/src/navigation/ground/build/ground_builder_compact.cpp)
 retourne un refus typé sur les connexions non encodables ; les colonnes vides restent
 canoniques. Le provider conserve la publication existante. Les partitions monotone/layers
-partagent leur [workspace de sweeps](../native/src/navigation/ground/build/ground_builder_regions.cpp),
+partagent leur [workspace de sweeps](../modules/rgn-engine/src/navigation/ground/build/ground_builder_regions.cpp),
 avec croissance selon les IDs rencontrés et refus d’allocation/encodage avant publication.
 Aucun nouveau mode ni propriétaire d’exécution ; [contrats et limites](../test/benchmarks/reports/ground-compact-capacity-20261024/README.md).
-L’érosion des candidats Ground utilise un seul [kernel de distance](../native/internal/rgn/navigation/ground/build/ground_builder_erosion.h),
-sous contrat statique `DistanceStorage` ;le [point d’entrée adapté](../native/src/navigation/ground/build/ground_builder_erosion.cpp) choisit la plus petite
+L’érosion des candidats Ground utilise un seul [kernel de distance](../modules/rgn-engine/internal/rgn/navigation/ground/build/ground_builder_erosion.h),
+sous contrat statique `DistanceStorage` ;le [point d’entrée adapté](../modules/rgn-engine/src/navigation/ground/build/ground_builder_erosion.cpp) choisit la plus petite
 représentation sans perte depuis le rayon demandé. Le masque n’est modifié qu’après
 allocation et calcul ;un refus d’allocation conserve le masque candidat,et le provider garde son admission
 atomique existante. Aucun accès à l’autorité d’exécution ni algorithme dans les ports.
@@ -156,11 +156,11 @@ Pour c cellules/n spans :O(c+n),scratch n×1/2/4 octets,aucune rétention ;métr
 des propriétaires publics. [Régression et limites](../test/benchmarks/reports/ground-erosion-width-20261024/README.md).
 Le marquage/offset, le filtre médian et l’ancien pipeline privé de couches sans
 consommateur sont supprimés. Ils ne correspondent pas à la [partition publique
-`layers`](../native/src/navigation/ground/partition/layers.cpp), conservée derrière
-`RegionPartitionInput`. L’outil optionnel `native/tools` et sa CI soak sont conservés ;
+`layers`](../modules/rgn-engine/src/navigation/ground/partition/layers.cpp), conservée derrière
+`RegionPartitionInput`. L’outil optionnel `modules/rgn-engine/tools` et sa CI soak sont conservés ;
 [preuve de retrait et limites](../test/benchmarks/reports/ground-unused-kernels-20261024/README.md).
 Les offsets déterministes `getJitterX/Y` du builder Ground appartiennent au
-[contrat géométrique de détail](../native/internal/rgn/navigation/ground/build/ground_builder_mesh_detail_geometry.h).
+[contrat géométrique de détail](../modules/rgn-engine/internal/rgn/navigation/ground/build/ground_builder_mesh_detail_geometry.h).
 Ils calculent leurs valeurs sans état ni allocation ;le builder les emploie dans
 ses seuls candidats de maillage,avant certification/publication.
 Le même propriétaire porte `edgeSampleCount` : calcul ordinaire conservé,
@@ -178,7 +178,7 @@ aucune autorité de mouvement n'est ajoutée au contrat de valeurs.
 [Qualification et limites](../test/benchmarks/reports/ground-detail-height-20261025/README.md).
 [Source,équivalence et limites](../test/benchmarks/reports/ground-sampling-owner-20261024/README.md).
 L’acquisition de la cohorte de routes appartient au contrat privé
-[`CatalogAcquisitionDriver`](../native/internal/rgn/motion/control/reservation/catalog/acquisition.h).
+[`CatalogAcquisitionDriver`](../modules/rgn-engine/internal/rgn/motion/control/reservation/catalog/acquisition.h).
 Engine et Studio injectent leurs producteurs : géométrie, captures, prévisions et
 propriété des candidats restent aux adaptateurs. Le noyau consomme les transitions
 synchrones typées retenu/ignoré/terminé/refusé, conserve le quota logique de points
@@ -186,7 +186,7 @@ entre membres, prépare toutes les bases puis visite les alternatives par ordina
 autorité d'exécution restent séparées ; le reçu précise le catalogue fini fourni,
 sans grant global de travail ni garantie sur les alternatives omises.
 L'héritage des interruptions appartient à
-[`inheritQueryInterruption`](../native/internal/rgn/planning/core/query_interruption.h) :
+[`inheritQueryInterruption`](../modules/rgn-engine/internal/rgn/planning/core/query_interruption.h) :
 minimum des échéances absolues, rétention des signaux dans l'ordre, sans transfert
 de ledger/observer ni changement de quota de travail. Les six consommateurs
 Engine/Studio réutilisent ce contrat de données ; les règles de mémoire restent
@@ -194,13 +194,13 @@ dans leurs propriétaires. La concaténation préadmise des signaux de cohorte e
 le contrôle propre du scheduler gardent leurs contrats distincts.
 [Qualification bornée et portées](../test/benchmarks/reports/query-interruption-composition-20261022/README.md).
 
-La sélection optionnelle d'une route appartient au [départ commun](../native/internal/rgn/motion/control/reservation/departure/search.h) : plage explicite avant
+La sélection optionnelle d'une route appartient au [départ commun](../modules/rgn-engine/internal/rgn/motion/control/reservation/departure/search.h) : plage explicite avant
 les politiques statiques de recherche, sans lecture de charge optionnelle vide
 dans le filtre généré. Ordre, callbacks et crédits restent communs aux deux vues.
 [Diagnostic, contrats et portée](../test/benchmarks/reports/cbs-route-range-20261022/README.md).
 
 Le replan collectif utilise `ServicePlanning::ReservationReplanPreparation` dans
-son [fichier propriétaire](../native/src/engine/session/navigation_service_reservation_replan.cpp).
+son [fichier propriétaire](../modules/rgn-engine/src/engine/session/navigation_service_reservation_replan.cpp).
 Ce contexte synchrone stable possède remplacements/playbacks et prévisions ; il
 emprunte contrôles et stratégie d'admission jusqu'au retour. Génération externe,
 interruption puis routes proposées/courantes gardent leur ordre ; un refus de
@@ -208,7 +208,7 @@ stratégie termine avant attribution finale/installation. La table précède le
 transfert des identifiants de requête. [Qualification et limites](../test/benchmarks/reports/collective-replan-owner-20261022/README.md).
 
 
-Le [trafic réservé Engine](../native/src/engine/navigation_engine_reserved_traffic.cpp)
+Le [trafic réservé Engine](../modules/rgn-engine/src/engine/navigation_engine_reserved_traffic.cpp)
 utilise `ReservedTrafficAttempt` : capture complète et source retenue, enregistrement
 de tentative avant le port `ServicePlanning`, metadata de remplacement seulement
 après publication native. Un refus garde l'horloge ; les callbacks synchrones et
@@ -277,7 +277,7 @@ L’objectif général remaining est repris à la demande utilisateur le 23 octo
 
 
 
-L'adaptateur [Engine des réservations](../native/src/engine/navigation_engine_reservations.cpp)
+L'adaptateur [Engine des réservations](../modules/rgn-engine/src/engine/navigation_engine_reservations.cpp)
 possède sa capture et ses files privées dans `ReservationReconciliation`, sous le
 même verrou d'opération. `ReservationAdmissionPolicy` contraint le port statique
 ordinaire/catalogue ; résultats typés et callbacks restent synchrones, empruntés
@@ -286,7 +286,7 @@ cumulatif ; seules les admissions réussies publient observations/destinations.
 [Contrats, tests communs et limites](../test/benchmarks/reports/engine-reservation-owner-20261022/README.md).
 
 Les contextes privés `ServicePlanning::ReservationCatalogPreparation`
-([Engine](../native/src/engine/session/navigation_service_reservation_catalog.cpp))
+([Engine](../modules/rgn-engine/src/engine/session/navigation_service_reservation_catalog.cpp))
 et `Runner::ReservationCatalogPreparation`
 ([Studio](../tools/editor/src/runner_reservation_catalog.cpp)) possèdent les
 ressources, candidats et vues pendant leur appel synchrone. Ils composent le
@@ -325,8 +325,8 @@ porte uniquement sélection/composition ; `development.py` garde l'exécution.
 `development_inventory.py` possède le contrat Git global ou à chemins déclarés :
 pathspecs littéraux partagés, inventaire sans cache et timeout ; aucun choix de
 test dans ce port. [Qualification ciblée](../test/benchmarks/reports/scoped-inventory-20261027/README.md).
-Les gardes CMake composent l’inventaire de sources de `native/cmake/source_inventory.cmake`
-et le contrat de résolution de `native/cmake/include_resolution.cmake`.
+Les gardes CMake composent l’inventaire de sources de `modules/rgn-engine/cmake/source_inventory.cmake`
+et le contrat de résolution de `modules/rgn-engine/cmake/include_resolution.cmake`.
 `validate_architecture.cmake` possède leur contexte de répertoires pendant la
 configuration de ses arbres matérialisés immuables ; le point d’entrée sans
 contexte conserve ses observations fraîches. Les fichiers et liens symboliques
@@ -338,7 +338,7 @@ de cycle de vie `retireRestedArrivalRetarget` : détachement après publication,
 audit de transfert et token RAII retenant les anciens propriétaires. Ce port
 appartient à `coordination/arrival`, séparé des algorithmes et de l'exécuteur natif.
 
-Le [rangement privé du contrôle de mouvement](../native/internal/rgn/motion/control/readme.md)
+Le [rangement privé du contrôle de mouvement](../modules/rgn-engine/internal/rgn/motion/control/readme.md)
 sépare réservations communes, moteur/domaines CBS, formations, trafic et
 plannings. Le contrat CBS et les domaines n'importent pas le moteur ; les
 réservations communes n'importent pas CBS. La garde CTest
@@ -362,7 +362,7 @@ réservé et l'intégrateur existants. Le port privé
 entrées directement dans le même propriétaire admis ; Java ne transporte que
 les valeurs. Ni ordonnanceur ni contrat de formation ne sont ajoutés au kernel.
 
-Le prédicat [`exactNonnegativeSum`](../native/internal/rgn/framework/math/binary64_exact_sum.h)
+Le prédicat [`exactNonnegativeSum`](../modules/rgn-engine/internal/rgn/framework/math/binary64_exact_sum.h)
 prouve une addition binary64 non négative sans arrondir l'intervalle autorisé.
 Il refuse dépassement, résultat inexact et arithmétique non prise en charge ;
 les quatre modes IEEE sont conservés, avec subnormaux graduels requis.
@@ -370,7 +370,7 @@ Son contrat est distinct du certificat dyadique CBS existant : la continuation
 l'utilise pour faire correspondre exactement l'horloge et le pas physique.
 Il ne fournit ni politique de cadence ni tolérance cachée.
 
-Le propriétaire privé [`ControllerCapture`](../native/internal/rgn/motion/control/schedule/controller_capture.h)
+Le propriétaire privé [`ControllerCapture`](../modules/rgn-engine/internal/rgn/motion/control/schedule/controller_capture.h)
 appartient au contrôle de mouvement, sous `motion/control/schedule`. Les intentions
 physiques et la préparation de contrôleurs partagent ce service. Il compose
 le snapshot natif du contrôleur et les admissions existantes des identifiants
@@ -387,7 +387,7 @@ prévision. Les budgets, échéances et crédits ne sont pas réinitialisés ent
 Le transport C appartient à `ffi/motion`, le transport Java à
 `internal/motion/schedule` ; aucun des deux ne recopie l'algorithme.
 
-La portée privée [`ControllerProposalScope`](../native/internal/rgn/motion/control/schedule/controller_proposal_scope.h)
+La portée privée [`ControllerProposalScope`](../modules/rgn-engine/internal/rgn/motion/control/schedule/controller_proposal_scope.h)
 appartient à `motion/control/schedule`. La prévision d'intentions la compose autour
 du rollout mutable pour préserver son entrée : mode de freinage restauré avant
 le moniteur et les curseurs de la transaction `ControllerStepTransaction`.
@@ -404,7 +404,7 @@ physique dans une grille, le suivi garde sa progression vers la cible et ses
 huit combinaisons de projection. Stencil inchangé (extent4), O(L³) candidats,
 O(L) pile sans allocation ; aucun droit d'arrêt instantané ou de publication
 sans balayage. [Contrat et preuves](../test/benchmarks/reports/braking-response-lattice-20261027/README.md).
-Le [contrat de prévision ordinaire](../native/internal/rgn/motion/control/prediction/algorithm.h)
+Le [contrat de prévision ordinaire](../modules/rgn-engine/internal/rgn/motion/control/prediction/algorithm.h)
 emprunte ce contrôleur et deux ports du même noyau : suivi et freinage de support.
 Une table immuable sélectionne `tracking.cpp` ou `braking_prefix.cpp`, partage
 l'intégration bornée dans `prefix.h` et déclare les capacités pilotées. Le
@@ -412,7 +412,7 @@ contrôleur conserve validation et transaction ; les stratégies n'allouent ni
 route ni tableau de commandes et ne retiennent aucun emprunt. Le choix public
 est conservé dans les snapshots et configurations C/Java/Studio ; seul le suivi
 réactif autorise le réemploi de sa queue. Voir le [contrat](movement_prediction.md).
-Le [`TrackingPreviewWorkspace`](../native/internal/rgn/motion/control/schedule/tracking_preview_workspace.h)
+Le [`TrackingPreviewWorkspace`](../modules/rgn-engine/internal/rgn/motion/control/schedule/tracking_preview_workspace.h)
 l'utilise pour la queue d'un préfixe réactif déjà certifié. Sa durée de vie est
 celle d'un seul `rolloutMotion` synchrone : contrôleur isolé, route/mode/pas
 constants, support immuable, callbacks et observateurs non réentrants. Seul
@@ -423,13 +423,13 @@ stockage compact privé et intentions physiques partagent ce rollout ; les
 modèles pilotés gardent leur exécuteur. Les appels publics `update` conservent
   leur prévision complète.
 
-L'[identité exacte des états](../native/internal/rgn/motion/constraints/movement_state_identity.h)
+L'[identité exacte des états](../modules/rgn-engine/internal/rgn/motion/constraints/movement_state_identity.h)
 est commune à ce réemploi et à l'identité des prévisions de réservation : champs
 binary32, zéros signés, orientation et support, sans comparaison de padding ni
 fusion approximative. L'égalité de mouvement linéaire utilisée par l'admission
 d'intentions conserve sa sémantique distincte ; elle ne remplace pas cette identité.
 
-La [transaction de remplacement de prévisions](../native/internal/rgn/motion/avoidance/intents/intent_forecast_replacement.h)
+La [transaction de remplacement de prévisions](../modules/rgn-engine/internal/rgn/motion/avoidance/intents/intent_forecast_replacement.h)
 appartient au même sous-package. `replaceIntentForecasts` reçoit K remplacements
 ordonnés empruntés dans un groupe complet ; l'appel par paire est son adaptateur
 à deux entrées sur pile. Le même noyau certifie les essais entre eux et contre
@@ -439,7 +439,7 @@ les crédits et capacités appartiennent au cache. Les politiques appelantes
 gardent l'autorisation de sélectionner les acteurs : ce service n'autorise aucun
 déplacement de corps garé et ne publie aucun mouvement hôte. Le reset/amorçage des essais est partagé
 par `motion_intent_cache.h` et `motion_intent_forecast.cpp`, les comparaisons de
-validation par `intent_admission_policy.h`. La [politique d’amélioration de paire](../native/internal/rgn/motion/avoidance/intents/stopping_pair_improvement.h)
+validation par `intent_admission_policy.h`. La [politique d’amélioration de paire](../modules/rgn-engine/internal/rgn/motion/avoidance/intents/stopping_pair_improvement.h)
 reste dans `strategies/stopping_pair_improvement.cpp`, séparée du journal et de
 l’ordre d’orchestration de `stopping_forecast.cpp`. Deux captures par témoin,
 prévisions physiques communes, quotas communs ; le verdict final appartient au
@@ -449,7 +449,7 @@ le read-set initial entre complétion différée et admission explicite. La sort
 certifiée peut corriger la préférence capturée ; les suffixes gardent leur
 alignement exact. [Contrat et régressions C++/C/Java](../test/benchmarks/reports/prepared-initial-admission-20261021/README.md).
 
-Le [certificat d’arrondi affine binaire32](../native/internal/rgn/framework/math/binary32_affine_rounding.h)
+Le [certificat d’arrondi affine binaire32](../modules/rgn-engine/internal/rgn/framework/math/binary32_affine_rounding.h)
 compare exactement l’erreur à la même borne des deux opérations, à partir des
 valeurs primitives. Propriétaire : `framework/math`, moteur dyadique borné partagé,
 aucune navigation/allocation ni mutation du mode flottant. Le service de position
@@ -459,18 +459,18 @@ consomment par cette interface commune. Les 150 variantes C++ et leurs consommat
 [périmètre retenu](../test/benchmarks/reports/kinematic-affine-rounding-20261019/README.md), sans nouveau réglage de tolérance.
 Le rejeu dédié de ces milieux via les transports C/Java reste sous ARCH-001.
 
-Le même [propriétaire de position](../native/internal/rgn/motion/control/kinematic_position.h)
+Le même [propriétaire de position](../modules/rgn-engine/internal/rgn/motion/control/kinematic_position.h)
 sépare le lift commun d'une préférence et la proposition Cartésienne adjacente
 après filtrage : calculs purs O(1), aucune autorité. Le contrôleur partage son
 prédicat de certification entre nominal et proposition, conserve le nominal au
 refus et exclut freinage/facing ; la représentation ne remplace jamais les bornes
 V/A/J ou le support retenu. [Contrats ciblés et limites physiques](../test/benchmarks/reports/ground-rounded-step-20261029/README.md).
 
-L'[enveloppe de vitesse](../native/internal/rgn/motion/control/velocity_envelope.h)
+L'[enveloppe de vitesse](../modules/rgn-engine/internal/rgn/motion/control/velocity_envelope.h)
 est le contrat de calcul partagé du contrôleur et des stratégies d'arrivée/détour.
 Elle prépare les sphères de contraintes, propose via le
-[projecteur interchangeable](../native/internal/rgn/motion/constraints/velocity_projection.h),
-puis exige le [certificat cinématique strict](../native/internal/rgn/motion/constraints/kinematic_velocity_bounds.h)
+[projecteur interchangeable](../modules/rgn-engine/internal/rgn/motion/constraints/velocity_projection.h),
+puis exige le [certificat cinématique strict](../modules/rgn-engine/internal/rgn/motion/constraints/kinematic_velocity_bounds.h)
 sur la vitesse et ses dérivées binaire32 réelles. L'inset numérique s'applique
 une fois, borné par les rayons et recouvrements de paires ; O(B²) temps/O(1)
 mémoire, B=3 ici. Cette borne nécessaire ne certifie pas la faisabilité jointe.
@@ -496,7 +496,7 @@ supplémentaires, O(E²) travail/O(E) pile, E=4 conservé. Aucune faisabilité
 n’est accordée sans le prédicat strict inchangé. Le travail maximal sur refus
 augmente ; aucun gain CPU global revendiqué. [Qualification ciblée et limites](../test/benchmarks/reports/jerk-rest-overlap-20261028/README.md).
 
-La [construction segment/plan binaire32](../native/internal/rgn/framework/math/binary32_plane_intersection.h)
+La [construction segment/plan binaire32](../modules/rgn-engine/internal/rgn/framework/math/binary32_plane_intersection.h)
 appartient également à `framework/math`. Son admission vérifie l'environnement
 IEEE/arrondi au plus proche et les subnormaux ; l'appelant le conserve jusqu'à
 l'utilisation, sans callback intermédiaire. Les intersections sont arrondies
@@ -507,17 +507,17 @@ consomme ce contrat valeur ; il conserve la géométrie dans son candidat privé
 sans publication, bus d'événements ni autorité de mouvement supplémentaires.
 [Qualification du noyau et limites](../test/benchmarks/reports/binary32-plane-construction-20261024/README.md).
 
-Le [prédicat de séparation temporelle](../native/internal/rgn/framework/math/timed_linear_separation.h)
+Le [prédicat de séparation temporelle](../modules/rgn-engine/internal/rgn/framework/math/timed_linear_separation.h)
 compare les segments affines depuis les valeurs primitives, sans monde hôte.
 Filtre d'intervalles puis calcul dyadique borné ; signe à trois valeurs, frontière
 laissée au consommateur, aucune allocation ni mutation du mode flottant.
-L'[encadrement binaire64](../native/internal/rgn/framework/math/detail/binary64_interval.h)
-consomme le [contrat adjacent partagé](../native/internal/rgn/framework/math/normal_float_neighbor.h)
+L'[encadrement binaire64](../modules/rgn-engine/internal/rgn/framework/math/detail/binary64_interval.h)
+consomme le [contrat adjacent partagé](../modules/rgn-engine/internal/rgn/framework/math/normal_float_neighbor.h)
 par symétrie de signe, sans helper parallèle ni réglage. Bits, flags/errno et
 arrondis sont comparés à la bibliothèque hôte ; temps/stockage O(1) par appel.
 [Équivalence, consommateurs et mesures ciblées](../test/benchmarks/reports/interval-neighbor-20261019/README.md).
 
-Le [certificat de droite projetée](../native/internal/rgn/framework/math/projected_line_separation.h)
+Le [certificat de droite projetée](../modules/rgn-engine/internal/rgn/framework/math/projected_line_separation.h)
 compose ces intervalles dans `framework/math` : primitives binary64 et rayon complet,
 preuve de séparation stricte ou résultat inconnu, sans allocation ni monde hôte.
 Le contrat de corde `StationarySpherePair` l'emploie après les trois axes larges ;
@@ -534,14 +534,14 @@ une autorité distincte. [Intégration, cinq catégories et limites](../test/ben
 Les autres consommateurs physiques, notamment la validation des formations,
 restent à auditer.
 
-Le port [`SerialCohortPreparation`](../native/internal/rgn/planning/coordination/serial_cohort.h)
+Le port [`SerialCohortPreparation`](../modules/rgn-engine/internal/rgn/planning/coordination/serial_cohort.h)
 sépare préparation conditionnée par un préfixe, certification du groupe et publication.
-Son [noyau](../native/src/planning/coordination/serial_cohort.cpp) partage permutations
+Son [noyau](../modules/rgn-engine/src/planning/coordination/serial_cohort.cpp) partage permutations
 bornées, contrôles capturés, retrait des candidats et résultat sans préfixe partiel.
 L'ordre concerne la préparation, sans imposer une exécution sérielle. Le domaine
 reste responsable des chemins, occupations, crédits cumulés et certificats ; la
 réutilisation exige une faisabilité stable sous le même préfixe et la même source.
-L'[adaptateur de réservations](../native/src/planning/coordination/reservation_batch_scheduler.cpp)
+L'[adaptateur de réservations](../modules/rgn-engine/src/planning/coordination/reservation_batch_scheduler.cpp)
 désactive cette réutilisation pour conserver ses reconstructions, rappels et
 capacités historiques. N membres, K ordres et F signaux : O(K×N×(1+F)) de travail
 d'orchestration, O(N+F) de stockage temporaire ; callbacks, géométrie, allocations
@@ -551,7 +551,7 @@ nouvelle identité ABI ; ce port ne fournit pas encore les candidats spatiaux Gr
 Le
 [diagnostic de représentation](../test/benchmarks/reports/forecast-representation-20261018/README.md)
 conserve un contre-exemple de suppression avant délai. Le contrat privé
-[`ReservationPointReadView`](../native/internal/rgn/planning/coordination/points/read_view.h)
+[`ReservationPointReadView`](../modules/rgn-engine/internal/rgn/planning/coordination/points/read_view.h)
 rend chaque point logique par valeur ; l'index de trajectoire n'expose plus de
 pointeur contigu. Le propriétaire garde la source immuable et vivante ; la vue
 emprunte un `span` brut ou compact, sans allocation, callback ou calcul
@@ -559,19 +559,19 @@ flottant. Lectures et construction O(1), stockage de vue O(1) ; captures CBS,
 charges, délais et maintien terminal conservés. Le témoin d'emprunt opaque sert
 aux tests de durée de vie, jamais d'identité géométrique ou de cache.
 [Qualification ciblée et limites](../test/benchmarks/reports/logical-point-read-20261018/README.md).
-Le record privé [`PackedReservationPoint`](../native/internal/rgn/planning/coordination/points/packed_point.h)
+Le record privé [`PackedReservationPoint`](../modules/rgn-engine/internal/rgn/planning/coordination/points/packed_point.h)
 retient les cinq mots des primitives, sans calcul flottant ni suppression
 d'échantillons. Ce format mémoire de 20 octets n'est pas un encodage portable.
-Le propriétaire [`MotionForecast`](../native/internal/rgn/motion/control/reservation/forecast.h)
+Le propriétaire [`MotionForecast`](../modules/rgn-engine/internal/rgn/motion/control/reservation/forecast.h)
 remplit son buffer compact avec le même intégrateur que le résultat public brut.
-Les [vues de prévisions](../native/internal/rgn/motion/control/reservation/forecast_view.h)
+Les [vues de prévisions](../modules/rgn-engine/internal/rgn/motion/control/reservation/forecast_view.h)
 empruntent les métadonnées et les points sous le même contrat de lecture ; les
 tableaux propriétaires restent stables jusqu'à la publication. Les catalogues
 Engine et Studio composent ces propriétaires pour les contrôleurs ordinaires ;
 modèles pilotés et actions gardent leurs résultats bruts existants sans copie
 supplémentaire. Leur admission préalable reste partielle sous PUB-001.
 
-Le décorateur PMR [`AdmissionPeakMemoryResource`](../native/internal/rgn/framework/memory/admission_peak_memory_resource.h)
+Le décorateur PMR [`AdmissionPeakMemoryResource`](../modules/rgn-engine/internal/rgn/framework/memory/admission_peak_memory_resource.h)
 observe le ledger après allocation réussie et avant retour au conteneur ;
 l'ancienne et la nouvelle capacité sont encore retenues. La ressource amont
 assure l'admission locale/partagée et reste propriétaire de la libération.
@@ -585,20 +585,20 @@ par plateforme, replays et comparatifs ; aucune clôture globale mémoire ou CPU
 Le prototype par séries reste refusé en timing.
 
 
-Le contrat public [`MovementController`](../native/include/rgn/motion/control/movement_controller.h)
-sépare son [cycle de vie](../native/src/motion/control/movement_lifecycle.cpp)
+Le contrat public [`MovementController`](../modules/rgn-engine/include/rgn/motion/control/movement_controller.h)
+sépare son [cycle de vie](../modules/rgn-engine/src/motion/control/movement_lifecycle.cpp)
 (construction, installation/remplacement des routes, maintenance et remise à zéro)
-des validations et du [calcul des commandes](../native/src/motion/control/movement_controller.cpp).
+des validations et du [calcul des commandes](../modules/rgn-engine/src/motion/control/movement_controller.cpp).
 Les méthodes conservent leur corps et leur ownership ; aucune stratégie ni
 allocation supplémentaire n'est introduite par cette extraction. Les fonctions
 chaudes de validation restent dans l'unité de calcul. Le garde de taille CMake
 reste inchangé ; cette séparation ne qualifie pas les détours géométriques.
 
-La [prévision de suivi](../native/src/motion/control/movement_prediction.cpp)
+La [prévision de suivi](../modules/rgn-engine/src/motion/control/movement_prediction.cpp)
 compose la transaction de curseurs/progrès et le même pas physique du contrôleur.
 Le nombre de pas spéculatifs reste borné par la configuration publique ; les
 requêtes hôtes conservent leurs coûts et leurs débits. Le [visiteur de grille
-flottante](../native/internal/rgn/motion/constraints/float_lattice.h), dans
+flottante](../modules/rgn-engine/internal/rgn/motion/constraints/float_lattice.h), dans
 `motion/constraints`, partage l'énumération numérique entre ce noyau et la
 projection des vitesses d'évitement. Ses deux lignes locales de coordonnées ne
 sont pas un cache de route ni une rétention par agent. Le contrat isolé
@@ -606,24 +606,24 @@ sont pas un cache de route ni une rétention par agent. Le contrat isolé
 exceptions ; il ne certifie pas une progression générale ou la physique hôte.
 
 
-Le [calcul de stockage des identifiants du contrôleur](../native/internal/rgn/motion/agent/controller_identifier_storage.h)
+Le [calcul de stockage des identifiants du contrôleur](../modules/rgn-engine/internal/rgn/motion/agent/controller_identifier_storage.h)
 appartient au profil d’agent ; prévision/rollout et Studio partagent le même
 compteur d’IDs, sans dépendance vers un consommateur. [Ownership qualifié](../test/benchmarks/reports/controller-identifiers-package-20261018/README.md).
 
-Le [kernel retenu incrémental](../native/internal/rgn/planning/incremental/route_state_kernel.h)
+Le [kernel retenu incrémental](../modules/rgn-engine/internal/rgn/planning/incremental/route_state_kernel.h)
 porte l’état/file sérialisés communs de LPA*/D* Lite derrière le contrat statique
 `RouteGraphView` : identité stable, coûts, heuristique et adjacences ordonnées.
-L’[adaptateur de snapshot matérialisé](../native/internal/rgn/planning/incremental/route_state.h)
+L’[adaptateur de snapshot matérialisé](../modules/rgn-engine/internal/rgn/planning/incremental/route_state.h)
 conserve la topologie immuable partageable ; aucun algorithme n’est recopié dans
 une représentation de graphe. L’orchestrateur conserve préparation, publication
 et choix de stratégie ; primitives inline, mêmes ledgers, aucun service global. Le port privé
-[`RouteExecution`](../native/internal/rgn/planning/incremental/route_execution.h)
+[`RouteExecution`](../modules/rgn-engine/internal/rgn/planning/incremental/route_execution.h)
 emprunte les contrôles déjà publics du provider pour préparer/réparer/publier,
 sans les retenir dans l’état ; façade directe sans contrôle conservée. Rounds
 CPU complets, safe points GPU et refus sans préfixe sous le même contrat.
 [Qualification et limites](../test/benchmarks/reports/incremental-cooperative-20261018/README.md). [Extraction qualifiée](../test/benchmarks/reports/incremental-state-kernel-20261018/README.md). [Port de graphe et limites](../test/benchmarks/reports/incremental-graph-port-20261020/README.md).
 
-Le [noyau de propositions finies de points de passage](../native/internal/rgn/planning/core/query_waypoint_route.h)
+Le [noyau de propositions finies de points de passage](../modules/rgn-engine/internal/rgn/planning/core/query_waypoint_route.h)
 compose les sous-requêtes du provider direct et de la matérialisation Ground
 retenue. Cette dernière emprunte des portions du corridor dirigé capturé,
 sans nouveau solveur ou budget d'expansion. Le domaine conserve projection,
@@ -631,31 +631,31 @@ coûts, géométrie et filtre ; le noyau commun admet la composition et applique
 les limites/contrôles. Le propriétaire revalide sa génération avant retour.
 [Régression et limites](../test/benchmarks/reports/retained-waypoint-refinement-20261022/README.md).
 
-Le contrat public de [guidage Ground stationnaire](../native/include/rgn/motion/control/navigation_stationary_ground.h)
+Le contrat public de [guidage Ground stationnaire](../modules/rgn-engine/include/rgn/motion/control/navigation_stationary_ground.h)
 compose observations immuables, contrainte de terrain, géométrie native et routeur
 retenu ; aucune autorité de mouvement ou publication de contrôleurs. Son graphe
 fini de candidats n'est pas une preuve de complétude. Le ledger capturé admet les
 buffers dynamiques ; contrôles, quotas et résultats sans préfixe restent explicites.
-Le [contrat privé d’exécution](../native/internal/rgn/motion/control/guidance/execution_contract.h)
+Le [contrat privé d’exécution](../modules/rgn-engine/internal/rgn/motion/control/guidance/execution_contract.h)
 valide capacités et partage du ledger avant staging C et géométrie native.
 `RouteExecution::writeNodes` partage la reconstruction de la façade et utilise
 le scratch déjà admis du propriétaire. Le certificat scalaire de bornes est dans
-[`linear_separation.h`](../native/internal/rgn/planning/coordination/linear_separation.h),
+[`linear_separation.h`](../modules/rgn-engine/internal/rgn/planning/coordination/linear_separation.h),
 également consommé par les enveloppes d'intentions physiques. Aucun moteur de
 recherche ou oracle de séparation recopié ; l'intégration produit reste distincte.
 [Périmètre et limites](../test/benchmarks/reports/ground-guidance-kernel-20261018/README.md).
 La composition de visibilité possède une table immuable et le
-[contrat statique de préparation/sortie](../native/internal/rgn/motion/control/guidance/stationary_preparation.h).
-Les politiques [matérialisée](../native/internal/rgn/motion/control/guidance/materialized_visibility.h)
-et [différée](../native/internal/rgn/motion/control/guidance/deferred_visibility.h)
+[contrat statique de préparation/sortie](../modules/rgn-engine/internal/rgn/motion/control/guidance/stationary_preparation.h).
+Les politiques [matérialisée](../modules/rgn-engine/internal/rgn/motion/control/guidance/materialized_visibility.h)
+et [différée](../modules/rgn-engine/internal/rgn/motion/control/guidance/deferred_visibility.h)
 ont chacune leur source privée ; admission/publication, géométrie et graines sont
-communes. La [vue différée](../native/internal/rgn/motion/control/guidance/deferred_visibility_graph.h)
-et son [certificat/réparation](../native/internal/rgn/motion/control/guidance/deferred_visibility_search.h)
+communes. La [vue différée](../modules/rgn-engine/internal/rgn/motion/control/guidance/deferred_visibility_graph.h)
+et son [certificat/réparation](../modules/rgn-engine/internal/rgn/motion/control/guidance/deferred_visibility_search.h)
 utilisent le noyau `RouteGraphView` existant, sans recherche copiée. Choix explicite
 C++/C/Java/Studio ; défaut matérialisé conservé, aucun fallback batch/GPU.
 [Qualification ciblée et limites](../test/benchmarks/reports/ground-deferred-visibility-20261020/README.md).
 Les patterns de seeds sont enregistrés sous le contrat privé
-[`StationarySeedSink`](../native/internal/rgn/motion/control/guidance/stationary_seeds.h) :
+[`StationarySeedSink`](../modules/rgn-engine/internal/rgn/motion/control/guidance/stationary_seeds.h) :
 coins puis, seulement sur `noPath`, médianes/sorties entre paires proches.
 Si un de ces graphes isole une extrémité, `stationary_endpoints.cpp` propose
 les contacts et sorties de tangentes proches ; seules les arêtes touchant un
@@ -668,20 +668,20 @@ les cardinalités structurelles utilisées par C++/C/Java ; aucune formule du
 catalogue n’est recopiée dans les consommateurs. Quotas de paires/expansions
 cumulatifs, mémoire séquentielle et publication atomique restent au propriétaire.
 La marge de proposition des coins et tangentes appartient au contrat privé
-[`stationary_seed_geometry.h`](../native/internal/rgn/motion/control/guidance/stationary_seed_geometry.h) ;
+[`stationary_seed_geometry.h`](../modules/rgn-engine/internal/rgn/motion/control/guidance/stationary_seed_geometry.h) ;
 elle ne remplace jamais le certificat de chaque point et corde. Ces familles
 finies ne constituent pas un graphe complet de tangentes et d'arcs circulaires.
 
 
 Le certificat de chord stationnaire, ses réserves d'intégration float et son
 filtre large sont partagés dans
-[`stationary_sphere_chord.h`](../native/internal/rgn/motion/constraints/stationary_sphere_chord.h).
+[`stationary_sphere_chord.h`](../modules/rgn-engine/internal/rgn/motion/constraints/stationary_sphere_chord.h).
 Le proposant natif et le support de trajectoire Studio utilisent cette même règle,
 sans dépendance de Motion vers Studio. Le filtre conserve la séparation étroite
 native et ses garanties ; il ne certifie pas les pairs mobiles.
 
 La sortie admise pour les consommateurs de plans est
-[`OwnedStationaryGroundPath`](../native/internal/rgn/motion/control/guidance/owned_stationary_path.h).
+[`OwnedStationaryGroundPath`](../modules/rgn-engine/internal/rgn/motion/control/guidance/owned_stationary_path.h).
 Elle partage le même noyau et les mêmes gardes que la sortie publique vers un span.
 Le port statique de sortie sépare préparation privée et publication sans callback ;
 le graphe/recherche est libéré avant l'admission des P points réels. Studio ne
@@ -690,7 +690,7 @@ une sortie Vec3 intermédiaire. Le lease de source reste présent jusqu'à son a
 par MotionPlan ; budgets de propriétaire et coûts de destruction restent distincts
 d'un plafond RSS. Ce helper interne n'ajoute aucun mode public ni ABI.
 
-Le [layout de route](../native/internal/rgn/motion/trajectory/motion_route_layout.h)
+Le [layout de route](../modules/rgn-engine/internal/rgn/motion/trajectory/motion_route_layout.h)
 partage la règle pure d'ordre des plages Ground avec MotionPlan. Deux indices
 adjacents exposent une corde ; ils ne prouvent aucune connexion. Le certificat
 `GroundTrajectoryConstraint` vérifie cette corde contre l'union sélectionnée,
@@ -700,7 +700,7 @@ Le certificat valide chaque vue avant déduplication et conserve son incidence
 locale ; il partage uniquement les connexions prouvées par arête 3D opposée
 ou recouvrement coplanaire. La propriété des arêtes reste attachée aux vues retenues.
 Les distances XY de frontière appartiennent au helper privé pur
-[`ground_surface_distance.h`](../native/src/motion/trajectory/ground_surface_distance.h) ;
+[`ground_surface_distance.h`](../modules/rgn-engine/src/motion/trajectory/ground_surface_distance.h) ;
 le certificat conserve seul ses vues, incidence, clipping et décisions de support.
 Une face couvrant toute la corde termine la preuve centrale sans préparer le BFS ;
 les vérifications de rayon/frontière restent communes et obligatoires.
@@ -723,17 +723,17 @@ Le kernel partagé `trajectory_projection.h` conserve la première branche
 strictement ordonnée et distingue observation physique et target virtuel.
 Les six anciennes arrivées prématurées sont corrigées dans le
 [suivi ordonné](../test/benchmarks/reports/ordered-trajectory-window-20261027/README.md).
-Le calcul pur [`PrefixCapture`](../native/internal/rgn/motion/trajectory/prefix_capture.h)
+Le calcul pur [`PrefixCapture`](../modules/rgn-engine/internal/rgn/motion/trajectory/prefix_capture.h)
 certifie ensuite un préfixe bloquant complet dans la tolérance de waypoint ;
-son [implémentation](../native/src/motion/trajectory/curve_prefix_capture.cpp) compose
+son [implémentation](../modules/rgn-engine/src/motion/trajectory/curve_prefix_capture.cpp) compose
 les intervalles numériques partagés, sans état ni autorité de publication.
-Le [localisateur d'arc](../native/internal/rgn/motion/trajectory/arc_location.h)
+Le [localisateur d'arc](../modules/rgn-engine/internal/rgn/motion/trajectory/arc_location.h)
 partage exactement les mêmes ties et paramètres entre sampling et certificat.
 `TrajectoryTrackingProducer` reste le producteur géométrique ; la transaction
 existante possède admission/rollback et le contrôleur possède l'exécution.
 [Contrats et limites](../test/benchmarks/reports/curve-prefix-capture-20261027/README.md).
 
-Le port privé [`MotionPlanSupportAccess`](../native/internal/rgn/motion/trajectory/motion_plan_support.h)
+Le port privé [`MotionPlanSupportAccess`](../modules/rgn-engine/internal/rgn/motion/trajectory/motion_plan_support.h)
 retient le propriétaire réel de la contrainte déjà présente dans un plan ; les
 wrappers à un segment suivent la même sémantique que `constraint()`. Il ne crée
 pas de certificat global pour les composites. Le propriétaire d'arrivées Studio
@@ -749,12 +749,12 @@ sépare cet ownership de la correction/fitting des routes. Son interface conserv
 les stamps,le score de place et la capacité concurrente des oracles injectés.
 [Consommateurs et limites](../test/benchmarks/reports/support-consumers-20261018/README.md).
 
-Le [contrat de budget CBS](../native/internal/rgn/motion/control/cbs/budget/contract.h)
+Le [contrat de budget CBS](../modules/rgn-engine/internal/rgn/motion/control/cbs/budget/contract.h)
 sépare les politiques fixe et temps/mémoire de leur composition immuable.
 L'admission d'exécution et les caches consomment ce port ; les ledgers PMR
 existants restent propriétaires des limites en octets. La capacité de cache
 automatique vient de la cardinalité du domaine et reste plafonnée en mémoire.
-Le [convertisseur d'échéance relative](../native/include/rgn/framework/execution/relative_deadline.h)
+Le [convertisseur d'échéance relative](../modules/rgn-engine/include/rgn/framework/execution/relative_deadline.h)
 est un calcul pur partagé entre cette politique et le transport C d'exécution :
 origine fournie, durée positive représentable, pas d'allocation ni lecture
 d'horloge. L'addition entière vérifie le débordement, y compris lorsque
@@ -762,8 +762,8 @@ d'horloge. L'addition entière vérifie le débordement, y compris lorsque
 délai couvre capture/recherche/sortie après préparation des routes.
 
 Le noyau de recherche Volume réutilise `GridNeighbourSupport` dans
-[`search_context.h`](../native/internal/rgn/planning/search/search_context.h).
-Le producteur [`grid_search_runner.h`](../native/internal/rgn/planning/search/grid_search_runner.h)
+[`search_context.h`](../modules/rgn-engine/internal/rgn/planning/search/search_context.h).
+Le producteur [`grid_search_runner.h`](../modules/rgn-engine/internal/rgn/planning/search/grid_search_runner.h)
 compose un certificat géométrique de quatre octets à partir des voisins de la même
 expansion, du même rayon et de la même connectivité. Les callbacks restent évalués
 dans leur ordre ; les contrôles de révision restent chez la publication de la recherche.
@@ -771,10 +771,10 @@ Aucune conservation entre expansions ni sélection par terrain. La capture reten
 continue d’utiliser le contrôle direct sans certificat.
 [Contrats et mesures](../test/benchmarks/reports/cbs-volume-support-20261010/README.md).
 
-Le [contrat `OrderedBinary64UpperBound`](../native/internal/rgn/framework/ordering/upper_bound_contract.h)
+Le [contrat `OrderedBinary64UpperBound`](../modules/rgn-engine/internal/rgn/framework/ordering/upper_bound_contract.h)
 porte une recherche ordonnée binary64 synchrone, sans allocation ni callback retenu.
-La [composition statique](../native/internal/rgn/framework/ordering/upper_bound.h)
-sélectionne l'[estimation vérifiée avec repli binaire](../native/internal/rgn/framework/ordering/guarded_interpolation_upper_bound.h).
+La [composition statique](../modules/rgn-engine/internal/rgn/framework/ordering/upper_bound.h)
+sélectionne l'[estimation vérifiée avec repli binaire](../modules/rgn-engine/internal/rgn/framework/ordering/guarded_interpolation_upper_bound.h).
 Chaque lecture est admise avant consultation. Les petites plages gardent leur
 recherche binaire ; un premier élément déjà exclu conserve son encadrement.
 Le curseur de contact et l'indice de trajectoire fournissent leurs comparaisons
@@ -783,24 +783,24 @@ aucun état partagé ou mode public supplémentaire.
 [Contrats, variantes et limites](../test/benchmarks/reports/cbs-time-upper-bound-20261011/README.md).
 
 La propagation des départs CBS utilise
-[`ReservationDifferenceDeparturePropagation`](../native/internal/rgn/motion/control/cbs/difference_bounds/bounds_contract.h)
-et son [implémentation sur matrice fermée](../native/internal/rgn/motion/control/cbs/difference_bounds/closed_departure_propagation.h).
+[`ReservationDifferenceDeparturePropagation`](../modules/rgn-engine/internal/rgn/motion/control/cbs/difference_bounds/bounds_contract.h)
+et son [implémentation sur matrice fermée](../modules/rgn-engine/internal/rgn/motion/control/cbs/difference_bounds/closed_departure_propagation.h).
 Callbacks empruntés, minimum unaire monotone, arêtes facturées ; le parcours
 complet reste le repli au-delà de64. Après insertion d’une contrainte, le
-[contrat renforcé](../native/internal/rgn/motion/control/cbs/difference_bounds/seeded_contract.h)
-sépare la [propagation depuis la nouvelle demande](../native/internal/rgn/motion/control/cbs/difference_bounds/seeded_propagation.h).
-La [fermeture sous contrat](../native/internal/rgn/motion/control/cbs/difference_bounds/edge_closure_contract.h)
-admet le [parcours dense](../native/internal/rgn/motion/control/cbs/difference_bounds/dense_edge_closure.h)
-et les [cellules affectées](../native/internal/rgn/motion/control/cbs/difference_bounds/affected_edge_closure.h),
+[contrat renforcé](../modules/rgn-engine/internal/rgn/motion/control/cbs/difference_bounds/seeded_contract.h)
+sépare la [propagation depuis la nouvelle demande](../modules/rgn-engine/internal/rgn/motion/control/cbs/difference_bounds/seeded_propagation.h).
+La [fermeture sous contrat](../modules/rgn-engine/internal/rgn/motion/control/cbs/difference_bounds/edge_closure_contract.h)
+admet le [parcours dense](../modules/rgn-engine/internal/rgn/motion/control/cbs/difference_bounds/dense_edge_closure.h)
+et les [cellules affectées](../modules/rgn-engine/internal/rgn/motion/control/cbs/difference_bounds/affected_edge_closure.h),
 injectées par le domaine relatif. Parent fermé/admis et départs satisfaits,
 vue enfant transitoire ; listes locales sans allocation, aucun callback échappé,
 clé canonique ou résultat publié muté. `ReservationDelayBands` consomme les
 contrats et garde l’admission commune, sans recopier les kernels.
 [Cinq catégories et limites](../test/benchmarks/reports/cbs-incremental-constraint-20261010/README.md).
 
-Le port `CbsPairConflictOracle` du [contrat CBS](../native/internal/rgn/motion/control/cbs/search/contract.h)
+Le port `CbsPairConflictOracle` du [contrat CBS](../modules/rgn-engine/internal/rgn/motion/control/cbs/search/contract.h)
 certifie une paire ;son service peut aussi alimenter les caches de la
-[composition relative](../native/internal/rgn/motion/control/cbs/domain_composition.h).
+[composition relative](../modules/rgn-engine/internal/rgn/motion/control/cbs/domain_composition.h).
 La géométrie et l’enrichissement restent chez ce propriétaire, avec les charges
 partagées. Une consultation sans effet sur le rang n’est pas une lecture
 inutile :le [garde des ressources](../test/benchmarks/reports/cbs-dominated-selection-rejected-20261009/README.md)
@@ -809,11 +809,11 @@ consultations déplacées vers les bornes, misses remplaçant les hits, mêmes
 partitions. Une séparation inspection/résolution reste à vérifier sous
 ARCH-001 ; aucun nouveau port public ajouté. L’enrichissement positif
 compose `ReservationContactBand` dans les services communs de coordination.
-Le [contrat sonde/factory](../native/internal/rgn/planning/coordination/contact_bands/probe_contract.h)
-sépare le [parcours positif](../native/internal/rgn/planning/coordination/contact_bands/positive_scan.h),
-le [curseur](../native/internal/rgn/planning/coordination/contact_bands/cursor.h),
-la [sonde fixe](../native/internal/rgn/planning/coordination/contact_bands/fixed_probe.h)
-et le [suivi de contact](../native/internal/rgn/planning/coordination/contact_bands/following_probe.h).
+Le [contrat sonde/factory](../modules/rgn-engine/internal/rgn/planning/coordination/contact_bands/probe_contract.h)
+sépare le [parcours positif](../modules/rgn-engine/internal/rgn/planning/coordination/contact_bands/positive_scan.h),
+le [curseur](../modules/rgn-engine/internal/rgn/planning/coordination/contact_bands/cursor.h),
+la [sonde fixe](../modules/rgn-engine/internal/rgn/planning/coordination/contact_bands/fixed_probe.h)
+et le [suivi de contact](../modules/rgn-engine/internal/rgn/planning/coordination/contact_bands/following_probe.h).
 Le suivi consomme la sonde fixe ; ses prédictions sélectionnent des feuilles réelles,
 chaque bit positif passe par l’oracle canonique chargé. Admission locale pure,
 absence sans preuve de clearance, callbacks/vues empruntés synchrones et état local
@@ -822,10 +822,10 @@ souspackage et conserve les noms historiques pour ses anciennes données.
 [Cinq catégories, ressources et limites](../test/benchmarks/reports/cbs-contact-following-20261010/README.md).
 
 La sélection de travail entre deux bornes CBS utilise
-[`CbsMatchingPassWorkEligibility`](../native/internal/rgn/motion/control/cbs/pair_matching/work_eligibility_contract.h)
-et le port optionnel de [matching](../native/internal/rgn/motion/control/cbs/pair_matching/matching_contract.h).
+[`CbsMatchingPassWorkEligibility`](../modules/rgn-engine/internal/rgn/motion/control/cbs/pair_matching/work_eligibility_contract.h)
+et le port optionnel de [matching](../modules/rgn-engine/internal/rgn/motion/control/cbs/pair_matching/matching_contract.h).
 Le domaine compose une politique valeur ;
-[`CbsSnapshotPhysicalPairWork`](../native/internal/rgn/motion/control/cbs/pair_matching/snapshot_physical_pair_work.h)
+[`CbsSnapshotPhysicalPairWork`](../modules/rgn-engine/internal/rgn/motion/control/cbs/pair_matching/snapshot_physical_pair_work.h)
 possède ses identités route/départ et bits clairs pour un prepare, sans heap,
 callbacks ou nœuds retenus. Une normalisation recrée la politique ; chaque
 paire reste précédée de l'admission commune. Positifs et étendues non représentables
@@ -838,10 +838,10 @@ ses quatre dépendances et ses six packages consommateurs ; les imports inverses
 restent refusés. [Garde corrigé](../test/benchmarks/reports/java-cbs-transport-20261009/README.md).
 
 Les alternatives CBS d'Engine et Studio utilisent le contrat privé
-[`reservation_route_occupancy.h`](../native/internal/rgn/engine/session/reservation_route_occupancy.h).
+[`reservation_route_occupancy.h`](../modules/rgn-engine/internal/rgn/engine/session/reservation_route_occupancy.h).
 Sa politique immutable `NavigationQueryPolicy` ajoute un coût aux régions de
 départ/but des autres corps ; elle ne remplace pas la certification temporelle.
-Le noyau [`spatial_pressure.h`](../native/internal/rgn/planning/coordination/spatial_pressure.h)
+Le noyau [`spatial_pressure.h`](../modules/rgn-engine/internal/rgn/planning/coordination/spatial_pressure.h)
 calcule l'intégrale de pression partagée avec la congestion. Les captures sont
 facturées aux budgets de préparation et partagés ; les repères mobiles ne
 reçoivent pas de pression exprimée dans le monde fixe.
@@ -853,20 +853,20 @@ supplémentaire ; ordre des additions conservé.
 
 La [calibration CBS du 12 octobre](../test/benchmarks/reports/cbs-budget-calibration-20261012/README.md)
 sépare la préparation du monde, le catalogue et le scheduler. Le coût dominant
-mesuré appartient au service partagé [VolumeClearanceField](../native/internal/rgn/world/clearance/volume_clearance_field.h),
-implémenté dans [world/clearance](../native/src/world/clearance/volume_clearance_field.cpp)
-sur la vue empruntée [VolumeOccupancyView](../native/internal/rgn/world/occupancy/volume_occupancy_view.h).
-Le [kernel partagé](../native/internal/rgn/world/clearance/voxel_obstacle_distance.h)
+mesuré appartient au service partagé [VolumeClearanceField](../modules/rgn-engine/internal/rgn/world/clearance/volume_clearance_field.h),
+implémenté dans [world/clearance](../modules/rgn-engine/src/world/clearance/volume_clearance_field.cpp)
+sur la vue empruntée [VolumeOccupancyView](../modules/rgn-engine/internal/rgn/world/occupancy/volume_occupancy_view.h).
+Le [kernel partagé](../modules/rgn-engine/internal/rgn/world/clearance/voxel_obstacle_distance.h)
 dépend du concept ReadonlyVoxelOccupancy : vue stable synchrone, empruntée,
 lecture de cellules et masque exact des huit x d'une rangée de page alignée.
-Les stockages [PagedVoxelSet](../native/internal/rgn/world/spatial/paged_voxel_set.h)
-et [PagedVoxelCounter](../native/internal/rgn/world/spatial/paged_voxel_counter.h)
+Les stockages [PagedVoxelSet](../modules/rgn-engine/internal/rgn/world/spatial/paged_voxel_set.h)
+et [PagedVoxelCounter](../modules/rgn-engine/internal/rgn/world/spatial/paged_voxel_counter.h)
 portent cette lecture ; la vue réunit leurs bits sous le même snapshot, sans
 retenir de pointeur de page. Le kernel visite uniquement les bits occupés, dans
 l'ordre x initial, avec bornes de rangées et arithmétique arrondie identiques.
 La projection de rangée appartient à `gridVoxelRowClosestPoint`, dans le même
 kernel de géométrie de grille ; le dot binary32 est la primitive existante.
-Le seuil [`RoundedDistanceThreshold`](../native/internal/rgn/navigation/foundation/distance.h)
+Le seuil [`RoundedDistanceThreshold`](../modules/rgn-engine/internal/rgn/navigation/foundation/distance.h)
 porte son contrat numérique et son carré binary64 exact, local à une requête,
 renouvelé après réduction, sans allocations/rétention.
 [Kernel qualifié](../test/benchmarks/reports/clearance-inline-row-kernel-20261013/README.md) :
@@ -875,7 +875,7 @@ Volume10/CBS-Recast24/mouvement-Studio12, FFM et contrôle natif huit triplets ;
 Caches/propagation/verrouillage restent conservés
 dans le field. [Qualification par pages](../test/benchmarks/reports/volume-clearance-pages-20261012/README.md) : cinq catégories, rouge/vert, trois builds et replays conservés ; −21.1% sur le grand mixte contrôlé. Aucun mode CBS ni stockage ajouté ; les huit grands exacts restent des limites documentées hors du périmètre de clôture accepté.
 
-Le [sampler](../native/src/motion/trajectory/navigation_trajectory_sampling.cpp)
+Le [sampler](../modules/rgn-engine/src/motion/trajectory/navigation_trajectory_sampling.cpp)
 lit un segment immuable durant chaque appel ; sa dérivée brute locale sert à
 la vitesse/courbure, tandis que le repli et la normalisation restent sur la
 tangente. Noyau polynômial partagé, aucune rétention/allocation ou sélection
@@ -883,10 +883,10 @@ de mode ajoutée. [Sampling qualifié](../test/benchmarks/reports/trajectory-der
 cinq catégories, mouvement-Studio12/CBS-Recast24/FFM et comparatif huit triplets ;
 −1,8% sur cette préparation mixte, sans extrapolation au solveur.
 
-Le [certificat d'intervalle de courbe](../native/internal/rgn/motion/trajectory/curve_certificate.h)
+Le [certificat d'intervalle de courbe](../modules/rgn-engine/internal/rgn/motion/trajectory/curve_certificate.h)
 emprunte réglages, oracle typé et scratch du fitter ; un même noyau de majorant
 Bezier/balayage sert aux réparations historiques et aux passages finaux plus fins.
-Le [sélecteur de candidats](../native/internal/rgn/motion/trajectory/uncertified_curve_candidate.h)
+Le [sélecteur de candidats](../modules/rgn-engine/internal/rgn/motion/trajectory/uncertified_curve_candidate.h)
 emprunte les deux buffers privés stables et disjoints du fitter : original puis
 dernier réparé, après conservation des incumbents. Échanges O(N), stockage ajouté
 O(1), sans allocation/admission ni modification du Path source. Facteurs et
@@ -899,9 +899,9 @@ défaut ou nouvelle surface C/Java ; leurs consommateurs partagent le noyau.
 72 variantes réparées supplémentaires, 72 originales et 72 incumbents conservés,
 76+6 contrats par OS, FFM/publication et 12 grands replays sans perte ; aucune
 réparation collective. Le propriétaire privé
-[`FittingAttempt`](../native/internal/rgn/motion/trajectory/fitting/attempt.h)
+[`FittingAttempt`](../modules/rgn-engine/internal/rgn/motion/trajectory/fitting/attempt.h)
 conserve l’incumbent, les pins et les étapes ordonnées ; le
-[kernel partagé](../native/internal/rgn/motion/trajectory/fitting/pipeline.h)
+[kernel partagé](../modules/rgn-engine/internal/rgn/motion/trajectory/fitting/pipeline.h)
 porte validation, objectif, passage certifié, sélection et réparation pure.
 Les buffers restent locaux dans leur ordre de destruction original ; les vues
 restent synchrones. Les ports SmoothingStrategy/TrajectoryConstraint ne changent pas.
@@ -922,32 +922,32 @@ La fabrique Java d’arrivée utilise ce même défaut ; les conversions C/Java
 et le contrôleur conservent les choix explicites. [Défauts du follower sous contrat](../test/benchmarks/reports/follower-config-source-20261012/README.md).
 
 La proposition terminale optionnelle de
-[`avoidance/intents/stopping_arrival.h`](../native/internal/rgn/motion/avoidance/intents/stopping_arrival.h)
+[`avoidance/intents/stopping_arrival.h`](../modules/rgn-engine/internal/rgn/motion/avoidance/intents/stopping_arrival.h)
 emprunte le contrôleur et ses réglages via `ControllerIntentAccess` ; son
-[implémentation](../native/src/motion/avoidance/intents/strategies/stopping_arrival.cpp)
+[implémentation](../modules/rgn-engine/src/motion/avoidance/intents/strategies/stopping_arrival.cpp)
 réutilise, pour les buts distincts, la loi native pure
-[`following/arrival_speed.h`](../native/internal/rgn/motion/following/arrival_speed.h).
+[`following/arrival_speed.h`](../modules/rgn-engine/internal/rgn/motion/following/arrival_speed.h).
 La proximité des régions est un critère d'éligibilité ; préfixes, enveloppe
 cinématique et certificat collectif jusqu'au repos restent dans leurs services
 communs. Aucun état, quota ou dispatch n'est ajouté aux consommateurs.
 [Qualification et limites](../test/benchmarks/reports/ground-nearby-arrivals-20261017/README.md).
 
 Les propositions de routes réservées partagent le port
-[`ReservationRouteCandidateContext` / `ReservationRouteCandidateResult`](../native/internal/rgn/engine/session/reservation_route_candidates.h).
+[`ReservationRouteCandidateContext` / `ReservationRouteCandidateResult`](../modules/rgn-engine/internal/rgn/engine/session/reservation_route_candidates.h).
 La table immuable choisit exclusions spatiales ou sous-régions d’arrivée ; les
 requêtes, prévisions physiques, budgets et publications restent dans leurs
 services communs. Engine et Studio consomment le même port ; C/Java transmettent
 la sélection. [Capacités et ownership](arrival_subregions.md).
 
 Le calcul géométrique est possédé par
-[`planning/coordination/arrival`](../native/internal/rgn/planning/coordination/arrival/arrival_layout.h) :
+[`planning/coordination/arrival`](../modules/rgn-engine/internal/rgn/planning/coordination/arrival/arrival_layout.h) :
 observations empruntées, résultat de sous-région et port statique `ArrivalLayoutStrategy`.
-[`grid_arrival_layout.cpp`](../native/src/planning/coordination/arrival/grid_arrival_layout.cpp)
+[`grid_arrival_layout.cpp`](../modules/rgn-engine/src/planning/coordination/arrival/grid_arrival_layout.cpp)
 contient l'unique grille ; la contenance fermée appartient au contrat de valeur.
 L'adaptateur Engine garde les capacités Ground/repère fixe et la traduction vers
 les requêtes réservées. Le kernel ne dépend ni d'Engine, ni de CBS, ni de Studio ;
 il n'alloue pas et ne certifie pas le terrain ou l'arrivée. Le
-[service géométrique public](../native/include/rgn/planning/coordination/navigation_arrival_layout.h)
+[service géométrique public](../modules/rgn-engine/include/rgn/planning/coordination/navigation_arrival_layout.h)
 accepte une vue de lecture synchrone immuable, sélectionne la stratégie par
 table et expose les mêmes refus C++/C/Java en ABI1.127. Le transport C emprunte
 des records à stride explicite via `ffi/framework/transport/strided_structure_array.h` ;
@@ -1018,11 +1018,11 @@ La composition de guidance stationnaire est dans son fichier propriétaire
 [`stationary_guidance.cpp`](../tools/editor/src/coordination/arrival/stationary_guidance.cpp).
 Elle partage la transaction et l'admission des identifiants, conserve les cibles
 initiales et compose la
-[chaîne native de préparation](../native/internal/rgn/motion/control/guidance/stationary_controller.h)
+[chaîne native de préparation](../modules/rgn-engine/internal/rgn/motion/control/guidance/stationary_controller.h)
 partagée avec le producteur conditionnel. Proposition, fitting et adaptation du
 contrôleur ne sont plus recopiés dans Studio. Son support partagé appartient
 au module natif `motion`, sans dépendance envers Studio. Le contrat
-[`StationaryGuidanceSupport`](../native/internal/rgn/motion/control/guidance/preparation_support.h)
+[`StationaryGuidanceSupport`](../modules/rgn-engine/internal/rgn/motion/control/guidance/preparation_support.h)
 retient le terrain, un snapshot partagé des corps garés et les contrôles possédés.
 Proposition/fitting partagent le quota de préparation ; les requêtes d'exécution
 sans recherche parcourent le snapshot borné, avec compteurs atomiques cumulatifs.
@@ -1039,7 +1039,7 @@ terminale native dans `motion/control/schedule/terminal_preview.h` réutilise
 commun des identifiants de contrôleur appartient à `motion/agent`, partagé par
 la prévision d'intentions et cette transaction.
 
-Le [producteur spatial conditionnel](../native/internal/rgn/motion/control/guidance/serial_preparation.h)
+Le [producteur spatial conditionnel](../modules/rgn-engine/internal/rgn/motion/control/guidance/serial_preparation.h)
 satisfait le port de préparation ordonnée, avec un certificat de cohorte injecté.
 Il garde les prédécesseurs à leur fin prévue et les suivants au départ ; marge,
 contrôles et crédits sont explicites et cumulatifs. Les snapshots d'un plan ne
@@ -1064,7 +1064,7 @@ Il retient l'identité de freinage capturée pour maintenir l'occupation au repo
 sans tronquer une route ordinaire en attente ni fabriquer une arrivée.
 Le port optionnel `IReservedActorContinuation::restedHandoff` emprunte le contrôle
 figé et compare les observations attendues via le
-[readback natif](../native/internal/rgn/motion/control/reservation/continuation/entry.h).
+[readback natif](../modules/rgn-engine/internal/rgn/motion/control/reservation/continuation/entry.h).
 Il ne duplique ni contrôleurs ni états attendus. Le préparateur stationnaire
 soustrait/débite le travail cumulé et retient l'autorité héritée ; le workspace
 revalide cette autorité après les callbacks. Runner ne garde que l'orchestration.
@@ -1081,11 +1081,11 @@ de publication et l'exécution dans le port de continuation réservé. Le
 freinage/déclenchement automatique après blocage reste sous ARCH-001/PLAN-001.
 [Qualification et limites](../test/benchmarks/reports/stationary-cohort-preparation-20261021/README.md).
 
-Le [certificat continu](../native/internal/rgn/motion/control/guidance/cohort_certificate.h)
+Le [certificat continu](../modules/rgn-engine/internal/rgn/motion/control/guidance/cohort_certificate.h)
 implémente ce même port, avec un vérificateur de read-set injecté. Il lit les
 prévisions et représente attentes/occupations finales sans copier leurs points.
 Les réservations et ce certificat utilisent le balayage commun de
-[`continuous_reservation_collision.h`](../native/internal/rgn/planning/coordination/continuous_reservation_collision.h),
+[`continuous_reservation_collision.h`](../modules/rgn-engine/internal/rgn/planning/coordination/continuous_reservation_collision.h),
 avec contrôle explicite de complétude. Scratch scalaire O(1), contrôles cumulatifs ;
 source, propriété des entrées et publication restent séparées.
 [Contrat et limites](../test/benchmarks/reports/stationary-continuous-certificate-20261021/README.md).
@@ -1101,7 +1101,7 @@ Studio ni borne RSS globale n'est déduite du certificat privé.
 
 La fabrique de contrôleur de sous-région et le contrôle de capacité Ground fixe
 appartiennent à
-[`motion/control/arrival/controller.h`](../native/internal/rgn/motion/control/arrival/controller.h)
+[`motion/control/arrival/controller.h`](../modules/rgn-engine/internal/rgn/motion/control/arrival/controller.h)
 et son implémentation Motion. Engine et Studio les consomment ; l'ancien
 `navigation_reservation_route_controller.cpp` est retiré. Le calcul de sphère
 corporelle conservatrice reste dans `actors/body` côté Studio, sous le nom
@@ -1115,92 +1115,92 @@ publication natives existantes. Le repli configuré vers un freinage appartient
 et signale le refus. Cette transition d’exécution n’est pas un nouvel algorithme
 CBS, ni une politique cachée de budget.
 
-Les contrats publics sont sous `native/include/rgn`, les helpers
-privés sous `native/internal/rgn`, les implémentations sous
-`native/src`. Ces trois arbres suivent les mêmes propriétaires de fonctionnalités.
+Les contrats publics sont sous `modules/rgn-engine/include/rgn`, les helpers
+privés sous `modules/rgn-engine/internal/rgn`, les implémentations sous
+`modules/rgn-engine/src`. Ces trois arbres suivent les mêmes propriétaires de fonctionnalités.
 
 | Besoin | Emplacement actuel | Point d'entrée |
 | --- | --- | --- |
-| Kernel technique sans dépendance métier | [framework](../native/include/rgn/framework/readme.md) | Module `rgn_framework`, lié et testé sans navigation ni Engine |
-| Ordre lexicographique intégral | [integral_sequence.h](../native/internal/rgn/framework/ordering/integral_sequence.h), consommateurs [flags CBS](../native/internal/rgn/motion/control/cbs/domains/options.h) et [masques/matrices](../native/internal/rgn/motion/control/cbs/domains/relative.h) | Calcul pur noexcept sur spans readonly empruntés ; signedness et valeurs complètes, puis longueurs. Kernel standard avec comparateur scalaire stateless, aucune allocation/callback hôte/budget/identité ABI ; utilisable sans navigation/Engine, pas de comparaison de représentation mémoire ni de suppression de diagnostic |
-| Codec de deux mots entiers | [contrat de vues](../native/internal/rgn/framework/memory/word_storage_contract.h), [codec](../native/internal/rgn/framework/memory/unsigned_word_pair.h) | Deux cellules uint32 admises, mot bas d’abord, résultat uint64 sans alias/allocation/charge ; validation d’étendue et synchronisation chez l’appelant. Utilisé par le graphe CBS et le ring d’identité ; kernel isolé et canaries readonly/mutable |
-| Normes des vecteurs de fondation | [contrat `Vec3`](../native/include/rgn/navigation/foundation/navigation_types.h), [calcul partagé](../native/src/navigation/foundation/navigation_types.cpp) | Valeur pure : carré float brut distinct de la norme et de la direction. Carré normal : opérations historiques conservées ; plage fragile finie : élargissement binary64 et division avant rétrécissement. Epsilon du consommateur inchangé, aucune allocation, autorité ou dépendance hôte ; O(D) temps/O(1) stockage pour D=3. Noyau `rgn.vector-norm` isolé des providers/Engine ; [preuves et limites](../test/benchmarks/reports/vector-norm-range-20261029/README.md) |
-| Plancher intégral de clique uniforme | [kernel](../native/internal/rgn/framework/math/integral_clique_floor.h), [preuve/conversions dyadiques](../native/internal/rgn/framework/math/exact_dyadic_sum.h) | Calcul pur uint64/noexcept sans navigation ; résultat absent sur overflow, conversion exacte sur grille certifiée séparément. Oracle commun indépendant et test framework isolé ; ne résout pas le graphe pondéré général |
-| Références de supports CBS | [contrat](../native/tests/include/rgn_test/cbs/pairs/pair_cost_support_contract.h), [options unaires](../native/tests/include/rgn_test/cbs/routed_cost_options.h), [jointure complète](../native/tests/include/rgn_test/cbs/pairs/complete_pair_cost_support.h), [compatibilité disjointe](../native/tests/include/rgn_test/cbs/pairs/disjoint_pair_support_compatibility.h) | Références de test uniquement : énumération unaires, jointure complète et compatibilité des groupes. Ports empruntés et résultat PMR ; kernels natifs vivants réutilisés, aucune composition de production. [Retrait et tests conservés](../test/benchmarks/reports/cbs-test-reference-retirement-20261011/README.md) |
+| Kernel technique sans dépendance métier | [framework](../modules/rgn-engine/include/rgn/framework/readme.md) | Module `rgn_framework`, lié et testé sans navigation ni Engine |
+| Ordre lexicographique intégral | [integral_sequence.h](../modules/rgn-engine/internal/rgn/framework/ordering/integral_sequence.h), consommateurs [flags CBS](../modules/rgn-engine/internal/rgn/motion/control/cbs/domains/options.h) et [masques/matrices](../modules/rgn-engine/internal/rgn/motion/control/cbs/domains/relative.h) | Calcul pur noexcept sur spans readonly empruntés ; signedness et valeurs complètes, puis longueurs. Kernel standard avec comparateur scalaire stateless, aucune allocation/callback hôte/budget/identité ABI ; utilisable sans navigation/Engine, pas de comparaison de représentation mémoire ni de suppression de diagnostic |
+| Codec de deux mots entiers | [contrat de vues](../modules/rgn-engine/internal/rgn/framework/memory/word_storage_contract.h), [codec](../modules/rgn-engine/internal/rgn/framework/memory/unsigned_word_pair.h) | Deux cellules uint32 admises, mot bas d’abord, résultat uint64 sans alias/allocation/charge ; validation d’étendue et synchronisation chez l’appelant. Utilisé par le graphe CBS et le ring d’identité ; kernel isolé et canaries readonly/mutable |
+| Normes des vecteurs de fondation | [contrat `Vec3`](../modules/rgn-engine/include/rgn/navigation/foundation/navigation_types.h), [calcul partagé](../modules/rgn-engine/src/navigation/foundation/navigation_types.cpp) | Valeur pure : carré float brut distinct de la norme et de la direction. Carré normal : opérations historiques conservées ; plage fragile finie : élargissement binary64 et division avant rétrécissement. Epsilon du consommateur inchangé, aucune allocation, autorité ou dépendance hôte ; O(D) temps/O(1) stockage pour D=3. Noyau `rgn.vector-norm` isolé des providers/Engine ; [preuves et limites](../test/benchmarks/reports/vector-norm-range-20261029/README.md) |
+| Plancher intégral de clique uniforme | [kernel](../modules/rgn-engine/internal/rgn/framework/math/integral_clique_floor.h), [preuve/conversions dyadiques](../modules/rgn-engine/internal/rgn/framework/math/exact_dyadic_sum.h) | Calcul pur uint64/noexcept sans navigation ; résultat absent sur overflow, conversion exacte sur grille certifiée séparément. Oracle commun indépendant et test framework isolé ; ne résout pas le graphe pondéré général |
+| Références de supports CBS | [contrat](../modules/rgn-engine/tests/include/rgn_test/cbs/pairs/pair_cost_support_contract.h), [options unaires](../modules/rgn-engine/tests/include/rgn_test/cbs/routed_cost_options.h), [jointure complète](../modules/rgn-engine/tests/include/rgn_test/cbs/pairs/complete_pair_cost_support.h), [compatibilité disjointe](../modules/rgn-engine/tests/include/rgn_test/cbs/pairs/disjoint_pair_support_compatibility.h) | Références de test uniquement : énumération unaires, jointure complète et compatibilité des groupes. Ports empruntés et résultat PMR ; kernels natifs vivants réutilisés, aucune composition de production. [Retrait et tests conservés](../test/benchmarks/reports/cbs-test-reference-retirement-20261011/README.md) |
 | Noyau privé CBS : preuves retenues et propagation temporelle | [contrats, sources et cinq catégories](../test/benchmarks/reports/cbs-proof-retention-20261011/README.md), [modèle de coût écarté](../test/benchmarks/reports/cbs-cost-master-20261011/README.md) | Diagnostic optionnel hors production : LearnedBooleanSolver/BooleanTheory, registres sous RetainedObjectiveBounds, sélection sous ActivityDecisionQueue et retard des descendants sous CertifiedCostCone et appartenance active sous ConditionalEdgeIndex ; choix par composition, affectation technique commune et snapshots exacts des bornes. Huit fixtures GCC/Clang ASan/UBSan, oracles, substitutions et interruptions ; huit grands modèles encore refusés aux caps initiaux et deux replays bornés de l’index refusés ; quatre refus physiques antérieurs conservés. Aucun mode public ou remplacement activé ; parité et admissions publiques non qualifiées |
-| Historique et groupes CBS retenus | [contrat d’étendue](../native/internal/rgn/motion/control/cbs/coupling_bounds/history_extent_contract.h), [politiques fixe/admise et kernel](../native/internal/rgn/motion/control/cbs/coupling_bounds), [source](../native/internal/rgn/motion/control/cbs/pairs/pair_history_storage.h), [port retained](../native/internal/rgn/motion/control/cbs/pair_matching/retained_matching_pair_contract.h), [composition](../native/internal/rgn/motion/control/cbs/pairs/pair_matching.h) | Ownership query-local emprunté, mots déjà admis, identités complètes/canaries ; metadata choisit uniquement des probes encore payées. Triangle puis extension uniforme à quatre derrière contrats, parcours/validation/somme communs, objectif entier complètement certifié ; absence/incomplet décline. Aucun pool ni mode ABI ajouté |
-| Identifiants typés génériques | [framework/identity](../native/include/rgn/framework/identity) | `typed_identifier.h` ; identités C++ existantes conservées |
-| Unités et valeurs de navigation | [navigation/foundation](../native/include/rgn/navigation/foundation) | `navigation_types.h` et `navigation_identity_values.h` ; IDs persistés intégrés partagés C++/C et contrôlés avec Java, significations métier hors kernel |
-| Cellules uint32 empruntées | [contrats](../native/internal/rgn/framework/memory/word_storage_contract.h), [projection typée](../native/internal/rgn/framework/memory/member_word_view.h) | Vues synchrones sur membres uint32 admis, sans casts/padding/allocation, const slots readonly, préfixes hors capacité absents avant span ; propriétaire pinne les objets, clients possèdent indices/init/reset/synchronisation et sémantique, aucune identité ou certification de navigation |
-| Budgets mémoire et ownership des allocations | [framework/memory](../native/include/rgn/framework/memory), [helpers privés](../native/internal/rgn/framework/memory) | `RetainedMemoryBudget`, `OwnedBudgetMemoryResource` ; les constructeurs de plan/courbe capturent une propriété locale du ledger avant les callbacks hôte, chaque enfant/admission conserve cette identité. Aucun nouveau framework : le constructeur contraint partage une capture RAII privée et le fitter ; son ledger explicite couvre aussi les plans préparés encore vivants, distinct de la rétention Engine. [Admission native et limites](../test/benchmarks/reports/constrained-plan-construction-20261018/README.md). Les contrats de préparation et rétention restent distincts ; [qualification ciblée et limites](../test/benchmarks/reports/memory-ledger-callbacks-20261018/README.md) |
-| Catalogue immuable de stratégies | [static_algorithm_table.h](../native/internal/rgn/framework/dispatch/static_algorithm_table.h) | `StaticAlgorithmTable` ; partagé par les stratégies natives et Studio |
-| Adjacence indexée immuable | [indexed_adjacency.h](../native/internal/rgn/world/topology/indexed_adjacency.h), [composition entrante](../native/src/planning/incremental/navigation_incremental_routes.cpp) | Contrat de données/projection pure `IndexedEndpoint` ; un buffer offsets/indices au ledger, ordre original, vues constantes empruntées, ownership mobile non copiable et admission/libération partagée. Noyau lié au framework seul ; entrées LPA*/D* et sorties `GraphStorage` réutilisent le contrat, après validation immuable des endpoints. [Sorties, publication et ownership](../test/benchmarks/reports/connectivity-packed-adjacency-20261014/README.md). [Qualification](../test/benchmarks/reports/incremental-packed-adjacency-20261014/README.md) |
-| Clé complète de la frontière LPA*/D* | [frontier_key.h](../native/internal/rgn/planning/incremental/frontier_key.h), [moteur partagé](../native/src/planning/incremental/navigation_incremental_routes.cpp) | Estimation, Score coût/sauts, puis ID immuable chez le tas ; calcul frais du focus/offset conservé, aucune réparation d'un ordre inchangé, aucune rétention/allocation/configuration. Contrat de valeur pur, policies/dispatch/budgets communs conservés. [Qualification](../test/benchmarks/reports/incremental-unchanged-frontier-20261014/README.md) |
-| File prioritaire stable et retrait des tâches | [framework/scheduling](../native/internal/rgn/framework/scheduling) | `PriorityWorkQueue`, indépendante de la navigation |
-| Annulation composée et échéance | [framework/execution](../native/include/rgn/framework/execution) | Vue empruntée et polling sans allocation ; max désactive l’horloge, annulation prioritaire, échéance finie consultée à chaque poll ; `QueryControl` conserve ownership/observateur, planning traduit les statuts. [Qualification ciblée](../test/benchmarks/reports/execution-unlimited-clock-20261012/README.md) |
-| Ordonnancement des requêtes | [engine/scheduling](../native/internal/rgn/engine/scheduling), [contrat public](../native/include/rgn/engine/scheduling) | `NavigationQueryScheduler`, admission et cycle de vie métier |
-| Registres typés et handles à génération | [engine/registry](../native/include/rgn/engine/registry), [mécanismes génériques](../native/internal/rgn/framework/registry) | `SlotRegistry` technique ; registres de providers/politiques/modèles dans leur domaine |
-| Configuration chaînée | [engine/configuration](../native/include/rgn/engine/configuration) | Setups typés ; valeurs par défaut dans [config](../config/navigation.schema.json) |
-| Contrats de requête et contrôle d'exécution | [planning/core](../native/include/rgn/planning/core) | Providers, planners, budgets et interruption |
-| Présence dans une transaction de graphe | [MultiDomainPlanner](../native/src/planning/multi_domain/multi_domain_planner.cpp) | Le propriétaire existant prête un marqueur sous son verrou récursif ; tête TLS sans destructeur ni conteneur alloué. Retrait avant déverrouillage, y compris sur exception ; vues de travail réservées au thread écrivain, snapshots publiés pour les autres. Insertion O(1), appartenance/retrait O(k) pour k planners actifs, deux pointeurs par propriétaire. Aucune nouvelle publication, autorité ou politique ; [contrats et preuves ciblés](../test/benchmarks/reports/graph-thread-lifetime-20261028/README.md). |
-| Coût des transitions multidomaines | [route_search_support.h](../native/internal/rgn/planning/multi_domain/route_search_support.h) | Contrat de valeur pur partagé par les recherches avant/bidirectionnelle : ordre des additions conservé, borne depuis un coût provider non négatif, aucune estimation omise pour une requête partielle. O(1) sans allocation/rétention ; read-set, admissions et autorité d'exécution restent chez leurs propriétaires. [Mesures et limites](../test/benchmarks/reports/domain-route-cost-20261024/README.md) |
-| Tentative de recherche bidirectionnelle | [bidirectional_route_search.cpp](../native/src/planning/multi_domain/bidirectional_route_search.cpp) | Propriétaire privé synchrone : indices, fronts, labels, compteur cumulé et read-set ; étapes de préparation, guidage/vérification, relaxation et matérialisation distinctes. Interface conservée ; guidage jusqu’à la première route complète sous le même quota cumulé, puis vérification bidirectionnelle avec le reliquat. Ni publication de mouvement ni nouvelle autorité. [Ordonnancement, preuves et limites](../test/benchmarks/reports/route-feasible-first-20261027/README.md). [Revue, conservation et limites](../test/benchmarks/reports/bidirectional-owner-20261027/README.md) |
-| Propositions spatiales de politique et composition de route | [capacité](../native/internal/rgn/planning/core/query_waypoint_proposals.h), [port et limites](../native/internal/rgn/planning/core/query_waypoint_route.h), [composition](../native/src/planning/core/query_waypoint_route.cpp) | Propositions finies empruntées ; chaque segment utilise la recherche native et le filtre conservé. Réemploi de `PathComposer`, minimum de coût fini, refus sans préfixe, scratch supplémentaire admis ; Ground possède le quota d'expansions cumulé et les gardes de publication. La politique rectangulaire appartient à Engine/session ; aucun algorithme Engine importé dans Ground. [Qualification et limites](../test/benchmarks/reports/ground-policy-detours-20261018/README.md) |
-| Routage incrémental retenu | [contrat public](../native/include/rgn/planning/incremental/navigation_incremental_routes.h), [politiques](../native/internal/rgn/planning/incremental/search_policy.h), [noyau partagé](../native/src/planning/incremental/navigation_incremental_routes.cpp), [snapshot](../native/internal/rgn/world/topology/connectivity_snapshot.h) | LPA* inverse/D* Lite : g/rhs, clés, budgets et publication communs ; relaxation locale de l’arête changée, scan complet sur dégradation, ordre ascendant des sorties sous contrat. Backend batch séparé ; [qualification ciblée](../test/benchmarks/reports/incremental-edge-relaxation-20261012/README.md) |
-| Réservations et coordination | [planning/coordination](../native/include/rgn/planning/coordination), [motion/control](../native/include/rgn/motion/control) | Planification, certification puis exécution physiques |
-| Composition des domaines CBS | [contrat](../native/internal/rgn/motion/control/cbs/search/contract.h), [composition physique](../native/internal/rgn/motion/control/cbs/domain_composition.h) | Admission relative et factories de ressources sous contrat statique ; recherche injectée, PMR et comptabilité communs empruntés. Scratch relatif libéré avant restartGeneral ; refus propagés, aucun moteur, diagnostic ou publication dans ce module. Scheduler physique comme consommateur ; 141 substitutions et frontières qualifiées ; référence minimale de composition uniquement en test, 3456 paires face à l’oracle exhaustif et 24 refus. Surcoût relatif mesuré sur les petits catalogues ; dimensionnement des caches et grands catalogues encore à qualifier |
-| Choix de conflit CBS physique | [contrat](../native/internal/rgn/motion/control/cbs/search/contract.h), [premier conflit](../native/internal/rgn/motion/control/cbs/first_conflict.h), [contrat de rang](../native/internal/rgn/motion/control/cbs/conflict_selection/rank_contract.h), [arrivées maximales](../native/internal/rgn/motion/control/cbs/conflict_selection/largest_arrival.h), [scan payé](../native/internal/rgn/motion/control/cbs/conflict_selection/ranked.h), [composition possédée](../native/internal/rgn/motion/control/cbs/conflict_selection/configured.h) | Politiques statiques empruntant certificats et budgets du contexte ;composition par valeur/table immuable dans `ReservationCbsScheduler`, premier conflit pour exact/facteur1, arrivées cumulées maximales pour boundedArrival facteur>1. Scan certifié payé/annulable, absence après toutes les paires, ties historiques ;rang ordinal distinct des preuves de collision/coût. Moteur partagé relatif/général, aucun callback/allocation/nœud/mode ABI supplémentaire ;[qualification ciblée](../test/benchmarks/reports/cbs-arrival-conflicts-20261007/README.md) |
-| Admission temporelle CBS | [time_domain.h](../native/internal/rgn/motion/control/cbs/time_domain.h) | Contrats de valeur fenêtre/horizon ; appelés après validation du groupe, aucune allocation/rétention de callback ; mêmes timestamps, contrôles et plafonds pour routes fixes/catalogues |
-| Admission de sortie CBS | [output_admission.h](../native/internal/rgn/motion/control/cbs/output_admission.h) | Étendue vérifiée du payload standard et leases locale/partagée ; `ReservationCbsScheduler` conserve leur scope jusqu'au dernier contrôle ; aucune éviction/rétention de callback, refus et rollback explicites |
-| Matérialisation de sortie CBS | [output_payload.h](../native/internal/rgn/motion/control/cbs/output_payload.h) | Valeur scratch PMR possédée, resource empruntée ; conversion hold/horizon et copie standard sous lease, métadonnées/identités conservées ; scheduler garde contrôle final et publication |
-| Certificat des extrémités CBS fixes | [fixed_endpoints.h](../native/internal/rgn/motion/control/cbs/fixed_endpoints.h) | Calcul pur sur vues validées, paire chargée dans l'ordre ; initial commun ou buts exacts sans région de destination, aucune allocation/callback retenu ; absence distincte d'un certificat de trajectoire mobile |
-| Occupation physique CBS | [contrat](../native/internal/rgn/motion/control/cbs/search/contract.h), [implémentation](../native/internal/rgn/motion/control/cbs/physical_occupancy.h), [diagnostics](../native/internal/rgn/motion/control/cbs/occupancy_admission.h) | Concept statique, vues/cache/contrôles empruntés sous verrou ; tiers avant participants fixés, propre restriction ignorée ; diagnostic distinct de l'oracle, aucun callback alloué ou retenu |
-| Capacité retenue CBS | [retained_capacity.h](../native/internal/rgn/motion/control/cbs/retained_capacity.h) | Valeur PMR non copiable possédant les identités remplacées ; tiers/points/capacité calculés sur snapshot emprunté sous verrou ; cardinalité maximale des catalogues capturée dans la boucle des propriétaires, sans charge/allocation ajoutée ; croissance, ordre des refus et caps conservés, aucun indice/trajectoire copié |
-| Rejet spatial des indices CBS | [reservation_spatial_bounds.h](../native/internal/rgn/planning/coordination/reservation_spatial_bounds.h) | Contrat de calcul pur : segment/jointure conservateurs, rejet uniquement si séparation certaine ; projections positives de norme 2, négatives de norme √3 et somme de leurs normes au carré égale à quatre fois celle du déplacement. Calcul des écarts partagé, sommes vers le bas et rayons vers l’extérieur ; 72 octets, aucune allocation ni mode sélectionnable. Le consommateur indexé conserve les feuilles de premier contact/témoin exactes et ses charges. Garde de compatibilité bit à bit/flags sous quatre FENV ; essai conditionnel sur axes nuls rejeté ([preuve](../test/benchmarks/reports/cbs-spatial-rounding-guard-20261013/README.md)). Formule et ordre conservés, pas vers zéro / +∞ désormais fourni par le kernel partagé ci-dessous |
-| Phases de premier contact CBS | [contrats](../native/internal/rgn/planning/coordination/reservation_contact_phase_contract.h), [stratégie](../native/internal/rgn/planning/coordination/contact_phases/chronological_first.h), [adaptateur indexé](../native/internal/rgn/planning/coordination/reservation_trajectory_index.h) | Oracle exact par phase et stratégie statique substituable ; attente/attente, phases mixtes puis mouvements, arrêt après un premier contact certifié. Géométrie, feuilles, stockage et charges restent dans l’index ; callbacks synchrones empruntés, aucune translation de racine, allocation ni mode ABI ajouté |
-| Capture des indices CBS | [trajectory_capture.h](../native/internal/rgn/motion/control/cbs/trajectory_capture.h), [occupant indexé](../native/internal/rgn/motion/control/cbs/indexed_occupant.h) | Valeur non copiable : conteneurs/bornes PMR possédés, points empruntés sous verrou ; ordre/identités/charges partagés, annulation et refus libèrent le scratch, aucune recherche/publication |
-| Propositions de témoin indexé | [contrat](../native/internal/rgn/planning/coordination/witness_hints/contract.h), [temps de corde commun](../native/internal/rgn/planning/coordination/witness_hints/chord_time.h), [corde globale](../native/internal/rgn/planning/coordination/witness_hints/global_chord.h), [demi-routes](../native/internal/rgn/planning/coordination/witness_hints/partitioned_chords.h) | Politiques statiques possédées par le service de paire ; temps proposés seulement, certification des feuilles réelles et repli complet dans l’index commun. Aucun premier contact promis, aucune allocation de requête ; raffinements et traversées payés, refus propagés. Corde globale conservée pour les appels historiques de l’index, demi-routes choisies explicitement dans la composition physique CBS |
-| Contacts des paires CBS | [contrats](../native/internal/rgn/motion/control/cbs/pairs/contact_contract.h), [géométrie](../native/internal/rgn/motion/control/cbs/pairs/pair_geometry.h), [premier contact](../native/internal/rgn/motion/control/cbs/pairs/cached_first_contact.h), [témoin](../native/internal/rgn/motion/control/cbs/pairs/pair_witness.h), [diagnostic](../native/internal/rgn/motion/control/cbs/pairs/pair_contact_diagnostic.h), [enrichissement](../native/internal/rgn/motion/control/cbs/pairs/pair_contact_enrichment.h) | Contrats statiques existence/premier contact distincts ; services synchrones empruntés sous verrou, kernels continus/bande partagés, diagnostic chez le consommateur, certificats positifs uniquement |
-| Graine et recherche de départ par route | [contrats](../native/internal/rgn/motion/control/reservation/departure/search_contract.h), [graine](../native/internal/rgn/motion/control/reservation/departure/conservative_tick_seed.h), [recherche](../native/internal/rgn/motion/control/reservation/departure/lazy_route.h), [composition](../native/internal/rgn/motion/control/reservation/departure/default_search.h), [catalogue](../native/internal/rgn/motion/control/reservation/departure/search.h) | Contrats statiques consommés : graines par valeur, route/callbacks empruntés synchrones, ordre arrivée/route/tick et ceiling chargés avant acceptation. Précision du quantum certifiée avant raccourci, sinon zéro et scan entièrement facturé ; aucun callback/allocation/identité retenus. Ce kernel est consommé par CBS ; la priorité partage le prédicat physique de repos, sans changer sa règle collective |
-| Admission des départs CBS | [contrats](../native/internal/rgn/motion/control/cbs/search/contract.h), [service](../native/internal/rgn/motion/control/cbs/earliest_departure.h), [kernel](../native/internal/rgn/motion/control/reservation/departure/search.h), [capacité physique/ordre](../native/internal/rgn/motion/control/reservation/departure/options.h) | Acceptation injectée, minimum inclusif et exclusion stricte, énumération paresseuse partagée ; capacité de route imposée distincte, callbacks empruntés, repos commun à la priorité sans changer sa règle collective |
-| Cache booléen relatif CBS | [sélection](../native/internal/rgn/motion/control/cbs/relative_conflicts/slot_selection_contract.h), [représentation](../native/internal/rgn/motion/control/cbs/relative_conflicts/key_layout_contract.h), [composition](../native/internal/rgn/motion/control/cbs/relative_conflicts/key_layout_selection.h), [complète](../native/internal/rgn/motion/control/cbs/relative_conflicts/keys/full_width.h), [compacte](../native/internal/rgn/motion/control/cbs/relative_conflicts/keys/packed_actor16_routes6.h), [stockage](../native/internal/rgn/motion/control/cbs/relative_conflicts/boolean_storage.h), [enrichissement](../native/internal/rgn/motion/control/cbs/relative_conflicts/enrichment_contract.h) | Contrats statiques explicites ; politique possédée const et layouts sans état. Kernel PMR query-local, non copiable/mobile ; hash logique complet, fallback facturé et capacité constante.56→32 octets, gain98304 sur cinq replays ; premier contact distinct. Deux slots privé toujours refusé contre la nouvelle référence, [cinq catégories](../test/benchmarks/reports/cbs-relative-key-layout-20261006/README.md) |
-| Certification des bandes relatives CBS | [contrat](../native/internal/rgn/motion/control/cbs/relative_bands/contract.h), [scan exact](../native/internal/rgn/motion/control/cbs/relative_bands/exact_contiguous.h), [composition](../native/internal/rgn/motion/control/cbs/band_certification.h), [orchestrateur](../native/internal/rgn/motion/control/cbs/relative_bands/delay_bands.h) | Cache et oracle empruntés synchrones sur domaine relatif admis, indices/routes complets, composante entière contiguë maximale sans combler un départ sûr ; chaque lookup et query physique conserve sa charge. Décision valeur sans PMR/référence retenue ; l’orchestrateur possède le cache et insère uniquement le certificat complet, contrôle/refus sans publication partielle |
-| Stockage des masques de routes CBS | [contrat et mutations](../native/internal/rgn/motion/control/cbs/route_masks/storage_contract.h), [mot commun](../native/internal/rgn/motion/control/cbs/route_masks/unsigned_word.h), [octet certifié](../native/internal/rgn/motion/control/cbs/route_masks/certified_byte.h), [mot complet](../native/internal/rgn/motion/control/cbs/route_masks/full_word.h), [composition](../native/internal/rgn/motion/control/cbs/route_mask_storage.h) | Largeur typée choisie une fois d’après la cardinalité maximale capturée : octet jusqu’à huit routes, uint64 sinon. Refus explicite si une disposition privée ne représente pas son catalogue ; identités, sous-ensembles, ordre numérique et calculs uint64 conservés. Domaine propriétaire du vecteur PMR ; normalisation et partition partagent le kernel de mutation, aucun algorithme/contrôle/ABI dans le stockage |
-| Matrices de différences CBS | [contrats](../native/internal/rgn/motion/control/cbs/difference_bounds/bounds_contract.h), [dense](../native/internal/rgn/motion/control/cbs/difference_bounds/dense.h), [diagonale implicite](../native/internal/rgn/motion/control/cbs/difference_bounds/zero_diagonal.h), [int8 certifié](../native/internal/rgn/motion/control/cbs/difference_bounds/bounded_int8.h), [int16 certifié](../native/internal/rgn/motion/control/cbs/difference_bounds/bounded_int16.h), [mot signé commun](../native/internal/rgn/motion/control/cbs/difference_bounds/bounded_word.h), [indexation commune](../native/internal/rgn/motion/control/cbs/difference_bounds/zero_diagonal_view.h), [composition](../native/internal/rgn/motion/control/cbs/difference_bounds_layout.h), [admission](../native/internal/rgn/motion/control/cbs/difference_bounds/constraint_contract.h), [stratégie fermée](../native/internal/rgn/motion/control/cbs/difference_bounds/closed_edge_admission.h), [composition admission](../native/internal/rgn/motion/control/cbs/difference_constraint_admission.h), [kernel](../native/internal/rgn/motion/control/cbs/relative_bands/delay_bands.h) | Vues synchrones empruntées, étendue admise avant PMR ; diagonale canonique zéro, stockage signé int8 si cap≤127, int16 si cap≤32 767, sinon int64, certifié sur la plage complète, arithmétique int64 et ordre logique/physique préservés. Lecture immuable et mutation partagent l’indexation ; admission pure chargée avant clone, décision valeur consommée sur parent inchangé/copie exacte, sans callback ni vue retenue. Fermeture et propagation partagées, mêmes contrôles ; sélection une fois par le maximum admis, snapshots immuables possédés par le domaine relatif paramétré, aucun callback/allocation/identité ABI dans les dispositions |
-| Composition mémoire CBS | [propriétaire](../native/internal/rgn/motion/control/cbs/search_memory.h), [pic PMR](../native/internal/rgn/framework/memory/peak_budget_memory_resource.h) | Propriétaire RAII stable non copiable/non mobile ; ledgers local/partagé et ressources dans leur ordre de durée de vie, aucun reclaim sous verrou ; mesure du pic générique via `std::pmr::memory_resource`, avant libération du stockage ancien |
-| Plancher admissible CBS hérité | [inherited_lower_bound.h](../native/internal/rgn/motion/control/cbs/inherited_lower_bound.h), consommé par [moteur commun](../native/internal/rgn/motion/control/cbs/search/kernel.h) | Contrat de calcul pur sur estimations absolues finies : maximum admissible sur une partition qui raffine le parent ; appliqué avant insertion, clés retenues immuables, objectifs des feuilles exacts. Identité canonique par contraintes/options ; aucun stockage, oracle ou mode ABI ajouté, restartGeneral ne transporte pas le plancher entre domaines |
-| Réduction des plages de contact | [contrats](../native/internal/rgn/planning/coordination/reservation_contact_range_contract.h), [plage entière](../native/internal/rgn/planning/coordination/contact_ranges/full_range.h), [fenêtre commune](../native/internal/rgn/planning/coordination/contact_ranges/overlap_window.h), [composition](../native/internal/rgn/planning/coordination/contact_ranges/default_range.h), [index](../native/internal/rgn/planning/coordination/reservation_trajectory_index.h) | Réduction statique synchrone sur fenêtres chronologiques admises ; seuls des enfants existants temporellement disjoints sont écartés, identités conservées, waits/feuilles inchangés. Endpoint/contrôle empruntés, aucun stockage/callback retenu ; chaque descente et paire réduite passent par l’admission partagée. Oracle continu et choix par nombre de segments communs, aucune identité ABI ajoutée |
-| Métadonnées privées CBS | [contrat owner](../native/internal/rgn/motion/control/cbs/pairs/metadata_contract.h), [cache query-local](../native/internal/rgn/motion/control/cbs/pairs/pair_estimate_slots.h) | Mots typés indépendants dans les entrées existantes56/64, PMR inchangé ; getters noexcept sans admission/allocation, vide avant première lecture payée, owner stable non mobile ; certificats/évictions préservent les mots ; le consommateur compose l’historique admis dans ce même pool, sous contrats d’indices et d’étendue |
-| Graphe d’indices de paires CBS | [contrats source/hint](../native/internal/rgn/motion/control/cbs/coupling_bounds/triangle_hint_contract.h), [contrat de rétention](../native/internal/rgn/motion/control/cbs/coupling_bounds/cycle_retention_contract.h), [graphe/parcours](../native/internal/rgn/motion/control/cbs/coupling_bounds/pair_cycle_hint.h), [ring](../native/internal/rgn/motion/control/cbs/coupling_bounds/word_pair_identity_retention.h), [façade](../native/internal/rgn/motion/control/cbs/coupling_bounds/retained_pair_cycle_hint.h), [étendue](../native/internal/rgn/motion/control/cbs/coupling_bounds/history_extent_contract.h), [composition](../native/internal/rgn/motion/control/cbs/pairs/pair_history_storage.h) | Rétention stateless/default nonthrowing injectée au moteur unique ; préfixes empruntés/pinnés, graph64 et identités complètes indépendants des certificats. Word ring et étendue fixe/admise sélectionnés actuellement, aucun pool ni callback retenu ; chaque coût utilisé reste sous probe payé, présence du cache non activée |
-| Provenance positive des identités CBS | [contrat](../native/internal/rgn/motion/control/cbs/pairs/positive_observation_contract.h), [slots](../native/internal/rgn/motion/control/cbs/pairs/pair_estimate_slots.h), [preuves/refus](../test/benchmarks/reports/cbs-positive-observation-20261006/README.md) | Événement fourni après observation complète positive payée ; bool readonly/noexcept distinct du coût et de la présence complète, bits route/minimum séparés, invalidation à chaque publication/éviction. Même pool/slots56/64 et mots intacts ; composition courante en mots, sélecteur privé par cache refusé+2 000 scratch |
-| Présence des identités complètes CBS | [contrat](../native/internal/rgn/motion/control/cbs/pairs/retained_identity_contract.h), [stockage commun](../native/internal/rgn/motion/control/cbs/pairs/pair_estimate_slots.h), [validation/encodage](../native/internal/rgn/motion/control/cbs/pairs/pair_slot_encoding.h) | Getter const/noexcept booléen sans admission/allocation/certificat : identité entière actuelle route/masque et complétude indépendante, noPath compris. Partial/éviction/collision/unsupported déclinent ; prédicats partagés avec le port payé, aucune référence échappée. Sélection nouvelle non activée ; le consommateur doit encore payer chaque certificat utilisé |
-| Identités privées des slots CBS | [contrat](../native/internal/rgn/motion/control/cbs/pairs/cache_key_contract.h), [complet](../native/internal/rgn/motion/control/cbs/pair_cache_keys/full_width.h), [acteurs32](../native/internal/rgn/motion/control/cbs/pair_cache_keys/packed_actor32.h), [moteur PMR](../native/internal/rgn/motion/control/cbs/pairs/pair_estimate_slots.h), [composition](../native/internal/rgn/motion/control/cbs/pairs/pair_cache_storage.h) | Politiques stateless/noexcept sans allocation : six mots logiques exacts, deux indices denses32 dans un mot sinon fallback64 ; masques/ticks/payloads IEEE restent64. Moteur de slots unique sous contrat de stockage, propriétaire query-local non copiable, lecture payée avant capacité/PMR et copies indépendantes des évictions ; 2 048 slots et hash inchangés, aucun ID hôte/ABI/algorithme dans la disposition ;160 admissions et12 reprises après refus sur deux layouts, capacité figée/annulation/PMR qualifiés GCC13 et Clang22 ASan/UBSan. [Gardes de robustesse](../test/benchmarks/reports/cbs-generalization-20261009/README.md) |
-| Minima de paires CBS | [contrats](../native/internal/rgn/motion/control/cbs/pairs/estimate_contract.h), [résultat payé typé](../native/internal/rgn/motion/control/cbs/pairs/route_pair_paid_estimate_contract.h), [noyau](../native/internal/rgn/motion/control/cbs/pairs/route_pair_minimum.h), [composition](../native/internal/rgn/motion/control/cbs/pairs/shared_probe_route_pair_minimum.h), [stockage](../native/internal/rgn/motion/control/cbs/pairs/pair_estimate_slots.h), [identité](../native/internal/rgn/motion/control/cbs/pairs/pair_query_identity.h), [encodage](../native/internal/rgn/motion/control/cbs/pairs/pair_slot_encoding.h) | Oracle ordinaire/primé et stockage sous concepts, [domaine](../native/internal/rgn/motion/control/cbs/domains/relative.h) possédant sa stratégie injectée/move-only sous contrat et invocation const, oracles/snapshot empruntés pour l’appel ; une lecture physique partagée, premier scalaire conservé, complétudes indépendantes. estimate expose le résultat copié du même calcul,projection historique coût sous contrat sans nouvelle lecture ;partiel de masque non utilisable comme gain positif,aucun crédit de replay. [Contrats CI](../native/tests/cbs_paid_estimate_fixture.h) et [cinq catégories](../test/benchmarks/reports/cbs-paid-estimate-contract-20261006/README.md). [Composition CI](../native/tests/cbs_pair_minimum_composition_fixture.h) et [cinq catégories](../test/benchmarks/reports/cbs-minimum-composition-20261006/README.md), empreinte du domaine par défaut conservée144/8 Clang-GCC Linux. [Diagnostic privé du pli payé](../test/benchmarks/reports/cbs-paid-fold-observation-20261006/README.md) : contrats/ownership et fenêtres bornées,3 260 graphes certifiés sans gain supplémentaire ; aucune activation ni coût gratuit. [Publication/inclusion privée](../test/benchmarks/reports/cbs-minimum-publication-20261006/README.md) : plancher hérité distinct du minimum canonique, mêmes acteurs/ticks/snapshot ; capture complète de prepare/parent et couverture connue renforçable, lectures/mémoire/calcul encore à admettre avant essai intégré. Pool PMR non copiable/non mobile de min(2 048, maximumNodes) slots 64 octets sur Linux x86_64 ; présence séparée des bits du coût, sans sentinelle, accounting par `entryBytes`, snapshot immuable, copies synchrones, masques/ticks complets ; aucun callback retenu ni mode ABI ajouté |
-| Sélection des adresses CBS | [contrat](../native/internal/rgn/motion/control/cbs/pairs/slot_selection_contract.h), [référence de test premier scalaire](../native/tests/cbs_first_scalar_pair_slot_reference.h), [masque complet](../native/internal/rgn/motion/control/cbs/pairs/full_mask_pair_slot.h), [composition](../native/internal/rgn/motion/control/cbs/pairs/shared_probe_route_pair_minimum.h) | Politique pure statique par valeur, aucun contexte retenu ni allocation ; kernel de hash du framework partagé. Une seule lecture payée/primée, identités/complétudes vérifiées indépendamment des collisions ; choix de stockage privé, aucune identité ABI ajoutée. La production compose le masque complet ; le premier scalaire est conservé uniquement dans les fixtures de régression, sous le même contrat et avec le même kernel. Les preuves historiques de 5 120 cas et quatre régressions rouge/vert restent conservées |
-| Coûts et enveloppes de départ de paires CBS | [contrat](../native/internal/rgn/motion/control/cbs/pairs/cost_bound_contract.h), [composition scalaire](../native/internal/rgn/motion/control/cbs/pairs/fixed_route_pair_cost_bound.h), [admission partagée](../native/internal/rgn/motion/control/cbs/pairs/earliest_fixed_pair_admission.h), [contrat à routes fixes](../native/internal/rgn/motion/control/cbs/pairs/fixed_pair_envelope_contract.h), [référence de l’enveloppe](../native/tests/include/rgn_test/cbs/pairs/fixed_route_pair_envelope.h), [façade scalaire](../native/internal/rgn/motion/control/cbs/pairs/radial_pair_exclusion_bound.h), [kernel radial partagé](../native/internal/rgn/motion/control/cbs/pairs/nearest_radial_pair_escape.h), [certificat de départ/contrat](../native/internal/rgn/motion/control/cbs/pairs/escape_contract.h), [mémorisation](../native/internal/rgn/motion/control/cbs/pairs/memoized_pair_cost_bound.h), [choix canonique](../native/internal/rgn/motion/control/cbs/pairs/cost_bounds.h) | Coût d’arrivée avec quantum positif commun, relaxation des trous/exclusions supplémentaires ; complétude distincte de faisabilité globale. Stratégie possédée par valeur, contexte emprunté synchrone ; cache query-local dépendant du concept, première lecture/priming/plafond/annulation communs. Aucun mode public, stockage ou géométrie ajouté ; 64 substitutions/refus et replays exacts ; options admises/fenêtre/rayon copiés définissant deux corners de départ, distincts de la complétude scalaire ; inconnus sans composante retiennent le plancher unaire, seul noPath exact retire l’enveloppe ; 52 992 cas/48 000 feuilles/387 096 préfixes Clang/GCC, aucun stockage ajouté. Agrégation complète qualifiée hors moteur ; objectif canonique corrigé par preuve dyadique/encadrement |
-| Références d’enveloppes de routes CBS | [contrats de couverture/objectif](../native/tests/include/rgn_test/cbs/pairs/route_pair_envelope_contract.h), [réduction des corners](../native/tests/include/rgn_test/cbs/fixed_pair_objective_floor.h), [traversée](../native/tests/include/rgn_test/cbs/pairs/route_pair_envelope_minimum.h) | Références de test uniquement : couverture complète des masques et réduction des corners dans l’objectif canonique. Ports synchrones, valeurs copiées et aucune géométrie dupliquée. [Retrait et tests conservés](../test/benchmarks/reports/cbs-test-reference-retirement-20261011/README.md) |
-| Capacité temporelle/objective CBS | [contrat](../native/internal/rgn/motion/control/cbs/domains/time_admission_contract.h), [admission lattice](../native/internal/rgn/motion/control/cbs/lattice_relative_time_admission.h) | Scan complet déjà payé des horloges sous verrou, temps relatifs et preuve d’objectif distincts ; absences séparées, callbacks synchrones non retenus, 405 domaines/11 664 préfixes et substitutions |
-| Voisins flottants vers zéro / +∞ | [normal_float_neighbor.h](../native/internal/rgn/framework/math/normal_float_neighbor.h) | Contrat pur équivalent à nextafter(x,+0) ou nextafter(x,+∞) ; normale binary64 intérieure par magnitude et signe encodés, kernel partagé sans duplication. Layout vérifié, zéros/subnormales/frontières de débordement/infinis/NaN/autres formats et fast-math via bibliothèque. Aucun état, allocation, mutation du mode FENV ni réglage ; flags/errno conformes à la bibliothèque, consommé par écarts/sommes et seuils du rejet spatial. Les projections binary32 gardent la bibliothèque. [Contrats et mesures](../test/benchmarks/reports/cbs-upward-float-step-20261013/README.md) |
-| Arithmétique dyadique et encadrement | [inspection](../native/internal/rgn/framework/math/dyadic_lattice.h), [preuve](../native/internal/rgn/framework/math/exact_dyadic_sum.h), [plafond multiplicatif conservateur](../native/internal/rgn/framework/numeric/conservative_factor_ceiling.h), [arrondis](../native/internal/rgn/framework/math/nonnegative_float_bounds.h) | 16414 plafonds binary64 contrôlés par rationnels exacts sur quatre builds ;facteur possédé par la famille, admission vérifiant le support IEEE/nearest/subnormales et réutilisation de down ;trois modes d'arrondi incompatibles refusés sans mutation. Helpers techniques sans navigation/allocation : lattice, mantisse/exposant/ticks vérifiés et modes numériques explicites ; 12 240 admissions rationnelles et 847/3 388 contrôles d’arrondi |
-| Topologie de graphe en mots | [kernel et contrat readonly](../native/internal/rgn/framework/graph/triangle_free_cycle.h), [oracle CI/ADL](../native/tests/triangle_free_cycle_fixture.h), [preuves](../test/benchmarks/reports/cbs-triangle-free-cycle-20261006/README.md) | Vues const/noexcept empruntées, graphe simple undirected0..64 intégralement vérifié avant classification ; composantes cycliques sans triangle, aucun poids/coût/allocation/feasibility. Invalides/étendue non supportée déclinent. Le [collecteur CBS](../native/internal/rgn/motion/control/cbs/coupling_bounds/current_retained_identity_graph.h) copie sur pile les identités positives courantes depuis les mots partagés ; le [choix de travail](../native/internal/rgn/motion/control/cbs/pair_matching/triangle_free_cycle_opportunity.h) satisfait le contrat d’éligibilité et la composition centrale l’injecte. Observations mathématiques toujours payées |
-| Raffinement retenu CBS | [contrat de raffinement](../native/internal/rgn/motion/control/cbs/pair_matching/matching_refinement_contract.h), [preuve objectif](../native/internal/rgn/motion/control/cbs/pair_matching/matching_objective_proof_contract.h), [composition](../native/internal/rgn/motion/control/cbs/matching_refinement.h), [opportunité](../native/internal/rgn/motion/control/cbs/pair_matching/retained_identity_opportunity.h), [borne](../native/internal/rgn/motion/control/cbs/coupling_bounds/retained_assignment_bound.h) | [Conversion unaire](../native/internal/rgn/motion/control/cbs/coupling_bounds/exact_unary_arrival_units.h) et [graphe entier](../native/internal/rgn/motion/control/cbs/coupling_bounds/integer_weight_assignment_bound.h) sous [contrats](../native/internal/rgn/motion/control/cbs/coupling_bounds/integer_weight_graph_bound_contract.h), stratégies possédées/injectées au collecteur ; provenance de cache séparée du calcul, affectation/cycles uniques, [cinq catégories](../test/benchmarks/reports/cbs-shared-graph-kernel-20261006/README.md). [Réemploi canonique privé et observation des intervalles](../test/benchmarks/reports/cbs-canonical-reuse-20261006/README.md) : index16 sur pile, source/cache/minimum/domaine/composition sous contrats et kernels injectés ; buffers privés supprimés mais coût encore refusé ; observer de bandes distinct de son I/O et analyse hors moteur, quatre unités strictes≤17, aucune activation. [Filtre de couverture privé et diagnostic courant](../test/benchmarks/reports/cbs-cover-diagnosis-20261006/README.md) : kernel pur, contrat et stratégie possédée séparés, dominance sans heap ni lecture physique,623 raffinements évités mais coût total refusé ; observer allocation-free et I/O séparée, quatre unités strictes ; aucune activation. [Historique hérité PMR16 privé refusé](../test/benchmarks/reports/cbs-inherited-history-refused-20261006/README.md) : contrats/transaction/plancher/composition séparés, source canonique conservée, coût de travail/mémoire trop élevé ; aucune activation. Domaine propriétaire des politiques injectées ; fold en mots primaire et maximum des bornes complètes. Métadonnées readonly empruntées distinctes des coûts payés ; inconnue=demande0, noPath uniquement sur observation complète payée. Objectif exact immuable/0..64, matrice et workspace PMR temporaires ; lectures pures, checks du kernel au plus64 lectures, refus numériques/capacité explicites. Aucun mode public/ABI/Java ajouté ; solveur rectangulaire possédé/injecté, préférence libre sélectionnée dans la composition centrale, aucun départage spécifique dans le collecteur |
-| Certification entière de cycles | [kernel et contrat des vues](../native/internal/rgn/framework/math/integral_permutation_cycle_floor.h), [régression CI](../native/tests/assignment_cycle_floor_fixture.h), [preuves](../test/benchmarks/reports/integral-cycle-floor-20261006/README.md) | Vues immuables const/noexcept empruntées, permutation vérifiée avant tout poids, somme des ceilings par cycle disjoint sur demandes entières ;0..64 et débordements/refus explicites. Aucune allocation/navigation/feasibility/potentiel flottant ; le consommateur certifie objectif et poids. Framework isolé et matcher partagé, consommateur CBS qualifié dans son [périmètre retenu](../test/benchmarks/reports/cbs-retained-assignment-20261006/README.md) |
-| Affectation rectangulaire | [contrats domaine/politique](../native/internal/rgn/framework/assignment/linear_assignment_contract.h), [étendue/stockage](../native/internal/rgn/framework/assignment/linear_assignment_workspace.h), [kernel](../native/internal/rgn/framework/assignment/primal_dual_assignment.h), [formation consommatrice](../native/src/planning/coordination/navigation_formation.cpp), [preuves](../test/benchmarks/reports/shared-assignment-20261006/README.md) | Coûts non négatifs/infini et contrôle empruntés sur snapshot stable, départage injecté, six allocations query-local historiques avec allocator fourni/PMR comptabilisé ; forme admise avant sentinel. Pas de géométrie/ABI/callback retenu ; composition injecte la politique, consommateurs certifient objectif/publication. Potentiels non finis refusés, précision numérique appartient au contrat du consommateur ; [kernel unique](../native/internal/rgn/framework/assignment/primal_dual_kernel.h), [contrat de départage](../native/internal/rgn/framework/assignment/column_preference_contract.h), ordre ascendant historique et [préférence libre](../native/internal/rgn/framework/assignment/free_column_assignment.h) possédés. CBS injecte la préférence libre ; formations gardent les traces historiques. Optimum/capacité/annulation communs, [cinq catégories](../test/benchmarks/reports/cbs-free-column-20261010/README.md) Protocole statique de travail indépendant du départage :`preserve` conserve les traces historiques ;`omitZero` garde un checkpoint par pas nul et retire uniquement les écritures sans effet. Préférence libre CBS optée à la composition,ordre ascendant inchangé ;workspace frais et finitude des pas non nuls sous contrat. [Régression et ressources](../test/benchmarks/reports/assignment-zero-potentials-20261016/README.md) |
-| Sélection du travail de matching CBS | [contrat](../native/internal/rgn/motion/control/cbs/pair_matching/work_eligibility_contract.h), [adaptateur physique](../native/internal/rgn/motion/control/cbs/pair_matching/physical_pair_work.h), [parcours partagé](../native/internal/rgn/motion/control/cbs/coupling_bounds/first_positive_disjoint_groups.h), [preuves](../test/benchmarks/reports/cbs-pair-work-20261006/README.md) | Après admission de travail/membre libre et avant coûts/certificats, nœud const. False décline une contribution, ne certifie ni clearance/faisabilité/noPath. Géométrie chez le domaine, kernel/somme/validation communs ; injection par clique, aucun pool/callback retenu ni mode/ABI Java |
-| Matching de borne CBS | [contrats](../native/internal/rgn/motion/control/cbs/pair_matching/matching_contract.h), [groupes](../native/internal/rgn/motion/control/cbs/coupling_bounds/disjoint_group_contract.h), [parcours unique](../native/internal/rgn/motion/control/cbs/coupling_bounds/first_positive_disjoint_groups.h), [exact](../native/internal/rgn/motion/control/cbs/pair_matching/exact_dyadic_disjoint.h), [conservateur](../native/internal/rgn/motion/control/cbs/pair_matching/first_positive_disjoint.h), [gain réel](../native/internal/rgn/motion/control/cbs/coupling_bounds/pair_real_cost_gain.h), [plancher](../native/internal/rgn/motion/control/cbs/coupling_objective_floor.h), [composition](../native/internal/rgn/motion/control/cbs/pairs/pair_matching.h) | La composition fournit au domaine la stratégie exacte uniquement avec preuve complète du même objectif/snapshot ; encadrement générique sinon, certificat entier à deux termes consommé directement. Normalisation avant gel, PMR query-local détruit au retour/refus, budgets et slots64 inchangés ; aucune géométrie, callback ou mode ABI dupliqué |
-| Préparation/support des routes CBS | [contrats](../native/internal/rgn/motion/control/cbs/routes/support_contract.h), [collecteur](../native/internal/rgn/motion/control/cbs/routes/complete_route_support.h), [normalisation](../native/internal/rgn/motion/control/cbs/routes/route_support_normalization.h), [minimum unaire](../native/internal/rgn/motion/control/cbs/routes/route_mask_departure.h), [domaine relatif](../native/internal/rgn/motion/control/cbs/domains/relative.h) | `ReservationCbsDomain::prepare` normalise uniquement les nœuds non admis, clés ensuite immuables ; preuves complètes noPath sur snapshot/fenêtre et départ nul, inconnus conservés. Collecteur fixe 1 024 octets stack, aucun callback/indice/allocator retenu ; réduction stricte puis matching/objectifs communs, refus sans publication, aucun mode ABI ajouté |
-| Admissions de recherche CBS | [contrats](../native/internal/rgn/motion/control/cbs/search/contract.h), [travail](../native/internal/rgn/motion/control/cbs/execution_admission.h), [arrivée](../native/internal/rgn/motion/control/cbs/arrival_objective.h), [points](../native/internal/rgn/motion/control/cbs/point_admission.h) | Concepts exigés par le contexte commun ; contrôles/callback/compteur empruntés, objectif final repos partagé, aucune allocation ni publication ; existence bool/contact optionnel sous le même port sans consommer le temps |
-| File Open et ordre CBS possédés | [port Open/Factory](../native/internal/rgn/planning/coordination/frontier/open_contract.h), [ordre](../native/internal/rgn/planning/coordination/frontier/order_contract.h), [factory de recherche](../native/internal/rgn/planning/coordination/frontier/search_factory_contract.h), [factory heap](../native/internal/rgn/planning/coordination/frontier/binary_heap_factory.h), [ordre exact](../native/internal/rgn/motion/control/cbs/search/exact_order.h), [port focal](../native/internal/rgn/planning/coordination/frontier/focal_contract.h), [file focal](../native/internal/rgn/planning/coordination/frontier/focal.h), [contrat de famille](../native/internal/rgn/motion/control/cbs/search/contract.h), [catalogue de recherche](../native/internal/rgn/motion/control/cbs/search/algorithms.h), [heap exact](../native/internal/rgn/planning/coordination/frontier/binary_heap.h), [admission](../native/internal/rgn/planning/coordination/cbs_frontier.h), [preuves](../test/benchmarks/reports/cbs-open-contract-20261007/README.md) | Owner query-local PMR non copiable/mobile, comparateur possédé par valeur, factory empruntée uniquement à la construction et élision garantie ;port substituable push/pop/empty/clear. Admission/quota/clés/rebind restent dans CbsFrontier ;CBS physique et MAPF gardent leurs domaines et garanties. Factory liée aux types par valeur possédée ;racine/admission enfant dans le moteur commun22→11. [Preuves de composition](../test/benchmarks/reports/cbs-search-composition-20261007/README.md). Familles publiques exact/boundedArrival (ABI1.124), implémentations séparées et configuration possédée ;[preuves publiques](../test/benchmarks/reports/cbs-bounded-public-20261007/README.md). EES et ses ports exclusifs retirés ; sélection des conflits au retrait sous le contrat existant, sans modèle appris ni observation retenue. Identité2 refusée. [Preuve du retrait](../test/benchmarks/reports/cbs-ees-removal-20261009/README.md). Heap exact/ordre/allocations historiques conservés ;clear libère les payloads et peut garder la capacité |
-| Rétention des états CBS développés | [contrat](../native/internal/rgn/motion/control/cbs/search/retention/contract.h), [clé possédée](../native/internal/rgn/motion/control/cbs/canonical_search_key.h), [nœud entier](../native/internal/rgn/motion/control/cbs/search/retention/whole_node.h), [clé complète](../native/internal/rgn/motion/control/cbs/search/retention/canonical_key.h), [composition](../native/internal/rgn/motion/control/cbs/node_retention.h), [frontière partagée](../native/internal/rgn/planning/coordination/cbs_frontier.h) | Politique statique après tous les enfants, options/contraintes immuables complètes ; extraction avant move noexcept, même set node handle/PMR propriétaire, chevauchement payé, aucun travail/réadmission. Allocation refusée, alias forts et move throwing gardent le nœud ; frontier vide sans allocation. Préconditions série, équivalence/nonthrowing/pas d’alias faible/raw ni réentrance ; résultat explicite. MAPF conserve sa clé propre, aucun mode ABI ou algorithme de route dans cette gestion de propriété |
-| Préparation géométrique du suivi | [tracking_intent.h](../native/internal/rgn/motion/following/tracking_intent.h), [follower](../native/src/motion/following/navigation_path_follower.cpp) et [trajectory_tracking.h](../native/internal/rgn/motion/following/trajectory_tracking.h) | `TrackingIntent`/`TrackingApproach` : proposition géométrique et borne d'approche, jamais certificat. `TrackingPreference` est la valeur cap/vitesse préparée par `TrackingIntent::preference` : aperçu filtré sans support retenu, cible/vitesse géométriques avec support physique, caps d'approche et de corde conservés. Orientation/dynamique/publication restent au contrôleur/exécuteur ; ancien helper de vitesse retiré. [Ownership et refus conservés](../test/benchmarks/reports/tracking-preference-20261028/README.md). Le producteur possède aussi l'endpoint terminal visible/ordonné via `setTerminal`, partagé avec la courbe ; un preview/intermédiaire ne l'accorde pas. `ControllerIntent` transporte ces faits privés sans rétention. `control/arrival/terminal_response.h` propose une réponse discrète à état complet O(1), sans allocation ni nouveau quota ; contrôleur/certificats/exécuteur gardent leurs autorités. `following/trajectory_tracking.cpp` partage la borne énergétique de courbure avec sa distance d’arc ; `control/velocity_intent.h` possède `ExactRestCapture`/`prepareExactRestCapture`, calcul pur de zéro vitesse puis relâchement d’accélération à position constante, réutilisé par la préparation et le contrôleur. Aucun grant de support/publication ni nouveau rollout ; [preuves](../test/benchmarks/reports/tracking-curvature-capture-20261028/README.md). Direction, borne géométrique et réponse terminale sont des étapes pures séparées ; [qualification](../test/benchmarks/reports/terminal-response-20261027/README.md). Un index privé conserve le virage retenu après avance du curseur, jusqu'au passage observé de son plan entrant ou sortie de l'horizon utilisateur ; copie/rollback dans `ControllerTrackingState`. O(D+1) pour D doublons entrants, O(1) mémoire, aucun nouvel oracle/allocation. Préparation source O(K), coûts de support/prévision séparés. Source immuable, autorité inchangée ; tailles C++ 368/760, transports conservés. Noyau hérité cognitif 113 et autres scans partiels sous ARCH-001 ; [preuves et limites](../test/benchmarks/reports/retained-approach-frontier-20261027/README.md) Le helper privé `representableIntentVelocity` du contrôleur conserve une intention déjà mobile ; la correction commune sur son rayon reste réservée au déplacement entièrement perdu par arrondi. La correction cartésienne partielle reste après filtrage sous certificat partagé ; aucune permission latérale ajoutée au suivi orienté. Calcul pur partagé par préparation ordinaire/terminale, sans nouvel owner public ; [preuves et limites](../test/benchmarks/reports/controller-intent-representation-20261029/README.md) |
-| Visibilité des cibles de suivi | [steering_visibility.h](../native/internal/rgn/motion/following/steering_visibility.h), consommé par le follower discret et `movement_controller.cpp` | Contrat statique de sampler et oracle `TrajectoryConstraint` empruntés ; origine optionnelle possédée par valeur immuable, longueur du raccord décomptée avant le preview, certifiée dans les mêmes R+1 sondes. Projection de la jambe active dans son propriétaire discret, sans allocation ni changement de curseur/ABI |
-| Projection du suivi de courbe | [trajectory_projection.h](../native/internal/rgn/motion/following/trajectory_projection.h), consommé par `movement_controller.cpp` | Projection continue dans la fenêtre ordonnée, sans allocation ni oracle ; indépendante du rayon d'arrivée, progression monotone portée par le contrôleur |
-| Lecture de position des courbes | [position_sampling.h](../native/internal/rgn/motion/trajectory/position_sampling.h), implémenté dans [navigation_trajectory_sampling.cpp](../native/src/motion/trajectory/navigation_trajectory_sampling.cpp) et consommé par la projection | Contrat privé de valeur empruntant une courbe immuable : même présence et mêmes bits de position que la lecture complète, garde de frame partagé ; seule la courbure non retournée est omise. Localisation commune O(log A) pour A échantillons d’arc, frame O(1), sans cache/allocation/oracle ni changement d’ABI ou de réglage. Lecture complète conservée pour les cibles et l’anticipation de courbure. Contrat testé par la cible interne dédiée `rgn.trajectory-position`, sans exposer les headers privés aux tests publics de lissage ; qualification ciblée sous PLAN-001/ARCH-001 : 107 contrats par plateforme, oracle bit à bit, replays/benchmarks et quatre profils ; [périmètre et limites](../test/benchmarks/reports/trajectory-position-read-20261019/README.md) |
-| Préparation du corps piloté | [navigation_driven_motion.cpp](../native/src/motion/control/navigation_driven_motion.cpp), `prepareDrivenBody` privé | Profil, modèle, réglages, observation, intention et freinage empruntés pour un appel ; aucun contrôleur ou oracle transmis. Candidat complet optionnel, origine modèle/parking distincte de l’achèvement, travail mesuré conservé sur refus renvoyé. Le caller garde validité, support et transaction de publication ; aucune nouvelle autorité physique ou identité publique. [Qualification ciblée](../test/benchmarks/reports/driven-body-owner-20261030/README.md). |
-| Admission physique synchrone ou différée | [avoidance/intents](../native/internal/rgn/motion/avoidance/intents), [contrat public](../native/include/rgn/motion/avoidance/prepared_avoidance_intents.h) | `IntentStep`, `IntentRuntime`, `IPhysicalAvoidanceStep` et `IPhysicalAvoidanceIntents` ; capture, prévision et certificat final communs. La capture conserve ses étapes privées dans le même propriétaire : préflight worker, admission/copie du graphe et premières commandes sous read-set ; aucun nouveau wrapper public ou état retenu. [Composition et retour ciblé](../test/benchmarks/reports/intent-capture-pipeline-20261022/README.md). Reprise : support du MotionPlan et preview utilisateur emprunté via [ControllerIntentAccess](../native/internal/rgn/motion/control/controller_intent_access.h). [Qualification ciblée](../test/benchmarks/reports/ground-intent-continuation-20261015/README.md) |
-| Enveloppe corporelle axiale | [contrat de valeur](../native/internal/rgn/motion/constraints/axial_body_projection.h), [certificat](../native/internal/rgn/motion/avoidance/intents/intent_forecast_collision.h) | Observation par valeur de la forme réelle ; projection exacte par suppression de coordonnée. Le certificat de paire réutilise l’oracle continu commun, conserve sa réserve numérique et charge chaque appel au quota existant. Remplacement terminal et réutilisation doivent préserver toutes les enveloppes. Capacités absentes : preuve sphérique conservée ; aucune rotation hôte prédite. |
+| Historique et groupes CBS retenus | [contrat d’étendue](../modules/rgn-engine/internal/rgn/motion/control/cbs/coupling_bounds/history_extent_contract.h), [politiques fixe/admise et kernel](../modules/rgn-engine/internal/rgn/motion/control/cbs/coupling_bounds), [source](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/pair_history_storage.h), [port retained](../modules/rgn-engine/internal/rgn/motion/control/cbs/pair_matching/retained_matching_pair_contract.h), [composition](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/pair_matching.h) | Ownership query-local emprunté, mots déjà admis, identités complètes/canaries ; metadata choisit uniquement des probes encore payées. Triangle puis extension uniforme à quatre derrière contrats, parcours/validation/somme communs, objectif entier complètement certifié ; absence/incomplet décline. Aucun pool ni mode ABI ajouté |
+| Identifiants typés génériques | [framework/identity](../modules/rgn-engine/include/rgn/framework/identity) | `typed_identifier.h` ; identités C++ existantes conservées |
+| Unités et valeurs de navigation | [navigation/foundation](../modules/rgn-engine/include/rgn/navigation/foundation) | `navigation_types.h` et `navigation_identity_values.h` ; IDs persistés intégrés partagés C++/C et contrôlés avec Java, significations métier hors kernel |
+| Cellules uint32 empruntées | [contrats](../modules/rgn-engine/internal/rgn/framework/memory/word_storage_contract.h), [projection typée](../modules/rgn-engine/internal/rgn/framework/memory/member_word_view.h) | Vues synchrones sur membres uint32 admis, sans casts/padding/allocation, const slots readonly, préfixes hors capacité absents avant span ; propriétaire pinne les objets, clients possèdent indices/init/reset/synchronisation et sémantique, aucune identité ou certification de navigation |
+| Budgets mémoire et ownership des allocations | [framework/memory](../modules/rgn-engine/include/rgn/framework/memory), [helpers privés](../modules/rgn-engine/internal/rgn/framework/memory) | `RetainedMemoryBudget`, `OwnedBudgetMemoryResource` ; les constructeurs de plan/courbe capturent une propriété locale du ledger avant les callbacks hôte, chaque enfant/admission conserve cette identité. Aucun nouveau framework : le constructeur contraint partage une capture RAII privée et le fitter ; son ledger explicite couvre aussi les plans préparés encore vivants, distinct de la rétention Engine. [Admission native et limites](../test/benchmarks/reports/constrained-plan-construction-20261018/README.md). Les contrats de préparation et rétention restent distincts ; [qualification ciblée et limites](../test/benchmarks/reports/memory-ledger-callbacks-20261018/README.md) |
+| Catalogue immuable de stratégies | [static_algorithm_table.h](../modules/rgn-engine/internal/rgn/framework/dispatch/static_algorithm_table.h) | `StaticAlgorithmTable` ; partagé par les stratégies natives et Studio |
+| Adjacence indexée immuable | [indexed_adjacency.h](../modules/rgn-engine/internal/rgn/world/topology/indexed_adjacency.h), [composition entrante](../modules/rgn-engine/src/planning/incremental/navigation_incremental_routes.cpp) | Contrat de données/projection pure `IndexedEndpoint` ; un buffer offsets/indices au ledger, ordre original, vues constantes empruntées, ownership mobile non copiable et admission/libération partagée. Noyau lié au framework seul ; entrées LPA*/D* et sorties `GraphStorage` réutilisent le contrat, après validation immuable des endpoints. [Sorties, publication et ownership](../test/benchmarks/reports/connectivity-packed-adjacency-20261014/README.md). [Qualification](../test/benchmarks/reports/incremental-packed-adjacency-20261014/README.md) |
+| Clé complète de la frontière LPA*/D* | [frontier_key.h](../modules/rgn-engine/internal/rgn/planning/incremental/frontier_key.h), [moteur partagé](../modules/rgn-engine/src/planning/incremental/navigation_incremental_routes.cpp) | Estimation, Score coût/sauts, puis ID immuable chez le tas ; calcul frais du focus/offset conservé, aucune réparation d'un ordre inchangé, aucune rétention/allocation/configuration. Contrat de valeur pur, policies/dispatch/budgets communs conservés. [Qualification](../test/benchmarks/reports/incremental-unchanged-frontier-20261014/README.md) |
+| File prioritaire stable et retrait des tâches | [framework/scheduling](../modules/rgn-engine/internal/rgn/framework/scheduling) | `PriorityWorkQueue`, indépendante de la navigation |
+| Annulation composée et échéance | [framework/execution](../modules/rgn-engine/include/rgn/framework/execution) | Vue empruntée et polling sans allocation ; max désactive l’horloge, annulation prioritaire, échéance finie consultée à chaque poll ; `QueryControl` conserve ownership/observateur, planning traduit les statuts. [Qualification ciblée](../test/benchmarks/reports/execution-unlimited-clock-20261012/README.md) |
+| Ordonnancement des requêtes | [engine/scheduling](../modules/rgn-engine/internal/rgn/engine/scheduling), [contrat public](../modules/rgn-engine/include/rgn/engine/scheduling) | `NavigationQueryScheduler`, admission et cycle de vie métier |
+| Registres typés et handles à génération | [engine/registry](../modules/rgn-engine/include/rgn/engine/registry), [mécanismes génériques](../modules/rgn-engine/internal/rgn/framework/registry) | `SlotRegistry` technique ; registres de providers/politiques/modèles dans leur domaine |
+| Configuration chaînée | [engine/configuration](../modules/rgn-engine/include/rgn/engine/configuration) | Setups typés ; valeurs par défaut dans [config](../config/navigation.schema.json) |
+| Contrats de requête et contrôle d'exécution | [planning/core](../modules/rgn-engine/include/rgn/planning/core) | Providers, planners, budgets et interruption |
+| Présence dans une transaction de graphe | [MultiDomainPlanner](../modules/rgn-engine/src/planning/multi_domain/multi_domain_planner.cpp) | Le propriétaire existant prête un marqueur sous son verrou récursif ; tête TLS sans destructeur ni conteneur alloué. Retrait avant déverrouillage, y compris sur exception ; vues de travail réservées au thread écrivain, snapshots publiés pour les autres. Insertion O(1), appartenance/retrait O(k) pour k planners actifs, deux pointeurs par propriétaire. Aucune nouvelle publication, autorité ou politique ; [contrats et preuves ciblés](../test/benchmarks/reports/graph-thread-lifetime-20261028/README.md). |
+| Coût des transitions multidomaines | [route_search_support.h](../modules/rgn-engine/internal/rgn/planning/multi_domain/route_search_support.h) | Contrat de valeur pur partagé par les recherches avant/bidirectionnelle : ordre des additions conservé, borne depuis un coût provider non négatif, aucune estimation omise pour une requête partielle. O(1) sans allocation/rétention ; read-set, admissions et autorité d'exécution restent chez leurs propriétaires. [Mesures et limites](../test/benchmarks/reports/domain-route-cost-20261024/README.md) |
+| Tentative de recherche bidirectionnelle | [bidirectional_route_search.cpp](../modules/rgn-engine/src/planning/multi_domain/bidirectional_route_search.cpp) | Propriétaire privé synchrone : indices, fronts, labels, compteur cumulé et read-set ; étapes de préparation, guidage/vérification, relaxation et matérialisation distinctes. Interface conservée ; guidage jusqu’à la première route complète sous le même quota cumulé, puis vérification bidirectionnelle avec le reliquat. Ni publication de mouvement ni nouvelle autorité. [Ordonnancement, preuves et limites](../test/benchmarks/reports/route-feasible-first-20261027/README.md). [Revue, conservation et limites](../test/benchmarks/reports/bidirectional-owner-20261027/README.md) |
+| Propositions spatiales de politique et composition de route | [capacité](../modules/rgn-engine/internal/rgn/planning/core/query_waypoint_proposals.h), [port et limites](../modules/rgn-engine/internal/rgn/planning/core/query_waypoint_route.h), [composition](../modules/rgn-engine/src/planning/core/query_waypoint_route.cpp) | Propositions finies empruntées ; chaque segment utilise la recherche native et le filtre conservé. Réemploi de `PathComposer`, minimum de coût fini, refus sans préfixe, scratch supplémentaire admis ; Ground possède le quota d'expansions cumulé et les gardes de publication. La politique rectangulaire appartient à Engine/session ; aucun algorithme Engine importé dans Ground. [Qualification et limites](../test/benchmarks/reports/ground-policy-detours-20261018/README.md) |
+| Routage incrémental retenu | [contrat public](../modules/rgn-engine/include/rgn/planning/incremental/navigation_incremental_routes.h), [politiques](../modules/rgn-engine/internal/rgn/planning/incremental/search_policy.h), [noyau partagé](../modules/rgn-engine/src/planning/incremental/navigation_incremental_routes.cpp), [snapshot](../modules/rgn-engine/internal/rgn/world/topology/connectivity_snapshot.h) | LPA* inverse/D* Lite : g/rhs, clés, budgets et publication communs ; relaxation locale de l’arête changée, scan complet sur dégradation, ordre ascendant des sorties sous contrat. Backend batch séparé ; [qualification ciblée](../test/benchmarks/reports/incremental-edge-relaxation-20261012/README.md) |
+| Réservations et coordination | [planning/coordination](../modules/rgn-engine/include/rgn/planning/coordination), [motion/control](../modules/rgn-engine/include/rgn/motion/control) | Planification, certification puis exécution physiques |
+| Composition des domaines CBS | [contrat](../modules/rgn-engine/internal/rgn/motion/control/cbs/search/contract.h), [composition physique](../modules/rgn-engine/internal/rgn/motion/control/cbs/domain_composition.h) | Admission relative et factories de ressources sous contrat statique ; recherche injectée, PMR et comptabilité communs empruntés. Scratch relatif libéré avant restartGeneral ; refus propagés, aucun moteur, diagnostic ou publication dans ce module. Scheduler physique comme consommateur ; 141 substitutions et frontières qualifiées ; référence minimale de composition uniquement en test, 3456 paires face à l’oracle exhaustif et 24 refus. Surcoût relatif mesuré sur les petits catalogues ; dimensionnement des caches et grands catalogues encore à qualifier |
+| Choix de conflit CBS physique | [contrat](../modules/rgn-engine/internal/rgn/motion/control/cbs/search/contract.h), [premier conflit](../modules/rgn-engine/internal/rgn/motion/control/cbs/first_conflict.h), [contrat de rang](../modules/rgn-engine/internal/rgn/motion/control/cbs/conflict_selection/rank_contract.h), [arrivées maximales](../modules/rgn-engine/internal/rgn/motion/control/cbs/conflict_selection/largest_arrival.h), [scan payé](../modules/rgn-engine/internal/rgn/motion/control/cbs/conflict_selection/ranked.h), [composition possédée](../modules/rgn-engine/internal/rgn/motion/control/cbs/conflict_selection/configured.h) | Politiques statiques empruntant certificats et budgets du contexte ;composition par valeur/table immuable dans `ReservationCbsScheduler`, premier conflit pour exact/facteur1, arrivées cumulées maximales pour boundedArrival facteur>1. Scan certifié payé/annulable, absence après toutes les paires, ties historiques ;rang ordinal distinct des preuves de collision/coût. Moteur partagé relatif/général, aucun callback/allocation/nœud/mode ABI supplémentaire ;[qualification ciblée](../test/benchmarks/reports/cbs-arrival-conflicts-20261007/README.md) |
+| Admission temporelle CBS | [time_domain.h](../modules/rgn-engine/internal/rgn/motion/control/cbs/time_domain.h) | Contrats de valeur fenêtre/horizon ; appelés après validation du groupe, aucune allocation/rétention de callback ; mêmes timestamps, contrôles et plafonds pour routes fixes/catalogues |
+| Admission de sortie CBS | [output_admission.h](../modules/rgn-engine/internal/rgn/motion/control/cbs/output_admission.h) | Étendue vérifiée du payload standard et leases locale/partagée ; `ReservationCbsScheduler` conserve leur scope jusqu'au dernier contrôle ; aucune éviction/rétention de callback, refus et rollback explicites |
+| Matérialisation de sortie CBS | [output_payload.h](../modules/rgn-engine/internal/rgn/motion/control/cbs/output_payload.h) | Valeur scratch PMR possédée, resource empruntée ; conversion hold/horizon et copie standard sous lease, métadonnées/identités conservées ; scheduler garde contrôle final et publication |
+| Certificat des extrémités CBS fixes | [fixed_endpoints.h](../modules/rgn-engine/internal/rgn/motion/control/cbs/fixed_endpoints.h) | Calcul pur sur vues validées, paire chargée dans l'ordre ; initial commun ou buts exacts sans région de destination, aucune allocation/callback retenu ; absence distincte d'un certificat de trajectoire mobile |
+| Occupation physique CBS | [contrat](../modules/rgn-engine/internal/rgn/motion/control/cbs/search/contract.h), [implémentation](../modules/rgn-engine/internal/rgn/motion/control/cbs/physical_occupancy.h), [diagnostics](../modules/rgn-engine/internal/rgn/motion/control/cbs/occupancy_admission.h) | Concept statique, vues/cache/contrôles empruntés sous verrou ; tiers avant participants fixés, propre restriction ignorée ; diagnostic distinct de l'oracle, aucun callback alloué ou retenu |
+| Capacité retenue CBS | [retained_capacity.h](../modules/rgn-engine/internal/rgn/motion/control/cbs/retained_capacity.h) | Valeur PMR non copiable possédant les identités remplacées ; tiers/points/capacité calculés sur snapshot emprunté sous verrou ; cardinalité maximale des catalogues capturée dans la boucle des propriétaires, sans charge/allocation ajoutée ; croissance, ordre des refus et caps conservés, aucun indice/trajectoire copié |
+| Rejet spatial des indices CBS | [reservation_spatial_bounds.h](../modules/rgn-engine/internal/rgn/planning/coordination/reservation_spatial_bounds.h) | Contrat de calcul pur : segment/jointure conservateurs, rejet uniquement si séparation certaine ; projections positives de norme 2, négatives de norme √3 et somme de leurs normes au carré égale à quatre fois celle du déplacement. Calcul des écarts partagé, sommes vers le bas et rayons vers l’extérieur ; 72 octets, aucune allocation ni mode sélectionnable. Le consommateur indexé conserve les feuilles de premier contact/témoin exactes et ses charges. Garde de compatibilité bit à bit/flags sous quatre FENV ; essai conditionnel sur axes nuls rejeté ([preuve](../test/benchmarks/reports/cbs-spatial-rounding-guard-20261013/README.md)). Formule et ordre conservés, pas vers zéro / +∞ désormais fourni par le kernel partagé ci-dessous |
+| Phases de premier contact CBS | [contrats](../modules/rgn-engine/internal/rgn/planning/coordination/reservation_contact_phase_contract.h), [stratégie](../modules/rgn-engine/internal/rgn/planning/coordination/contact_phases/chronological_first.h), [adaptateur indexé](../modules/rgn-engine/internal/rgn/planning/coordination/reservation_trajectory_index.h) | Oracle exact par phase et stratégie statique substituable ; attente/attente, phases mixtes puis mouvements, arrêt après un premier contact certifié. Géométrie, feuilles, stockage et charges restent dans l’index ; callbacks synchrones empruntés, aucune translation de racine, allocation ni mode ABI ajouté |
+| Capture des indices CBS | [trajectory_capture.h](../modules/rgn-engine/internal/rgn/motion/control/cbs/trajectory_capture.h), [occupant indexé](../modules/rgn-engine/internal/rgn/motion/control/cbs/indexed_occupant.h) | Valeur non copiable : conteneurs/bornes PMR possédés, points empruntés sous verrou ; ordre/identités/charges partagés, annulation et refus libèrent le scratch, aucune recherche/publication |
+| Propositions de témoin indexé | [contrat](../modules/rgn-engine/internal/rgn/planning/coordination/witness_hints/contract.h), [temps de corde commun](../modules/rgn-engine/internal/rgn/planning/coordination/witness_hints/chord_time.h), [corde globale](../modules/rgn-engine/internal/rgn/planning/coordination/witness_hints/global_chord.h), [demi-routes](../modules/rgn-engine/internal/rgn/planning/coordination/witness_hints/partitioned_chords.h) | Politiques statiques possédées par le service de paire ; temps proposés seulement, certification des feuilles réelles et repli complet dans l’index commun. Aucun premier contact promis, aucune allocation de requête ; raffinements et traversées payés, refus propagés. Corde globale conservée pour les appels historiques de l’index, demi-routes choisies explicitement dans la composition physique CBS |
+| Contacts des paires CBS | [contrats](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/contact_contract.h), [géométrie](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/pair_geometry.h), [premier contact](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/cached_first_contact.h), [témoin](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/pair_witness.h), [diagnostic](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/pair_contact_diagnostic.h), [enrichissement](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/pair_contact_enrichment.h) | Contrats statiques existence/premier contact distincts ; services synchrones empruntés sous verrou, kernels continus/bande partagés, diagnostic chez le consommateur, certificats positifs uniquement |
+| Graine et recherche de départ par route | [contrats](../modules/rgn-engine/internal/rgn/motion/control/reservation/departure/search_contract.h), [graine](../modules/rgn-engine/internal/rgn/motion/control/reservation/departure/conservative_tick_seed.h), [recherche](../modules/rgn-engine/internal/rgn/motion/control/reservation/departure/lazy_route.h), [composition](../modules/rgn-engine/internal/rgn/motion/control/reservation/departure/default_search.h), [catalogue](../modules/rgn-engine/internal/rgn/motion/control/reservation/departure/search.h) | Contrats statiques consommés : graines par valeur, route/callbacks empruntés synchrones, ordre arrivée/route/tick et ceiling chargés avant acceptation. Précision du quantum certifiée avant raccourci, sinon zéro et scan entièrement facturé ; aucun callback/allocation/identité retenus. Ce kernel est consommé par CBS ; la priorité partage le prédicat physique de repos, sans changer sa règle collective |
+| Admission des départs CBS | [contrats](../modules/rgn-engine/internal/rgn/motion/control/cbs/search/contract.h), [service](../modules/rgn-engine/internal/rgn/motion/control/cbs/earliest_departure.h), [kernel](../modules/rgn-engine/internal/rgn/motion/control/reservation/departure/search.h), [capacité physique/ordre](../modules/rgn-engine/internal/rgn/motion/control/reservation/departure/options.h) | Acceptation injectée, minimum inclusif et exclusion stricte, énumération paresseuse partagée ; capacité de route imposée distincte, callbacks empruntés, repos commun à la priorité sans changer sa règle collective |
+| Cache booléen relatif CBS | [sélection](../modules/rgn-engine/internal/rgn/motion/control/cbs/relative_conflicts/slot_selection_contract.h), [représentation](../modules/rgn-engine/internal/rgn/motion/control/cbs/relative_conflicts/key_layout_contract.h), [composition](../modules/rgn-engine/internal/rgn/motion/control/cbs/relative_conflicts/key_layout_selection.h), [complète](../modules/rgn-engine/internal/rgn/motion/control/cbs/relative_conflicts/keys/full_width.h), [compacte](../modules/rgn-engine/internal/rgn/motion/control/cbs/relative_conflicts/keys/packed_actor16_routes6.h), [stockage](../modules/rgn-engine/internal/rgn/motion/control/cbs/relative_conflicts/boolean_storage.h), [enrichissement](../modules/rgn-engine/internal/rgn/motion/control/cbs/relative_conflicts/enrichment_contract.h) | Contrats statiques explicites ; politique possédée const et layouts sans état. Kernel PMR query-local, non copiable/mobile ; hash logique complet, fallback facturé et capacité constante.56→32 octets, gain98304 sur cinq replays ; premier contact distinct. Deux slots privé toujours refusé contre la nouvelle référence, [cinq catégories](../test/benchmarks/reports/cbs-relative-key-layout-20261006/README.md) |
+| Certification des bandes relatives CBS | [contrat](../modules/rgn-engine/internal/rgn/motion/control/cbs/relative_bands/contract.h), [scan exact](../modules/rgn-engine/internal/rgn/motion/control/cbs/relative_bands/exact_contiguous.h), [composition](../modules/rgn-engine/internal/rgn/motion/control/cbs/band_certification.h), [orchestrateur](../modules/rgn-engine/internal/rgn/motion/control/cbs/relative_bands/delay_bands.h) | Cache et oracle empruntés synchrones sur domaine relatif admis, indices/routes complets, composante entière contiguë maximale sans combler un départ sûr ; chaque lookup et query physique conserve sa charge. Décision valeur sans PMR/référence retenue ; l’orchestrateur possède le cache et insère uniquement le certificat complet, contrôle/refus sans publication partielle |
+| Stockage des masques de routes CBS | [contrat et mutations](../modules/rgn-engine/internal/rgn/motion/control/cbs/route_masks/storage_contract.h), [mot commun](../modules/rgn-engine/internal/rgn/motion/control/cbs/route_masks/unsigned_word.h), [octet certifié](../modules/rgn-engine/internal/rgn/motion/control/cbs/route_masks/certified_byte.h), [mot complet](../modules/rgn-engine/internal/rgn/motion/control/cbs/route_masks/full_word.h), [composition](../modules/rgn-engine/internal/rgn/motion/control/cbs/route_mask_storage.h) | Largeur typée choisie une fois d’après la cardinalité maximale capturée : octet jusqu’à huit routes, uint64 sinon. Refus explicite si une disposition privée ne représente pas son catalogue ; identités, sous-ensembles, ordre numérique et calculs uint64 conservés. Domaine propriétaire du vecteur PMR ; normalisation et partition partagent le kernel de mutation, aucun algorithme/contrôle/ABI dans le stockage |
+| Matrices de différences CBS | [contrats](../modules/rgn-engine/internal/rgn/motion/control/cbs/difference_bounds/bounds_contract.h), [dense](../modules/rgn-engine/internal/rgn/motion/control/cbs/difference_bounds/dense.h), [diagonale implicite](../modules/rgn-engine/internal/rgn/motion/control/cbs/difference_bounds/zero_diagonal.h), [int8 certifié](../modules/rgn-engine/internal/rgn/motion/control/cbs/difference_bounds/bounded_int8.h), [int16 certifié](../modules/rgn-engine/internal/rgn/motion/control/cbs/difference_bounds/bounded_int16.h), [mot signé commun](../modules/rgn-engine/internal/rgn/motion/control/cbs/difference_bounds/bounded_word.h), [indexation commune](../modules/rgn-engine/internal/rgn/motion/control/cbs/difference_bounds/zero_diagonal_view.h), [composition](../modules/rgn-engine/internal/rgn/motion/control/cbs/difference_bounds_layout.h), [admission](../modules/rgn-engine/internal/rgn/motion/control/cbs/difference_bounds/constraint_contract.h), [stratégie fermée](../modules/rgn-engine/internal/rgn/motion/control/cbs/difference_bounds/closed_edge_admission.h), [composition admission](../modules/rgn-engine/internal/rgn/motion/control/cbs/difference_constraint_admission.h), [kernel](../modules/rgn-engine/internal/rgn/motion/control/cbs/relative_bands/delay_bands.h) | Vues synchrones empruntées, étendue admise avant PMR ; diagonale canonique zéro, stockage signé int8 si cap≤127, int16 si cap≤32 767, sinon int64, certifié sur la plage complète, arithmétique int64 et ordre logique/physique préservés. Lecture immuable et mutation partagent l’indexation ; admission pure chargée avant clone, décision valeur consommée sur parent inchangé/copie exacte, sans callback ni vue retenue. Fermeture et propagation partagées, mêmes contrôles ; sélection une fois par le maximum admis, snapshots immuables possédés par le domaine relatif paramétré, aucun callback/allocation/identité ABI dans les dispositions |
+| Composition mémoire CBS | [propriétaire](../modules/rgn-engine/internal/rgn/motion/control/cbs/search_memory.h), [pic PMR](../modules/rgn-engine/internal/rgn/framework/memory/peak_budget_memory_resource.h) | Propriétaire RAII stable non copiable/non mobile ; ledgers local/partagé et ressources dans leur ordre de durée de vie, aucun reclaim sous verrou ; mesure du pic générique via `std::pmr::memory_resource`, avant libération du stockage ancien |
+| Plancher admissible CBS hérité | [inherited_lower_bound.h](../modules/rgn-engine/internal/rgn/motion/control/cbs/inherited_lower_bound.h), consommé par [moteur commun](../modules/rgn-engine/internal/rgn/motion/control/cbs/search/kernel.h) | Contrat de calcul pur sur estimations absolues finies : maximum admissible sur une partition qui raffine le parent ; appliqué avant insertion, clés retenues immuables, objectifs des feuilles exacts. Identité canonique par contraintes/options ; aucun stockage, oracle ou mode ABI ajouté, restartGeneral ne transporte pas le plancher entre domaines |
+| Réduction des plages de contact | [contrats](../modules/rgn-engine/internal/rgn/planning/coordination/reservation_contact_range_contract.h), [plage entière](../modules/rgn-engine/internal/rgn/planning/coordination/contact_ranges/full_range.h), [fenêtre commune](../modules/rgn-engine/internal/rgn/planning/coordination/contact_ranges/overlap_window.h), [composition](../modules/rgn-engine/internal/rgn/planning/coordination/contact_ranges/default_range.h), [index](../modules/rgn-engine/internal/rgn/planning/coordination/reservation_trajectory_index.h) | Réduction statique synchrone sur fenêtres chronologiques admises ; seuls des enfants existants temporellement disjoints sont écartés, identités conservées, waits/feuilles inchangés. Endpoint/contrôle empruntés, aucun stockage/callback retenu ; chaque descente et paire réduite passent par l’admission partagée. Oracle continu et choix par nombre de segments communs, aucune identité ABI ajoutée |
+| Métadonnées privées CBS | [contrat owner](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/metadata_contract.h), [cache query-local](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/pair_estimate_slots.h) | Mots typés indépendants dans les entrées existantes56/64, PMR inchangé ; getters noexcept sans admission/allocation, vide avant première lecture payée, owner stable non mobile ; certificats/évictions préservent les mots ; le consommateur compose l’historique admis dans ce même pool, sous contrats d’indices et d’étendue |
+| Graphe d’indices de paires CBS | [contrats source/hint](../modules/rgn-engine/internal/rgn/motion/control/cbs/coupling_bounds/triangle_hint_contract.h), [contrat de rétention](../modules/rgn-engine/internal/rgn/motion/control/cbs/coupling_bounds/cycle_retention_contract.h), [graphe/parcours](../modules/rgn-engine/internal/rgn/motion/control/cbs/coupling_bounds/pair_cycle_hint.h), [ring](../modules/rgn-engine/internal/rgn/motion/control/cbs/coupling_bounds/word_pair_identity_retention.h), [façade](../modules/rgn-engine/internal/rgn/motion/control/cbs/coupling_bounds/retained_pair_cycle_hint.h), [étendue](../modules/rgn-engine/internal/rgn/motion/control/cbs/coupling_bounds/history_extent_contract.h), [composition](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/pair_history_storage.h) | Rétention stateless/default nonthrowing injectée au moteur unique ; préfixes empruntés/pinnés, graph64 et identités complètes indépendants des certificats. Word ring et étendue fixe/admise sélectionnés actuellement, aucun pool ni callback retenu ; chaque coût utilisé reste sous probe payé, présence du cache non activée |
+| Provenance positive des identités CBS | [contrat](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/positive_observation_contract.h), [slots](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/pair_estimate_slots.h), [preuves/refus](../test/benchmarks/reports/cbs-positive-observation-20261006/README.md) | Événement fourni après observation complète positive payée ; bool readonly/noexcept distinct du coût et de la présence complète, bits route/minimum séparés, invalidation à chaque publication/éviction. Même pool/slots56/64 et mots intacts ; composition courante en mots, sélecteur privé par cache refusé+2 000 scratch |
+| Présence des identités complètes CBS | [contrat](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/retained_identity_contract.h), [stockage commun](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/pair_estimate_slots.h), [validation/encodage](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/pair_slot_encoding.h) | Getter const/noexcept booléen sans admission/allocation/certificat : identité entière actuelle route/masque et complétude indépendante, noPath compris. Partial/éviction/collision/unsupported déclinent ; prédicats partagés avec le port payé, aucune référence échappée. Sélection nouvelle non activée ; le consommateur doit encore payer chaque certificat utilisé |
+| Identités privées des slots CBS | [contrat](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/cache_key_contract.h), [complet](../modules/rgn-engine/internal/rgn/motion/control/cbs/pair_cache_keys/full_width.h), [acteurs32](../modules/rgn-engine/internal/rgn/motion/control/cbs/pair_cache_keys/packed_actor32.h), [moteur PMR](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/pair_estimate_slots.h), [composition](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/pair_cache_storage.h) | Politiques stateless/noexcept sans allocation : six mots logiques exacts, deux indices denses32 dans un mot sinon fallback64 ; masques/ticks/payloads IEEE restent64. Moteur de slots unique sous contrat de stockage, propriétaire query-local non copiable, lecture payée avant capacité/PMR et copies indépendantes des évictions ; 2 048 slots et hash inchangés, aucun ID hôte/ABI/algorithme dans la disposition ;160 admissions et12 reprises après refus sur deux layouts, capacité figée/annulation/PMR qualifiés GCC13 et Clang22 ASan/UBSan. [Gardes de robustesse](../test/benchmarks/reports/cbs-generalization-20261009/README.md) |
+| Minima de paires CBS | [contrats](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/estimate_contract.h), [résultat payé typé](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/route_pair_paid_estimate_contract.h), [noyau](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/route_pair_minimum.h), [composition](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/shared_probe_route_pair_minimum.h), [stockage](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/pair_estimate_slots.h), [identité](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/pair_query_identity.h), [encodage](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/pair_slot_encoding.h) | Oracle ordinaire/primé et stockage sous concepts, [domaine](../modules/rgn-engine/internal/rgn/motion/control/cbs/domains/relative.h) possédant sa stratégie injectée/move-only sous contrat et invocation const, oracles/snapshot empruntés pour l’appel ; une lecture physique partagée, premier scalaire conservé, complétudes indépendantes. estimate expose le résultat copié du même calcul,projection historique coût sous contrat sans nouvelle lecture ;partiel de masque non utilisable comme gain positif,aucun crédit de replay. [Contrats CI](../modules/rgn-engine/tests/cbs_paid_estimate_fixture.h) et [cinq catégories](../test/benchmarks/reports/cbs-paid-estimate-contract-20261006/README.md). [Composition CI](../modules/rgn-engine/tests/cbs_pair_minimum_composition_fixture.h) et [cinq catégories](../test/benchmarks/reports/cbs-minimum-composition-20261006/README.md), empreinte du domaine par défaut conservée144/8 Clang-GCC Linux. [Diagnostic privé du pli payé](../test/benchmarks/reports/cbs-paid-fold-observation-20261006/README.md) : contrats/ownership et fenêtres bornées,3 260 graphes certifiés sans gain supplémentaire ; aucune activation ni coût gratuit. [Publication/inclusion privée](../test/benchmarks/reports/cbs-minimum-publication-20261006/README.md) : plancher hérité distinct du minimum canonique, mêmes acteurs/ticks/snapshot ; capture complète de prepare/parent et couverture connue renforçable, lectures/mémoire/calcul encore à admettre avant essai intégré. Pool PMR non copiable/non mobile de min(2 048, maximumNodes) slots 64 octets sur Linux x86_64 ; présence séparée des bits du coût, sans sentinelle, accounting par `entryBytes`, snapshot immuable, copies synchrones, masques/ticks complets ; aucun callback retenu ni mode ABI ajouté |
+| Sélection des adresses CBS | [contrat](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/slot_selection_contract.h), [référence de test premier scalaire](../modules/rgn-engine/tests/cbs_first_scalar_pair_slot_reference.h), [masque complet](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/full_mask_pair_slot.h), [composition](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/shared_probe_route_pair_minimum.h) | Politique pure statique par valeur, aucun contexte retenu ni allocation ; kernel de hash du framework partagé. Une seule lecture payée/primée, identités/complétudes vérifiées indépendamment des collisions ; choix de stockage privé, aucune identité ABI ajoutée. La production compose le masque complet ; le premier scalaire est conservé uniquement dans les fixtures de régression, sous le même contrat et avec le même kernel. Les preuves historiques de 5 120 cas et quatre régressions rouge/vert restent conservées |
+| Coûts et enveloppes de départ de paires CBS | [contrat](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/cost_bound_contract.h), [composition scalaire](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/fixed_route_pair_cost_bound.h), [admission partagée](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/earliest_fixed_pair_admission.h), [contrat à routes fixes](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/fixed_pair_envelope_contract.h), [référence de l’enveloppe](../modules/rgn-engine/tests/include/rgn_test/cbs/pairs/fixed_route_pair_envelope.h), [façade scalaire](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/radial_pair_exclusion_bound.h), [kernel radial partagé](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/nearest_radial_pair_escape.h), [certificat de départ/contrat](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/escape_contract.h), [mémorisation](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/memoized_pair_cost_bound.h), [choix canonique](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/cost_bounds.h) | Coût d’arrivée avec quantum positif commun, relaxation des trous/exclusions supplémentaires ; complétude distincte de faisabilité globale. Stratégie possédée par valeur, contexte emprunté synchrone ; cache query-local dépendant du concept, première lecture/priming/plafond/annulation communs. Aucun mode public, stockage ou géométrie ajouté ; 64 substitutions/refus et replays exacts ; options admises/fenêtre/rayon copiés définissant deux corners de départ, distincts de la complétude scalaire ; inconnus sans composante retiennent le plancher unaire, seul noPath exact retire l’enveloppe ; 52 992 cas/48 000 feuilles/387 096 préfixes Clang/GCC, aucun stockage ajouté. Agrégation complète qualifiée hors moteur ; objectif canonique corrigé par preuve dyadique/encadrement |
+| Références d’enveloppes de routes CBS | [contrats de couverture/objectif](../modules/rgn-engine/tests/include/rgn_test/cbs/pairs/route_pair_envelope_contract.h), [réduction des corners](../modules/rgn-engine/tests/include/rgn_test/cbs/fixed_pair_objective_floor.h), [traversée](../modules/rgn-engine/tests/include/rgn_test/cbs/pairs/route_pair_envelope_minimum.h) | Références de test uniquement : couverture complète des masques et réduction des corners dans l’objectif canonique. Ports synchrones, valeurs copiées et aucune géométrie dupliquée. [Retrait et tests conservés](../test/benchmarks/reports/cbs-test-reference-retirement-20261011/README.md) |
+| Capacité temporelle/objective CBS | [contrat](../modules/rgn-engine/internal/rgn/motion/control/cbs/domains/time_admission_contract.h), [admission lattice](../modules/rgn-engine/internal/rgn/motion/control/cbs/lattice_relative_time_admission.h) | Scan complet déjà payé des horloges sous verrou, temps relatifs et preuve d’objectif distincts ; absences séparées, callbacks synchrones non retenus, 405 domaines/11 664 préfixes et substitutions |
+| Voisins flottants vers zéro / +∞ | [normal_float_neighbor.h](../modules/rgn-engine/internal/rgn/framework/math/normal_float_neighbor.h) | Contrat pur équivalent à nextafter(x,+0) ou nextafter(x,+∞) ; normale binary64 intérieure par magnitude et signe encodés, kernel partagé sans duplication. Layout vérifié, zéros/subnormales/frontières de débordement/infinis/NaN/autres formats et fast-math via bibliothèque. Aucun état, allocation, mutation du mode FENV ni réglage ; flags/errno conformes à la bibliothèque, consommé par écarts/sommes et seuils du rejet spatial. Les projections binary32 gardent la bibliothèque. [Contrats et mesures](../test/benchmarks/reports/cbs-upward-float-step-20261013/README.md) |
+| Arithmétique dyadique et encadrement | [inspection](../modules/rgn-engine/internal/rgn/framework/math/dyadic_lattice.h), [preuve](../modules/rgn-engine/internal/rgn/framework/math/exact_dyadic_sum.h), [plafond multiplicatif conservateur](../modules/rgn-engine/internal/rgn/framework/numeric/conservative_factor_ceiling.h), [arrondis](../modules/rgn-engine/internal/rgn/framework/math/nonnegative_float_bounds.h) | 16414 plafonds binary64 contrôlés par rationnels exacts sur quatre builds ;facteur possédé par la famille, admission vérifiant le support IEEE/nearest/subnormales et réutilisation de down ;trois modes d'arrondi incompatibles refusés sans mutation. Helpers techniques sans navigation/allocation : lattice, mantisse/exposant/ticks vérifiés et modes numériques explicites ; 12 240 admissions rationnelles et 847/3 388 contrôles d’arrondi |
+| Topologie de graphe en mots | [kernel et contrat readonly](../modules/rgn-engine/internal/rgn/framework/graph/triangle_free_cycle.h), [oracle CI/ADL](../modules/rgn-engine/tests/triangle_free_cycle_fixture.h), [preuves](../test/benchmarks/reports/cbs-triangle-free-cycle-20261006/README.md) | Vues const/noexcept empruntées, graphe simple undirected0..64 intégralement vérifié avant classification ; composantes cycliques sans triangle, aucun poids/coût/allocation/feasibility. Invalides/étendue non supportée déclinent. Le [collecteur CBS](../modules/rgn-engine/internal/rgn/motion/control/cbs/coupling_bounds/current_retained_identity_graph.h) copie sur pile les identités positives courantes depuis les mots partagés ; le [choix de travail](../modules/rgn-engine/internal/rgn/motion/control/cbs/pair_matching/triangle_free_cycle_opportunity.h) satisfait le contrat d’éligibilité et la composition centrale l’injecte. Observations mathématiques toujours payées |
+| Raffinement retenu CBS | [contrat de raffinement](../modules/rgn-engine/internal/rgn/motion/control/cbs/pair_matching/matching_refinement_contract.h), [preuve objectif](../modules/rgn-engine/internal/rgn/motion/control/cbs/pair_matching/matching_objective_proof_contract.h), [composition](../modules/rgn-engine/internal/rgn/motion/control/cbs/matching_refinement.h), [opportunité](../modules/rgn-engine/internal/rgn/motion/control/cbs/pair_matching/retained_identity_opportunity.h), [borne](../modules/rgn-engine/internal/rgn/motion/control/cbs/coupling_bounds/retained_assignment_bound.h) | [Conversion unaire](../modules/rgn-engine/internal/rgn/motion/control/cbs/coupling_bounds/exact_unary_arrival_units.h) et [graphe entier](../modules/rgn-engine/internal/rgn/motion/control/cbs/coupling_bounds/integer_weight_assignment_bound.h) sous [contrats](../modules/rgn-engine/internal/rgn/motion/control/cbs/coupling_bounds/integer_weight_graph_bound_contract.h), stratégies possédées/injectées au collecteur ; provenance de cache séparée du calcul, affectation/cycles uniques, [cinq catégories](../test/benchmarks/reports/cbs-shared-graph-kernel-20261006/README.md). [Réemploi canonique privé et observation des intervalles](../test/benchmarks/reports/cbs-canonical-reuse-20261006/README.md) : index16 sur pile, source/cache/minimum/domaine/composition sous contrats et kernels injectés ; buffers privés supprimés mais coût encore refusé ; observer de bandes distinct de son I/O et analyse hors moteur, quatre unités strictes≤17, aucune activation. [Filtre de couverture privé et diagnostic courant](../test/benchmarks/reports/cbs-cover-diagnosis-20261006/README.md) : kernel pur, contrat et stratégie possédée séparés, dominance sans heap ni lecture physique,623 raffinements évités mais coût total refusé ; observer allocation-free et I/O séparée, quatre unités strictes ; aucune activation. [Historique hérité PMR16 privé refusé](../test/benchmarks/reports/cbs-inherited-history-refused-20261006/README.md) : contrats/transaction/plancher/composition séparés, source canonique conservée, coût de travail/mémoire trop élevé ; aucune activation. Domaine propriétaire des politiques injectées ; fold en mots primaire et maximum des bornes complètes. Métadonnées readonly empruntées distinctes des coûts payés ; inconnue=demande0, noPath uniquement sur observation complète payée. Objectif exact immuable/0..64, matrice et workspace PMR temporaires ; lectures pures, checks du kernel au plus64 lectures, refus numériques/capacité explicites. Aucun mode public/ABI/Java ajouté ; solveur rectangulaire possédé/injecté, préférence libre sélectionnée dans la composition centrale, aucun départage spécifique dans le collecteur |
+| Certification entière de cycles | [kernel et contrat des vues](../modules/rgn-engine/internal/rgn/framework/math/integral_permutation_cycle_floor.h), [régression CI](../modules/rgn-engine/tests/assignment_cycle_floor_fixture.h), [preuves](../test/benchmarks/reports/integral-cycle-floor-20261006/README.md) | Vues immuables const/noexcept empruntées, permutation vérifiée avant tout poids, somme des ceilings par cycle disjoint sur demandes entières ;0..64 et débordements/refus explicites. Aucune allocation/navigation/feasibility/potentiel flottant ; le consommateur certifie objectif et poids. Framework isolé et matcher partagé, consommateur CBS qualifié dans son [périmètre retenu](../test/benchmarks/reports/cbs-retained-assignment-20261006/README.md) |
+| Affectation rectangulaire | [contrats domaine/politique](../modules/rgn-engine/internal/rgn/framework/assignment/linear_assignment_contract.h), [étendue/stockage](../modules/rgn-engine/internal/rgn/framework/assignment/linear_assignment_workspace.h), [kernel](../modules/rgn-engine/internal/rgn/framework/assignment/primal_dual_assignment.h), [formation consommatrice](../modules/rgn-engine/src/planning/coordination/navigation_formation.cpp), [preuves](../test/benchmarks/reports/shared-assignment-20261006/README.md) | Coûts non négatifs/infini et contrôle empruntés sur snapshot stable, départage injecté, six allocations query-local historiques avec allocator fourni/PMR comptabilisé ; forme admise avant sentinel. Pas de géométrie/ABI/callback retenu ; composition injecte la politique, consommateurs certifient objectif/publication. Potentiels non finis refusés, précision numérique appartient au contrat du consommateur ; [kernel unique](../modules/rgn-engine/internal/rgn/framework/assignment/primal_dual_kernel.h), [contrat de départage](../modules/rgn-engine/internal/rgn/framework/assignment/column_preference_contract.h), ordre ascendant historique et [préférence libre](../modules/rgn-engine/internal/rgn/framework/assignment/free_column_assignment.h) possédés. CBS injecte la préférence libre ; formations gardent les traces historiques. Optimum/capacité/annulation communs, [cinq catégories](../test/benchmarks/reports/cbs-free-column-20261010/README.md) Protocole statique de travail indépendant du départage :`preserve` conserve les traces historiques ;`omitZero` garde un checkpoint par pas nul et retire uniquement les écritures sans effet. Préférence libre CBS optée à la composition,ordre ascendant inchangé ;workspace frais et finitude des pas non nuls sous contrat. [Régression et ressources](../test/benchmarks/reports/assignment-zero-potentials-20261016/README.md) |
+| Sélection du travail de matching CBS | [contrat](../modules/rgn-engine/internal/rgn/motion/control/cbs/pair_matching/work_eligibility_contract.h), [adaptateur physique](../modules/rgn-engine/internal/rgn/motion/control/cbs/pair_matching/physical_pair_work.h), [parcours partagé](../modules/rgn-engine/internal/rgn/motion/control/cbs/coupling_bounds/first_positive_disjoint_groups.h), [preuves](../test/benchmarks/reports/cbs-pair-work-20261006/README.md) | Après admission de travail/membre libre et avant coûts/certificats, nœud const. False décline une contribution, ne certifie ni clearance/faisabilité/noPath. Géométrie chez le domaine, kernel/somme/validation communs ; injection par clique, aucun pool/callback retenu ni mode/ABI Java |
+| Matching de borne CBS | [contrats](../modules/rgn-engine/internal/rgn/motion/control/cbs/pair_matching/matching_contract.h), [groupes](../modules/rgn-engine/internal/rgn/motion/control/cbs/coupling_bounds/disjoint_group_contract.h), [parcours unique](../modules/rgn-engine/internal/rgn/motion/control/cbs/coupling_bounds/first_positive_disjoint_groups.h), [exact](../modules/rgn-engine/internal/rgn/motion/control/cbs/pair_matching/exact_dyadic_disjoint.h), [conservateur](../modules/rgn-engine/internal/rgn/motion/control/cbs/pair_matching/first_positive_disjoint.h), [gain réel](../modules/rgn-engine/internal/rgn/motion/control/cbs/coupling_bounds/pair_real_cost_gain.h), [plancher](../modules/rgn-engine/internal/rgn/motion/control/cbs/coupling_objective_floor.h), [composition](../modules/rgn-engine/internal/rgn/motion/control/cbs/pairs/pair_matching.h) | La composition fournit au domaine la stratégie exacte uniquement avec preuve complète du même objectif/snapshot ; encadrement générique sinon, certificat entier à deux termes consommé directement. Normalisation avant gel, PMR query-local détruit au retour/refus, budgets et slots64 inchangés ; aucune géométrie, callback ou mode ABI dupliqué |
+| Préparation/support des routes CBS | [contrats](../modules/rgn-engine/internal/rgn/motion/control/cbs/routes/support_contract.h), [collecteur](../modules/rgn-engine/internal/rgn/motion/control/cbs/routes/complete_route_support.h), [normalisation](../modules/rgn-engine/internal/rgn/motion/control/cbs/routes/route_support_normalization.h), [minimum unaire](../modules/rgn-engine/internal/rgn/motion/control/cbs/routes/route_mask_departure.h), [domaine relatif](../modules/rgn-engine/internal/rgn/motion/control/cbs/domains/relative.h) | `ReservationCbsDomain::prepare` normalise uniquement les nœuds non admis, clés ensuite immuables ; preuves complètes noPath sur snapshot/fenêtre et départ nul, inconnus conservés. Collecteur fixe 1 024 octets stack, aucun callback/indice/allocator retenu ; réduction stricte puis matching/objectifs communs, refus sans publication, aucun mode ABI ajouté |
+| Admissions de recherche CBS | [contrats](../modules/rgn-engine/internal/rgn/motion/control/cbs/search/contract.h), [travail](../modules/rgn-engine/internal/rgn/motion/control/cbs/execution_admission.h), [arrivée](../modules/rgn-engine/internal/rgn/motion/control/cbs/arrival_objective.h), [points](../modules/rgn-engine/internal/rgn/motion/control/cbs/point_admission.h) | Concepts exigés par le contexte commun ; contrôles/callback/compteur empruntés, objectif final repos partagé, aucune allocation ni publication ; existence bool/contact optionnel sous le même port sans consommer le temps |
+| File Open et ordre CBS possédés | [port Open/Factory](../modules/rgn-engine/internal/rgn/planning/coordination/frontier/open_contract.h), [ordre](../modules/rgn-engine/internal/rgn/planning/coordination/frontier/order_contract.h), [factory de recherche](../modules/rgn-engine/internal/rgn/planning/coordination/frontier/search_factory_contract.h), [factory heap](../modules/rgn-engine/internal/rgn/planning/coordination/frontier/binary_heap_factory.h), [ordre exact](../modules/rgn-engine/internal/rgn/motion/control/cbs/search/exact_order.h), [port focal](../modules/rgn-engine/internal/rgn/planning/coordination/frontier/focal_contract.h), [file focal](../modules/rgn-engine/internal/rgn/planning/coordination/frontier/focal.h), [contrat de famille](../modules/rgn-engine/internal/rgn/motion/control/cbs/search/contract.h), [catalogue de recherche](../modules/rgn-engine/internal/rgn/motion/control/cbs/search/algorithms.h), [heap exact](../modules/rgn-engine/internal/rgn/planning/coordination/frontier/binary_heap.h), [admission](../modules/rgn-engine/internal/rgn/planning/coordination/cbs_frontier.h), [preuves](../test/benchmarks/reports/cbs-open-contract-20261007/README.md) | Owner query-local PMR non copiable/mobile, comparateur possédé par valeur, factory empruntée uniquement à la construction et élision garantie ;port substituable push/pop/empty/clear. Admission/quota/clés/rebind restent dans CbsFrontier ;CBS physique et MAPF gardent leurs domaines et garanties. Factory liée aux types par valeur possédée ;racine/admission enfant dans le moteur commun22→11. [Preuves de composition](../test/benchmarks/reports/cbs-search-composition-20261007/README.md). Familles publiques exact/boundedArrival (ABI1.124), implémentations séparées et configuration possédée ;[preuves publiques](../test/benchmarks/reports/cbs-bounded-public-20261007/README.md). EES et ses ports exclusifs retirés ; sélection des conflits au retrait sous le contrat existant, sans modèle appris ni observation retenue. Identité2 refusée. [Preuve du retrait](../test/benchmarks/reports/cbs-ees-removal-20261009/README.md). Heap exact/ordre/allocations historiques conservés ;clear libère les payloads et peut garder la capacité |
+| Rétention des états CBS développés | [contrat](../modules/rgn-engine/internal/rgn/motion/control/cbs/search/retention/contract.h), [clé possédée](../modules/rgn-engine/internal/rgn/motion/control/cbs/canonical_search_key.h), [nœud entier](../modules/rgn-engine/internal/rgn/motion/control/cbs/search/retention/whole_node.h), [clé complète](../modules/rgn-engine/internal/rgn/motion/control/cbs/search/retention/canonical_key.h), [composition](../modules/rgn-engine/internal/rgn/motion/control/cbs/node_retention.h), [frontière partagée](../modules/rgn-engine/internal/rgn/planning/coordination/cbs_frontier.h) | Politique statique après tous les enfants, options/contraintes immuables complètes ; extraction avant move noexcept, même set node handle/PMR propriétaire, chevauchement payé, aucun travail/réadmission. Allocation refusée, alias forts et move throwing gardent le nœud ; frontier vide sans allocation. Préconditions série, équivalence/nonthrowing/pas d’alias faible/raw ni réentrance ; résultat explicite. MAPF conserve sa clé propre, aucun mode ABI ou algorithme de route dans cette gestion de propriété |
+| Préparation géométrique du suivi | [tracking_intent.h](../modules/rgn-engine/internal/rgn/motion/following/tracking_intent.h), [follower](../modules/rgn-engine/src/motion/following/navigation_path_follower.cpp) et [trajectory_tracking.h](../modules/rgn-engine/internal/rgn/motion/following/trajectory_tracking.h) | `TrackingIntent`/`TrackingApproach` : proposition géométrique et borne d'approche, jamais certificat. `TrackingPreference` est la valeur cap/vitesse préparée par `TrackingIntent::preference` : aperçu filtré sans support retenu, cible/vitesse géométriques avec support physique, caps d'approche et de corde conservés. Orientation/dynamique/publication restent au contrôleur/exécuteur ; ancien helper de vitesse retiré. [Ownership et refus conservés](../test/benchmarks/reports/tracking-preference-20261028/README.md). Le producteur possède aussi l'endpoint terminal visible/ordonné via `setTerminal`, partagé avec la courbe ; un preview/intermédiaire ne l'accorde pas. `ControllerIntent` transporte ces faits privés sans rétention. `control/arrival/terminal_response.h` propose une réponse discrète à état complet O(1), sans allocation ni nouveau quota ; contrôleur/certificats/exécuteur gardent leurs autorités. `following/trajectory_tracking.cpp` partage la borne énergétique de courbure avec sa distance d’arc ; `control/velocity_intent.h` possède `ExactRestCapture`/`prepareExactRestCapture`, calcul pur de zéro vitesse puis relâchement d’accélération à position constante, réutilisé par la préparation et le contrôleur. Aucun grant de support/publication ni nouveau rollout ; [preuves](../test/benchmarks/reports/tracking-curvature-capture-20261028/README.md). Direction, borne géométrique et réponse terminale sont des étapes pures séparées ; [qualification](../test/benchmarks/reports/terminal-response-20261027/README.md). Un index privé conserve le virage retenu après avance du curseur, jusqu'au passage observé de son plan entrant ou sortie de l'horizon utilisateur ; copie/rollback dans `ControllerTrackingState`. O(D+1) pour D doublons entrants, O(1) mémoire, aucun nouvel oracle/allocation. Préparation source O(K), coûts de support/prévision séparés. Source immuable, autorité inchangée ; tailles C++ 368/760, transports conservés. Noyau hérité cognitif 113 et autres scans partiels sous ARCH-001 ; [preuves et limites](../test/benchmarks/reports/retained-approach-frontier-20261027/README.md) Le helper privé `representableIntentVelocity` du contrôleur conserve une intention déjà mobile ; la correction commune sur son rayon reste réservée au déplacement entièrement perdu par arrondi. La correction cartésienne partielle reste après filtrage sous certificat partagé ; aucune permission latérale ajoutée au suivi orienté. Calcul pur partagé par préparation ordinaire/terminale, sans nouvel owner public ; [preuves et limites](../test/benchmarks/reports/controller-intent-representation-20261029/README.md) |
+| Visibilité des cibles de suivi | [steering_visibility.h](../modules/rgn-engine/internal/rgn/motion/following/steering_visibility.h), consommé par le follower discret et `movement_controller.cpp` | Contrat statique de sampler et oracle `TrajectoryConstraint` empruntés ; origine optionnelle possédée par valeur immuable, longueur du raccord décomptée avant le preview, certifiée dans les mêmes R+1 sondes. Projection de la jambe active dans son propriétaire discret, sans allocation ni changement de curseur/ABI |
+| Projection du suivi de courbe | [trajectory_projection.h](../modules/rgn-engine/internal/rgn/motion/following/trajectory_projection.h), consommé par `movement_controller.cpp` | Projection continue dans la fenêtre ordonnée, sans allocation ni oracle ; indépendante du rayon d'arrivée, progression monotone portée par le contrôleur |
+| Lecture de position des courbes | [position_sampling.h](../modules/rgn-engine/internal/rgn/motion/trajectory/position_sampling.h), implémenté dans [navigation_trajectory_sampling.cpp](../modules/rgn-engine/src/motion/trajectory/navigation_trajectory_sampling.cpp) et consommé par la projection | Contrat privé de valeur empruntant une courbe immuable : même présence et mêmes bits de position que la lecture complète, garde de frame partagé ; seule la courbure non retournée est omise. Localisation commune O(log A) pour A échantillons d’arc, frame O(1), sans cache/allocation/oracle ni changement d’ABI ou de réglage. Lecture complète conservée pour les cibles et l’anticipation de courbure. Contrat testé par la cible interne dédiée `rgn.trajectory-position`, sans exposer les headers privés aux tests publics de lissage ; qualification ciblée sous PLAN-001/ARCH-001 : 107 contrats par plateforme, oracle bit à bit, replays/benchmarks et quatre profils ; [périmètre et limites](../test/benchmarks/reports/trajectory-position-read-20261019/README.md) |
+| Préparation du corps piloté | [navigation_driven_motion.cpp](../modules/rgn-engine/src/motion/control/navigation_driven_motion.cpp), `prepareDrivenBody` privé | Profil, modèle, réglages, observation, intention et freinage empruntés pour un appel ; aucun contrôleur ou oracle transmis. Candidat complet optionnel, origine modèle/parking distincte de l’achèvement, travail mesuré conservé sur refus renvoyé. Le caller garde validité, support et transaction de publication ; aucune nouvelle autorité physique ou identité publique. [Qualification ciblée](../test/benchmarks/reports/driven-body-owner-20261030/README.md). |
+| Admission physique synchrone ou différée | [avoidance/intents](../modules/rgn-engine/internal/rgn/motion/avoidance/intents), [contrat public](../modules/rgn-engine/include/rgn/motion/avoidance/prepared_avoidance_intents.h) | `IntentStep`, `IntentRuntime`, `IPhysicalAvoidanceStep` et `IPhysicalAvoidanceIntents` ; capture, prévision et certificat final communs. La capture conserve ses étapes privées dans le même propriétaire : préflight worker, admission/copie du graphe et premières commandes sous read-set ; aucun nouveau wrapper public ou état retenu. [Composition et retour ciblé](../test/benchmarks/reports/intent-capture-pipeline-20261022/README.md). Reprise : support du MotionPlan et preview utilisateur emprunté via [ControllerIntentAccess](../modules/rgn-engine/internal/rgn/motion/control/controller_intent_access.h). [Qualification ciblée](../test/benchmarks/reports/ground-intent-continuation-20261015/README.md) |
+| Enveloppe corporelle axiale | [contrat de valeur](../modules/rgn-engine/internal/rgn/motion/constraints/axial_body_projection.h), [certificat](../modules/rgn-engine/internal/rgn/motion/avoidance/intents/intent_forecast_collision.h) | Observation par valeur de la forme réelle ; projection exacte par suppression de coordonnée. Le certificat de paire réutilise l’oracle continu commun, conserve sa réserve numérique et charge chaque appel au quota existant. Remplacement terminal et réutilisation doivent préserver toutes les enveloppes. Capacités absentes : preuve sphérique conservée ; aucune rotation hôte prédite. |
 | Publication de frame Studio | [runner](../tools/editor/include/rgn_editor/runner) | `FramePublication` conserve les métadonnées visibles ; `RunnerIntentStep` possède, annule et joint le travail natif avant libération. Son attente de complétion prend une échéance choisie par le propriétaire, garde le ticket et ne publie rien ; `Runner::step` conserve les contrôles finaux. `stepFrame` compose ses phases privées `finishPendingFrame`, `prepareOrdinaryFrame` et `updateArrivalRecovery` ; `FrameReadiness` rapporte seulement le fait local, sans nouveau budget, état retenu ou autorité. Poll GUI et attente explicite partagent le même future, sans prévision recopiée ni pool supplémentaire. [Contrats et coût](../test/benchmarks/reports/studio-intent-completion-20261019/README.md) |
-| Monde, terrain et algorithmes de navigation | [world](../native/include/rgn/world), [navigation](../native/include/rgn/navigation), [planning](../native/include/rgn/planning) | Contrats et implémentations restent dans leur domaine propriétaire |
+| Monde, terrain et algorithmes de navigation | [world](../modules/rgn-engine/include/rgn/world), [navigation](../modules/rgn-engine/include/rgn/navigation), [planning](../modules/rgn-engine/include/rgn/planning) | Contrats et implémentations restent dans leur domaine propriétaire |
 
 Le certificat initial de cohorte partage son premier témoin sous forme de
 `StationaryCohortInitialConflict`, valeur C++/Java sans propriétaire de trajectoire.
@@ -1213,8 +1213,8 @@ leurs espaces d'entrée. Aucun consommateur ne refait le prédicat géométrique
 
 | Besoin | Emplacement |
 | --- | --- |
-| Binding C et helpers de transport | [Carte FFI](../native/src/ffi/readme.md) : souspackages métier et `ffi/framework/{ownership,transport,execution}` |
-| C : préfixes de sortie extensibles | [structure_access.h](../native/internal/rgn/ffi/framework/transport/structure_access.h) : validation/présence de champs et `writeStructurePrefix`, capacité du buffer conservée et octets futurs intacts ; la feature compose ses groupes optionnels, sans algorithme dans le transport |
+| Binding C et helpers de transport | [Carte FFI](../modules/rgn-engine/src/ffi/readme.md) : souspackages métier et `ffi/framework/{ownership,transport,execution}` |
+| C : préfixes de sortie extensibles | [structure_access.h](../modules/rgn-engine/internal/rgn/ffi/framework/transport/structure_access.h) : validation/présence de champs et `writeStructurePrefix`, capacité du buffer conservée et octets futurs intacts ; la feature compose ses groupes optionnels, sans algorithme dans le transport |
 | Java : cycle de vie, emprunts, contrôles d'exécution | [runtime](../modules/rgn-java/src/main/java/fr/vriege/rgn/runtime) ; notamment `NativeResource` et `ExecutionControl` |
 | Java : allocation et en-têtes ABI | [framework/memory](../modules/rgn-java/src/main/java/fr/vriege/rgn/internal/framework/memory) : `NativeStructures`, sans dépendance aux politiques métier ; garde `java-transport-boundaries` |
 | Java : conversions des valeurs métier | Codecs dans `internal/{query,world,ground,surface,engine,motion/{profile,trajectory,control,steering}}` ; géométrie partagée dans `NativeGeometry`. L'ancienne façade `NativeMemory` est supprimée |
@@ -1256,22 +1256,22 @@ leurs espaces d'entrée. Aucun consommateur ne refait le prédicat géométrique
 | Studio : durée de vie d’une tâche différée | [framework/tasks](../tools/editor/include/rgn_editor/framework/tasks) : admission unique, signal partagé, résultat consommé une fois et jointure RAII, sans domaine |
 | Studio : stratégies de comportement et géométrie | [actors/behavior](../tools/editor/include/rgn_editor/actors/behavior/README.md), [geometry/primitives](../tools/editor/src/geometry/primitives) |
 | Tests et régressions partagés | [development](../tools/test/DEVELOPMENT.md), [framework de régression](../tools/test/NATIVE_REGRESSION.md) |
-| Règles de packages et dépendances CMake | [modules](../native/cmake/modules.cmake), [validation](../native/cmake/validate_architecture.cmake), [inventaire surveillé partagé](../native/cmake/source_inventory.cmake) limité à la configuration |
+| Règles de packages et dépendances CMake | [modules](../modules/rgn-engine/cmake/modules.cmake), [validation](../modules/rgn-engine/cmake/validate_architecture.cmake), [inventaire surveillé partagé](../modules/rgn-engine/cmake/source_inventory.cmake) limité à la configuration |
 
-Étapes privées de session : [execution](../native/src/engine/session/execution/readme.md).
+Étapes privées de session : [execution](../modules/rgn-engine/src/engine/session/execution/readme.md).
 Le contexte de frame partagé exprime admission/réception/suivi/départ ; actions, modèles,
 contrôleurs et réservations restent les contrats de fonctionnalités existants.
-La façade [agents Engine](../native/src/engine/navigation_engine_agents.cpp) possède
+La façade [agents Engine](../modules/rgn-engine/src/engine/navigation_engine_agents.cpp) possède
 la consommation des requêtes asynchrones et la décision de destination après
 exécution. La projection pure des requêtes partage le convertisseur de trames
-dans [navigation_playback](../native/src/engine/navigation_playback.cpp), via le
-[contrat privé](../native/internal/rgn/engine/navigation_engine_frame.h) existant.
+dans [navigation_playback](../modules/rgn-engine/src/engine/navigation_playback.cpp), via le
+[contrat privé](../modules/rgn-engine/internal/rgn/engine/navigation_engine_frame.h) existant.
 Les helpers synchrones s'exécutent sous `operationMutex` ; ils
 réutilisent les sorties typées de session et `AgentRuntime`, sans second état
 d'autorité. Un refus terminal retire l'intention de récupération précédemment
 armée ; seule la politique existante de source périmée/déviation ou de destination
 suivante peut la réarmer au traitement de cette sortie.
-Le port [ServicePlanning](../native/internal/rgn/engine/session/service_planning.h)
+Le port [ServicePlanning](../modules/rgn-engine/internal/rgn/engine/session/service_planning.h)
 partage `requiresExplicitRequest` entre consommation d'exécution et invalidation :
 les anciennes routes terminales n'autorisent pas une nouvelle tentative.
 `recoverableRouteIntersects` lit état et chemin sous le verrou de requête, sans
@@ -1347,7 +1347,7 @@ de ce consommateur Python ; le scope `crowd-outcomes` vérifie sa frontière.
 
 Le framework FFI de transport expose `error_boundary.h` et `structure_access.h`.
 La publication Ground C partage son propriétaire de conversion dans
-[engine/native_api_engine_regions.cpp](../native/src/ffi/engine/native_api_engine_regions.cpp) :
+[engine/native_api_engine_regions.cpp](../modules/rgn-engine/src/ffi/engine/native_api_engine_regions.cpp) :
 création et remplacement ABI 1.140 appellent les mêmes conversions, puis le
 contrat natif Engine. Java partage `NavigationEngine.publishGround` et ses codecs ;
 `NativeEngineWorldCalls` ne fait que lier/transporter la commande. Aucune

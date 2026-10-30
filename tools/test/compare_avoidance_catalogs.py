@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 
+from regression.cmake import engine_source
 from regression.core import Report, compare_metrics, digest, parse_metrics, relative_timing_check, text_sha
 from regression.timing import assess, environment, measurement_order
 
@@ -111,7 +112,7 @@ def main():
             executable = report.output / f"avoidance-{version}"
             report.run(f"compile-{version}", [args.compiler, "-O3", "-DNDEBUG", "-std=c++20",
                 "-DRGN_HAS_GROUND=1", "-DRGN_HAS_AVOIDANCE=1",
-                f"-I{source / 'native/include'}", f"-I{source / 'test/integrations/json/include'}",
+                f"-I{engine_source(source) / 'include'}", f"-I{source / 'test/integrations/json/include'}",
                 source / source_path, libraries[version], "-ldl", "-pthread", "-o", executable], 180)
             binaries[version] = executable
         report.data["binaries_sha256"] = {version: digest(path) for version, path in binaries.items()}

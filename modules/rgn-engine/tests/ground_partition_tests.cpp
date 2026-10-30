@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-#include "../../tools/scene/obj_mesh.h"
+#include "obj_mesh.h"
 #include "ground_partition_backend_contract.h"
 namespace {
 using namespace rgn;

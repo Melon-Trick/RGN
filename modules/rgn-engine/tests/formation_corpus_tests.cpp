@@ -19,7 +19,7 @@
 #include <utility>
 #include <vector>
 
-#include "../../tools/scene/obj_mesh.h"
+#include "obj_mesh.h"
 #include "connectivity_corpus_support.h"
 #include "rgn/planning/core/navigation_pathing_types.h"
 #include "rgn/world/topology/navigation_connectivity_graph.h"

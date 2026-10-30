@@ -14,7 +14,7 @@ class NativeSourceInventoryTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        cmake_root = Path(os.environ.get("RGN_ARCHITECTURE_CMAKE", ROOT / "native/cmake"))
+        cmake_root = Path(os.environ.get("RGN_ARCHITECTURE_CMAKE", ROOT / "modules/rgn-engine/cmake"))
         self.helper = cmake_root / "source_inventory.cmake"
         self.cmake = resolve_tool("cmake", os.environ.get("CMAKE"))
         self.ninja = shutil.which("ninja") or str(ROOT / "build/toolchains/editor-build-tools/bin/ninja.exe")

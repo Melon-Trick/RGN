@@ -66,7 +66,7 @@ def _relative(value, location):
 
 
 def command(template, context):
-    allowed = {"python", "tools", "reference_source", "candidate_source", "reference_build",
+    allowed = {"python", "tools", "reference_source", "candidate_source", "reference_engine_source", "candidate_engine_source", "reference_build",
                "candidate_build", "output", "compiler", "configuration", "rounds", "maximum_regression_percent", "jitter_ms", "warmups"}
     for token in template:
         for _, field, spec, conversion in Formatter().parse(token):

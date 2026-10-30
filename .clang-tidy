@@ -67,7 +67,7 @@ Checks: >
   -readability-convert-member-functions-to-static,
   -readability-use-anyofallof
 WarningsAsErrors: '*'
-HeaderFilterRegex: '.*[\\/](native|test[\\/]lab|test[\\/]benchmarks)[\\/](include|internal|src|tests|benchmarks|tools)[\\/].*'
+HeaderFilterRegex: '.*[\\/](modules[\\/]rgn-engine|test[\\/]lab|test[\\/]benchmarks)[\\/](include|internal|src|tests|benchmarks|tools)[\\/].*'
 FormatStyle: file
 SystemHeaders: false
 CheckOptions:

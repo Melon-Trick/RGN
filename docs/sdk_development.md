@@ -155,13 +155,13 @@ réalisation physique interchangeable.
 | Routage incrémental et champs | `planning/incremental/navigation_incremental_routes.h` | `navigation.world.IncrementalConfig` et `IncrementalSetup` | `incremental`, ou `incremental-kernel` pour le noyau isolé |
 | Préparer un mouvement | `motion/control/movement_preparation.h` | `navigation.movement.PreparedMovement` | `movement-preparation-core`, puis `movement-preparation` |
 | Préparer/publier un pas d'avoidance | `motion/avoidance/prepared_avoidance_intents.h` | `navigation.avoidance.PreparedAvoidanceIntents` | `motion-plan-admission` et `bindings` |
-| Maintenir la capture d'intentions | `motion/avoidance/intents/intent_preparation.h` sous `native/internal/rgn/` | Même producteur natif derrière `AvoidanceSystem` | `intent-preparation-core`, puis composer `bindings` pour FFM/publication |
+| Maintenir la capture d'intentions | `motion/avoidance/intents/intent_preparation.h` sous `modules/rgn-engine/internal/rgn/` | Même producteur natif derrière `AvoidanceSystem` | `intent-preparation-core`, puis composer `bindings` pour FFM/publication |
 | Préparer une cohorte au repos | `motion/control/stationary_cohort_preparation.h` | `navigation.coordination.guidance.PreparedStationaryCohort` | `stationary-cohort-preparation` ; variante `-headless` selon le build |
 | Modifier le noyau de cohorte / ses ports | Contrats `planning/coordination/serial_cohort.h` interne et `motion/control/stationary_cohort_preparation.h` public | Même noyau derrière `PreparedStationaryCohort` | `stationary-cohort-core` puis composer `bindings` ; aucune dépendance Studio |
 | Exécuter des mouvements réservés | `motion/control/reserved_movement_continuation.h` | `navigation.movement.ReservedMovementContinuation` | `movement-continuation` |
 | Configurer/publier la cohorte Studio | `tools/editor/include/rgn_editor/coordination/cohorts/cohort_publication.h` ; [contrat](studio_reserved_execution.md) | Consommateur du SDK natif, aucun algorithme Java à ajouter | `stationary-cohort-publication` ; `stationary-cohort-policy` requiert le GUI |
 
-Les chemins C++ de la table sont relatifs à `native/include/rgn/`, sauf Studio
+Les chemins C++ de la table sont relatifs à `modules/rgn-engine/include/rgn/`, sauf Studio
 et le propriétaire interne indiqué explicitement ;
 les packages Java sont relatifs à `fr.vriege.rgn`. Les scopes comprennent leurs
 gardes et consommateurs déclarés dans le catalogue, pas tout le projet.
@@ -173,13 +173,13 @@ Chaque famille, quel que soit son domaine, explicite son contrat substituable,
 ses commandes et ses événements/transitions typés selon [le mandat](../CODE_REVIEW.md).
 La composition câble leurs propriétaires ; les résultats synchrones existants
 peuvent porter ces événements. La traversée privée des catalogues Engine/Studio
-est un exemple : [port producteur commun](../native/internal/rgn/motion/control/reservation/catalog/acquisition.h),
+est un exemple : [port producteur commun](../modules/rgn-engine/internal/rgn/motion/control/reservation/catalog/acquisition.h),
 étapes de domaine dans les adaptateurs et publication séparée. Le reçu de préparation expose la couverture et les points fournis en C++/C/Java ;
 le préfixe C historique reste accepté. La qualification suit le lot fonctionnel,
 distinct des extractions de propriétaires précédemment validées.
 
 L'héritage des interruptions appartient à
-[`inheritQueryInterruption`](../native/internal/rgn/planning/core/query_interruption.h) :
+[`inheritQueryInterruption`](../modules/rgn-engine/internal/rgn/planning/core/query_interruption.h) :
 minimum des échéances absolues, rétention des signaux dans l'ordre, sans transfert
 de ledger/observer ni changement de quota de travail. Les six consommateurs
 Engine/Studio réutilisent ce contrat de données ; les règles de mémoire restent
@@ -188,7 +188,7 @@ le contrôle propre du scheduler gardent leurs contrats distincts.
 [Qualification bornée et portées](../test/benchmarks/reports/query-interruption-composition-20261022/README.md).
 
 Le replan collectif utilise `ServicePlanning::ReservationReplanPreparation` dans
-son [fichier propriétaire](../native/src/engine/session/navigation_service_reservation_replan.cpp).
+son [fichier propriétaire](../modules/rgn-engine/src/engine/session/navigation_service_reservation_replan.cpp).
 Ce contexte synchrone stable possède remplacements/playbacks et prévisions ; il
 emprunte contrôles et stratégie d'admission jusqu'au retour. Génération externe,
 interruption puis routes proposées/courantes gardent leur ordre ; un refus de
@@ -196,7 +196,7 @@ stratégie termine avant attribution finale/installation. La table précède le
 transfert des identifiants de requête. [Qualification et limites](../test/benchmarks/reports/collective-replan-owner-20261022/README.md).
 
 
-Le [trafic réservé Engine](../native/src/engine/navigation_engine_reserved_traffic.cpp)
+Le [trafic réservé Engine](../modules/rgn-engine/src/engine/navigation_engine_reserved_traffic.cpp)
 utilise `ReservedTrafficAttempt` : capture complète et source retenue, enregistrement
 de tentative avant le port `ServicePlanning`, metadata de remplacement seulement
 après publication native. Un refus garde l'horloge ; les callbacks synchrones et
@@ -265,7 +265,7 @@ L’objectif général remaining reste suspendu ; aucune fonctionnalité ajouté
 
 
 
-L'adaptateur [Engine des réservations](../native/src/engine/navigation_engine_reservations.cpp)
+L'adaptateur [Engine des réservations](../modules/rgn-engine/src/engine/navigation_engine_reservations.cpp)
 possède sa capture et ses files privées dans `ReservationReconciliation`, sous le
 même verrou d'opération. `ReservationAdmissionPolicy` contraint le port statique
 ordinaire/catalogue ; résultats typés et callbacks restent synchrones, empruntés
@@ -274,7 +274,7 @@ cumulatif ; seules les admissions réussies publient observations/destinations.
 [Contrats, tests communs et limites](../test/benchmarks/reports/engine-reservation-owner-20261022/README.md).
 
 Les contextes privés `ServicePlanning::ReservationCatalogPreparation`
-([Engine](../native/src/engine/session/navigation_service_reservation_catalog.cpp))
+([Engine](../modules/rgn-engine/src/engine/session/navigation_service_reservation_catalog.cpp))
 et `Runner::ReservationCatalogPreparation`
 ([Studio](../tools/editor/src/runner_reservation_catalog.cpp)) possèdent les
 ressources, candidats et vues pendant leur appel synchrone. Ils composent le
@@ -294,7 +294,7 @@ restent à restructurer/qualifier.
    [contrat de sa famille](algorithm_strategies.md), avec inscription centrale ;
    ses consommateurs n'ajoutent pas leur propre dispatch. Un adaptateur ou une
    transition de publication ne justifie pas de recopier un algorithme.
-3. Exposer les valeurs à la frontière C dans le [souspackage propriétaire](../native/src/ffi/readme.md).
+3. Exposer les valeurs à la frontière C dans le [souspackage propriétaire](../modules/rgn-engine/src/ffi/readme.md).
    Faire suivre Java par son transport `internal`, puis son type public sous
    `navigation`. Les noms qualifiés Java restent dans les imports. Garder les
    contrats de durée de vie et les refus natifs ; aucun solveur recopié en Java.
@@ -386,8 +386,8 @@ montrent ces deux cas en C++/C/Java : commencer par la régression du port avant
 d'ajouter une récupération propre au consommateur.
 
 Lire les consommateurs exécutables plutôt que recopier un exemple non testé :
-le [contrat natif varié](../native/tests/include/prepared_intent_admission_contract.h)
-compare admission explicite et synchrone ; le [client C](../native/tests/prepared_avoidance_api_tests.cpp)
+le [contrat natif varié](../modules/rgn-engine/tests/include/prepared_intent_admission_contract.h)
+compare admission explicite et synchrone ; le [client C](../modules/rgn-engine/tests/prepared_avoidance_api_tests.cpp)
 vérifie le transport et la publication ; le [client Java FFM](../modules/rgn-java/src/test/java/fr/vriege/rgn/JavaIntentPreparationTest.java)
 utilise les mêmes opérations publiques et conserve la commande native dérivée.
 Ces tests appartiennent aux scopes ci-dessus et restent les exemples maintenus
@@ -425,7 +425,7 @@ fuite privée restent obligatoires. Déclarer un chemin supplémentaire dans les
 `ROOTS` du module conserve son propre inventaire surveillé. Les chemins extérieurs,
 alias, liens et motifs gardent le glob CMake d'origine. Ne pas modifier
 `CMakeFiles/VerifyGlobs.cmake` pour contourner un refus. Le contrat
-[`source_inventory.cmake`](../native/cmake/source_inventory.cmake) exige des arbres
+[`source_inventory.cmake`](../modules/rgn-engine/cmake/source_inventory.cmake) exige des arbres
 immuables après capture, sans cache conservé entre configurations.
 [Équivalence, mesures et limites](../test/benchmarks/reports/source-inventory-20261022/README.md).
 Ce retour bénéficie aux builds natifs utilisés par C++ et Java ; il ne change
@@ -436,8 +436,8 @@ pas leurs API et ne garantit pas une compilation globale plus rapide.
 En C++20, utiliser les initialisations désignées de `StationaryGroundCohortMember` :
 chaque expression indique son champ, dans l'ordre de déclaration. Les vrais
 consommateurs [Studio](../tools/editor/src/coordination/cohorts/cohort_publication.cpp),
-[transport C](../native/src/ffi/coordination/native_api_stationary_cohort.cpp) et
-[contrat natif](../native/tests/stationary_cohort_owner_tests.cpp) montrent cette
+[transport C](../modules/rgn-engine/src/ffi/coordination/native_api_stationary_cohort.cpp) et
+[contrat natif](../modules/rgn-engine/tests/stationary_cohort_owner_tests.cpp) montrent cette
 construction sans introduire une seconde représentation des données.
 
 En Java, `StationaryCohortMember.builder()` fournit les mêmes entrées par leur nom.
@@ -459,8 +459,8 @@ emploie cette construction sur les vrais cas de cohorte.
 ## Modifier la capture d'intentions
 
 La composition native reste dans un seul propriétaire,
-[`IntentPreparation`](../native/internal/rgn/motion/avoidance/intents/intent_preparation.h),
-avec ses étapes dans [le même fichier source](../native/src/motion/avoidance/intents/motion_intent_preparation.cpp) :
+[`IntentPreparation`](../modules/rgn-engine/internal/rgn/motion/avoidance/intents/intent_preparation.h),
+avec ses étapes dans [le même fichier source](../modules/rgn-engine/src/motion/avoidance/intents/motion_intent_preparation.cpp) :
 
 | Étape | Responsabilité et frontière |
 | --- | --- |
@@ -493,7 +493,7 @@ un changement de comportement ; ce retour court ne les remplace pas.
 
 ## Simplification encore nécessaire
 
-Le [contrat de freinage initial](../native/tests/reserved_movement_continuation_tests.cpp)
+Le [contrat de freinage initial](../modules/rgn-engine/tests/reserved_movement_continuation_tests.cpp)
 compose préparation native, publication complète sur une table vide et continuation
 jusqu'au repos. Le [rejeu sur captures Ground](../test/benchmarks/reports/braking-cohort-pipeline-20261021/README.md)
 réussit cette transition, sans intégration automatique du propriétaire hôte.

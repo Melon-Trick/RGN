@@ -6,7 +6,7 @@ de la géométrie, d'un quota ou d'une limite numérique ; il ne prouve pas que 
 problème de navigation est insoluble.
 
 Le port optionnel `ClassifiedTrajectoryQueries`, dans
-[`trajectory_segment_query.h`](../native/include/rgn/world/geometry/trajectory_segment_query.h),
+[`trajectory_segment_query.h`](../modules/rgn-engine/include/rgn/world/geometry/trajectory_segment_query.h),
 fournit la provenance **de l'appel courant**, sans dernier statut mutable partagé.
 La fonction `classifyTrajectorySegment` valide les entrées avant tout callback,
 contrôle les identités retournées et adapte les anciens oracles : `true` devient
