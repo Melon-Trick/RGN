@@ -393,6 +393,7 @@ set(RGN_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/region_publication.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/navigation_engine_ground.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/navigation_engine_agents.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/execution/step.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/navigation_playback.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/navigation_playback_schedule.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/navigation_engine_requests.cpp"

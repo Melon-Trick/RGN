@@ -59,6 +59,10 @@ le propriétaire du pas, sans ajouter modèle isolé, C/Java, Lab ou Studio. Le 
 module Python `test_development_scopes.py` contrôle l’ajout du scope, séparément
 avec `--scope tools --python-test test_development_scopes.py`.
 
+`driven-engine-origin` sélectionne ces trois consommateurs Engine, la publication
+asynchrone et le port C du mouvement piloté. Il qualifie le reçu à travers les
+portes de la façade ; aucun Lab, Java, Studio ou benchmark n'est sélectionné.
+
 `driven-body` sélectionne les cinq consommateurs directs du calcul de corps
 piloté : mouvement natif, port C, Engine, interruption et trafic composite.
 Il n'ajoute ni Java, ni benchmark, ni les autres familles de prédiction.

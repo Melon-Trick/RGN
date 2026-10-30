@@ -9,8 +9,10 @@ Le [coût des refus de mouvement réservé](test/benchmarks/reports/reserved-dri
 est maintenant conservé : douze variantes/OS et témoin C, cinq seuls contrats
 directs/OS. Le [reçu du noyau/service](test/benchmarks/reports/driven-origin-20261030/README.md)
 porte maintenant l'origine effective, distincte du coût et du certificat ; 54
-applications libres réelles et 18 contre-exemples de parking par OS. Suite : façade
-`NavigationEngine`, puis ports C/Java/Studio et implémentation physique des capacités.
+applications libres réelles et 18 contre-exemples de parking par OS. La façade
+`NavigationEngine` est [raccordée en interne](test/benchmarks/reports/engine-driven-origin-20261030/README.md) :
+le reçu suit la frame finale applicable, sans survivre aux attentes/refus. Suite :
+ports C/Java/Studio et implémentation physique des capacités.
 Compteur128/222 inchangé ; aucune case composite close.
 
 | Périmètre | État et suite |

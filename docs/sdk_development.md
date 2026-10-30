@@ -150,8 +150,12 @@ Les 54 pas du modèle libre permanent appliquent réellement ses contrôles et
 conservent 33 contre-exemples quand sa réponse devient une nouvelle consigne ;
 les 18 contre-exemples de capture par les anciens contrôles restent présents.
 Ces tests ne livrent pas de modèle de contact ni de backend de parking.
-Suite : propager ce reçu dans `NavigationEngine` sous les mêmes portes
-asynchrones/de publication, puis qualifier C/Java/Studio avant exposition publique.
+La [façade Native](../test/benchmarks/reports/engine-driven-origin-20261030/README.md)
+transmet maintenant le même reçu sous ses portes asynchrones et de publication.
+Un corps préparé conservé dans une frame à commande vide ne reçoit aucun reçu
+applicable. Les sorties sont vidées avant callbacks ; aucune origine retenue
+par agent. Suite : qualifier C++/C/Java/Studio avant exposition publique avec un
+transport qui conserve les layouts V1, puis les capacités d’application réelles.
 
 ## Retrouver le bon étage
 

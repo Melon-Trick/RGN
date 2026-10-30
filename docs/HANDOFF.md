@@ -42,8 +42,12 @@ modèle libre à erreur de vitesse nulle, 33 contre-exemples réponse/consigne e
 contre-exemples de parking conservés. Douze parcours d'action comparent les deux
 entrées ; douze acquittements sans rappel du prédicteur et 36 refus/exception/
 identité. Dix unités strictes, sept de production cognitives ; `composedReplay`55
-hérité reste identique. Suite : façade `NavigationEngine`, puis parité publique
-C/Java/Studio et réalisation des capacités physiques. Les anciennes limites restent
+hérité reste identique. La [façade est raccordée en interne](../test/benchmarks/reports/engine-driven-origin-20261030/README.md) :
+reçu local jusqu’à la frame finale applicable ; 18 refus d’entrée, deux corps
+masqués, 16 variantes d’action, 32 refus/exceptions et quatre attentes de worker
+par OS. Cinq seuls contrats avant/après, anciennes sorties identiques. Exécution
+extraite sous600 lignes, dans Engine, sans nouvelle autorité ni dépendance Runtime
+vers façade. Suite : transport C++/C/Java/Studio compatible et capacités physiques. Les anciennes limites restent
 ouvertes ; aucune case close par le regroupement. Compteur128/222,11 tickets actifs.
 [Commandes et propriétaires](gradle_build.md). Aucun job vivant après qualification.
 

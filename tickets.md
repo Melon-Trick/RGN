@@ -16,7 +16,9 @@ ARCH-001/KIN-001 : le [coût du mouvement réservé](test/benchmarks/reports/res
 est conservé même sur refus ; douze variantes et le transport C contrôlent les
 appels réels. Le [reçu interne du noyau/service](test/benchmarks/reports/driven-origin-20261030/README.md)
 est qualifié : cinq origines explicites, 54 applications libres et 18 contre-exemples
-de parking par OS. Façade Engine, parité publique et capacités physiques restent ouvertes.
+de parking par OS. Le [raccord de façade](test/benchmarks/reports/engine-driven-origin-20261030/README.md)
+conserve le reçu après les portes Engine ; cinq seuls contrats par OS, attentes et
+publications masquées contrôlées. Parité publique et capacités physiques restent ouvertes.
 Coût multidomaine qualifié : borne pure partagée, sans cache ni allocation ;
 2 352 variantes par OS, 17 contrats puis quatre finaux et FFM/publication,
 208 captures Recast, 29 variantes streaming et 21 benchmarks passent.

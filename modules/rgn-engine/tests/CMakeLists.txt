@@ -474,6 +474,7 @@ target_include_directories(rgn.multi-domain PRIVATE "${PROJECT_SOURCE_DIR}/modul
 target_include_directories(rgn.query-scratch-memory PRIVATE "${PROJECT_SOURCE_DIR}/modules/rgn-engine/internal")
 rgn_native_test(rgn.route-publication route_publication_tests.cpp)
 rgn_native_test(rgn.engine-async-publication engine_async_publication_tests.cpp)
+target_include_directories(rgn.engine-async-publication PRIVATE "${PROJECT_SOURCE_DIR}/modules/rgn-engine/internal")
 target_sources(rgn.engine-async-publication PRIVATE src/allocation_failure.cpp)
 rgn_native_test(rgn.engine-scheduler-memory engine_scheduler_memory_tests.cpp)
 rgn_native_test(rgn.engine-scheduler-reentrance engine_scheduler_reentrance_tests.cpp all)

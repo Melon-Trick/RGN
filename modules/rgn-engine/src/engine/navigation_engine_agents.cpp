@@ -1,4 +1,5 @@
 #include <rgn/engine/agents/destination_queue.h>
+#include <rgn/engine/execution/driven_step_access.h>
 #include <rgn/engine/navigation_engine.h>
 #include <rgn/engine/navigation_engine_frame.h>
 #include <rgn/engine/navigation_engine_runtime.h>
@@ -380,32 +381,15 @@ void NavigationEngine::cancelAll() {
     }
 }
 
-NavigationEngineFrame NavigationEngine::updateAction(NavigationEngineAgentHandle agent,
-                                                     NavigationActionExecutionId execution,
-                                                     NavigationMoveRequestId request,
-                                                     const MovementState& observed,
-                                                     const MovementState& proposed,
-                                                     float deltaTime) {
-    return updateImpl(agent, observed, deltaTime, nullptr, &proposed, execution, request);
-}
-
-NavigationEngineFrame NavigationEngine::update(NavigationEngineAgentHandle agent,
-                                               const MovementState& state,
-                                               float deltaTime) {
-    return updateImpl(agent, state, deltaTime, nullptr);
-}
-NavigationEngineFrame NavigationEngine::drive(NavigationEngineAgentHandle agent,
-                                              const NavigationDrivenForecast& observed,
-                                              float deltaTime) {
-    return updateImpl(agent, observed.observed.movementState(), deltaTime, &observed);
-}
-NavigationEngineFrame NavigationEngine::updateImpl(NavigationEngineAgentHandle agent,
-                                                   const MovementState& state,
-                                                   float deltaTime,
-                                                   const NavigationDrivenForecast* dynamics,
-                                                   const MovementState* actionProposal,
-                                                   NavigationActionExecutionId execution,
-                                                   NavigationMoveRequestId actionRequest) {
+NavigationEngineFrame
+NavigationEngine::updateImpl(NavigationEngineAgentHandle agent,
+                             const MovementState& state,
+                             float deltaTime,
+                             const NavigationDrivenForecast* dynamics,
+                             const MovementState* actionProposal,
+                             NavigationActionExecutionId execution,
+                             NavigationMoveRequestId actionRequest,
+                             std::optional<engine_detail::DrivenStepReceipt>* prepared) {
     if (!implementation_)
         return failedFrame(agent, "navigation engine is invalid");
     if ((dynamics && !dynamics->valid()) || (actionProposal && !actionProposal->valid())
@@ -456,15 +440,15 @@ NavigationEngineFrame NavigationEngine::updateImpl(NavigationEngineAgentHandle a
         return frame;
     }
     engine_detail::updateTraffic(*implementation_, *binding, state, deltaTime, dynamics);
-    NavigationServiceOutput output =
-        actionProposal ? implementation_->service.updateAction(binding->serviceAgent,
-                                                               execution,
-                                                               actionRequest,
-                                                               state,
-                                                               *actionProposal,
-                                                               deltaTime)
-        : dynamics     ? implementation_->service.drive(binding->serviceAgent, *dynamics, deltaTime)
-                       : implementation_->service.update(binding->serviceAgent, state, deltaTime);
+    auto output = engine_detail::executeServiceStep(implementation_->service,
+                                                    binding->serviceAgent,
+                                                    state,
+                                                    deltaTime,
+                                                    dynamics,
+                                                    actionProposal,
+                                                    execution,
+                                                    actionRequest,
+                                                    prepared);
     return executionFrame(agent, binding->runtime.get(), std::move(output));
 }
 

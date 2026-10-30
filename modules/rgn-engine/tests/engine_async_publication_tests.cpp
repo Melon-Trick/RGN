@@ -1,13 +1,19 @@
+#include <rgn/engine/execution/driven_step_access.h>
 #include <rgn/engine/navigation_engine.h>
 #include <rgn/engine/navigation_engine_runtime.h>
 #include <rgn/engine/navigation_engine_settings.h>
 #include <rgn/engine/navigation_engine_types.h>
+#include <rgn/engine/session/execution/driven_step_access.h>
+#include <rgn/motion/control/driven_step_origin.h>
 #include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/models/navigation_motion_model.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/core/i_navigation_provider.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/planning/core/query_options.h>
+#include <rgn/test/counted_motion_model.h>
 
 #if defined(RGN_HAS_GROUND)
     #include <rgn/engine/streaming/ground/ground_navigation_stream.h>
@@ -27,6 +33,7 @@
 #include <memory>
 #include <mutex>
 #include <new>
+#include <optional>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -40,6 +47,19 @@ bool require(bool value, const char* message) {
     if (!value)
         std::cerr << message << '\n';
     return value;
+}
+bool awaitingDrivenReceipt(NavigationEngine& engine, NavigationEngineAgentHandle agent) {
+    GroundVehicleMotionModel delegate;
+    const auto counter = std::make_shared<test::CountedMotionModel>(delegate);
+    NavigationDrivenForecast observed;
+    observed.model = counter;
+    std::optional<engine_detail::DrivenStepReceipt> receipt{
+        engine_detail::DrivenStepReceipt{motion_detail::DrivenStepOrigin::actionPrediction, {}}};
+    const auto frame =
+        engine_detail::DrivenEngineAccess::drive(engine, agent, observed, .05F, receipt);
+    return require(frame.state == NavigationEngineAgentState::awaitingPath && !frame.movement.valid
+                       && !receipt && counter->calls() == 0,
+                   "waiting request clears a prior receipt without invoking the motion model");
 }
 
 // Gate exactly one provider call. Tests release it even on watchdog failures so a regression
@@ -120,7 +140,8 @@ bool independentUpdatesAndSupersession(bool cancel) {
         // The provider changed: the other agent may await recovery, but its update must return.
         static_cast<void>(engine.update(*other, movement, 0.05F));
         const bool responsive = waiting.state == NavigationEngineAgentState::awaitingPath
-                                && observed.state == NavigationEngineAgentState::awaitingPath;
+                                && observed.state == NavigationEngineAgentState::awaitingPath
+                                && awaitingDrivenReceipt(engine, *agent);
         if (cancel)
             return responsive && engine.cancel(*agent)
                    && engine.update(*agent, movement, 0.05F).state
@@ -167,6 +188,7 @@ bool invalidationSupersedesUnpublished(bool queued) {
     ok &= require(pending.state == NavigationEngineAgentState::awaitingPath
                       && !pending.movement.valid,
                   "invalidated unpublished work must wait for a fresh query");
+    ok &= awaitingDrivenReceipt(engine, *target);
     provider->release();
     ok &= require(original.waitFor(std::chrono::seconds(5))
                       && original.state() == NavigationEngineRequestState::cancelled,

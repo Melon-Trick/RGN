@@ -1,3 +1,4 @@
+#include <rgn/engine/execution/driven_step_access.h>
 #include <rgn/engine/navigation_engine.h>
 #include <rgn/engine/navigation_engine_types.h>
 #include <rgn/engine/session/execution/driven_step_access.h>
@@ -24,10 +25,12 @@
 #include <cstddef>
 #include <exception>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <stdexcept>
 #include <tuple>
+#include <utility>
 #include <vector>
 using namespace rgn;
 namespace {
@@ -336,6 +339,157 @@ void world(NavigationEngine& engine) {
     require(static_cast<bool>(engine.buildVolume(TriangleSoup{}, {{-12, -12, -12}, {12, 12, 12}})),
             "world");
 }
+void facadeInvalidReceipts(bool flight) {
+    NavigationEngine engine;
+    world(engine);
+    const auto agent = engine.agent([](auto& a) { a.flight().radius(.25F).height(.5F).speed(2); });
+    require(agent.has_value(), "facade receipt agent");
+    const Vec3 start{-4, 0, 0};
+    auto observed = physics(start, flight, false);
+    require(engine.navigate(*agent, start, {4, 0, 0}).pathStatus == PathStatus::success,
+            "facade receipt route");
+    std::size_t refused{};
+    auto reject = [&](NavigationEngineAgentHandle owner,
+                      const NavigationDrivenForecast& input,
+                      float step) {
+        std::optional<engine_detail::DrivenStepReceipt> receipt{engine_detail::DrivenStepReceipt{
+            motion_detail::DrivenStepOrigin::actionPrediction, {}}};
+        const auto result =
+            engine_detail::DrivenEngineAccess::drive(engine, owner, input, step, receipt);
+        require(!result.movement.valid && !receipt,
+                "facade input refusal clears a previous receipt");
+        ++refused;
+    };
+    for (float step : {0.F,
+                       -dt,
+                       std::numeric_limits<float>::quiet_NaN(),
+                       std::numeric_limits<float>::infinity()})
+        reject(*agent, observed, step);
+    auto invalid = observed;
+    invalid.model.reset();
+    reject(*agent, invalid, dt);
+    invalid = observed;
+    invalid.observed.motion.state.transform.translation.x = std::numeric_limits<float>::quiet_NaN();
+    reject(*agent, invalid, dt);
+    reject({}, observed, dt);
+    std::optional<engine_detail::DrivenStepReceipt> receipt;
+    const auto actual =
+        engine_detail::DrivenEngineAccess::drive(engine, *agent, observed, dt, receipt);
+    require(actual.movement.valid && actual.driven && receipt && receipt->constraint
+                && receipt->origin == motion_detail::DrivenStepOrigin::model,
+            "valid facade body keeps the actual model producer");
+    require(engine.destroyAgent(*agent), "retire facade receipt agent");
+    reject(*agent, observed, dt);
+    NavigationEngine moved{std::move(engine)};
+    reject(*agent, observed, dt);
+    std::cout << "engine_origin_invalid flight=" << flight << " cleared=" << refused << '\n';
+}
+void facadeQueueReceipt(bool flight) {
+    NavigationEngine engine;
+    world(engine);
+    const auto agent = engine.agent([](auto& a) { a.flight().radius(.25F).height(.5F).speed(2); });
+    require(agent.has_value(), "queued receipt agent");
+    const Vec3 start{-4, 0, 0};
+    const std::array destinations{start, Vec3{4, 0, 0}};
+    auto observed = physics(start, flight, false);
+    require(static_cast<bool>(engine.navigateThrough(*agent, start, destinations)),
+            "queued receipt route");
+    std::optional<engine_detail::DrivenStepReceipt> receipt{
+        engine_detail::DrivenStepReceipt{motion_detail::DrivenStepOrigin::model, {}}};
+    const auto frame =
+        engine_detail::DrivenEngineAccess::drive(engine, *agent, observed, dt, receipt);
+    require(frame.state == NavigationEngineAgentState::awaitingPath && frame.driven
+                && !frame.movement.valid && !receipt,
+            "advancing a destination can suppress a prepared body without publishing its receipt");
+    std::cout << "engine_origin_queue flight=" << flight << " prepared=1 admitted=0\n";
+}
+void facadeActionReceipts(bool flight, bool reverse, bool interrupt, Vec3 offset) {
+    NavigationEngine engine;
+    const auto left = engine.volume(TriangleSoup{}, {offset, offset + Vec3{4, 4, 4}});
+    const auto right =
+        engine.volume(TriangleSoup{}, {offset + Vec3{6, 0, 0}, offset + Vec3{10, 4, 4}});
+    const auto action = NavAction::fromName("test.facade-origin");
+    require(left && right
+                && engine.registerTraversalAction(action, NavigationActionRegistration::external()),
+            "facade action providers");
+    const Vec3 start = offset + Vec3{reverse ? 7.F : 3.F, 2, 2};
+    const Vec3 goal = offset + Vec3{reverse ? 3.F : 7.F, 2, 2};
+    require(engine
+                .connect(reverse ? right.region : left.region,
+                         reverse ? left.region : right.region,
+                         [&](auto& b) { b.at(start, goal).action(action); })
+                .has_value(),
+            "facade action link");
+    const auto agent = engine.agent(
+        [&](auto& a) { a.flight().actions({action}).radius(.25F).height(.5F).speed(2); });
+    require(agent && engine.navigate(*agent, start, goal).pathStatus == PathStatus::success,
+            "facade action route");
+    auto observed = physics(start, flight, reverse);
+    std::optional<engine_detail::DrivenStepReceipt> receipt;
+    const auto approach =
+        engine_detail::DrivenEngineAccess::drive(engine, *agent, observed, dt, receipt);
+    require(approach.driven && approach.movement.valid && receipt && receipt->constraint
+                && engine.pendingAction(*agent),
+            "facade admits the action entry body");
+    const auto takeoff = receipt->constraint;
+    observed.observed = approach.driven->next;
+    const auto before = engine.pendingAction(*agent)->execution.elapsedSeconds;
+    observed.settings.actions(
+        [](const auto&, const auto&, float) -> std::optional<NavigationDrivenActionPrediction> {
+            return {};
+        });
+    const auto refused =
+        engine_detail::DrivenEngineAccess::drive(engine, *agent, observed, dt, receipt);
+    require(!refused.movement.valid && !receipt,
+            "facade refuses an action without reusing the entry receipt");
+    receipt = engine_detail::DrivenStepReceipt{motion_detail::DrivenStepOrigin::hostParking, {}};
+    observed.settings.actions(
+        [](const auto&, const auto&, float) -> std::optional<NavigationDrivenActionPrediction> {
+            throw std::runtime_error("facade origin preparation witness");
+        });
+    bool threw{};
+    try {
+        static_cast<void>(
+            engine_detail::DrivenEngineAccess::drive(engine, *agent, observed, dt, receipt));
+    } catch (const std::runtime_error&) {
+        threw = true;
+    }
+    require(threw && !receipt && engine.pendingAction(*agent)->execution.elapsedSeconds == before,
+            "facade exception publishes no receipt and consumes no action interval");
+    if (interrupt)
+        require(engine.setBraking(*agent, true), "facade explicitly brakes the pending action");
+    std::size_t predictions{};
+    observed.settings.actions([&](const auto& pending, const auto& state, float) {
+        ++predictions;
+        auto next = state;
+        if (!interrupt)
+            next.motion.state.transform.translation = pending.landing;
+        return std::optional{NavigationDrivenActionPrediction{next, !interrupt, interrupt}};
+    });
+    const auto predicted =
+        engine_detail::DrivenEngineAccess::drive(engine, *agent, observed, dt, receipt);
+    require(predicted.driven && predicted.movement.valid && receipt
+                && receipt->constraint == takeoff
+                && receipt->origin == motion_detail::DrivenStepOrigin::actionPrediction,
+            "facade retains the action producer and its prepared segment");
+    observed.observed = predicted.driven->next;
+    const auto next =
+        engine_detail::DrivenEngineAccess::drive(engine, *agent, observed, dt, receipt);
+    require(next.driven && next.movement.valid && receipt && predictions == 1,
+            "facade consumes the fresh observation without repeating the predictor");
+    require(interrupt
+                ? receipt->origin == motion_detail::DrivenStepOrigin::observedActionAcknowledgement
+                      && receipt->constraint == takeoff
+                : receipt->origin == motion_detail::DrivenStepOrigin::hostParking
+                      && receipt->constraint != takeoff,
+            "facade returns the actual post-action producer and segment");
+    observed.observed = next.driven->next;
+    const auto terminal =
+        engine_detail::DrivenEngineAccess::drive(engine, *agent, observed, dt, receipt);
+    require(!terminal.movement.valid && !receipt, "terminal facade call clears its last receipt");
+    std::cout << "engine_origin_action flight=" << flight << " reverse=" << reverse
+              << " interrupt=" << interrupt << " offset=" << offset.x << " verified=1\n";
+}
 void replay(bool flight, bool reverse) {
     NavigationEngine engine;
     world(engine);
@@ -368,8 +522,14 @@ void replay(bool flight, bool reverse) {
         require(table->advance(1, static_cast<double>(i) * static_cast<double>(dt))
                     == ReservationStatus::success,
                 "advance");
-        const auto moved = engine.drive(*agent, observed, dt);
+        std::optional<engine_detail::DrivenStepReceipt> receipt{engine_detail::DrivenStepReceipt{
+            motion_detail::DrivenStepOrigin::actionPrediction, {}}};
+        const auto moved =
+            engine_detail::DrivenEngineAccess::drive(engine, *agent, observed, dt, receipt);
         require(moved.driven && moved.movement.valid, "Engine physical step");
+        require(receipt && receipt->constraint
+                    && receipt->origin != motion_detail::DrivenStepOrigin::actionPrediction,
+                "facade transports the actual continuous or held body producer");
         observed.observed = moved.driven->next;
         require(observed.observed.motion.state.transform.translation
                     == predicted.schedule.points[i + 1].position,
@@ -645,6 +805,14 @@ void composedReplay(bool reverse, bool flight) {
 } // namespace
 int main() {
     try {
+        for (bool flight : {false, true}) {
+            facadeInvalidReceipts(flight);
+            facadeQueueReceipt(flight);
+            for (bool reverse : {false, true})
+                for (bool interrupt : {false, true})
+                    for (const auto offset : {Vec3{}, Vec3{17, -3, 2}})
+                        facadeActionReceipts(flight, reverse, interrupt, offset);
+        }
         const auto provenanceFailures = actionBoundaryVariants();
         for (bool flight : {false, true})
             for (bool reverse : {false, true})

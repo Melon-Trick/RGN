@@ -1,0 +1,48 @@
+{
+  "owner": "build/engine-driven-origin-20261030",
+  "files": 134,
+  "retired_logical_bytes": 3725579,
+  "archive_bytes": 136320,
+  "free_windows_before_retirement": 164664860672,
+  "linux_scratch_verified_and_retired": [
+    {
+      "path": "/tmp/rgn-engine-origin-before-w2jee3o4",
+      "verified_copy": true
+    },
+    {
+      "path": "/tmp/rgn-engine-origin-after-k8ufhbf7",
+      "verified_copy": true
+    },
+    {
+      "path": "/tmp/rgn-engine-origin-after-repair-dvd02tct",
+      "verified_copy": true
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "tools/visualization/render_metric_table.py",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/benchmarks/reports/engine-driven-origin-20261030/outcomes.csv",
+        "/tmp/rgn-engine-origin-render-1jep2sg_/outcomes.png",
+        "--title",
+        "Reçu Engine : publication après les portes finales",
+        "--footer",
+        "Cas contrôlés par OS. Refus, corps masqués et attentes = reçus absents."
+      ],
+      "code": 0,
+      "scratch": "/tmp/rgn-engine-origin-render-1jep2sg_",
+      "verified_copy": true,
+      "png_sha256": "ccbab3e52a8b62481259310c9a9038cdde02e0a3a9ca35994fe071bf2cb6cdf5"
+    }
+  ],
+  "linux_prefix_absent": true,
+  "no_sdk_copies": true,
+  "retained": [
+    "build/Windows/editor",
+    "build/Linux/editor-headless",
+    "build/ground-host-contact-reference",
+    "build/historical-reserved-20261028"
+  ],
+  "notes": "Logical scratch bytes only; no global checkout, VHD or runtime storage qualification.",
+  "owner_retired": true
+}
