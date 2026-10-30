@@ -6,8 +6,10 @@ Les produits Java et Engine vivent dans `modules/rgn-java` et
 préserve1317 entrées C/C++ de production ;14 tests adaptent uniquement leur
 include du helper de scène. CMake reste autonome ; outils/caches conservés et
 sorties `<build>/native` stables. SDK installé C/C++ et smoke FFM ciblés passent.
-Le garde motion refuse déjà ControllerIntent dans le parent ; corriger ce constat
-hérité dans un commit distinct, puis déplacer Studio avec ses seuls consommateurs.
+Le [garde motion hérité](../test/benchmarks/reports/motion-package-owner-20261030/README.md) est réconcilié dans un commit distinct : huit
+mutations, neuf contrats de sélection et un seul CTest par OS passent. Les refus
+de fonctionnalités à plat, cycles et dépendances CBS restent vérifiés. Déplacer
+ensuite Studio avec ses seuls consommateurs.
 Ne pas recommencer les campagnes générales ni copier le SDK après un échec.
 La [qualification Java](../test/benchmarks/reports/java-module-layout-20261030/README.md)
 et les [identités de revue](../test/benchmarks/reports/review-source-identity-20261030/README.md)

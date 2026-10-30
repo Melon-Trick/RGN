@@ -31,6 +31,10 @@ class MotionPackagesTest(unittest.TestCase):
         self.write("reservation_candidate_view.h")
         self.rejects("owning subpackage")
 
+    def test_shared_controller_intent_is_a_kernel_value(self):
+        self.write("controller_intent.h")
+        self.assertEqual([], guard.audit(self.native)[0])
+
     def test_reservation_imports_cbs(self):
         self.write("reservation/candidate.h", "#include <rgn/motion/control/cbs/search/contract.h>\n")
         self.rejects("shared reservations")

@@ -15,6 +15,12 @@ les deux seuls consommateurs directs Studio-port et Lab-agent-body. Ces scopes
 ne qualifient ni les scènes Studio, ni les familles de navigation. Les sources
 sont dans `modules/rgn-engine`, les sorties CMake restent sous `<build>/native`.
 
+`motion-package-ownership` sélectionne seulement le garde lexical de frontière
+Motion/CBS, après vérification incrémentale du SDK. Pour ses régressions Python,
+préciser `--python-test test_motion_control_packages.py` ; ne pas lancer les
+autres contrats CBS pour une correction de ce garde. Le garde vérifie les
+imports, cycles et propriétaires déclarés ; il ne qualifie pas l'algorithme CBS.
+
 Consigne utilisateur du 26 octobre : tester uniquement le composant modifié et
 ses régressions directes. Choisir les scopes explicites avec `--list-scopes` et
 vérifier leur sélection avec `--plan`. Le relink d'une bibliothèque partagée ne

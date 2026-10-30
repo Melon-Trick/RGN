@@ -11,7 +11,9 @@ ROOT = Path(__file__).resolve().parents[2]
 PREFIX = "rgn/motion/control/"
 INCLUDES = re.compile(r"^\s*#\s*include\s*[<\"](rgn/[^>\"]+)[>\"]", re.MULTILINE)
 KERNEL_ROOTS = {
-    "command_application.h", "controller_intent_access.h", "controller_step_transaction.h",
+    # ControllerIntent is the value-only candidate shared by the physical step kernel.
+    # It owns neither a feature implementation nor publication/execution authority.
+    "command_application.h", "controller_intent.h", "controller_intent_access.h", "controller_step_transaction.h",
     "kinematic_position.h", "velocity_envelope.h", "velocity_intent.h",
 }
 

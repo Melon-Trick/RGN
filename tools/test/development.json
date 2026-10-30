@@ -1,6 +1,12 @@
 {
   "version": 1,
   "scopes": {
+    "motion-package-ownership": {
+      "targets": ["rgn_native"],
+      "tests": ["motion-control-packages"],
+      "java": false,
+      "python": true
+    },
     "engine-module-package": {
       "targets": [
         "rgn_native",

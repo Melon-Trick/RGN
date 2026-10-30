@@ -888,7 +888,8 @@ vérifiée. Sa rétention automatique reste une dette distincte ARCH-001/PUB-001
 production inchangées ;14 tests ne changent que leur include du helper de scène.
 Caches, outils et namespace binaire `native/` conservés ; SDK installé C/C++ et
 smoke FFM vérifiés. Le garde motion refuse déjà ControllerIntent dans le parent ;
-son correctif reste un lot distinct. Studio, IDE/CI exécutée et conformité
+son [correctif séparé](test/benchmarks/reports/motion-package-owner-20261030/README.md) passe : huit mutations, neuf contrats de sélection
+et le seul CTest du garde par OS ; aucun changement de navigation. Studio, IDE/CI exécutée et conformité
 transversale restent ouverts. Les [identités de revue](test/benchmarks/reports/review-source-identity-20261030/README.md)
 sont qualifiées indépendamment par huit contrats Python par OS, sans nouvelle approbation.
 
