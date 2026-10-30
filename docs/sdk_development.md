@@ -75,6 +75,26 @@ indépendantes gardent leurs portées explicites. Cette campagne ne qualifie pas
 toutes les combinaisons ou limites mémoire transversales. Les raccordements Ground restent partiels, avec neuf grands
 refus ouverts ; le CBS borné conserve son [périmètre accepté](cbs_delivery_scope.md).
 
+### Candidat de mouvement et réponse de l’hôte
+
+Le contrôleur ordinaire certifie `position + desiredVelocity * dt` dans le
+support retenu. `PhysicsWorld::step` du Lab reçoit cette vitesse comme consigne
+d’un servo de force bornée ; gravité et contacts peuvent produire un autre
+déplacement. Son observation réelle ne reprend donc pas automatiquement le
+certificat du candidat. Le [diagnostic Ground Windows](../test/benchmarks/reports/ground-execution-gap-20261030/README.md)
+conserve sept contre-exemples, refusés aussi par la surface baked complète,
+et distingue cinq blocages physiques de deux plafonds encore mobiles sous
+intégration exacte. Aucun ajustement du seul corridor n’est qualifié comme remède.
+
+Pour composer une réponse pilotée, examiner d’abord `INavigationMotionModel`,
+`driveMovement` et leur certification de l’état complet proposé. Leurs contrôles
+normalisés doivent correspondre au véritable actionnement ; un modèle libre ou
+un chevauchement actuel ne représente pas le solveur de contacts. L’hôte garde
+l’unique autorité, les observations brutes et l’acquittement. Toute adaptation
+doit expliciter source, état et limites de validité, rester pure pendant la
+préparation et conserver les refus hors capacités ; ne pas capturer un World
+mutable dans une prévision ou transformer un refus en replanification implicite.
+
 ## Retrouver le bon étage
 
 | Besoin | C++ | Java | Retour ciblé |
