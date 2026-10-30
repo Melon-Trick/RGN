@@ -1,5 +1,6 @@
 #pragma once
 
+#include <rgn/navigation/configuration/navigation_defaults.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/test_lab/geometry/box.h>
 
@@ -36,6 +37,9 @@ struct AgentSettings {
     float goalTolerance{1.0F};
     float preferredClearanceMargin{0.25F};
     bool snapToTerrain{true};
+    // Physical actuator parameters, distinct from navigation's requested speed.
+    float linearDamping{configuration::defaults::runtime::labPhysics::linearDamping};
+    float maximumLinearVelocity{configuration::defaults::runtime::labPhysics::maximumLinearVelocity};
 
     [[nodiscard]] bool valid() const noexcept;
 };
@@ -77,6 +81,10 @@ struct Scenario {
     AgentSettings agent;
     ObstacleSettings obstacle;
     ExpectationSettings expectations;
+    // World-space gravity in navigation coordinates (Z up), before gravityFactor.
+    Vec3 gravity{configuration::defaults::runtime::labPhysics::gravityX,
+                 configuration::defaults::runtime::labPhysics::gravityY,
+                 configuration::defaults::runtime::labPhysics::gravityZ};
 
     [[nodiscard]] bool valid() const noexcept;
 };

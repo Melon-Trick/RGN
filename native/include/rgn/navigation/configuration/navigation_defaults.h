@@ -635,4 +635,12 @@ inline constexpr double switchPenalty = RGN_CONFIG_PATHFINDING_FORMATION_SWITCH_
 inline constexpr std::uint64_t maximumAssignments = RGN_CONFIG_PATHFINDING_FORMATION_MAXIMUM_ASSIGNMENTS;
 } // namespace pathfinding::formation
 
+namespace runtime::labPhysics {
+inline constexpr float gravityX = RGN_CONFIG_RUNTIME_LAB_PHYSICS_GRAVITY_X;
+inline constexpr float gravityY = RGN_CONFIG_RUNTIME_LAB_PHYSICS_GRAVITY_Y;
+inline constexpr float gravityZ = RGN_CONFIG_RUNTIME_LAB_PHYSICS_GRAVITY_Z;
+inline constexpr float linearDamping = RGN_CONFIG_RUNTIME_LAB_PHYSICS_LINEAR_DAMPING;
+inline constexpr float maximumLinearVelocity = RGN_CONFIG_RUNTIME_LAB_PHYSICS_MAXIMUM_LINEAR_VELOCITY;
+} // namespace runtime::labPhysics
+
 } // namespace rgn::configuration::defaults

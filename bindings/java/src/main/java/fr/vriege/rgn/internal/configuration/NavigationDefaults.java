@@ -204,6 +204,16 @@ public final class NavigationDefaults {
 
             private Transition() {}
         }
+
+        public static final class LabPhysics {
+            public static final float GRAVITY_X = 0.0F;
+            public static final float GRAVITY_Y = 0.0F;
+            public static final float GRAVITY_Z = -9.81F;
+            public static final float LINEAR_DAMPING = 0.2F;
+            public static final float MAXIMUM_LINEAR_VELOCITY = 500.0F;
+
+            private LabPhysics() {}
+        }
     }
 
     public static final class Avoidance {

@@ -1,8 +1,10 @@
 # Closed-loop navigation laboratory
 
-For a change to the physical host, use only `lab-ground-physics` and its direct
-consumer `lab-world-regression` with `tools/test/development.py`. The latter
-selects only `procedural_hills`, not every Lab scene. Both consumers link
+For a change to the physical host, select its affected scopes explicitly with
+`tools/test/development.py`: `lab-agent-body`, `lab-ground-physics`,
+`lab-world-regression`, and the observation/admission contracts when their
+inputs or update boundary change. The world regression selects only
+`procedural_hills`, not every Lab scene. These consumers link
 `rgn_lab_world`: terrain, obstacle sampling, scenario loading and the Jolt host
 have one implementation; native navigation stays in `RGN::Native`.
 
@@ -25,7 +27,33 @@ the legacy non-sleeping policy. A zero velocity target brakes an active body
 without resetting its sleep timer; a nonzero target wakes it. Observations retain
 actual position, velocity and finite-difference acceleration. `active` reports
 the solver's body state; cumulative `terrainContacts` is not a support normal.
-Terrain and scenario references must outlive the initialized host, as before.
+Initialization pins immutable terrain and copies selected scenario inputs;
+caller references may be reassigned or destroyed after the serialized call.
+
+### Physical actuation configuration
+
+The scenario's optional `gravity` vector owns world gravity in navigation
+coordinates (Z up), before the selected agent `gravity_factor`. Optional agent
+fields `linear_damping` and `maximum_linear_velocity` own physical drag and
+the backend speed clamp. Their omitted defaults come from
+[`runtime.labPhysics`](../../docs/configuration_reference.md), preserving the
+historical host values. Navigation `maximum_speed` remains a requested motion
+limit, distinct from the body's velocity clamp. New choices require the updated
+Lab reader; an older reader does not implement these physical settings.
+
+All components must be finite; drag and the velocity cap are nonnegative.
+World admission also checks the cap's binary32 square. A zero cap requests zero
+clamped linear velocity, not a pose lock, support grant or collision certificate;
+contact position correction still belongs to Jolt. This is a force-stage clamp;
+later contact impulses may change velocity. Step admission retains the
+servo's invertible-damping requirement for the chosen interval. A rejected
+interval consumes no physical time and never clamps the user's setting.
+
+`scenario_keys.h` owns the format field identities; fixture literals and the
+independent JSON schema retain the wire compatibility checks. Studio imports
+scenario geometry and its documented agent profile fields; its own executor
+does not replay Lab gravity, drag or the dynamic-body servo. These Lab settings
+are not new native navigation modes or a promise of Studio physics parity.
 
 The linear raised-box corner journey is **not qualified**. Reproduce its retained
 failure separately with `rgn.lab-ground-physics <owned-output> --barrier`

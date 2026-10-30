@@ -394,3 +394,8 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `pathfinding.formation.clearanceMargin` | float | `0.05` | - | world | setting | Formation clearanceMargin; placement targets need host routing and execution. |
 | `pathfinding.formation.switchPenalty` | double | `0.25` | - | seconds | setting | Formation switchPenalty; placement targets need host routing and execution. |
 | `pathfinding.formation.maximumAssignments` | uint64 | `32` | - | count | setting | Maximum distinct formation matchings, including the initial minimum-cost assignment; evaluations and deadline are shared. |
+| `runtime.labPhysics.gravityX` | float | `0` | - | world/s2 | setting | Lab world gravity X, before the user-selected agent gravity factor. Preserves the historical Jolt host default. |
+| `runtime.labPhysics.gravityY` | float | `0` | - | world/s2 | setting | Lab world gravity Y in navigation coordinates (Z up). |
+| `runtime.labPhysics.gravityZ` | float | `-9.81` | - | world/s2 | setting | Lab world gravity Z; preserves the historical -9.81 host value rather than changing it to the independent motion-model environment default. |
+| `runtime.labPhysics.linearDamping` | float | `0.2` | 0 .. - | 1/s | setting | Lab physical agent linear drag; read from the initialized body by the force servo. Preserves the historical host default. |
+| `runtime.labPhysics.maximumLinearVelocity` | float | `500` | 0 .. - | world/s | setting | Lab physical agent velocity clamp; preserves the previous Jolt 5.5 body default. Zero caps linear velocity without locking pose or preventing contact position correction; backend admission also requires a finite binary32 square. |

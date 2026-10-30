@@ -119,6 +119,14 @@ public:
     return {value.x, value.z, value.y};
 }
 
+[[nodiscard]] JPH::Vec3 toPhysicsVector(Vec3 value) noexcept {
+    return {value.x, value.z, value.y};
+}
+
+[[nodiscard]] Vec3 fromPhysicsVector(JPH::Vec3Arg value) noexcept {
+    return {value.GetX(), value.GetZ(), value.GetY()};
+}
+
 [[nodiscard]] Vec3 fromPhysics(JPH::RVec3Arg value) noexcept {
     return {static_cast<float>(value.GetX()),
             static_cast<float>(value.GetZ()),
@@ -194,12 +202,43 @@ private:
     bool invalid_{};
 };
 
+// Validate only the backend's force/drag/clamp stage and its unconstrained
+// translation before mutation. This World locks rotation and owns all writes;
+// observations are current between serialized steps. Match Jolt's operation
+// order and include the body's already accumulated force. A finite requested
+// velocity/force alone does not prove that gravity, integration or the squared
+// velocity used by Jolt's clamp is representable. A zero clamp is not a pose
+// lock: later contact impulses/corrections remain backend-owned and unpredicted.
+// D=3: O(D) arithmetic and stack, zero allocation/retained state/callbacks.
+// Shape bounds, body locking, Update and reclamation keep their separate costs;
+// this is numerical admission, not a contact certificate or an optimization.
+bool representableActuationResponse(const PhysicsActuationObservation& input,
+                                   Vec3 force,
+                                   Vec3 position,
+                                   float deltaTime,
+                                   const JPH::Shape& shape) {
+    const auto totalForce = toPhysicsVector(input.accumulatedForce) + toPhysicsVector(force);
+    const auto velocity = toPhysicsVector(input.velocity)
+                          + deltaTime * (input.gravityFactor * toPhysicsVector(input.worldGravity)
+                                         + input.inverseMass * totalForce);
+    auto damped = velocity * (1 - input.linearDamping * deltaTime);
+    const float squared = damped.LengthSq();
+    if (!finitePhysicsVector(totalForce) || !finitePhysicsVector(velocity)
+        || !finitePhysicsVector(damped) || !std::isfinite(squared))
+        return false;
+    if (squared > input.maximumLinearVelocity * input.maximumLinearVelocity)
+        damped *= input.maximumLinearVelocity / std::sqrt(squared);
+    const auto next = fromPhysics(toPhysics(position) + JPH::RVec3(deltaTime * damped));
+    return next.finite() && shapeBoundsRepresentable(shape, next);
+}
+
 // Captured together after public validation; no borrowed mutable Scenario or
 // height sampler can silently diverge from the initialized physical bodies.
 struct InitializedPhysicsInputs {
     Terrain terrain;
     AgentSettings agent;
     ObstacleSettings obstacle;
+    Vec3 gravity;
 };
 
 } // namespace
@@ -235,7 +274,7 @@ struct PhysicsWorld::Implementation final : JPH::ContactListener {
         auto& bodies = physics.GetBodyInterface();
         PhysicsState observed;
         observed.position = fromPhysics(bodies.GetPosition(agentBody));
-        observed.velocity = fromPhysics(bodies.GetLinearVelocity(agentBody));
+        observed.velocity = fromPhysicsVector(bodies.GetLinearVelocity(agentBody));
         observed.active = bodies.IsActive(agentBody);
         observed.obstaclePosition = fromPhysics(bodies.GetPosition(obstacleBody));
         observed.obstacleContacts = obstacleContacts.load(std::memory_order_relaxed);
@@ -309,7 +348,8 @@ bool PhysicsWorld::initialize(const Terrain& terrain, const Scenario& scenario, 
 
 bool PhysicsWorld::Implementation::prepare(const Terrain& sourceTerrain, const Scenario& sourceScenario, Vec3 start) {
     auto& implementation = *this;
-    inputs.emplace(InitializedPhysicsInputs{sourceTerrain, sourceScenario.agent, sourceScenario.obstacle});
+    inputs.emplace(InitializedPhysicsInputs{sourceTerrain, sourceScenario.agent, sourceScenario.obstacle,
+                                           sourceScenario.gravity});
     const auto& terrain = inputs->terrain;
     const auto& agent = inputs->agent;
     const auto& obstacle = inputs->obstacle;
@@ -320,6 +360,13 @@ bool PhysicsWorld::Implementation::prepare(const Terrain& sourceTerrain, const S
     // mass or constrain unused rotational inertia (this body locks rotation).
     if (!std::isfinite(1.0F / agent.mass)) {
         implementation.error = "agent inverse mass is not representable in Jolt";
+        return false;
+    }
+    // Jolt's clamp compares squared binary32 speeds. A finite cap whose square
+    // overflows cannot enforce that selected bound; reject this candidate before
+    // replacing the live world. Zero caps linear velocity, not contact correction.
+    if (!std::isfinite(agent.maximumLinearVelocity * agent.maximumLinearVelocity)) {
+        implementation.error = "agent squared velocity limit is not representable in Jolt";
         return false;
     }
     // The public scenario permits a zero cylindrical half-height. Jolt's direct
@@ -360,7 +407,7 @@ bool PhysicsWorld::Implementation::prepare(const Terrain& sourceTerrain, const S
                                 implementation.objectBroadPhaseFilter,
                                 implementation.objectPairFilter);
     implementation.physics.SetContactListener(&implementation);
-    implementation.physics.SetGravity({0.0F, -9.81F, 0.0F});
+    implementation.physics.SetGravity(toPhysicsVector(inputs->gravity));
     implementation.initialized = true;
 
     auto& bodies = implementation.physics.GetBodyInterface();
@@ -409,7 +456,8 @@ bool PhysicsWorld::Implementation::prepare(const Terrain& sourceTerrain, const S
     // an unmodelled static-friction dead zone at low controller outputs; ground
     // traction belongs in an explicit motion model, not in this neutral oracle.
     agentSettings.mFriction = 0.0F;
-    agentSettings.mLinearDamping = 0.2F;
+    agentSettings.mLinearDamping = agent.linearDamping;
+    agentSettings.mMaxLinearVelocity = agent.maximumLinearVelocity;
     agentSettings.mAllowSleeping = false;
     agentSettings.mMotionQuality = JPH::EMotionQuality::LinearCast;
     agentSettings.mGravityFactor = agent.gravityFactor;
@@ -477,6 +525,10 @@ PhysicsStepResult PhysicsWorld::stepWithReceipt(Vec3 desiredVelocity, float simu
         observed->maximumAcceleration, observed->actuatorMass, deltaTime);
     if (!servo.prepared())
         return reject(servo.failure, servo.message);
+    if (!representableActuationResponse(*observed, servo.force, implementation.state.position,
+                                        deltaTime, *bodies.GetShape(implementation.agentBody)))
+        return reject(PhysicsStepFailure::unrepresentableResponse,
+                      "linear actuator response or free bounds are not representable in Jolt");
     const auto movingObstacle = sampleObstaclePosition(
         implementation.inputs->terrain, implementation.inputs->obstacle, simulationTime + deltaTime);
     if (!shapeBoundsRepresentable(*bodies.GetShape(implementation.obstacleBody), movingObstacle))
@@ -489,7 +541,7 @@ PhysicsStepResult PhysicsWorld::stepWithReceipt(Vec3 desiredVelocity, float simu
     // target wakes the body; contacts retain Jolt's ordinary wake-up semantics.
     // No velocity, acceleration or position is rounded or overwritten here.
     bodies.AddForce(implementation.agentBody,
-                    JPH::Vec3{servo.force.x, servo.force.z, servo.force.y},
+                    toPhysicsVector(servo.force),
                     desiredVelocity == Vec3{} ? JPH::EActivation::DontActivate
                                               : JPH::EActivation::Activate);
 
@@ -520,14 +572,15 @@ std::optional<PhysicsActuationObservation> PhysicsWorld::actuationObservation() 
     if (!lock.Succeeded())
         return std::nullopt;
     const auto* motion = lock.GetBody().GetMotionProperties();
-    return PhysicsActuationObservation{fromPhysics(lock.GetBody().GetLinearVelocity()),
-                                      fromPhysics(implementation.physics.GetGravity()),
+    return PhysicsActuationObservation{fromPhysicsVector(lock.GetBody().GetLinearVelocity()),
+                                      fromPhysicsVector(implementation.physics.GetGravity()),
                                       motion->GetGravityFactor(),
                                       motion->GetLinearDamping(),
                                       motion->GetInverseMass(),
                                       motion->GetMaxLinearVelocity(),
                                       implementation.inputs->agent.mass,
-                                      implementation.inputs->agent.maximumAcceleration};
+                                      implementation.inputs->agent.maximumAcceleration,
+                                      fromPhysicsVector(motion->GetAccumulatedForce())};
 }
 
 PhysicsTerrainContactObservation

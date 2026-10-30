@@ -2,13 +2,16 @@
 #include <rgn/test_lab/lab_runner.h>
 
 #include "support/update_witness.h"
+#include "support/scenario_actuation_contract.h"
 
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <exception>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 #include <string>
 
@@ -137,13 +140,82 @@ void successfulJourney(const std::filesystem::path& scenario, const std::filesys
             "real Jolt advances once per successful runner interval");
     std::cout << "composed_success=1 updates=" << witness.calls << '\n';
 }
+
+bool finiteFrameVector(const nlohmann::json& value) {
+    return value.at("x").is_number() && value.at("y").is_number() && value.at("z").is_number()
+           && std::isfinite(value.at("x").get<double>()) && std::isfinite(value.at("y").get<double>())
+           && std::isfinite(value.at("z").get<double>());
+}
+
+void configuredFailure(const std::filesystem::path& source,
+                       const std::filesystem::path& output,
+                       bool beforeBackend) {
+    auto& witness = updateWitness();
+    witness = {};
+    require(runLab({source, output}) == 1, "configured physical refusal remains an incomplete journey");
+    const auto summary = readJson(output / "summary.json");
+    const auto& metrics = summary.at("metrics");
+    require(!summary.at("passed").get<bool>() && !summary.at("failure").get<std::string>().empty()
+                && metrics.at("steps").get<std::size_t>() == witness.calls,
+            "configured failure preserves actual backend work without an implicit fallback");
+    if (beforeBackend)
+        require(witness.calls == 0 && metrics.at("simulation_seconds") == 0
+                    && summary.at("failure").get<std::string>().starts_with("physics step failed:"),
+                "unrepresentable force response refuses before any backend call or elapsed interval");
+    else
+        require(witness.calls > 0, "zero clamp still executes the real host rather than faking a preflight refusal");
+    const auto frame = lastRecord(output / "frames.ndjson");
+    const auto event = lastRecord(output / "events.ndjson");
+    require(finiteFrameVector(frame.at("position")) && finiteFrameVector(frame.at("velocity"))
+                && frame.at("simulation_time") == metrics.at("simulation_seconds")
+                && event.at("type") == "run_failed"
+                && event.at("simulation_time") == metrics.at("simulation_seconds"),
+            "configured refusal publishes the finite observation and actual clock");
+}
+
+void configuredJourneys(const std::filesystem::path& source, const std::filesystem::path& output) {
+    auto original = readJson(source);
+    // This integration check compares each terminal frame to the actual final
+    // clock. Select the public every-step recording cadence explicitly; the
+    // source scenario otherwise samples every other tick. Physical/navigation
+    // limits and the original cumulative step horizon remain unchanged.
+    original["telemetry_stride"] = 1;
+    std::size_t successes{};
+    for (float drag : {0.F, .75F}) {
+        auto data = original;
+        data["gravity"] = {1, -2, -3};
+        data["agent"]["gravity_factor"] = 0;
+        data["agent"]["linear_damping"] = drag;
+        data["agent"]["maximum_linear_velocity"] = 8;
+        const auto path = output / ("selected-" + std::to_string(successes));
+        require(bool(test::decodeActuationFixture(data, path, "input")), "selected complete journey input decoded");
+        successfulJourney(path / "input.json", path / "run");
+        ++successes;
+    }
+    auto clamped = original;
+    clamped["agent"]["maximum_linear_velocity"] = 0;
+    const auto stopped = output / "zero-clamp";
+    require(bool(test::decodeActuationFixture(clamped, stopped, "input")), "zero clamp remains an explicit valid selection");
+    configuredFailure(stopped / "input.json", stopped / "run", false);
+    auto overflow = original;
+    overflow["gravity"] = {std::numeric_limits<float>::max(), 0, 0};
+    overflow["agent"]["gravity_factor"] = 4;
+    overflow["agent"]["linear_damping"] = 0;
+    const auto refused = output / "response-refused";
+    require(bool(test::decodeActuationFixture(overflow, refused, "input")), "finite response parameters decode before interval admission");
+    configuredFailure(refused / "input.json", refused / "run", true);
+    std::cout << "configured_composed_success=" << successes
+              << " zero_clamp_incomplete=1 response_refused_before_backend=1\n";
+}
 } // namespace
 
 int main(int argc, char** argv) {
     try {
         require(argc == 3, "provide the scenario and explicit output owner");
+        test::scenarioActuationContracts(argv[1], std::filesystem::path{argv[2]} / "configuration");
         successfulJourney(argv[1], std::filesystem::path{argv[2]} / "success");
         failureJourneys(argv[1], std::filesystem::path{argv[2]});
+        configuredJourneys(argv[1], std::filesystem::path{argv[2]} / "configured");
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

@@ -45,6 +45,9 @@ public:
     // command is applied; a finite position alone is not that certificate. Every
     // completed Jolt update refreshes actual body/contact observations, including
     // on failure: false is not a physics rollback or a collision certificate.
+    // Force/drag/clamp translation and bounds must also be representable before
+    // mutation, using the actual accumulated force. This free-stage numerical
+    // admission predicts neither contact impulses nor their position corrections.
     [[nodiscard]] bool step(Vec3 desiredVelocity, float simulationTime, float deltaTime);
     // Same single execution as step(), with explicit outcome/observation/time.
     // Choose one entry point per request; step() is its boolean compatibility

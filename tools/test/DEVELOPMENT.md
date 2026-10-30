@@ -66,7 +66,8 @@ Leur retour non nul conserve les cas refusés, même si les autres parcours arri
 La campagne d’une seule fixture ne qualifie pas les autres modes, Studio ou Java.
 
 `lab-agent-body` sélectionne seulement le contrat des entrées et corps physiques
-Lab : 69 refus non finis sur les23 scalaires flottants directs,20 bornes finies,
+Lab : 75 refus non finis sur les25 scalaires flottants directs, neuf refus sur les
+trois composantes de gravité et20 bornes finies,
 sphères/capsules, contacts, sommeil/réveil et maintien.
 Il couvre aussi320 cas de préparation pure du servo : points fixes, inversion
 libre, plafond isotrope, masse et refus typés, sans appliquer de force pendant
@@ -94,6 +95,15 @@ spéculatifs, puis sommeil et source remplacée. La lecture ne crée pas de supp
 physique ; les précisions sont explicites. Le témoin d’échec Ground la consomme
 sans changer les commandes ou transformer un refus en passage. Une extraction
 Terrain seule ne demande pas de rejouer les témoins Update/admission ou Jolt.
+
+La configuration d’actuation possède aussi quatre catégories : défauts historiques,
+18 choix/72 pas libres,15 refus d’entrée/intervalle et cinq réponses numériques
+refusées avant Update,15 transferts/mutations/remplacements. `lab-physics-admission`
+compose le lecteur (18 choix/17 refus) et quatre parcours : deux arrivées, clamp
+nul gardant son horizon2400 et réponse débordante sans update. Choisir seulement
+ce scope quand sa fixture change. Le module Python `test_configuration_catalog.py`
+vérifie aussi les49 identités de champs du format Lab ; aucun test Java/Studio
+supplémentaire ne découle des constantes générées seules.
 
 Pour une modification de leur construction, ajouter uniquement les deux
 consommateurs directs `lab-ground-physics` et `lab-world-regression` ci-dessus.

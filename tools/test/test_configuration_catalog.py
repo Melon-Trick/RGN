@@ -1,6 +1,7 @@
 """Configuration metadata must describe exact native domain endpoints."""
 import importlib.util
 import json
+import re
 from pathlib import Path
 import tempfile
 import unittest
@@ -74,6 +75,26 @@ class ConfigurationCatalogTests(unittest.TestCase):
 
     def test_fixture_is_part_of_the_staleness_guard(self):
         self.assertEqual(GENERATOR.OUTPUTS[ROOT / 'bindings/java/src/test/resources/ground_configuration_bounds.csv'], 'ground_bounds')
+
+    def test_lab_wire_catalog_matches_independent_schema_and_reader(self):
+        schema = json.loads((ROOT / 'test/lab/scenarios/scenario.schema.json').read_text())
+        keys = set()
+        def visit(node):
+            if isinstance(node, dict):
+                keys.update(node.get('properties', {}))
+                for value in node.values():
+                    visit(value)
+            elif isinstance(node, list):
+                for value in node:
+                    visit(value)
+        visit(schema)
+        keys.discard('$schema')  # Optional metadata is not read as a scenario value.
+        header = (ROOT / 'test/lab/include/rgn/test_lab/io/scenario_keys.h').read_text()
+        entries = dict(re.findall(r'inline constexpr char (\w+)\[\] = "([^"]+)";', header))
+        self.assertEqual(set(entries.values()), keys)
+        self.assertEqual(len(entries), len(keys))
+        reader = (ROOT / 'test/lab/src/scenario.cpp').read_text()
+        self.assertEqual(set(re.findall(r'scenario_keys::(\w+)', reader)), set(entries))
 
 
 if __name__ == '__main__':

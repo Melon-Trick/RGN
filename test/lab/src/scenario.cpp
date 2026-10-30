@@ -1,6 +1,7 @@
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/test_lab/geometry/box.h>
 #include <rgn/test_lab/scenario.h>
+#include <rgn/test_lab/io/scenario_keys.h>
 
 #include <algorithm>
 #include <cmath>
@@ -46,7 +47,9 @@ bool AgentSettings::valid() const noexcept {
            && maximumSpeed > 0.0F && maximumAcceleration > 0.0F && goalTolerance > 0.0F
            && std::isfinite(maximumSpeed) && std::isfinite(maximumAcceleration)
            && std::isfinite(goalTolerance)
-           && std::isfinite(preferredClearanceMargin) && preferredClearanceMargin >= 0.0F;
+           && std::isfinite(preferredClearanceMargin) && preferredClearanceMargin >= 0.0F
+           && std::isfinite(linearDamping) && linearDamping >= 0.0F
+           && std::isfinite(maximumLinearVelocity) && maximumLinearVelocity >= 0.0F;
 }
 
 bool ObstacleSettings::valid() const noexcept {
@@ -69,7 +72,8 @@ bool Scenario::valid() const noexcept {
            && replanIntervalSeconds > 0.0F && maximumInitialQueryMilliseconds > 0.0F
            && std::isfinite(navigationVoxelSize) && std::isfinite(replanIntervalSeconds)
            && std::isfinite(maximumInitialQueryMilliseconds)
-           && terrain.valid() && agent.valid() && obstacle.valid() && expectations.valid();
+           && terrain.valid() && agent.valid() && obstacle.valid() && expectations.valid()
+           && gravity.finite();
 }
 
 ScenarioLoadResult loadScenario(const std::filesystem::path& path) {
@@ -79,81 +83,85 @@ ScenarioLoadResult loadScenario(const std::filesystem::path& path) {
             return {{}, "cannot open scenario: " + path.string()};
         const nlohmann::json document = nlohmann::json::parse(input);
         Scenario result;
-        result.name = document.at("name").get<std::string>();
-        read(document, "seed", result.seed);
-        read(document, "time_step", result.timeStep);
-        read(document, "maximum_steps", result.maximumSteps);
-        read(document, "telemetry_stride", result.telemetryStride);
-        read(document, "navigation_voxel_size", result.navigationVoxelSize);
-        read(document, "replan_interval_seconds", result.replanIntervalSeconds);
+        result.name = document.at(scenario_keys::name).get<std::string>();
+        read(document, scenario_keys::seed, result.seed);
+        read(document, scenario_keys::timeStep, result.timeStep);
+        if (document.contains(scenario_keys::gravity))
+            result.gravity = vector(document.at(scenario_keys::gravity));
+        read(document, scenario_keys::maximumSteps, result.maximumSteps);
+        read(document, scenario_keys::telemetryStride, result.telemetryStride);
+        read(document, scenario_keys::navigationVoxelSize, result.navigationVoxelSize);
+        read(document, scenario_keys::replanIntervalSeconds, result.replanIntervalSeconds);
         read(
-            document, "maximum_initial_query_milliseconds", result.maximumInitialQueryMilliseconds);
+            document, scenario_keys::maximumInitialQueryMilliseconds, result.maximumInitialQueryMilliseconds);
 
-        const auto& terrain = document.at("terrain");
-        read(terrain, "resolution", result.terrain.resolution);
-        read(terrain, "cell_size", result.terrain.cellSize);
-        read(terrain, "base_height", result.terrain.baseHeight);
-        read(terrain, "amplitude", result.terrain.amplitude);
-        read(terrain, "frequency", result.terrain.frequency);
-        read(terrain, "octaves", result.terrain.octaves);
-        read(terrain, "persistence", result.terrain.persistence);
-        if (terrain.contains("static_boxes")) {
-            for (const auto& source : terrain.at("static_boxes")) {
+        const auto& terrain = document.at(scenario_keys::terrain);
+        read(terrain, scenario_keys::resolution, result.terrain.resolution);
+        read(terrain, scenario_keys::cellSize, result.terrain.cellSize);
+        read(terrain, scenario_keys::baseHeight, result.terrain.baseHeight);
+        read(terrain, scenario_keys::amplitude, result.terrain.amplitude);
+        read(terrain, scenario_keys::frequency, result.terrain.frequency);
+        read(terrain, scenario_keys::octaves, result.terrain.octaves);
+        read(terrain, scenario_keys::persistence, result.terrain.persistence);
+        if (terrain.contains(scenario_keys::staticBoxes)) {
+            for (const auto& source : terrain.at(scenario_keys::staticBoxes)) {
                 StaticBoxSettings box;
-                if (source.contains("center"))
-                    box.center = vector(source.at("center"));
-                if (source.contains("half_extents"))
-                    box.halfExtents = vector(source.at("half_extents"));
-                if (source.contains("rotation_degrees")) {
-                    box.rotationDegrees = vector(source.at("rotation_degrees"));
+                if (source.contains(scenario_keys::center))
+                    box.center = vector(source.at(scenario_keys::center));
+                if (source.contains(scenario_keys::halfExtents))
+                    box.halfExtents = vector(source.at(scenario_keys::halfExtents));
+                if (source.contains(scenario_keys::rotationDegrees)) {
+                    box.rotationDegrees = vector(source.at(scenario_keys::rotationDegrees));
                 }
                 result.terrain.staticBoxes.push_back(box);
             }
         }
 
-        const auto& agent = document.at("agent");
-        if (agent.contains("start"))
-            result.agent.start = vector(agent.at("start"));
-        if (agent.contains("goal"))
-            result.agent.goal = vector(agent.at("goal"));
-        read(agent, "radius", result.agent.radius);
-        read(agent, "half_height", result.agent.halfHeight);
-        read(agent, "mass", result.agent.mass);
-        read(agent, "gravity_factor", result.agent.gravityFactor);
-        read(agent, "maximum_speed", result.agent.maximumSpeed);
-        read(agent, "maximum_acceleration", result.agent.maximumAcceleration);
-        read(agent, "goal_tolerance", result.agent.goalTolerance);
-        read(agent, "preferred_clearance_margin", result.agent.preferredClearanceMargin);
-        read(agent, "snap_to_terrain", result.agent.snapToTerrain);
+        const auto& agent = document.at(scenario_keys::agent);
+        if (agent.contains(scenario_keys::start))
+            result.agent.start = vector(agent.at(scenario_keys::start));
+        if (agent.contains(scenario_keys::goal))
+            result.agent.goal = vector(agent.at(scenario_keys::goal));
+        read(agent, scenario_keys::radius, result.agent.radius);
+        read(agent, scenario_keys::halfHeight, result.agent.halfHeight);
+        read(agent, scenario_keys::mass, result.agent.mass);
+        read(agent, scenario_keys::gravityFactor, result.agent.gravityFactor);
+        read(agent, scenario_keys::maximumSpeed, result.agent.maximumSpeed);
+        read(agent, scenario_keys::maximumAcceleration, result.agent.maximumAcceleration);
+        read(agent, scenario_keys::goalTolerance, result.agent.goalTolerance);
+        read(agent, scenario_keys::preferredClearanceMargin, result.agent.preferredClearanceMargin);
+        read(agent, scenario_keys::snapToTerrain, result.agent.snapToTerrain);
+        read(agent, scenario_keys::linearDamping, result.agent.linearDamping);
+        read(agent, scenario_keys::maximumLinearVelocity, result.agent.maximumLinearVelocity);
 
-        const auto& obstacle = document.at("obstacle");
-        if (obstacle.contains("center"))
-            result.obstacle.center = vector(obstacle.at("center"));
-        if (obstacle.contains("half_extents"))
-            result.obstacle.halfExtents = vector(obstacle.at("half_extents"));
-        if (obstacle.contains("travel_axis"))
-            result.obstacle.travelAxis = vector(obstacle.at("travel_axis"));
-        read(obstacle, "travel_distance", result.obstacle.travelDistance);
-        read(obstacle, "period_seconds", result.obstacle.periodSeconds);
-        read(obstacle, "phase_fraction", result.obstacle.phaseFraction);
-        read(obstacle, "prediction_seconds", result.obstacle.predictionSeconds);
-        read(obstacle, "reserve_motion_envelope", result.obstacle.reserveMotionEnvelope);
+        const auto& obstacle = document.at(scenario_keys::obstacle);
+        if (obstacle.contains(scenario_keys::center))
+            result.obstacle.center = vector(obstacle.at(scenario_keys::center));
+        if (obstacle.contains(scenario_keys::halfExtents))
+            result.obstacle.halfExtents = vector(obstacle.at(scenario_keys::halfExtents));
+        if (obstacle.contains(scenario_keys::travelAxis))
+            result.obstacle.travelAxis = vector(obstacle.at(scenario_keys::travelAxis));
+        read(obstacle, scenario_keys::travelDistance, result.obstacle.travelDistance);
+        read(obstacle, scenario_keys::periodSeconds, result.obstacle.periodSeconds);
+        read(obstacle, scenario_keys::phaseFraction, result.obstacle.phaseFraction);
+        read(obstacle, scenario_keys::predictionSeconds, result.obstacle.predictionSeconds);
+        read(obstacle, scenario_keys::reserveMotionEnvelope, result.obstacle.reserveMotionEnvelope);
 
-        if (document.contains("expectations")) {
-            const auto& expectations = document.at("expectations");
+        if (document.contains(scenario_keys::expectations)) {
+            const auto& expectations = document.at(scenario_keys::expectations);
             read(expectations,
-                 "minimum_successful_replans",
+                 scenario_keys::minimumSuccessfulReplans,
                  result.expectations.minimumSuccessfulReplans);
-            read(expectations, "minimum_path_repairs", result.expectations.minimumPathRepairs);
-            read(expectations, "maximum_failed_replans", result.expectations.maximumFailedReplans);
+            read(expectations, scenario_keys::minimumPathRepairs, result.expectations.minimumPathRepairs);
+            read(expectations, scenario_keys::maximumFailedReplans, result.expectations.maximumFailedReplans);
             read(expectations,
-                 "maximum_obstacle_contacts",
+                 scenario_keys::maximumObstacleContacts,
                  result.expectations.maximumObstacleContacts);
             read(expectations,
-                 "minimum_observed_clearance",
+                 scenario_keys::minimumObservedClearance,
                  result.expectations.minimumObservedClearance);
             read(expectations,
-                 "minimum_obstacle_separation",
+                 scenario_keys::minimumObstacleSeparation,
                  result.expectations.minimumObstacleSeparation);
         }
 

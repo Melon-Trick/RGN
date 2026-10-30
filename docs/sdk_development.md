@@ -86,6 +86,11 @@ conserve sept contre-exemples, refusés aussi par la surface baked complète,
 et distingue cinq blocages physiques de deux plafonds encore mobiles sous
 intégration exacte. Aucun ajustement du seul corridor n’est qualifié comme remède.
 
+Les [entrées d’actionnement Lab](../test/benchmarks/reports/lab-actuation-config-20261030/README.md) sont désormais
+choisies dans le scénario et capturées par World, avec défauts générés préservés.
+Le garde refuse une réponse libre ou des bornes non représentables avant Update ;
+il n’applique pas cette pose calculée et n’ajoute aucun certificat de contact.
+
 Pour composer une réponse pilotée, examiner d’abord `INavigationMotionModel`,
 `driveMovement` et leur certification de l’état complet proposé. Leurs contrôles
 normalisés doivent correspondre au véritable actionnement ; un modèle libre ou

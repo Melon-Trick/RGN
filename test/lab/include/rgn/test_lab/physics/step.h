@@ -35,6 +35,8 @@ struct PhysicsActuationObservation {
     // not a new mass inferred by inverting its rounded representation.
     float actuatorMass{};
     float maximumAcceleration{};
+    // Actual retained backend force before this request's proposal is added.
+    Vec3 accumulatedForce{};
 };
 
 enum class PhysicsStepPhase { rejected, completed };
@@ -48,7 +50,8 @@ enum class PhysicsStepFailure {
     unrepresentableForce,
     backendUpdate,
     nonfiniteObservation,
-    unrepresentableObstacle
+    unrepresentableObstacle,
+    unrepresentableResponse
 };
 
 // A completed backend call consumes its requested interval even on failure.

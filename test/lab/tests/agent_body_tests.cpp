@@ -10,6 +10,7 @@
 #include "support/physics_bounds_contract.h"
 #include "support/world_actuation_contract.h"
 #include "support/world_contact_contract.h"
+#include "support/actuation_settings_contract.h"
 
 #include <array>
 #include <cmath>
@@ -123,7 +124,8 @@ void rejectsOtherNonfiniteSettings() {
                                     &TerrainSettings::persistence},
                          [](Scenario& value) -> TerrainSettings& { return value.terrain; });
     auditNonfiniteFields(audit, world, terrain, original,
-                         std::array{&AgentSettings::gravityFactor, &AgentSettings::preferredClearanceMargin},
+                         std::array{&AgentSettings::gravityFactor, &AgentSettings::preferredClearanceMargin,
+                                    &AgentSettings::linearDamping, &AgentSettings::maximumLinearVelocity},
                          [](Scenario& value) -> AgentSettings& { return value.agent; });
     auditNonfiniteFields(audit, world, terrain, original,
                          std::array{&ObstacleSettings::travelDistance, &ObstacleSettings::periodSeconds,
@@ -139,7 +141,7 @@ void rejectsOtherNonfiniteSettings() {
                          [](Scenario& value) -> ExpectationSettings& { return value.expectations; });
     std::cout << "nonfinite_other_cases=" << audit.cases
               << " unexpected_admissions=" << audit.unexpectedAdmissions << '\n';
-    require(audit.cases == 51 && audit.unexpectedAdmissions == 0,
+    require(audit.cases == 57 && audit.unexpectedAdmissions == 0,
             "all other scalar settings reject nonfinite values through their owners");
 }
 
@@ -230,6 +232,7 @@ void bodyJourney(float scale, float halfHeight, Vec3 axis) {
 
 int main() {
     try {
+        test::actuationSettingsContracts();
         test::worldContactContracts();
         test::worldActuationContracts();
         test::physicsBoundsContracts();

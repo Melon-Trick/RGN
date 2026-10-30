@@ -21,7 +21,7 @@ inline bool sameActuation(const PhysicsActuationObservation& a, const PhysicsAct
     return a.velocity == b.velocity && a.worldGravity == b.worldGravity && a.gravityFactor == b.gravityFactor
            && a.linearDamping == b.linearDamping && a.inverseMass == b.inverseMass
            && a.maximumLinearVelocity == b.maximumLinearVelocity && a.actuatorMass == b.actuatorMass
-           && a.maximumAcceleration == b.maximumAcceleration;
+           && a.maximumAcceleration == b.maximumAcceleration && a.accumulatedForce == b.accumulatedForce;
 }
 
 inline void actuationOwnershipContracts() {
@@ -45,7 +45,7 @@ inline void actuationOwnershipContracts() {
                               && retained.inverseMass == 1.F / selected.agent.mass
                               && retained.linearDamping >= 0 && std::isfinite(retained.linearDamping)
                               && retained.maximumLinearVelocity > 0 && std::isfinite(retained.maximumLinearVelocity)
-                              && retained.worldGravity.finite(),
+                              && retained.worldGravity.finite() && retained.accumulatedForce == Vec3{},
                           "actuation facts come from the selected actuator and initialized backend");
             source.agent.mass *= 4;
             source.agent.maximumAcceleration *= 2;
@@ -80,7 +80,8 @@ inline Vec3 freeActuationVelocity(const PhysicsActuationObservation& observed, V
     const auto force = prepareVelocityServo(observed.velocity, desired, observed.linearDamping,
                                             observed.maximumAcceleration, observed.actuatorMass, dt);
     requireInputs(force.prepared(), "diagnostic force proposal is representable");
-    return (observed.velocity + (observed.worldGravity * observed.gravityFactor + force.force * observed.inverseMass) * dt)
+    return (observed.velocity + (observed.worldGravity * observed.gravityFactor
+                                + (observed.accumulatedForce + force.force) * observed.inverseMass) * dt)
            * (1 - observed.linearDamping * dt);
 }
 
