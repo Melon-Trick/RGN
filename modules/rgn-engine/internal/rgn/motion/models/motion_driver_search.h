@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <concepts>
 
 namespace rgn::motion_detail {
@@ -121,7 +122,12 @@ private:
             accept(left, lhs);
             accept(right, rhs);
             const double curvature = lhs.violation + rhs.violation - 2 * mid.violation;
-            if (curvature > 0 && left.*field == local.*field - radius
+            // Refusal may be +infinity. Such values are comparable for selection,
+            // but do not define a parabola; inf/inf would produce a NaN actuator.
+            // Keep the already assessed probes and their work, skip only this
+            // invalid interpolation. O(1) time/storage guard; no callback, budget
+            // increase or retry. Search bounds/finite-case order stay unchanged.
+            if (std::isfinite(curvature) && curvature > 0 && left.*field == local.*field - radius
                 && right.*field == local.*field + radius) {
                 auto optimum = local;
                 optimum.*field = std::clamp(
@@ -157,7 +163,11 @@ private:
             accept(edge, edgeCost);
             const double a = 2 * (merit(edgeCost) - 2 * merit(middleCost) + merit(zeroCost));
             const double b = merit(edgeCost) - merit(zeroCost) - a;
-            if (a > curvatureFloor) {
+            // Even finite assessments can overflow these coefficients. Require
+            // a finite parabola before division; otherwise retain sampled facts.
+            // O(1) scalar work/storage, no integration/query/allocation or refund.
+            // This is domain validity, not an objective or feasibility tolerance.
+            if (std::isfinite(a) && std::isfinite(b) && a > curvatureFloor) {
                 auto candidate = centre;
                 candidate.*field = sign
                                    * static_cast<float>(std::clamp(

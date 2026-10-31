@@ -590,8 +590,13 @@ natives restent obligatoires ; une politique supplémentaire ne peut que
 restreindre. Cinq catégories12/18/4/6/6 et les trois seuls consommateurs directs
 par OS conservent les anciennes sorties/CSV ; six revues propres. Aucun raccord
 spatial Ground, nouveau mode SDK ou gain CPU qualifié par cette extraction.
-Suite : composer et qualifier le filtre dynamique/support chez son propriétaire
-Ground avant de modifier la sélection, puis perturbations, dense et ports. Profilage inconclusif
+Le [contrôle des interpolations non finies](test/benchmarks/reports/motion-search-nonfinite-20261031/README.md)
+corrige une violation du contrat du noyau : un refus infini pouvait produire
+une commande NaN. Rouge/vert par OS, quatre catégories42/42/42/42, quatre seuls
+consommateurs directs et quatre revues propres ; sorties historiques/CSV inchangés.
+Le raccord spatial préparé reste séparé : son premier rejeu a exposé ce défaut,
+aucune arrivée supplémentaire n’est déduite du correctif numérique.
+Suite : reprendre ce raccord et ses parcours Ground avant perturbations, dense et ports. Profilage inconclusif
 (SIGILL Callgrind, perf indisponible), aucun gain CPU annoncé. Aucune récupération arbitraire d’exception ou capacité publique qualifiée. Pas
 de parking/contact SDK livré. API/ABI/défauts/budgets publics conservés.
 Les capacités physiques restent à raccorder ; aucun nouveau mode de navigation.

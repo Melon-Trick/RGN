@@ -1,0 +1,251 @@
+{
+  "reference": "f208d2782f0ef5e0f8e3b4c1230ebfb517324a17",
+  "sources": {
+    "modules/rgn-engine/internal/rgn/motion/models/motion_driver_search.h": {
+      "bytes": 10077,
+      "sha256": "937f826a074823113d5f3bf36752aea5e7b0a47e3db7cb7d788e4134a492f274",
+      "lf_sha256": "171f7999ae08d068ec8ff40a4cab966ec097b835e07fb1dc2c8ac0d9c1b1a94a"
+    },
+    "modules/rgn-engine/tests/include/rgn/test/motion_driver_search_contract.h": {
+      "bytes": 12659,
+      "sha256": "6f5e32a8e4d69c6abc2d15e8dbf7f99c3e6b01448c1aa9d3c75b4789432f7920",
+      "lf_sha256": "99bf13c30f59a6c27ce05c5d6f22d657200ed85207910d138dfc49a375ea35ed"
+    }
+  },
+  "validation": [
+    {
+      "platform": "windows",
+      "red_scope": "motion-model-api",
+      "red_failed_before_fix": true,
+      "green_scopes": [
+        "motion-driver-evaluation",
+        "driven-work",
+        "lab-physics-branch"
+      ],
+      "four_direct_tests_passed": true,
+      "final_fixture_scope": "motion-model-api",
+      "legacy_outputs_all_four_identical": true,
+      "model_csv_sha256": "a6527b5471c84118452b6e11a0f670069896614616c67847b463d1c71c89efed",
+      "new_categories": {
+        "infinite_refinement_boundary": 42,
+        "infinite_axis_coefficient": 42,
+        "finite_assessments_overflow_coefficient": 42,
+        "all_infinite_refusal": 42
+      },
+      "stages": {
+        "red": [
+          {
+            "name": "diff",
+            "passed": true,
+            "elapsed_ms": 54.88510000577662
+          },
+          {
+            "name": "revision",
+            "passed": true,
+            "elapsed_ms": 33.40020000177901
+          },
+          {
+            "name": "build",
+            "passed": true,
+            "elapsed_ms": 4575.30310000584
+          },
+          {
+            "name": "catalog",
+            "passed": true,
+            "elapsed_ms": 472.8015000000596
+          },
+          {
+            "name": "tests",
+            "passed": false,
+            "elapsed_ms": 147.4037000007229
+          }
+        ],
+        "green": [
+          {
+            "name": "diff",
+            "passed": true,
+            "elapsed_ms": 67.04549999994924
+          },
+          {
+            "name": "revision",
+            "passed": true,
+            "elapsed_ms": 42.547500001091976
+          },
+          {
+            "name": "build",
+            "passed": true,
+            "elapsed_ms": 13589.8096000019
+          },
+          {
+            "name": "catalog",
+            "passed": true,
+            "elapsed_ms": 341.70820000144886
+          },
+          {
+            "name": "tests",
+            "passed": true,
+            "elapsed_ms": 8171.026000003621
+          }
+        ],
+        "final-model": [
+          {
+            "name": "diff",
+            "passed": true,
+            "elapsed_ms": 57.823900002404116
+          },
+          {
+            "name": "revision",
+            "passed": true,
+            "elapsed_ms": 35.44359999796143
+          },
+          {
+            "name": "build",
+            "passed": true,
+            "elapsed_ms": 4275.090100003581
+          },
+          {
+            "name": "catalog",
+            "passed": true,
+            "elapsed_ms": 334.25890000216896
+          },
+          {
+            "name": "tests",
+            "passed": true,
+            "elapsed_ms": 110.09780000313185
+          }
+        ]
+      }
+    },
+    {
+      "platform": "linux",
+      "red_scope": "motion-model-api",
+      "red_failed_before_fix": true,
+      "green_scopes": [
+        "motion-driver-evaluation",
+        "driven-work",
+        "lab-physics-branch"
+      ],
+      "four_direct_tests_passed": true,
+      "final_fixture_scope": "motion-model-api",
+      "legacy_outputs_all_four_identical": true,
+      "model_csv_sha256": "a7b79ed524dcc768cf804774c05cf2a00d88c531291533ed19a00597af04919d",
+      "new_categories": {
+        "infinite_refinement_boundary": 42,
+        "infinite_axis_coefficient": 42,
+        "finite_assessments_overflow_coefficient": 42,
+        "all_infinite_refusal": 42
+      },
+      "stages": {
+        "red": [
+          {
+            "name": "diff",
+            "passed": true,
+            "elapsed_ms": 235.4539029999998
+          },
+          {
+            "name": "revision",
+            "passed": true,
+            "elapsed_ms": 48.67210799999988
+          },
+          {
+            "name": "build",
+            "passed": true,
+            "elapsed_ms": 84921.33587499999
+          },
+          {
+            "name": "catalog",
+            "passed": true,
+            "elapsed_ms": 89.8838850000061
+          },
+          {
+            "name": "tests",
+            "passed": false,
+            "elapsed_ms": 113.00056899999333
+          }
+        ],
+        "green": [
+          {
+            "name": "diff",
+            "passed": true,
+            "elapsed_ms": 331.1127549999924
+          },
+          {
+            "name": "revision",
+            "passed": true,
+            "elapsed_ms": 49.305660000015905
+          },
+          {
+            "name": "build",
+            "passed": true,
+            "elapsed_ms": 93369.59311199999
+          },
+          {
+            "name": "catalog",
+            "passed": true,
+            "elapsed_ms": 94.02007400001366
+          },
+          {
+            "name": "tests",
+            "passed": true,
+            "elapsed_ms": 24467.679753000026
+          }
+        ],
+        "final-model": [
+          {
+            "name": "diff",
+            "passed": true,
+            "elapsed_ms": 309.85756900003025
+          },
+          {
+            "name": "revision",
+            "passed": true,
+            "elapsed_ms": 47.5331509999819
+          },
+          {
+            "name": "build",
+            "passed": true,
+            "elapsed_ms": 64118.42428199998
+          },
+          {
+            "name": "catalog",
+            "passed": true,
+            "elapsed_ms": 93.94939899999599
+          },
+          {
+            "name": "tests",
+            "passed": true,
+            "elapsed_ms": 117.47493700005407
+          }
+        ]
+      }
+    }
+  ],
+  "reviews": [
+    {
+      "source": "modules/rgn-engine/internal/rgn/motion/models/motion_driver_search.h",
+      "mode": "strict",
+      "returncode": 0
+    },
+    {
+      "source": "modules/rgn-engine/internal/rgn/motion/models/motion_driver_search.h",
+      "mode": "cognitive",
+      "returncode": 0
+    },
+    {
+      "source": "modules/rgn-engine/tests/include/rgn/test/motion_driver_search_contract.h",
+      "mode": "strict",
+      "returncode": 0
+    },
+    {
+      "source": "modules/rgn-engine/tests/include/rgn/test/motion_driver_search_contract.h",
+      "mode": "cognitive",
+      "returncode": 0
+    }
+  ],
+  "remaining": {
+    "checked": 128,
+    "total": 222
+  },
+  "scratch_bytes_at_qualification": 3885741,
+  "scope": "Numerical normalized-control validity only. Pending spatial composition excluded; no additional Ground arrival, public contact capability or performance qualification."
+}

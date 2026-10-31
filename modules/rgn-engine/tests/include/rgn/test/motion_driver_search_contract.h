@@ -6,6 +6,7 @@
 #include <array>
 #include <cstddef>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 #include <vector>
 
@@ -203,6 +204,62 @@ inline std::size_t boundedWork() {
     }
     return cases;
 }
+enum class NonfiniteCase {
+    boundary,
+    axis,
+    overflow,
+    refused
+};
+inline double nonfiniteViolation(NonfiniteCase kind, double x) {
+    switch (kind) {
+        case NonfiniteCase::boundary:
+            return x < 0 ? std::numeric_limits<double>::infinity() : x < .125 ? 1 : 0;
+        case NonfiniteCase::axis:
+            return x > .05 ? std::numeric_limits<double>::infinity() : x < -.125 ? 0 : 1;
+        case NonfiniteCase::overflow:
+            // Every assessment is finite; the parabolic coefficients overflow.
+            return x > .05 ? std::numeric_limits<double>::max() : x < -.125 ? 0 : 1;
+        case NonfiniteCase::refused:
+            return std::numeric_limits<double>::infinity();
+    }
+    throw std::logic_error("unknown non-finite fixture category");
+}
+inline void
+nonfiniteCase(float NavigationMotionControl::* field, float sign, int sweeps, NonfiniteCase kind) {
+    std::size_t calls{};
+    const auto maximumCalls = std::size_t{14} + static_cast<std::size_t>(sweeps) * 7U * 317U;
+    const auto evaluate = [&](const NavigationMotionControl& control) {
+        require(control.valid(), "non-finite interpolation must never reach the provider");
+        require(++calls <= maximumCalls, "non-finite assessments keep the original query bound");
+        const double x = double(control.*field) * double(sign);
+        const double error = x + .25;
+        const double violation = nonfiniteViolation(kind, x);
+        return MotionControlScore{error * error, violation == 0, violation};
+    };
+    NavigationMotionControl previous;
+    previous.*field = sign * (kind == NonfiniteCase::boundary ? -.25F : .25F);
+    const auto result = selectMotionControl(evaluate, previous, sweeps, true);
+    const bool feasible = kind != NonfiniteCase::refused;
+    require(result.control.valid() && result.score.admissible == feasible
+                && (feasible ? result.score.violation == 0 : result.score.violation > 0),
+            "finite sampled feasibility is retained; all-infinite refusal remains explicit");
+}
+inline void nonfiniteContracts() {
+    std::cout << "control_search_nonfinite_begin\n";
+    std::array<std::size_t, 4> counts{};
+    for (auto field : fields)
+        for (float sign : {-1.F, 1.F})
+            for (int sweeps : {1, 2, 4})
+                for (std::size_t i = 0; i < counts.size(); ++i) {
+                    nonfiniteCase(field, sign, sweeps, static_cast<NonfiniteCase>(i));
+                    ++counts[i];
+                }
+    require(counts == std::array<std::size_t, 4>{42, 42, 42, 42},
+            "four non-finite interpolation categories execute across every actuator/sign/sweep");
+    std::cout << "control_search_nonfinite boundary=" << counts[0] << " axis=" << counts[1]
+              << " overflow=" << counts[2] << " refused=" << counts[3]
+              << "\ncontrol_search_nonfinite_end\n";
+}
 inline void run() {
     const auto substituted = substitution(), admitted = admissionPriority(), tied = tiePolicy();
     const auto exceptions = exceptionPropagation(), bounded = boundedWork();
@@ -210,5 +267,6 @@ inline void run() {
             "five control-search contract categories executed");
     std::cout << "control_search substitution=" << substituted << " admission=" << admitted
               << " ties=" << tied << " exceptions=" << exceptions << " bounded=" << bounded << '\n';
+    nonfiniteContracts();
 }
 } // namespace rgn::test::control_search_contract

@@ -88,6 +88,10 @@ l’admission supérieure. Aucun Python, Java, Studio ou benchmark implicite.
 
 `motion-driver-evaluation` sélectionne seulement `motion-model-api` et
 `driven-motion` : adapter de rollout, ajustement, travail et refus.
+Le noyau de recherche couvre aussi quatre familles de42 cas non finis
+(frontière, axe, overflow des coefficients et refus infini), sept actuateurs,
+deux signes et sweeps1/2/4. Le rouge et un changement du seul témoin se valident
+par `motion-model-api` seul ; aucun relink n’impose de rejouer les autres scopes.
 Cela couvre aussi `IMotionDriverConstraint` : parité/non-affaiblissement12,
 contrainte spatiale18, refus4, scores invalides6 et exceptions/quota6 dans
 `motion-model-api`. Ajouter le seul `lab-physics-branch` quand le driver partagé

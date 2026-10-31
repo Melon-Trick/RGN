@@ -252,7 +252,12 @@ ajoute des restrictions ; coût/objectifs et évaluations physiques gardent leur
 propriétaires. [Cinq catégories et trois seuls consommateurs par OS](../test/benchmarks/reports/motion-driver-constraints-20261031/README.md),
 anciennes sorties/CSV identiques, six revues propres. Support/publication Ground
 restent chez leur propriétaire ; pas de filtre spatial nouveau en production.
-Ancienne recherche inline supprimée ; aucun changement de stratégie ou de défaut.
+Le [garde numérique partagé](../test/benchmarks/reports/motion-search-nonfinite-20261031/README.md)
+écarte les paraboles non finies avant tout appel au provider ; les sondages déjà
+évalués et leur travail restent consommés. Quatre catégories42/42/42/42,
+rouge/vert et quatre seuls contrats directs par OS ; sorties/CSV conservés.
+Le filtre spatial Ground reste à qualifier ; ancien chemin inline supprimé,
+stratégies, défauts et budgets conservés.
 L’adaptateur de contact public et les parcours complets restent à qualifier.
 Les209 lignes remplacées sont retirées ;
 19 contrats/FFM/publication et exports par OS passent,486 configurations et7776
