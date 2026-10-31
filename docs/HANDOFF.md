@@ -129,34 +129,22 @@ original ou exception sans rejeu.48 tentatives natives migrées vers le vrai
 World, cinq catégories par OS dont12 erreurs et12 exceptions après vrai Update ;
 cinq seuls CTests puis replays directs,22 revues strictes/cognitives. Les
 déplacements de World invalident les anciennes préparations ; témoin négatif
-avec le seul ancien objet conservé comme preuve puis retiré. Les [parcours Ground privés](../test/benchmarks/reports/ground-attempt-journeys-20261031/README.md)
-conservent48 allers-retours incomplets par OS :25 refus d’ajustement, huit refus
-de support,15 plafonds ;35400 vrais pas par OS reproduisent exactement leur
-prévision. Témoins admissibles/supportés dans15 refus d’ajustement et les huit
-de support ; ils ne prouvent pas un trajet complet. Les deux seuls CTests changés
-passent par OS,24 CSV plats identiques au parent ; anciens modes7/8 chacun12/12
-allers-retours par OS. L’[observateur du driver](../test/benchmarks/reports/driver-candidate-selection-20261031/README.md)
-reproduit66 premières évaluations de contrôle et conserve les96 CSV historiques.
-Les25 refus d’ajustement par OS n’ont échantillonné aucun candidat admissible ;
-les huit refus spatiaux suivent une finalisation dynamique admissible. Sur15
-plafonds, douze commandes signalent la fin du chemin : dix positions sont hors
-du rayon du but brut et deux gardent une vitesse non nulle ; trois plafonnent
-avant la fin. Le [contrat terminal Lab](../test/benchmarks/reports/ground-terminal-contract-20261031/README.md)
-corrige le checker au but résolu déjà utilisé par Native :36 cas physiques par OS,
-témoin de l’ancien prédicat en échec,96 CSV historiques identiques. Les15 prévisions
-neutres64 pas par OS atteignent le repos sans violation dynamique/support, mais
-14 terminent hors du rayon résolu ; elles ne sont jamais appliquées. La
-[certification de continuation privée](../test/benchmarks/reports/physical-continuation-20261031/README.md) partage maintenant replay, reçus et refus sous un contrat statique de domaine :
-48 contrôles physiques et quatre fautes de protocole par OS ;30 prévisions
-antérieures conservées. Le [candidat terminal privé](../test/benchmarks/reports/ground-terminal-candidate-20261031/README.md) réutilise la recherche bornée :12 courts trajets au repos,864 applications
-réelles par OS ; permission/source/quota/but distant gardent leurs refus. Sur les
-15 plafonds historiques,12 prévisions terminales sont certifiées et trois cas
-sans fin ordonnée restent exclus ; aucune application après plafond. Suite :
-utiliser le [protocole d’exécution partagé](../test/benchmarks/reports/ground-terminal-execution-20261031/README.md) avant échéance dans le trajet complet :96 variantes par OS,864 pas normaux
-identiques et36 vraies mises à jour suivies de fautes d’acquittement ; refus sans
-retry, horizon et quota conservés. Puis admissibilité, perturbations, dense et
-service/ports. Aucun mode SDK ajouté.
-Aucune récupération arbitraire d’exception ou capacité publique qualifiée. Les plafonds manuels World restent hérités.
+avec le seul ancien objet conservé comme preuve puis retiré. Les [parcours Ground complets](../test/benchmarks/reports/ground-terminal-journey-20261031/README.md)
+composent maintenant suivi natif, candidat terminal, certificat de continuation
+et protocole d’exécution partagé avant échéance. Dans ce seul Lab privé :
+9/48 allers-retours complets et12/48 allers par OS, contre0/48 et1/48 dans le
+mode historique. Les48 anciens CSV et sorties sont identiques par OS ; les36
+trajectoires sans aller restent identiques. Aucun plafond augmenté :2048 pas
+par sens, ledger cumulatif commun. Repos réellement observé et fin ordonnée
+permettent de terminer sans nouveau pas ni grant. Deux allers-retours permanents,
+un ancien refus,12 refus d’horizon sur source mobile et12 observations de repos
+par OS ; seul contrat Lab rejoué et six revues strictes/cognitives propres.
+Restent26 refus natifs d’ajustement dont un au retour, neuf de support dont
+un au retour, trois plafonds avant fin ordonnée et un refus dynamique terminal
+au retour.
+Suite : admissibilité commune dynamique/support, puis perturbations, dense et
+ports ; aucune capacité SDK de contact/parking livrée. Profilage inconclusif
+(SIGILL Callgrind, perf indisponible), aucun gain CPU annoncé. Aucune récupération arbitraire d’exception ou capacité publique qualifiée. Les plafonds manuels World restent hérités.
 Ne plus extraire de façade ; ne pas restaurer le World vivant, cacher un World
 dans le modèle stateless ou réinjecter une vitesse prévue dans un second servo.
 Le [noyau de contrôles](../test/benchmarks/reports/motion-control-search-20261031/README.md) est désormais séparé de son évaluateur : contrat statique,

@@ -1,0 +1,16 @@
+{
+  "scratch": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-terminal-journey-20261031",
+  "logical_files": 1283,
+  "logical_bytes": 31606425,
+  "canonical_files": 489,
+  "archive_bytes": 1133984,
+  "windows_retired": true,
+  "linux": {
+    "path": "/tmp/rgn-ground-terminal-journey-20261031",
+    "verified_files": [],
+    "present": false,
+    "scope": "Final scratch absent; completed phases copied earlier. No assertion of complete historical /tmp retention from this final check."
+  },
+  "policy": "Verify every owned workspace file against the archive, then retire only this exact scratch. Configured builds and active references retained. No SDK/worktree or binary copy.",
+  "free_after": 166180388864
+}

@@ -49,7 +49,14 @@ explicitement demandées ; ils ne sont pas le retour court de développement.
 Un passage ciblé ne qualifie que les contrats effectivement exécutés.
 
 `lab-physics-branch` construit et exécute uniquement `rgn.lab-physics-branch` :
-capture possédée, replay isolé, quotas et refus. Si le contexte backend commun
+capture possédée, replay isolé, quotas et refus.
+Il inclut les parcours Ground privés : deux allers-retours, un ancien refus,
+12 refus d’horizon sur source mobile et12 arrivées déjà au repos. Pour le rejeu
+explicite de la fixture affectée : `rgn.lab-physics-branch --ground-terminal-journey
+<sortie> <smoothing-id> <case-index> <barrier> <neutral-steps> <approach-steps>`.
+Les deux derniers paramètres sont obligatoires ; aucun défaut public ajouté.
+L’entrée historique `--ground-attempt` garde son comportement.
+ Si le contexte backend commun
 est modifié, ajouter ses seuls consommateurs directs `lab-agent-body`,
 `lab-update-observation`, `lab-physics-admission`, `lab-ground-physics`.
 Pour une modification de sélection, ajouter `--scope tools --python-test

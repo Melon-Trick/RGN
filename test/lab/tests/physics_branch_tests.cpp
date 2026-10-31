@@ -52,6 +52,7 @@
     #include "support/ground_continuation_contract.h"
     #include "support/ground_goal_contract.h"
     #include "support/ground_terminal_contract.h"
+    #include "support/ground_terminal_journey_contract.h"
 #endif
 
 // Jolt's prelude precedes its narrower headers.
@@ -919,6 +920,7 @@ int main(int argc, char** argv) {
         test::ground::resolvedGoalContracts<test::ground::AttemptJourney>();
         test::ground::groundContinuationContracts();
         test::ground::groundTerminalContracts();
+        test::ground::groundTerminalJourneyContracts();
 #endif
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
