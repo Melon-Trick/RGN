@@ -40,6 +40,7 @@
 #include "../../src/physics/world_attempt.h"
 #include "driver_selection_observation.h"
 #include "ground_continuation.h"
+#include "ground_terminal_candidate.h"
 #include "ground_world_fixture.h"
 #include "world_inputs_contract.h"
 
@@ -60,6 +61,7 @@ struct AttemptJourney {
     std::ostream& trace;
     PhysicsBranchWork work;
     std::size_t neutralPreviewSteps{};
+    std::size_t terminalApproachSteps{};
     std::size_t elapsed{};
     Vec3 previousVelocity{};
     NavigationMotionControl control{};
@@ -154,6 +156,7 @@ struct AttemptJourney {
         const auto speed = scenario.agent.maximumSpeed;
         const VelocityControlMap map{
             {{Vec3{speed, 0, 0}, {}, Vec3{0, speed, 0}, {}, {}, {}, Vec3{0, 0, speed}}}};
+        bool terminalReached{};
         for (std::size_t tick = 0; tick < scenario.maximumSteps; ++tick) {
             const auto source = world.state();
             const float time = static_cast<float>(elapsed) * scenario.timeStep;
@@ -195,6 +198,7 @@ struct AttemptJourney {
             }
             require(origin == NavigationDrivenStepOrigin::model,
                     "no parking promise can bypass physical prediction");
+            terminalReached = candidate.movement.reachedPathEnd;
             const auto application = attempt.apply(world,
                                                    map.request(candidate.next.control),
                                                    time,
@@ -234,7 +238,48 @@ struct AttemptJourney {
                   << requested.y << ',' << requested.z << '\n';
         if (neutralPreviewSteps != 0)
             previewNeutral(cursor, goal, resolvedGoal, workers, *memory);
+        if (terminalApproachSteps != 0)
+            previewTerminal(cursor, map, resolvedGoal, workers, *memory, terminalReached);
         return false;
+    }
+    void previewTerminal(const MovementController& cursor,
+                         const VelocityControlMap& map,
+                         Vec3 goal,
+                         const IPhysicsWorkerAdmission& workers,
+                         const RetainedMemoryBudget& memory,
+                         bool orderedTerminal) {
+        if (!orderedTerminal) {
+            std::cout << "ground_terminal_candidate eligible=0\n";
+            return;
+        }
+        const auto before = world.state();
+        const float time = float(elapsed) * scenario.timeStep;
+        PhysicsWorldAttempt attempt{world, workers, memory, work, 16384, 0, time};
+        const auto& plan = *cursor.motionPlan();
+        const GroundTerminalInput input{cursor.agent(),
+                                        *plan.constraint(),
+                                        plan.clearanceRadius(),
+                                        offset,
+                                        goal,
+                                        settings.tracking.arrivalTolerance,
+                                        (before.velocity - previousVelocity) / scenario.timeStep,
+                                        map,
+                                        {},
+                                        terminalApproachSteps,
+                                        neutralPreviewSteps,
+                                        scenario.timeStep,
+                                        dynamics().driver.sweeps};
+        const auto candidate = prepareGroundTerminal(attempt.preview(), input, control);
+        require(candidate.certificate.last && sameInputState(before, world.state())
+                    && attempt.validateSource(world, time) == PhysicsBranchFailure::none,
+                "terminal candidate remains a closed-source forecast, never a live application");
+        std::cout << "ground_terminal_candidate eligible=1 accepted="
+                  << candidate.certificate.accepted()
+                  << " failure=" << int(candidate.certificate.failure)
+                  << " samples=" << candidate.evaluations << " steps=" << candidate.sequence.size()
+                  << " distance="
+                  << distance(candidate.certificate.last->observation.position - offset, goal)
+                  << " work=" << work.used() << '\n';
     }
     void previewNeutral(const MovementController& cursor,
                         Vec3 requestedGoal,
@@ -276,9 +321,9 @@ struct AttemptJourney {
 };
 
 inline int runAttemptJourney(int argc, char** argv) {
-    require((argc == 6 || argc == 7) && std::string(argv[1]) == "--ground-attempt",
+    require((argc >= 6 && argc <= 8) && std::string(argv[1]) == "--ground-attempt",
             "usage: --ground-attempt output-directory smoothing-id case-index barrier "
-            "[neutral-preview-steps]");
+            "[neutral-preview-steps [terminal-approach-steps]]");
     const auto identity = [](const char* argument) {
         std::size_t consumed{};
         const std::string text{argument};
@@ -289,7 +334,8 @@ inline int runAttemptJourney(int argc, char** argv) {
     const auto mode = identity(argv[3]);
     const auto index = identity(argv[4]);
     const auto barrier = identity(argv[5]);
-    const auto neutralSteps = argc == 7 ? identity(argv[6]) : 0UL;
+    const auto neutralSteps = argc >= 7 ? identity(argv[6]) : 0UL;
+    const auto approachSteps = argc == 8 ? identity(argv[7]) : 0UL;
     require(mode <= static_cast<unsigned long>(SmoothingMode::gradientDescentNaturalSpline)
                 && index < 12 && barrier <= 1,
             "explicit Ground fixture identities");
@@ -326,9 +372,14 @@ inline int runAttemptJourney(int argc, char** argv) {
                                                offset,
                                                trace,
                                                PhysicsBranchWork{2 * scenario.maximumSteps * 20000},
-                                               neutralSteps};
+                                               neutralSteps,
+                                               approachSteps};
                         require(neutralSteps <= scenario.maximumSteps,
                                 "neutral preview stays within fixture horizon");
+                        require(approachSteps == 0
+                                    || (neutralSteps != 0
+                                        && approachSteps <= scenario.maximumSteps - neutralSteps),
+                                "explicit terminal sequence stays within fixture horizon");
                         const bool outward = journey.travel(scenario.agent.goal, 0);
                         const bool returning = outward && journey.travel(scenario.agent.start, 1);
                         std::cout << "ground_attempt_result case=" << index << " smoothing=" << mode

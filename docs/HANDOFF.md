@@ -148,9 +148,12 @@ neutres64 pas par OS atteignent le repos sans violation dynamique/support, mais
 14 terminent hors du rayon résolu ; elles ne sont jamais appliquées. La
 [certification de continuation privée](../test/benchmarks/reports/physical-continuation-20261031/README.md) partage maintenant replay, reçus et refus sous un contrat statique de domaine :
 48 contrôles physiques et quatre fautes de protocole par OS ;30 prévisions
-antérieures conservées. Aucun arrêt ni candidat de commande sélectionné par ce
-helper. Suite : préparer l’approche/arrêt sous ce certificat et le même Attempt,
-puis admissibilité, perturbations, composition dense et raccord service/ports.
+antérieures conservées. Le [candidat terminal privé](../test/benchmarks/reports/ground-terminal-candidate-20261031/README.md) réutilise la recherche bornée :12 courts trajets au repos,864 applications
+réelles par OS ; permission/source/quota/but distant gardent leurs refus. Sur les
+15 plafonds historiques,12 prévisions terminales sont certifiées et trois cas
+sans fin ordonnée restent exclus ; aucune application après plafond. Suite :
+raccorder ce candidat avant échéance au trajet physique complet, puis admissibilité,
+perturbations, composition dense et service/ports. Aucun mode SDK ajouté.
 Aucune récupération arbitraire d’exception ou capacité publique qualifiée. Les plafonds manuels World restent hérités.
 Ne plus extraire de façade ; ne pas restaurer le World vivant, cacher un World
 dans le modèle stateless ou réinjecter une vitesse prévue dans un second servo.
