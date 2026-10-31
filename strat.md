@@ -32,9 +32,12 @@ rejeu du seul agent/body par OS ; aucune réalisation physique supplémentaire
 n’est déduite de cette réparation de compilation. Le [rejeu de contacts](test/benchmarks/reports/lab-contact-replay-20261031/README.md)
 valide ensuite la piste du worker isolé sur les deux OS, en cinq catégories :
 1170 pas physiques identiques aux prévisions et90 rollouts complets par OS.
-Isoler d’abord le contrat d’évaluation immédiate/horizon de l’ajusteur existant,
-avec son adaptateur stateless inchangé ; le contexte de contact devra posséder
-historique, horloge et limites de ressources. Aucun nouveau port livré ici.
+Le [contrat privé d’évaluation](test/benchmarks/reports/motion-driver-rollout-20261031/README.md) est maintenant
+extrait dans l’ajusteur, avec adaptateur stateless et recherche conservés.
+Deux contrats directs puis un seul modèle final par OS, cinq catégories
+de substitution et contrôles de coût ciblés passent. Aucun nouveau port
+public ou backend de contact livré ; son contexte doit encore posséder
+historique, horloge et ressources. La recherche cognitive 58 reste en dette.
 Le [raccord de façade](test/benchmarks/reports/engine-driven-origin-20261030/README.md)
 transmet désormais ce même reçu après attente/replanification/publication.
 C++, C, Java et Studio transportent désormais les mêmes faits dans leurs

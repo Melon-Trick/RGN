@@ -39,8 +39,13 @@ agent/body passant sans accès interne ;142 lignes historiques identiques par OS
 Le [rejeu isolé des contacts](test/benchmarks/reports/lab-contact-replay-20261031/README.md) qualifie ensuite deux
 probes :1170 pas réels et1710 évaluations isolées par OS, cinq catégories,
 90 rollouts de six pas et90 snapshots après destruction des corps source.
-Production inchangée ; suite : extraire l’évaluation de l’ajusteur sous contrat
-de rollout avant le raccord physique. Les capacités restent ouvertes. Le probe de layout garde sa
+L’[évaluation du driver](test/benchmarks/reports/motion-driver-rollout-20261031/README.md) est maintenant extraite
+derrière un contrat privé et son adaptateur stateless : deux seuls CTests
+avant/après par OS, puis seul modèle final ; 13 tests de scopes par OS.
+36 traces/CSV conservés, cinq catégories de substitution ; coût synthétique
+−1,0 % Windows/+1,4 % Linux sous les contrôles existants, sans gain CPU annoncé.
+Contact/parking restent ouverts ; recherche cognitive héritée 60→58 suivie
+sous ARCH-001/LINT-002. Le probe de layout garde sa
 complexité cognitive héritée29 sous ARCH-001/LINT-002.
 Coût multidomaine qualifié : borne pure partagée, sans cache ni allocation ;
 2 352 variantes par OS, 17 contrats puis quatre finaux et FFM/publication,

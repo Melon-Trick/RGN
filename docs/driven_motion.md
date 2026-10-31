@@ -79,9 +79,12 @@ pas un nouveau modèle SDK ou une capacité de parking livrée.
 
 L’état cinématique de `INavigationMotionModel` ne transporte pas à lui seul
 l’historique de contacts et l’horloge d’une telle branche. Conserver ce contrat
-stateless. La prochaine extraction porte sur les évaluations immédiates et de
-l’horizon dans le propriétaire du driver, avec l’adaptateur actuel et ses
-appels/crédits/erreurs inchangés. Un futur contexte de contact devra posséder
+stateless. Le [contrat privé de rollout](../test/benchmarks/reports/motion-driver-rollout-20261031/README.md) isole
+maintenant ces évaluations dans le propriétaire du driver. L’entrée existante
+compose `StatelessMotionDriverRollout` ; objectif, sélection, appels/crédits et
+erreurs restent conservés. Les vues empruntées ne survivent pas au fit.
+Les scopes `motion-driver-evaluation` (deux contrats) et `motion-model-api`
+(un seul modèle) gardent leurs périmètres. Un futur contexte de contact devra posséder
 snapshot, sources/observations, temps et workspaces isolés sous limites
 explicites, sans mutation du World vivant ni cache global implicite. La preuve
 suppose topologie et propriétés compatibles ; ses334–814 octets de snapshot

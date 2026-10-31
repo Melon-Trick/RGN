@@ -48,6 +48,14 @@ le changement. `auto` et `full` restent disponibles pour les campagnes complète
 explicitement demandées ; ils ne sont pas le retour court de développement.
 Un passage ciblé ne qualifie que les contrats effectivement exécutés.
 
+`motion-driver-evaluation` sélectionne seulement `motion-model-api` et
+`driven-motion` : adapter de rollout, ajustement, travail et refus. Pour le
+seul témoin de modèle ou de substitution, `motion-model-api` construit et
+exécute uniquement ce contrat. Ajouter `--scope tools --python-test
+test_development_scopes.py` pour les seules régressions des scopes. Aucun
+Java, Lab, Studio, Engine général ou benchmark implicite ; le relink de la
+bibliothèque ne justifie pas d’élargir la sélection.
+
 `studio-driven-receipt` sélectionne sept seuls contrats : dynamique, parcours
 composés, publication d'acteur/groupe, admission, enregistrement et catalogue des
 clés. Aucun Java, Lab, Recast, benchmark ou passage GUI implicite. Pour une

@@ -92,6 +92,18 @@
       "java": false,
       "python": false
     },
+    "motion-model-api": {
+      "targets": ["rgn.motion-model-api"],
+      "tests": ["motion-model-api"],
+      "java": false,
+      "python": false
+    },
+    "motion-driver-evaluation": {
+      "targets": ["rgn.motion-model-api", "rgn.driven-motion"],
+      "tests": ["motion-model-api", "driven-motion"],
+      "java": false,
+      "python": false
+    },
     "driven-work": {
       "targets": ["rgn.driven-motion", "rgn.driven-motion-api"],
       "tests": ["driven-motion", "driven-motion-api"],

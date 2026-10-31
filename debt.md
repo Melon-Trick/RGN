@@ -522,9 +522,16 @@ pas réels par OS, cinq catégories/90 variantes ;1710 prévisions,90 rollouts d
 six pas,90 captures détachées et source vivante inchangée. Les captures334–814
 octets excluent monde/géométrie/jobs/allocateur ; aucun gain mémoire total.
 L’horloge et les propriétés externes restent des préconditions explicites.
-Prochaine extraction : évaluation immédiate/horizon dans le propriétaire de
-l’ajusteur, adaptateur stateless conservé ; le contact exige son contexte de
-rollout, sans World vivant caché dans le modèle. Production et budgets inchangés.
+L’[extraction du driver](test/benchmarks/reports/motion-driver-rollout-20261031/README.md) est qualifiée :
+`IMotionDriverRollout` reçoit la vue synchrone de fit ; l’entrée modèle compose
+son adaptateur stateless sur pile. Objectif/recherche conservés, travail avant
+chaque intégration, exceptions/refus sans reset. Deux seuls CTests avant/après
+par OS puis seul modèle final, 13 tests Python exacts, 36 traces et CSV identiques.
+Deux unités strictes ; recherche cognitive héritée 60→58, nouveaux helpers propres.
+Huit triplets contrôlés par OS : variation interne médiane −1,0 %/+1,4 %, références
+stables et limites inchangées. Ni gain CPU ni qualification des 21 benchmarks.
+Le contact exige encore source, horloge et ressources de son contexte de rollout,
+sans World vivant caché dans le modèle. API/ABI/défauts/budgets conservés.
 Les capacités physiques restent à raccorder ; aucun nouveau mode de navigation.
 Le probe de layout garde son `main` cognitif29 hérité, reproduit à la référence ;
 constat ARCH-001/LINT-002, sans prétendre une revue cognitive globale passante.
@@ -1649,6 +1656,13 @@ zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce tic
 
 <a id="lint-002"></a>
 ## LINT-002 — Constats de l’analyse statique courante
+
+La [recherche d’actuateurs](test/benchmarks/reports/motion-driver-rollout-20261031/README.md) conserve le constat
+cognitif `driveMotionTarget` 60→58, seuil 25 inchangé. Les deux unités finales
+passent strict, la fixture et les nouveaux adaptateurs passent cognitif.
+Le calcul des coûts et la recherche sont conservés ; extraire leurs phases
+dans un lot distinct sous ARCH-001/LINT-002/KIN-001, sans modifier l’algorithme
+ni présenter la réduction locale comme une qualification globale.
 
 La [provenance du pas piloté](test/benchmarks/reports/driven-step-stamp-20261030/README.md) passe en strict sur
 six unités ; cinq unités de production et nouveaux helpers sous25. La fixture

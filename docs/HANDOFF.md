@@ -76,11 +76,17 @@ Le [rejeu isolé des contacts](../test/benchmarks/reports/lab-contact-replay-202
 destruction des corps source. Source solveur/observations inchangées pendant
 préparation, valeurs exactement égales ; revues stricte/cognitive propres.
 Aucun raccord natif ou capacité de parking livré, production inchangée.
-Suite concrète : extraire l’évaluation immédiate/horizon dans
-`motion/models/navigation_motion_driver.cpp`, avec l’adaptateur stateless actuel
-et les mêmes appels/erreurs/crédits/résultats, avant de brancher un contexte de
-contact possédant état solveur, horloge et ressources. Garder les refus Ground,
-l’unique autorité World et les budgets ; ne pas cacher un World dans `step`. Les anciennes limites restent
+L’[évaluation du driver](../test/benchmarks/reports/motion-driver-rollout-20261031/README.md) est maintenant extraite :
+contrat privé `motion/models/motion_driver_rollout.h`, composition stateless
+dans le driver et recherche commune. Deux seuls CTests avant/après par OS,
+puis seul modèle final, 13 tests de scopes ; 36 traces et CSV conservés,
+cinq catégories de substitution. Deux unités strictes propres ; complexité
+de recherche héritée 60→58 ouverte sous LINT-002. Huit triplets contrôlés
+par OS passent : −1,0 % Windows/+1,4 % Linux, aucun gain CPU annoncé.
+Suite : contexte de contact isolé avec état solveur/source/horloge/ressources
+possédés avant raccord ; ne pas livrer l’overlay de diagnostic ou cacher un
+World dans `step`. La recherche reste un lot de simplification distinct.
+Garder les refus Ground, l’unique autorité World et les budgets. Les anciennes limites restent
 ouvertes ; aucune case close par le regroupement. Compteur128/222,11 tickets actifs.
 [Commandes et propriétaires](gradle_build.md). Aucun job vivant après qualification.
 

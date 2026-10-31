@@ -238,7 +238,13 @@ ARCH-001/PLAN-001 restent ouvertes.
 
 Les modèles véhicule et six degrés de liberté ont maintenant leurs fichiers
 `motion/models/built_in/` derrière `INavigationMotionModel`, avec kernel partagé
-et validation de données commune. Les209 lignes remplacées sont retirées ;
+et validation de données commune. Leur ajusteur compose désormais le
+[contrat privé de rollout](../test/benchmarks/reports/motion-driver-rollout-20261031/README.md) :
+`motion/models/motion_driver_rollout.h`, adaptateur stateless sur pile dans
+`navigation_motion_driver.cpp`. Évaluation séparée de l’objectif/recherche,
+travail cumulatif et sources empruntées sans rétention ; aucun World/FFM dans
+le contrat natif. L’adaptateur de contact reste à qualifier.
+Les209 lignes remplacées sont retirées ;
 19 contrats/FFM/publication et exports par OS passent,486 configurations et7776
 pas sont bit à bit identiques avant/après par OS. Six étapes Clang et Memcheck
 97 allocations libérées passent ; somme d'instructions des deux pas conservée

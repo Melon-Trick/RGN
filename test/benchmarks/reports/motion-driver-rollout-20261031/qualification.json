@@ -1,0 +1,291 @@
+{
+  "base": "2cd47b20aab75ae7c7208024eec905e7c12fb8cb",
+  "scope": "Two direct CTests before/after per OS;one final model-only replay after fixture/policy repair.13 exact-file scope tests per OS. Two final strict TUs;inherited driver cognitive60to58. Controlled synthetic driver timing only,not global benchmarks.",
+  "platforms": {
+    "windows": {
+      "before_tests": 2,
+      "after_tests": 2,
+      "final_model_tests": 1,
+      "scope_tests": 13,
+      "trace_rows": 36,
+      "contract_categories": {
+        "branch_work": 36,
+        "substituted_fits": 24,
+        "exceptions": 10,
+        "invalid_steps": 10,
+        "entry_refusals": 20
+      },
+      "historical_comparison": {
+        "platform": "windows",
+        "phase": "model-final",
+        "historical_stdout_equal": true,
+        "trace_rows": 36,
+        "csv_bytes": 9453,
+        "csv_equal": true,
+        "contracts": [
+          "rollout_contract branch_work=36 substituted_fits=24 exceptions=10 invalid_steps=10 entry_refusals=20"
+        ]
+      },
+      "timing": {
+        "process": {
+          "passed": true,
+          "reference_median_ms": 284.5755999987887,
+          "candidate_median_ms": 281.25899999940884,
+          "maximum_allowed_median_ms": 313.03315999866754,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 276.2288999983866,
+              "median_ms": 284.5755999987887,
+              "max_ms": 288.82009999870206,
+              "median_absolute_deviation_ms": 4.002200001195888
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 277.30479999809177,
+              "median_ms": 281.25899999940884,
+              "max_ms": 283.9265000002342,
+              "median_absolute_deviation_ms": 2.5191000022459775
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 276.9921999970393,
+              "median_ms": 278.79994999966584,
+              "max_ms": 285.0613999980851,
+              "median_absolute_deviation_ms": 1.3139000002411194
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 284.5755999987887,
+              "candidate_median_ms": 278.79994999966584,
+              "maximum_allowed_median_ms": 313.03315999866754,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 278.79994999966584,
+              "candidate_median_ms": 284.5755999987887,
+              "maximum_allowed_median_ms": 306.6799449996324,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed"
+        },
+        "internal": {
+          "passed": true,
+          "reference_median_ms": 277.0391,
+          "candidate_median_ms": 274.4067,
+          "maximum_allowed_median_ms": 304.74301,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 269.361,
+              "median_ms": 277.0391,
+              "max_ms": 281.6132,
+              "median_absolute_deviation_ms": 3.908299999999997
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 270.8319,
+              "median_ms": 274.4067,
+              "max_ms": 277.5377,
+              "median_absolute_deviation_ms": 2.890999999999991
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 270.0914,
+              "median_ms": 271.95025,
+              "max_ms": 277.8267,
+              "median_absolute_deviation_ms": 1.5633499999999856
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 277.0391,
+              "candidate_median_ms": 271.95025,
+              "maximum_allowed_median_ms": 304.74301,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 271.95025,
+              "candidate_median_ms": 277.0391,
+              "maximum_allowed_median_ms": 299.145275,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed",
+          "metric": "driver_ms",
+          "ceiling_ms": null,
+          "ceiling_violations": []
+        }
+      }
+    },
+    "linux": {
+      "before_tests": 2,
+      "after_tests": 2,
+      "final_model_tests": 1,
+      "scope_tests": 13,
+      "trace_rows": 36,
+      "contract_categories": {
+        "branch_work": 36,
+        "substituted_fits": 24,
+        "exceptions": 10,
+        "invalid_steps": 10,
+        "entry_refusals": 20
+      },
+      "historical_comparison": {
+        "platform": "linux",
+        "phase": "model-final",
+        "historical_stdout_equal": true,
+        "trace_rows": 36,
+        "csv_bytes": 9252,
+        "csv_equal": true,
+        "contracts": [
+          "rollout_contract branch_work=36 substituted_fits=24 exceptions=10 invalid_steps=10 entry_refusals=20"
+        ]
+      },
+      "timing": {
+        "process": {
+          "passed": true,
+          "reference_median_ms": 232.81653050071327,
+          "candidate_median_ms": 234.73665999972582,
+          "maximum_allowed_median_ms": 256.0981835507846,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 231.4488749998418,
+              "median_ms": 232.81653050071327,
+              "max_ms": 237.93592599940894,
+              "median_absolute_deviation_ms": 1.1074290005126386
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 233.10991800099146,
+              "median_ms": 234.73665999972582,
+              "max_ms": 242.82493099963176,
+              "median_absolute_deviation_ms": 0.9023169995998614
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 230.92159400039236,
+              "median_ms": 234.86342300020624,
+              "max_ms": 235.8955319996312,
+              "median_absolute_deviation_ms": 0.9328004998678807
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 232.81653050071327,
+              "candidate_median_ms": 234.86342300020624,
+              "maximum_allowed_median_ms": 256.0981835507846,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 234.86342300020624,
+              "candidate_median_ms": 232.81653050071327,
+              "maximum_allowed_median_ms": 258.34976530022686,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed"
+        },
+        "internal": {
+          "passed": true,
+          "reference_median_ms": 213.2615835,
+          "candidate_median_ms": 216.32699300000002,
+          "maximum_allowed_median_ms": 234.58774185000001,
+          "maximum_median_regression_percent": 10,
+          "jitter_allowance_ms": 5,
+          "candidate_within_limit": true,
+          "distributions": {
+            "reference": {
+              "count": 8,
+              "min_ms": 212.756121,
+              "median_ms": 213.2615835,
+              "max_ms": 218.514168,
+              "median_absolute_deviation_ms": 0.45247499999999263
+            },
+            "candidate": {
+              "count": 8,
+              "min_ms": 214.075061,
+              "median_ms": 216.32699300000002,
+              "max_ms": 222.726969,
+              "median_absolute_deviation_ms": 0.6278800000000047
+            },
+            "reference_control": {
+              "count": 8,
+              "min_ms": 212.541209,
+              "median_ms": 215.10564399999998,
+              "max_ms": 216.224474,
+              "median_absolute_deviation_ms": 0.7241974999999883
+            }
+          },
+          "reference_control": {
+            "passed": true,
+            "forward": {
+              "passed": true,
+              "reference_median_ms": 213.2615835,
+              "candidate_median_ms": 215.10564399999998,
+              "maximum_allowed_median_ms": 234.58774185000001,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            },
+            "reverse": {
+              "passed": true,
+              "reference_median_ms": 215.10564399999998,
+              "candidate_median_ms": 213.2615835,
+              "maximum_allowed_median_ms": 236.6162084,
+              "maximum_median_regression_percent": 10,
+              "jitter_allowance_ms": 5
+            }
+          },
+          "verdict": "passed",
+          "metric": "driver_ms",
+          "ceiling_ms": null,
+          "ceiling_violations": []
+        }
+      }
+    }
+  },
+  "remaining": {
+    "checked": 128,
+    "total": 222,
+    "open": 94
+  },
+  "review": {
+    "strict_tus": 2,
+    "test_cognitive_passed": true,
+    "driver_inherited_cognitive": {
+      "before": 60,
+      "after": 58,
+      "threshold": 25
+    },
+    "format_files": 5,
+    "no_suppression_added": true
+  },
+  "objective_and_selection_preserved": true
+}

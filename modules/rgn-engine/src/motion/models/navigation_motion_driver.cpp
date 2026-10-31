@@ -1,3 +1,4 @@
+#include <rgn/motion/models/motion_driver_rollout.h>
 #include <rgn/motion/models/motion_driver_target.h>
 #include <rgn/motion/models/motion_model_validation.h>
 #include <rgn/motion/models/navigation_motion_driver.h>
@@ -7,6 +8,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <stdexcept>
 
 namespace rgn {
@@ -17,25 +19,19 @@ bool NavigationMotionDriverSettings::valid() const noexcept {
            && std::isfinite(angularVelocityWeight) && angularVelocityWeight >= 0;
 }
 motion_detail::MotionDriverFit
-motion_detail::driveMotionTarget(const INavigationMotionModel& model,
+motion_detail::driveMotionTarget(const IMotionDriverRollout& rollout,
                                  const NavigationMotionDriverSettings& settings,
                                  const NavigationMotionEnvironment& environment,
                                  const NavigationMotionState& state,
                                  NavigationMotionControl previous,
                                  const MotionDriverTarget& target,
                                  float deltaTime) {
-    if (!settings.valid() || !model.valid() || !target.velocity.finite() || !target.forward.finite()
-        || !target.angularVelocity.finite()
+    if (!settings.valid() || !rollout.valid() || !target.velocity.finite()
+        || !target.forward.finite() || !target.angularVelocity.finite()
         || !motion_detail::validMotionRequest(state, previous, environment, deltaTime))
         throw std::invalid_argument("invalid motion driver request");
     NavigationMotionDriverResult result;
-    const auto run =
-        [&](const NavigationMotionState& input, const NavigationMotionControl& control, float dt) {
-            ++result.modelSteps;
-            auto step = model.step(input, control, environment, dt);
-            motion_detail::requireValidMotionStep(step);
-            return step;
-        };
+    const MotionDriverRolloutInput input{settings, environment, state, deltaTime};
     const float scale = std::max(1.F, target.velocity.lengthSquared());
     struct Evaluation {
         double cost;
@@ -43,13 +39,11 @@ motion_detail::driveMotionTarget(const INavigationMotionModel& model,
         double violation;
     };
     const auto score = [&](const NavigationMotionControl& control) {
-        auto predicted = state;
-        const float dt = settings.horizon / static_cast<float>(settings.predictionSteps);
-        for (int i = 0; i < settings.predictionSteps; ++i)
-            predicted = run(predicted, control, dt).state;
+        const auto prediction = rollout.evaluate(input, control, result.modelSteps);
+        const auto& predicted = prediction.horizon;
+        const auto& immediate = prediction.immediate;
         // The controller command is for this tick. Predicting its velocity over the whole
         // horizon would erase small jerk-limited commands and repeatedly stall at rest.
-        const auto immediate = run(state, control, deltaTime);
         // A soft horizon objective starts releasing acceleration before the speed cap.
         // Held controls are not a feasibility certificate: the next tick refits them.
         const double horizonExcess = target.limits
@@ -185,8 +179,51 @@ motion_detail::driveMotionTarget(const INavigationMotionModel& model,
     if (!std::isfinite(cost) || violation > 0)
         return {result, false};
     result.control = best;
-    result.motion = run(state, best, deltaTime);
+    result.motion = rollout.immediate(input, best, result.modelSteps);
     return {result, true};
+}
+bool motion_detail::StatelessMotionDriverRollout::valid() const noexcept {
+    return model_.valid();
+}
+NavigationMotionStep
+motion_detail::StatelessMotionDriverRollout::advance(const NavigationMotionState& state,
+                                                     const NavigationMotionControl& control,
+                                                     const NavigationMotionEnvironment& environment,
+                                                     float deltaTime,
+                                                     std::size_t& work) const {
+    ++work;
+    auto step = model_.step(state, control, environment, deltaTime);
+    motion_detail::requireValidMotionStep(step);
+    return step;
+}
+motion_detail::MotionDriverPrediction
+motion_detail::StatelessMotionDriverRollout::evaluate(const MotionDriverRolloutInput& input,
+                                                      const NavigationMotionControl& control,
+                                                      std::size_t& work) const {
+    auto predicted = input.state;
+    const float dt = input.settings.horizon / static_cast<float>(input.settings.predictionSteps);
+    for (int i = 0; i < input.settings.predictionSteps; ++i)
+        predicted = advance(predicted, control, input.environment, dt, work).state;
+    // The immediate branch starts from the source, never the horizon endpoint.
+    // Preserve the model call/validation order of the original driver.
+    return {predicted, immediate(input, control, work)};
+}
+NavigationMotionStep
+motion_detail::StatelessMotionDriverRollout::immediate(const MotionDriverRolloutInput& input,
+                                                       const NavigationMotionControl& control,
+                                                       std::size_t& work) const {
+    return advance(input.state, control, input.environment, input.deltaTime, work);
+}
+motion_detail::MotionDriverFit
+motion_detail::driveMotionTarget(const INavigationMotionModel& model,
+                                 const NavigationMotionDriverSettings& settings,
+                                 const NavigationMotionEnvironment& environment,
+                                 const NavigationMotionState& state,
+                                 NavigationMotionControl previous,
+                                 const MotionDriverTarget& target,
+                                 float deltaTime) {
+    const StatelessMotionDriverRollout rollout{model};
+    return driveMotionTarget(rollout, settings, environment, state, previous, target, deltaTime);
 }
 NavigationMotionDriverResult driveMotionModel(const INavigationMotionModel& model,
                                               const NavigationMotionDriverSettings& settings,

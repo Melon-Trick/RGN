@@ -192,8 +192,13 @@ Les scopes `studio-driven-receipt` (sept contrats) et
 Le [rejeu physique isolé](../test/benchmarks/reports/lab-contact-replay-20261031/README.md) qualifie la piste d’un
 contexte de rollout avec état solveur :1170 pas réels conformes par OS, cinq
 catégories et90 rollouts de six pas, sans mutation de la source. Aucun modèle
-SDK ou parking livré. Extraire l’évaluation du driver avant le raccord, avec
-l’adaptateur stateless conservé et des ressources/source/horloge explicites.
+SDK ou parking livré. L’[évaluation du driver](../test/benchmarks/reports/motion-driver-rollout-20261031/README.md)
+est maintenant derrière `IMotionDriverRollout`, dans le propriétaire existant ;
+la composition conserve l’adaptateur stateless et les modèles publics. Les
+branches horizon/immédiat et la sélection finale comptent chaque intégration
+sans retenue d’observation ou de crédit. Objectif et recherche restent communs.
+Le futur backend de contacts doit encore posséder ressources/source/horloge ;
+les contrôles ciblés ne livrent pas cette intégration.
 Le scope `java-driven-receipt`
 sélectionne trois seuls gardes Java/ABI ; le main Gradle ciblé est
 `JavaDrivenReceiptTest`. Le scope C distinct `driven-receipt-abi` garde ses

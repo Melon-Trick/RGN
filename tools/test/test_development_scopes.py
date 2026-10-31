@@ -18,6 +18,12 @@ class ScopeCompositionTests(unittest.TestCase):
     def setUp(self):
         self.policy = development.load_policy(development.POLICY)
 
+    def test_motion_driver_evaluation_keeps_only_model_and_driven_contracts(self):
+        _, model = compose_scopes(self.policy, ["motion-model-api"], [])
+        self.assertEqual(model, {"targets": ["rgn.motion-model-api"], "tests": ["motion-model-api"], "java": False, "python": False})
+        _, selected = compose_scopes(self.policy, ["motion-driver-evaluation"], [])
+        self.assertEqual(selected, {"targets": ["rgn.motion-model-api", "rgn.driven-motion"], "tests": ["motion-model-api", "driven-motion"], "java": False, "python": False})
+
     def test_studio_driven_receipt_selects_direct_consumers_only(self):
         _, journey = compose_scopes(self.policy, ["studio-driven-receipt-journeys"], [])
         self.assertEqual(journey, {"targets": ["rgn.editor-composed-dynamics-tests"], "tests": ["editor-composed-dynamics"], "java": False, "python": False})
