@@ -154,6 +154,11 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
 - For edit/build/test feedback, use `tools/test/development.py` and its documented scopes
   in `tools/test/DEVELOPMENT.md`. Reuse configured build trees and Gradle's `nativeTest`
   instead of compiling Java again with the standalone runner after a Gradle check.
+  After restoring validation sources, verify executable provenance against those inputs.
+  Preserved old timestamps can leave stale objects despite a green test/no-work build;
+  invalidate only affected inputs when needed and retain the actual rebuild evidence.
+  Follow [docs/storage_lifecycle.md](docs/storage_lifecycle.md); never replace the SDK/tree
+  merely to repair that invalidation.
   User priority (26 October): test only the component being changed and its direct regressions.
   Select explicit scopes; do not use `auto`/`full` or launch unrelated native, Java, Studio or
   benchmark campaigns merely because a shared library was rebuilt. A targeted pass covers

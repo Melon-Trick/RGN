@@ -2073,6 +2073,14 @@ prototypes stricts, exports et portabilité ; pas de suppressions générales.
 <a id="reg-002"></a>
 ## REG-002 — Mesures et qualification multiplateforme
 
+La [restauration des sources de validation](test/benchmarks/reports/support-refusal-20261031/README.md#restauration--un-binaire-périmé-détecté)
+a laissé une image Windows instrumentée avec un CTest vert : timestamp ancien
+conservé, aucune recompilation Ninja. La compilation Lab ciblée et les quatre
+sorties originales sont ensuite vérifiées ; Linux avait effectivement compilé.
+La règle permanente impose la provenance source/image et l'invalidation des
+seules entrées affectées. Ce cas ne qualifie pas globalement les caches ou
+restaurations des autres outils ; REG-002/ARCH-001 restent ouverts.
+
 Le [consommateur natif piloté](test/benchmarks/reports/driven-support-selection-20261031/README.md)
 dispose de trois profils Callgrind complets sur les mêmes contrats historiques :
 4,925/5,431/5,299 milliards d’instructions Ir. La porte native partagée retire le

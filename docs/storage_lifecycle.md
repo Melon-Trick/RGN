@@ -14,6 +14,13 @@ environ 136,5 Go récupérés ; références et preuves conservées.
   `tools/test/development.py` redemande un build incrémental ; il ne crée pas
   une copie complète du SDK par tentative. Ne pas ajouter cette copie dans
   un wrapper de campagne.
+- Après restauration de sources, vérifier que l'image exécutée correspond aux
+  entrées restaurées. Une copie qui conserve un ancien horodatage peut laisser
+  Ninja réutiliser l'objet instrumenté ; un CTest vert et un build sans travail
+  ne prouvent pas cette correspondance. Si nécessaire, invalider seulement les
+  entrées affectées, puis conserver la trace de recompilation et les identités
+  des sources/images. Ne pas recréer le SDK ou supprimer l'arbre pour cela.
+  [Échec conservé et restauration qualifiée](../test/benchmarks/reports/support-refusal-20261031/README.md#restauration--un-binaire-périmé-détecté).
 - Avant de reconfigurer un arbre existant, relever et réutiliser ses exécutables
   `CMAKE_COMMAND` et `CMAKE_MAKE_PROGRAM`. Un changement d'outillage nécessaire
   doit être explicite et validé. Même un passage du chemin long du compilateur
