@@ -216,9 +216,8 @@ struct PathSteeringTarget {
     float previewDistance;
     bool topologyFrontier;
 };
-std::optional<PathSteeringTarget>
-pathRejoin(const PathObservation& source, std::size_t index, bool retainedCorner) {
-    if (!source.support || retainedCorner || index == 0 || source.settings.lookAheadDistance <= 0)
+std::optional<PathSteeringTarget> pathRejoin(const PathObservation& source, std::size_t index) {
+    if (!source.support || index == 0 || source.settings.lookAheadDistance <= 0)
         return {};
     const auto& previous = source.path.points[index - 1];
     const auto& current = source.path.points[index];
@@ -365,9 +364,16 @@ selectPathSteering(const PathObservation& source, std::size_t index, bool retain
                                                      sample),
                 {}};
     }
-    const auto rejoin = pathRejoin(source, index, retainedCorner);
+    const auto rejoin = pathRejoin(source, index);
     const auto gap = rejoin ? rejoin->previewDistance : 0.F;
     const OrderedPathSampler sample{source, index, rejoin, gap};
+    const auto waypoint = source.path.points[index].position;
+    const float waypointArc = rejoin ? gap + distance(rejoin->position, waypoint) : gap;
+    std::optional<PathSteeringTarget> landmark;
+    if (rejoin && index + 1 < source.path.points.size()
+        && motion_detail::steeringDistance(source.position, waypoint)
+               <= double(source.settings.lookAheadDistance))
+        landmark = PathSteeringTarget{waypoint, index, waypointArc, true};
     return {motion_detail::visibleSteeringTarget(source.support,
                                                  source.position,
                                                  source.clearance,
@@ -375,7 +381,8 @@ selectPathSteering(const PathObservation& source, std::size_t index, bool retain
                                                  source.settings.lookAheadDistance,
                                                  source.refinements,
                                                  sample,
-                                                 rejoin),
+                                                 rejoin,
+                                                 {waypointArc, landmark}),
             rejoin};
 }
 NavigationDesiredMotion desiredPathMotion(const PathObservation& source,

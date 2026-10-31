@@ -170,6 +170,15 @@ steeringStartPermitted(const TrajectoryConstraint* constraint, Vec3 position, fl
 // A tracker may supply its exact geometric origin instead of sampleAt(originDistance),
 // for example a projection onto its active route leg after avoidance displacement.
 // It replaces that origin probe, never adds a query or bypasses certification.
+// An optional exact ordered source landmark, strictly between origin/preview.
+// This is a proposal, not a visibility grant or consumed waypoint. One existing
+// intermediate query can assess it; the final origin query remains reserved.
+template <class Sample>
+struct SteeringRefinement {
+    float distance{};
+    Sample candidate{};
+};
+
 template <typename SampleAt>
 auto visibleSteeringTarget(const TrajectoryConstraint* constraint,
                            Vec3 position,
@@ -178,10 +187,12 @@ auto visibleSteeringTarget(const TrajectoryConstraint* constraint,
                            float targetDistance,
                            std::size_t maximumRefinements,
                            SampleAt&& sampleAt,
-                           decltype(sampleAt(targetDistance)) exactOrigin = {}) {
+                           decltype(sampleAt(targetDistance)) exactOrigin = {},
+                           SteeringRefinement<decltype(sampleAt(targetDistance))> landmark = {}) {
     const auto sample = [&](float arc) {
         return exactOrigin && arc == originDistance ? exactOrigin : sampleAt(arc);
     };
+    const float previewDistance = targetDistance;
     auto target = sample(targetDistance);
     for (std::size_t refinements = 0;; ++refinements) {
         if (!target || !constraint
@@ -192,16 +203,32 @@ auto visibleSteeringTarget(const TrajectoryConstraint* constraint,
         // Keep the final permitted query for the exact route origin. A finite
         // sequence of midpoints never reaches it: after avoidance near a corner,
         // every ahead chord can be blocked while this connector remains valid.
-        float next = refinements + 1 == maximumRefinements
+        // A fixed midpoint sequence can miss a visible route vertex while both
+        // its projected origin and all sampled chords are occluded. Spend the
+        // LAST nonfinal refinement on that exact source landmark, if supplied.
+        // Preserve earlier bisections/successes. A rejected sample never proves
+        // that a farther unsampled vertex is hidden: use the original window.
+        // R refinements still mean <=R+1 complete chord queries; R=0/1 retains
+        // the original order. O(1) extra scalar work/stack, no allocation or
+        // retained state; oracle/backend/callback costs remain excluded. This
+        // is a sampling correction, not an asymptotic or CPU improvement.
+        // Evidence/limits: test/benchmarks/reports/intent-refusal-20261031.
+        const bool useLandmark = maximumRefinements > 1 && refinements == maximumRefinements - 2
+                                 && landmark.candidate && landmark.distance > originDistance
+                                 && landmark.distance < previewDistance;
+        float next = useLandmark ? landmark.distance
+                     : refinements + 1 == maximumRefinements
                          ? originDistance
                          : std::midpoint(originDistance, targetDistance);
-        if (next == targetDistance) {
+        // An exact landmark may share an arc with a rounded/previous sample.
+        // Keep its real arc so the final origin query is still performed.
+        if (!useLandmark && next == targetDistance) {
             if (targetDistance == originDistance)
                 return decltype(target){};
             next = originDistance;
         }
         targetDistance = next;
-        target = sample(targetDistance);
+        target = useLandmark ? landmark.candidate : sample(targetDistance);
     }
 }
 

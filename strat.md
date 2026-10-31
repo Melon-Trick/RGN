@@ -110,22 +110,25 @@ Le [suivi du coin retenu](test/benchmarks/reports/corner-aperture-20261031/READM
 conserve sa qualification datée : continuation extérieure3D,3 456 variantes,
 sept contrats par OS ; les deux anciens plafonds de pas sont supprimés.
 La [recherche de faisabilité couplée](test/benchmarks/reports/control-coupling-20261031/README.md)
-est intégrée dans le noyau existant : modèle local seulement après
-échec des passes originales, propositions toujours soumises aux portes d’origine.
-Aucun fichier de production, mode, réglage ou budget ajouté. Cinq seuls contrats
-par OS, avec fixture finale enrichie ;1 308 variantes/cinq catégories, contre-exemple
-rouge/vert et quatre revues strictes/cognitives passent. Les36 traces historiques
-sont identiques ; seuls deux compteurs de refus passent de1550 à2425, travail
-réel égal au travail déclaré. Les48 situations physiques par OS passent de13
-à14 allers-retours et de17 à19 allers, sans réussite antérieure perdue ni plafond
-de pas. Seize CSV sont identiques par OS. Restent27 refus de commande, six de
-support et un certificat terminal. Témoins de grille soutenus :14 Windows/13 Linux ;
-sans témoin dans la grille finie :13 Windows/14 Linux, sans preuve d’infaisabilité.
-Les60 requêtes Recast sur trois meshes épinglés/édités/deux sens conservent leurs
-48 candidats et12 refus avant fit, sorties identiques par OS. Callgrind des
-anciens contrats :+0,024 % Ir, coût des refus augmenté explicitement ; aucun gain
-CPU ou passage global. Links Windows600 s reste ouvert sous REG-002.
-Compteur128/222 inchangé ; ARCH-001/KIN-001/PLAN-001 restent ouverts.
+conserve sa qualification datée :1 308 variantes, cinq consommateurs par OS ;
+les refus finis coûtent davantage sans augmentation de budget. Le
+[repère de route visible](test/benchmarks/reports/intent-refusal-20261031/README.md)
+corrige maintenant deux refus avant tout fit : avant-dernière requête pour le
+waypoint exact, bissections précédentes et dernière origine conservées. Aucun
+réglage ou fichier de production ajouté. Sept seuls contrats par OS,864 variantes/
+cinq catégories, rouge/vert et huit revues strictes/cognitives passent. Les six
+anciens stdout par OS et les anciens contrats de visibilité sont identiques.
+Les48 situations physiques par OS passent de14 à16 allers-retours et de19 à20
+allers ;14 anciens parcours complets/46 CSV sont exacts, aucun succès perdu ou
+plafond de pas. Restent25 refus d’actionnement, six de support et un certificat
+terminal ; les25 ont tous appelé le fitter, sans échantillon natif admissible.
+Témoins de grille soutenus parmi eux :12 Windows/11 Linux ; aucun dans la grille
+finie :13 Windows/14 Linux, sans preuve d’infaisabilité. Deux Recast Windows/
+trois Linux passent, arrivées/refus historiques conservés. Deux coûts Dungeon
+changent de+0,27 %/−0,49 % (+11/−20 pas), Walk/Links Linux exacts.
+Callgrind historique :+1,75 % Ir ; aucun gain CPU annoncé. Variantes rejetées et
+annulations explicites conservées, seules les phases finales qualifient le lot.
+Links Windows600 s reste sous REG-002. Compteur128/222 inchangé ; tickets ouverts.
 La [sélection terminale avant le fit](test/benchmarks/reports/terminal-intent-selection-20261031/README.md)
 est maintenant raccordée au port privé natif `prepareDrivenStep` : choix depuis
 l’intention native, différé sans modèle/origine et suivi restauré ; ancien choix
@@ -141,10 +144,11 @@ Le [scope de feedback du port](test/benchmarks/reports/driven-intent-feedback-20
 Java/Python implicite ;15 tests du seul module de sélection par OS passent.
 Les autres entrées de politique restent identiques ; aucun nouveau rejeu natif
 ou passage global déduit de ce lot de tooling.
-Suite : traiter le contrat conjoint dynamique/support des refus avec témoin
-soutenu ; distinguer ceux sans témoin fini, puis les six refus de support
-et le certificat terminal. Source fermée, aucune projection, hausse de budget
-ou relance implicite. Perturbations, dense et ports restent ouverts. Aucune récupération arbitraire d’exception ou capacité publique qualifiée. Aucun
+Suite : isoler les refus natifs du fitter malgré témoin soutenu (12 Windows/
+11 Linux) ; les deux anciens refus d’intention sont résolus. Distinguer les refus
+sans témoin fini, puis les six refus de support et le certificat terminal. Source
+fermée, aucune projection, hausse de budget ou relance implicite. Perturbations,
+dense et ports restent ouverts. Aucune récupération arbitraire d’exception ou capacité publique qualifiée. Aucun
 World vivant restauré ou modèle stateless chargé d'un World.
 Le [noyau de contrôles](test/benchmarks/reports/motion-control-search-20261031/README.md) est désormais séparé de son évaluateur : contrat statique,
 état local et phases bornées partagés ; ancien chemin inline supprimé. Trois seuls

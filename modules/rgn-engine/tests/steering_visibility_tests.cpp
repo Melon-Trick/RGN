@@ -2,6 +2,7 @@
 #include <rgn/motion/following/steering_visibility.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/test/steering_landmark_contract.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
@@ -425,8 +426,10 @@ int main(int argc, char** argv) {
     try {
         require(argc == 1 || (argc == 2 && std::string_view(argv[1]) == "--legacy-contracts-only"),
                 "explicit steering fixture entry");
-        if (argc == 1)
+        if (argc == 1) {
             checkRetainedCorners();
+            test::steering_landmark_contract::run();
+        }
         checkOutgoingProgress();
         checkOriginFallback();
         checkBudgetedRejoin();

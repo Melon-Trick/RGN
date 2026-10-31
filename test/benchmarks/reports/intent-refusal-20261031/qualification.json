@@ -1,0 +1,5617 @@
+{
+  "parent": "106d2779",
+  "sources": {
+    "modules/rgn-engine/src/motion/following/navigation_path_follower.cpp": {
+      "lf_sha256": "832deceeaed9abf44fafe9875d35caa8668b321d1cbb74f6305f97a81acefb44",
+      "lines": 595
+    },
+    "modules/rgn-engine/internal/rgn/motion/following/steering_visibility.h": {
+      "lf_sha256": "3eb18eebec90c00421212dc6efd8001c4eb19ce33a2df0024141f3974ee3f4e3",
+      "lines": 235
+    },
+    "modules/rgn-engine/tests/steering_visibility_tests.cpp": {
+      "lf_sha256": "c8059ca310ed7bc011fb923860eeb93360ca1e2f9c001991630c399ba5bbf18d",
+      "lines": 442
+    },
+    "modules/rgn-engine/tests/include/rgn/test/steering_landmark_contract.h": {
+      "lf_sha256": "87ea71bbb15d16faf222d317083bd929a856a5d02aa18ce0c6ca88f6711fb6bd",
+      "lines": 227
+    }
+  },
+  "native": {
+    "windows": {
+      "contracts": [
+        "rgn.lab-physics-branch",
+        "rgn.driven-motion",
+        "rgn.ground-trajectory",
+        "rgn.driven-motion-api",
+        "rgn.volume-motion",
+        "rgn.steering-visibility",
+        "rgn.movement-controller"
+      ],
+      "six_previous_stdout_exact": true,
+      "steering_legacy_stdout_exact": true,
+      "new_categories": {
+        "visible_and_prefix": 216,
+        "budget_and_coincident_origin": 216,
+        "blocked": 144,
+        "outside_window": 144,
+        "exceptions": 144
+      }
+    },
+    "linux": {
+      "contracts": [
+        "rgn.steering-visibility",
+        "rgn.volume-motion",
+        "rgn.ground-trajectory",
+        "rgn.driven-motion",
+        "rgn.driven-motion-api",
+        "rgn.lab-physics-branch",
+        "rgn.movement-controller"
+      ],
+      "six_previous_stdout_exact": true,
+      "steering_legacy_stdout_exact": true,
+      "new_categories": {
+        "visible_and_prefix": 216,
+        "budget_and_coincident_origin": 216,
+        "blocked": 144,
+        "outside_window": 144,
+        "exceptions": 144
+      }
+    }
+  },
+  "physical": {
+    "windows": {
+      "before_outward": 19,
+      "before_roundtrips": 14,
+      "after_outward": 20,
+      "after_roundtrips": 16,
+      "csv_identical": [
+        "flat-linear-0",
+        "flat-linear-1",
+        "flat-linear-2",
+        "flat-linear-3",
+        "flat-linear-4",
+        "flat-linear-5",
+        "flat-linear-6",
+        "flat-linear-7",
+        "flat-linear-8",
+        "flat-linear-9",
+        "flat-linear-10",
+        "flat-linear-11",
+        "barrier-linear-0",
+        "barrier-linear-1",
+        "barrier-linear-2",
+        "barrier-linear-3",
+        "barrier-linear-4",
+        "barrier-linear-5",
+        "barrier-linear-6",
+        "barrier-linear-8",
+        "barrier-linear-9",
+        "barrier-linear-11",
+        "barrier-spline-0",
+        "barrier-spline-1",
+        "barrier-spline-2",
+        "barrier-spline-3",
+        "barrier-spline-4",
+        "barrier-spline-5",
+        "barrier-spline-6",
+        "barrier-spline-7",
+        "barrier-spline-8",
+        "barrier-spline-9",
+        "barrier-spline-10",
+        "barrier-spline-11",
+        "barrier-natural-0",
+        "barrier-natural-1",
+        "barrier-natural-2",
+        "barrier-natural-3",
+        "barrier-natural-4",
+        "barrier-natural-5",
+        "barrier-natural-6",
+        "barrier-natural-7",
+        "barrier-natural-8",
+        "barrier-natural-9",
+        "barrier-natural-10",
+        "barrier-natural-11"
+      ],
+      "changed": [
+        "barrier-linear-7",
+        "barrier-linear-10"
+      ],
+      "lost_successes": [],
+      "remaining_refusals": {
+        "ground_attempt_refusal:4": 25,
+        "ground_attempt_refusal:5": 6,
+        "ground_journey_terminal_refusal:3": 1
+      },
+      "command_refusal_witness_groups": {
+        "no_grid_witness": [
+          {
+            "case": "flat-linear-1",
+            "selection": {
+              "evaluations": "338",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.076999445136631942",
+              "minimum_violation": "0.010520083306174963",
+              "first_velocity": "-0.87117564678192139,0.80210012197494507,0.16915978491306305"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.076999445136631942",
+              "minimum_violation": "0.0009147290424156324",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "flat-linear-3",
+            "selection": {
+              "evaluations": "345",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.025743628431621569",
+              "minimum_violation": "0.00031813848595018497",
+              "first_velocity": "-0.20698325335979462,1,0.44377672672271729"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.025743628431621569",
+              "minimum_violation": "0.0018522656115147174",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-linear-1",
+            "selection": {
+              "evaluations": "335",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.06195539389676686",
+              "minimum_violation": "0.001763235651042011",
+              "first_velocity": "-1,0.61885970830917358,-5.587935669737476e-10"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.06195539389676686",
+              "minimum_violation": "0.00010125453178153386",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-linear-3",
+            "selection": {
+              "evaluations": "340",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.07496900695022253",
+              "minimum_violation": "0.0014772618396626577",
+              "first_velocity": "-0.75620913505554199,-0.87131047248840332,0.3060532808303833"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.07496900695022253",
+              "minimum_violation": "3.1118135801694592e-05",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-spline-0",
+            "selection": {
+              "evaluations": "334",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.025634556080199586",
+              "minimum_violation": "0.011033493991244918",
+              "first_velocity": "0.77274453639984131,-0.77570950984954834,0.20095957815647125"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.025634556080199586",
+              "minimum_violation": "0.00028998152841516116",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-spline-4",
+            "selection": {
+              "evaluations": "341",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.2692746788660737",
+              "minimum_violation": "0.031046909271847611",
+              "first_velocity": "1.6404612064361572,-1.6509315967559814,0.4308917224407196"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.2692746788660737",
+              "minimum_violation": "0.019904397240457991",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-spline-8",
+            "selection": {
+              "evaluations": "337",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "1.011118270456985",
+              "minimum_violation": "0.035500111473930784",
+              "first_velocity": "4.0142602920532227,2.465285062789917,-0.043099213391542435"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "1.011118270456985",
+              "minimum_violation": "0.0033779773196125243",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-spline-9",
+            "selection": {
+              "evaluations": "336",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "1.0937824880815217",
+              "minimum_violation": "0.016607071927959748",
+              "first_velocity": "-4,2.5422546863555908,-2.2351742678949904e-09"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "1.0937824880815217",
+              "minimum_violation": "0.0013354420939982101",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-natural-1",
+            "selection": {
+              "evaluations": "337",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.067675982600695517",
+              "minimum_violation": "0.0011010646346448312",
+              "first_velocity": "-1,0.63382971286773682,0"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.067675982600695517",
+              "minimum_violation": "8.5988290425750564e-05",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-natural-3",
+            "selection": {
+              "evaluations": "335",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.066480663826071193",
+              "minimum_violation": "0.0074490047388854211",
+              "first_velocity": "-0.98404312133789062,-0.61693638563156128,0.22119581699371338"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.066480663826071193",
+              "minimum_violation": "0.0033633740884605801",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-natural-5",
+            "selection": {
+              "evaluations": "333",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.27070656006951743",
+              "minimum_violation": "0.0045269798466884125",
+              "first_velocity": "-2,1.2676627635955811,-1.1175871339474952e-09"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.27070656006951743",
+              "minimum_violation": "0.00034401756846371166",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-natural-8",
+            "selection": {
+              "evaluations": "335",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "1.0655089732494138",
+              "minimum_violation": "0.0345677289522986",
+              "first_velocity": "4.0130863189697266,2.5031254291534424,-0.038188755512237549"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "1.0655089732494138",
+              "minimum_violation": "0.0033414413050645892",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-natural-9",
+            "selection": {
+              "evaluations": "336",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "1.0828228592702551",
+              "minimum_violation": "0.026237195772251861",
+              "first_velocity": "-4,2.5353233814239502,-2.2351742678949904e-09"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "1.0828228592702551",
+              "minimum_violation": "0.0013796986387423324",
+              "feasible": "0",
+              "supported": "0"
+            }
+          }
+        ],
+        "supported_grid_witness": [
+          {
+            "case": "barrier-spline-1",
+            "selection": {
+              "evaluations": "338",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.090861653136539308",
+              "minimum_violation": "0.0045161877904569374",
+              "first_velocity": "-0.872505784034729,0.84288471937179565,0"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.090861653136539308",
+              "minimum_violation": "0",
+              "feasible": "2",
+              "supported": "2"
+            }
+          },
+          {
+            "case": "barrier-spline-2",
+            "selection": {
+              "evaluations": "335",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.047971551604208289",
+              "minimum_violation": "0.0084311542023053181",
+              "first_velocity": "0.74524050951004028,0.8822324275970459,-0.0038909856230020523"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.047971551604208289",
+              "minimum_violation": "0",
+              "feasible": "10",
+              "supported": "10"
+            }
+          },
+          {
+            "case": "barrier-spline-3",
+            "selection": {
+              "evaluations": "338",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.055633548970416127",
+              "minimum_violation": "7.5415120035284171e-05",
+              "first_velocity": "-0.71674305200576782,-0.85619431734085083,0.33851838111877441"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.055633548970416127",
+              "minimum_violation": "0",
+              "feasible": "1",
+              "supported": "1"
+            }
+          },
+          {
+            "case": "barrier-spline-5",
+            "selection": {
+              "evaluations": "338",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.36344914975113785",
+              "minimum_violation": "0.025947621000892065",
+              "first_velocity": "-1.7450114488601685,1.6857717037200928,0"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.36344914975113785",
+              "minimum_violation": "0",
+              "feasible": "2",
+              "supported": "2"
+            }
+          },
+          {
+            "case": "barrier-spline-6",
+            "selection": {
+              "evaluations": "334",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.19189554694441466",
+              "minimum_violation": "0.033726027543557545",
+              "first_velocity": "1.4904766082763672,1.7644784450531006,-0.0077829770743846893"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.19189554694441466",
+              "minimum_violation": "0",
+              "feasible": "10",
+              "supported": "10"
+            }
+          },
+          {
+            "case": "barrier-spline-10",
+            "selection": {
+              "evaluations": "334",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.76701898683153658",
+              "minimum_violation": "0.13478867368766156",
+              "first_velocity": "2.9806680679321289,3.528900146484375,-0.015575088560581207"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.76701898683153658",
+              "minimum_violation": "0",
+              "feasible": "10",
+              "supported": "10"
+            }
+          },
+          {
+            "case": "barrier-natural-0",
+            "selection": {
+              "evaluations": "338",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.03339966216036562",
+              "minimum_violation": "0.0050024564179762306",
+              "first_velocity": "-0.84299314022064209,-0.72086411714553833,0.21183241903781891"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.03339966216036562",
+              "minimum_violation": "0",
+              "feasible": "1",
+              "supported": "1"
+            }
+          },
+          {
+            "case": "barrier-natural-2",
+            "selection": {
+              "evaluations": "335",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.048264750462693053",
+              "minimum_violation": "0.0084379579438824716",
+              "first_velocity": "0.74599158763885498,0.88221657276153564,-0.0038491920568048954"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.048264750462693053",
+              "minimum_violation": "0",
+              "feasible": "10",
+              "supported": "10"
+            }
+          },
+          {
+            "case": "barrier-natural-6",
+            "selection": {
+              "evaluations": "335",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.19305786698596464",
+              "minimum_violation": "0.033752176898176139",
+              "first_velocity": "1.4919778108596802,1.7644364833831787,-0.0076989168301224709"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.19305786698596464",
+              "minimum_violation": "0",
+              "feasible": "10",
+              "supported": "10"
+            }
+          },
+          {
+            "case": "barrier-natural-7",
+            "selection": {
+              "evaluations": "337",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.093159124834298793",
+              "minimum_violation": "0.024277400010997718",
+              "first_velocity": "-1.4473351240158081,-1.6350488662719727,0.37644091248512268"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.093159124834298793",
+              "minimum_violation": "0",
+              "feasible": "1",
+              "supported": "1"
+            }
+          },
+          {
+            "case": "barrier-natural-10",
+            "selection": {
+              "evaluations": "334",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.77168453545057747",
+              "minimum_violation": "0.13488319720686973",
+              "first_velocity": "2.9836885929107666,3.5288105010986328,-0.015405744314193726"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.77168453545057747",
+              "minimum_violation": "0",
+              "feasible": "10",
+              "supported": "10"
+            }
+          },
+          {
+            "case": "barrier-natural-11",
+            "selection": {
+              "evaluations": "338",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.37263587058659031",
+              "minimum_violation": "0.097111507798377503",
+              "first_velocity": "-2.8946726322174072,-3.2700991630554199,0.7528643012046814"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.37263587058659031",
+              "minimum_violation": "0",
+              "feasible": "1",
+              "supported": "1"
+            }
+          }
+        ]
+      },
+      "work_before": 8405250,
+      "work_after": 8978828,
+      "cases": [
+        {
+          "case": "flat-linear-0",
+          "before": {
+            "case": "0",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "660",
+            "work": "142323",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "0",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "660",
+            "work": "142323",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-1",
+          "before": {
+            "case": "1",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "0",
+            "returning": "0",
+            "updates": "249",
+            "work": "62778",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "1",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "0",
+            "returning": "0",
+            "updates": "249",
+            "work": "62778",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=249 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "flat-linear-2",
+          "before": {
+            "case": "2",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "659",
+            "work": "145639",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "2",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "659",
+            "work": "145639",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-3",
+          "before": {
+            "case": "3",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "0",
+            "updates": "346",
+            "work": "89365",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "3",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "0",
+            "updates": "346",
+            "work": "89365",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=1 tick=34 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "flat-linear-4",
+          "before": {
+            "case": "4",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1162",
+            "work": "256748",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "4",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1162",
+            "work": "256748",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-5",
+          "before": {
+            "case": "5",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1160",
+            "work": "257492",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "5",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1160",
+            "work": "257492",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-6",
+          "before": {
+            "case": "6",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1163",
+            "work": "264873",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "6",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1163",
+            "work": "264873",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-7",
+          "before": {
+            "case": "7",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1163",
+            "work": "263937",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "7",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1163",
+            "work": "263937",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-8",
+          "before": {
+            "case": "8",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2193",
+            "work": "497604",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "8",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2193",
+            "work": "497604",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-9",
+          "before": {
+            "case": "9",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2178",
+            "work": "490071",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "9",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2178",
+            "work": "490071",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-10",
+          "before": {
+            "case": "10",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2170",
+            "work": "488271",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "10",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2170",
+            "work": "488271",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-11",
+          "before": {
+            "case": "11",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2190",
+            "work": "496463",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "11",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2190",
+            "work": "496463",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "barrier-linear-0",
+          "before": {
+            "case": "0",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "229",
+            "work": "55162",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "0",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "229",
+            "work": "55162",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=229 status=5 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-linear-1",
+          "before": {
+            "case": "1",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "1",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-linear-2",
+          "before": {
+            "case": "2",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "174",
+            "work": "47325",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "2",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "174",
+            "work": "47325",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=174 status=5 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-linear-3",
+          "before": {
+            "case": "3",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "42",
+            "work": "15105",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "3",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "42",
+            "work": "15105",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=42 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-linear-4",
+          "before": {
+            "case": "4",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1942",
+            "work": "438278",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "4",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1942",
+            "work": "438278",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "barrier-linear-5",
+          "before": {
+            "case": "5",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "1259",
+            "work": "288287",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "5",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "1259",
+            "work": "288287",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=1 tick=290 status=5 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-linear-6",
+          "before": {
+            "case": "6",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "327",
+            "work": "78992",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "6",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "327",
+            "work": "78992",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=327 status=5 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-linear-7",
+          "before": {
+            "case": "7",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "1572",
+            "work": "355299",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "7",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1873",
+            "work": "421678",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": null
+        },
+        {
+          "case": "barrier-linear-8",
+          "before": {
+            "case": "8",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "3939",
+            "work": "913614",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "8",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "3939",
+            "work": "913614",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "barrier-linear-9",
+          "before": {
+            "case": "9",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "3740",
+            "work": "862661",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "9",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "3740",
+            "work": "862661",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "barrier-linear-10",
+          "before": {
+            "case": "10",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "1412",
+            "work": "332095",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "10",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "3644",
+            "work": "839294",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": null
+        },
+        {
+          "case": "barrier-linear-11",
+          "before": {
+            "case": "11",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "3754",
+            "work": "866472",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "11",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "3754",
+            "work": "866472",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "barrier-spline-0",
+          "before": {
+            "case": "0",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "289",
+            "work": "84946",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "0",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "289",
+            "work": "84946",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=289 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-1",
+          "before": {
+            "case": "1",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "1",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-2",
+          "before": {
+            "case": "2",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "2",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-3",
+          "before": {
+            "case": "3",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "88",
+            "work": "28627",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "3",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "88",
+            "work": "28627",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=88 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-4",
+          "before": {
+            "case": "4",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "233",
+            "work": "71110",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "4",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "233",
+            "work": "71110",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=233 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-5",
+          "before": {
+            "case": "5",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "5",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-6",
+          "before": {
+            "case": "6",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3691",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "6",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3691",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-7",
+          "before": {
+            "case": "7",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "103",
+            "work": "33572",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "7",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "103",
+            "work": "33572",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=103 status=5 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-8",
+          "before": {
+            "case": "8",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3707",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "8",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3707",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-9",
+          "before": {
+            "case": "9",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3707",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "9",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3707",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-10",
+          "before": {
+            "case": "10",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3691",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "10",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3691",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-11",
+          "before": {
+            "case": "11",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "103",
+            "work": "34112",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "11",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "103",
+            "work": "34112",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=103 status=5 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-0",
+          "before": {
+            "case": "0",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "614",
+            "work": "149911",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "0",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "614",
+            "work": "149911",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=1 tick=276 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-1",
+          "before": {
+            "case": "1",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3707",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "1",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3707",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-2",
+          "before": {
+            "case": "2",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "2",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-3",
+          "before": {
+            "case": "3",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "61",
+            "work": "22406",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "3",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "61",
+            "work": "22406",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=61 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-4",
+          "before": {
+            "case": "4",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "664",
+            "work": "181773",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "4",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "664",
+            "work": "181773",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_journey_terminal_refusal leg=1 tick=293 status=3 certificate=3 replay=0"
+        },
+        {
+          "case": "barrier-natural-5",
+          "before": {
+            "case": "5",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3691",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "5",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3691",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-6",
+          "before": {
+            "case": "6",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "6",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-7",
+          "before": {
+            "case": "7",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "48",
+            "work": "17247",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "7",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "48",
+            "work": "17247",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=48 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-8",
+          "before": {
+            "case": "8",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3699",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "8",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3699",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-9",
+          "before": {
+            "case": "9",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3707",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "9",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3707",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-10",
+          "before": {
+            "case": "10",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3691",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "10",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3691",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-11",
+          "before": {
+            "case": "11",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "48",
+            "work": "17231",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "11",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "48",
+            "work": "17231",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=48 status=4 contains=1 stationary=1"
+        }
+      ]
+    },
+    "linux": {
+      "before_outward": 19,
+      "before_roundtrips": 14,
+      "after_outward": 20,
+      "after_roundtrips": 16,
+      "csv_identical": [
+        "flat-linear-0",
+        "flat-linear-1",
+        "flat-linear-2",
+        "flat-linear-3",
+        "flat-linear-4",
+        "flat-linear-5",
+        "flat-linear-6",
+        "flat-linear-7",
+        "flat-linear-8",
+        "flat-linear-9",
+        "flat-linear-10",
+        "flat-linear-11",
+        "barrier-linear-0",
+        "barrier-linear-1",
+        "barrier-linear-2",
+        "barrier-linear-3",
+        "barrier-linear-4",
+        "barrier-linear-5",
+        "barrier-linear-6",
+        "barrier-linear-8",
+        "barrier-linear-9",
+        "barrier-linear-11",
+        "barrier-spline-0",
+        "barrier-spline-1",
+        "barrier-spline-2",
+        "barrier-spline-3",
+        "barrier-spline-4",
+        "barrier-spline-5",
+        "barrier-spline-6",
+        "barrier-spline-7",
+        "barrier-spline-8",
+        "barrier-spline-9",
+        "barrier-spline-10",
+        "barrier-spline-11",
+        "barrier-natural-0",
+        "barrier-natural-1",
+        "barrier-natural-2",
+        "barrier-natural-3",
+        "barrier-natural-4",
+        "barrier-natural-5",
+        "barrier-natural-6",
+        "barrier-natural-7",
+        "barrier-natural-8",
+        "barrier-natural-9",
+        "barrier-natural-10",
+        "barrier-natural-11"
+      ],
+      "changed": [
+        "barrier-linear-7",
+        "barrier-linear-10"
+      ],
+      "lost_successes": [],
+      "remaining_refusals": {
+        "ground_attempt_refusal:4": 25,
+        "ground_attempt_refusal:5": 6,
+        "ground_journey_terminal_refusal:3": 1
+      },
+      "command_refusal_witness_groups": {
+        "no_grid_witness": [
+          {
+            "case": "flat-linear-1",
+            "selection": {
+              "evaluations": "338",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.076999445136631942",
+              "minimum_violation": "0.010520083306174963",
+              "first_velocity": "-0.87117564678192139,0.80210012197494507,0.16915978491306305"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.076999445136631942",
+              "minimum_violation": "0.0009147290424156324",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "flat-linear-3",
+            "selection": {
+              "evaluations": "345",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.025743628431621569",
+              "minimum_violation": "0.00031813848595018497",
+              "first_velocity": "-0.20698325335979462,1,0.44377672672271729"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.025743628431621569",
+              "minimum_violation": "0.0018522656115147174",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-linear-1",
+            "selection": {
+              "evaluations": "335",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.06195539389676686",
+              "minimum_violation": "0.001763235651042011",
+              "first_velocity": "-1,0.61885970830917358,-5.587935669737476e-10"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.06195539389676686",
+              "minimum_violation": "0.00010125453178153386",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-linear-3",
+            "selection": {
+              "evaluations": "340",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.07496900695022253",
+              "minimum_violation": "0.0014772618396626577",
+              "first_velocity": "-0.75620913505554199,-0.87131047248840332,0.3060532808303833"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.07496900695022253",
+              "minimum_violation": "3.1118135801694592e-05",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-spline-0",
+            "selection": {
+              "evaluations": "334",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.025634556080199586",
+              "minimum_violation": "0.011033493991244918",
+              "first_velocity": "0.77274453639984131,-0.77570950984954834,0.20095957815647125"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.025634556080199586",
+              "minimum_violation": "0.00028998152841516116",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-spline-4",
+            "selection": {
+              "evaluations": "341",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.2692746788660737",
+              "minimum_violation": "0.031046909271847611",
+              "first_velocity": "1.6404612064361572,-1.6509315967559814,0.4308917224407196"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.2692746788660737",
+              "minimum_violation": "0.019904397240457991",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-spline-8",
+            "selection": {
+              "evaluations": "337",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "1.011118270456985",
+              "minimum_violation": "0.035500111473930784",
+              "first_velocity": "4.0142602920532227,2.465285062789917,-0.043099213391542435"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "1.011118270456985",
+              "minimum_violation": "0.0033779773196125243",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-spline-9",
+            "selection": {
+              "evaluations": "336",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "1.0937824880815217",
+              "minimum_violation": "0.016607071927959748",
+              "first_velocity": "-4,2.5422546863555908,-2.2351742678949904e-09"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "1.0937824880815217",
+              "minimum_violation": "0.0013354420939982101",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-natural-0",
+            "selection": {
+              "evaluations": "338",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.08097745133781456",
+              "minimum_violation": "0.0053361979176615405",
+              "first_velocity": "-0.82653862237930298,-0.83013659715652466,0.26576694846153259"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.08097745133781456",
+              "minimum_violation": "0.0021680931942369718",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-natural-1",
+            "selection": {
+              "evaluations": "337",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.067675982600695517",
+              "minimum_violation": "0.0011010646346448312",
+              "first_velocity": "-1,0.63382971286773682,0"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.067675982600695517",
+              "minimum_violation": "8.5988290425750564e-05",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-natural-3",
+            "selection": {
+              "evaluations": "335",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.066480663826071193",
+              "minimum_violation": "0.0074490047388854211",
+              "first_velocity": "-0.98404312133789062,-0.61693638563156128,0.22119581699371338"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.066480663826071193",
+              "minimum_violation": "0.0033633740884605801",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-natural-5",
+            "selection": {
+              "evaluations": "333",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.27070656006951743",
+              "minimum_violation": "0.0045269798466884125",
+              "first_velocity": "-2,1.2676627635955811,-1.1175871339474952e-09"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.27070656006951743",
+              "minimum_violation": "0.00034401756846371166",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-natural-8",
+            "selection": {
+              "evaluations": "335",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "1.0655089732494138",
+              "minimum_violation": "0.0345677289522986",
+              "first_velocity": "4.0130863189697266,2.5031254291534424,-0.038188755512237549"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "1.0655089732494138",
+              "minimum_violation": "0.0033414413050645892",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-natural-9",
+            "selection": {
+              "evaluations": "336",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "1.0828228592702551",
+              "minimum_violation": "0.026237195772251861",
+              "first_velocity": "-4,2.5353233814239502,-2.2351742678949904e-09"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "1.0828228592702551",
+              "minimum_violation": "0.0013796986387423324",
+              "feasible": "0",
+              "supported": "0"
+            }
+          }
+        ],
+        "supported_grid_witness": [
+          {
+            "case": "barrier-spline-1",
+            "selection": {
+              "evaluations": "338",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.090861653136539308",
+              "minimum_violation": "0.0045161877904569374",
+              "first_velocity": "-0.872505784034729,0.84288471937179565,0"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.090861653136539308",
+              "minimum_violation": "0",
+              "feasible": "2",
+              "supported": "2"
+            }
+          },
+          {
+            "case": "barrier-spline-2",
+            "selection": {
+              "evaluations": "335",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.047971551604208289",
+              "minimum_violation": "0.0084311542023053181",
+              "first_velocity": "0.74524050951004028,0.8822324275970459,-0.0038909856230020523"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.047971551604208289",
+              "minimum_violation": "0",
+              "feasible": "10",
+              "supported": "10"
+            }
+          },
+          {
+            "case": "barrier-spline-3",
+            "selection": {
+              "evaluations": "338",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.055633548970416127",
+              "minimum_violation": "7.5415120035284171e-05",
+              "first_velocity": "-0.71674305200576782,-0.85619431734085083,0.33851838111877441"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.055633548970416127",
+              "minimum_violation": "0",
+              "feasible": "1",
+              "supported": "1"
+            }
+          },
+          {
+            "case": "barrier-spline-5",
+            "selection": {
+              "evaluations": "338",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.36344914975113785",
+              "minimum_violation": "0.025947621000892065",
+              "first_velocity": "-1.7450114488601685,1.6857717037200928,0"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.36344914975113785",
+              "minimum_violation": "0",
+              "feasible": "2",
+              "supported": "2"
+            }
+          },
+          {
+            "case": "barrier-spline-6",
+            "selection": {
+              "evaluations": "334",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.19189554694441466",
+              "minimum_violation": "0.033726027543557545",
+              "first_velocity": "1.4904766082763672,1.7644784450531006,-0.0077829770743846893"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.19189554694441466",
+              "minimum_violation": "0",
+              "feasible": "10",
+              "supported": "10"
+            }
+          },
+          {
+            "case": "barrier-spline-10",
+            "selection": {
+              "evaluations": "334",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.76701898683153658",
+              "minimum_violation": "0.13478867368766156",
+              "first_velocity": "2.9806680679321289,3.528900146484375,-0.015575088560581207"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.76701898683153658",
+              "minimum_violation": "0",
+              "feasible": "10",
+              "supported": "10"
+            }
+          },
+          {
+            "case": "barrier-natural-2",
+            "selection": {
+              "evaluations": "335",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.048263751558249565",
+              "minimum_violation": "0.0084380140007731651",
+              "first_velocity": "0.74598747491836548,0.88221794366836548,-0.0038495366461575031"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.048263751558249565",
+              "minimum_violation": "0",
+              "feasible": "10",
+              "supported": "10"
+            }
+          },
+          {
+            "case": "barrier-natural-6",
+            "selection": {
+              "evaluations": "334",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.19304915362881223",
+              "minimum_violation": "0.033751687079337865",
+              "first_velocity": "1.4919693470001221,1.7644344568252563,-0.0076992474496364594"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.19304915362881223",
+              "minimum_violation": "0",
+              "feasible": "10",
+              "supported": "10"
+            }
+          },
+          {
+            "case": "barrier-natural-7",
+            "selection": {
+              "evaluations": "337",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.093159124834298793",
+              "minimum_violation": "0.024277400010997718",
+              "first_velocity": "-1.4473351240158081,-1.6350488662719727,0.37644091248512268"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.093159124834298793",
+              "minimum_violation": "0",
+              "feasible": "1",
+              "supported": "1"
+            }
+          },
+          {
+            "case": "barrier-natural-10",
+            "selection": {
+              "evaluations": "334",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.77160999844015377",
+              "minimum_violation": "0.13488056093584369",
+              "first_velocity": "2.9836466312408447,3.5288066864013672,-0.015407547354698181"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.77160999844015377",
+              "minimum_violation": "0",
+              "feasible": "10",
+              "supported": "10"
+            }
+          },
+          {
+            "case": "barrier-natural-11",
+            "selection": {
+              "evaluations": "338",
+              "finalizations": "0",
+              "feasible": "0",
+              "first_violation": "0.37263587058659031",
+              "minimum_violation": "0.097111507798377503",
+              "first_velocity": "-2.8946726322174072,-3.2700991630554199,0.7528643012046814"
+            },
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.37263587058659031",
+              "minimum_violation": "0",
+              "feasible": "1",
+              "supported": "1"
+            }
+          }
+        ]
+      },
+      "work_before": 8414406,
+      "work_after": 8986943,
+      "cases": [
+        {
+          "case": "flat-linear-0",
+          "before": {
+            "case": "0",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "660",
+            "work": "142323",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "0",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "660",
+            "work": "142323",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-1",
+          "before": {
+            "case": "1",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "0",
+            "returning": "0",
+            "updates": "249",
+            "work": "62778",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "1",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "0",
+            "returning": "0",
+            "updates": "249",
+            "work": "62778",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=249 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "flat-linear-2",
+          "before": {
+            "case": "2",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "659",
+            "work": "145639",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "2",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "659",
+            "work": "145639",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-3",
+          "before": {
+            "case": "3",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "0",
+            "updates": "346",
+            "work": "89365",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "3",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "0",
+            "updates": "346",
+            "work": "89365",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=1 tick=34 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "flat-linear-4",
+          "before": {
+            "case": "4",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1162",
+            "work": "256628",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "4",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1162",
+            "work": "256628",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-5",
+          "before": {
+            "case": "5",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1160",
+            "work": "257492",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "5",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1160",
+            "work": "257492",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-6",
+          "before": {
+            "case": "6",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1163",
+            "work": "264873",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "6",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1163",
+            "work": "264873",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-7",
+          "before": {
+            "case": "7",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1163",
+            "work": "263937",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "7",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1163",
+            "work": "263937",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-8",
+          "before": {
+            "case": "8",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2193",
+            "work": "497604",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "8",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2193",
+            "work": "497604",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-9",
+          "before": {
+            "case": "9",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2178",
+            "work": "490071",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "9",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2178",
+            "work": "490071",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-10",
+          "before": {
+            "case": "10",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2170",
+            "work": "488271",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "10",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2170",
+            "work": "488271",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-11",
+          "before": {
+            "case": "11",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2190",
+            "work": "496463",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "11",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2190",
+            "work": "496463",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "barrier-linear-0",
+          "before": {
+            "case": "0",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "229",
+            "work": "55162",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "0",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "229",
+            "work": "55162",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=229 status=5 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-linear-1",
+          "before": {
+            "case": "1",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "1",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-linear-2",
+          "before": {
+            "case": "2",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "174",
+            "work": "47325",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "2",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "174",
+            "work": "47325",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=174 status=5 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-linear-3",
+          "before": {
+            "case": "3",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "42",
+            "work": "15105",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "3",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "42",
+            "work": "15105",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=42 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-linear-4",
+          "before": {
+            "case": "4",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1942",
+            "work": "438278",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "4",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1942",
+            "work": "438278",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "barrier-linear-5",
+          "before": {
+            "case": "5",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "1259",
+            "work": "288287",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "5",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "1259",
+            "work": "288287",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=1 tick=290 status=5 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-linear-6",
+          "before": {
+            "case": "6",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "327",
+            "work": "78992",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "6",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "327",
+            "work": "78992",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=327 status=5 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-linear-7",
+          "before": {
+            "case": "7",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "1572",
+            "work": "355299",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "7",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1873",
+            "work": "421678",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": null
+        },
+        {
+          "case": "barrier-linear-8",
+          "before": {
+            "case": "8",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "3939",
+            "work": "913614",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "8",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "3939",
+            "work": "913614",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "barrier-linear-9",
+          "before": {
+            "case": "9",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "3740",
+            "work": "862661",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "9",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "3740",
+            "work": "862661",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "barrier-linear-10",
+          "before": {
+            "case": "10",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "1412",
+            "work": "332095",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "10",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "3641",
+            "work": "838253",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": null
+        },
+        {
+          "case": "barrier-linear-11",
+          "before": {
+            "case": "11",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "3754",
+            "work": "866472",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "11",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "3754",
+            "work": "866472",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "barrier-spline-0",
+          "before": {
+            "case": "0",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "289",
+            "work": "84946",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "0",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "289",
+            "work": "84946",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=289 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-1",
+          "before": {
+            "case": "1",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "1",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-2",
+          "before": {
+            "case": "2",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "2",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-3",
+          "before": {
+            "case": "3",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "88",
+            "work": "28627",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "3",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "88",
+            "work": "28627",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=88 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-4",
+          "before": {
+            "case": "4",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "233",
+            "work": "71110",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "4",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "233",
+            "work": "71110",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=233 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-5",
+          "before": {
+            "case": "5",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "5",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-6",
+          "before": {
+            "case": "6",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3691",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "6",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3691",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-7",
+          "before": {
+            "case": "7",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "103",
+            "work": "33572",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "7",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "103",
+            "work": "33572",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=103 status=5 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-8",
+          "before": {
+            "case": "8",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3707",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "8",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3707",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-9",
+          "before": {
+            "case": "9",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3707",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "9",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3707",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-10",
+          "before": {
+            "case": "10",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3691",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "10",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3691",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-11",
+          "before": {
+            "case": "11",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "103",
+            "work": "34112",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "11",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "103",
+            "work": "34112",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=103 status=5 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-0",
+          "before": {
+            "case": "0",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "588",
+            "work": "159841",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "0",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "588",
+            "work": "159841",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=1 tick=250 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-1",
+          "before": {
+            "case": "1",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3707",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "1",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3707",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-2",
+          "before": {
+            "case": "2",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "2",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-3",
+          "before": {
+            "case": "3",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "61",
+            "work": "22406",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "3",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "61",
+            "work": "22406",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=61 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-4",
+          "before": {
+            "case": "4",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "665",
+            "work": "181123",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "4",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "665",
+            "work": "181123",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_journey_terminal_refusal leg=1 tick=294 status=3 certificate=3 replay=0"
+        },
+        {
+          "case": "barrier-natural-5",
+          "before": {
+            "case": "5",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3691",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "5",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3691",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-6",
+          "before": {
+            "case": "6",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3691",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "6",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3691",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-7",
+          "before": {
+            "case": "7",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "48",
+            "work": "17247",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "7",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "48",
+            "work": "17247",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=48 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-8",
+          "before": {
+            "case": "8",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3699",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "8",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3699",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-9",
+          "before": {
+            "case": "9",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3707",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "9",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3707",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-10",
+          "before": {
+            "case": "10",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3691",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "10",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3691",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-11",
+          "before": {
+            "case": "11",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "48",
+            "work": "17231",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "11",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "48",
+            "work": "17231",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=48 status=4 contains=1 stationary=1"
+        }
+      ]
+    }
+  },
+  "parent_refusal_stages": {
+    "windows": {
+      "fit_no_grid_witness": [
+        {
+          "case": "flat-linear-1",
+          "selection": {
+            "evaluations": "338",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.076999445136631942",
+            "minimum_violation": "0.010520083306174963",
+            "first_velocity": "-0.87117564678192139,0.80210012197494507,0.16915978491306305"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.076999445136631942",
+            "minimum_violation": "0.0009147290424156324",
+            "feasible": "0",
+            "supported": "0"
+          }
+        },
+        {
+          "case": "flat-linear-3",
+          "selection": {
+            "evaluations": "345",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.025743628431621569",
+            "minimum_violation": "0.00031813848595018497",
+            "first_velocity": "-0.20698325335979462,1,0.44377672672271729"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.025743628431621569",
+            "minimum_violation": "0.0018522656115147174",
+            "feasible": "0",
+            "supported": "0"
+          }
+        },
+        {
+          "case": "barrier-linear-1",
+          "selection": {
+            "evaluations": "335",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.06195539389676686",
+            "minimum_violation": "0.001763235651042011",
+            "first_velocity": "-1,0.61885970830917358,-5.587935669737476e-10"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.06195539389676686",
+            "minimum_violation": "0.00010125453178153386",
+            "feasible": "0",
+            "supported": "0"
+          }
+        },
+        {
+          "case": "barrier-linear-3",
+          "selection": {
+            "evaluations": "340",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.07496900695022253",
+            "minimum_violation": "0.0014772618396626577",
+            "first_velocity": "-0.75620913505554199,-0.87131047248840332,0.3060532808303833"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.07496900695022253",
+            "minimum_violation": "3.1118135801694592e-05",
+            "feasible": "0",
+            "supported": "0"
+          }
+        },
+        {
+          "case": "barrier-spline-0",
+          "selection": {
+            "evaluations": "334",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.025634556080199586",
+            "minimum_violation": "0.011033493991244918",
+            "first_velocity": "0.77274453639984131,-0.77570950984954834,0.20095957815647125"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.025634556080199586",
+            "minimum_violation": "0.00028998152841516116",
+            "feasible": "0",
+            "supported": "0"
+          }
+        },
+        {
+          "case": "barrier-spline-4",
+          "selection": {
+            "evaluations": "341",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.2692746788660737",
+            "minimum_violation": "0.031046909271847611",
+            "first_velocity": "1.6404612064361572,-1.6509315967559814,0.4308917224407196"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.2692746788660737",
+            "minimum_violation": "0.019904397240457991",
+            "feasible": "0",
+            "supported": "0"
+          }
+        },
+        {
+          "case": "barrier-spline-8",
+          "selection": {
+            "evaluations": "337",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "1.011118270456985",
+            "minimum_violation": "0.035500111473930784",
+            "first_velocity": "4.0142602920532227,2.465285062789917,-0.043099213391542435"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "1.011118270456985",
+            "minimum_violation": "0.0033779773196125243",
+            "feasible": "0",
+            "supported": "0"
+          }
+        },
+        {
+          "case": "barrier-spline-9",
+          "selection": {
+            "evaluations": "336",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "1.0937824880815217",
+            "minimum_violation": "0.016607071927959748",
+            "first_velocity": "-4,2.5422546863555908,-2.2351742678949904e-09"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "1.0937824880815217",
+            "minimum_violation": "0.0013354420939982101",
+            "feasible": "0",
+            "supported": "0"
+          }
+        },
+        {
+          "case": "barrier-natural-1",
+          "selection": {
+            "evaluations": "337",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.067675982600695517",
+            "minimum_violation": "0.0011010646346448312",
+            "first_velocity": "-1,0.63382971286773682,0"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.067675982600695517",
+            "minimum_violation": "8.5988290425750564e-05",
+            "feasible": "0",
+            "supported": "0"
+          }
+        },
+        {
+          "case": "barrier-natural-3",
+          "selection": {
+            "evaluations": "335",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.066480663826071193",
+            "minimum_violation": "0.0074490047388854211",
+            "first_velocity": "-0.98404312133789062,-0.61693638563156128,0.22119581699371338"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.066480663826071193",
+            "minimum_violation": "0.0033633740884605801",
+            "feasible": "0",
+            "supported": "0"
+          }
+        },
+        {
+          "case": "barrier-natural-5",
+          "selection": {
+            "evaluations": "333",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.27070656006951743",
+            "minimum_violation": "0.0045269798466884125",
+            "first_velocity": "-2,1.2676627635955811,-1.1175871339474952e-09"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.27070656006951743",
+            "minimum_violation": "0.00034401756846371166",
+            "feasible": "0",
+            "supported": "0"
+          }
+        },
+        {
+          "case": "barrier-natural-8",
+          "selection": {
+            "evaluations": "335",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "1.0655089732494138",
+            "minimum_violation": "0.0345677289522986",
+            "first_velocity": "4.0130863189697266,2.5031254291534424,-0.038188755512237549"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "1.0655089732494138",
+            "minimum_violation": "0.0033414413050645892",
+            "feasible": "0",
+            "supported": "0"
+          }
+        },
+        {
+          "case": "barrier-natural-9",
+          "selection": {
+            "evaluations": "336",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "1.0828228592702551",
+            "minimum_violation": "0.026237195772251861",
+            "first_velocity": "-4,2.5353233814239502,-2.2351742678949904e-09"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "1.0828228592702551",
+            "minimum_violation": "0.0013796986387423324",
+            "feasible": "0",
+            "supported": "0"
+          }
+        }
+      ],
+      "before_fit_supported_witness": [
+        {
+          "case": "barrier-linear-7",
+          "selection": {
+            "evaluations": "0",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "inf",
+            "minimum_violation": "inf",
+            "first_velocity": "0,0,0"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0",
+            "minimum_violation": "0",
+            "feasible": "713",
+            "supported": "382"
+          }
+        },
+        {
+          "case": "barrier-linear-10",
+          "selection": {
+            "evaluations": "0",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "inf",
+            "minimum_violation": "inf",
+            "first_velocity": "0,0,0"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0",
+            "minimum_violation": "0",
+            "feasible": "253",
+            "supported": "146"
+          }
+        }
+      ],
+      "fit_supported_witness": [
+        {
+          "case": "barrier-spline-1",
+          "selection": {
+            "evaluations": "338",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.090861653136539308",
+            "minimum_violation": "0.0045161877904569374",
+            "first_velocity": "-0.872505784034729,0.84288471937179565,0"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.090861653136539308",
+            "minimum_violation": "0",
+            "feasible": "2",
+            "supported": "2"
+          }
+        },
+        {
+          "case": "barrier-spline-2",
+          "selection": {
+            "evaluations": "335",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.047971551604208289",
+            "minimum_violation": "0.0084311542023053181",
+            "first_velocity": "0.74524050951004028,0.8822324275970459,-0.0038909856230020523"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.047971551604208289",
+            "minimum_violation": "0",
+            "feasible": "10",
+            "supported": "10"
+          }
+        },
+        {
+          "case": "barrier-spline-3",
+          "selection": {
+            "evaluations": "338",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.055633548970416127",
+            "minimum_violation": "7.5415120035284171e-05",
+            "first_velocity": "-0.71674305200576782,-0.85619431734085083,0.33851838111877441"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.055633548970416127",
+            "minimum_violation": "0",
+            "feasible": "1",
+            "supported": "1"
+          }
+        },
+        {
+          "case": "barrier-spline-5",
+          "selection": {
+            "evaluations": "338",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.36344914975113785",
+            "minimum_violation": "0.025947621000892065",
+            "first_velocity": "-1.7450114488601685,1.6857717037200928,0"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.36344914975113785",
+            "minimum_violation": "0",
+            "feasible": "2",
+            "supported": "2"
+          }
+        },
+        {
+          "case": "barrier-spline-6",
+          "selection": {
+            "evaluations": "334",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.19189554694441466",
+            "minimum_violation": "0.033726027543557545",
+            "first_velocity": "1.4904766082763672,1.7644784450531006,-0.0077829770743846893"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.19189554694441466",
+            "minimum_violation": "0",
+            "feasible": "10",
+            "supported": "10"
+          }
+        },
+        {
+          "case": "barrier-spline-10",
+          "selection": {
+            "evaluations": "334",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.76701898683153658",
+            "minimum_violation": "0.13478867368766156",
+            "first_velocity": "2.9806680679321289,3.528900146484375,-0.015575088560581207"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.76701898683153658",
+            "minimum_violation": "0",
+            "feasible": "10",
+            "supported": "10"
+          }
+        },
+        {
+          "case": "barrier-natural-0",
+          "selection": {
+            "evaluations": "338",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.03339966216036562",
+            "minimum_violation": "0.0050024564179762306",
+            "first_velocity": "-0.84299314022064209,-0.72086411714553833,0.21183241903781891"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.03339966216036562",
+            "minimum_violation": "0",
+            "feasible": "1",
+            "supported": "1"
+          }
+        },
+        {
+          "case": "barrier-natural-2",
+          "selection": {
+            "evaluations": "335",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.048264750462693053",
+            "minimum_violation": "0.0084379579438824716",
+            "first_velocity": "0.74599158763885498,0.88221657276153564,-0.0038491920568048954"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.048264750462693053",
+            "minimum_violation": "0",
+            "feasible": "10",
+            "supported": "10"
+          }
+        },
+        {
+          "case": "barrier-natural-6",
+          "selection": {
+            "evaluations": "335",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.19305786698596464",
+            "minimum_violation": "0.033752176898176139",
+            "first_velocity": "1.4919778108596802,1.7644364833831787,-0.0076989168301224709"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.19305786698596464",
+            "minimum_violation": "0",
+            "feasible": "10",
+            "supported": "10"
+          }
+        },
+        {
+          "case": "barrier-natural-7",
+          "selection": {
+            "evaluations": "337",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.093159124834298793",
+            "minimum_violation": "0.024277400010997718",
+            "first_velocity": "-1.4473351240158081,-1.6350488662719727,0.37644091248512268"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.093159124834298793",
+            "minimum_violation": "0",
+            "feasible": "1",
+            "supported": "1"
+          }
+        },
+        {
+          "case": "barrier-natural-10",
+          "selection": {
+            "evaluations": "334",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.77168453545057747",
+            "minimum_violation": "0.13488319720686973",
+            "first_velocity": "2.9836885929107666,3.5288105010986328,-0.015405744314193726"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.77168453545057747",
+            "minimum_violation": "0",
+            "feasible": "10",
+            "supported": "10"
+          }
+        },
+        {
+          "case": "barrier-natural-11",
+          "selection": {
+            "evaluations": "338",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.37263587058659031",
+            "minimum_violation": "0.097111507798377503",
+            "first_velocity": "-2.8946726322174072,-3.2700991630554199,0.7528643012046814"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.37263587058659031",
+            "minimum_violation": "0",
+            "feasible": "1",
+            "supported": "1"
+          }
+        }
+      ]
+    },
+    "linux": {
+      "fit_no_grid_witness": [
+        {
+          "case": "flat-linear-1",
+          "selection": {
+            "evaluations": "338",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.076999445136631942",
+            "minimum_violation": "0.010520083306174963",
+            "first_velocity": "-0.87117564678192139,0.80210012197494507,0.16915978491306305"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.076999445136631942",
+            "minimum_violation": "0.0009147290424156324",
+            "feasible": "0",
+            "supported": "0"
+          }
+        },
+        {
+          "case": "flat-linear-3",
+          "selection": {
+            "evaluations": "345",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.025743628431621569",
+            "minimum_violation": "0.00031813848595018497",
+            "first_velocity": "-0.20698325335979462,1,0.44377672672271729"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.025743628431621569",
+            "minimum_violation": "0.0018522656115147174",
+            "feasible": "0",
+            "supported": "0"
+          }
+        },
+        {
+          "case": "barrier-linear-1",
+          "selection": {
+            "evaluations": "335",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.06195539389676686",
+            "minimum_violation": "0.001763235651042011",
+            "first_velocity": "-1,0.61885970830917358,-5.587935669737476e-10"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.06195539389676686",
+            "minimum_violation": "0.00010125453178153386",
+            "feasible": "0",
+            "supported": "0"
+          }
+        },
+        {
+          "case": "barrier-linear-3",
+          "selection": {
+            "evaluations": "340",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.07496900695022253",
+            "minimum_violation": "0.0014772618396626577",
+            "first_velocity": "-0.75620913505554199,-0.87131047248840332,0.3060532808303833"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.07496900695022253",
+            "minimum_violation": "3.1118135801694592e-05",
+            "feasible": "0",
+            "supported": "0"
+          }
+        },
+        {
+          "case": "barrier-spline-0",
+          "selection": {
+            "evaluations": "334",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.025634556080199586",
+            "minimum_violation": "0.011033493991244918",
+            "first_velocity": "0.77274453639984131,-0.77570950984954834,0.20095957815647125"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.025634556080199586",
+            "minimum_violation": "0.00028998152841516116",
+            "feasible": "0",
+            "supported": "0"
+          }
+        },
+        {
+          "case": "barrier-spline-4",
+          "selection": {
+            "evaluations": "341",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.2692746788660737",
+            "minimum_violation": "0.031046909271847611",
+            "first_velocity": "1.6404612064361572,-1.6509315967559814,0.4308917224407196"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.2692746788660737",
+            "minimum_violation": "0.019904397240457991",
+            "feasible": "0",
+            "supported": "0"
+          }
+        },
+        {
+          "case": "barrier-spline-8",
+          "selection": {
+            "evaluations": "337",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "1.011118270456985",
+            "minimum_violation": "0.035500111473930784",
+            "first_velocity": "4.0142602920532227,2.465285062789917,-0.043099213391542435"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "1.011118270456985",
+            "minimum_violation": "0.0033779773196125243",
+            "feasible": "0",
+            "supported": "0"
+          }
+        },
+        {
+          "case": "barrier-spline-9",
+          "selection": {
+            "evaluations": "336",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "1.0937824880815217",
+            "minimum_violation": "0.016607071927959748",
+            "first_velocity": "-4,2.5422546863555908,-2.2351742678949904e-09"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "1.0937824880815217",
+            "minimum_violation": "0.0013354420939982101",
+            "feasible": "0",
+            "supported": "0"
+          }
+        },
+        {
+          "case": "barrier-natural-0",
+          "selection": {
+            "evaluations": "338",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.08097745133781456",
+            "minimum_violation": "0.0053361979176615405",
+            "first_velocity": "-0.82653862237930298,-0.83013659715652466,0.26576694846153259"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.08097745133781456",
+            "minimum_violation": "0.0021680931942369718",
+            "feasible": "0",
+            "supported": "0"
+          }
+        },
+        {
+          "case": "barrier-natural-1",
+          "selection": {
+            "evaluations": "337",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.067675982600695517",
+            "minimum_violation": "0.0011010646346448312",
+            "first_velocity": "-1,0.63382971286773682,0"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.067675982600695517",
+            "minimum_violation": "8.5988290425750564e-05",
+            "feasible": "0",
+            "supported": "0"
+          }
+        },
+        {
+          "case": "barrier-natural-3",
+          "selection": {
+            "evaluations": "335",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.066480663826071193",
+            "minimum_violation": "0.0074490047388854211",
+            "first_velocity": "-0.98404312133789062,-0.61693638563156128,0.22119581699371338"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.066480663826071193",
+            "minimum_violation": "0.0033633740884605801",
+            "feasible": "0",
+            "supported": "0"
+          }
+        },
+        {
+          "case": "barrier-natural-5",
+          "selection": {
+            "evaluations": "333",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.27070656006951743",
+            "minimum_violation": "0.0045269798466884125",
+            "first_velocity": "-2,1.2676627635955811,-1.1175871339474952e-09"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.27070656006951743",
+            "minimum_violation": "0.00034401756846371166",
+            "feasible": "0",
+            "supported": "0"
+          }
+        },
+        {
+          "case": "barrier-natural-8",
+          "selection": {
+            "evaluations": "335",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "1.0655089732494138",
+            "minimum_violation": "0.0345677289522986",
+            "first_velocity": "4.0130863189697266,2.5031254291534424,-0.038188755512237549"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "1.0655089732494138",
+            "minimum_violation": "0.0033414413050645892",
+            "feasible": "0",
+            "supported": "0"
+          }
+        },
+        {
+          "case": "barrier-natural-9",
+          "selection": {
+            "evaluations": "336",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "1.0828228592702551",
+            "minimum_violation": "0.026237195772251861",
+            "first_velocity": "-4,2.5353233814239502,-2.2351742678949904e-09"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "1.0828228592702551",
+            "minimum_violation": "0.0013796986387423324",
+            "feasible": "0",
+            "supported": "0"
+          }
+        }
+      ],
+      "before_fit_supported_witness": [
+        {
+          "case": "barrier-linear-7",
+          "selection": {
+            "evaluations": "0",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "inf",
+            "minimum_violation": "inf",
+            "first_velocity": "0,0,0"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0",
+            "minimum_violation": "0",
+            "feasible": "713",
+            "supported": "382"
+          }
+        },
+        {
+          "case": "barrier-linear-10",
+          "selection": {
+            "evaluations": "0",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "inf",
+            "minimum_violation": "inf",
+            "first_velocity": "0,0,0"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0",
+            "minimum_violation": "0",
+            "feasible": "253",
+            "supported": "146"
+          }
+        }
+      ],
+      "fit_supported_witness": [
+        {
+          "case": "barrier-spline-1",
+          "selection": {
+            "evaluations": "338",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.090861653136539308",
+            "minimum_violation": "0.0045161877904569374",
+            "first_velocity": "-0.872505784034729,0.84288471937179565,0"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.090861653136539308",
+            "minimum_violation": "0",
+            "feasible": "2",
+            "supported": "2"
+          }
+        },
+        {
+          "case": "barrier-spline-2",
+          "selection": {
+            "evaluations": "335",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.047971551604208289",
+            "minimum_violation": "0.0084311542023053181",
+            "first_velocity": "0.74524050951004028,0.8822324275970459,-0.0038909856230020523"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.047971551604208289",
+            "minimum_violation": "0",
+            "feasible": "10",
+            "supported": "10"
+          }
+        },
+        {
+          "case": "barrier-spline-3",
+          "selection": {
+            "evaluations": "338",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.055633548970416127",
+            "minimum_violation": "7.5415120035284171e-05",
+            "first_velocity": "-0.71674305200576782,-0.85619431734085083,0.33851838111877441"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.055633548970416127",
+            "minimum_violation": "0",
+            "feasible": "1",
+            "supported": "1"
+          }
+        },
+        {
+          "case": "barrier-spline-5",
+          "selection": {
+            "evaluations": "338",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.36344914975113785",
+            "minimum_violation": "0.025947621000892065",
+            "first_velocity": "-1.7450114488601685,1.6857717037200928,0"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.36344914975113785",
+            "minimum_violation": "0",
+            "feasible": "2",
+            "supported": "2"
+          }
+        },
+        {
+          "case": "barrier-spline-6",
+          "selection": {
+            "evaluations": "334",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.19189554694441466",
+            "minimum_violation": "0.033726027543557545",
+            "first_velocity": "1.4904766082763672,1.7644784450531006,-0.0077829770743846893"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.19189554694441466",
+            "minimum_violation": "0",
+            "feasible": "10",
+            "supported": "10"
+          }
+        },
+        {
+          "case": "barrier-spline-10",
+          "selection": {
+            "evaluations": "334",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.76701898683153658",
+            "minimum_violation": "0.13478867368766156",
+            "first_velocity": "2.9806680679321289,3.528900146484375,-0.015575088560581207"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.76701898683153658",
+            "minimum_violation": "0",
+            "feasible": "10",
+            "supported": "10"
+          }
+        },
+        {
+          "case": "barrier-natural-2",
+          "selection": {
+            "evaluations": "335",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.048263751558249565",
+            "minimum_violation": "0.0084380140007731651",
+            "first_velocity": "0.74598747491836548,0.88221794366836548,-0.0038495366461575031"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.048263751558249565",
+            "minimum_violation": "0",
+            "feasible": "10",
+            "supported": "10"
+          }
+        },
+        {
+          "case": "barrier-natural-6",
+          "selection": {
+            "evaluations": "334",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.19304915362881223",
+            "minimum_violation": "0.033751687079337865",
+            "first_velocity": "1.4919693470001221,1.7644344568252563,-0.0076992474496364594"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.19304915362881223",
+            "minimum_violation": "0",
+            "feasible": "10",
+            "supported": "10"
+          }
+        },
+        {
+          "case": "barrier-natural-7",
+          "selection": {
+            "evaluations": "337",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.093159124834298793",
+            "minimum_violation": "0.024277400010997718",
+            "first_velocity": "-1.4473351240158081,-1.6350488662719727,0.37644091248512268"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.093159124834298793",
+            "minimum_violation": "0",
+            "feasible": "1",
+            "supported": "1"
+          }
+        },
+        {
+          "case": "barrier-natural-10",
+          "selection": {
+            "evaluations": "334",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.77160999844015377",
+            "minimum_violation": "0.13488056093584369",
+            "first_velocity": "2.9836466312408447,3.5288066864013672,-0.015407547354698181"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.77160999844015377",
+            "minimum_violation": "0",
+            "feasible": "10",
+            "supported": "10"
+          }
+        },
+        {
+          "case": "barrier-natural-11",
+          "selection": {
+            "evaluations": "338",
+            "finalizations": "0",
+            "feasible": "0",
+            "first_violation": "0.37263587058659031",
+            "minimum_violation": "0.097111507798377503",
+            "first_velocity": "-2.8946726322174072,-3.2700991630554199,0.7528643012046814"
+          },
+          "witness": {
+            "samples": "730",
+            "previous_violation": "0.37263587058659031",
+            "minimum_violation": "0",
+            "feasible": "1",
+            "supported": "1"
+          }
+        }
+      ]
+    }
+  },
+  "rejected_first_order": {
+    "reason": "First intermediate waypoint preempted successful original bisections; reject this ordering before integration",
+    "lost_roundtrips": [
+      "barrier-linear-4",
+      "barrier-linear-8",
+      "barrier-linear-11"
+    ],
+    "external_walk_cancelled_after_verified_pid": 35500,
+    "external_result": "Inconclusive/cancelled for rejected variant, never a performance pass; original outputs retained"
+  },
+  "profile_parent": {
+    "command": [
+      "valgrind",
+      "--tool=callgrind",
+      "--callgrind-out-file=/tmp/rgn-intent-refusal-20261031/profile-parent/callgrind.out",
+      "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless/native/tests/rgn.steering-visibility",
+      "--legacy-contracts-only"
+    ],
+    "returncode": 0,
+    "elapsed_seconds": 0.6612500740000087,
+    "binary_sha256": "257556fdf571d1cb4f89b2db34469399d9110aefc036d6d9cb39f4cd9724786d",
+    "source_lf_sha256": "c3798b7d5a42ec7df4676ea2f0398919a28c444139a4b6c7d325bb7e21775c3c",
+    "complete": true,
+    "scope": "Instruction counts for rgn.steering-visibility existing contracts only; not CPU time or whole-project performance",
+    "raw_bytes": 119518,
+    "raw_sha256": "88eb996e1d5665110192ed4ca72954fc385b57a1402c49509facfccc16ed8c88",
+    "summary": [
+      "events: Ir",
+      "summary: 8094622",
+      "totals: 8094622"
+    ],
+    "annotate_returncode": 0
+  },
+  "profile_qualified": {
+    "command": [
+      "valgrind",
+      "--tool=callgrind",
+      "--callgrind-out-file=/tmp/rgn-intent-refusal-20261031/profile-qualified/callgrind.out",
+      "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless/native/tests/rgn.steering-visibility",
+      "--legacy-contracts-only"
+    ],
+    "returncode": 0,
+    "elapsed_seconds": 0.6978992970000064,
+    "binary_sha256": "6fe1553c0459548a338952b99d1f8fb9795745e7a007529af6a2d12b5318e0eb",
+    "source_lf_sha256": "832deceeaed9abf44fafe9875d35caa8668b321d1cbb74f6305f97a81acefb44",
+    "complete": true,
+    "header_lf_sha256": "3eb18eebec90c00421212dc6efd8001c4eb19ce33a2df0024141f3974ee3f4e3",
+    "scope": "Instruction counts for rgn.steering-visibility existing contracts only; not CPU time or whole-project performance",
+    "raw_bytes": 120013,
+    "raw_sha256": "0a6cb1cbbece04a6955bbba7245baf2a85c2a3f863922a79df6404b55d0750e2",
+    "summary": [
+      "events: Ir",
+      "summary: 8236099",
+      "totals: 8236099"
+    ],
+    "annotate_returncode": 0
+  },
+  "observed_roundtrips": [
+    {
+      "case": "flat-linear-0",
+      "frames": 661,
+      "arrivals": [
+        {
+          "leg": "0",
+          "tick": "332",
+          "elapsed": "332",
+          "x": "1.91950822",
+          "y": "2.17694997e-05",
+          "z": "-2.98023224e-08",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "72239"
+        },
+        {
+          "leg": "1",
+          "tick": "328",
+          "elapsed": "660",
+          "x": "-1.91897631",
+          "y": "-4.08776214e-05",
+          "z": "-2.98023224e-08",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "142323"
+        }
+      ],
+      "last_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "case": "flat-linear-2",
+      "frames": 660,
+      "arrivals": [
+        {
+          "leg": "0",
+          "tick": "336",
+          "elapsed": "336",
+          "x": "0.000168073922",
+          "y": "1.91614723",
+          "z": "-5.96046448e-08",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "75158"
+        },
+        {
+          "leg": "1",
+          "tick": "323",
+          "elapsed": "659",
+          "x": "-1.62984416e-05",
+          "y": "-1.91833651",
+          "z": "-2.98023224e-08",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "145639"
+        }
+      ],
+      "last_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "case": "flat-linear-4",
+      "frames": 1163,
+      "arrivals": [
+        {
+          "leg": "0",
+          "tick": "585",
+          "elapsed": "585",
+          "x": "3.90759015",
+          "y": "6.2152767e-06",
+          "z": "0",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "129410"
+        },
+        {
+          "leg": "1",
+          "tick": "577",
+          "elapsed": "1162",
+          "x": "-3.90893984",
+          "y": "-6.94855771e-06",
+          "z": "0",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "256748"
+        }
+      ],
+      "last_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "case": "flat-linear-5",
+      "frames": 1161,
+      "arrivals": [
+        {
+          "leg": "0",
+          "tick": "584",
+          "elapsed": "584",
+          "x": "-3.86713004",
+          "y": "-1.02964013e-05",
+          "z": "-0.0027679801",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "128277"
+        },
+        {
+          "leg": "1",
+          "tick": "576",
+          "elapsed": "1160",
+          "x": "3.90526223",
+          "y": "3.75251557e-06",
+          "z": "0",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "257492"
+        }
+      ],
+      "last_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "case": "flat-linear-6",
+      "frames": 1164,
+      "arrivals": [
+        {
+          "leg": "0",
+          "tick": "586",
+          "elapsed": "586",
+          "x": "4.17941965e-06",
+          "y": "3.90763474",
+          "z": "0",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "134784"
+        },
+        {
+          "leg": "1",
+          "tick": "577",
+          "elapsed": "1163",
+          "x": "-6.16903571e-06",
+          "y": "-3.90886617",
+          "z": "0",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "264873"
+        }
+      ],
+      "last_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "case": "flat-linear-7",
+      "frames": 1164,
+      "arrivals": [
+        {
+          "leg": "0",
+          "tick": "586",
+          "elapsed": "586",
+          "x": "-3.14762042e-06",
+          "y": "-3.90762472",
+          "z": "-5.96046448e-08",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "134192"
+        },
+        {
+          "leg": "1",
+          "tick": "577",
+          "elapsed": "1163",
+          "x": "8.46380408e-06",
+          "y": "3.9087615",
+          "z": "0",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "263937"
+        }
+      ],
+      "last_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "case": "flat-linear-8",
+      "frames": 2194,
+      "arrivals": [
+        {
+          "leg": "0",
+          "tick": "1115",
+          "elapsed": "1115",
+          "x": "7.72171736",
+          "y": "5.79537955e-05",
+          "z": "0",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "255170"
+        },
+        {
+          "leg": "1",
+          "tick": "1078",
+          "elapsed": "2193",
+          "x": "-7.72206545",
+          "y": "2.55382315e-06",
+          "z": "0",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "497604"
+        }
+      ],
+      "last_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "case": "flat-linear-9",
+      "frames": 2179,
+      "arrivals": [
+        {
+          "leg": "0",
+          "tick": "1092",
+          "elapsed": "1092",
+          "x": "-7.7244215",
+          "y": "-8.44735894e-07",
+          "z": "0",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "245740"
+        },
+        {
+          "leg": "1",
+          "tick": "1086",
+          "elapsed": "2178",
+          "x": "7.72258806",
+          "y": "-3.55701309e-06",
+          "z": "0",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "490071"
+        }
+      ],
+      "last_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "case": "flat-linear-10",
+      "frames": 2171,
+      "arrivals": [
+        {
+          "leg": "0",
+          "tick": "1098",
+          "elapsed": "1098",
+          "x": "-1.931322e-06",
+          "y": "7.72428942",
+          "z": "0",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "247102"
+        },
+        {
+          "leg": "1",
+          "tick": "1072",
+          "elapsed": "2170",
+          "x": "-9.87424414e-07",
+          "y": "-7.72236395",
+          "z": "0",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "488271"
+        }
+      ],
+      "last_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "case": "flat-linear-11",
+      "frames": 2191,
+      "arrivals": [
+        {
+          "leg": "0",
+          "tick": "1116",
+          "elapsed": "1116",
+          "x": "-2.73968612e-06",
+          "y": "-7.72110415",
+          "z": "0",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "255044"
+        },
+        {
+          "leg": "1",
+          "tick": "1074",
+          "elapsed": "2190",
+          "x": "9.07261551e-07",
+          "y": "7.72496128",
+          "z": "1.1920929e-07",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "496463"
+        }
+      ],
+      "last_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "case": "barrier-linear-4",
+      "frames": 1943,
+      "arrivals": [
+        {
+          "leg": "0",
+          "tick": "973",
+          "elapsed": "973",
+          "x": "3.89192057",
+          "y": "0.0691589564",
+          "z": "-0.00682747364",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "219915"
+        },
+        {
+          "leg": "1",
+          "tick": "969",
+          "elapsed": "1942",
+          "x": "-3.88745856",
+          "y": "0.057192225",
+          "z": "-0.0016169548",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "438278"
+        }
+      ],
+      "last_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "case": "barrier-linear-7",
+      "frames": 1874,
+      "arrivals": [
+        {
+          "leg": "0",
+          "tick": "878",
+          "elapsed": "878",
+          "x": "-0.02441312",
+          "y": "-3.87133026",
+          "z": "-0.00700283051",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "196746"
+        },
+        {
+          "leg": "1",
+          "tick": "995",
+          "elapsed": "1873",
+          "x": "0.0523081794",
+          "y": "3.88557434",
+          "z": "-0.013733387",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "421678"
+        }
+      ],
+      "last_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "case": "barrier-linear-8",
+      "frames": 3940,
+      "arrivals": [
+        {
+          "leg": "0",
+          "tick": "2005",
+          "elapsed": "2005",
+          "x": "7.76185131",
+          "y": "0.149780035",
+          "z": "-1.1920929e-07",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "465975"
+        },
+        {
+          "leg": "1",
+          "tick": "1934",
+          "elapsed": "3939",
+          "x": "-7.75237799",
+          "y": "0.128859624",
+          "z": "-1.1920929e-07",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "913614"
+        }
+      ],
+      "last_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "case": "barrier-linear-9",
+      "frames": 3741,
+      "arrivals": [
+        {
+          "leg": "0",
+          "tick": "1782",
+          "elapsed": "1782",
+          "x": "-7.77113199",
+          "y": "0.127301306",
+          "z": "-0.0154788494",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "408718"
+        },
+        {
+          "leg": "1",
+          "tick": "1958",
+          "elapsed": "3740",
+          "x": "7.76185369",
+          "y": "0.14977853",
+          "z": "-1.1920929e-07",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "862661"
+        }
+      ],
+      "last_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "case": "barrier-linear-10",
+      "frames": 3645,
+      "arrivals": [
+        {
+          "leg": "1",
+          "tick": "1596",
+          "elapsed": "3644",
+          "x": "-0.0521104597",
+          "y": "-7.73104715",
+          "z": "-0.0168503523",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "839294"
+        }
+      ],
+      "last_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "case": "barrier-linear-11",
+      "frames": 3755,
+      "arrivals": [
+        {
+          "leg": "0",
+          "tick": "1715",
+          "elapsed": "1715",
+          "x": "-0.0550410822",
+          "y": "-7.70623541",
+          "z": "0",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "395324"
+        },
+        {
+          "leg": "1",
+          "tick": "2039",
+          "elapsed": "3754",
+          "x": "0.072313793",
+          "y": "7.69947338",
+          "z": "0",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "866472"
+        }
+      ],
+      "last_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "external": {
+    "windows": {
+      "command": [
+        "C:\\Users\\riege\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-B",
+        "-X",
+        "utf8",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\tools\\test\\development.py",
+        "--build",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+        "--jobs",
+        "2",
+        "--output",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\intent-refusal-20261031\\external-qualified-windows\\development",
+        "--policy",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\intent-refusal-20261031\\policy.json",
+        "--scope",
+        "landmark-external-known",
+        "--path",
+        "modules/rgn-engine/src/motion/following/navigation_path_follower.cpp",
+        "--path",
+        "modules/rgn-engine/internal/rgn/motion/following/steering_visibility.h",
+        "--path",
+        "modules/rgn-engine/tests/steering_visibility_tests.cpp",
+        "--path",
+        "modules/rgn-engine/tests/include/rgn/test/steering_landmark_contract.h"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 262.35899999999674
+    },
+    "linux": {
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "-X",
+        "utf8",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/tools/test/development.py",
+        "--build",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless",
+        "--jobs",
+        "2",
+        "--output",
+        "/tmp/rgn-intent-refusal-20261031/external-qualified-linux/development",
+        "--policy",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/intent-refusal-20261031/policy.json",
+        "--scope",
+        "landmark-external",
+        "--path",
+        "modules/rgn-engine/src/motion/following/navigation_path_follower.cpp",
+        "--path",
+        "modules/rgn-engine/internal/rgn/motion/following/steering_visibility.h",
+        "--path",
+        "modules/rgn-engine/tests/steering_visibility_tests.cpp",
+        "--path",
+        "modules/rgn-engine/tests/include/rgn/test/steering_landmark_contract.h",
+        "--ctest",
+        "/tmp/rgn-intent-refusal-20261031/external-qualified-linux/ctest-view.py"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 447.094481667
+    }
+  },
+  "external_reference_comparison": {
+    "reference_report": "test/benchmarks/reports/corner-aperture-20261031",
+    "comparisons": {
+      "windows": [
+        {
+          "case": "rgn.ground-reserved-pinned.dungeon",
+          "stdout_identical": false,
+          "only_cost_and_steps_change": true,
+          "diff": [
+            "--- \n",
+            "+++ \n",
+            "@@ -20,13 +20,13 @@\n",
+            " pinned_case=3 phase=0 streamed=0 raw_valid=1 anchored_arrival=1",
+            " reserved_group_goals=admitted",
+            " formation_projection_distance=0",
+            "-reserved_fine_formation=admitted cost=127.125",
+            "-reservation_gate=accepted reserved_replan_steps=4036",
+            "+reserved_fine_formation=admitted cost=127.469",
+            "+reservation_gate=accepted reserved_replan_steps=4047",
+            " pinned_case=4 phase=0 streamed=0 raw_valid=1 anchored_arrival=1",
+            " reserved_group_goals=admitted",
+            " formation_projection_distance=0",
+            "-reserved_fine_formation=admitted cost=128.344",
+            "-reservation_gate=accepted reserved_replan_steps=4075",
+            "+reserved_fine_formation=admitted cost=127.719",
+            "+reservation_gate=accepted reserved_replan_steps=4055",
+            " pinned_case=5 phase=0 streamed=0 raw_valid=1 anchored_arrival=1",
+            " reserved_group_goals=admitted",
+            " formation_projection_distance=0.0666656"
+          ]
+        },
+        {
+          "case": "rgn.ground-reserved-pinned.walk",
+          "stdout_identical": true,
+          "only_cost_and_steps_change": true,
+          "diff": []
+        }
+      ],
+      "linux": [
+        {
+          "case": "rgn.ground-reserved-pinned.walk",
+          "stdout_identical": true,
+          "only_cost_and_steps_change": true,
+          "diff": []
+        },
+        {
+          "case": "rgn.ground-reserved-pinned.dungeon",
+          "stdout_identical": false,
+          "only_cost_and_steps_change": true,
+          "diff": [
+            "--- \n",
+            "+++ \n",
+            "@@ -20,13 +20,13 @@\n",
+            " pinned_case=3 phase=0 streamed=0 raw_valid=1 anchored_arrival=1",
+            " reserved_group_goals=admitted",
+            " formation_projection_distance=0",
+            "-reserved_fine_formation=admitted cost=127.125",
+            "-reservation_gate=accepted reserved_replan_steps=4036",
+            "+reserved_fine_formation=admitted cost=127.469",
+            "+reservation_gate=accepted reserved_replan_steps=4047",
+            " pinned_case=4 phase=0 streamed=0 raw_valid=1 anchored_arrival=1",
+            " reserved_group_goals=admitted",
+            " formation_projection_distance=0",
+            "-reserved_fine_formation=admitted cost=128.344",
+            "-reservation_gate=accepted reserved_replan_steps=4075",
+            "+reserved_fine_formation=admitted cost=127.719",
+            "+reservation_gate=accepted reserved_replan_steps=4055",
+            " pinned_case=5 phase=0 streamed=0 raw_valid=1 anchored_arrival=1",
+            " reserved_group_goals=admitted",
+            " formation_projection_distance=0.0666656"
+          ]
+        },
+        {
+          "case": "rgn.ground-reserved-pinned.links",
+          "stdout_identical": true,
+          "only_cost_and_steps_change": true,
+          "diff": []
+        }
+      ]
+    }
+  },
+  "external_fixtures": {
+    "test/fixtures/recast-v1.6.0/dungeon.obj": {
+      "bytes": 390446,
+      "sha256": "6b157db01f8eaa4b0290d18bd8d6515e969f674213de6f3a3e014f82ae1facc4"
+    },
+    "test/fixtures/recast-v1.6.0/nav_test.obj": {
+      "bytes": 115059,
+      "sha256": "ed27fc1a85ef73faa4d0621d640b67842e9081606e732267c662327c35fabc0f"
+    },
+    "test/fixtures/recast-v1.6.0/undulating.obj": {
+      "bytes": 149833,
+      "sha256": "3207fee6720faa45f9a677e2a64e1be516318efee94cb0c7ef15a55c288fa2ff"
+    },
+    "test/fixtures/coordination/reserved-ground-20261028/dungeon.csv": {
+      "bytes": 4753,
+      "sha256": "1d5a9b045ea86213101723402e104cfa5e6bf456c033def1de2f0b5bdf632368"
+    },
+    "test/fixtures/coordination/reserved-ground-20261028/walk.csv": {
+      "bytes": 4672,
+      "sha256": "d13acd14f1e6e2803844ab759afc73e882aa3f4578c0c35f8e1aae8c21eec150"
+    },
+    "test/fixtures/coordination/reserved-ground-20261028/links.csv": {
+      "bytes": 4672,
+      "sha256": "71e25ce8369e1ead6b08d68733f05336fd0a9bc3bb99f0ebae171ae0c51bbd2a"
+    }
+  },
+  "review": [
+    {
+      "source": "modules/rgn-engine/src/motion/following/navigation_path_follower.cpp",
+      "version": "candidate",
+      "mode": "strict",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/src/motion/following/navigation_path_follower.cpp",
+        "--config-file",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/.clang-tidy",
+        "--warnings-as-errors=*",
+        "--",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/include",
+        "-O3",
+        "-DNDEBUG",
+        "-std=c++20",
+        "-fPIC",
+        "-fvisibility=hidden",
+        "-fvisibility-inlines-hidden",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Wundef",
+        "-Wsign-conversion",
+        "-Wnon-virtual-dtor",
+        "-Woverloaded-virtual",
+        "-Wold-style-cast",
+        "-Wnull-dereference",
+        "-Wdouble-promotion",
+        "-Werror"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 7.120754536999982,
+      "log": "candidate-navigation_path_follower-cpp-strict.log"
+    },
+    {
+      "source": "modules/rgn-engine/src/motion/following/navigation_path_follower.cpp",
+      "version": "candidate",
+      "mode": "cognitive",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/src/motion/following/navigation_path_follower.cpp",
+        "--config-file",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/.clang-tidy",
+        "--warnings-as-errors=*",
+        "--checks=-*,readability-function-cognitive-complexity",
+        "--",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/include",
+        "-O3",
+        "-DNDEBUG",
+        "-std=c++20",
+        "-fPIC",
+        "-fvisibility=hidden",
+        "-fvisibility-inlines-hidden",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Wundef",
+        "-Wsign-conversion",
+        "-Wnon-virtual-dtor",
+        "-Woverloaded-virtual",
+        "-Wold-style-cast",
+        "-Wnull-dereference",
+        "-Wdouble-promotion",
+        "-Werror"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 2.764815038999984,
+      "log": "candidate-navigation_path_follower-cpp-cognitive.log"
+    },
+    {
+      "source": "modules/rgn-engine/tests/steering_visibility_tests.cpp",
+      "version": "candidate",
+      "mode": "strict",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/tests/steering_visibility_tests.cpp",
+        "--config-file",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/.clang-tidy",
+        "--warnings-as-errors=*",
+        "--",
+        "-DRGN_HAS_AVOIDANCE=1",
+        "-DRGN_HAS_GROUND=1",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/tests/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/tools/scene",
+        "-O3",
+        "-DNDEBUG",
+        "-std=gnu++20",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Wundef",
+        "-Wsign-conversion",
+        "-Wnon-virtual-dtor",
+        "-Woverloaded-virtual",
+        "-Wold-style-cast",
+        "-Wnull-dereference",
+        "-Wdouble-promotion",
+        "-Werror"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 6.720375998999998,
+      "log": "candidate-steering_visibility_tests-cpp-strict.log"
+    },
+    {
+      "source": "modules/rgn-engine/tests/steering_visibility_tests.cpp",
+      "version": "candidate",
+      "mode": "cognitive",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/tests/steering_visibility_tests.cpp",
+        "--config-file",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/.clang-tidy",
+        "--warnings-as-errors=*",
+        "--checks=-*,readability-function-cognitive-complexity",
+        "--",
+        "-DRGN_HAS_AVOIDANCE=1",
+        "-DRGN_HAS_GROUND=1",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/tests/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/tools/scene",
+        "-O3",
+        "-DNDEBUG",
+        "-std=gnu++20",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Wundef",
+        "-Wsign-conversion",
+        "-Wnon-virtual-dtor",
+        "-Woverloaded-virtual",
+        "-Wold-style-cast",
+        "-Wnull-dereference",
+        "-Wdouble-promotion",
+        "-Werror"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 2.1080658169999538,
+      "log": "candidate-steering_visibility_tests-cpp-cognitive.log"
+    },
+    {
+      "source": "modules/rgn-engine/internal/rgn/motion/following/steering_visibility.h",
+      "version": "candidate",
+      "mode": "strict",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/internal/rgn/motion/following/steering_visibility.h",
+        "--config-file",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/.clang-tidy",
+        "--warnings-as-errors=*",
+        "--",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/include",
+        "-O3",
+        "-DNDEBUG",
+        "-std=c++20",
+        "-fPIC",
+        "-fvisibility=hidden",
+        "-fvisibility-inlines-hidden",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Wundef",
+        "-Wsign-conversion",
+        "-Wnon-virtual-dtor",
+        "-Woverloaded-virtual",
+        "-Wold-style-cast",
+        "-Wnull-dereference",
+        "-Wdouble-promotion",
+        "-Werror",
+        "-x",
+        "c++",
+        "-Wno-pragma-once-outside-header"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 1.2104513709999765,
+      "log": "candidate-steering_visibility-h-strict.log"
+    },
+    {
+      "source": "modules/rgn-engine/internal/rgn/motion/following/steering_visibility.h",
+      "version": "candidate",
+      "mode": "cognitive",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/internal/rgn/motion/following/steering_visibility.h",
+        "--config-file",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/.clang-tidy",
+        "--warnings-as-errors=*",
+        "--checks=-*,readability-function-cognitive-complexity",
+        "--",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/include",
+        "-O3",
+        "-DNDEBUG",
+        "-std=c++20",
+        "-fPIC",
+        "-fvisibility=hidden",
+        "-fvisibility-inlines-hidden",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Wundef",
+        "-Wsign-conversion",
+        "-Wnon-virtual-dtor",
+        "-Woverloaded-virtual",
+        "-Wold-style-cast",
+        "-Wnull-dereference",
+        "-Wdouble-promotion",
+        "-Werror",
+        "-x",
+        "c++",
+        "-Wno-pragma-once-outside-header"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 0.8980109010000206,
+      "log": "candidate-steering_visibility-h-cognitive.log"
+    },
+    {
+      "source": "modules/rgn-engine/tests/include/rgn/test/steering_landmark_contract.h",
+      "version": "candidate",
+      "mode": "strict",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/tests/include/rgn/test/steering_landmark_contract.h",
+        "--config-file",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/.clang-tidy",
+        "--warnings-as-errors=*",
+        "--",
+        "-DRGN_HAS_AVOIDANCE=1",
+        "-DRGN_HAS_GROUND=1",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/tests/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/tools/scene",
+        "-O3",
+        "-DNDEBUG",
+        "-std=gnu++20",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Wundef",
+        "-Wsign-conversion",
+        "-Wnon-virtual-dtor",
+        "-Woverloaded-virtual",
+        "-Wold-style-cast",
+        "-Wnull-dereference",
+        "-Wdouble-promotion",
+        "-Werror",
+        "-x",
+        "c++",
+        "-Wno-pragma-once-outside-header"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 5.847826546999954,
+      "log": "candidate-steering_landmark_contract-h-strict.log"
+    },
+    {
+      "source": "modules/rgn-engine/tests/include/rgn/test/steering_landmark_contract.h",
+      "version": "candidate",
+      "mode": "cognitive",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/tests/include/rgn/test/steering_landmark_contract.h",
+        "--config-file",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/.clang-tidy",
+        "--warnings-as-errors=*",
+        "--checks=-*,readability-function-cognitive-complexity",
+        "--",
+        "-DRGN_HAS_AVOIDANCE=1",
+        "-DRGN_HAS_GROUND=1",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/tests/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/tools/scene",
+        "-O3",
+        "-DNDEBUG",
+        "-std=gnu++20",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Wundef",
+        "-Wsign-conversion",
+        "-Wnon-virtual-dtor",
+        "-Woverloaded-virtual",
+        "-Wold-style-cast",
+        "-Wnull-dereference",
+        "-Wdouble-promotion",
+        "-Werror",
+        "-x",
+        "c++",
+        "-Wno-pragma-once-outside-header"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 2.2284614150000834,
+      "log": "candidate-steering_landmark_contract-h-cognitive.log"
+    }
+  ],
+  "external_case_counts": {
+    "windows": {
+      "pinned_cases": 64,
+      "anchored_arrivals": 64,
+      "raw_refusals_retained": 20
+    },
+    "linux": {
+      "pinned_cases": 96,
+      "anchored_arrivals": 96,
+      "raw_refusals_retained": 36
+    }
+  }
+}
