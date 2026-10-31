@@ -46,7 +46,10 @@ avant/après par OS, puis seul modèle final ; 13 tests de scopes par OS.
 −1,0 % Windows/+1,4 % Linux sous les contrôles existants, sans gain CPU annoncé.
 La [préparation physique commune](test/benchmarks/reports/lab-step-context-20261031/README.md) consomme une source/horloge explicites et un contrat
 d’admission privé : quatre seuls CTests par OS, cinq catégories et sorties
-physiques conservées. Contact/parking restent ouverts ; recherche cognitive héritée 60→58 suivie
+physiques conservées. Le [propriétaire de contexte](test/benchmarks/reports/lab-context-owner-20261031/README.md) est extrait avec cycle de vie
+statique commun : mêmes quatre contrats par OS, cinq catégories et 24 blocs
+conservés ; référence précédente réutilisée sans rebuild. Contact/parking
+restent ouverts ; recherche cognitive héritée 60→58 suivie
 sous ARCH-001/LINT-002. Le probe de layout garde sa
 complexité cognitive héritée29 sous ARCH-001/LINT-002.
 Coût multidomaine qualifié : borne pure partagée, sans cache ni allocation ;

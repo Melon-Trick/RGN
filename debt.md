@@ -534,7 +534,13 @@ La [préparation physique commune](test/benchmarks/reports/lab-step-context-2026
 commande privée en valeurs, admission statique substituable et unique application
 World. Quatre seuls CTests par OS et cinq catégories ; douze CSV identiques et
 149 JSON/NDJSON conservés hors deux métriques CPU. Ancien bloc/commande Jolt retirés.
-Le contact exige encore validité source, horloge possédée et ressources de son contexte de rollout,
+Le [propriétaire de contexte](test/benchmarks/reports/lab-context-owner-20261031/README.md) remplace maintenant le PIMPL couplé à World :
+backend Jolt privé non déplaçable et orchestration statique commune. Même allocation,
+ordre des champs/lease/destruction et opérations ; quatre seuls CTests par OS,
+cinq catégories18/24/36/18/18 et 24 blocs conservés. Ancien chemin retiré, revues
+stricte/cognitive des trois unités propres. Pas de budget de workers déduit.
+Le contact exige encore capture solveur/faits externes, validité source, horloge
+possédée et ressources de son contexte de rollout,
 sans World vivant caché dans le modèle. API/ABI/défauts/budgets conservés.
 Les capacités physiques restent à raccorder ; aucun nouveau mode de navigation.
 Le probe de layout garde son `main` cognitif29 hérité, reproduit à la référence ;
@@ -937,6 +943,14 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
+
+Le [contexte physique privé](test/benchmarks/reports/lab-context-owner-20261031/README.md) conserve les opérations
+et leurs ressources sous un contrat statique commun ; trois unités qualifiées,
+pas de conformité globale déduite. Le catalogue de duplication historique conserve
+des occurrences de l’ancien World : ses plages/identités devront être réconciliées
+sur des fragments actuels lors du rejeu concerné, sans simple réécriture de chemins
+ou approbation nouvelle implicite. Les réglages/limites Lab manuels hérités restent
+à traiter avant de multiplier les contextes ; aucune baseline élargie ici.
 
 Le [coût de travail réservé](test/benchmarks/reports/reserved-driven-work-20261030/README.md)
 reste désormais indépendant de l'admission du candidat ; correction dans le

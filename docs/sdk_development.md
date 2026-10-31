@@ -200,8 +200,13 @@ sans retenue d’observation ou de crédit. Objectif et recherche restent commun
 La [préparation physique Lab](../test/benchmarks/reports/lab-step-context-20261031/README.md)
 consomme une source/observation et un temps explicites ; son concept d’admission
 sépare les lectures Jolt du calcul commun. Seul World applique sa commande privée.
-Le futur backend de contacts doit encore posséder ressources/validité source/horloge ;
-les contrôles ciblés ne livrent pas cette intégration.
+Le [contexte physique privé](../test/benchmarks/reports/lab-context-owner-20261031/README.md)
+sépare maintenant le concept de cycle de vie commun du propriétaire Jolt :
+`physics/context.h` et `physics/jolt_context.h/.cpp`, sans allocation ou mode
+public supplémentaire. World compose les services ; sources, jobs, bodies et
+observations restent chez le backend non déplaçable.
+Le futur backend de contacts doit encore posséder capture solveur/faits externes,
+ressources/validité source/horloge ; les contrôles ciblés ne livrent pas ce raccord.
 Le scope `java-driven-receipt`
 sélectionne trois seuls gardes Java/ABI ; le main Gradle ciblé est
 `JavaDrivenReceiptTest`. Le scope C distinct `driven-receipt-abi` garde ses

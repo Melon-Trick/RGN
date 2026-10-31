@@ -1,0 +1,103 @@
+{
+  "base": "ba17d7ad586137ef3a57a6168c480e1c2f687b08",
+  "scope": "Only4direct Lab CTests after extraction per OS. Reuse last retained four-contract cohort from the exact base instead of duplicate baseline run. No SDK contact/parking/branch prediction delivered or global qualification.",
+  "reference": {
+    "archive": "../lab-step-context-20261031/evidence.tar.xz",
+    "sha256": "76ec325fd39d59ff615b22d325e07d79f1b5e41924132ba1a34127df145dbe70",
+    "qualified_base_inputs": 8
+  },
+  "platforms": {
+    "windows": {
+      "tests": 4,
+      "new_categories": {
+        "source_refusals": 18,
+        "replacement_paths": 24,
+        "request_refusals": 36,
+        "preparation_paths": 18,
+        "execution_paths": 18
+      },
+      "artifacts": {
+        ".json": 92,
+        ".csv": 12,
+        ".ndjson": 57
+      },
+      "stdout_rows": {
+        "rgn.lab-ground-physics": 854,
+        "rgn.lab-agent-body": 143,
+        "rgn.lab-update-observation": 2,
+        "rgn.lab-physics-admission": 25
+      },
+      "excluded_metrics": [
+        "initial_query_milliseconds",
+        "wall_clock_milliseconds"
+      ]
+    },
+    "linux": {
+      "tests": 4,
+      "new_categories": {
+        "source_refusals": 18,
+        "replacement_paths": 24,
+        "request_refusals": 36,
+        "preparation_paths": 18,
+        "execution_paths": 18
+      },
+      "artifacts": {
+        ".csv": 12,
+        ".json": 92,
+        ".ndjson": 57
+      },
+      "stdout_rows": {
+        "rgn.lab-update-observation": 2,
+        "rgn.lab-physics-admission": 25,
+        "rgn.lab-agent-body": 143,
+        "rgn.lab-ground-physics": 854
+      },
+      "excluded_metrics": [
+        "initial_query_milliseconds",
+        "wall_clock_milliseconds"
+      ]
+    }
+  },
+  "remaining": {
+    "checked": 128,
+    "total": 222,
+    "open": 94
+  },
+  "review": {
+    "candidate_tus": 3,
+    "reference_tus": 1,
+    "strict_and_cognitive_passed": true,
+    "no_suppression_added": true
+  },
+  "preservation": {
+    "normalization": "Whitespace/comments;private context qualifier/receiver renames;null guard split at facade;optional braces on a single return only. No arithmetic,settings,comparison,callback/update/cleanup order normalization.",
+    "checks": [
+      "void observe()",
+      "~Implementation()",
+      "void OnContactAdded(",
+      "bool PhysicsWorld::Implementation::prepare(",
+      "PhysicsStepPreparation PhysicsWorld::Implementation::prepareStep(",
+      "PhysicsStepResult PhysicsWorld::Implementation::applyStep(",
+      "bool PhysicsWorld::allowSleeping(",
+      "PhysicsWorld::actuationObservation() backend body (null guard kept at facade)",
+      "PhysicsWorld::terrainContact( backend body (null guard kept at facade)",
+      "[[nodiscard]] JPH::RVec3 toPhysics(",
+      "[[nodiscard]] JPH::Vec3 toPhysicsVector(",
+      "[[nodiscard]] Vec3 fromPhysicsVector(",
+      "[[nodiscard]] Vec3 fromPhysics(",
+      "[[nodiscard]] bool finitePhysicsVector(",
+      "[[nodiscard]] bool representableBounds(",
+      "[[nodiscard]] bool shapeBoundsRepresentable(",
+      "class TerrainContactCollector final",
+      "bool representableActuationResponse(",
+      "struct JoltStepAdmission",
+      "layers and collision filters",
+      "backend field order/types/defaults and runtime release order",
+      "atomic initialization kernel",
+      "single-execution step kernel",
+      "public World methods/contracts"
+    ]
+  },
+  "initial_diagnostics": "First GCC builds stopped on new fixture double-promotion comparison;Clang cognitive adds explicit interval widening. Include cleanup repairs moved-source diagnostics. No thresholds/checks suppressed;ready cohort reuses configured trees.",
+  "architecture": "One nonmovable Jolt context replaces old nested Implementation:runtime lease first/released last,same fields/settings/update/destruction. Generic private lifecycle consumes PhysicsContext;composition supplies Jolt factory. World public methods unchanged,one unique_ptr and one context allocation;no virtual dispatch layer or new public backend mode."
+}

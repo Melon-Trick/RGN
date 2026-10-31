@@ -5,6 +5,7 @@ add_library(rgn_lab_world STATIC
     src/io/scenario_file.cpp
     src/obstacle_motion.cpp
     src/physics_world.cpp
+    src/physics/jolt_context.cpp
     src/scenario.cpp
     src/terrain.cpp
     src/geometry/box.cpp)

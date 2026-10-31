@@ -1,0 +1,15 @@
+{
+  "scratch": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-context-owner-20261031",
+  "files": 620,
+  "logical_bytes": 57549961,
+  "canonical_files": 292,
+  "deduplicated_files": 328,
+  "archive_bytes": 1343944,
+  "visual_bytes": 71857,
+  "windows_retired": true,
+  "linux_scratch": "/tmp/rgn-lab-context-owner-20261031",
+  "linux_present_at_finalization": false,
+  "linux_status": "Already absent before archival. Completed cohorts and review had been copied to workspace;no complete /tmp archival or reclaimed-byte claim.",
+  "policy": "Verify every workspace scratch file against archive before deleting only this resolved exact directory. Preserve configured builds and active references;no new SDK/build tree.",
+  "verified_utc": "2026-10-31T02:44:32.334908+00:00"
+}

@@ -11,6 +11,9 @@
 namespace rgn::test_lab {
 
 class Terrain;
+namespace physics_detail {
+struct JoltPhysicsContext;
+}
 
 class PhysicsWorld final {
 public:
@@ -71,8 +74,7 @@ public:
     [[nodiscard]] const std::string& error() const noexcept;
 
 private:
-    struct Implementation;
-    std::unique_ptr<Implementation> implementation_;
+    std::unique_ptr<physics_detail::JoltPhysicsContext> implementation_;
 };
 
 } // namespace rgn::test_lab

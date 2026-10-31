@@ -89,9 +89,19 @@ privée en valeurs, unique application World. Quatre seuls CTests par OS avant/a
 cinq catégories72/6/6/6/12, douze CSV identiques et149 JSON/NDJSON conservés hors
 les deux métriques CPU. World original et deux unités candidates stricts/cognitifs
 propres ; échec initial du wrapper de collecte conservé, même build réutilisé.
-Suite : contexte de contact isolé avec état solveur, validité source/observation,
-horloge possédée et ressources bornées avant raccord ; ne pas livrer l’overlay
-de diagnostic ou cacher un World dans `step`. Recherche58 : lot distinct.
+Le [propriétaire de contexte](../test/benchmarks/reports/lab-context-owner-20261031/README.md)
+est maintenant extrait : `physics/context.h` orchestre initialisation/pas sous
+concept ; `physics/jolt_context.h/.cpp` possède le backend et ses ressources.
+World garde méthodes publiques et une allocation. Quatre seuls contrats par OS,
+cinq catégories18/24/36/18/18, mêmes sorties854/143/2/25 et149 JSON/NDJSON hors
+deux CPU, douze CSV identiques ; référence précédente réutilisée sans rebuild.
+24 blocs conservés, trois unités strictes/cognitives propres après réparation
+des includes et conversions de fixture ; premiers échecs conservés.
+Suite : capture possédée solveur/faits externes, validité source/observation,
+horloge et ressources/travail bornés du worker, puis raccord au driver. Le backend
+privé est désormais accessible sans overlay/.cpp ; ne plus extraire une seconde
+façade avant ce travail concret. Ne pas restaurer le World vivant ni cacher un
+World dans le modèle stateless. Recherche58 : lot distinct.
 Garder les refus Ground, l’unique autorité World et les budgets. Les anciennes limites restent
 ouvertes ; aucune case close par le regroupement. Compteur128/222,11 tickets actifs.
 [Commandes et propriétaires](gradle_build.md). Aucun job vivant après qualification.

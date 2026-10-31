@@ -40,7 +40,10 @@ public ou backend de contact livré ; son contexte doit encore posséder
 historique, horloge et ressources. La [préparation physique commune](test/benchmarks/reports/lab-step-context-20261031/README.md)
 retire le bloc d’admission couplé au World : contrat statique, source/temps
 explicites et application unique conservée, quatre seuls CTests par OS et
-sorties physiques identiques. Le worker reste à intégrer ; recherche cognitive58 en dette.
+sorties physiques identiques. Le [propriétaire de contexte](test/benchmarks/reports/lab-context-owner-20261031/README.md) sépare maintenant
+backend privé et cycle de vie statique : même allocation, remplacement atomique
+et pas unique, quatre contrats par OS. Priorité suivante : capture/validité
+solveur et ressources bornées du worker ; recherche cognitive58 reste distincte.
 Le [raccord de façade](test/benchmarks/reports/engine-driven-origin-20261030/README.md)
 transmet désormais ce même reçu après attente/replanification/publication.
 C++, C, Java et Studio transportent désormais les mêmes faits dans leurs

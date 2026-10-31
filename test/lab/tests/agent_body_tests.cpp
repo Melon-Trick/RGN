@@ -13,6 +13,7 @@
 #include "support/actuation_settings_contract.h"
 #include "support/physical_parking_contract.h"
 #include "support/step_preparation_contract.h"
+#include "support/context_contract.h"
 
 #include <array>
 #include <cmath>
@@ -234,6 +235,7 @@ void bodyJourney(float scale, float halfHeight, Vec3 axis) {
 
 int main() {
     try {
+        test::context_contract::run();
         test::step_context::run();
         test::physicalParkingContracts();
         test::actuationSettingsContracts();
