@@ -37,7 +37,10 @@ extrait dans l’ajusteur, avec adaptateur stateless et recherche conservés.
 Deux contrats directs puis un seul modèle final par OS, cinq catégories
 de substitution et contrôles de coût ciblés passent. Aucun nouveau port
 public ou backend de contact livré ; son contexte doit encore posséder
-historique, horloge et ressources. La recherche cognitive 58 reste en dette.
+historique, horloge et ressources. La [préparation physique commune](test/benchmarks/reports/lab-step-context-20261031/README.md)
+retire le bloc d’admission couplé au World : contrat statique, source/temps
+explicites et application unique conservée, quatre seuls CTests par OS et
+sorties physiques identiques. Le worker reste à intégrer ; recherche cognitive58 en dette.
 Le [raccord de façade](test/benchmarks/reports/engine-driven-origin-20261030/README.md)
 transmet désormais ce même reçu après attente/replanification/publication.
 C++, C, Java et Studio transportent désormais les mêmes faits dans leurs

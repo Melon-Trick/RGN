@@ -530,7 +530,11 @@ par OS puis seul modèle final, 13 tests Python exacts, 36 traces et CSV identiq
 Deux unités strictes ; recherche cognitive héritée 60→58, nouveaux helpers propres.
 Huit triplets contrôlés par OS : variation interne médiane −1,0 %/+1,4 %, références
 stables et limites inchangées. Ni gain CPU ni qualification des 21 benchmarks.
-Le contact exige encore source, horloge et ressources de son contexte de rollout,
+La [préparation physique commune](test/benchmarks/reports/lab-step-context-20261031/README.md) est qualifiée : source et temps explicites,
+commande privée en valeurs, admission statique substituable et unique application
+World. Quatre seuls CTests par OS et cinq catégories ; douze CSV identiques et
+149 JSON/NDJSON conservés hors deux métriques CPU. Ancien bloc/commande Jolt retirés.
+Le contact exige encore validité source, horloge possédée et ressources de son contexte de rollout,
 sans World vivant caché dans le modèle. API/ABI/défauts/budgets conservés.
 Les capacités physiques restent à raccorder ; aucun nouveau mode de navigation.
 Le probe de layout garde son `main` cognitif29 hérité, reproduit à la référence ;

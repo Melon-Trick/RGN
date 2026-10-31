@@ -1,0 +1,69 @@
+{
+  "base": "c1792d95cbe61b542a76c990741a95e279ade303",
+  "platforms": {
+    "windows": {
+      "tests": 4,
+      "historical_stdout_rows": {
+        "rgn.lab-ground-physics": 854,
+        "rgn.lab-agent-body": 142,
+        "rgn.lab-update-observation": 2,
+        "rgn.lab-physics-admission": 25
+      },
+      "artifacts": {
+        ".csv": 12,
+        ".json": 92,
+        ".ndjson": 57
+      },
+      "changed_metrics_excluded": [
+        "initial_query_milliseconds",
+        "wall_clock_milliseconds"
+      ],
+      "new_categories": {
+        "prepared": 72,
+        "servo_refusal": 6,
+        "response_refusal": 6,
+        "obstacle_refusal": 6,
+        "exceptions": 12
+      }
+    },
+    "linux": {
+      "tests": 4,
+      "historical_stdout_rows": {
+        "rgn.lab-update-observation": 2,
+        "rgn.lab-physics-admission": 25,
+        "rgn.lab-agent-body": 142,
+        "rgn.lab-ground-physics": 854
+      },
+      "artifacts": {
+        ".csv": 12,
+        ".json": 92,
+        ".ndjson": 57
+      },
+      "changed_metrics_excluded": [
+        "initial_query_milliseconds",
+        "wall_clock_milliseconds"
+      ],
+      "new_categories": {
+        "prepared": 72,
+        "servo_refusal": 6,
+        "response_refusal": 6,
+        "obstacle_refusal": 6,
+        "exceptions": 12
+      }
+    }
+  },
+  "scope": "Only four direct Lab CTests before/after. No SDK/Ground generalized capability,contact rollout,parking,benchmark or global pass claimed.",
+  "remaining": {
+    "checked": 128,
+    "total": 222,
+    "open": 94
+  },
+  "initial_failure": "Linux first catalog blocked by one extra parenthesis in scratch wrapper. Build passed,no native tests launched. Fixed wrapper syntax checked then same four contracts replayed in reused build;initial report retained.",
+  "review": "Reference World and candidate World/agent-body units pass strict and cognitive with included owned headers;no suppression.",
+  "unchanged_owners": [
+    "candidate initialization/body settings",
+    "public validation/refusal gate and serialized publication",
+    "sleep permission",
+    "state/actuation/terrain observations"
+  ]
+}

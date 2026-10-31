@@ -83,9 +83,15 @@ puis seul modèle final, 13 tests de scopes ; 36 traces et CSV conservés,
 cinq catégories de substitution. Deux unités strictes propres ; complexité
 de recherche héritée 60→58 ouverte sous LINT-002. Huit triplets contrôlés
 par OS passent : −1,0 % Windows/+1,4 % Linux, aucun gain CPU annoncé.
-Suite : contexte de contact isolé avec état solveur/source/horloge/ressources
-possédés avant raccord ; ne pas livrer l’overlay de diagnostic ou cacher un
-World dans `step`. La recherche reste un lot de simplification distinct.
+La [préparation physique commune](../test/benchmarks/reports/lab-step-context-20261031/README.md)
+consomme maintenant source/temps explicites et admission Jolt statique ; commande
+privée en valeurs, unique application World. Quatre seuls CTests par OS avant/après,
+cinq catégories72/6/6/6/12, douze CSV identiques et149 JSON/NDJSON conservés hors
+les deux métriques CPU. World original et deux unités candidates stricts/cognitifs
+propres ; échec initial du wrapper de collecte conservé, même build réutilisé.
+Suite : contexte de contact isolé avec état solveur, validité source/observation,
+horloge possédée et ressources bornées avant raccord ; ne pas livrer l’overlay
+de diagnostic ou cacher un World dans `step`. Recherche58 : lot distinct.
 Garder les refus Ground, l’unique autorité World et les budgets. Les anciennes limites restent
 ouvertes ; aucune case close par le regroupement. Compteur128/222,11 tickets actifs.
 [Commandes et propriétaires](gradle_build.md). Aucun job vivant après qualification.

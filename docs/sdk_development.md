@@ -197,7 +197,10 @@ est maintenant derrière `IMotionDriverRollout`, dans le propriétaire existant 
 la composition conserve l’adaptateur stateless et les modèles publics. Les
 branches horizon/immédiat et la sélection finale comptent chaque intégration
 sans retenue d’observation ou de crédit. Objectif et recherche restent communs.
-Le futur backend de contacts doit encore posséder ressources/source/horloge ;
+La [préparation physique Lab](../test/benchmarks/reports/lab-step-context-20261031/README.md)
+consomme une source/observation et un temps explicites ; son concept d’admission
+sépare les lectures Jolt du calcul commun. Seul World applique sa commande privée.
+Le futur backend de contacts doit encore posséder ressources/validité source/horloge ;
 les contrôles ciblés ne livrent pas cette intégration.
 Le scope `java-driven-receipt`
 sélectionne trois seuls gardes Java/ABI ; le main Gradle ciblé est

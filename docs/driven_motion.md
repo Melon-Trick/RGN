@@ -84,7 +84,10 @@ maintenant ces évaluations dans le propriétaire du driver. L’entrée existan
 compose `StatelessMotionDriverRollout` ; objectif, sélection, appels/crédits et
 erreurs restent conservés. Les vues empruntées ne survivent pas au fit.
 Les scopes `motion-driver-evaluation` (deux contrats) et `motion-model-api`
-(un seul modèle) gardent leurs périmètres. Un futur contexte de contact devra posséder
+(un seul modèle) gardent leurs périmètres. Le [préparateur Lab commun](../test/benchmarks/reports/lab-step-context-20261031/README.md)
+isole aussi source, temps et admission Jolt sous contrat statique ; sa commande
+privée reste appliquée une seule fois par World. Aucun port SDK nouveau.
+Un futur contexte de contact devra posséder
 snapshot, sources/observations, temps et workspaces isolés sous limites
 explicites, sans mutation du World vivant ni cache global implicite. La preuve
 suppose topologie et propriétés compatibles ; ses334–814 octets de snapshot

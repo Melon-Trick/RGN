@@ -44,7 +44,9 @@ derrière un contrat privé et son adaptateur stateless : deux seuls CTests
 avant/après par OS, puis seul modèle final ; 13 tests de scopes par OS.
 36 traces/CSV conservés, cinq catégories de substitution ; coût synthétique
 −1,0 % Windows/+1,4 % Linux sous les contrôles existants, sans gain CPU annoncé.
-Contact/parking restent ouverts ; recherche cognitive héritée 60→58 suivie
+La [préparation physique commune](test/benchmarks/reports/lab-step-context-20261031/README.md) consomme une source/horloge explicites et un contrat
+d’admission privé : quatre seuls CTests par OS, cinq catégories et sorties
+physiques conservées. Contact/parking restent ouverts ; recherche cognitive héritée 60→58 suivie
 sous ARCH-001/LINT-002. Le probe de layout garde sa
 complexité cognitive héritée29 sous ARCH-001/LINT-002.
 Coût multidomaine qualifié : borne pure partagée, sans cache ni allocation ;

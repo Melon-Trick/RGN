@@ -1,7 +1,6 @@
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/test_lab/obstacle_motion.h>
 #include <rgn/test_lab/physics/terrain_contact.h>
-#include <rgn/test_lab/physics/velocity_servo.h>
 #include <rgn/test_lab/physics_world.h>
 #include <rgn/test_lab/scenario.h>
 #include <rgn/test_lab/terrain.h>
@@ -17,6 +16,8 @@
 #include <tuple>
 #include <utility>
 #include <variant>
+
+#include "physics/step_preparation.h"
 
 // Jolt requires its prelude before every narrower Jolt header.
 // clang-format off
@@ -242,28 +243,27 @@ struct InitializedPhysicsInputs {
     Vec3 gravity;
 };
 
-// Private one-call command, never a retained/public capability. Preparation and
-// application run under the same serialized World operation, with no callback,
-// reentry or mutation between them. Shapes/observations belong to that owner;
-// no candidate or borrowed body can escape to another World or later tick.
-// Store the actual backend inputs, not the expected velocity/pose response.
-// This preserves the distinction needed by a model-driven host: applying a
-// predicted velocity to another servo would prepare a different force.
-struct PreparedPhysicsStep {
-    JPH::Vec3 force;
-    JPH::RVec3 obstaclePosition;
-    JPH::EActivation activation;
-    float interval;
-};
+using physics_detail::PhysicsStepPreparation;
+using physics_detail::PhysicsStepRefusal;
+using physics_detail::PreparedPhysicsStep;
 
-struct PhysicsStepRefusal {
-    PhysicsStepFailure cause;
-    const char* message;
-};
+// Read-only adapter over the same serialized backend. Shape lookups stay lazy:
+// response only after a successful servo, obstacle only after response admission.
+// No World command, body borrow or user callback escapes this one operation.
+struct JoltStepAdmission {
+    const JPH::BodyInterface& bodies;
+    JPH::BodyID agent;
+    JPH::BodyID movingObstacle;
 
-// A refusal has no applicable command. Diagnostic text is borrowed static
-// storage; only the typed cause carries failure semantics.
-using PhysicsStepPreparation = std::variant<PreparedPhysicsStep, PhysicsStepRefusal>;
+    [[nodiscard]] bool
+    response(const physics_detail::PhysicsStepSource& source, Vec3 force, float interval) const {
+        return representableActuationResponse(
+            source.actuator, force, source.position, interval, *bodies.GetShape(agent));
+    }
+    [[nodiscard]] bool obstacle(Vec3 position) const {
+        return shapeBoundsRepresentable(*bodies.GetShape(movingObstacle), position);
+    }
+};
 
 } // namespace
 
@@ -565,36 +565,27 @@ PhysicsStepPreparation PhysicsWorld::Implementation::prepareStep(const PhysicsAc
                                                                 Vec3 desiredVelocity,
                                                                 float simulationTime,
                                                                 float deltaTime) const {
-    const auto& bodies = physics.GetBodyInterface();
-    const auto servo = prepareVelocityServo(observed.velocity, desiredVelocity, observed.linearDamping,
-        observed.maximumAcceleration, observed.actuatorMass, deltaTime);
-    if (!servo.prepared())
-        return PhysicsStepRefusal{servo.failure, servo.message};
-    if (!representableActuationResponse(observed, servo.force, state.position,
-                                        deltaTime, *bodies.GetShape(agentBody)))
-        return PhysicsStepRefusal{PhysicsStepFailure::unrepresentableResponse,
-                                 "linear actuator response or free bounds are not representable in Jolt"};
-    const auto movingObstacle = sampleObstaclePosition(
-        inputs->terrain, inputs->obstacle, simulationTime + deltaTime);
-    if (!shapeBoundsRepresentable(*bodies.GetShape(obstacleBody), movingObstacle))
-        return PhysicsStepRefusal{PhysicsStepFailure::unrepresentableObstacle,
-                                 "obstacle step position or bounds are not representable in Jolt"};
-    return PreparedPhysicsStep{toPhysicsVector(servo.force), toPhysics(movingObstacle),
-                               desiredVelocity == Vec3{} ? JPH::EActivation::DontActivate
-                                                         : JPH::EActivation::Activate,
-                               deltaTime};
+    const physics_detail::PhysicsStepSource source{
+        observed, state.position, inputs->terrain, inputs->obstacle};
+    const physics_detail::PhysicsStepRequest request{desiredVelocity, simulationTime, deltaTime};
+    const JoltStepAdmission admission{physics.GetBodyInterface(), agentBody, obstacleBody};
+    return physics_detail::preparePhysicsStep(source, request, admission);
 }
 
 PhysicsStepResult PhysicsWorld::Implementation::applyStep(const PreparedPhysicsStep& command) {
     auto& bodies = physics.GetBodyInterface();
-    bodies.MoveKinematic(
-        obstacleBody, command.obstaclePosition, JPH::Quat::sIdentity(), command.interval);
+    bodies.MoveKinematic(obstacleBody,
+                         toPhysics(command.obstaclePosition),
+                         JPH::Quat::sIdentity(),
+                         command.interval);
     // A zero target still brakes an active body through the same bounded force.
     // It must not reset Jolt's sleep timer on every servo tick, or a host that
     // explicitly permits sleeping can never observe solver-owned rest. A nonzero
     // target wakes the body; contacts retain Jolt's ordinary wake-up semantics.
     // No velocity, acceleration or position is rounded or overwritten here.
-    bodies.AddForce(agentBody, command.force, command.activation);
+    bodies.AddForce(agentBody,
+                    toPhysicsVector(command.force),
+                    command.activate ? JPH::EActivation::Activate : JPH::EActivation::DontActivate);
 
     const auto updateError = physics.Update(command.interval, 1, allocator.get(), jobs.get());
     observe();

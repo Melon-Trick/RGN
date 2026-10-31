@@ -38,8 +38,10 @@ extraite dans le propriétaire existant, avec adaptateur stateless commun :
 36 traces et CSV conservés par OS, cinq catégories de contrat, deux seuls
 CTest avant/après puis un seul final et 13 tests de scopes par OS. Contrôles
 de coût ciblés passants ; complexité héritée 58 ouverte. Préparer ensuite
-source, horloge et ressources possédées du contexte de contact, sans nouvelle
-autorité ou réglage caché.
+les ressources et la validité du contexte de contact. La [préparation physique commune](test/benchmarks/reports/lab-step-context-20261031/README.md)
+isole maintenant source/temps/commande et admission Jolt : quatre seuls CTests
+par OS, cinq catégories, douze CSV et 149 fichiers JSON/NDJSON conservés par OS.
+Aucun backend de contacts ni nouvelle autorité ou réglage caché.
 Compteur128/222 inchangé ; aucune case composite close.
 
 | Périmètre | État et suite |
