@@ -549,7 +549,13 @@ hors portée. Travail cumulatif en opérations, sans remboursement à destructio
 distinct des crédits modèle/solveur/CPU. Le [raccord privé au vrai ajusteur](test/benchmarks/reports/lab-driver-branch-20261031/README.md) utilise maintenant la branche possédée : 90 variantes et 15 fits physiques par OS.
 Source/gravité fermées liées exactement ; refus et reçus réels conservés.
 Objectif/recherche/stateless inchangés.
-Suite : admission/fraîcheur et ressources de tentative, puis parcours composés avant exposition. Pas
+Le [pas transactionnel privé](test/benchmarks/reports/driven-step-composition-20261031/README.md) reçoit maintenant ce backend : suivi/support communs,
+offset centre/ancre obligatoire et admission extérieure sous le checkpoint existant.
+Six seuls CTests avant/après par OS, 48 tentatives physiques par OS et douze revues
+strictes/cognitives passent ; les anciens résultats restent identiques.
+La fraîcheur et les permissions testées appartiennent à l’hôte de fixture.
+Suite : ressources des workers et read-set de tentative dans leur propriétaire,
+puis parcours complets avant exposition. Pas
 de parking/contact SDK livré. API/ABI/défauts/budgets publics conservés.
 Les capacités physiques restent à raccorder ; aucun nouveau mode de navigation.
 Le probe de layout garde son `main` cognitif29 hérité, reproduit à la référence ;
@@ -965,8 +971,7 @@ avec replay sous concept indépendant de Jolt et états/refus synchrones. Huit
 revues strictes/cognitives passent, sans nouvelle suppression. Métadonnées
 1 424→1 328 octets sur les deux OS par ordre des champs alignés, O(B) inchangé,
 sans gain CPU/RSS annoncé. Le quota de capture exclut explicitement worker,
-géométrie et allocations Jolt ; leur admission de tentative et le raccord au
-driver restent ouverts, sans certification générale de fraîcheur/contact.
+géométrie et allocations Jolt. Le driver privé et le [pas transactionnel commun](test/benchmarks/reports/driven-step-composition-20261031/README.md) sont maintenant raccordés dans leur périmètre ; offset corporel obligatoire, contrôles appliqués une fois et rollback de suivi seuls. Leur admission de tentative, les ressources des workers et le read-set de production restent ouverts, sans certification générale de fraîcheur/contact. La gravité réelle ajoutée porte les métadonnées de branche à1 344 octets ; aucun nouveau gain mémoire ou CPU annoncé.
 
 Le [coût de travail réservé](test/benchmarks/reports/reserved-driven-work-20261030/README.md)
 reste désormais indépendant de l'admission du candidat ; correction dans le

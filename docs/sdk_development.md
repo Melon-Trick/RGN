@@ -216,7 +216,13 @@ Lab directs sont ajoutés seulement si leur contexte backend est modifié.
 Le [raccord privé au vrai ajusteur](../test/benchmarks/reports/lab-driver-branch-20261031/README.md) utilise maintenant la branche possédée : 90 variantes et 15 fits physiques par OS.
 Source/gravité fermées liées exactement ; refus et reçus réels conservés.
 Objectif/recherche/stateless inchangés.
-Suite : admission/fraîcheur et ressources de tentative, puis parcours composés avant exposition. Aucun mode SDK/C/Java/Studio de contact n'est livré.
+Le [pas transactionnel privé](../test/benchmarks/reports/driven-step-composition-20261031/README.md) reçoit maintenant ce backend : suivi/support communs,
+offset centre/ancre obligatoire et admission extérieure sous le checkpoint existant.
+Six seuls CTests avant/après par OS, 48 tentatives physiques par OS et douze revues
+strictes/cognitives passent ; les anciens résultats restent identiques.
+La fraîcheur et les permissions testées appartiennent à l’hôte de fixture.
+Suite : ressources des workers et read-set de tentative dans leur propriétaire,
+puis parcours complets avant exposition. Aucun mode SDK/C/Java/Studio de contact n'est livré.
 Le scope `java-driven-receipt`
 sélectionne trois seuls gardes Java/ABI ; le main Gradle ciblé est
 `JavaDrivenReceiptTest`. Le scope C distinct `driven-receipt-abi` garde ses

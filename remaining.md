@@ -48,7 +48,7 @@ fermée solveur/faits/horloge et worker fourni, sans mutation du World vivant.
 Cinq catégories, 90 variantes/540 pas source/1 620 prévisions par OS ; cinq seuls
 CTests et 14 tests Python de sélection. Mémoire payload/métadonnées et opérations
 bornées séparément ; worker/géométrie/CPU hors de ces quotas. Composer ensuite
-l’admission/fraîcheur et les ressources de tentative. Le [driver privé](test/benchmarks/reports/lab-driver-branch-20261031/README.md) est raccordé : 90 variantes et 15 fits physiques par OS, contrôles choisis appliqués une fois. Qualifier ensuite les parcours composés avant exposition. Aucune capacité SDK de contact/parking livrée.
+l’admission/fraîcheur et les ressources de tentative. Le [driver privé](test/benchmarks/reports/lab-driver-branch-20261031/README.md) est raccordé : 90 variantes et 15 fits physiques par OS, contrôles choisis appliqués une fois. Le [pas transactionnel natif](test/benchmarks/reports/driven-step-composition-20261031/README.md) accepte maintenant ce backend et son offset corporel explicite : six seuls CTests avant/après par OS, quatre catégories/48 tentatives physiques par OS, douze revues strictes/cognitives. Admission extérieure sans refund de travail ni restauration physique. Ressources des workers, read-set de production et parcours complets restent à composer avant exposition. Aucune capacité SDK de contact/parking livrée.
 Compteur128/222 inchangé ; aucune case composite close.
 
 | Périmètre | État et suite |

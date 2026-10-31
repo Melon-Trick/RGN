@@ -54,7 +54,13 @@ qualifie maintenant source/solveur/horloge fermés et rejeu sur worker fourni :
 et 14 tests Python de sélection. Payload/métadonnées bornés, travail cumulatif
 distinct du solveur/CPU ; ressources du worker préadmis exclues de ce quota.
 Le [raccord privé au driver](test/benchmarks/reports/lab-driver-branch-20261031/README.md) est qualifié : 90 variantes horizon/immédiat et 15 fits physiques par OS ; contrôles choisis appliqués une fois, recherche inchangée.
-Suite : admission/fraîcheur et ressources de tentative, puis parcours composés avant exposition.
+Le [pas transactionnel privé](test/benchmarks/reports/driven-step-composition-20261031/README.md) reçoit maintenant ce backend : suivi/support communs,
+offset centre/ancre obligatoire et admission extérieure sous le checkpoint existant.
+Six seuls CTests avant/après par OS, 48 tentatives physiques par OS et douze revues
+strictes/cognitives passent ; les anciens résultats restent identiques.
+La fraîcheur et les permissions testées appartiennent à l’hôte de fixture.
+Suite : ressources des workers et read-set de tentative dans leur propriétaire,
+puis parcours complets avant exposition.
 Contact/parking publics restent ouverts ; recherche cognitive héritée 60→58 suivie
 sous ARCH-001/LINT-002. Le probe de layout garde sa
 complexité cognitive héritée29 sous ARCH-001/LINT-002.

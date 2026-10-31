@@ -1,11 +1,13 @@
 #include <rgn/motion/agent/agent_profile.h>
 #include <rgn/motion/control/controller_intent_access.h>
 #include <rgn/motion/control/controller_step_transaction.h>
+#include <rgn/motion/control/driven_step.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/movement_prediction_mode.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
 #include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/motion/control/velocity_intent.h>
+#include <rgn/motion/models/motion_driver_rollout.h>
 #include <rgn/motion/models/motion_driver_target.h>
 #include <rgn/motion/models/navigation_motion_driver.h>
 #include <rgn/motion/models/navigation_motion_model.h>
@@ -48,7 +50,8 @@ struct DrivenBodyPreparation {
 };
 
 // Borrow already validated intent/settings/profile/observation for this call.
-// The model contract permits pure thread-safe forecasts, never live-body writes.
+// The rollout contract permits isolated forecasts, never live-body writes.
+// Composition owns its serialized source/clock/workspace and attempt validity.
 // No controller cursor, lifecycle, terrain/reservation oracle or publication is
 // accessible here. A hostParking source records the caller's explicit promise,
 // not an observed hold or a new capability/certificate. The caller separately
@@ -58,7 +61,7 @@ struct DrivenBodyPreparation {
 // Model/callback time, allocations, support queries, rollback and host effects
 // retain their owners/costs. No performance or asymptotic gain is claimed.
 DrivenBodyPreparation prepareDrivenBody(const NavigationAgentProfile& agent,
-                                        const INavigationMotionModel& model,
+                                        const motion_detail::IMotionDriverRollout& rollout,
                                         const NavigationDrivenSettings& settings,
                                         const NavigationDrivenState& observed,
                                         const MovementCommand& command,
@@ -103,7 +106,7 @@ DrivenBodyPreparation prepareDrivenBody(const NavigationAgentProfile& agent,
                                                true,
                                                braking || command.reachedPathEnd);
         auto driven = motion_detail::driveMotionTarget(
-            model,
+            rollout,
             settings.driver,
             settings.environment,
             observed.motion.state,
@@ -125,15 +128,24 @@ DrivenBodyPreparation prepareDrivenBody(const NavigationAgentProfile& agent,
     return result;
 }
 
-NavigationDrivenMovement driveMovementStep(MovementController& controller,
-                                           const INavigationMotionModel& model,
-                                           const NavigationDrivenSettings& settings,
-                                           const NavigationDrivenState& observed,
-                                           float deltaTime,
-                                           bool anticipate,
-                                           std::optional<NavigationDrivenStepOrigin>* origin) {
+} // namespace
+
+NavigationDrivenMovement
+motion_detail::driveMovementStep(MovementController& controller,
+                                 const IMotionDriverRollout& rollout,
+                                 const NavigationDrivenSettings& settings,
+                                 const NavigationDrivenState& observed,
+                                 float deltaTime,
+                                 bool anticipate,
+                                 std::optional<NavigationDrivenStepOrigin>* origin) {
+    if (origin)
+        origin->reset();
     NavigationDrivenMovement result;
-    if (!controller.valid() || !model.valid() || !settings.valid() || !observed.valid()
+    if (!movementPredictionSupportsDriven(controller.predictionMode())) {
+        result.status = NavigationDrivenStatus::unsupportedPlan;
+        return result;
+    }
+    if (!controller.valid() || !rollout.valid() || !settings.valid() || !observed.valid()
         || !std::isfinite(deltaTime) || deltaTime <= 0)
         return result;
     const auto* plan = controller.motionPlan();
@@ -150,8 +162,13 @@ NavigationDrivenMovement driveMovementStep(MovementController& controller,
         result.status = NavigationDrivenStatus::commandRejected;
         return result;
     }
-    const auto body = prepareDrivenBody(
-        controller.agent(), model, settings, observed, command, controller.isBraking(), deltaTime);
+    const auto body = prepareDrivenBody(controller.agent(),
+                                        rollout,
+                                        settings,
+                                        observed,
+                                        command,
+                                        controller.isBraking(),
+                                        deltaTime);
     result.modelSteps = body.modelSteps;
     if (!body.candidate) {
         result.status = NavigationDrivenStatus::commandRejected;
@@ -185,7 +202,6 @@ NavigationDrivenMovement driveMovementStep(MovementController& controller,
     transaction.commit();
     return result;
 }
-} // namespace
 NavigationDrivenMovement driveMovement(MovementController& controller,
                                        const INavigationMotionModel& model,
                                        const NavigationDrivenSettings& settings,
@@ -198,6 +214,7 @@ NavigationDrivenMovement driveMovement(MovementController& controller,
         unsupported.status = NavigationDrivenStatus::unsupportedPlan;
         return unsupported;
     }
+    const motion_detail::StatelessMotionDriverRollout rollout{model};
     bool anticipate{};
     std::size_t work{};
     if (controller.valid() && model.valid() && settings.valid() && observed.valid()
@@ -209,8 +226,8 @@ NavigationDrivenMovement driveMovement(MovementController& controller,
         for (std::size_t i = 0;
              i < motion_detail::ControllerIntentAccess::predictionSteps(controller);
              ++i) {
-            const auto step =
-                driveMovementStep(controller, model, settings, state, deltaTime, false, nullptr);
+            const auto step = motion_detail::driveMovementStep(
+                controller, rollout, settings, state, deltaTime, false, nullptr);
             work += step.modelSteps;
             if (!step.movement.valid) {
                 anticipate = true;
@@ -221,8 +238,8 @@ NavigationDrivenMovement driveMovement(MovementController& controller,
                 break;
         }
     }
-    auto result =
-        driveMovementStep(controller, model, settings, observed, deltaTime, anticipate, &origin);
+    auto result = motion_detail::driveMovementStep(
+        controller, rollout, settings, observed, deltaTime, anticipate, &origin);
     result.modelSteps += work;
     return result;
 }

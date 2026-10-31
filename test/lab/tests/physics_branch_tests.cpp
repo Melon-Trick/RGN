@@ -1,12 +1,24 @@
+#include <rgn/engine/navigation_engine.h>
+#include <rgn/engine/navigation_engine_settings.h>
 #include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/motion/agent/agent_profile.h>
+#include <rgn/motion/control/controller_step_transaction.h>
+#include <rgn/motion/control/driven_step.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/motion/models/motion_driver_rollout.h>
 #include <rgn/motion/models/motion_driver_target.h>
 #include <rgn/motion/models/navigation_motion_driver.h>
 #include <rgn/motion/models/navigation_motion_model.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/test_lab/physics/step.h>
 #include <rgn/test_lab/scenario.h>
 #include <rgn/test_lab/terrain.h>
+#include <rgn/world/geometry/triangle_soup.h>
+#include <rgn/world/volume/volume_build_settings.h>
 
 #include <algorithm>
 #include <array>
@@ -159,7 +171,7 @@ NavigationMotionDriverSettings driverSettings(float dt) {
 }
 void driverBranchContract(JoltPhysicsBranch& branch, float scale, float dt) {
     const auto map = controlMap(scale);
-    const PhysicsMotionDriverRollout rollout{branch, map};
+    const PhysicsMotionDriverRollout rollout{branch, map, Vec3{}};
     NavigationMotionEnvironment environment;
     environment.gravity = branch.linearSource()->gravity;
     const auto settings = driverSettings(dt);
@@ -285,7 +297,7 @@ struct LinearReplayProbe : ReplayProbe {
 };
 void driverTerminalCase(ReplayMode mode, const motion_detail::MotionDriverRolloutInput& input) {
     LinearReplayProbe probe{{mode}};
-    const PhysicsMotionDriverRollout rollout{probe, controlMap(1)};
+    const PhysicsMotionDriverRollout rollout{probe, controlMap(1), Vec3{}};
     std::size_t work{};
     bool refused{};
     try {
@@ -325,7 +337,7 @@ void driverRefusals() {
         driverTerminalCase(mode, input);
     }
     LinearReplayProbe probe{{ReplayMode::ready}};
-    const PhysicsMotionDriverRollout rollout{probe, controlMap(1)};
+    const PhysicsMotionDriverRollout rollout{probe, controlMap(1), Vec3{}};
     for (int axis = 0; axis < 4; ++axis) {
         auto invalid = state;
         auto wrongEnvironment = environment;
@@ -373,14 +385,14 @@ void linearCapabilityContracts() {
                           "linear adapter capability refuses rotated source");
             bool refused{};
             try {
-                const PhysicsMotionDriverRollout unsupported{branch, controlMap(1)};
+                const PhysicsMotionDriverRollout unsupported{branch, controlMap(1), Vec3{}};
             } catch (const PhysicsRolloutError& error) {
                 refused = error.cause == PhysicsBranchFailure::unsupportedSource;
             }
             requireInputs(refused && work.used() == 1, "unsupported adapter never restarts worker");
             continue;
         }
-        const PhysicsMotionDriverRollout rollout{branch, controlMap(1)};
+        const PhysicsMotionDriverRollout rollout{branch, controlMap(1), Vec3{}};
         NavigationMotionEnvironment environment;
         environment.gravity = {1, 3, -2};
         const auto settings = driverSettings(scenario.timeStep);
@@ -584,7 +596,7 @@ void driverFitCase(Category category, float scale, std::size_t& fits, std::size_
     requireInputs(branch.capture(source, time) == PhysicsBranchFailure::none,
                   "fit source captured");
     const auto map = controlMap(scale);
-    const PhysicsMotionDriverRollout rollout{branch, map};
+    const PhysicsMotionDriverRollout rollout{branch, map, Vec3{}};
     auto settings = driverSettings(dt);
     settings.predictionSteps = 1;
     settings.horizon = dt;
@@ -610,6 +622,180 @@ void driverFitCase(Category category, float scale, std::size_t& fits, std::size_
         ++wrongServo;
     ++fits;
 }
+enum class AdmissionCase {
+    accepted,
+    denied,
+    stale,
+    quota
+};
+struct AdmissionCounts {
+    std::size_t accepted{}, denied{}, stale{}, quota{}, anchor{}, published{}, applied{};
+};
+MovementController controllerFor(
+    NavigationEngine& engine, Vec3 start, float scale, float sign, const Scenario& source) {
+    VolumeBuildSettings build;
+    build.voxelSize = scale;
+    requireInputs(bool(engine.buildVolume(
+                      TriangleSoup{}, {Vec3{-8, -8, -8} * scale, Vec3{8, 8, 8} * scale}, build)),
+                  "retained free-volume corridor");
+    NavigationAgentSettings settings;
+    static_cast<void>(settings.domains.allow(navigation_domains::volume));
+    settings.body = {source.agent.radius, 2 * (source.agent.halfHeight + source.agent.radius)};
+    settings.motion.maximumSpeed = source.agent.maximumSpeed;
+    settings.motion.maximumAcceleration = source.agent.maximumAcceleration;
+    settings.motion.maximumDeceleration = source.agent.maximumAcceleration;
+    settings.motion.maximumJerk = 2048 * scale;
+    settings.tracking.maximumPredictionSteps =
+        0; // Explicit one-step host suite;no hidden fallback.
+    const auto agent = engine.createAgent(settings);
+    requireInputs(
+        agent.has_value()
+            && engine.navigate(*agent, start, start + Vec3{sign * scale * 2, 0, 0}).pathStatus
+                   == PathStatus::success,
+        "native route from the actual offset observation");
+    NavigationAgentProfile profile;
+    static_cast<void>(profile.domains.allow(navigation_domains::volume));
+    profile.radius = settings.body.radius;
+    profile.height = settings.body.height;
+    profile.maximumSpeed = settings.motion.maximumSpeed;
+    profile.maximumAcceleration = settings.motion.maximumAcceleration;
+    profile.maximumDeceleration = settings.motion.maximumDeceleration;
+    profile.maximumJerk = settings.motion.maximumJerk;
+    MovementController controller(profile, settings.tracking);
+    const auto plan = engine.motionPlan(*agent);
+    requireInputs(plan && plan->segment(0) && controller.setMotionPlan(*plan->segment(0)),
+                  "same owned route support");
+    return controller;
+}
+void sameProgress(const MovementController& a, const MovementController& b) {
+    const auto x = a.progress(), y = b.progress();
+    requireInputs(x.status == y.status && x.pathPointIndex == y.pathPointIndex
+                      && x.secondsWithoutProgress == y.secondsWithoutProgress
+                      && x.referenceRemainingDistance == y.referenceRemainingDistance,
+                  "outer admission rolls back tracking only");
+}
+void physicalAdmissionCase(
+    float scale, float sign, bool sleeping, AdmissionCase mode, AdmissionCounts& count) {
+    const float dt = 1.F / 64;
+    const auto category = sleeping ? Category::sleeping : Category::free;
+    const auto scenario = scenarioFor(category, scale, .5F, dt);
+    const Terrain terrain{scenario};
+    JoltPhysicsContext source;
+    const auto height =
+        sleeping ? scenario.agent.radius + scenario.agent.halfHeight + .25F * scale : 3.F * scale;
+    requireInputs(source.prepare(terrain, scenario, {0, 0, height}), "host source prepared");
+    Counts setup;
+    auto time = warmup(source, category, dt, setup);
+    // One extra measured tick after sleep gives a real zero derivative, rather
+    // than inventing acceleration at the tick where the solver first sleeps.
+    const auto previous = source.state.velocity;
+    requireInputs(stepPhysicsContext(source, {}, time, dt).succeeded(),
+                  "actual derivative observation");
+    time += dt;
+    const auto acceleration = (source.state.velocity - previous) / dt;
+    const Vec3 offset{0, 0, scenario.agent.radius + scenario.agent.halfHeight};
+    RetainedMemoryBudget memory{sizeof(JoltPhysicsBranch) + payloadCapacity};
+    PhysicsBranchWork work{mode == AdmissionCase::quota ? 3U : 20000U};
+    JoltPhysicsBranch branch{worker(terrain, scenario), payloadCapacity, memory, work};
+    requireInputs(branch.capture(source, time) == PhysicsBranchFailure::none,
+                  "attempt owns closed source and credits");
+    const auto map = controlMap(scale);
+    const PhysicsMotionDriverRollout rollout{branch, map, offset};
+    NavigationDrivenState observed;
+    observed.motion.state = rollout.sourceState();
+    observed.observedAcceleration = acceleration;
+    NavigationEngine engine;
+    auto controller =
+        controllerFor(engine, observed.motion.state.transform.translation, scale, sign, scenario);
+    const auto before = snapshotMotionController(controller);
+    requireInputs(before.has_value(), "outer admission checkpoint");
+    const auto physicalBefore = solverState(source);
+    NavigationDrivenSettings settings;
+    settings.parkingEnabled = false; // No unqualified host hold promise.
+    settings.environment.gravity = scenario.gravity;
+    settings.driver = driverSettings(dt);
+    settings.driver.predictionSteps = 1;
+    settings.driver.horizon = dt;
+    std::optional<NavigationDrivenStepOrigin> origin = NavigationDrivenStepOrigin::hostParking;
+    bool quota{};
+    std::size_t consumed{};
+    {
+        motion_detail::ControllerStepTransaction admission(controller);
+        try {
+            const auto candidate = motion_detail::driveMovementStep(
+                controller, rollout, settings, observed, dt, false, &origin);
+            requireInputs(
+                candidate.movement.valid && origin == NavigationDrivenStepOrigin::model
+                    && work.used() > 1,
+                "native intent,fitting,support and provenance compose on one closed source");
+            requireInputs(solverState(source) == physicalBefore,
+                          "candidate never advances live host");
+            if (mode == AdmissionCase::stale) {
+                requireInputs(stepPhysicsContext(source, {0, scale, 0}, time, dt).succeeded(),
+                              "external host observation genuinely advances");
+                requireInputs(solverState(source) != physicalBefore,
+                              "read set invalidates after real update");
+                ++count.stale;
+            } else if (mode == AdmissionCase::denied) {
+                ++count.denied; // Host explicitly revokes permission before internal publication.
+            } else {
+                requireInputs(mode == AdmissionCase::accepted,
+                              "quota must have refused during fitting");
+                admission.commit(); // Internal admission precedes the sole external application.
+                ++count.published;
+                const auto applied =
+                    stepPhysicsContext(source, map.request(candidate.next.control), time, dt);
+                requireInputs(
+                    applied.succeeded()
+                        && applied.observation.position - offset
+                               == candidate.next.motion.state.transform.translation
+                        && applied.observation.velocity
+                               == candidate.next.motion.state.linearVelocity
+                        && (applied.observation.velocity - observed.motion.state.linearVelocity)
+                                   / dt
+                               == candidate.next.observedAcceleration,
+                    "selected controls applied once equal actual offset body response and "
+                    "derivative");
+                ++count.accepted;
+                ++count.applied;
+                ++count.anchor;
+            }
+        } catch (const PhysicsRolloutError& error) {
+            quota = mode == AdmissionCase::quota && error.cause == PhysicsBranchFailure::workLimit;
+            requireInputs(quota && work.used() == 3 && !origin,
+                          "quota refuses without renewing work or leaking provenance");
+            ++count.quota;
+        }
+        consumed = work.used();
+    }
+    requireInputs(work.used() == consumed && consumed > 1,
+                  "outer rollback cannot refund cumulative branch work");
+    if (mode != AdmissionCase::accepted) {
+        sameProgress(controller, *before);
+        if (mode != AdmissionCase::stale)
+            requireInputs(solverState(source) == physicalBefore,
+                          "rejected attempt leaves host intact");
+    }
+    requireInputs(quota == (mode == AdmissionCase::quota), "original attempt outcome preserved");
+}
+void physicalAdmissionContracts() {
+    AdmissionCounts count;
+    for (float scale : {.5F, 1.F, 2.F})
+        for (float sign : {-1.F, 1.F})
+            for (bool sleeping : {false, true})
+                for (auto mode : {AdmissionCase::accepted,
+                                  AdmissionCase::denied,
+                                  AdmissionCase::stale,
+                                  AdmissionCase::quota})
+                    physicalAdmissionCase(scale, sign, sleeping, mode, count);
+    requireInputs(count.accepted == 12 && count.denied == 12 && count.stale == 12
+                      && count.quota == 12 && count.published == count.applied
+                      && count.anchor == count.applied,
+                  "complete four-category admission suite");
+    std::cout << "physical_admission accepted=" << count.accepted << " denied=" << count.denied
+              << " stale=" << count.stale << " quota=" << count.quota << " anchors=" << count.anchor
+              << " published=" << count.published << " applied=" << count.applied << '\n';
+}
 } // namespace
 
 int main() {
@@ -620,6 +806,7 @@ int main() {
         resourceContracts();
         sourceContracts();
         maximumMassContract();
+        physicalAdmissionContracts();
         std::size_t fits{}, wrongServo{};
         for (auto category : categories) {
             Counts count;

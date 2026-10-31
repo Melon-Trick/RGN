@@ -1,0 +1,42 @@
+{
+  "modules/rgn-engine/tests/CMakeLists.txt": {
+    "bytes": 76706,
+    "lf_sha256": "9de71bf59527878420b3fb88c5c0105816441af84c3c240f6591ef7b378d562a"
+  },
+  "modules/rgn-engine/src/motion/control/navigation_driven_motion.cpp": {
+    "bytes": 12457,
+    "lf_sha256": "e3d9a33103fb42bad8b61a6a4fc55998f6f2c4e3cd59b39793cb5de3d375f201"
+  },
+  "modules/rgn-engine/internal/rgn/motion/control/driven_step.h": {
+    "bytes": 2141,
+    "lf_sha256": "3f0e6b53edf0f490c77a8673bf6533190b96c9d326a576b7e0b5b719c3ccf3e2"
+  },
+  "test/lab/src/physics/motion_driver_rollout.h": {
+    "bytes": 8616,
+    "lf_sha256": "cf73037d38d88a5d10a1bea8539344af5bbf943e2f791568a7eb9bcab1ea1aaf"
+  },
+  "test/lab/tests/physics_branch_tests.cpp": {
+    "bytes": 44110,
+    "lf_sha256": "fcbbe759f214b58a590362da39eec8092101c4bf13583b4186b2c789bcdaca06"
+  },
+  "modules/rgn-engine/tests/driven_motion_tests.cpp": {
+    "bytes": 24124,
+    "lf_sha256": "addf587cd69ff44efe6888b1144895bfaac4bdb3915daad9cea0e14b37788027"
+  },
+  "modules/rgn-engine/include/rgn/motion/control/navigation_driven_motion.h": {
+    "bytes": 8727,
+    "lf_sha256": "62fc98c0cc8423d89472746f4b4cc38185f1818ea8ef0bf629ccf41d3edba18f"
+  },
+  "modules/rgn-engine/internal/rgn/motion/control/controller_step_transaction.h": {
+    "bytes": 2606,
+    "lf_sha256": "907f7c124df082986fff566540cda92d85947d34c676ee77868ed46ed84afc0f"
+  },
+  "modules/rgn-engine/internal/rgn/motion/models/motion_driver_rollout.h": {
+    "bytes": 4695,
+    "lf_sha256": "101750d3079f87c6733d1589fec9f5a471c29a8d4fad78774efd13721ce7a1bd"
+  },
+  "modules/rgn-engine/src/motion/models/navigation_motion_driver.cpp": {
+    "bytes": 13858,
+    "lf_sha256": "9e77b2501439bed242177781ce1f45cbdf966a6805b42c4443e21e95fdaf0cc7"
+  }
+}

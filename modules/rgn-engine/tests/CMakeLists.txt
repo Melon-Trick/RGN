@@ -264,6 +264,7 @@ target_link_libraries(rgn.moving-formation-api PRIVATE RGN::CAPI)
 set_tests_properties(rgn.moving-formation-api PROPERTIES ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:rgn_c>")
 rgn_native_test(rgn.driven-motion driven_motion_tests.cpp)
+target_include_directories(rgn.driven-motion PRIVATE "${PROJECT_SOURCE_DIR}/modules/rgn-engine/internal")
 rgn_native_test(rgn.engine-driven engine_driven_tests.cpp)
 rgn_native_test(rgn.engine-driven-interruption engine_driven_interruption_tests.cpp)
 rgn_native_test(rgn.engine-composite-traffic engine_composite_traffic_tests.cpp)

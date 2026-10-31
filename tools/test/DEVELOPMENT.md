@@ -57,6 +57,13 @@ test_development_scopes.py` : 14 tests dans la cohorte du 31 octobre, pas toute
 la suite Python. Réutiliser l'arbre configuré ; aucune campagne Java/Studio,
 Recast ou benchmark implicite. Ces passages ne livrent pas le raccord au driver.
 
+Pour une modification du pas piloté partagé ou de son point d’injection privé,
+`--scope driven-body --scope lab-physics-branch` rejoue les six seuls consommateurs
+directs natifs/C/Engine et la branche physique. Pour la seule fixture Lab ou son
+offset, garder `lab-physics-branch` seul. Le port `motion/control/driven_step.h`
+possède un pas sans anticipation récursive ; le caller possède son preview et
+l’admission supérieure. Aucun Python, Java, Studio ou benchmark implicite.
+
 `motion-driver-evaluation` sélectionne seulement `motion-model-api` et
 `driven-motion` : adapter de rollout, ajustement, travail et refus. Pour le
 seul témoin de modèle ou de substitution, `motion-model-api` construit et

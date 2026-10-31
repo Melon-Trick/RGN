@@ -108,7 +108,13 @@ CPU ; huit revues strictes/cognitives passent. Métadonnées −96 octets, sans 
 CPU/RSS promis. Le [raccord privé au vrai ajusteur](../test/benchmarks/reports/lab-driver-branch-20261031/README.md) utilise maintenant la branche possédée : 90 variantes et 15 fits physiques par OS.
 Source/gravité fermées liées exactement ; refus et reçus réels conservés.
 Objectif/recherche/stateless inchangés.
-Suite : admission/fraîcheur et ressources de tentative, puis parcours composés avant exposition. Les plafonds manuels World restent hérités.
+Le [pas transactionnel privé](../test/benchmarks/reports/driven-step-composition-20261031/README.md) reçoit maintenant ce backend : suivi/support communs,
+offset centre/ancre obligatoire et admission extérieure sous le checkpoint existant.
+Six seuls CTests avant/après par OS, 48 tentatives physiques par OS et douze revues
+strictes/cognitives passent ; les anciens résultats restent identiques.
+La fraîcheur et les permissions testées appartiennent à l’hôte de fixture.
+Suite : ressources des workers et read-set de tentative dans leur propriétaire,
+puis parcours complets avant exposition. Les plafonds manuels World restent hérités.
 Ne plus extraire de façade ; ne pas restaurer le World vivant, cacher un World
 dans le modèle stateless ou réinjecter une vitesse prévue dans un second servo.
 Recherche58 : lot distinct. Aucun nouveau port SDK ou parking qualifié.

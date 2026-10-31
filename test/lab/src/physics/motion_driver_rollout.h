@@ -62,6 +62,9 @@ concept LinearPhysicsBranch = PhysicsBranchReplay<Branch> && requires(const Bran
 // Private synchronous driver adapter. Borrow one already captured/admitted
 // branch and parent operation ledger; both outlive this noncopyable adapter.
 // No live World borrow, body authority, model callback or persistent allocation.
+// Caller supplies the finite world-space body-center minus navigation-anchor
+// offset. Translation changes frame only;velocities and raw failure receipts
+// retain their physical meaning. No hidden origin/radius/height default.
 // All evaluations start from the same closed observation/time, not a preceding
 // candidate. The caller must revalidate its live source before any publication.
 // Only identity-oriented translation servo capability is accepted; engine,
@@ -76,13 +79,14 @@ concept LinearPhysicsBranch = PhysicsBranchReplay<Branch> && requires(const Bran
 template <LinearPhysicsBranch Branch>
 class PhysicsMotionDriverRollout final : public motion_detail::IMotionDriverRollout {
 public:
-    PhysicsMotionDriverRollout(Branch& branch, VelocityControlMap control)
-        : branch_(branch), control_(control), source_(branch.linearSource()) {
+    PhysicsMotionDriverRollout(Branch& branch, VelocityControlMap control, Vec3 anchorOffset)
+        : branch_(branch), control_(control), source_(branch.linearSource()),
+          anchorOffset_(anchorOffset) {
         if (!source_)
             throw PhysicsRolloutError{PhysicsBranchFailure::unsupportedSource, std::nullopt};
-        if (!control_.valid())
+        if (!control_.valid() || !anchorOffset_.finite())
             throw std::invalid_argument("non-finite physical actuator map");
-        state_.transform.translation = source_->observation.position;
+        state_.transform.translation = source_->observation.position - anchorOffset_;
         state_.linearVelocity = source_->observation.velocity;
     }
     PhysicsMotionDriverRollout(const PhysicsMotionDriverRollout&) = delete;
@@ -156,7 +160,7 @@ private:
                 if (!receipt.succeeded())
                     return;
                 last.state = state_;
-                last.state.transform.translation = receipt.observation.position;
+                last.state.transform.translation = receipt.observation.position - anchorOffset_;
                 last.state.linearVelocity = receipt.observation.velocity;
                 last.linearAcceleration = (last.state.linearVelocity - previous) / interval;
                 previous = last.state.linearVelocity;
@@ -169,6 +173,7 @@ private:
     Branch& branch_;
     const VelocityControlMap control_;
     const std::optional<PhysicsLinearBranchSource> source_;
+    const Vec3 anchorOffset_;
     NavigationMotionState state_;
 };
 } // namespace rgn::test_lab::physics_detail

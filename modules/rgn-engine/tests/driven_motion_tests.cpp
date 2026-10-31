@@ -1,11 +1,14 @@
 #include <rgn/engine/navigation_engine.h>
 #include <rgn/motion/agent/agent_profile.h>
+#include <rgn/motion/control/controller_step_transaction.h>
 #include <rgn/motion/control/driven_motion_setup.h>
+#include <rgn/motion/control/driven_step.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/movement_prediction_mode.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
 #include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
+#include <rgn/motion/models/motion_driver_rollout.h>
 #include <rgn/motion/models/navigation_motion_model.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/navigation/foundation/navigation_types.h>
@@ -107,6 +110,62 @@ void unchanged(const MovementController& a, const MovementController& b) {
                 && x.secondsWithoutProgress == y.secondsWithoutProgress
                 && x.referenceRemainingDistance == y.referenceRemainingDistance,
             "refused model step must preserve controller progress");
+}
+void composedStepContracts(NavigationEngine& engine) {
+    std::size_t accepted{}, rollbacks{};
+    for (float y : {-3.F, 0.F, 3.F})
+        for (bool reverse : {false, true}) {
+            const Vec3 start{reverse ? 4.F : -4.F, y, 0};
+            const auto routeOwner = route(engine, start, {-start.x, y, 0});
+            MovementControllerSettings tracking;
+            tracking.maximumPredictionSteps =
+                0; // Caller explicitly chooses this single-step suite.
+            MovementController legacy(routeOwner.agent(), tracking),
+                composed(routeOwner.agent(), tracking);
+            require(legacy.setMotionPlan(test::requiredMotionPlan(routeOwner))
+                        && composed.setMotionPlan(test::requiredMotionPlan(routeOwner)),
+                    "shared retained route");
+            NavigationDrivenState state;
+            state.motion.state.transform.translation = start;
+            state.motion.state.transform.forward = {reverse ? -1.F : 1.F, 0, 0};
+            NavigationDrivenSettings settings;
+            settings.parkingEnabled = false;
+            settings.driver.predictionSteps = 1;
+            settings.driver.horizon = dt;
+            GroundVehicleMotionModel model;
+            const motion_detail::StatelessMotionDriverRollout rollout{model};
+            std::optional<NavigationDrivenStepOrigin> expectedOrigin, origin;
+            const auto expected = driveMovement(legacy, model, settings, state, dt, expectedOrigin);
+            const auto before = snapshotMotionController(composed);
+            require(before.has_value(), "tracking checkpoint before outer admission");
+            {
+                motion_detail::ControllerStepTransaction admission(composed);
+                origin = NavigationDrivenStepOrigin::hostParking; // Must not leak into a refused
+                                                                  // attempt.
+                const auto candidate = motion_detail::driveMovementStep(
+                    composed, rollout, settings, state, dt, false, &origin);
+                require(
+                    candidate.movement.valid && candidate.status == expected.status
+                        && candidate.modelSteps == expected.modelSteps && origin == expectedOrigin
+                        && candidate.next.motion.state.transform
+                               == expected.next.motion.state.transform
+                        && candidate.next.motion.state.linearVelocity
+                               == expected.next.motion.state.linearVelocity
+                        && candidate.movement.target == expected.movement.target
+                        && candidate.movement.pathPointIndex == expected.movement.pathPointIndex,
+                    "private backend step preserves public stateless selection and route facts");
+                ++accepted;
+                // Explicit simulated host refusal: no commit; controller authority stays prior.
+            }
+            unchanged(composed, *before);
+            ++rollbacks;
+            const auto candidate = motion_detail::driveMovementStep(
+                composed, rollout, settings, state, dt, false, &origin);
+            require(candidate.movement.valid,
+                    "subsequent explicitly authorized attempt remains possible");
+            unchanged(composed, legacy);
+        }
+    std::cout << "composed_step accepted=" << accepted << " outer_rollbacks=" << rollbacks << '\n';
 }
 void replay(NavigationEngine& engine, bool flight, bool reverse) {
     const Vec3 start = flight ? Vec3{0, 0, reverse ? 4.F : -4.F} : Vec3{reverse ? 4.F : -4.F, 0, 0};
@@ -324,6 +383,14 @@ void rejectionAndWait(NavigationEngine& engine) {
                 && unsupportedResult.modelSteps == 0 && !unsupportedResult.movement.valid,
             "unsupported prediction refuses before any throwing model callback");
     unchanged(unsupported, *unsupportedBaseline);
+    const motion_detail::StatelessMotionDriverRollout unsupportedBackend{escaping};
+    std::optional<NavigationDrivenStepOrigin> unsupportedOrigin = NavigationDrivenStepOrigin::model;
+    const auto directUnsupported = motion_detail::driveMovementStep(
+        unsupported, unsupportedBackend, dynamics, state, dt, false, &unsupportedOrigin);
+    require(directUnsupported.status == NavigationDrivenStatus::unsupportedPlan
+                && directUnsupported.modelSteps == 0 && !unsupportedOrigin,
+            "private transaction port rejects unsupported policy before the throwing backend");
+    unchanged(unsupported, *unsupportedBaseline);
     bool rejected{};
     try {
         static_cast<void>(driveMovement(controller, escaping, dynamics, state, dt));
@@ -364,6 +431,7 @@ int main() {
         reservedWorkContracts(engine);
         rejectionAndWait(engine);
         parkingIsHostCapture(engine);
+        composedStepContracts(engine);
         for (bool flight : {false, true})
             for (bool reverse : {false, true})
                 replay(engine, flight, reverse);

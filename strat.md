@@ -47,7 +47,13 @@ source/solveur/temps fermés, worker explicitement fourni et recorder fixe. Repl
 commun sans Jolt, refus/phases et opérations cumulatives ; réservation partagée
 des seuls métadonnées/payload, sans prétendre borner worker/géométrie/RSS/CPU.
 Le [raccord privé au driver](test/benchmarks/reports/lab-driver-branch-20261031/README.md) est qualifié : 90 variantes horizon/immédiat et 15 fits physiques par OS ; contrôles choisis appliqués une fois, recherche inchangée.
-Suite : admission/fraîcheur et ressources de tentative, puis parcours composés avant exposition. Aucun
+Le [pas transactionnel privé](test/benchmarks/reports/driven-step-composition-20261031/README.md) reçoit maintenant ce backend : suivi/support communs,
+offset centre/ancre obligatoire et admission extérieure sous le checkpoint existant.
+Six seuls CTests avant/après par OS, 48 tentatives physiques par OS et douze revues
+strictes/cognitives passent ; les anciens résultats restent identiques.
+La fraîcheur et les permissions testées appartiennent à l’hôte de fixture.
+Suite : ressources des workers et read-set de tentative dans leur propriétaire,
+puis parcours complets avant exposition. Aucun
 World vivant restauré ou modèle stateless chargé d'un World ; recherche58 distincte.
 Le [raccord de façade](test/benchmarks/reports/engine-driven-origin-20261030/README.md)
 transmet désormais ce même reçu après attente/replanification/publication.
