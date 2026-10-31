@@ -247,7 +247,9 @@ et validation de données commune. Leur ajusteur compose désormais le
   [modèle couplé local](../test/benchmarks/reports/control-coupling-20261031/README.md)
   après seul échec fini, puis [sondes et modèle du domaine actif](../test/benchmarks/reports/control-poll-20261031/README.md)
   utilisant les mêmes diagonales/termes croisés/solveur. Les propositions restent
-  évaluées par le contrat original ; aucun monde, réglage ou autorité ajouté. Le driver garde validation, objectif/limites, rollout,
+  évaluées par le contrat original. Le [stencil partagé à un ou deux axes](../test/benchmarks/reports/control-face-20261031/README.md)
+  conserve l’ordre isolé et couvre ensuite les plateaux couplés sous la même
+  borne de crédits ; aucun monde, réglage ou autorité ajouté. Le driver garde validation, objectif/limites, rollout,
 travail cumulatif et dernière évaluation immédiate. Le [port privé de contrainte](../modules/rgn-engine/internal/rgn/motion/models/motion_driver_target.h)
 `IMotionDriverConstraint` évalue une prévision immédiate sous source fermée,
 sans publication. La porte native qualifie d’abord la dynamique et conserve

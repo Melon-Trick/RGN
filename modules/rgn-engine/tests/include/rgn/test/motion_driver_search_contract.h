@@ -508,6 +508,46 @@ inline void domainContracts() {
               << " exceptions=" << exceptions << " quotas=" << quotas << '\n';
 }
 
+inline std::size_t plateauCase(std::size_t first, std::size_t second) {
+    std::size_t count{};
+    const auto gate = first == 0 || second == 0 ? (first == 1 || second == 1 ? 2U : 1U) : 0U;
+    for (float radius : {.125F, .25F, .5F})
+        for (float sign : {-1.F, 1.F})
+            for (float other : {-1.F, 1.F})
+                for (int sweeps : {1, 2, 4}) {
+                    const auto evaluate = [&](const NavigationMotionControl& control) {
+                        require(control.valid(), "coupled plateau proposals stay normalized");
+                        const double x = double(control.*fields[first] - sign * radius);
+                        const double y = double(control.*fields[second] - other * radius);
+                        const double activation = double(control.*fields[gate] - 1.F);
+                        const double plateau = std::abs(x) <= .001 && std::abs(y) <= .001 ? 0 : 1;
+                        const double violation = activation * activation + plateau;
+                        return MotionControlScore{0, violation == 0, violation};
+                    };
+                    NavigationMotionControl witness;
+                    witness.*fields[first] = sign * radius;
+                    witness.*fields[second] = other * radius;
+                    witness.*fields[gate] = 1;
+                    require(evaluate(witness).admissible, "independent coupled plateau witness");
+                    const auto selected = selectMotionControl(evaluate, {}, sweeps, true);
+                    require(selected.score.admissible && evaluate(selected.control).admissible,
+                            "two coupled axes must escape a coordinate-flat refusal together");
+                    ++count;
+                }
+    return count;
+}
+inline void plateauContracts() {
+    std::size_t count{};
+    for (std::size_t first = 0; first < fields.size(); ++first)
+        for (auto second = first + 1; second < fields.size(); ++second)
+            count += plateauCase(first, second);
+    constexpr std::size_t prefix = std::size_t{5} * (2U * 7U + 21U + 1U) + 56U + 43U;
+    const auto exceptions = coupledFailure(false, prefix), quotas = coupledFailure(true, prefix);
+    require(count == 756 && exceptions == 3 && quotas == 3, "coupled plateau categories execute");
+    std::cout << "control_search_plateau feasible=" << count << " exceptions=" << exceptions
+              << " quotas=" << quotas << '\n';
+}
+
 inline void run() {
     const auto substituted = substitution(), admitted = admissionPriority(), tied = tiePolicy();
     const auto exceptions = exceptionPropagation(), bounded = boundedWork();
@@ -518,5 +558,6 @@ inline void run() {
     nonfiniteContracts();
     coupledContracts();
     domainContracts();
+    plateauContracts();
 }
 } // namespace rgn::test::control_search_contract

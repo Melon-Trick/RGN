@@ -109,30 +109,32 @@ atteint600 s et reste en échec sous REG-002 ; aucune qualification globale déd
 Le [suivi du coin retenu](test/benchmarks/reports/corner-aperture-20261031/README.md)
 conserve sa qualification datée : continuation extérieure3D,3 456 variantes,
 sept contrats par OS ; les deux anciens plafonds de pas sont supprimés.
-La [recherche de faisabilité couplée](test/benchmarks/reports/control-coupling-20261031/README.md)
-et le [repère de route visible](test/benchmarks/reports/intent-refusal-20261031/README.md)
-gardent leurs qualifications datées. La [restauration du domaine actif](test/benchmarks/reports/control-poll-20261031/README.md)
-complète maintenant le noyau privé après seul échec fini : sondes dyadiques
-déduites de la sonde existante, modèle de domaine et solveur partagé ; chaque
-proposition repasse la porte originale. Aucun réglage, sweep, budget ou ABI ajouté.
-2 658 nouveaux cas par OS, cinq catégories avec les42 refus déjà présents,
-rouges/verts, cinq seuls consommateurs par OS et quatre revues strictes/cognitives
-passent. Les36 traces du modèle et trois stdout consommateurs restent exacts ;
-deux coûts de refus driven-motion passent de2425 à2880, actual=reported conservé.
-Les48 parcours par OS passent de16 à19 allers-retours Windows/18 Linux, de20 à26
-allers chacun ; les16 anciens parcours complets et17 CSV par OS sont exacts.
-Aucun succès acquis perdu ni plafond de pas. Restent24/25 refus d’actionnement
-Windows/Linux, quatre de support et un certificat terminal par OS. Un seul refus
-natif par OS garde un témoin de grille soutenu ; les23/24 autres n’en ont pas dans
-la grille finie, sans preuve d’infaisabilité. Recast fitter :60 requêtes par OS,
-trois meshes édités/deux sens,48 candidats/12 refus de route et stdout exacts ;
-aucune arrivée Recast déduite. Le profil Callgrind complet mesure5 302 003 327 Ir,
-+0,038 % face à la référence historique couplée, sans comparaison reconstruite
-au parent immédiat ni gain CPU annoncé. Les refus finis coûtent davantage ;
-borne maximale S=1 :484 appels sous2233 existants, crédits effectifs conservés.
-Sources/logs rejetés et preuves compactées gardés ; scratch du lot retiré après
-vérification. Links Windows600 s reste sous REG-002. Compteur128/222 inchangé ;
-ARCH-001/KIN-001 et cases composites restent ouverts.
+La [recherche couplée locale](test/benchmarks/reports/control-coupling-20261031/README.md),
+le [repère visible](test/benchmarks/reports/intent-refusal-20261031/README.md) et
+le [domaine actif](test/benchmarks/reports/control-poll-20261031/README.md) gardent
+leurs qualifications datées. Le [sondage couplé des plateaux](test/benchmarks/reports/control-face-20261031/README.md)
+réutilise maintenant un seul stencil à un ou deux axes après les anciens refus ;
+pas de réglage, sweep, retry, relâchement ou autorité ajouté. Le test synthétique
+échoue avec le parent ;762 nouveaux cas par OS, cinq catégories avec42 anciens
+refus, cinq seuls consommateurs puis modèle seul après casts de fixture passent.
+Les36 traces du modèle et tous les anciens stdout sont exacts, sauf deux coûts
+de refus2880→4560, actual=reported conservé. Quatre revues strictes/cognitives
+propres ;530 lignes de noyau,563 de tests, ancienne boucle isolée remplacée.
+Les48 parcours restent à26 allers par OS et passent de19 à21 allers-retours
+Windows,18 à19 Linux. Les19/18 anciennes fins gardent CSV, mesures et logs
+acquittés exacts. Le refus avec témoin devient un aller-retour731 par OS ; le
+certificat terminal devient aussi une fin714 Windows, mais reste refusé Linux.
+Aucun succès acquis perdu ni plafond de pas. Restent23/24 refus natifs Windows/
+Linux, quatre de support par OS, zéro/un certificat terminal. Aucun de ces
+refus natifs n’a de témoin soutenu dans la grille finie ; aucune impossibilité
+physique ou complétude globale déduite. Recast fitter :60 requêtes par OS,
+trois meshes édités/deux sens,48 candidats/12 refus de route et stdout exacts.
+Callgrind historique complet :5 304 241 546 Ir,+0,042 % au parent conservé,
+sans paire reconstruite ni gain CPU annoncé. Préfixe refusé S=1 ≤820 appels
+sous2233 existants ; crédits effectifs et plafonds utilisateur inchangés.
+Preuves compactées vérifiées, scratch Windows retiré ; contrôle Linux final
+séparé de toute affirmation de rétention historique. Links Windows600 s reste
+sous REG-002. Compteur128/222 inchangé ; ARCH-001/KIN-001 restent ouverts.
 La [sélection terminale avant le fit](test/benchmarks/reports/terminal-intent-selection-20261031/README.md)
 est maintenant raccordée au port privé natif `prepareDrivenStep` : choix depuis
 l’intention native, différé sans modèle/origine et suivi restauré ; ancien choix
@@ -148,10 +150,12 @@ Le [scope de feedback du port](test/benchmarks/reports/driven-intent-feedback-20
 Java/Python implicite ;15 tests du seul module de sélection par OS passent.
 Les autres entrées de politique restent identiques ; aucun nouveau rejeu natif
 ou passage global déduit de ce lot de tooling.
-Suite : isoler le nouveau refus natif avec témoin soutenu depuis sa capture
-actuelle (un par OS), puis distinguer les23/24 refus sans témoin fini, les quatre
-refus de support et le certificat terminal. Source fermée, aucune projection,
-hausse de budget ou relance implicite. Perturbations, dense et ports restent ouverts. Aucune récupération arbitraire d’exception ou capacité publique qualifiée. Aucun
+Suite : diagnostiquer les quatre refus de support depuis leurs captures
+actuelles, en séparant porte native et corde corporelle ; certificat Linux
+distinct. Les23/24 refus natifs sans témoin soutenu restent bornés, sans preuve
+d’infaisabilité. Pas de nouvelle phase de fit sans contre-exemple faisable.
+Source fermée, aucune projection, hausse de budget ou relance implicite.
+Perturbations, dense et ports restent ouverts. Aucune récupération arbitraire d’exception ou capacité publique qualifiée. Aucun
 World vivant restauré ou modèle stateless chargé d'un World.
 Le [noyau de contrôles](test/benchmarks/reports/motion-control-search-20261031/README.md) est désormais séparé de son évaluateur : contrat statique,
 état local et phases bornées partagés ; ancien chemin inline supprimé. Trois seuls

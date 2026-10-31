@@ -51,7 +51,7 @@ concept MotionControlEvaluator =
 // Coupled restoration adds O(R*D^2) queries/O(R*D^3) scalar work, still within
 // the above fixed-D conservative query bound (see implementation proof).
 // Failed fits also cover the outer domain and build one bounded-domain model:
-// <=56+43 further calls for D=7, still within that bound; O(D^3) scalar work
+// <=56+43+336 further calls for D=7, still within that bound; O(D^3) scalar work
 // and O(D^2) stack, with no retained dynamic allocation.
 // No retained dynamic allocation. D/R/B are fixed here, hence O(S).
 // Evaluator integration/query/locking/allocation/reclamation and diagnostic costs
@@ -201,6 +201,8 @@ public:
                 probeOuterDomain();
             if (score_.violation > 0)
                 restoreDomainFeasibility();
+            if (score_.violation > 0)
+                probeCoupledDomain();
         }
         return {best_, MotionControlScore{score_.cost, score_.violation == 0, score_.violation}};
     }
@@ -382,6 +384,29 @@ private:
         }
     }
 
+    // Shared closed-form polling stencil, one or two distinct owned axes.
+    // The centre is frozen during this subspace; no score ties move it.
+    // N axes, L existing dyadic levels: <=L*2^N evaluator calls, O(L*2^N*D)
+    // scalar copying and O(D) stack, excluding provider/callback costs.
+    template <std::size_t N>
+    void probeDomain(const std::array<std::size_t, N>& axes) {
+        static_assert(N >= 1 && N <= 2);
+        const auto centre = best_;
+        for (int level = 0;; ++level) {
+            const float span = std::ldexp(1.F, -level);
+            if (span <= interpolationProbe)
+                break;
+            for (std::size_t signs = 0; signs < (std::size_t{1} << N); ++signs) {
+                auto candidate = centre;
+                for (std::size_t i = 0; i < N; ++i)
+                    candidate.*fields[axes[i]] =
+                        (signs & (std::size_t{1} << i)) != 0 ? span : -span;
+                accept(candidate, evaluator_(candidate));
+                if (score_.violation == 0)
+                    return;
+            }
+        }
+    }
     void probeOuterDomain() {
         // Cover the existing gap from the local interpolation probe to the
         // structural normalized endpoint. Binary subdivision reuses the same
@@ -395,21 +420,31 @@ private:
         // Provider/callback/allocation/reclamation costs excluded. Including
         // the domain quadratic, S=1 remains <=205+180+56+43=484 <2233.
         // No global completeness or CPU gain follows from this finite stencil.
-        for (const auto field : fields) {
-            const auto centre = best_;
-            for (int level = 0;; ++level) {
-                const float span = std::ldexp(1.F, -level);
-                if (span <= interpolationProbe)
-                    break;
-                for (const float sign : {-1.F, 1.F}) {
-                    auto candidate = centre;
-                    candidate.*field = sign * span;
-                    accept(candidate, evaluator_(candidate));
-                    if (score_.violation == 0)
-                        return;
-                }
-            }
+        for (std::size_t i = 0; i < fields.size(); ++i) {
+            probeDomain(std::array{i});
+            if (score_.violation == 0)
+                return;
         }
+    }
+    void probeCoupledDomain() {
+        // A coordinate-flat response may require simultaneous axis changes;
+        // neither local curvature nor axis-only outer probes prove infeasibility.
+        // Reuse the same stencil on each signed two-axis diagonal, only after
+        // ALL earlier phases refused. Their successful traces stay exact.
+        // No quality threshold, sweep, retry, refund or model admission added.
+        // D fields, L existing levels: <=4L*D(D-1)/2 calls (336 for D=7,L=4),
+        // O(L*D^3) scalar copying/O(D) stack, no allocation or retained state.
+        // Callback/integration/allocation/reclamation costs remain excluded.
+        // Complete failed S=1 fit <=205+180+56+43+336=820 <2233 existing bound;
+        // every actual query spends original cumulative credits. This finite
+        // diagonal stencil does not prove global feasibility or completeness.
+        // Evidence/limitations: test/benchmarks/reports/control-face-20261031.
+        for (std::size_t i = 0; i < fields.size(); ++i)
+            for (auto j = i + 1; j < fields.size(); ++j) {
+                probeDomain(std::array{i, j});
+                if (score_.violation == 0)
+                    return;
+            }
     }
     bool sampleDomainDiagonals(ControlQuadraticModel& model,
                                const NavigationMotionControl& centre,
