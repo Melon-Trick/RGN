@@ -91,8 +91,10 @@ antérieures conservées. Le [candidat terminal privé](test/benchmarks/reports/
 réelles par OS ; permission/source/quota/but distant gardent leurs refus. Sur les
 15 plafonds historiques,12 prévisions terminales sont certifiées et trois cas
 sans fin ordonnée restent exclus ; aucune application après plafond. Suite :
-raccorder ce candidat avant échéance au trajet physique complet, puis admissibilité,
-perturbations, composition dense et service/ports. Aucun mode SDK ajouté.
+utiliser le [protocole d’exécution partagé](test/benchmarks/reports/ground-terminal-execution-20261031/README.md) avant échéance dans le trajet complet :96 variantes par OS,864 pas normaux
+identiques et36 vraies mises à jour suivies de fautes d’acquittement ; refus sans
+retry, horizon et quota conservés. Puis admissibilité, perturbations, dense et
+service/ports. Aucun mode SDK ajouté.
 Aucune récupération arbitraire d’exception ou capacité publique qualifiée. Aucun
 World vivant restauré ou modèle stateless chargé d'un World.
 Le [noyau de contrôles](test/benchmarks/reports/motion-control-search-20261031/README.md) est désormais séparé de son évaluateur : contrat statique,

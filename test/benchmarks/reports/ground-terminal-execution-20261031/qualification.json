@@ -1,0 +1,498 @@
+{
+  "reference": "ad8609f2a31ca1eae2cf1a886b54a9707a682b80",
+  "source_inputs": {
+    "test/lab/tests/support/ground_terminal_contract.h": {
+      "sha256": "42753abbc11450c8f21d1c4d43aae214419e245a4d344d8b61b0afc08b5a35c3",
+      "bytes": 22999
+    },
+    "test/lab/tests/support/ground_terminal_execution.h": {
+      "sha256": "3d5b668e91e60287b493c52214de18d1052a68430084a5e078262a31616883cb",
+      "bytes": 7650
+    },
+    "test/lab/tests/physics_branch_tests.cpp": {
+      "sha256": "ac89eaffe4e7aa25da0eeab2300aa3306fbee5f331a2313fbb8c66b03534ac19",
+      "bytes": 48663
+    }
+  },
+  "targeted": [
+    {
+      "platform": "windows",
+      "scope": "lab-physics-branch",
+      "passed": true,
+      "variants": 96,
+      "old_60_case_blocks_identical": true,
+      "successful_real_updates": 864,
+      "post_effect_fault_updates": 36,
+      "execution_quota_refusals": 12,
+      "horizon_refusals": 72,
+      "refused_certificate_handoffs": 12,
+      "faults": [
+        {
+          "mode": "5",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "6",
+          "real_updates": "1",
+          "threw": "1"
+        },
+        {
+          "mode": "7",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "5",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "6",
+          "real_updates": "1",
+          "threw": "1"
+        },
+        {
+          "mode": "7",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "5",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "6",
+          "real_updates": "1",
+          "threw": "1"
+        },
+        {
+          "mode": "7",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "5",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "6",
+          "real_updates": "1",
+          "threw": "1"
+        },
+        {
+          "mode": "7",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "5",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "6",
+          "real_updates": "1",
+          "threw": "1"
+        },
+        {
+          "mode": "7",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "5",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "6",
+          "real_updates": "1",
+          "threw": "1"
+        },
+        {
+          "mode": "7",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "5",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "6",
+          "real_updates": "1",
+          "threw": "1"
+        },
+        {
+          "mode": "7",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "5",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "6",
+          "real_updates": "1",
+          "threw": "1"
+        },
+        {
+          "mode": "7",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "5",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "6",
+          "real_updates": "1",
+          "threw": "1"
+        },
+        {
+          "mode": "7",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "5",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "6",
+          "real_updates": "1",
+          "threw": "1"
+        },
+        {
+          "mode": "7",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "5",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "6",
+          "real_updates": "1",
+          "threw": "1"
+        },
+        {
+          "mode": "7",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "5",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "6",
+          "real_updates": "1",
+          "threw": "1"
+        },
+        {
+          "mode": "7",
+          "real_updates": "1",
+          "threw": "0"
+        }
+      ],
+      "stages": [
+        {
+          "name": "diff",
+          "passed": true,
+          "elapsed_ms": 56.622099997184705
+        },
+        {
+          "name": "revision",
+          "passed": true,
+          "elapsed_ms": 37.20659999817144
+        },
+        {
+          "name": "build",
+          "passed": true,
+          "elapsed_ms": 9039.985499999602
+        },
+        {
+          "name": "catalog",
+          "passed": true,
+          "elapsed_ms": 334.90709999750834
+        },
+        {
+          "name": "tests",
+          "passed": true,
+          "elapsed_ms": 4189.541500003543
+        }
+      ]
+    },
+    {
+      "platform": "linux",
+      "scope": "lab-physics-branch",
+      "passed": true,
+      "variants": 96,
+      "old_60_case_blocks_identical": true,
+      "successful_real_updates": 864,
+      "post_effect_fault_updates": 36,
+      "execution_quota_refusals": 12,
+      "horizon_refusals": 72,
+      "refused_certificate_handoffs": 12,
+      "faults": [
+        {
+          "mode": "5",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "6",
+          "real_updates": "1",
+          "threw": "1"
+        },
+        {
+          "mode": "7",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "5",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "6",
+          "real_updates": "1",
+          "threw": "1"
+        },
+        {
+          "mode": "7",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "5",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "6",
+          "real_updates": "1",
+          "threw": "1"
+        },
+        {
+          "mode": "7",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "5",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "6",
+          "real_updates": "1",
+          "threw": "1"
+        },
+        {
+          "mode": "7",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "5",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "6",
+          "real_updates": "1",
+          "threw": "1"
+        },
+        {
+          "mode": "7",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "5",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "6",
+          "real_updates": "1",
+          "threw": "1"
+        },
+        {
+          "mode": "7",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "5",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "6",
+          "real_updates": "1",
+          "threw": "1"
+        },
+        {
+          "mode": "7",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "5",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "6",
+          "real_updates": "1",
+          "threw": "1"
+        },
+        {
+          "mode": "7",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "5",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "6",
+          "real_updates": "1",
+          "threw": "1"
+        },
+        {
+          "mode": "7",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "5",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "6",
+          "real_updates": "1",
+          "threw": "1"
+        },
+        {
+          "mode": "7",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "5",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "6",
+          "real_updates": "1",
+          "threw": "1"
+        },
+        {
+          "mode": "7",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "5",
+          "real_updates": "1",
+          "threw": "0"
+        },
+        {
+          "mode": "6",
+          "real_updates": "1",
+          "threw": "1"
+        },
+        {
+          "mode": "7",
+          "real_updates": "1",
+          "threw": "0"
+        }
+      ],
+      "stages": [
+        {
+          "name": "diff",
+          "passed": true,
+          "elapsed_ms": 166.21044200002189
+        },
+        {
+          "name": "revision",
+          "passed": true,
+          "elapsed_ms": 41.23283899997432
+        },
+        {
+          "name": "build",
+          "passed": true,
+          "elapsed_ms": 68253.99081399996
+        },
+        {
+          "name": "catalog",
+          "passed": true,
+          "elapsed_ms": 54.34653599996864
+        },
+        {
+          "name": "tests",
+          "passed": true,
+          "elapsed_ms": 19042.492863000007
+        }
+      ]
+    }
+  ],
+  "reviews": [
+    {
+      "source": "test/lab/tests/physics_branch_tests.cpp",
+      "mode": "strict",
+      "returncode": 0
+    },
+    {
+      "source": "test/lab/tests/physics_branch_tests.cpp",
+      "mode": "cognitive",
+      "returncode": 0
+    },
+    {
+      "source": "test/lab/tests/support/ground_terminal_contract.h",
+      "mode": "strict",
+      "returncode": 0
+    },
+    {
+      "source": "test/lab/tests/support/ground_terminal_contract.h",
+      "mode": "cognitive",
+      "returncode": 0
+    },
+    {
+      "source": "test/lab/tests/support/ground_terminal_execution.h",
+      "mode": "strict",
+      "returncode": 0
+    },
+    {
+      "source": "test/lab/tests/support/ground_terminal_execution.h",
+      "mode": "cognitive",
+      "returncode": 0
+    }
+  ],
+  "remaining": {
+    "checked": 128,
+    "total": 222
+  },
+  "scope": "Shared private terminal execution protocol only; no long journey or public port qualification."
+}

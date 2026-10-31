@@ -1,0 +1,17 @@
+{
+  "scratch": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-terminal-execution-20261031",
+  "logical_files": 102,
+  "logical_bytes": 2642728,
+  "canonical_files": 68,
+  "archive_bytes": 63740,
+  "windows_retired": true,
+  "linux": {
+    "path": "/tmp/rgn-ground-terminal-execution-20261031",
+    "verified_files": [],
+    "present": false,
+    "scope": "Final scratch absent; completed phases copied earlier. No assertion of complete historical /tmp retention from this final check."
+  },
+  "policy": "Verify every owned workspace file against the archive, then retire only this exact scratch. Configured builds and active references retained. No SDK/worktree or binary copy.",
+  "free_after_retirement": 166897143808,
+  "retired_utc": "2026-10-31T11:35:20.262120+00:00"
+}
