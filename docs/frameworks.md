@@ -245,8 +245,14 @@ et validation de données commune. Leur ajusteur compose désormais le
 `motion/models/motion_driver_search.h` consomme `MotionControlEvaluator` et rend
 `MotionControlSelection` : état local, faisabilité/sondage/acceptation bornés,
 aucun monde ni autorité. Le driver garde validation, objectif/limites, rollout,
-travail cumulatif et dernière évaluation immédiate. Ancienne recherche inline
-supprimée, strict/cognitif propres ; aucun changement de stratégie ou de défaut.
+travail cumulatif et dernière évaluation immédiate. Le [port privé de contrainte](../modules/rgn-engine/internal/rgn/motion/models/motion_driver_target.h)
+`IMotionDriverConstraint` évalue une prévision immédiate sous source fermée,
+sans publication. La composition garde les limites natives obligatoires et
+ajoute des restrictions ; coût/objectifs et évaluations physiques gardent leurs
+propriétaires. [Cinq catégories et trois seuls consommateurs par OS](../test/benchmarks/reports/motion-driver-constraints-20261031/README.md),
+anciennes sorties/CSV identiques, six revues propres. Support/publication Ground
+restent chez leur propriétaire ; pas de filtre spatial nouveau en production.
+Ancienne recherche inline supprimée ; aucun changement de stratégie ou de défaut.
 L’adaptateur de contact public et les parcours complets restent à qualifier.
 Les209 lignes remplacées sont retirées ;
 19 contrats/FFM/publication et exports par OS passent,486 configurations et7776

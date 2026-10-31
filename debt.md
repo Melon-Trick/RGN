@@ -584,8 +584,14 @@ par OS ; seul contrat Lab rejoué et six revues strictes/cognitives propres.
 Restent26 refus natifs d’ajustement dont un au retour, neuf de support dont
 un au retour, trois plafonds avant fin ordonnée et un refus dynamique terminal
 au retour.
-Suite : admissibilité commune dynamique/support, puis perturbations, dense et
-ports ; aucune capacité SDK de contact/parking livrée. Profilage inconclusif
+Le [port privé d’admissibilité](test/benchmarks/reports/motion-driver-constraints-20261031/README.md)
+sépare maintenant objectif, rollout et politique de candidat. Les limites
+natives restent obligatoires ; une politique supplémentaire ne peut que
+restreindre. Cinq catégories12/18/4/6/6 et les trois seuls consommateurs directs
+par OS conservent les anciennes sorties/CSV ; six revues propres. Aucun raccord
+spatial Ground, nouveau mode SDK ou gain CPU qualifié par cette extraction.
+Suite : composer et qualifier le filtre dynamique/support chez son propriétaire
+Ground avant de modifier la sélection, puis perturbations, dense et ports. Profilage inconclusif
 (SIGILL Callgrind, perf indisponible), aucun gain CPU annoncé. Aucune récupération arbitraire d’exception ou capacité publique qualifiée. Pas
 de parking/contact SDK livré. API/ABI/défauts/budgets publics conservés.
 Les capacités physiques restent à raccorder ; aucun nouveau mode de navigation.

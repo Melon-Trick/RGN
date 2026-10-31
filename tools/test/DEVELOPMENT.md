@@ -87,7 +87,12 @@ possède un pas sans anticipation récursive ; le caller possède son preview et
 l’admission supérieure. Aucun Python, Java, Studio ou benchmark implicite.
 
 `motion-driver-evaluation` sélectionne seulement `motion-model-api` et
-`driven-motion` : adapter de rollout, ajustement, travail et refus. Pour le
+`driven-motion` : adapter de rollout, ajustement, travail et refus.
+Cela couvre aussi `IMotionDriverConstraint` : parité/non-affaiblissement12,
+contrainte spatiale18, refus4, scores invalides6 et exceptions/quota6 dans
+`motion-model-api`. Ajouter le seul `lab-physics-branch` quand le driver partagé
+est extrait ; un changement du seul témoin de politique reste limité au modèle.
+ Pour le
 seul témoin de modèle ou de substitution, `motion-model-api` construit et
 exécute uniquement ce contrat. Ajouter `--scope tools --python-test
 test_development_scopes.py` pour les seules régressions des scopes. Aucun

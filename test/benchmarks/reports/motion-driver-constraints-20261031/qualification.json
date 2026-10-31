@@ -1,0 +1,158 @@
+{
+  "reference": "0a11b6329acb4ba303a0ab94aae5852e74e6e472",
+  "sources": {
+    "modules/rgn-engine/internal/rgn/motion/models/motion_driver_target.h": {
+      "bytes": 6133,
+      "sha256": "dd7d57298beee81fdaf3977d8a23d5b4fae7c815167b1eed64559636cce6c919",
+      "lf_sha256": "032f3d1a10df9bb4f4c7d504efe9d1fe14b5ddd034e402cb96c884fd1b656f1b"
+    },
+    "modules/rgn-engine/src/motion/models/navigation_motion_driver.cpp": {
+      "bytes": 13016,
+      "sha256": "7e6f2323908667873a37fa02309c4c126b2a21b8df59d55234f59d985f036c82",
+      "lf_sha256": "1e7e7ddff984d2b64410d7750a3d509915dc667df2164d968e7e593fa3b68da0"
+    },
+    "modules/rgn-engine/tests/include/rgn/test/motion_driver_rollout_contract.h": {
+      "bytes": 22788,
+      "sha256": "ba2a9e07c50593283e434d648deacd185761ad3108eaee49bd2e4824d9c5c8ab",
+      "lf_sha256": "f27ff26ebd45055f179fdf5e5920746380c8d2ba9fae024c01bd1ac1ccafd9cd"
+    }
+  },
+  "consumers": [
+    {
+      "platform": "windows",
+      "reference_phase": "before-windows",
+      "final_phase": "final-windows",
+      "tests": [
+        "rgn.driven-motion",
+        "rgn.lab-physics-branch",
+        "rgn.motion-model-api"
+      ],
+      "passed": true,
+      "legacy_stdout_all_three_identical": true,
+      "csv_sha256": "a6527b5471c84118452b6e11a0f670069896614616c67847b463d1c71c89efed",
+      "constraint_categories": {
+        "dynamic_policy_parity_and_nonweakening": 12,
+        "spatial_scale_axis_direction": 18,
+        "refused_candidates_no_finalization": 4,
+        "malformed_policy_no_retry": 6,
+        "original_exception_or_query_quota": 6
+      },
+      "stages": [
+        {
+          "name": "diff",
+          "passed": true,
+          "elapsed_ms": 62.49460000253748
+        },
+        {
+          "name": "revision",
+          "passed": true,
+          "elapsed_ms": 37.03200000018114
+        },
+        {
+          "name": "build",
+          "passed": true,
+          "elapsed_ms": 13789.285999999265
+        },
+        {
+          "name": "catalog",
+          "passed": true,
+          "elapsed_ms": 343.24190000188537
+        },
+        {
+          "name": "tests",
+          "passed": true,
+          "elapsed_ms": 8125.895400000445
+        }
+      ]
+    },
+    {
+      "platform": "linux",
+      "reference_phase": "reference-linux",
+      "final_phase": "final-linux",
+      "tests": [
+        "rgn.driven-motion",
+        "rgn.lab-physics-branch",
+        "rgn.motion-model-api"
+      ],
+      "passed": true,
+      "legacy_stdout_all_three_identical": true,
+      "csv_sha256": "a7b79ed524dcc768cf804774c05cf2a00d88c531291533ed19a00597af04919d",
+      "constraint_categories": {
+        "dynamic_policy_parity_and_nonweakening": 12,
+        "spatial_scale_axis_direction": 18,
+        "refused_candidates_no_finalization": 4,
+        "malformed_policy_no_retry": 6,
+        "original_exception_or_query_quota": 6
+      },
+      "stages": [
+        {
+          "name": "diff",
+          "passed": true,
+          "elapsed_ms": 310.1820519999592
+        },
+        {
+          "name": "revision",
+          "passed": true,
+          "elapsed_ms": 54.61363799997798
+        },
+        {
+          "name": "build",
+          "passed": true,
+          "elapsed_ms": 95524.79404600001
+        },
+        {
+          "name": "catalog",
+          "passed": true,
+          "elapsed_ms": 101.17144499997721
+        },
+        {
+          "name": "tests",
+          "passed": true,
+          "elapsed_ms": 24891.526709999995
+        }
+      ]
+    }
+  ],
+  "review": [
+    {
+      "source": "modules/rgn-engine/internal/rgn/motion/models/motion_driver_target.h",
+      "mode": "strict",
+      "returncode": 0
+    },
+    {
+      "source": "modules/rgn-engine/internal/rgn/motion/models/motion_driver_target.h",
+      "mode": "cognitive",
+      "returncode": 0
+    },
+    {
+      "source": "modules/rgn-engine/src/motion/models/navigation_motion_driver.cpp",
+      "mode": "strict",
+      "returncode": 0
+    },
+    {
+      "source": "modules/rgn-engine/src/motion/models/navigation_motion_driver.cpp",
+      "mode": "cognitive",
+      "returncode": 0
+    },
+    {
+      "source": "modules/rgn-engine/tests/include/rgn/test/motion_driver_rollout_contract.h",
+      "mode": "strict",
+      "returncode": 0
+    },
+    {
+      "source": "modules/rgn-engine/tests/include/rgn/test/motion_driver_rollout_contract.h",
+      "mode": "cognitive",
+      "returncode": 0
+    }
+  ],
+  "excluded_reference": {
+    "excluded_phase": "before-linux",
+    "reason": "WSL startup delayed the command; owned sources changed before its actual compilation. The recorded initial input snapshot is not its compiled source identity. Successful run retained but excluded as a reference. Restore exact saved parent inputs and wait for reference phase to terminate before restoring candidate."
+  },
+  "scratch_bytes_at_qualification": 4308687,
+  "remaining": {
+    "checked": 128,
+    "total": 222
+  },
+  "scope": "Internal motion-driver assessment composition only. Native dynamic/default constrained and unconstrained behavior preserved. Ground spatial policy, full world validity, dense/mutated/public contact capabilities and performance remain unqualified."
+}

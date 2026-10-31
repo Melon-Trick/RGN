@@ -7,6 +7,7 @@
 #include <rgn/motion/models/navigation_motion_model.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 
+#include <algorithm>
 #include <atomic>
 #include <cstddef>
 #include <iostream>
@@ -265,6 +266,216 @@ void validationCases(std::size_t& refusals) {
         ++refusals;
     }
 }
+class FailureConstraint final : public IMotionDriverConstraint {
+public:
+    double value{};
+    std::size_t throwAt{};
+    mutable std::size_t calls{};
+    double
+    violation(const NavigationMotionState&, const NavigationMotionStep&, float) const override {
+        ++calls;
+        if (calls == throwAt)
+            throw CallbackFailure{};
+        return value;
+    }
+};
+// Independent policy adapter: reuse the owning derivative contract, not the
+// driver's private policy/objective or search implementation.
+class VelocityConstraint final : public IMotionDriverConstraint {
+public:
+    explicit VelocityConstraint(const MotionDriverTarget& target) : target_(target) {}
+    double violation(const NavigationMotionState& source,
+                     const NavigationMotionStep& candidate,
+                     float dt) const override {
+        return drivenVelocityViolation(*target_.limits,
+                                       source.linearVelocity,
+                                       target_.observedAcceleration,
+                                       candidate.state.linearVelocity,
+                                       dt);
+    }
+
+private:
+    const MotionDriverTarget& target_;
+};
+inline void constraintParity(const INavigationMotionModel& model, float scale, float sign) {
+    NavigationMotionDriverSettings settings;
+    settings.predictionSteps = 1;
+    settings.sweeps = 1;
+    NavigationMotionEnvironment environment;
+    NavigationMotionState source;
+    source.transform.forward = {sign, 0, 0};
+    source.linearVelocity = {sign * .25F * scale, 0, 0};
+    NavigationAgentProfile limits;
+    limits.maximumSpeed = 2 * scale;
+    limits.maximumAcceleration = limits.maximumDeceleration = 8 * scale;
+    limits.maximumJerk = 64 * scale;
+    const MotionDriverTarget target{
+        {sign * scale, .125F * scale, 0}, {sign, 0, 0}, {}, &limits, {}};
+    const StatelessMotionDriverRollout rollout{model};
+    const VelocityConstraint constraint{target};
+    const auto original =
+        driveMotionTarget(rollout, settings, environment, source, {}, target, 1.F / 64);
+    const auto composed =
+        driveMotionTarget(rollout, settings, environment, source, {}, target, 1.F / 64, constraint);
+    FailureConstraint permissive;
+    const auto guarded =
+        driveMotionTarget(rollout, settings, environment, source, {}, target, 1.F / 64, permissive);
+    require(original.admissible == guarded.admissible
+                && original.result.modelSteps == guarded.result.modelSteps
+                && sameStep(original.result.motion, guarded.result.motion)
+                && sameControl(original.result.control, guarded.result.control),
+            "an additional permissive policy cannot weaken the declared native dynamics");
+
+    require(original.admissible == composed.admissible
+                && original.result.modelSteps == composed.result.modelSteps
+                && sameStep(original.result.motion, composed.result.motion)
+                && sameControl(original.result.control, composed.result.control),
+            "explicit and default dynamic policies preserve fit, work and complete result");
+}
+class LinearConstraintModel final : public INavigationMotionModel {
+public:
+    explicit LinearConstraintModel(float scale) : scale_(scale) {}
+    std::string_view name() const noexcept override {
+        return "constraint-linear-fixture";
+    }
+    bool valid() const noexcept override {
+        return true;
+    }
+    NavigationMotionStep step(const NavigationMotionState& source,
+                              const NavigationMotionControl& control,
+                              const NavigationMotionEnvironment&,
+                              float dt) const override {
+        NavigationMotionStep result;
+        result.state = source;
+        result.state.linearVelocity =
+            Vec3{control.throttle, control.steering, control.lift} * scale_;
+        result.state.transform.translation += result.state.linearVelocity * dt;
+        result.linearAcceleration = (result.state.linearVelocity - source.linearVelocity) / dt;
+        return result;
+    }
+
+private:
+    float scale_;
+};
+// A source-relative, directed half-space is a computational test oracle, not a
+// world certificate or Ground-specific geometry embedded in the driver.
+class PlaneConstraint final : public IMotionDriverConstraint {
+public:
+    PlaneConstraint(Vec3 direction, float maximum) : direction_(direction), maximum_(maximum) {}
+    double violation(const NavigationMotionState& source,
+                     const NavigationMotionStep& candidate,
+                     float) const override {
+        const double excess = std::max(
+            0.,
+            double(dot(candidate.state.transform.translation - source.transform.translation,
+                       direction_))
+                - double(maximum_));
+        return excess * excess;
+    }
+
+private:
+    Vec3 direction_;
+    float maximum_;
+};
+inline void spatialConstraint(float scale, Vec3 direction) {
+    constexpr float dt = 1.F / 64;
+    NavigationMotionDriverSettings settings;
+    settings.predictionSteps = 1;
+    settings.sweeps = 1;
+    NavigationMotionEnvironment environment;
+    NavigationMotionState source;
+    source.transform.translation = {scale, -2 * scale, 3 * scale};
+    const auto before = source;
+    const LinearConstraintModel model{scale};
+    const StatelessMotionDriverRollout rollout{model};
+    const MotionDriverTarget target{direction * scale, {1, 0, 0}, {}};
+    const PlaneConstraint constraint{direction, .25F * scale * dt};
+    const auto fit =
+        driveMotionTarget(rollout, settings, environment, source, {}, target, dt, constraint);
+    require(fit.admissible && constraint.violation(source, fit.result.motion, dt) == 0
+                && dot(fit.result.motion.state.linearVelocity, direction) > 0
+                && sameState(source, before),
+            "spatial assessment composes with the same search without mutating its source");
+}
+template <class Rollout>
+void constraintFailures(std::size_t& refused, std::size_t& malformed, std::size_t& exceptions) {
+    NavigationMotionDriverSettings settings;
+    settings.predictionSteps = 1;
+    settings.sweeps = 1;
+    NavigationMotionEnvironment environment;
+    NavigationMotionState source;
+    const MotionDriverTarget target{{1, 0, 0}, {1, 0, 0}, {}};
+    for (double value : {1., std::numeric_limits<double>::infinity()}) {
+        FaultModel model;
+        const Rollout rollout{model};
+        FailureConstraint constraint;
+        constraint.value = value;
+        const auto fit = driveMotionTarget(
+            rollout, settings, environment, source, {}, target, 1.F / 64, constraint);
+        require(!fit.admissible && model.calls == fit.result.modelSteps
+                    && model.calls == 2 * constraint.calls && sameControl(fit.result.control, {})
+                    && sameStep(fit.result.motion, {}),
+                "refusal retains spent rollout work and never finalizes or fabricates a candidate");
+        ++refused;
+    }
+    for (double value : {-1.,
+                         -std::numeric_limits<double>::infinity(),
+                         std::numeric_limits<double>::quiet_NaN()}) {
+        FaultModel model;
+        const Rollout rollout{model};
+        FailureConstraint constraint;
+        constraint.value = value;
+        bool caught{};
+        try {
+            static_cast<void>(driveMotionTarget(
+                rollout, settings, environment, source, {}, target, 1.F / 64, constraint));
+        } catch (const std::runtime_error&) {
+            caught = true;
+        }
+        require(caught && constraint.calls == 1 && model.calls == 2,
+                "malformed assessment fails after its first actual forecast without retry");
+        ++malformed;
+    }
+    for (std::size_t call : {1U, 3U, 7U}) {
+        FaultModel model;
+        const Rollout rollout{model};
+        FailureConstraint constraint;
+        constraint.throwAt = call; // Caller-owned query quota/failure, never a navigation default.
+        bool caught{};
+        try {
+            static_cast<void>(driveMotionTarget(
+                rollout, settings, environment, source, {}, target, 1.F / 64, constraint));
+        } catch (const CallbackFailure&) {
+            caught = true;
+        }
+        require(caught && constraint.calls == call && model.calls == 2 * call,
+                "original assessment failure propagates once with cumulative consumed work");
+        ++exceptions;
+    }
+}
+inline void constraintContracts() {
+    std::cout << "driver_constraint_contract_begin\n";
+    const SixDofMotionModel flight;
+    const GroundVehicleMotionModel vehicle;
+    std::size_t parity{}, spatial{}, refused{}, malformed{}, exceptions{};
+    for (float scale : {.5F, 1.F, 2.F})
+        for (float sign : {-1.F, 1.F}) {
+            constraintParity(flight, scale, sign);
+            constraintParity(vehicle, scale, sign);
+            parity += 2;
+            for (Vec3 axis : {Vec3{1, 0, 0}, Vec3{0, 1, 0}, Vec3{0, 0, 1}}) {
+                spatialConstraint(scale, axis * sign);
+                ++spatial;
+            }
+        }
+    constraintFailures<StatelessMotionDriverRollout>(refused, malformed, exceptions);
+    constraintFailures<IndependentRollout>(refused, malformed, exceptions);
+    require(parity == 12 && spatial == 18 && refused == 4 && malformed == 6 && exceptions == 6,
+            "all five constraint composition categories execute");
+    std::cout << "driver_constraint_contract parity=" << parity << " spatial=" << spatial
+              << " refused=" << refused << " malformed=" << malformed
+              << " exceptions=" << exceptions << "\ndriver_constraint_contract_end\n";
+}
 inline void run() {
     const SixDofMotionModel flight;
     const GroundVehicleMotionModel vehicle;
@@ -289,5 +500,6 @@ inline void run() {
               << " entry_refusals=" << refusals << '\n';
     require(branches == 36 && fits == 24 && exceptions == 10 && invalid == 10 && refusals == 20,
             "all five rollout contract categories execute");
+    constraintContracts();
 }
 } // namespace rgn::test::rollout_contract

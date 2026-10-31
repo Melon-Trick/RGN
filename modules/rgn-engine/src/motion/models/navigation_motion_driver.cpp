@@ -18,6 +18,118 @@ bool NavigationMotionDriverSettings::valid() const noexcept {
            && std::isfinite(orientationWeight) && orientationWeight >= 0
            && std::isfinite(angularVelocityWeight) && angularVelocityWeight >= 0;
 }
+namespace {
+using namespace motion_detail;
+// Existing native policy, now composed explicitly behind the same assessment
+// port as host-owned constraints. It borrows the target for this one fit.
+class TargetMotionConstraint final : public IMotionDriverConstraint {
+public:
+    explicit TargetMotionConstraint(const MotionDriverTarget& target) : target_(target) {}
+    double violation(const NavigationMotionState& source,
+                     const NavigationMotionStep& candidate,
+                     float deltaTime) const override {
+        return target_.limits ? drivenVelocityViolation(*target_.limits,
+                                                        source.linearVelocity,
+                                                        target_.observedAcceleration,
+                                                        candidate.state.linearVelocity,
+                                                        deltaTime)
+                              : 0;
+    }
+
+private:
+    const MotionDriverTarget& target_;
+};
+double checkedViolation(double value) {
+    if (std::isnan(value) || value < 0)
+        throw std::runtime_error("invalid motion candidate constraint violation");
+    return value;
+}
+// Composition only: native hard limits remain mandatory. The additional policy
+// may restrict candidates, never replace dynamics. Assess it even after a native
+// refusal, preserving the query/failure contract; validate before max so NaN or
+// negative values cannot be hidden by a valid native score. No state is published.
+class AdditionalMotionConstraint final : public IMotionDriverConstraint {
+public:
+    AdditionalMotionConstraint(const MotionDriverTarget& target,
+                               const IMotionDriverConstraint& additional)
+        : native_(target), additional_(additional) {}
+    double violation(const NavigationMotionState& source,
+                     const NavigationMotionStep& candidate,
+                     float deltaTime) const override {
+        const double native = checkedViolation(native_.violation(source, candidate, deltaTime));
+        const double additional =
+            checkedViolation(additional_.violation(source, candidate, deltaTime));
+        return std::max(native, additional);
+    }
+
+private:
+    TargetMotionConstraint native_;
+    const IMotionDriverConstraint& additional_;
+};
+double motionTargetCost(const NavigationMotionDriverSettings& settings,
+                        const MotionDriverTarget& target,
+                        const MotionDriverPrediction& prediction) {
+    const float scale = std::max(1.F, target.velocity.lengthSquared());
+    const auto& predicted = prediction.horizon;
+    const auto& immediate = prediction.immediate;
+    // The controller command is for this tick. Predicting its velocity over the whole
+    // horizon would erase small jerk-limited commands and repeatedly stall at rest.
+    // A soft horizon objective starts releasing acceleration before the speed cap.
+    // Held controls are not a feasibility certificate: the next tick refits them.
+    const double horizonExcess = target.limits ? std::max(0.,
+                                                          double(predicted.linearVelocity.length())
+                                                              - double(target.limits->maximumSpeed))
+                                               : 0;
+    const double cost =
+        horizonExcess * horizonExcess / double(scale)
+        + static_cast<double>((immediate.state.linearVelocity - target.velocity).lengthSquared()
+                              / scale)
+        + settings.orientationWeight
+              * static_cast<double>((predicted.transform.forward - target.forward).lengthSquared())
+        + settings.angularVelocityWeight
+              * static_cast<double>(
+                  (predicted.angularVelocity - target.angularVelocity).lengthSquared());
+    if (!std::isfinite(cost))
+        throw std::runtime_error("non-finite motion prediction");
+    return cost;
+}
+// The existing algorithm/rollout order is unchanged. Static composition of the
+// final native policy permits devirtualization; an explicitly supplied abstract
+// constraint retains its dispatch contract. Fit retains O(1) own values and no
+// policy/rollout reference in its result. S sweeps and D controls keep the search
+// bound documented in motion_driver_search.h; policy/model queries, callbacks,
+// allocation and reclamation retain their costs. No CPU/asymptotic gain claimed.
+template <class Constraint>
+MotionDriverFit fitMotionTarget(const IMotionDriverRollout& rollout,
+                                const NavigationMotionDriverSettings& settings,
+                                const NavigationMotionEnvironment& environment,
+                                const NavigationMotionState& state,
+                                NavigationMotionControl previous,
+                                const MotionDriverTarget& target,
+                                float deltaTime,
+                                const Constraint& constraint,
+                                bool constrained) {
+    if (!settings.valid() || !rollout.valid() || !target.velocity.finite()
+        || !target.forward.finite() || !target.angularVelocity.finite()
+        || !motion_detail::validMotionRequest(state, previous, environment, deltaTime))
+        throw std::invalid_argument("invalid motion driver request");
+    NavigationMotionDriverResult result;
+    const MotionDriverRolloutInput input{settings, environment, state, deltaTime};
+    const auto score = [&](const NavigationMotionControl& control) {
+        const auto prediction = rollout.evaluate(input, control, result.modelSteps);
+        const double cost = motionTargetCost(settings, target, prediction);
+        const double violation =
+            checkedViolation(constraint.violation(state, prediction.immediate, deltaTime));
+        return MotionControlScore{cost, violation == 0, violation};
+    };
+    const auto selection = selectMotionControl(score, previous, settings.sweeps, constrained);
+    if (!std::isfinite(selection.score.cost) || selection.score.violation > 0)
+        return {result, false};
+    result.control = selection.control;
+    result.motion = rollout.immediate(input, selection.control, result.modelSteps);
+    return {result, true};
+}
+} // namespace
 motion_detail::MotionDriverFit
 motion_detail::driveMotionTarget(const IMotionDriverRollout& rollout,
                                  const NavigationMotionDriverSettings& settings,
@@ -26,54 +138,34 @@ motion_detail::driveMotionTarget(const IMotionDriverRollout& rollout,
                                  NavigationMotionControl previous,
                                  const MotionDriverTarget& target,
                                  float deltaTime) {
-    if (!settings.valid() || !rollout.valid() || !target.velocity.finite()
-        || !target.forward.finite() || !target.angularVelocity.finite()
-        || !motion_detail::validMotionRequest(state, previous, environment, deltaTime))
-        throw std::invalid_argument("invalid motion driver request");
-    NavigationMotionDriverResult result;
-    const MotionDriverRolloutInput input{settings, environment, state, deltaTime};
-    const float scale = std::max(1.F, target.velocity.lengthSquared());
-    const auto score = [&](const NavigationMotionControl& control) {
-        const auto prediction = rollout.evaluate(input, control, result.modelSteps);
-        const auto& predicted = prediction.horizon;
-        const auto& immediate = prediction.immediate;
-        // The controller command is for this tick. Predicting its velocity over the whole
-        // horizon would erase small jerk-limited commands and repeatedly stall at rest.
-        // A soft horizon objective starts releasing acceleration before the speed cap.
-        // Held controls are not a feasibility certificate: the next tick refits them.
-        const double horizonExcess = target.limits
-                                         ? std::max(0.,
-                                                    double(predicted.linearVelocity.length())
-                                                        - double(target.limits->maximumSpeed))
-                                         : 0;
-        const double cost =
-            horizonExcess * horizonExcess / double(scale)
-            + static_cast<double>((immediate.state.linearVelocity - target.velocity).lengthSquared()
-                                  / scale)
-            + settings.orientationWeight
-                  * static_cast<double>(
-                      (predicted.transform.forward - target.forward).lengthSquared())
-            + settings.angularVelocityWeight
-                  * static_cast<double>(
-                      (predicted.angularVelocity - target.angularVelocity).lengthSquared());
-        if (!std::isfinite(cost))
-            throw std::runtime_error("non-finite motion prediction");
-        const double violation =
-            target.limits ? motion_detail::drivenVelocityViolation(*target.limits,
-                                                                   state.linearVelocity,
-                                                                   target.observedAcceleration,
-                                                                   immediate.state.linearVelocity,
-                                                                   deltaTime)
-                          : 0;
-        return motion_detail::MotionControlScore{cost, violation == 0, violation};
-    };
-    const auto selection = motion_detail::selectMotionControl(
-        score, previous, settings.sweeps, target.limits != nullptr);
-    if (!std::isfinite(selection.score.cost) || selection.score.violation > 0)
-        return {result, false};
-    result.control = selection.control;
-    result.motion = rollout.immediate(input, selection.control, result.modelSteps);
-    return {result, true};
+    return fitMotionTarget(rollout,
+                           settings,
+                           environment,
+                           state,
+                           previous,
+                           target,
+                           deltaTime,
+                           TargetMotionConstraint{target},
+                           target.limits != nullptr);
+}
+motion_detail::MotionDriverFit
+motion_detail::driveMotionTarget(const IMotionDriverRollout& rollout,
+                                 const NavigationMotionDriverSettings& settings,
+                                 const NavigationMotionEnvironment& environment,
+                                 const NavigationMotionState& state,
+                                 NavigationMotionControl previous,
+                                 const MotionDriverTarget& target,
+                                 float deltaTime,
+                                 const IMotionDriverConstraint& constraint) {
+    return fitMotionTarget(rollout,
+                           settings,
+                           environment,
+                           state,
+                           previous,
+                           target,
+                           deltaTime,
+                           AdditionalMotionConstraint{target, constraint},
+                           true);
 }
 bool motion_detail::StatelessMotionDriverRollout::valid() const noexcept {
     return model_.valid();
