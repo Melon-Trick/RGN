@@ -26,7 +26,10 @@ résultat immuable de l'appel, faits optionnels natifs et chargeur1.141 avant
 liaison. Le [raccord Studio](test/benchmarks/reports/studio-driven-receipt-20261031/README.md) conserve maintenant le reçu avec le
 corps publié et ses captures/rapports ; aucune autorité n'en est déduite.
 Poursuivre les capacités physiques, en conservant les refus et les plafonds ;
-chaque unité cohérente reste un commit distinct.
+chaque unité cohérente reste un commit distinct. Le [consommateur Lab](test/benchmarks/reports/lab-public-origin-20261031/README.md)
+est aussi migré vers le contrat public, avec retrait de son include interne et
+rejeu du seul agent/body par OS ; aucune réalisation physique supplémentaire
+n’est déduite de cette réparation de compilation.
 Le [raccord de façade](test/benchmarks/reports/engine-driven-origin-20261030/README.md)
 transmet désormais ce même reçu après attente/replanification/publication.
 C++, C, Java et Studio transportent désormais les mêmes faits dans leurs

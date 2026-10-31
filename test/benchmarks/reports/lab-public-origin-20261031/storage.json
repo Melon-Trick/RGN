@@ -1,0 +1,21 @@
+{
+  "scratch": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\lab-public-origin-20261031",
+  "files": 72,
+  "logical_bytes": 1381162,
+  "archive_bytes": 74936,
+  "linux_scratch": "/tmp/rgn-lab-public-origin-20261031",
+  "retired": true,
+  "policy": "Retire only these two verified owned scratch directories; configured builds, references, native outputs and protected edit retained; no SDK copy.",
+  "linux_files": 20,
+  "linux_logical_bytes": 588797,
+  "omitted_reconstructible_font_cache": [
+    {
+      "path": "matplotlib/fontlist-v330.json",
+      "bytes": 48741,
+      "sha256": "ae7201b26b7d5f670ae847b8ef5ed3bbdd35952f007cedd83243be45ddac9c12"
+    }
+  ],
+  "linux_retired": true,
+  "windows_retired": true,
+  "visual_bytes": 62934
+}

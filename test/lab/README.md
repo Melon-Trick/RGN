@@ -8,7 +8,10 @@ inputs or update boundary change. The world regression selects only
 `rgn_lab_world`: terrain, obstacle sampling, scenario loading and the Jolt host
 have one implementation; native navigation stays in `RGN::Native`.
 
-`lab-agent-body` selects only the physical body/input contract. Agent dimensions,
+`lab-agent-body` selects only the physical body/input contract. Driven-origin
+checks use the public Motion overload and `NavigationDrivenStepOrigin`; the
+target has no Engine internal include directory. These facts never grant a
+physical parking/contact capability. Agent dimensions,
 mass, speed, acceleration and goal tolerance must be finite. A zero cylindrical
 half-height remains valid: the checked Jolt capsule factory represents it as a
 sphere. The test covers three scales, three cylindrical heights and two motion

@@ -67,6 +67,10 @@ sélection ; un seul rejeu composé final.53 JSON régénérés par OS conserven
 anciens champs hors CPU et coût du payload (+48 octets par slot, plafonds
 inchangés). Douze unités strictes ; cinq complexités héritées27/134/48/35/129
 inchangées et suivies. Aucun modèle de contact qualifié par ces faits.
+Le [consommateur physique Lab](../test/benchmarks/reports/lab-public-origin-20261031/README.md) ne dépend plus de l’accès privé
+supprimé : compilation rouge/verte par OS, seul agent/body passant sans include
+interne ;142 lignes natives historiques identiques par OS, revue stricte/cognitive
+propre. Les18 contre-exemples de capture et33 de réponse/consigne restent actifs.
 Suite : capacités physiques de contact/parking et refus Ground, dans le
 consommateur Lab/World existant, sans nouvelle autorité ou budget caché. Les anciennes limites restent
 ouvertes ; aucune case close par le regroupement. Compteur128/222,11 tickets actifs.

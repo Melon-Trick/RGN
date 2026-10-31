@@ -33,6 +33,9 @@ corps jusqu'à la publication, au read-set, à la timeline et au rapport : sept
 seuls contrats avant/après par OS, puis un seul rejeu composé final ; douze
 tests de sélection par OS.53 JSON régénérés par OS conservent leurs anciens
 champs hors CPU et stockage réellement chargé (+48 octets par slot).
+Le [consommateur physique Lab](test/benchmarks/reports/lab-public-origin-20261031/README.md) utilise maintenant la surcharge publique :
+ancien include supprimé reproduit en échec sur les deux OS, puis seul contrat
+agent/body passant sans accès interne ;142 lignes historiques identiques par OS.
 Les capacités physiques restent ouvertes. Le probe de layout garde sa
 complexité cognitive héritée29 sous ARCH-001/LINT-002.
 Coût multidomaine qualifié : borne pure partagée, sans cache ni allocation ;

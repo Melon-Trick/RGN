@@ -1,8 +1,8 @@
 #pragma once
 
-#include <rgn/motion/control/driven_step_origin.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/motion/models/navigation_motion_model.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/motion/trajectory/smoothing_mode.h>
@@ -173,11 +173,10 @@ inline void refusesImplicitParking(MovementController& controller,
     NavigationDrivenSettings settings;
     requireInputs(!settings.parkingEnabled, "omitted parking remains an explicit host opt-in");
     bool invoked{};
-    std::optional<motion_detail::DrivenStepOrigin> origin{
-        motion_detail::DrivenStepOrigin::hostParking};
+    std::optional<NavigationDrivenStepOrigin> origin{NavigationDrivenStepOrigin::hostParking};
     try {
-        static_cast<void>(motion_detail::driveMovementWithOrigin(
-            controller, ParkingForbiddenModel{}, settings, observed, dt, origin));
+        static_cast<void>(
+            driveMovement(controller, ParkingForbiddenModel{}, settings, observed, dt, origin));
     } catch (const ParkingModelInvocation&) {
         invoked = true;
     }
@@ -210,11 +209,11 @@ inline void parkingCaptureCase(const Scenario& source, float scale, PhysicalPark
     NavigationDrivenSettings settings;
     settings.parking(true).parkingThresholds(.5F * scale, .5F * scale);
     const auto before = world.state();
-    std::optional<motion_detail::DrivenStepOrigin> origin;
-    const auto proposed = motion_detail::driveMovementWithOrigin(
+    std::optional<NavigationDrivenStepOrigin> origin;
+    const auto proposed = driveMovement(
         controller, ParkingForbiddenModel{}, settings, observed, source.timeStep, origin);
     requireInputs(proposed.status == NavigationDrivenStatus::advanced && proposed.modelSteps == 0
-                      && origin == motion_detail::DrivenStepOrigin::hostParking
+                      && origin == NavigationDrivenStepOrigin::hostParking
                       && proposed.movement.valid
                       && proposed.next.motion.state.linearVelocity == Vec3{}
                       && proposed.next.observedAcceleration != Vec3{}
@@ -256,11 +255,11 @@ parkingRestAndWakeCase(const Scenario& source, float scale, PhysicalParkingAudit
     auto controller = parkingController(source, resting.position, scale);
     NavigationDrivenSettings settings;
     settings.parking(true);
-    std::optional<motion_detail::DrivenStepOrigin> origin;
-    const auto proposal = motion_detail::driveMovementWithOrigin(
+    std::optional<NavigationDrivenStepOrigin> origin;
+    const auto proposal = driveMovement(
         controller, ParkingForbiddenModel{}, settings, observed, source.timeStep, origin);
     requireInputs(proposal.status == NavigationDrivenStatus::parked && proposal.modelSteps == 0
-                      && origin == motion_detail::DrivenStepOrigin::hostParking
+                      && origin == NavigationDrivenStepOrigin::hostParking
                       && proposal.movement.valid && sameInputState(resting, world.state()),
                   "steady parking proposal does not itself advance or stop the physical body");
     NavigationDrivenForecast facts;
@@ -329,12 +328,11 @@ inline void modelOriginCase(float scale, Vec3 direction, float cap, PhysicalPark
     NavigationDrivenSettings settings;
     settings.environment.gravity = world.actuationObservation()->worldGravity;
     settings.environment.grounded = false;
-    std::optional<motion_detail::DrivenStepOrigin> origin{
-        motion_detail::DrivenStepOrigin::hostParking};
-    const auto proposal = motion_detail::driveMovementWithOrigin(
-        controller, model, settings, observed, source.timeStep, origin);
+    std::optional<NavigationDrivenStepOrigin> origin{NavigationDrivenStepOrigin::hostParking};
+    const auto proposal =
+        driveMovement(controller, model, settings, observed, source.timeStep, origin);
     requireInputs(proposal.movement.valid && proposal.status == NavigationDrivenStatus::advanced
-                      && origin == motion_detail::DrivenStepOrigin::model && proposal.modelSteps > 0
+                      && origin == NavigationDrivenStepOrigin::model && proposal.modelSteps > 0
                       && sameInputState(before, world.state()),
                   "model producer prepares a full body without advancing its physical source");
     const auto applied =

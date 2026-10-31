@@ -512,6 +512,11 @@ effectivement chargé augmente de48 octets par slot, plafonds inchangés.
 Douze unités strictes passent ; scores hérités27/134 en production et48/35/129
 en tests reproduits à l'identique sous ARCH-001/LINT-002. La différence de deux
 frames sur les deux parcours inversés Linux était déjà présente à la référence.
+Le [consommateur physique Lab](test/benchmarks/reports/lab-public-origin-20261031/README.md) ne référence plus
+l’accès privé supprimé : échec de compilation reproduit par OS, seul agent/body
+rejoué ensuite ;142 lignes historiques identiques par OS, revue stricte/cognitive
+propre et aucune entrée interne dans les commandes de compilation. Les contrôles
+de capture/repos/réveil et54 réponses libres gardent leurs contre-exemples.
 Les capacités physiques restent à raccorder ; aucun nouveau mode de navigation.
 Le probe de layout garde son `main` cognitif29 hérité, reproduit à la référence ;
 constat ARCH-001/LINT-002, sans prétendre une revue cognitive globale passante.

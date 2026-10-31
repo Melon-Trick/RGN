@@ -27,6 +27,9 @@ est qualifié dans son périmètre : cinq groupes de transport, sept seuls contr
 avant/après et53 JSON par OS ; un seul contrat rejoué après extension du témoin.
 Douze tests de sélection par OS, aucun plafond relevé. Suite : capacités
 physiques de contact/parking et leurs parcours Ground ; aucune clôture globale.
+Le [test physique Lab](test/benchmarks/reports/lab-public-origin-20261031/README.md) est raccordé au contrat public :
+compilation réparée sur les deux OS, seul contrat agent/body rejoué ;142 lignes
+historiques par OS conservées et include interne retiré de la cible.
 Compteur128/222 inchangé ; aucune case composite close.
 
 | Périmètre | État et suite |
