@@ -30,6 +30,11 @@ physiques de contact/parking et leurs parcours Ground ; aucune clôture globale.
 Le [test physique Lab](test/benchmarks/reports/lab-public-origin-20261031/README.md) est raccordé au contrat public :
 compilation réparée sur les deux OS, seul contrat agent/body rejoué ;142 lignes
 historiques par OS conservées et include interne retiré de la cible.
+Le [rejeu des contacts](test/benchmarks/reports/lab-contact-replay-20261031/README.md) apporte une prévision
+isolée exacte dans cinq catégories par OS :1170 pas physiques,90 rollouts de
+six pas et90 reprises après destruction des corps source. Aucun raccord SDK
+livré ; isoler maintenant l’évaluation immédiate/horizon de l’ajusteur, avec
+source, horloge et ressources possédées avant l’adaptateur de contact.
 Compteur128/222 inchangé ; aucune case composite close.
 
 | Périmètre | État et suite |

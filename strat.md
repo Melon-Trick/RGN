@@ -29,7 +29,12 @@ Poursuivre les capacités physiques, en conservant les refus et les plafonds ;
 chaque unité cohérente reste un commit distinct. Le [consommateur Lab](test/benchmarks/reports/lab-public-origin-20261031/README.md)
 est aussi migré vers le contrat public, avec retrait de son include interne et
 rejeu du seul agent/body par OS ; aucune réalisation physique supplémentaire
-n’est déduite de cette réparation de compilation.
+n’est déduite de cette réparation de compilation. Le [rejeu de contacts](test/benchmarks/reports/lab-contact-replay-20261031/README.md)
+valide ensuite la piste du worker isolé sur les deux OS, en cinq catégories :
+1170 pas physiques identiques aux prévisions et90 rollouts complets par OS.
+Isoler d’abord le contrat d’évaluation immédiate/horizon de l’ajusteur existant,
+avec son adaptateur stateless inchangé ; le contexte de contact devra posséder
+historique, horloge et limites de ressources. Aucun nouveau port livré ici.
 Le [raccord de façade](test/benchmarks/reports/engine-driven-origin-20261030/README.md)
 transmet désormais ce même reçu après attente/replanification/publication.
 C++, C, Java et Studio transportent désormais les mêmes faits dans leurs

@@ -2,7 +2,7 @@
 
 `driveMovement` relie un `MovementController` à un modèle stateless
 `INavigationMotionModel`. Le solveur partagé ajuste les actuateurs, intègre le
-modèle puis vérifie **son déplacement réel** contre la contrainte de terrain
+modèle puis vérifie **le déplacement qu’il prédit** contre la contrainte de terrain
 retenue. Le SDK propose un état ; l’application reste propriétaire du corps.
 Un refus ou une exception restaure les curseurs et la progression du contrôleur.
 
@@ -68,6 +68,24 @@ l'application et doit fournir une observation fraîche au pas suivant.
 Le chargeur Java exige1.141 avant de lier les trois ports ;
 [qualification et limites](../test/benchmarks/reports/java-driven-receipt-20261030/README.md). Le [raccord Studio](../test/benchmarks/reports/studio-driven-receipt-20261031/README.md) conserve les mêmes faits dans la publication,
 les captures et rapports. Ils ne fournissent toujours aucune capacité de contact/parking.
+
+## Prévision avec état de solveur
+
+Le [rejeu physique isolé](../test/benchmarks/reports/lab-contact-replay-20261031/README.md) correspond exactement
+aux1170 pas réels par OS dans cinq catégories, dont sol, sommeil et obstacle
+mobile. Il conserve aussi90 rollouts de six pas et90 snapshots utilisables
+après destruction des corps source. C’est un probe de la piste de composition,
+pas un nouveau modèle SDK ou une capacité de parking livrée.
+
+L’état cinématique de `INavigationMotionModel` ne transporte pas à lui seul
+l’historique de contacts et l’horloge d’une telle branche. Conserver ce contrat
+stateless. La prochaine extraction porte sur les évaluations immédiates et de
+l’horizon dans le propriétaire du driver, avec l’adaptateur actuel et ses
+appels/crédits/erreurs inchangés. Un futur contexte de contact devra posséder
+snapshot, sources/observations, temps et workspaces isolés sous limites
+explicites, sans mutation du World vivant ni cache global implicite. La preuve
+suppose topologie et propriétés compatibles ; ses334–814 octets de snapshot
+n’incluent pas les ressources du monde physique et ne sont pas un budget livré.
 
 ## Observation et exécution
 

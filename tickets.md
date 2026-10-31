@@ -36,7 +36,11 @@ champs hors CPU et stockage réellement chargé (+48 octets par slot).
 Le [consommateur physique Lab](test/benchmarks/reports/lab-public-origin-20261031/README.md) utilise maintenant la surcharge publique :
 ancien include supprimé reproduit en échec sur les deux OS, puis seul contrat
 agent/body passant sans accès interne ;142 lignes historiques identiques par OS.
-Les capacités physiques restent ouvertes. Le probe de layout garde sa
+Le [rejeu isolé des contacts](test/benchmarks/reports/lab-contact-replay-20261031/README.md) qualifie ensuite deux
+probes :1170 pas réels et1710 évaluations isolées par OS, cinq catégories,
+90 rollouts de six pas et90 snapshots après destruction des corps source.
+Production inchangée ; suite : extraire l’évaluation de l’ajusteur sous contrat
+de rollout avant le raccord physique. Les capacités restent ouvertes. Le probe de layout garde sa
 complexité cognitive héritée29 sous ARCH-001/LINT-002.
 Coût multidomaine qualifié : borne pure partagée, sans cache ni allocation ;
 2 352 variantes par OS, 17 contrats puis quatre finaux et FFM/publication,

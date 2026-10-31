@@ -517,6 +517,14 @@ l’accès privé supprimé : échec de compilation reproduit par OS, seul agent
 rejoué ensuite ;142 lignes historiques identiques par OS, revue stricte/cognitive
 propre et aucune entrée interne dans les commandes de compilation. Les contrôles
 de capture/repos/réveil et54 réponses libres gardent leurs contre-exemples.
+Le [rejeu complet du solveur](test/benchmarks/reports/lab-contact-replay-20261031/README.md) correspond aux1170
+pas réels par OS, cinq catégories/90 variantes ;1710 prévisions,90 rollouts de
+six pas,90 captures détachées et source vivante inchangée. Les captures334–814
+octets excluent monde/géométrie/jobs/allocateur ; aucun gain mémoire total.
+L’horloge et les propriétés externes restent des préconditions explicites.
+Prochaine extraction : évaluation immédiate/horizon dans le propriétaire de
+l’ajusteur, adaptateur stateless conservé ; le contact exige son contexte de
+rollout, sans World vivant caché dans le modèle. Production et budgets inchangés.
 Les capacités physiques restent à raccorder ; aucun nouveau mode de navigation.
 Le probe de layout garde son `main` cognitif29 hérité, reproduit à la référence ;
 constat ARCH-001/LINT-002, sans prétendre une revue cognitive globale passante.

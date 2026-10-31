@@ -33,6 +33,13 @@ the solver's body state; cumulative `terrainContacts` is not a support normal.
 Initialization pins immutable terrain and copies selected scenario inputs;
 caller references may be reassigned or destroyed after the serialized call.
 
+The [isolated contact replay experiment](../benchmarks/reports/lab-contact-replay-20261031/README.md)
+compares five categories on Windows/Linux, including actual sleeping and moving
+obstacle contacts. It retains solver state in a separate worker and never
+restores the live source. This is not a new World/SDK API or parking capability;
+its fixed topology/settings/time assumptions and unqualified integration are
+explicit. Existing physical contracts and Ground refusals remain unchanged.
+
 ### Physical actuation configuration
 
 The scenario's optional `gravity` vector owns world gravity in navigation

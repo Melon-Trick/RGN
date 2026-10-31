@@ -71,8 +71,16 @@ Le [consommateur physique Lab](../test/benchmarks/reports/lab-public-origin-2026
 supprimé : compilation rouge/verte par OS, seul agent/body passant sans include
 interne ;142 lignes natives historiques identiques par OS, revue stricte/cognitive
 propre. Les18 contre-exemples de capture et33 de réponse/consigne restent actifs.
-Suite : capacités physiques de contact/parking et refus Ground, dans le
-consommateur Lab/World existant, sans nouvelle autorité ou budget caché. Les anciennes limites restent
+Le [rejeu isolé des contacts](../test/benchmarks/reports/lab-contact-replay-20261031/README.md) qualifie cinq catégories par OS :
+1170 pas physiques/1710 prévisions,90 rollouts de six pas et90 replays après
+destruction des corps source. Source solveur/observations inchangées pendant
+préparation, valeurs exactement égales ; revues stricte/cognitive propres.
+Aucun raccord natif ou capacité de parking livré, production inchangée.
+Suite concrète : extraire l’évaluation immédiate/horizon dans
+`motion/models/navigation_motion_driver.cpp`, avec l’adaptateur stateless actuel
+et les mêmes appels/erreurs/crédits/résultats, avant de brancher un contexte de
+contact possédant état solveur, horloge et ressources. Garder les refus Ground,
+l’unique autorité World et les budgets ; ne pas cacher un World dans `step`. Les anciennes limites restent
 ouvertes ; aucune case close par le regroupement. Compteur128/222,11 tickets actifs.
 [Commandes et propriétaires](gradle_build.md). Aucun job vivant après qualification.
 

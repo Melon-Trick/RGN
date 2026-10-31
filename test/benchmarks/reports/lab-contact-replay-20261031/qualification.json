@@ -1,0 +1,205 @@
+{
+  "base": "aae11ad9bd794acb2d8e7d5dc750e1d3316d7722",
+  "scope": "Two standalone experimental probes only, existing configured compiler/flags/libraries; no production change or new CTest/global qualification",
+  "production_unchanged": true,
+  "platforms": {
+    "windows": {
+      "categories": [
+        {
+          "category": 0,
+          "variants": 18,
+          "source_steps": 234,
+          "previews": 342,
+          "snapshots": 144,
+          "max_snapshot_bytes": 334,
+          "free_response_differences": 0,
+          "sleeping_sources": 0,
+          "obstacle_sources": 0,
+          "rollouts": 18,
+          "rollout_steps": 108,
+          "detached": 18,
+          "preview_ms": 12.5231
+        },
+        {
+          "category": 1,
+          "variants": 18,
+          "source_steps": 234,
+          "previews": 342,
+          "snapshots": 144,
+          "max_snapshot_bytes": 544,
+          "free_response_differences": 108,
+          "sleeping_sources": 0,
+          "obstacle_sources": 0,
+          "rollouts": 18,
+          "rollout_steps": 108,
+          "detached": 18,
+          "preview_ms": 17.0525
+        },
+        {
+          "category": 2,
+          "variants": 18,
+          "source_steps": 234,
+          "previews": 342,
+          "snapshots": 144,
+          "max_snapshot_bytes": 544,
+          "free_response_differences": 108,
+          "sleeping_sources": 18,
+          "obstacle_sources": 0,
+          "rollouts": 18,
+          "rollout_steps": 108,
+          "detached": 18,
+          "preview_ms": 17.0216
+        },
+        {
+          "category": 3,
+          "variants": 18,
+          "source_steps": 234,
+          "previews": 342,
+          "snapshots": 144,
+          "max_snapshot_bytes": 814,
+          "free_response_differences": 108,
+          "sleeping_sources": 0,
+          "obstacle_sources": 18,
+          "rollouts": 18,
+          "rollout_steps": 108,
+          "detached": 18,
+          "preview_ms": 17.632
+        },
+        {
+          "category": 4,
+          "variants": 18,
+          "source_steps": 234,
+          "previews": 342,
+          "snapshots": 144,
+          "max_snapshot_bytes": 544,
+          "free_response_differences": 108,
+          "sleeping_sources": 0,
+          "obstacle_sources": 0,
+          "rollouts": 18,
+          "rollout_steps": 108,
+          "detached": 18,
+          "preview_ms": 16.6223
+        }
+      ],
+      "source_steps": 1170,
+      "previews": 1710,
+      "rollouts": 90,
+      "detached": 90,
+      "maximum_snapshot_bytes": 814,
+      "run_seconds": 0.5779999999977008
+    },
+    "linux": {
+      "categories": [
+        {
+          "category": 0,
+          "variants": 18,
+          "source_steps": 234,
+          "previews": 342,
+          "snapshots": 144,
+          "max_snapshot_bytes": 334,
+          "free_response_differences": 0,
+          "sleeping_sources": 0,
+          "obstacle_sources": 0,
+          "rollouts": 18,
+          "rollout_steps": 108,
+          "detached": 18,
+          "preview_ms": 136.022
+        },
+        {
+          "category": 1,
+          "variants": 18,
+          "source_steps": 234,
+          "previews": 342,
+          "snapshots": 144,
+          "max_snapshot_bytes": 544,
+          "free_response_differences": 108,
+          "sleeping_sources": 0,
+          "obstacle_sources": 0,
+          "rollouts": 18,
+          "rollout_steps": 108,
+          "detached": 18,
+          "preview_ms": 135.431
+        },
+        {
+          "category": 2,
+          "variants": 18,
+          "source_steps": 234,
+          "previews": 342,
+          "snapshots": 144,
+          "max_snapshot_bytes": 544,
+          "free_response_differences": 108,
+          "sleeping_sources": 18,
+          "obstacle_sources": 0,
+          "rollouts": 18,
+          "rollout_steps": 108,
+          "detached": 18,
+          "preview_ms": 134.496
+        },
+        {
+          "category": 3,
+          "variants": 18,
+          "source_steps": 234,
+          "previews": 342,
+          "snapshots": 144,
+          "max_snapshot_bytes": 814,
+          "free_response_differences": 108,
+          "sleeping_sources": 0,
+          "obstacle_sources": 18,
+          "rollouts": 18,
+          "rollout_steps": 108,
+          "detached": 18,
+          "preview_ms": 138.224
+        },
+        {
+          "category": 4,
+          "variants": 18,
+          "source_steps": 234,
+          "previews": 342,
+          "snapshots": 144,
+          "max_snapshot_bytes": 544,
+          "free_response_differences": 108,
+          "sleeping_sources": 0,
+          "obstacle_sources": 0,
+          "rollouts": 18,
+          "rollout_steps": 108,
+          "detached": 18,
+          "preview_ms": 134.569
+        }
+      ],
+      "source_steps": 1170,
+      "previews": 1710,
+      "rollouts": 90,
+      "detached": 90,
+      "maximum_snapshot_bytes": 814,
+      "run_seconds": 3.2772432309993746
+    }
+  },
+  "remaining": {
+    "checked": 128,
+    "total": 222,
+    "open": 94
+  },
+  "limitations": [
+    "Fixed matching topology, body identities, pinned terrain and creation settings",
+    "Explicit same command sequence, absolute simulation time and interval supplied to both worlds",
+    "No live-world restore or speculative live Update",
+    "Observed value equality and exact serialized source immutability; not universal platform bit identity",
+    "Not wired to INavigationMotionModel/Engine, Ground journeys, parking capture or external host transaction",
+    "Snapshot bytes exclude geometry, whole World, jobs and its existing16MiB allocator; no performance or total-memory gain claim"
+  ],
+  "probe_lf_sha256": "f77dde89bceea1c7ae51f08113d084e11e58aca21729a98a179185f6793e8b42",
+  "combined_lf_sha256": "6dfe8450d164e68f87a590c6d8f1c6bd4d5c14fb6d342fea429a983739d5c0ae",
+  "format": {
+    "command": [
+      "clang-format-22",
+      "--assume-filename=/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/tests/contact_replay_probe.cpp"
+    ],
+    "passed": true,
+    "method": "stdin equality; build paths are ignored by the normal in-place formatter",
+    "probe_sha256": "f77dde89bceea1c7ae51f08113d084e11e58aca21729a98a179185f6793e8b42",
+    "versions": {
+      "clang-format-22": "Ubuntu clang-format version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)\n",
+      "clang-tidy-22": "Ubuntu LLVM version 22.1.8\n  Optimized build.\n"
+    }
+  }
+}

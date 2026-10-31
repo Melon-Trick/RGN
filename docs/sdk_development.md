@@ -189,7 +189,12 @@ valeur possédée des acteurs. Ne jamais employer une capture historique comme
 nouvelle commande ou déduire une capacité physique de l'origine.
 Les scopes `studio-driven-receipt` (sept contrats) et
 `studio-driven-receipt-journeys` (un seul composé) gardent leurs portées explicites.
-Suite : capacités d'application réelles. Le scope `java-driven-receipt`
+Le [rejeu physique isolé](../test/benchmarks/reports/lab-contact-replay-20261031/README.md) qualifie la piste d’un
+contexte de rollout avec état solveur :1170 pas réels conformes par OS, cinq
+catégories et90 rollouts de six pas, sans mutation de la source. Aucun modèle
+SDK ou parking livré. Extraire l’évaluation du driver avant le raccord, avec
+l’adaptateur stateless conservé et des ressources/source/horloge explicites.
+Le scope `java-driven-receipt`
 sélectionne trois seuls gardes Java/ABI ; le main Gradle ciblé est
 `JavaDrivenReceiptTest`. Le scope C distinct `driven-receipt-abi` garde ses
 cinq seuls contrats ; son main minimal `JavaDrivenReceiptAbiTest` reste utile
