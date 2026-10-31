@@ -167,28 +167,30 @@ DrivenBodyPreparation prepareDrivenBody(const NavigationAgentProfile& agent,
 
 } // namespace
 
-NavigationDrivenMovement
-motion_detail::driveMovementStep(MovementController& controller,
+motion_detail::DrivenStepPreparation
+motion_detail::prepareDrivenStep(MovementController& controller,
                                  const IMotionDriverRollout& rollout,
                                  const NavigationDrivenSettings& settings,
                                  const NavigationDrivenState& observed,
                                  float deltaTime,
                                  bool anticipate,
-                                 std::optional<NavigationDrivenStepOrigin>* origin) {
+                                 std::optional<NavigationDrivenStepOrigin>* origin,
+                                 const IDrivenIntentSelection* selection) {
     if (origin)
         origin->reset();
-    NavigationDrivenMovement result;
+    DrivenStepPreparation preparation;
+    auto& result = preparation.movement;
     if (!movementPredictionSupportsDriven(controller.predictionMode())) {
         result.status = NavigationDrivenStatus::unsupportedPlan;
-        return result;
+        return preparation;
     }
     if (!controller.valid() || !rollout.valid() || !settings.valid() || !observed.valid()
         || !std::isfinite(deltaTime) || deltaTime <= 0)
-        return result;
+        return preparation;
     const auto* plan = controller.motionPlan();
     if (!plan || plan->segmentCount() != 1 || plan->departure(0) || !plan->constraint()) {
         result.status = NavigationDrivenStatus::unsupportedPlan;
-        return result;
+        return preparation;
     }
     motion_detail::ControllerStepTransaction transaction(controller);
     const auto state = observed.movementState();
@@ -197,7 +199,20 @@ motion_detail::driveMovementStep(MovementController& controller,
     auto command = intent;
     if (!command.valid) {
         result.status = NavigationDrivenStatus::commandRejected;
-        return result;
+        return preparation;
+    }
+    if (selection) {
+        const auto selected = selection->select(intent);
+        if (selected == DrivenIntentSelection::deferBody) {
+            preparation.deferredIntent = intent;
+            return preparation;
+        }
+        if (selected == DrivenIntentSelection::unsupported) {
+            result.status = NavigationDrivenStatus::unsupportedPlan;
+            return preparation;
+        }
+        if (selected != DrivenIntentSelection::prepareBody)
+            return preparation;
     }
     const DrivenCandidateSupport support{*plan->constraint(), plan->clearanceRadius()};
     const auto body = prepareDrivenBody(controller.agent(),
@@ -211,16 +226,16 @@ motion_detail::driveMovementStep(MovementController& controller,
     result.modelSteps = body.modelSteps;
     if (!body.candidate) {
         result.status = support.refusal();
-        return result;
+        return preparation;
     }
     const auto& candidate = *body.candidate;
     const auto& next = candidate.next;
     if (!next.valid())
-        return result;
+        return preparation;
     if (!plan->constraint()->permitsSegment(
             state.position, next.motion.state.transform.translation, plan->clearanceRadius())) {
         result.status = NavigationDrivenStatus::supportRejected;
-        return result;
+        return preparation;
     }
     motion_detail::ControllerIntentAccess::record(controller, state, intent, deltaTime);
     result.next = next;
@@ -239,7 +254,19 @@ motion_detail::driveMovementStep(MovementController& controller,
     if (origin)
         *origin = candidate.source;
     transaction.commit();
-    return result;
+    return preparation;
+}
+NavigationDrivenMovement
+motion_detail::driveMovementStep(MovementController& controller,
+                                 const IMotionDriverRollout& rollout,
+                                 const NavigationDrivenSettings& settings,
+                                 const NavigationDrivenState& observed,
+                                 float deltaTime,
+                                 bool anticipate,
+                                 std::optional<NavigationDrivenStepOrigin>* origin) {
+    return prepareDrivenStep(
+               controller, rollout, settings, observed, deltaTime, anticipate, origin, nullptr)
+        .movement;
 }
 NavigationDrivenMovement driveMovement(MovementController& controller,
                                        const INavigationMotionModel& model,

@@ -45,6 +45,17 @@
 namespace rgn::test_lab::test::ground {
 using namespace physics_detail;
 
+// The existing explicit terminal protocol owns complete stopping sequences.
+// Select it from native ordered intent, never as a retry after a refused fit.
+class TerminalIntentSelection final : public motion_detail::IDrivenIntentSelection {
+public:
+    [[nodiscard]] motion_detail::DrivenIntentSelection
+    select(const MovementCommand& intent) const override {
+        return intent.reachedPathEnd ? motion_detail::DrivenIntentSelection::deferBody
+                                     : motion_detail::DrivenIntentSelection::prepareBody;
+    }
+};
+
 // Explicit diagnostic journey, not a new SDK/Engine execution mode. The route
 // comes from the existing Engine; its leaf, controller, driver and physical
 // application retain their owners. No pose/velocity reset, inferred parking,
@@ -150,13 +161,13 @@ struct AttemptJourney {
                   << " previous_violation=" << previousViolation << " minimum_violation=" << minimum
                   << " feasible=" << feasible << " supported=" << supported << '\n';
     }
-    NavigationDrivenMovement prepareTracking(MovementController& cursor,
-                                             PhysicsWorldAttempt& attempt,
-                                             const VelocityControlMap& map,
-                                             const PhysicsState& source,
-                                             Vec3 goal,
-                                             std::size_t leg,
-                                             std::size_t tick) {
+    motion_detail::DrivenStepPreparation prepareTracking(MovementController& cursor,
+                                                         PhysicsWorldAttempt& attempt,
+                                                         const VelocityControlMap& map,
+                                                         const PhysicsState& source,
+                                                         Vec3 goal,
+                                                         std::size_t leg,
+                                                         std::size_t tick) {
         const PhysicsMotionDriverRollout rollout{attempt.preview(), map, offset};
         NavigationDrivenState observed;
         observed.motion.state = rollout.sourceState();
@@ -165,9 +176,23 @@ struct AttemptJourney {
         const DriverSelectionObservation observedRollout{
             rollout, cursor.agent(), observed.observedAcceleration};
         std::optional<NavigationDrivenStepOrigin> origin;
-        const auto candidate = motion_detail::driveMovementStep(
-            cursor, observedRollout, dynamics(), observed, scenario.timeStep, false, &origin);
+        const TerminalIntentSelection selection;
+        const auto preparation =
+            motion_detail::prepareDrivenStep(cursor,
+                                             observedRollout,
+                                             dynamics(),
+                                             observed,
+                                             scenario.timeStep,
+                                             false,
+                                             &origin,
+                                             executeTerminal ? &selection : nullptr);
         require(sameInputState(world.state(), source), "candidate leaves the real source intact");
+        if (preparation.deferredIntent) {
+            require(!origin && preparation.movement.modelSteps == 0,
+                    "terminal selection precedes ordinary body preparation");
+            return preparation;
+        }
+        const auto& candidate = preparation.movement;
         const auto anchor = source.position - offset;
         trace << leg << ',' << tick << ',' << elapsed << ',' << anchor.x << ',' << anchor.y << ','
               << anchor.z << ',' << source.velocity.x << ',' << source.velocity.y << ','
@@ -191,7 +216,7 @@ struct AttemptJourney {
             require(origin == NavigationDrivenStepOrigin::model,
                     "no parking promise can bypass physical prediction");
         }
-        return candidate;
+        return preparation;
     }
     bool applyTracking(PhysicsWorldAttempt& attempt,
                        const VelocityControlMap& map,
@@ -357,12 +382,13 @@ struct AttemptJourney {
             PhysicsWorldAttempt attempt{world, workers, *memory, work, 16384, 0, time};
             motion_detail::ControllerStepTransaction admission{cursor};
             if (!execution) {
-                const auto candidate =
+                const auto preparation =
                     prepareTracking(cursor, attempt, map, source, goal, leg, tick);
-                if (!candidate.movement.valid)
-                    return false;
-                terminalReached = candidate.movement.reachedPathEnd;
-                if (!executeTerminal || !terminalReached) {
+                if (!preparation.deferredIntent) {
+                    const auto& candidate = preparation.movement;
+                    if (!candidate.movement.valid)
+                        return false;
+                    terminalReached = candidate.movement.reachedPathEnd;
                     const bool arrived =
                         applyTracking(attempt, map, candidate, source, time, resolvedGoal);
                     admission.commit();
@@ -373,6 +399,17 @@ struct AttemptJourney {
                     }
                     continue;
                 }
+                terminalReached = true;
+                // Actual observation at the strategy boundary, not a fitted or
+                // predicted body. Keep the frame even though no ordinary fit ran.
+                const auto anchor = source.position - offset;
+                const auto precision = std::cout.precision();
+                std::cout << std::setprecision(std::numeric_limits<float>::max_digits10)
+                          << "ground_journey_terminal_source leg=" << leg << " tick=" << tick
+                          << " elapsed=" << elapsed << " x=" << anchor.x << " y=" << anchor.y
+                          << " z=" << anchor.z << " vx=" << source.velocity.x
+                          << " vy=" << source.velocity.y << " vz=" << source.velocity.z << '\n';
+                std::cout.precision(precision);
                 const auto remaining = scenario.maximumSteps - tick;
                 if (remaining <= terminalApproachSteps) {
                     terminalFailure.emplace();

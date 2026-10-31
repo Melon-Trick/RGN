@@ -622,8 +622,17 @@ Coûts conservés : parcours capturé433→461 pas, profil des anciens contrats
 Trois Recast épinglés Linux/deux Windows passent ; coûts/pas modifiés conservés
 (hausse maximale1,43 %). Links Windows non rejoué reste ouvert sous REG-002.
 Compteur128/222 inchangé.
-Suite : isoler les deux retours plafonnés et les refus de support depuis la même
-capture, puis vérifier la sélection terminale avant le fit ordinaire ; aucune
+La [sélection terminale avant le fit](test/benchmarks/reports/terminal-intent-selection-20261031/README.md)
+est maintenant raccordée au port privé natif `prepareDrivenStep` : choix depuis
+l’intention native, différé sans modèle/origine et suivi restauré ; ancien choix
+après fit supprimé. Quatre seuls contrats par OS,15 variantes/cinq catégories,
+60 observations terminales renforcées et huit revues strictes/cognitives passent.
+Les48 situations par OS gardent réussites/refus, updates et octets déclarés ;
+les11 allers-retours ont exactement les mêmes observations physiques par frame.
+6 880/7 192 crédits économisés Windows/Linux, sans gain CPU annoncé. L’export
+conserve l’observation réelle au choix de stratégie, sans faux candidat de fit.
+Suite : isoler les causes non terminales depuis la même capture : faisabilité
+couplée du fitter, sept refus de support et deux retours plafonnés ; aucune
 projection, hausse de budget ou relance implicite. Perturbations, dense et ports restent ouverts. Aucune récupération arbitraire d’exception ou capacité publique qualifiée. Pas
 de parking/contact SDK livré. API/ABI/défauts/budgets publics conservés.
 Les capacités physiques restent à raccorder ; aucun nouveau mode de navigation.

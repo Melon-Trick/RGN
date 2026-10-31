@@ -6,6 +6,11 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/control/controller_intent_access.h>
 #include <rgn/motion/control/controller_step_transaction.h>
+#include <rgn/motion/control/driven_step.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_driven_step_receipt.h>
+#include <rgn/motion/models/navigation_motion_model.h>
 #include <rgn/motion/trajectory/smoothing_mode.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/test_lab/physics/worker_resources.h>
@@ -17,6 +22,7 @@
 #include <iostream>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <sstream>
 #include <stdexcept>
 #include <streambuf>
@@ -79,6 +85,170 @@ struct TerminalObservationCase {
     std::size_t remaining;
     bool arrived;
 };
+enum class IntentSelectionCase {
+    body,
+    deferred,
+    exception,
+    invalid,
+    invalidRequest
+};
+class IntentSelectionFailure final : public std::runtime_error {
+public:
+    IntentSelectionFailure() : std::runtime_error("fixture intent selection failed") {}
+};
+class IntentSelectionProbe final : public motion_detail::IDrivenIntentSelection {
+public:
+    explicit IntentSelectionProbe(IntentSelectionCase mode) : mode_(mode) {}
+    mutable std::size_t calls{};
+    motion_detail::DrivenIntentSelection select(const MovementCommand& intent) const override {
+        ++calls;
+        require(intent.valid, "selector only receives valid native intent");
+        if (mode_ == IntentSelectionCase::exception)
+            throw IntentSelectionFailure{};
+        if (mode_ == IntentSelectionCase::invalid)
+            return motion_detail::DrivenIntentSelection::unsupported;
+        return mode_ == IntentSelectionCase::body
+                   ? motion_detail::DrivenIntentSelection::prepareBody
+                   : motion_detail::DrivenIntentSelection::deferBody;
+    }
+
+private:
+    IntentSelectionCase mode_;
+};
+inline auto controlFields(const NavigationMotionControl& value) {
+    return std::array{value.throttle,
+                      value.brake,
+                      value.steering,
+                      value.pitch,
+                      value.yaw,
+                      value.roll,
+                      value.lift};
+}
+inline void intentSelectionCase(float scale, IntentSelectionCase mode) {
+    withFixture(
+        scale,
+        false,
+        false,
+        false,
+        SmoothingMode::linear,
+        [&](const Scenario& scenario,
+            const NavigationAgentSettings& settings,
+            NavigationEngine& engine,
+            NavigationEngineAgentHandle agent,
+            PhysicsWorld& world,
+            Vec3 offset) {
+            const auto setup = restingSource(world, scenario);
+            const auto source = world.state();
+            std::ostringstream trace;
+            AttemptJourney journey{scenario,
+                                   settings,
+                                   engine,
+                                   agent,
+                                   world,
+                                   offset,
+                                   trace,
+                                   physics_detail::PhysicsBranchWork{20000},
+                                   64,
+                                   8,
+                                   true};
+            auto cursor = journey.controller(scenario.agent.goal);
+            const MovementState state{source.position - offset,
+                                      source.velocity,
+                                      (source.velocity - setup.previous) / scenario.timeStep};
+            const auto preview = [&] {
+                motion_detail::ControllerStepTransaction checkpoint{cursor};
+                return motion_detail::ControllerIntentAccess::follow(
+                    cursor, state, scenario.timeStep, false);
+            };
+            const auto before = preview();
+            const auto resources =
+                physics_detail::PhysicsWorldAttempt::requirements(world, 16384, 0);
+            auto memory = std::make_shared<RetainedMemoryBudget>(resources.totalBytes);
+            PhysicsWorkerBudget workers{memory, 1, 0};
+            const auto speed = scenario.agent.maximumSpeed;
+            const physics_detail::VelocityControlMap map{
+                {{Vec3{speed, 0, 0}, {}, Vec3{0, speed, 0}, {}, {}, {}, Vec3{0, 0, speed}}}};
+            physics_detail::PhysicsWorldAttempt attempt{world,
+                                                        workers,
+                                                        *memory,
+                                                        journey.work,
+                                                        16384,
+                                                        0,
+                                                        float(setup.ticks) * scenario.timeStep};
+            const physics_detail::PhysicsMotionDriverRollout rollout{
+                attempt.preview(), map, offset};
+            NavigationDrivenState observed;
+            observed.motion.state = rollout.sourceState();
+            observed.observedAcceleration = state.acceleration;
+            if (mode == IntentSelectionCase::invalidRequest)
+                observed.motion.state.linearVelocity.x = std::numeric_limits<float>::quiet_NaN();
+            const auto credits = journey.work.used();
+            IntentSelectionProbe selection{mode};
+            std::optional<NavigationDrivenStepOrigin> origin{
+                NavigationDrivenStepOrigin::hostParking};
+            motion_detail::DrivenStepPreparation result;
+            bool threw{};
+            try {
+                motion_detail::ControllerStepTransaction admission{cursor};
+                result = motion_detail::prepareDrivenStep(cursor,
+                                                          rollout,
+                                                          journey.dynamics(),
+                                                          observed,
+                                                          scenario.timeStep,
+                                                          false,
+                                                          &origin,
+                                                          &selection);
+            } catch (const IntentSelectionFailure&) {
+                threw = true;
+            }
+            require(threw == (mode == IntentSelectionCase::exception),
+                    "original selector exception propagates without a body fallback");
+            require(selection.calls == (mode == IntentSelectionCase::invalidRequest ? 0U : 1U),
+                    "one selection after request validation, never a retry");
+            if (mode == IntentSelectionCase::body) {
+                motion_detail::ControllerStepTransaction admission{cursor};
+                std::optional<NavigationDrivenStepOrigin> original;
+                const auto legacy = motion_detail::driveMovementStep(cursor,
+                                                                     rollout,
+                                                                     journey.dynamics(),
+                                                                     observed,
+                                                                     scenario.timeStep,
+                                                                     false,
+                                                                     &original);
+                require(!result.deferredIntent && origin == original
+                            && result.movement.status == legacy.status
+                            && result.movement.modelSteps == legacy.modelSteps
+                            && result.movement.movement.valid == legacy.movement.valid
+                            && result.movement.movement.desiredVelocity
+                                   == legacy.movement.desiredVelocity
+                            && controlFields(result.movement.next.control)
+                                   == controlFields(legacy.next.control),
+                        "explicit body selection preserves the original driven path");
+            } else {
+                require(!origin && journey.work.used() == credits
+                            && result.movement.modelSteps == 0,
+                        "deferral, refusal and throw spend no ordinary model credits");
+                require(bool(result.deferredIntent) == (mode == IntentSelectionCase::deferred),
+                        "only a valid alternative selection emits its geometric intent");
+            }
+            const auto after = preview();
+            require(sameInputState(source, world.state()) && before.target == after.target
+                        && before.remainingDistance == after.remainingDistance
+                        && before.pathPointIndex == after.pathPointIndex
+                        && before.desiredVelocity == after.desiredVelocity,
+                    "selection never applies a body and provisional tracking is restored");
+        });
+}
+inline void groundIntentSelectionContracts() {
+    for (float scale : {.5F, 1.F, 2.F})
+        for (auto mode : {IntentSelectionCase::body,
+                          IntentSelectionCase::deferred,
+                          IntentSelectionCase::exception,
+                          IntentSelectionCase::invalid,
+                          IntentSelectionCase::invalidRequest})
+            intentSelectionCase(scale, mode);
+    std::cout << "ground_intent_selection_contract cases=15 categories=5\n";
+}
 inline void terminalJourneyObservation(float scale,
                                        bool turn,
                                        float sign,
@@ -137,6 +307,8 @@ inline void terminalJourneyObservation(float scale,
             const bool arrived = journey.travel(goal, 0);
             require(arrived == value.arrived && journey.elapsed <= setup.ticks + value.remaining,
                     "terminal outcome respects the actual remaining physical slots");
+            require(trace.str().empty(),
+                    "ordered terminal strategy is selected before an ordinary driven fit");
             if (!value.arrived || !value.moving)
                 require(journey.elapsed == setup.ticks && sameInputState(before, world.state()),
                         "refusal or observed rest performs no extra actual step");
@@ -157,6 +329,7 @@ inline void terminalJourneyObservation(float scale,
 }
 inline void groundTerminalJourneyContracts() {
     std::cout << "ground_terminal_journey_contract_begin\n";
+    groundIntentSelectionContracts();
     // Same owners/limits: retain the original failure, then the explicit composed
     // execution. The transformed case exercises the same shared pipeline.
     const std::array cases{TerminalJourneyCase{1, false, 0, 0, false, false},

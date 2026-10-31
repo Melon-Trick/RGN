@@ -33,6 +33,10 @@ def read_completed(directory):
                 configuration = fields(line)
             elif line.startswith("ground_attempt_destination "):
                 destinations.append([float(v) for v in fields(line)["leaf_endpoint"].split(",")])
+            elif line.startswith("ground_journey_terminal_source "):
+                row = fields(line)
+                record(int(row["elapsed"]), [float(row[k]) for k in ("x", "y", "z")],
+                       [float(row[k]) for k in ("vx", "vy", "vz")])
             elif line.startswith("ground_journey_terminal_application "):
                 row = fields(line)
                 record(int(row["elapsed"]), [float(row[k]) for k in ("x", "y", "z")],

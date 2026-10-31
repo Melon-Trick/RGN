@@ -1,5 +1,6 @@
 #pragma once
 
+#include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
 #include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/motion/models/motion_driver_rollout.h>
@@ -7,6 +8,49 @@
 #include <optional>
 
 namespace rgn::motion_detail {
+enum class DrivenIntentSelection {
+    prepareBody,
+    deferBody,
+    unsupported
+};
+/// Composition selects a body strategy from the valid geometric intent, before
+/// any rollout. Borrowed for one serialized call; no controller/source mutation,
+/// reentry or publication. Called once at most; original exceptions propagate.
+class IDrivenIntentSelection {
+public:
+    IDrivenIntentSelection() = default;
+    virtual ~IDrivenIntentSelection() = default;
+    IDrivenIntentSelection(const IDrivenIntentSelection&) = delete;
+    IDrivenIntentSelection& operator=(const IDrivenIntentSelection&) = delete;
+    IDrivenIntentSelection(IDrivenIntentSelection&&) = delete;
+    IDrivenIntentSelection& operator=(IDrivenIntentSelection&&) = delete;
+    [[nodiscard]] virtual DrivenIntentSelection select(const MovementCommand&) const = 0;
+};
+struct DrivenStepPreparation {
+    NavigationDrivenMovement movement;
+    /// A selected alternative, NOT a rejected body or permission to execute.
+    /// The ordinary body has not been prepared; modelSteps/origin stay empty.
+    /// Provisional tracking is restored before return. The owner must certify
+    /// and admit its alternative under the same source/attempt/work ledger.
+    std::optional<MovementCommand> deferredIntent;
+};
+/// Same validation and body path as driveMovementStep. A null selector chooses
+/// the existing body. Deferral/invalid selection/throw never commits tracking;
+/// an unknown selection refuses without falling through to another strategy.
+/// Source/settings/support remain borrowed for this call; no view is retained.
+/// O(1) own time/storage in addition to existing tracking/fitting costs, one
+/// optional selector callback, no allocation. Callback/backend/oracle/reclamation
+/// costs retain their owners. Deferral is not a retry or a work-credit refund.
+[[nodiscard]] DrivenStepPreparation
+prepareDrivenStep(MovementController&,
+                  const IMotionDriverRollout&,
+                  const NavigationDrivenSettings&,
+                  const NavigationDrivenState&,
+                  float deltaTime,
+                  bool anticipate,
+                  std::optional<NavigationDrivenStepOrigin>* origin,
+                  const IDrivenIntentSelection* selection);
+
 // One synchronous driven step through the existing tracking/support transaction.
 // Composition supplies a rollout bound to this observed source. This primitive
 // never performs recursive controller anticipation: its caller owns that preview
