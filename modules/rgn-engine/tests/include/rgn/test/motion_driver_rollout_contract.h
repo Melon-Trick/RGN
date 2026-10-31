@@ -453,6 +453,38 @@ void constraintFailures(std::size_t& refused, std::size_t& malformed, std::size_
         ++exceptions;
     }
 }
+template <class Rollout>
+void hardGateCases(std::size_t& cases) {
+    for (float scale : {.5F, 1.F, 2.F}) {
+        NavigationMotionDriverSettings settings;
+        settings.predictionSteps = settings.sweeps = 1;
+        NavigationMotionEnvironment environment;
+        NavigationMotionState source;
+        source.linearVelocity = {scale, 0, 0};
+        NavigationAgentProfile limits;
+        limits.maximumSpeed = .5F * scale;
+        const MotionDriverTarget target{{}, {1, 0, 0}, {}, &limits, {}};
+        FaultModel model;
+        const Rollout rollout{model};
+        FailureConstraint additional;
+        additional.throwAt = 1;
+        const auto fit = driveMotionTarget(
+            rollout, settings, environment, source, {}, target, 1.F / 64, additional);
+        require(!fit.admissible && additional.calls == 0 && fit.result.modelSteps == model.calls
+                    && model.calls > 0,
+                "native dynamic refusal keeps work and precedes every additional policy query");
+        ++cases;
+    }
+}
+inline void hardGateContracts() {
+    std::cout << "driver_constraint_hard_gate_begin\n";
+    std::size_t cases{};
+    hardGateCases<StatelessMotionDriverRollout>(cases);
+    hardGateCases<IndependentRollout>(cases);
+    require(cases == 6, "both rollout implementations preserve hard-gate ordering");
+    std::cout << "driver_constraint_hard_gate native_refusals=" << cases
+              << "\ndriver_constraint_hard_gate_end\n";
+}
 inline void constraintContracts() {
     std::cout << "driver_constraint_contract_begin\n";
     const SixDofMotionModel flight;
@@ -475,6 +507,7 @@ inline void constraintContracts() {
     std::cout << "driver_constraint_contract parity=" << parity << " spatial=" << spatial
               << " refused=" << refused << " malformed=" << malformed
               << " exceptions=" << exceptions << "\ndriver_constraint_contract_end\n";
+    hardGateContracts();
 }
 inline void run() {
     const SixDofMotionModel flight;

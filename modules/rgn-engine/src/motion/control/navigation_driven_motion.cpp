@@ -12,9 +12,11 @@
 #include <rgn/motion/models/navigation_motion_driver.h>
 #include <rgn/motion/models/navigation_motion_model.h>
 #include <rgn/motion/models/navigation_support_state.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <cmath>
 #include <cstddef>
+#include <limits>
 #include <optional>
 
 #include "rgn/navigation/foundation/navigation_types.h"
@@ -49,15 +51,48 @@ struct DrivenBodyPreparation {
     std::size_t modelSteps{};
 };
 
+// Movement supplies its retained swept-support oracle, not geometry ownership
+// or body authority. The fitter calls this port only after its native dynamic
+// gate has admitted a sample, so no duplicated dynamic assessment is needed.
+// A refusal records only that sampled fact; it does not prove infeasibility.
+// Final response support is checked independently before tracking publication.
+// For F native-admissible samples: F swept queries/O(F) scalar bookkeeping,
+// O(1) own stack/retained state. Oracle/backend/callback, integration,
+// allocation/reclamation costs remain excluded. No CPU gain assumed; see
+// test/benchmarks/reports/driven-support-selection-20261031 for attribution.
+class DrivenCandidateSupport final : public motion_detail::IMotionDriverConstraint {
+public:
+    DrivenCandidateSupport(const TrajectoryConstraint& support, float clearance)
+        : support_(support), clearance_(clearance) {}
+    double violation(const NavigationMotionState& source,
+                     const NavigationMotionStep& candidate,
+                     float) const override {
+        const bool supported = support_.permitsSegment(
+            source.transform.translation, candidate.state.transform.translation, clearance_);
+        spatialRefusal_ = spatialRefusal_ || !supported;
+        return supported ? 0 : std::numeric_limits<double>::infinity();
+    }
+    [[nodiscard]] NavigationDrivenStatus refusal() const noexcept {
+        return spatialRefusal_ ? NavigationDrivenStatus::supportRejected
+                               : NavigationDrivenStatus::commandRejected;
+    }
+
+private:
+    const TrajectoryConstraint& support_;
+    float clearance_;
+    mutable bool spatialRefusal_{};
+};
+
 // Borrow already validated intent/settings/profile/observation for this call.
 // The rollout contract permits isolated forecasts, never live-body writes.
 // Composition owns its serialized source/clock/workspace and attempt validity.
-// No controller cursor, lifecycle, terrain/reservation oracle or publication is
-// accessible here. A hostParking source records the caller's explicit promise,
-// not an observed hold or a new capability/certificate. The caller separately
-// validates the full result, support and transactional controller publication.
-// This is an extraction, not an optimization: D-dimensional fixed state work
-// uses O(D) time/stack; fitting keeps its existing counted model evaluations.
+// No controller cursor, lifecycle or publication authority is accessible here.
+// Composition supplies only the candidate-assessment port, not terrain ownership. A hostParking
+// source records the caller's explicit promise, not an observed hold or a new
+// capability/certificate. The caller separately validates the full result, support and
+// transactional controller publication. D-dimensional fixed state work uses
+// O(D) time/stack; fitting keeps its configured search and cumulative-work bounds.
+// Joint support assessment may change the sampled decisions and actual work.
 // Model/callback time, allocations, support queries, rollback and host effects
 // retain their owners/costs. No performance or asymptotic gain is claimed.
 DrivenBodyPreparation prepareDrivenBody(const NavigationAgentProfile& agent,
@@ -66,7 +101,8 @@ DrivenBodyPreparation prepareDrivenBody(const NavigationAgentProfile& agent,
                                         const NavigationDrivenState& observed,
                                         const MovementCommand& command,
                                         bool braking,
-                                        float deltaTime) {
+                                        float deltaTime,
+                                        const motion_detail::IMotionDriverConstraint& support) {
     DrivenBodyPreparation result;
     const auto state = observed.movementState();
     auto next = observed;
@@ -113,7 +149,8 @@ DrivenBodyPreparation prepareDrivenBody(const NavigationAgentProfile& agent,
             observed.control,
             motion_detail::MotionDriverTarget{
                 reference.desiredVelocity, forward, angular, &agent, observed.observedAcceleration},
-            deltaTime);
+            deltaTime,
+            support);
         result.modelSteps = driven.result.modelSteps;
         if (!driven.admissible) {
             return result;
@@ -162,16 +199,18 @@ motion_detail::driveMovementStep(MovementController& controller,
         result.status = NavigationDrivenStatus::commandRejected;
         return result;
     }
+    const DrivenCandidateSupport support{*plan->constraint(), plan->clearanceRadius()};
     const auto body = prepareDrivenBody(controller.agent(),
                                         rollout,
                                         settings,
                                         observed,
                                         command,
                                         controller.isBraking(),
-                                        deltaTime);
+                                        deltaTime,
+                                        support);
     result.modelSteps = body.modelSteps;
     if (!body.candidate) {
-        result.status = NavigationDrivenStatus::commandRejected;
+        result.status = support.refusal();
         return result;
     }
     const auto& candidate = *body.candidate;

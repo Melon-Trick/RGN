@@ -78,7 +78,9 @@ public:
 };
 class IMotionDriverRollout;
 // Explicit composition adds a constraint to the native target.limits policy;
-// it cannot weaken declared dynamics. It uses the existing constrained search/tie law.
+// it cannot weaken declared dynamics. The additional policy is queried only on
+// native-admissible predictions; native refusals keep their own violation/work.
+// No unqueried property is certified. Uses the existing constrained search/tie law.
 // The original overload composes only target.limits/observedAcceleration and
 // keeps the standalone unconstrained law when limits are absent. Neither entry
 // certifies source freshness or publishes/applies the selected immediate result.

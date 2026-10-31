@@ -48,33 +48,27 @@ fermée solveur/faits/horloge et worker fourni, sans mutation du World vivant.
 Cinq catégories, 90 variantes/540 pas source/1 620 prévisions par OS ; cinq seuls
 CTests et 14 tests Python de sélection. Mémoire payload/métadonnées et opérations
 bornées séparément ; worker/géométrie/CPU hors de ces quotas. Composer ensuite
-l’admission/fraîcheur et les ressources de tentative. Le [driver privé](test/benchmarks/reports/lab-driver-branch-20261031/README.md) est raccordé : 90 variantes et 15 fits physiques par OS, contrôles choisis appliqués une fois. Le [pas transactionnel natif](test/benchmarks/reports/driven-step-composition-20261031/README.md) accepte maintenant ce backend et son offset corporel explicite : six seuls CTests avant/après par OS, quatre catégories/48 tentatives physiques par OS, douze revues strictes/cognitives. Admission extérieure sans refund de travail ni restauration physique. L’[admission des ressources workers](test/benchmarks/reports/lab-worker-admission-20261031/README.md) est maintenant composée : octets déclarés/instances/threads requis, backend vide partageant la géométrie, bail conservé jusqu’à destruction et opération cumulée avant préparation. Cinq seuls CTests Lab avant/après par OS et cinq catégories nouvelles ; pools Jolt, géométrie retenue, piles/RSS et plafonds manuels historiques restent exclus. Le [read-set physique privé](test/benchmarks/reports/lab-source-readset-20261031/README.md) ferme maintenant backend/entrées et vérifie identité/version/horloge/observations depuis son propriétaire : cinq catégories par OS,24 contre-exemples au solveur seul, cinq seuls CTests puis branche seule et12 revues strictes/cognitives. Sources sérialisées, aucune permission de mouvement déduite ; branche+16 octets, devis worker+33 et aucun plafond relevé. La [tentative World privée](test/benchmarks/reports/lab-world-attempt-20261031/README.md) compose maintenant branche et application unique : capture/owner admis avant backend, permission/source contrôlées et reçu réel sans rejeu ;48 tentatives natives via le vrai World, cinq catégories par OS,22 revues et témoin rouge de transfert. Quotas/défauts conservés ; exceptions post-Update explicitement sans reçu inventé. Les [parcours Ground complets](test/benchmarks/reports/ground-terminal-journey-20261031/README.md)
-composent maintenant suivi natif, candidat terminal, certificat de continuation
-et protocole d’exécution partagé avant échéance. Dans ce seul Lab privé :
-9/48 allers-retours complets et12/48 allers par OS, contre0/48 et1/48 dans le
-mode historique. Les48 anciens CSV et sorties sont identiques par OS ; les36
-trajectoires sans aller restent identiques. Aucun plafond augmenté :2048 pas
-par sens, ledger cumulatif commun. Repos réellement observé et fin ordonnée
-permettent de terminer sans nouveau pas ni grant. Deux allers-retours permanents,
-un ancien refus,12 refus d’horizon sur source mobile et12 observations de repos
-par OS ; seul contrat Lab rejoué et six revues strictes/cognitives propres.
-Restent26 refus natifs d’ajustement dont un au retour, neuf de support dont
-un au retour, trois plafonds avant fin ordonnée et un refus dynamique terminal
-au retour.
-Le [port privé d’admissibilité](test/benchmarks/reports/motion-driver-constraints-20261031/README.md)
-sépare maintenant objectif, rollout et politique de candidat. Les limites
-natives restent obligatoires ; une politique supplémentaire ne peut que
-restreindre. Cinq catégories12/18/4/6/6 et les trois seuls consommateurs directs
-par OS conservent les anciennes sorties/CSV ; six revues propres. Aucun raccord
-spatial Ground, nouveau mode SDK ou gain CPU qualifié par cette extraction.
-Le [contrôle des interpolations non finies](test/benchmarks/reports/motion-search-nonfinite-20261031/README.md)
-corrige une violation du contrat du noyau : un refus infini pouvait produire
-une commande NaN. Rouge/vert par OS, quatre catégories42/42/42/42, quatre seuls
-consommateurs directs et quatre revues propres ; sorties historiques/CSV inchangés.
-Le raccord spatial préparé reste séparé : son premier rejeu a exposé ce défaut,
-aucune arrivée supplémentaire n’est déduite du correctif numérique.
-Suite : reprendre ce raccord et ses parcours Ground avant perturbations, dense et ports. Profilage inconclusif
-(SIGILL Callgrind, perf indisponible), aucun gain CPU annoncé.
+l’admission/fraîcheur et les ressources de tentative. Le [driver privé](test/benchmarks/reports/lab-driver-branch-20261031/README.md) est raccordé : 90 variantes et 15 fits physiques par OS, contrôles choisis appliqués une fois. Le [pas transactionnel natif](test/benchmarks/reports/driven-step-composition-20261031/README.md) accepte maintenant ce backend et son offset corporel explicite : six seuls CTests avant/après par OS, quatre catégories/48 tentatives physiques par OS, douze revues strictes/cognitives. Admission extérieure sans refund de travail ni restauration physique. L’[admission des ressources workers](test/benchmarks/reports/lab-worker-admission-20261031/README.md) est maintenant composée : octets déclarés/instances/threads requis, backend vide partageant la géométrie, bail conservé jusqu’à destruction et opération cumulée avant préparation. Cinq seuls CTests Lab avant/après par OS et cinq catégories nouvelles ; pools Jolt, géométrie retenue, piles/RSS et plafonds manuels historiques restent exclus. Le [read-set physique privé](test/benchmarks/reports/lab-source-readset-20261031/README.md) ferme maintenant backend/entrées et vérifie identité/version/horloge/observations depuis son propriétaire : cinq catégories par OS,24 contre-exemples au solveur seul, cinq seuls CTests puis branche seule et12 revues strictes/cognitives. Sources sérialisées, aucune permission de mouvement déduite ; branche+16 octets, devis worker+33 et aucun plafond relevé. La [tentative World privée](test/benchmarks/reports/lab-world-attempt-20261031/README.md) compose maintenant branche et application unique : capture/owner admis avant backend, permission/source contrôlées et reçu réel sans rejeu ;48 tentatives natives via le vrai World, cinq catégories par OS,22 revues et témoin rouge de transfert. Quotas/défauts conservés ; exceptions post-Update explicitement sans reçu inventé. Le [raccord dynamique/support](test/benchmarks/reports/driven-support-selection-20261031/README.md)
+est qualifié dans ses périmètres : le fitter vérifie d’abord les limites
+natives, puis le filtre du propriétaire de mouvement ; réponse finale et
+publication gardent leur contrôle indépendant. Quatre seuls contrats directs
+par OS,60 variantes/cinq catégories, six refus de porte native et12 revues
+passent. Sur trois meshes Recast, leurs snapshots édités et les deux sens :
+60 requêtes par OS,48 candidats vérifiés et12 refus de route avant fit ; aucune
+application physique ou arrivée Recast déduite.
+Les48 parcours physiques privés restent à9 allers-retours/12 allers par OS.
+Refus finaux :26 dynamiques, quatre spatiaux, sept plafonds de pas, un horizon
+terminal et un certificat terminal. Cinq anciens refus spatiaux sont évités,
+mais deviennent quatre plafonds et un refus d’horizon ; aucune clôture globale.
+La porte partagée conserve les48 trajectoires et leur travail exactement par
+rapport au filtre conditionnel ;39 CSV restent identiques à la référence.
+Trois profils natifs Callgrind complets :−2,44 % Ir face à la vérification
+dupliquée, mais+7,58 % face à l’ancien consommateur ; aucun gain CPU annoncé.
+Le profil physique Jolt/perf reste inconclusif. Les défauts, budgets, API/ABI
+et propriété physique sont conservés ; aucun mode SDK de contact/parking livré.
+Suite : qualifier la continuation terminale sous le temps réellement restant
+(52 pas observés pour une famille demandant72), puis observer progression/refus
+sur les plafonds et reprendre perturbations, dense et ports.
 Le [noyau de contrôles](test/benchmarks/reports/motion-control-search-20261031/README.md) est désormais séparé de son évaluateur : contrat statique,
 état local et phases bornées partagés ; ancien chemin inline supprimé. Trois seuls
 contrats directs avant/après par OS, cinq catégories126/9/9/12/24 et36 traces

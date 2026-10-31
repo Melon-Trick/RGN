@@ -92,6 +92,13 @@ Le noyau de recherche couvre aussi quatre familles de42 cas non finis
 (frontière, axe, overflow des coefficients et refus infini), sept actuateurs,
 deux signes et sweeps1/2/4. Le rouge et un changement du seul témoin se valident
 par `motion-model-api` seul ; aucun relink n’impose de rejouer les autres scopes.
+La porte native précède maintenant toute politique supplémentaire : six refus
+sur deux rollouts dans `motion-model-api`, sans rappel ni remboursement. Les
+cinq catégories du filtre de support (12 cas chacune) sont dans `driven-motion`.
+Son entrée privée `--legacy-contracts-only` conserve la charge historique pour
+le profilage ; `--recast-support <test/fixtures/recast-v1.6.0>` vérifie les candidats
+sur trois meshes, deux snapshots et les deux sens, sans promettre un trajet
+physique complet. Ces entrées ciblées ne déclenchent aucune campagne générale.
 Cela couvre aussi `IMotionDriverConstraint` : parité/non-affaiblissement12,
 contrainte spatiale18, refus4, scores invalides6 et exceptions/quota6 dans
 `motion-model-api`. Ajouter le seul `lab-physics-branch` quand le driver partagé

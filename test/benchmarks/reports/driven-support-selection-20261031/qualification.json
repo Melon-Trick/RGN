@@ -1,0 +1,1124 @@
+{
+  "integration_reference": "313542f3",
+  "initial_trial_reference": "f208d278",
+  "sources": {
+    "modules/rgn-engine/src/motion/control/navigation_driven_motion.cpp": {
+      "sha256": "c7c516926a735f422e8ef68a5a3b739428d0ee9d61f969836e429c0d3036f9b6",
+      "bytes": 14865,
+      "lf_sha256": "6426e8275b8a11a24efd991acdaa7c5da77fe2c0447405e222b320908791542d"
+    },
+    "modules/rgn-engine/tests/driven_motion_tests.cpp": {
+      "sha256": "0f586b7fbb43278de7142a81910c92cf454f79c77a110c2ba4c5e0e052acabf6",
+      "bytes": 24706,
+      "lf_sha256": "0fa15076f163f72790f4d11f321d5c0886ba94738a79b69966e3f12101cc1d05"
+    },
+    "modules/rgn-engine/tests/include/rgn/test/driven_support_contract.h": {
+      "sha256": "c9eeac4389476a6bcc510ca8d8ee953863ad4c5dc9635552655b7a7b0b8cf33c",
+      "bytes": 18230,
+      "lf_sha256": "821bb282419bfdccf658d8ae9e243b76a4c3d57bb1fa3dd63c59896e7a4b18d1"
+    },
+    "modules/rgn-engine/src/motion/models/navigation_motion_driver.cpp": {
+      "sha256": "55a6df2e629cd9e8ef1ae456129c1b5fd28cfa38c53a0723a3e2c2d80fbb7be7",
+      "bytes": 13624,
+      "lf_sha256": "60162b49b4b34dc335a9368bf774dc724a2b300df0dca7a6340dc900831a2cbe"
+    },
+    "modules/rgn-engine/internal/rgn/motion/models/motion_driver_target.h": {
+      "sha256": "925a207709247a01d1a2eb0fa57f5c7f6402ee28647d06d9cee4c9420b7eecc4",
+      "bytes": 6293,
+      "lf_sha256": "2490340402bcea4d27edf27af73a635630673ffd11c52b7b91c3503b3f6e87f9"
+    },
+    "modules/rgn-engine/tests/include/rgn/test/motion_driver_rollout_contract.h": {
+      "sha256": "b1f196526ca67ba5b48bd44bb0bcda1263a7bb9dfb54a61dee3f9b8cfaf83d07",
+      "bytes": 24305,
+      "lf_sha256": "72935dd9f602626fbf42c1577269baa0fd65e7f588908a9e52ed4ff06814b574"
+    }
+  },
+  "direct_consumers": [
+    {
+      "platform": "windows",
+      "four_direct_tests_passed": true,
+      "support_categories": [
+        12,
+        12,
+        12,
+        12,
+        12
+      ],
+      "central_hard_gate_refusals": 6,
+      "legacy_outputs_identical_except_measured_refusal_work": true,
+      "changed_work_lines": [
+        {
+          "before": "reserved_work kind=1 origin_y=0 actual=501 reported=501 preserved=1",
+          "after": "reserved_work kind=1 origin_y=0 actual=1550 reported=1550 preserved=1"
+        },
+        {
+          "before": "reserved_work kind=1 origin_y=3 actual=501 reported=501 preserved=1",
+          "after": "reserved_work kind=1 origin_y=3 actual=1550 reported=1550 preserved=1"
+        }
+      ],
+      "model_csv_identical": true,
+      "stages": [
+        {
+          "name": "diff",
+          "passed": true,
+          "elapsed_ms": 145.82619999418966
+        },
+        {
+          "name": "revision",
+          "passed": true,
+          "elapsed_ms": 61.60220000310801
+        },
+        {
+          "name": "build",
+          "passed": true,
+          "elapsed_ms": 20924.06229999324
+        },
+        {
+          "name": "catalog",
+          "passed": true,
+          "elapsed_ms": 354.6761999896262
+        },
+        {
+          "name": "tests",
+          "passed": true,
+          "elapsed_ms": 9848.229499999434
+        }
+      ]
+    },
+    {
+      "platform": "linux",
+      "four_direct_tests_passed": true,
+      "support_categories": [
+        12,
+        12,
+        12,
+        12,
+        12
+      ],
+      "central_hard_gate_refusals": 6,
+      "legacy_outputs_identical_except_measured_refusal_work": true,
+      "changed_work_lines": [
+        {
+          "before": "reserved_work kind=1 origin_y=0 actual=501 reported=501 preserved=1",
+          "after": "reserved_work kind=1 origin_y=0 actual=1550 reported=1550 preserved=1"
+        },
+        {
+          "before": "reserved_work kind=1 origin_y=3 actual=501 reported=501 preserved=1",
+          "after": "reserved_work kind=1 origin_y=3 actual=1550 reported=1550 preserved=1"
+        }
+      ],
+      "model_csv_identical": true,
+      "stages": [
+        {
+          "name": "diff",
+          "passed": true,
+          "elapsed_ms": 356.10160100000064
+        },
+        {
+          "name": "revision",
+          "passed": true,
+          "elapsed_ms": 51.68999899999882
+        },
+        {
+          "name": "build",
+          "passed": true,
+          "elapsed_ms": 93744.430258
+        },
+        {
+          "name": "catalog",
+          "passed": true,
+          "elapsed_ms": 97.52647399999148
+        },
+        {
+          "name": "tests",
+          "passed": true,
+          "elapsed_ms": 24078.35719600001
+        }
+      ]
+    }
+  ],
+  "matrices": [
+    {
+      "platform": "windows",
+      "cases": 48,
+      "outward": 12,
+      "outcomes": {
+        "dynamic_fit_refusal": 26,
+        "round_trip": 9,
+        "support_refusal": 4,
+        "step_cap": 7,
+        "terminal_horizon_refusal": 1,
+        "terminal_certificate_refusal": 1
+      },
+      "conditional_and_central_all_trajectories_and_work_identical": true,
+      "baseline_csv_unchanged": 39,
+      "changed": [
+        {
+          "case": "barrier-linear-0",
+          "before": {
+            "case": "0",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "224",
+            "work": "53657",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "0",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "228",
+            "work": "55291",
+            "declared_bytes": "16805121"
+          },
+          "csv_sha256": "f925834fe66f2a749331b229bd6440715dca570038af65bfdaf5a94b9c11b83b"
+        },
+        {
+          "case": "barrier-linear-2",
+          "before": {
+            "case": "2",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "219",
+            "work": "57146",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "2",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "225",
+            "work": "59090",
+            "declared_bytes": "16805121"
+          },
+          "csv_sha256": "e3f57fceed61132b228117c031e9d85eb6380a3b7489d01ac86e4ecdd6c73bdc"
+        },
+        {
+          "case": "barrier-linear-6",
+          "before": {
+            "case": "6",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "332",
+            "work": "77701",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "6",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "2048",
+            "work": "480017",
+            "declared_bytes": "16805121"
+          },
+          "csv_sha256": "f22081bc6aa8333bcb7af0b66f6f03b73771f7eae8d15f826f17e8aac35f5e85"
+        },
+        {
+          "case": "barrier-linear-7",
+          "before": {
+            "case": "7",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "637",
+            "work": "148544",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "7",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "2048",
+            "work": "475669",
+            "declared_bytes": "16805121"
+          },
+          "csv_sha256": "53e73b93e2c967ccb10677ee725354d9d68b878ddd90a75c6e0886e81b4af1f6"
+        },
+        {
+          "case": "barrier-linear-8",
+          "before": {
+            "case": "8",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "702",
+            "work": "165407",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "8",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "1996",
+            "work": "466193",
+            "declared_bytes": "16805121"
+          },
+          "csv_sha256": "3e8d36366b95290a05a18bb579af500430408c007089b06681dfc36dc67e64f5"
+        },
+        {
+          "case": "barrier-linear-10",
+          "before": {
+            "case": "10",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "683",
+            "work": "161050",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "10",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "2048",
+            "work": "481181",
+            "declared_bytes": "16805121"
+          },
+          "csv_sha256": "ff4e94da3e776a246ec5cd55807ed96033e95c3237790aa9e76b1fd450862c6a"
+        },
+        {
+          "case": "barrier-linear-11",
+          "before": {
+            "case": "11",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "2397",
+            "work": "555714",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "11",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "3775",
+            "work": "877139",
+            "declared_bytes": "16805121"
+          },
+          "csv_sha256": "b81c9e83c3bce239137970e794682403c35566cb9abc3eb8f555f7780745aa96"
+        },
+        {
+          "case": "barrier-spline-7",
+          "before": {
+            "case": "7",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "103",
+            "work": "32526",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "7",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "103",
+            "work": "32872",
+            "declared_bytes": "16805121"
+          },
+          "csv_sha256": "d4b5945945c71f5eb0d879a3c673e8315a92bcfe1c23bbbd8ceab5cad59ca857"
+        },
+        {
+          "case": "barrier-spline-11",
+          "before": {
+            "case": "11",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "103",
+            "work": "32974",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "11",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "103",
+            "work": "33412",
+            "declared_bytes": "16805121"
+          },
+          "csv_sha256": "cf21d9b255f64797317eac3ade7754e745ddce76d518878f64f3e35eafb82e17"
+        }
+      ]
+    },
+    {
+      "platform": "linux",
+      "cases": 48,
+      "outward": 12,
+      "outcomes": {
+        "dynamic_fit_refusal": 26,
+        "round_trip": 9,
+        "support_refusal": 4,
+        "step_cap": 7,
+        "terminal_horizon_refusal": 1,
+        "terminal_certificate_refusal": 1
+      },
+      "conditional_and_central_all_trajectories_and_work_identical": true,
+      "baseline_csv_unchanged": 39,
+      "changed": [
+        {
+          "case": "barrier-linear-0",
+          "before": {
+            "case": "0",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "224",
+            "work": "53657",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "0",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "228",
+            "work": "55291",
+            "declared_bytes": "16805281"
+          },
+          "csv_sha256": "6a98921f33b639d4d5aa6b846d0c87358d688cdb06350754986813c879599195"
+        },
+        {
+          "case": "barrier-linear-2",
+          "before": {
+            "case": "2",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "219",
+            "work": "57146",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "2",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "225",
+            "work": "59090",
+            "declared_bytes": "16805281"
+          },
+          "csv_sha256": "d93f122b34efe9906738971804d1182670d4e7da382840fb32d44fa51a1a39eb"
+        },
+        {
+          "case": "barrier-linear-6",
+          "before": {
+            "case": "6",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "332",
+            "work": "77701",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "6",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "2048",
+            "work": "480017",
+            "declared_bytes": "16805281"
+          },
+          "csv_sha256": "842c5e6682a01a6d5e8f5401493d0e1e49addd1fac34a7e623e625ad45d517e9"
+        },
+        {
+          "case": "barrier-linear-7",
+          "before": {
+            "case": "7",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "637",
+            "work": "148544",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "7",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "2048",
+            "work": "475669",
+            "declared_bytes": "16805281"
+          },
+          "csv_sha256": "0c537e494ed88254bf0b6ce694117c22037f35ad1a7d1dd7d62cb3c7a9fadfe3"
+        },
+        {
+          "case": "barrier-linear-8",
+          "before": {
+            "case": "8",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "702",
+            "work": "165407",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "8",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "1996",
+            "work": "466193",
+            "declared_bytes": "16805281"
+          },
+          "csv_sha256": "6e2d1179184773362e7bbdd343d6079b4c33df70e4755eb8c3b0859c23d27b9a"
+        },
+        {
+          "case": "barrier-linear-10",
+          "before": {
+            "case": "10",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "683",
+            "work": "161050",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "10",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "2048",
+            "work": "481169",
+            "declared_bytes": "16805281"
+          },
+          "csv_sha256": "fb82cb8ce0c4f44f95df6e106cf82662e019b47b6759d95128104f4f48d0a3b0"
+        },
+        {
+          "case": "barrier-linear-11",
+          "before": {
+            "case": "11",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "2397",
+            "work": "555714",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "11",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "3775",
+            "work": "877139",
+            "declared_bytes": "16805281"
+          },
+          "csv_sha256": "e65a1ec0536eade2451f5429a4633b5f1a5f95c10a959d10ef91db5ab12b553d"
+        },
+        {
+          "case": "barrier-spline-7",
+          "before": {
+            "case": "7",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "103",
+            "work": "32526",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "7",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "103",
+            "work": "32872",
+            "declared_bytes": "16805281"
+          },
+          "csv_sha256": "066177c926010f587dd4534d3eb70b616134afcdd00b6f8fd19fe10b0e72b503"
+        },
+        {
+          "case": "barrier-spline-11",
+          "before": {
+            "case": "11",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "103",
+            "work": "32974",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "11",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "103",
+            "work": "33412",
+            "declared_bytes": "16805281"
+          },
+          "csv_sha256": "0f3cd383de1732da1833533f4b8cf713609f81c6f9354f0c5828b71cd40f6e3f"
+        }
+      ]
+    }
+  ],
+  "completed_physical_legs": [
+    {
+      "platform": "windows",
+      "case": "flat-linear-2",
+      "leg": 0,
+      "actual_frame": 336,
+      "distance_to_resolved_goal": 0.08750039008914162,
+      "tolerance": 0.1,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-2",
+      "leg": 1,
+      "actual_frame": 659,
+      "distance_to_resolved_goal": 0.08540449259105927,
+      "tolerance": 0.1,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-4",
+      "leg": 0,
+      "actual_frame": 585,
+      "distance_to_resolved_goal": 0.10506940761064654,
+      "tolerance": 0.2,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-4",
+      "leg": 1,
+      "actual_frame": 1162,
+      "distance_to_resolved_goal": 0.10388432407013132,
+      "tolerance": 0.2,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-5",
+      "leg": 0,
+      "actual_frame": 584,
+      "distance_to_resolved_goal": 0.14296463234048984,
+      "tolerance": 0.2,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-5",
+      "leg": 1,
+      "actual_frame": 1160,
+      "distance_to_resolved_goal": 0.1071225703512303,
+      "tolerance": 0.2,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-6",
+      "leg": 0,
+      "actual_frame": 586,
+      "distance_to_resolved_goal": 0.10503019219412629,
+      "tolerance": 0.2,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-6",
+      "leg": 1,
+      "actual_frame": 1163,
+      "distance_to_resolved_goal": 0.10394890575915601,
+      "tolerance": 0.2,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-7",
+      "leg": 0,
+      "actual_frame": 586,
+      "distance_to_resolved_goal": 0.10503903239012619,
+      "tolerance": 0.2,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-7",
+      "leg": 1,
+      "actual_frame": 1163,
+      "distance_to_resolved_goal": 0.10404068412830597,
+      "tolerance": 0.2,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-8",
+      "leg": 0,
+      "actual_frame": 1115,
+      "distance_to_resolved_goal": 0.2957046010531824,
+      "tolerance": 0.4,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-8",
+      "leg": 1,
+      "actual_frame": 2193,
+      "distance_to_resolved_goal": 0.2953770371749211,
+      "tolerance": 0.4,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-9",
+      "leg": 0,
+      "actual_frame": 1092,
+      "distance_to_resolved_goal": 0.29316120081445557,
+      "tolerance": 0.4,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-9",
+      "leg": 1,
+      "actual_frame": 2178,
+      "distance_to_resolved_goal": 0.29488534122134,
+      "tolerance": 0.4,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-10",
+      "leg": 0,
+      "actual_frame": 1098,
+      "distance_to_resolved_goal": 0.29328536262090626,
+      "tolerance": 0.4,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-10",
+      "leg": 1,
+      "actual_frame": 2170,
+      "distance_to_resolved_goal": 0.29509618137242555,
+      "tolerance": 0.4,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-11",
+      "leg": 0,
+      "actual_frame": 1116,
+      "distance_to_resolved_goal": 0.2962817496146838,
+      "tolerance": 0.4,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-11",
+      "leg": 1,
+      "actual_frame": 2190,
+      "distance_to_resolved_goal": 0.29265381196603574,
+      "tolerance": 0.4,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-2",
+      "leg": 0,
+      "actual_frame": 336,
+      "distance_to_resolved_goal": 0.08750039008914162,
+      "tolerance": 0.1,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-2",
+      "leg": 1,
+      "actual_frame": 659,
+      "distance_to_resolved_goal": 0.08540449259105927,
+      "tolerance": 0.1,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-4",
+      "leg": 0,
+      "actual_frame": 585,
+      "distance_to_resolved_goal": 0.10506940761064654,
+      "tolerance": 0.2,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-4",
+      "leg": 1,
+      "actual_frame": 1162,
+      "distance_to_resolved_goal": 0.10397273581614944,
+      "tolerance": 0.2,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-5",
+      "leg": 0,
+      "actual_frame": 584,
+      "distance_to_resolved_goal": 0.14296463234048984,
+      "tolerance": 0.2,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-5",
+      "leg": 1,
+      "actual_frame": 1160,
+      "distance_to_resolved_goal": 0.1071225703512303,
+      "tolerance": 0.2,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-6",
+      "leg": 0,
+      "actual_frame": 586,
+      "distance_to_resolved_goal": 0.10503019219412629,
+      "tolerance": 0.2,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-6",
+      "leg": 1,
+      "actual_frame": 1163,
+      "distance_to_resolved_goal": 0.10394893442933967,
+      "tolerance": 0.2,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-7",
+      "leg": 0,
+      "actual_frame": 586,
+      "distance_to_resolved_goal": 0.10503903239012619,
+      "tolerance": 0.2,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-7",
+      "leg": 1,
+      "actual_frame": 1163,
+      "distance_to_resolved_goal": 0.10404068412830597,
+      "tolerance": 0.2,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-8",
+      "leg": 0,
+      "actual_frame": 1115,
+      "distance_to_resolved_goal": 0.2957046010531824,
+      "tolerance": 0.4,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-8",
+      "leg": 1,
+      "actual_frame": 2193,
+      "distance_to_resolved_goal": 0.2953770371749211,
+      "tolerance": 0.4,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-9",
+      "leg": 0,
+      "actual_frame": 1092,
+      "distance_to_resolved_goal": 0.29316120081445557,
+      "tolerance": 0.4,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-9",
+      "leg": 1,
+      "actual_frame": 2178,
+      "distance_to_resolved_goal": 0.29488534122134,
+      "tolerance": 0.4,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-10",
+      "leg": 0,
+      "actual_frame": 1098,
+      "distance_to_resolved_goal": 0.29328536262090626,
+      "tolerance": 0.4,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-10",
+      "leg": 1,
+      "actual_frame": 2170,
+      "distance_to_resolved_goal": 0.29509618137242555,
+      "tolerance": 0.4,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-11",
+      "leg": 0,
+      "actual_frame": 1116,
+      "distance_to_resolved_goal": 0.2962817496146838,
+      "tolerance": 0.4,
+      "zero_velocity_and_backward_acceleration": true
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-11",
+      "leg": 1,
+      "actual_frame": 2190,
+      "distance_to_resolved_goal": 0.29265381196603574,
+      "tolerance": 0.4,
+      "zero_velocity_and_backward_acceleration": true
+    }
+  ],
+  "external_recast": [
+    {
+      "platform": "windows",
+      "worlds": [
+        {
+          "mesh": "dungeon.obj",
+          "edited": "0",
+          "attempts": "10",
+          "accepted": "10"
+        },
+        {
+          "mesh": "dungeon.obj",
+          "edited": "1",
+          "attempts": "10",
+          "accepted": "10"
+        },
+        {
+          "mesh": "nav_test.obj",
+          "edited": "0",
+          "attempts": "10",
+          "accepted": "4"
+        },
+        {
+          "mesh": "nav_test.obj",
+          "edited": "1",
+          "attempts": "10",
+          "accepted": "4"
+        },
+        {
+          "mesh": "undulating.obj",
+          "edited": "0",
+          "attempts": "10",
+          "accepted": "10"
+        },
+        {
+          "mesh": "undulating.obj",
+          "edited": "1",
+          "attempts": "10",
+          "accepted": "10"
+        }
+      ],
+      "queries": 60,
+      "accepted_single_step_candidates": 48,
+      "planning_refusals": 12,
+      "fixtures": {
+        "dungeon.obj": "6b157db01f8eaa4b0290d18bd8d6515e969f674213de6f3a3e014f82ae1facc4",
+        "nav_test.obj": "ed27fc1a85ef73faa4d0621d640b67842e9081606e732267c662327c35fabc0f",
+        "undulating.obj": "3207fee6720faa45f9a677e2a64e1be516318efee94cb0c7ef15a55c288fa2ff"
+      },
+      "scope": "Candidate/retained support only, not physical World application or complete Recast journeys."
+    },
+    {
+      "platform": "linux",
+      "worlds": [
+        {
+          "mesh": "dungeon.obj",
+          "edited": "0",
+          "attempts": "10",
+          "accepted": "10"
+        },
+        {
+          "mesh": "dungeon.obj",
+          "edited": "1",
+          "attempts": "10",
+          "accepted": "10"
+        },
+        {
+          "mesh": "nav_test.obj",
+          "edited": "0",
+          "attempts": "10",
+          "accepted": "4"
+        },
+        {
+          "mesh": "nav_test.obj",
+          "edited": "1",
+          "attempts": "10",
+          "accepted": "4"
+        },
+        {
+          "mesh": "undulating.obj",
+          "edited": "0",
+          "attempts": "10",
+          "accepted": "10"
+        },
+        {
+          "mesh": "undulating.obj",
+          "edited": "1",
+          "attempts": "10",
+          "accepted": "10"
+        }
+      ],
+      "queries": 60,
+      "accepted_single_step_candidates": 48,
+      "planning_refusals": 12,
+      "fixtures": {
+        "dungeon.obj": "6b157db01f8eaa4b0290d18bd8d6515e969f674213de6f3a3e014f82ae1facc4",
+        "nav_test.obj": "ed27fc1a85ef73faa4d0621d640b67842e9081606e732267c662327c35fabc0f",
+        "undulating.obj": "3207fee6720faa45f9a677e2a64e1be516318efee94cb0c7ef15a55c288fa2ff"
+      },
+      "scope": "Candidate/retained support only, not physical World application or complete Recast journeys."
+    }
+  ],
+  "profiles": [
+    {
+      "phase": "profile-before",
+      "instructions_ir": 4925306261,
+      "binary_sha256": "e2d8a7f2aa2644cffcfe403e459bac447b8616d8f3b311b8b99d868b7c95fb24",
+      "scope": "Whole native driven-motion contract, Callgrind Ir instruction events, not sampled CPU time. Existing Release executable, no new build."
+    },
+    {
+      "phase": "profile-after",
+      "instructions_ir": 5430844583,
+      "binary_sha256": "67a43e0ffac83429c6bef27a60ce068db9a492de47c7bdf6a906ec6535c7f060",
+      "scope": "Whole native driven-motion contract, Callgrind Ir instruction events, not sampled CPU time. Existing Release executable, no new build."
+    },
+    {
+      "phase": "profile-central",
+      "instructions_ir": 5298524479,
+      "binary_sha256": "a3668357f3425a5d7505cdf279597a4f75dcebcf6942a59e78e389afa16c11e9",
+      "scope": "Whole native driven-motion contract, Callgrind Ir instruction events, not sampled CPU time. Existing Release executable, no new build."
+    }
+  ],
+  "reviews": [
+    {
+      "source": "modules/rgn-engine/src/motion/control/navigation_driven_motion.cpp",
+      "mode": "strict",
+      "returncode": 0
+    },
+    {
+      "source": "modules/rgn-engine/src/motion/control/navigation_driven_motion.cpp",
+      "mode": "cognitive",
+      "returncode": 0
+    },
+    {
+      "source": "modules/rgn-engine/tests/driven_motion_tests.cpp",
+      "mode": "strict",
+      "returncode": 0
+    },
+    {
+      "source": "modules/rgn-engine/tests/driven_motion_tests.cpp",
+      "mode": "cognitive",
+      "returncode": 0
+    },
+    {
+      "source": "modules/rgn-engine/tests/include/rgn/test/driven_support_contract.h",
+      "mode": "strict",
+      "returncode": 0
+    },
+    {
+      "source": "modules/rgn-engine/tests/include/rgn/test/driven_support_contract.h",
+      "mode": "cognitive",
+      "returncode": 0
+    },
+    {
+      "source": "modules/rgn-engine/src/motion/models/navigation_motion_driver.cpp",
+      "mode": "strict",
+      "returncode": 0
+    },
+    {
+      "source": "modules/rgn-engine/src/motion/models/navigation_motion_driver.cpp",
+      "mode": "cognitive",
+      "returncode": 0
+    },
+    {
+      "source": "modules/rgn-engine/internal/rgn/motion/models/motion_driver_target.h",
+      "mode": "strict",
+      "returncode": 0
+    },
+    {
+      "source": "modules/rgn-engine/internal/rgn/motion/models/motion_driver_target.h",
+      "mode": "cognitive",
+      "returncode": 0
+    },
+    {
+      "source": "modules/rgn-engine/tests/include/rgn/test/motion_driver_rollout_contract.h",
+      "mode": "strict",
+      "returncode": 0
+    },
+    {
+      "source": "modules/rgn-engine/tests/include/rgn/test/motion_driver_rollout_contract.h",
+      "mode": "cognitive",
+      "returncode": 0
+    }
+  ],
+  "scratch_bytes_at_qualification": 25480595,
+  "remaining": {
+    "checked": 128,
+    "total": 222
+  },
+  "limits": "No new complete Ground trip; five avoided support refusals become four caps and one horizon refusal. No public physical contact/parking, dense/mutated/unknown-body or CPU-time qualification."
+}

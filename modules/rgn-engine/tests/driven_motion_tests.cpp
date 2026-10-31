@@ -15,6 +15,7 @@
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/test/counted_motion_model.h>
+#include <rgn/test/driven_support_contract.h>
 #include <rgn/test/motion_plan_fixture.h>
 #include <rgn/world/geometry/triangle_soup.h>
 
@@ -422,8 +423,16 @@ void rejectionAndWait(NavigationEngine& engine) {
     unchanged(controller, *baseline);
 }
 } // namespace
-int main() {
+int main(int argc, char** argv) {
     try {
+        if (argc == 3 && std::string_view(argv[1]) == "--recast-support") {
+            test::driven_support_contract::recastCorpus(argv[2]);
+            return 0;
+        }
+        const bool legacyOnly = argc == 2 && std::string_view(argv[1]) == "--legacy-contracts-only";
+        require(
+            argc == 1 || legacyOnly,
+            "usage: driven-motion [--legacy-contracts-only | --recast-support fixture-directory]");
         NavigationEngine engine;
         require(
             static_cast<bool>(engine.buildVolume(TriangleSoup{}, {{-12, -12, -12}, {12, 12, 12}})),
@@ -435,6 +444,8 @@ int main() {
         for (bool flight : {false, true})
             for (bool reverse : {false, true})
                 replay(engine, flight, reverse);
+        if (!legacyOnly)
+            test::driven_support_contract::run();
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

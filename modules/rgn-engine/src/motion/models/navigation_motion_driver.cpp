@@ -44,10 +44,17 @@ double checkedViolation(double value) {
         throw std::runtime_error("invalid motion candidate constraint violation");
     return value;
 }
-// Composition only: native hard limits remain mandatory. The additional policy
-// may restrict candidates, never replace dynamics. Assess it even after a native
-// refusal, preserving the query/failure contract; validate before max so NaN or
-// negative values cannot be hidden by a valid native score. No state is published.
+// Native dynamics are a necessary gate. A refused sample retains its original
+// violation for feasibility refinement; no further policy can authorize it.
+// Extra constraints see only native-admissible candidates. This shares the hard
+// assessment rather than making each feature recompute it, preserving sampled
+// decisions for the equivalent conditional support policy. Spent model work is
+// retained; skipping an unneeded query is not a credit refund or retry.
+// E evaluated controls/F<=E native-admissible samples: O(E) scalar orchestration,
+// F additional queries, O(1) stack/retained values, no own allocation. Provider,
+// callback, integration, locking/allocation/reclamation costs remain separate.
+// Constant-factor query/arithmetic reduction, not an asymptotic improvement.
+// Measurements/limits: test/benchmarks/reports/driven-support-selection-20261031.
 class AdditionalMotionConstraint final : public IMotionDriverConstraint {
 public:
     AdditionalMotionConstraint(const MotionDriverTarget& target,
@@ -57,6 +64,8 @@ public:
                      const NavigationMotionStep& candidate,
                      float deltaTime) const override {
         const double native = checkedViolation(native_.violation(source, candidate, deltaTime));
+        if (native > 0)
+            return native;
         const double additional =
             checkedViolation(additional_.violation(source, candidate, deltaTime));
         return std::max(native, additional);
