@@ -102,7 +102,7 @@ double motionTargetCost(const NavigationMotionDriverSettings& settings,
         throw std::runtime_error("non-finite motion prediction");
     return cost;
 }
-// The existing algorithm/rollout order is unchanged. Static composition of the
+// The evaluator/rollout protocol is unchanged. Static composition of the
 // final native policy permits devirtualization; an explicitly supplied abstract
 // constraint retains its dispatch contract. Fit retains O(1) own values and no
 // policy/rollout reference in its result. S sweeps and D controls keep the search

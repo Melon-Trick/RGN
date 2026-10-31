@@ -3,7 +3,9 @@
 #include <rgn/motion/models/motion_driver_search.h>
 #include <rgn/motion/models/navigation_motion_model.h>
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <iostream>
 #include <limits>
@@ -260,6 +262,171 @@ inline void nonfiniteContracts() {
               << " overflow=" << counts[2] << " refused=" << counts[3]
               << "\ncontrol_search_nonfinite_end\n";
 }
+
+struct CoupledScore {
+    float NavigationMotionControl::* first;
+    float NavigationMotionControl::* second;
+    double sign;
+    double destination;
+    double conditioning;
+    double floor{};
+    MotionControlScore operator()(const NavigationMotionControl& control) const {
+        require(control.valid(), "coupled proposals remain inside the normalized actuator domain");
+        const double x = double(control.*first), y = sign * double(control.*second);
+        const double diagonal = x - y, along = x + y - destination;
+        const double q = diagonal * diagonal + conditioning * along * along;
+        const double band = 2 * conditioning * conditioning * destination * destination;
+        const double violation = floor + std::max(0., q - band);
+        return {x * x + y * y, violation == 0, violation};
+    }
+};
+inline void coupledCase(std::size_t first,
+                        std::size_t second,
+                        double sign,
+                        double destination,
+                        double conditioning,
+                        int sweeps) {
+    CoupledScore score{fields[first], fields[second], sign, destination, conditioning};
+    NavigationMotionControl witness;
+    witness.*fields[first] = float(destination / 2);
+    witness.*fields[second] = float(sign * destination / 2);
+    require(score(witness).admissible, "independently known coupled witness is admissible");
+    const auto result = selectMotionControl(score, {}, sweeps, true);
+    require(result.score.admissible && result.score.violation == 0
+                && score(result.control).admissible,
+            "jointly feasible actuator combinations must survive coupled narrow valleys");
+}
+inline std::size_t coupledFeasibility() {
+    std::size_t count{};
+    for (std::size_t first = 0; first < fields.size(); ++first)
+        for (std::size_t second = first + 1; second < fields.size(); ++second)
+            for (double sign : {-1., 1.})
+                for (double destination : {.25, 1., 1.75})
+                    for (double conditioning : {1. / 1024, 1. / 4096})
+                        for (int sweeps : {1, 2, 4}) {
+                            coupledCase(first, second, sign, destination, conditioning, sweeps);
+                            ++count;
+                        }
+    return count;
+}
+
+struct ChainScore {
+    std::size_t count;
+    std::size_t rotation;
+    double sign;
+    double amplitude;
+    double conditioning;
+    MotionControlScore operator()(const NavigationMotionControl& control) const {
+        require(control.valid(), "full-rank coupled proposals stay normalized");
+        double sum{}, differences{}, previous{};
+        for (std::size_t i = 0; i < count; ++i) {
+            const double value = double(control.*fields[(i + rotation) % fields.size()])
+                                 * (i % 2 == 0 ? sign : -sign);
+            if (i > 0)
+                differences += (value - previous) * (value - previous);
+            sum += value;
+            previous = value;
+        }
+        const double destination = amplitude * double(count), error = sum - destination;
+        const double band = 2 * conditioning * conditioning * destination * destination;
+        const double violation = std::max(0., differences + conditioning * error * error - band);
+        return {sum * sum, violation == 0, violation};
+    }
+};
+inline std::size_t chainVariants(std::size_t count, std::size_t rotation, double sign) {
+    std::size_t cases{};
+    for (double amplitude : {.125, .375})
+        for (double conditioning : {1. / 1024, 1. / 4096})
+            for (int sweeps : {1, 2, 4}) {
+                ChainScore score{count, rotation, sign, amplitude, conditioning};
+                NavigationMotionControl witness;
+                for (std::size_t i = 0; i < count; ++i)
+                    witness.*fields[(i + rotation) % fields.size()] =
+                        float(amplitude * (i % 2 == 0 ? sign : -sign));
+                require(score(witness).admissible, "independent chain witness is admissible");
+                const auto result = selectMotionControl(score, {}, sweeps, true);
+                require(result.score.admissible && result.score.violation == 0
+                            && score(result.control).admissible,
+                        "full-rank mixed derivatives preserve coupled feasibility");
+                ++cases;
+            }
+    return cases;
+}
+inline std::size_t chainFeasibility() {
+    std::size_t cases{};
+    for (std::size_t count : {3U, 5U, 7U})
+        for (std::size_t rotation = 0; rotation < fields.size(); ++rotation)
+            for (double sign : {-1., 1.})
+                cases += chainVariants(count, rotation, sign);
+    return cases;
+}
+
+inline std::size_t coupledRefusal(bool nonfinite) {
+    std::size_t count{};
+    for (std::size_t i = 0; i < fields.size(); ++i)
+        for (int sweeps : {1, 2, 4}) {
+            CoupledScore score{fields[i], fields[(i + 1) % fields.size()], -1, 1, 1. / 1024, 1};
+            std::size_t calls{};
+            const auto evaluate = [&](const NavigationMotionControl& control) {
+                ++calls;
+                auto result = score(control);
+                if (nonfinite && control.*fields[i] != 0)
+                    result.violation = std::numeric_limits<double>::infinity();
+                result.admissible = false;
+                return result;
+            };
+            const auto result = selectMotionControl(evaluate, {}, sweeps, true);
+            require(result.control.valid() && !result.score.admissible
+                        && std::isfinite(result.score.violation) && result.score.violation >= 1
+                        && calls <= std::size_t{14} + std::size_t(sweeps) * 7U * 317U,
+                    "local interpolation cannot certify an infeasible or non-finite domain");
+            ++count;
+        }
+    return count;
+}
+inline std::size_t coupledFailure(bool quota) {
+    std::size_t count{};
+    // A finite strictly positive separable merit uses all existing coordinate probes.
+    // The next callback belongs to coupled restoration, after 2+D*(4R+9) calls.
+    constexpr std::size_t coordinateCalls = 2U + 7U * (4U * 5U + 9U);
+    for (std::size_t extra : {1U, 3U, 9U}) {
+        const auto throwAt = coordinateCalls + extra;
+        std::size_t calls{}, used{};
+        const auto evaluate = [&](const NavigationMotionControl& control) {
+            require(control.valid(), "failure-path proposals remain valid");
+            if (++calls == throwAt)
+                throw ProbeFailure{quota ? used : calls};
+            ++used;
+            double violation = 1;
+            for (const auto field : fields)
+                violation += double(control.*field) * double(control.*field);
+            return MotionControlScore{0, false, violation};
+        };
+        bool caught{};
+        try {
+            static_cast<void>(selectMotionControl(evaluate, {}, 1, true));
+        } catch (const ProbeFailure& failure) {
+            caught = failure.at == (quota ? throwAt - 1 : throwAt);
+        }
+        require(caught && calls == throwAt && used == throwAt - 1,
+                "coupled evaluation preserves the original exception and cumulative credits");
+        ++count;
+    }
+    return count;
+}
+inline void coupledContracts() {
+    std::cout << "control_search_coupled_begin\n";
+    const auto feasible = coupledFeasibility() + chainFeasibility(),
+               refused = coupledRefusal(false);
+    const auto nonfinite = coupledRefusal(true), exceptions = coupledFailure(false);
+    const auto quotas = coupledFailure(true);
+    require(feasible == 1260 && refused == 21 && nonfinite == 21 && exceptions == 3 && quotas == 3,
+            "five coupled-search categories execute");
+    std::cout << "control_search_coupled feasible=" << feasible << " refused=" << refused
+              << " nonfinite=" << nonfinite << " exceptions=" << exceptions << " quotas=" << quotas
+              << "\ncontrol_search_coupled_end\n";
+}
+
 inline void run() {
     const auto substituted = substitution(), admitted = admissionPriority(), tied = tiePolicy();
     const auto exceptions = exceptionPropagation(), bounded = boundedWork();
@@ -268,5 +435,6 @@ inline void run() {
     std::cout << "control_search substitution=" << substituted << " admission=" << admitted
               << " ties=" << tied << " exceptions=" << exceptions << " bounded=" << bounded << '\n';
     nonfiniteContracts();
+    coupledContracts();
 }
 } // namespace rgn::test::control_search_contract

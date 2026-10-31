@@ -168,18 +168,25 @@ Trois seuls contrats externes épinglés :96 arrivées depuis leurs ancres sur L
 64 sur Windows ; les refus des entrées brutes restent conservés. Links Windows
 atteint600 s et reste en échec sous REG-002 ; aucune qualification globale déduite.
 Le [suivi du coin retenu](../test/benchmarks/reports/corner-aperture-20261031/README.md)
-utilise les deux jambes pour proposer une continuation extérieure3D, dans le
-helper géométrique existant ; ancien calcul remplacé, aucun nouveau fichier
-ou réglage. Sept seuls contrats par OS,3 456 variantes/cinq catégories et huit
-revues strictes/cognitives passent ; source588 lignes sous le garde600.
-Les48 situations physiques par OS passent de11 à13 allers-retours,17 allers
-conservés, sans perte des réussites antérieures. Plafonds de pas2→0 ; restent
-28 refus de commande, six de support et un certificat terminal. Dix traces
-linéaires avec barrière changent,38 CSV restent identiques au parent du même OS.
-La trajectoire capturée passe de461 à398 pas ; profil des anciens contrats
-quasi stable (−0,084 % Ir), aucun gain CPU annoncé. Trois Recast épinglés Linux/
-deux Windows passent : arrivées/refus bruts conservés, coûts/pas changés en baisse.
-Links Windows non rejoué reste ouvert sous REG-002. Compteur128/222 inchangé.
+conserve sa qualification datée : continuation extérieure3D,3 456 variantes,
+sept contrats par OS ; les deux anciens plafonds de pas sont supprimés.
+La [recherche de faisabilité couplée](../test/benchmarks/reports/control-coupling-20261031/README.md)
+est intégrée dans le noyau existant : modèle local seulement après
+échec des passes originales, propositions toujours soumises aux portes d’origine.
+Aucun fichier de production, mode, réglage ou budget ajouté. Cinq seuls contrats
+par OS, avec fixture finale enrichie ;1 308 variantes/cinq catégories, contre-exemple
+rouge/vert et quatre revues strictes/cognitives passent. Les36 traces historiques
+sont identiques ; seuls deux compteurs de refus passent de1550 à2425, travail
+réel égal au travail déclaré. Les48 situations physiques par OS passent de13
+à14 allers-retours et de17 à19 allers, sans réussite antérieure perdue ni plafond
+de pas. Seize CSV sont identiques par OS. Restent27 refus de commande, six de
+support et un certificat terminal. Témoins de grille soutenus :14 Windows/13 Linux ;
+sans témoin dans la grille finie :13 Windows/14 Linux, sans preuve d’infaisabilité.
+Les60 requêtes Recast sur trois meshes épinglés/édités/deux sens conservent leurs
+48 candidats et12 refus avant fit, sorties identiques par OS. Callgrind des
+anciens contrats :+0,024 % Ir, coût des refus augmenté explicitement ; aucun gain
+CPU ou passage global. Links Windows600 s reste ouvert sous REG-002.
+Compteur128/222 inchangé ; ARCH-001/KIN-001/PLAN-001 restent ouverts.
 La [sélection terminale avant le fit](../test/benchmarks/reports/terminal-intent-selection-20261031/README.md)
 est maintenant raccordée au port privé natif `prepareDrivenStep` : choix depuis
 l’intention native, différé sans modèle/origine et suivi restauré ; ancien choix
@@ -195,9 +202,10 @@ Le [scope de feedback du port](../test/benchmarks/reports/driven-intent-feedback
 Java/Python implicite ;15 tests du seul module de sélection par OS passent.
 Les autres entrées de politique restent identiques ; aucun nouveau rejeu natif
 ou passage global déduit de ce lot de tooling.
-Suite : isoler les28 refus de commande et six refus de support depuis leur
-source fermée, puis le certificat terminal ; aucune projection, hausse de
-budget ou relance implicite. Perturbations, dense et ports restent ouverts. Aucune récupération arbitraire d’exception ou capacité publique qualifiée. Les plafonds manuels World restent hérités.
+Suite : traiter le contrat conjoint dynamique/support des refus avec témoin
+soutenu ; distinguer ceux sans témoin fini, puis les six refus de support
+et le certificat terminal. Source fermée, aucune projection, hausse de budget
+ou relance implicite. Perturbations, dense et ports restent ouverts. Aucune récupération arbitraire d’exception ou capacité publique qualifiée. Les plafonds manuels World restent hérités.
 Ne plus extraire de façade ; ne pas restaurer le World vivant, cacher un World
 dans le modèle stateless ou réinjecter une vitesse prévue dans un second servo.
 Le [noyau de contrôles](../test/benchmarks/reports/motion-control-search-20261031/README.md) est désormais séparé de son évaluateur : contrat statique,

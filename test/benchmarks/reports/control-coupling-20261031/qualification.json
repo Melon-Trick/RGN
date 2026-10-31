@@ -1,0 +1,3689 @@
+{
+  "parent": "6531ea2a",
+  "scopes": {
+    "windows": {
+      "rgn.lab-physics-branch": "Exact stdout identical.",
+      "rgn.driven-motion": "Only two finite-refusal work records change 1550 -> 2425; actual equals reported.",
+      "rgn.motion-model-api": "All 36 historical evaluation traces and outputs identical outside new contract section.",
+      "rgn.driven-motion-api": "Exact stdout identical.",
+      "rgn.movement-controller": "Exact stdout identical."
+    },
+    "linux": {
+      "rgn.motion-model-api": "All 36 historical evaluation traces and outputs identical outside new contract section.",
+      "rgn.driven-motion-api": "Exact stdout identical.",
+      "rgn.driven-motion": "Only two finite-refusal work records change 1550 -> 2425; actual equals reported.",
+      "rgn.lab-physics-branch": "Exact stdout identical.",
+      "rgn.movement-controller": "Exact stdout identical."
+    }
+  },
+  "physical": {
+    "windows": {
+      "before_outward": 17,
+      "before_roundtrips": 13,
+      "after_outward": 19,
+      "after_roundtrips": 14,
+      "lost_successes": [],
+      "csv_identical": [
+        "flat-linear-2",
+        "flat-linear-4",
+        "flat-linear-5",
+        "flat-linear-6",
+        "flat-linear-7",
+        "flat-linear-8",
+        "flat-linear-9",
+        "flat-linear-10",
+        "flat-linear-11",
+        "barrier-linear-4",
+        "barrier-linear-7",
+        "barrier-linear-8",
+        "barrier-linear-9",
+        "barrier-linear-10",
+        "barrier-linear-11",
+        "barrier-natural-4"
+      ],
+      "changed_outcomes": [
+        {
+          "case": "flat-linear-0",
+          "before": {
+            "case": "0",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "0",
+            "returning": "0",
+            "updates": "67",
+            "work": "17012",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "0",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "660",
+            "work": "142323",
+            "declared_bytes": "16805121"
+          }
+        },
+        {
+          "case": "flat-linear-3",
+          "before": {
+            "case": "3",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "0",
+            "returning": "0",
+            "updates": "123",
+            "work": "34112",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "3",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "0",
+            "updates": "346",
+            "work": "89365",
+            "declared_bytes": "16805121"
+          }
+        }
+      ],
+      "remaining_refusals": {
+        "ground_attempt_refusal:4": 27,
+        "ground_attempt_refusal:5": 6,
+        "ground_journey_terminal_refusal:3": 1
+      },
+      "command_refusal_witness_groups": {
+        "no_grid_witness": [
+          {
+            "case": "flat-linear-1",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.076999445136631942",
+              "minimum_violation": "0.0009147290424156324",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "flat-linear-3",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.025743628431621569",
+              "minimum_violation": "0.0018522656115147174",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-linear-1",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.06195539389676686",
+              "minimum_violation": "0.00010125453178153386",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-linear-3",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.07496900695022253",
+              "minimum_violation": "3.1118135801694592e-05",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-spline-0",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.025634556080199586",
+              "minimum_violation": "0.00028998152841516116",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-spline-4",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.2692746788660737",
+              "minimum_violation": "0.019904397240457991",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-spline-8",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "1.011118270456985",
+              "minimum_violation": "0.0033779773196125243",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-spline-9",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "1.0937824880815217",
+              "minimum_violation": "0.0013354420939982101",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-natural-1",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.067675982600695517",
+              "minimum_violation": "8.5988290425750564e-05",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-natural-3",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.066480663826071193",
+              "minimum_violation": "0.0033633740884605801",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-natural-5",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.27070656006951743",
+              "minimum_violation": "0.00034401756846371166",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-natural-8",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "1.0655089732494138",
+              "minimum_violation": "0.0033414413050645892",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-natural-9",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "1.0828228592702551",
+              "minimum_violation": "0.0013796986387423324",
+              "feasible": "0",
+              "supported": "0"
+            }
+          }
+        ],
+        "supported_grid_witness": [
+          {
+            "case": "barrier-linear-7",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0",
+              "minimum_violation": "0",
+              "feasible": "713",
+              "supported": "382"
+            }
+          },
+          {
+            "case": "barrier-linear-10",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0",
+              "minimum_violation": "0",
+              "feasible": "253",
+              "supported": "146"
+            }
+          },
+          {
+            "case": "barrier-spline-1",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.090861653136539308",
+              "minimum_violation": "0",
+              "feasible": "2",
+              "supported": "2"
+            }
+          },
+          {
+            "case": "barrier-spline-2",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.047971551604208289",
+              "minimum_violation": "0",
+              "feasible": "10",
+              "supported": "10"
+            }
+          },
+          {
+            "case": "barrier-spline-3",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.055633548970416127",
+              "minimum_violation": "0",
+              "feasible": "1",
+              "supported": "1"
+            }
+          },
+          {
+            "case": "barrier-spline-5",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.36344914975113785",
+              "minimum_violation": "0",
+              "feasible": "2",
+              "supported": "2"
+            }
+          },
+          {
+            "case": "barrier-spline-6",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.19189554694441466",
+              "minimum_violation": "0",
+              "feasible": "10",
+              "supported": "10"
+            }
+          },
+          {
+            "case": "barrier-spline-10",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.76701898683153658",
+              "minimum_violation": "0",
+              "feasible": "10",
+              "supported": "10"
+            }
+          },
+          {
+            "case": "barrier-natural-0",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.03339966216036562",
+              "minimum_violation": "0",
+              "feasible": "1",
+              "supported": "1"
+            }
+          },
+          {
+            "case": "barrier-natural-2",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.048264750462693053",
+              "minimum_violation": "0",
+              "feasible": "10",
+              "supported": "10"
+            }
+          },
+          {
+            "case": "barrier-natural-6",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.19305786698596464",
+              "minimum_violation": "0",
+              "feasible": "10",
+              "supported": "10"
+            }
+          },
+          {
+            "case": "barrier-natural-7",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.093159124834298793",
+              "minimum_violation": "0",
+              "feasible": "1",
+              "supported": "1"
+            }
+          },
+          {
+            "case": "barrier-natural-10",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.77168453545057747",
+              "minimum_violation": "0",
+              "feasible": "10",
+              "supported": "10"
+            }
+          },
+          {
+            "case": "barrier-natural-11",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.37263587058659031",
+              "minimum_violation": "0",
+              "feasible": "1",
+              "supported": "1"
+            }
+          }
+        ]
+      },
+      "work_before": 8140881,
+      "work_after": 8405250,
+      "cases": [
+        {
+          "case": "flat-linear-0",
+          "before": {
+            "case": "0",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "0",
+            "returning": "0",
+            "updates": "67",
+            "work": "17012",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "0",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "660",
+            "work": "142323",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-1",
+          "before": {
+            "case": "1",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "0",
+            "returning": "0",
+            "updates": "99",
+            "work": "23880",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "1",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "0",
+            "returning": "0",
+            "updates": "249",
+            "work": "62778",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=249 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "flat-linear-2",
+          "before": {
+            "case": "2",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "659",
+            "work": "145639",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "2",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "659",
+            "work": "145639",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-3",
+          "before": {
+            "case": "3",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "0",
+            "returning": "0",
+            "updates": "123",
+            "work": "34112",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "3",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "0",
+            "updates": "346",
+            "work": "89365",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=1 tick=34 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "flat-linear-4",
+          "before": {
+            "case": "4",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1162",
+            "work": "256748",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "4",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1162",
+            "work": "256748",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-5",
+          "before": {
+            "case": "5",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1160",
+            "work": "257492",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "5",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1160",
+            "work": "257492",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-6",
+          "before": {
+            "case": "6",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1163",
+            "work": "264873",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "6",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1163",
+            "work": "264873",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-7",
+          "before": {
+            "case": "7",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1163",
+            "work": "263937",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "7",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1163",
+            "work": "263937",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-8",
+          "before": {
+            "case": "8",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2193",
+            "work": "497604",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "8",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2193",
+            "work": "497604",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-9",
+          "before": {
+            "case": "9",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2178",
+            "work": "490071",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "9",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2178",
+            "work": "490071",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-10",
+          "before": {
+            "case": "10",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2170",
+            "work": "488271",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "10",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2170",
+            "work": "488271",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-11",
+          "before": {
+            "case": "11",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2190",
+            "work": "496463",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "11",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2190",
+            "work": "496463",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "barrier-linear-0",
+          "before": {
+            "case": "0",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "229",
+            "work": "54858",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "0",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "229",
+            "work": "55162",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=229 status=5 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-linear-1",
+          "before": {
+            "case": "1",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "2995",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "1",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-linear-2",
+          "before": {
+            "case": "2",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "174",
+            "work": "46625",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "2",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "174",
+            "work": "47325",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=174 status=5 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-linear-3",
+          "before": {
+            "case": "3",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "42",
+            "work": "14405",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "3",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "42",
+            "work": "15105",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=42 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-linear-4",
+          "before": {
+            "case": "4",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1942",
+            "work": "438278",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "4",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1942",
+            "work": "438278",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "barrier-linear-5",
+          "before": {
+            "case": "5",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "1259",
+            "work": "287583",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "5",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "1259",
+            "work": "288287",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=1 tick=290 status=5 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-linear-6",
+          "before": {
+            "case": "6",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "327",
+            "work": "78712",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "6",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "327",
+            "work": "78992",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=327 status=5 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-linear-7",
+          "before": {
+            "case": "7",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "1572",
+            "work": "355299",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "7",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "1572",
+            "work": "355299",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=1 tick=694 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-linear-8",
+          "before": {
+            "case": "8",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "3939",
+            "work": "913614",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "8",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "3939",
+            "work": "913614",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "barrier-linear-9",
+          "before": {
+            "case": "9",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "3740",
+            "work": "862661",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "9",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "3740",
+            "work": "862661",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "barrier-linear-10",
+          "before": {
+            "case": "10",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "1412",
+            "work": "332095",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "10",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "1412",
+            "work": "332095",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=1412 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-linear-11",
+          "before": {
+            "case": "11",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "3754",
+            "work": "866472",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "11",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "3754",
+            "work": "866472",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "barrier-spline-0",
+          "before": {
+            "case": "0",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "289",
+            "work": "84246",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "0",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "289",
+            "work": "84946",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=289 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-1",
+          "before": {
+            "case": "1",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "2995",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "1",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-2",
+          "before": {
+            "case": "2",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "2995",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "2",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-3",
+          "before": {
+            "case": "3",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "88",
+            "work": "27927",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "3",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "88",
+            "work": "28627",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=88 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-4",
+          "before": {
+            "case": "4",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "233",
+            "work": "70410",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "4",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "233",
+            "work": "71110",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=233 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-5",
+          "before": {
+            "case": "5",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "2991",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "5",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-6",
+          "before": {
+            "case": "6",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "2991",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "6",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3691",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-7",
+          "before": {
+            "case": "7",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "103",
+            "work": "32872",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "7",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "103",
+            "work": "33572",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=103 status=5 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-8",
+          "before": {
+            "case": "8",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3007",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "8",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3707",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-9",
+          "before": {
+            "case": "9",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3007",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "9",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3707",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-10",
+          "before": {
+            "case": "10",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "2991",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "10",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3691",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-11",
+          "before": {
+            "case": "11",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "103",
+            "work": "33412",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "11",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "103",
+            "work": "34112",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=103 status=5 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-0",
+          "before": {
+            "case": "0",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "614",
+            "work": "149211",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "0",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "614",
+            "work": "149911",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=1 tick=276 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-1",
+          "before": {
+            "case": "1",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3007",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "1",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3707",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-2",
+          "before": {
+            "case": "2",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "2995",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "2",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-3",
+          "before": {
+            "case": "3",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "43",
+            "work": "13916",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "3",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "61",
+            "work": "22406",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=61 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-4",
+          "before": {
+            "case": "4",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "664",
+            "work": "168998",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "4",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "664",
+            "work": "181773",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_journey_terminal_refusal leg=1 tick=293 status=3 certificate=3 replay=0"
+        },
+        {
+          "case": "barrier-natural-5",
+          "before": {
+            "case": "5",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "2991",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "5",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3691",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-6",
+          "before": {
+            "case": "6",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "2995",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "6",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-7",
+          "before": {
+            "case": "7",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "43",
+            "work": "14124",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "7",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "48",
+            "work": "17247",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=48 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-8",
+          "before": {
+            "case": "8",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "2999",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "8",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3699",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-9",
+          "before": {
+            "case": "9",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3007",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "9",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3707",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-10",
+          "before": {
+            "case": "10",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "2991",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "10",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3691",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-11",
+          "before": {
+            "case": "11",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "43",
+            "work": "14104",
+            "declared_bytes": "16805121"
+          },
+          "after": {
+            "case": "11",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "48",
+            "work": "17231",
+            "declared_bytes": "16805121"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=48 status=4 contains=1 stationary=1"
+        }
+      ]
+    },
+    "linux": {
+      "before_outward": 17,
+      "before_roundtrips": 13,
+      "after_outward": 19,
+      "after_roundtrips": 14,
+      "lost_successes": [],
+      "csv_identical": [
+        "flat-linear-2",
+        "flat-linear-4",
+        "flat-linear-5",
+        "flat-linear-6",
+        "flat-linear-7",
+        "flat-linear-8",
+        "flat-linear-9",
+        "flat-linear-10",
+        "flat-linear-11",
+        "barrier-linear-4",
+        "barrier-linear-7",
+        "barrier-linear-8",
+        "barrier-linear-9",
+        "barrier-linear-10",
+        "barrier-linear-11",
+        "barrier-natural-4"
+      ],
+      "changed_outcomes": [
+        {
+          "case": "flat-linear-0",
+          "before": {
+            "case": "0",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "0",
+            "returning": "0",
+            "updates": "67",
+            "work": "17012",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "0",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "660",
+            "work": "142323",
+            "declared_bytes": "16805281"
+          }
+        },
+        {
+          "case": "flat-linear-3",
+          "before": {
+            "case": "3",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "0",
+            "returning": "0",
+            "updates": "123",
+            "work": "34112",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "3",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "0",
+            "updates": "346",
+            "work": "89365",
+            "declared_bytes": "16805281"
+          }
+        }
+      ],
+      "remaining_refusals": {
+        "ground_attempt_refusal:4": 27,
+        "ground_attempt_refusal:5": 6,
+        "ground_journey_terminal_refusal:3": 1
+      },
+      "command_refusal_witness_groups": {
+        "no_grid_witness": [
+          {
+            "case": "flat-linear-1",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.076999445136631942",
+              "minimum_violation": "0.0009147290424156324",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "flat-linear-3",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.025743628431621569",
+              "minimum_violation": "0.0018522656115147174",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-linear-1",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.06195539389676686",
+              "minimum_violation": "0.00010125453178153386",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-linear-3",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.07496900695022253",
+              "minimum_violation": "3.1118135801694592e-05",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-spline-0",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.025634556080199586",
+              "minimum_violation": "0.00028998152841516116",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-spline-4",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.2692746788660737",
+              "minimum_violation": "0.019904397240457991",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-spline-8",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "1.011118270456985",
+              "minimum_violation": "0.0033779773196125243",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-spline-9",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "1.0937824880815217",
+              "minimum_violation": "0.0013354420939982101",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-natural-0",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.08097745133781456",
+              "minimum_violation": "0.0021680931942369718",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-natural-1",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.067675982600695517",
+              "minimum_violation": "8.5988290425750564e-05",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-natural-3",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.066480663826071193",
+              "minimum_violation": "0.0033633740884605801",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-natural-5",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.27070656006951743",
+              "minimum_violation": "0.00034401756846371166",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-natural-8",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "1.0655089732494138",
+              "minimum_violation": "0.0033414413050645892",
+              "feasible": "0",
+              "supported": "0"
+            }
+          },
+          {
+            "case": "barrier-natural-9",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "1.0828228592702551",
+              "minimum_violation": "0.0013796986387423324",
+              "feasible": "0",
+              "supported": "0"
+            }
+          }
+        ],
+        "supported_grid_witness": [
+          {
+            "case": "barrier-linear-7",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0",
+              "minimum_violation": "0",
+              "feasible": "713",
+              "supported": "382"
+            }
+          },
+          {
+            "case": "barrier-linear-10",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0",
+              "minimum_violation": "0",
+              "feasible": "253",
+              "supported": "146"
+            }
+          },
+          {
+            "case": "barrier-spline-1",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.090861653136539308",
+              "minimum_violation": "0",
+              "feasible": "2",
+              "supported": "2"
+            }
+          },
+          {
+            "case": "barrier-spline-2",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.047971551604208289",
+              "minimum_violation": "0",
+              "feasible": "10",
+              "supported": "10"
+            }
+          },
+          {
+            "case": "barrier-spline-3",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.055633548970416127",
+              "minimum_violation": "0",
+              "feasible": "1",
+              "supported": "1"
+            }
+          },
+          {
+            "case": "barrier-spline-5",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.36344914975113785",
+              "minimum_violation": "0",
+              "feasible": "2",
+              "supported": "2"
+            }
+          },
+          {
+            "case": "barrier-spline-6",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.19189554694441466",
+              "minimum_violation": "0",
+              "feasible": "10",
+              "supported": "10"
+            }
+          },
+          {
+            "case": "barrier-spline-10",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.76701898683153658",
+              "minimum_violation": "0",
+              "feasible": "10",
+              "supported": "10"
+            }
+          },
+          {
+            "case": "barrier-natural-2",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.048263751558249565",
+              "minimum_violation": "0",
+              "feasible": "10",
+              "supported": "10"
+            }
+          },
+          {
+            "case": "barrier-natural-6",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.19304915362881223",
+              "minimum_violation": "0",
+              "feasible": "10",
+              "supported": "10"
+            }
+          },
+          {
+            "case": "barrier-natural-7",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.093159124834298793",
+              "minimum_violation": "0",
+              "feasible": "1",
+              "supported": "1"
+            }
+          },
+          {
+            "case": "barrier-natural-10",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.77160999844015377",
+              "minimum_violation": "0",
+              "feasible": "10",
+              "supported": "10"
+            }
+          },
+          {
+            "case": "barrier-natural-11",
+            "witness": {
+              "samples": "730",
+              "previous_violation": "0.37263587058659031",
+              "minimum_violation": "0",
+              "feasible": "1",
+              "supported": "1"
+            }
+          }
+        ]
+      },
+      "work_before": 8150037,
+      "work_after": 8414406,
+      "cases": [
+        {
+          "case": "flat-linear-0",
+          "before": {
+            "case": "0",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "0",
+            "returning": "0",
+            "updates": "67",
+            "work": "17012",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "0",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "660",
+            "work": "142323",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-1",
+          "before": {
+            "case": "1",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "0",
+            "returning": "0",
+            "updates": "99",
+            "work": "23880",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "1",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "0",
+            "returning": "0",
+            "updates": "249",
+            "work": "62778",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=249 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "flat-linear-2",
+          "before": {
+            "case": "2",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "659",
+            "work": "145639",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "2",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "659",
+            "work": "145639",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-3",
+          "before": {
+            "case": "3",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "0",
+            "returning": "0",
+            "updates": "123",
+            "work": "34112",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "3",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "0",
+            "updates": "346",
+            "work": "89365",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=1 tick=34 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "flat-linear-4",
+          "before": {
+            "case": "4",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1162",
+            "work": "256628",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "4",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1162",
+            "work": "256628",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-5",
+          "before": {
+            "case": "5",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1160",
+            "work": "257492",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "5",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1160",
+            "work": "257492",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-6",
+          "before": {
+            "case": "6",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1163",
+            "work": "264873",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "6",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1163",
+            "work": "264873",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-7",
+          "before": {
+            "case": "7",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1163",
+            "work": "263937",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "7",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1163",
+            "work": "263937",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-8",
+          "before": {
+            "case": "8",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2193",
+            "work": "497604",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "8",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2193",
+            "work": "497604",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-9",
+          "before": {
+            "case": "9",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2178",
+            "work": "490071",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "9",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2178",
+            "work": "490071",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-10",
+          "before": {
+            "case": "10",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2170",
+            "work": "488271",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "10",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2170",
+            "work": "488271",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "flat-linear-11",
+          "before": {
+            "case": "11",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2190",
+            "work": "496463",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "11",
+            "smoothing": "0",
+            "barrier": "0",
+            "outward": "1",
+            "returning": "1",
+            "updates": "2190",
+            "work": "496463",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "barrier-linear-0",
+          "before": {
+            "case": "0",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "229",
+            "work": "54858",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "0",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "229",
+            "work": "55162",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=229 status=5 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-linear-1",
+          "before": {
+            "case": "1",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "2995",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "1",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-linear-2",
+          "before": {
+            "case": "2",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "174",
+            "work": "46625",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "2",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "174",
+            "work": "47325",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=174 status=5 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-linear-3",
+          "before": {
+            "case": "3",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "42",
+            "work": "14405",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "3",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "42",
+            "work": "15105",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=42 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-linear-4",
+          "before": {
+            "case": "4",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1942",
+            "work": "438278",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "4",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "1942",
+            "work": "438278",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "barrier-linear-5",
+          "before": {
+            "case": "5",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "1259",
+            "work": "287583",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "5",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "1259",
+            "work": "288287",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=1 tick=290 status=5 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-linear-6",
+          "before": {
+            "case": "6",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "327",
+            "work": "78712",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "6",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "327",
+            "work": "78992",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=327 status=5 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-linear-7",
+          "before": {
+            "case": "7",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "1572",
+            "work": "355299",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "7",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "1572",
+            "work": "355299",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=1 tick=694 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-linear-8",
+          "before": {
+            "case": "8",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "3939",
+            "work": "913614",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "8",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "3939",
+            "work": "913614",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "barrier-linear-9",
+          "before": {
+            "case": "9",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "3740",
+            "work": "862661",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "9",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "3740",
+            "work": "862661",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "barrier-linear-10",
+          "before": {
+            "case": "10",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "1412",
+            "work": "332095",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "10",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "1412",
+            "work": "332095",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=1412 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-linear-11",
+          "before": {
+            "case": "11",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "3754",
+            "work": "866472",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "11",
+            "smoothing": "0",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "3754",
+            "work": "866472",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": null
+        },
+        {
+          "case": "barrier-spline-0",
+          "before": {
+            "case": "0",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "289",
+            "work": "84246",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "0",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "289",
+            "work": "84946",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=289 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-1",
+          "before": {
+            "case": "1",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "2995",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "1",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-2",
+          "before": {
+            "case": "2",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "2995",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "2",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-3",
+          "before": {
+            "case": "3",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "88",
+            "work": "27927",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "3",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "88",
+            "work": "28627",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=88 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-4",
+          "before": {
+            "case": "4",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "233",
+            "work": "70410",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "4",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "233",
+            "work": "71110",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=233 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-5",
+          "before": {
+            "case": "5",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "2991",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "5",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-6",
+          "before": {
+            "case": "6",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "2991",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "6",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3691",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-7",
+          "before": {
+            "case": "7",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "103",
+            "work": "32872",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "7",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "103",
+            "work": "33572",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=103 status=5 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-8",
+          "before": {
+            "case": "8",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3007",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "8",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3707",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-9",
+          "before": {
+            "case": "9",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3007",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "9",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3707",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-10",
+          "before": {
+            "case": "10",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "2991",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "10",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3691",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-spline-11",
+          "before": {
+            "case": "11",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "103",
+            "work": "33412",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "11",
+            "smoothing": "7",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "103",
+            "work": "34112",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=103 status=5 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-0",
+          "before": {
+            "case": "0",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "588",
+            "work": "159141",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "0",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "588",
+            "work": "159841",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=1 tick=250 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-1",
+          "before": {
+            "case": "1",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3007",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "1",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3707",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-2",
+          "before": {
+            "case": "2",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "2995",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "2",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3695",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-3",
+          "before": {
+            "case": "3",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "43",
+            "work": "13916",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "3",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "61",
+            "work": "22406",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=61 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-4",
+          "before": {
+            "case": "4",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "665",
+            "work": "168348",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "4",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "665",
+            "work": "181123",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": true,
+          "last_refusal": "ground_journey_terminal_refusal leg=1 tick=294 status=3 certificate=3 replay=0"
+        },
+        {
+          "case": "barrier-natural-5",
+          "before": {
+            "case": "5",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "2991",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "5",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3691",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-6",
+          "before": {
+            "case": "6",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "2991",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "6",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3691",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-7",
+          "before": {
+            "case": "7",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "43",
+            "work": "14124",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "7",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "48",
+            "work": "17247",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=48 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-8",
+          "before": {
+            "case": "8",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "2999",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "8",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3699",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-9",
+          "before": {
+            "case": "9",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3007",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "9",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3707",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-10",
+          "before": {
+            "case": "10",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "2991",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "10",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "4",
+            "work": "3691",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=4 status=4 contains=1 stationary=1"
+        },
+        {
+          "case": "barrier-natural-11",
+          "before": {
+            "case": "11",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "43",
+            "work": "14104",
+            "declared_bytes": "16805281"
+          },
+          "after": {
+            "case": "11",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "48",
+            "work": "17231",
+            "declared_bytes": "16805281"
+          },
+          "csv_identical": false,
+          "last_refusal": "ground_attempt_refusal leg=0 tick=48 status=4 contains=1 stationary=1"
+        }
+      ]
+    }
+  },
+  "sources": {
+    "modules/rgn-engine/internal/rgn/motion/models/motion_driver_search.h": {
+      "lf_sha256": "8c1a4b72ebe922280725a44a9184f981e49cb33a903f102f51f478cda0356159",
+      "lines": 386
+    },
+    "modules/rgn-engine/tests/include/rgn/test/motion_driver_search_contract.h": {
+      "lf_sha256": "e94c15c67cae55994f45622f6e1109d92a09139a15f7a5c0826474b7fea11466",
+      "lines": 440
+    },
+    "modules/rgn-engine/src/motion/models/navigation_motion_driver.cpp": {
+      "lf_sha256": "5eea0ff9f16def432d5e89963478d5b639349820d62aa9fa611c84172534bac7",
+      "lines": 240
+    }
+  },
+  "profile_parent": {
+    "command": [
+      "valgrind",
+      "--tool=callgrind",
+      "--callgrind-out-file=/tmp/rgn-control-coupling-20261031/profile-parent/callgrind.out",
+      "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless/native/tests/rgn.driven-motion",
+      "--legacy-contracts-only"
+    ],
+    "returncode": 0,
+    "elapsed_seconds": 29.98952881400004,
+    "binary_sha256": "dcedf4d743afbc49ed084222a87b8ad55171a8078cbe776b693cf365d1606164",
+    "source_lf_sha256": "171f7999ae08d068ec8ff40a4cab966ec097b835e07fb1dc2c8ac0d9c1b1a94a",
+    "complete": true,
+    "scope": "Instruction counts for rgn.driven-motion existing contracts only; not CPU time or whole-project performance",
+    "raw_bytes": 339814,
+    "raw_sha256": "cdedb193134d62fa4867b8dd668d401745a68c2e38ba9c16a43515ddb3e8b521",
+    "summary": [
+      "events: Ir",
+      "summary: 5298742556",
+      "totals: 5298742556"
+    ],
+    "annotate_returncode": 0
+  },
+  "profile_candidate": {
+    "command": [
+      "valgrind",
+      "--tool=callgrind",
+      "--callgrind-out-file=/tmp/rgn-control-coupling-20261031/profile-candidate/callgrind.out",
+      "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless/native/tests/rgn.driven-motion",
+      "--legacy-contracts-only"
+    ],
+    "returncode": 0,
+    "elapsed_seconds": 30.675095620000093,
+    "binary_sha256": "8174386e4b9c849e0fabff2359c9775659712da92da1aef83d5141137fb1d63b",
+    "source_lf_sha256": "8c1a4b72ebe922280725a44a9184f981e49cb33a903f102f51f478cda0356159",
+    "complete": true,
+    "scope": "Instruction counts for rgn.driven-motion existing contracts only; not CPU time or whole-project performance",
+    "raw_bytes": 340850,
+    "raw_sha256": "684f100db168b80bb7d712ba106bddd903dd6beb8dd182dcb01c1ec4d3b9370f",
+    "summary": [
+      "events: Ir",
+      "summary: 5300012169",
+      "totals: 5300012169"
+    ],
+    "annotate_returncode": 0
+  },
+  "observed_roundtrips": [
+    {
+      "case": "flat-linear-0",
+      "frames": 661,
+      "arrivals": [
+        {
+          "leg": "0",
+          "tick": "332",
+          "elapsed": "332",
+          "x": "1.91950822",
+          "y": "2.17694997e-05",
+          "z": "-2.98023224e-08",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "72239"
+        },
+        {
+          "leg": "1",
+          "tick": "328",
+          "elapsed": "660",
+          "x": "-1.91897631",
+          "y": "-4.08776214e-05",
+          "z": "-2.98023224e-08",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "142323"
+        }
+      ],
+      "last_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "case": "flat-linear-2",
+      "frames": 660,
+      "arrivals": [
+        {
+          "leg": "0",
+          "tick": "336",
+          "elapsed": "336",
+          "x": "0.000168073922",
+          "y": "1.91614723",
+          "z": "-5.96046448e-08",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "75158"
+        },
+        {
+          "leg": "1",
+          "tick": "323",
+          "elapsed": "659",
+          "x": "-1.62984416e-05",
+          "y": "-1.91833651",
+          "z": "-2.98023224e-08",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "145639"
+        }
+      ],
+      "last_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "case": "flat-linear-4",
+      "frames": 1163,
+      "arrivals": [
+        {
+          "leg": "0",
+          "tick": "585",
+          "elapsed": "585",
+          "x": "3.90759015",
+          "y": "6.2152767e-06",
+          "z": "0",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "129410"
+        },
+        {
+          "leg": "1",
+          "tick": "577",
+          "elapsed": "1162",
+          "x": "-3.90893984",
+          "y": "-6.94855771e-06",
+          "z": "0",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "256748"
+        }
+      ],
+      "last_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "case": "flat-linear-5",
+      "frames": 1161,
+      "arrivals": [
+        {
+          "leg": "0",
+          "tick": "584",
+          "elapsed": "584",
+          "x": "-3.86713004",
+          "y": "-1.02964013e-05",
+          "z": "-0.0027679801",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "128277"
+        },
+        {
+          "leg": "1",
+          "tick": "576",
+          "elapsed": "1160",
+          "x": "3.90526223",
+          "y": "3.75251557e-06",
+          "z": "0",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "257492"
+        }
+      ],
+      "last_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "case": "flat-linear-6",
+      "frames": 1164,
+      "arrivals": [
+        {
+          "leg": "0",
+          "tick": "586",
+          "elapsed": "586",
+          "x": "4.17941965e-06",
+          "y": "3.90763474",
+          "z": "0",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "134784"
+        },
+        {
+          "leg": "1",
+          "tick": "577",
+          "elapsed": "1163",
+          "x": "-6.16903571e-06",
+          "y": "-3.90886617",
+          "z": "0",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "264873"
+        }
+      ],
+      "last_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "case": "flat-linear-7",
+      "frames": 1164,
+      "arrivals": [
+        {
+          "leg": "0",
+          "tick": "586",
+          "elapsed": "586",
+          "x": "-3.14762042e-06",
+          "y": "-3.90762472",
+          "z": "-5.96046448e-08",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "134192"
+        },
+        {
+          "leg": "1",
+          "tick": "577",
+          "elapsed": "1163",
+          "x": "8.46380408e-06",
+          "y": "3.9087615",
+          "z": "0",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "263937"
+        }
+      ],
+      "last_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "case": "flat-linear-8",
+      "frames": 2194,
+      "arrivals": [
+        {
+          "leg": "0",
+          "tick": "1115",
+          "elapsed": "1115",
+          "x": "7.72171736",
+          "y": "5.79537955e-05",
+          "z": "0",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "255170"
+        },
+        {
+          "leg": "1",
+          "tick": "1078",
+          "elapsed": "2193",
+          "x": "-7.72206545",
+          "y": "2.55382315e-06",
+          "z": "0",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "497604"
+        }
+      ],
+      "last_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "case": "flat-linear-9",
+      "frames": 2179,
+      "arrivals": [
+        {
+          "leg": "0",
+          "tick": "1092",
+          "elapsed": "1092",
+          "x": "-7.7244215",
+          "y": "-8.44735894e-07",
+          "z": "0",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "245740"
+        },
+        {
+          "leg": "1",
+          "tick": "1086",
+          "elapsed": "2178",
+          "x": "7.72258806",
+          "y": "-3.55701309e-06",
+          "z": "0",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "490071"
+        }
+      ],
+      "last_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "case": "flat-linear-10",
+      "frames": 2171,
+      "arrivals": [
+        {
+          "leg": "0",
+          "tick": "1098",
+          "elapsed": "1098",
+          "x": "-1.931322e-06",
+          "y": "7.72428942",
+          "z": "0",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "247102"
+        },
+        {
+          "leg": "1",
+          "tick": "1072",
+          "elapsed": "2170",
+          "x": "-9.87424414e-07",
+          "y": "-7.72236395",
+          "z": "0",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "488271"
+        }
+      ],
+      "last_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "case": "flat-linear-11",
+      "frames": 2191,
+      "arrivals": [
+        {
+          "leg": "0",
+          "tick": "1116",
+          "elapsed": "1116",
+          "x": "-2.73968612e-06",
+          "y": "-7.72110415",
+          "z": "0",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "255044"
+        },
+        {
+          "leg": "1",
+          "tick": "1074",
+          "elapsed": "2190",
+          "x": "9.07261551e-07",
+          "y": "7.72496128",
+          "z": "1.1920929e-07",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "496463"
+        }
+      ],
+      "last_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "case": "barrier-linear-4",
+      "frames": 1943,
+      "arrivals": [
+        {
+          "leg": "0",
+          "tick": "973",
+          "elapsed": "973",
+          "x": "3.89192057",
+          "y": "0.0691589564",
+          "z": "-0.00682747364",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "219915"
+        },
+        {
+          "leg": "1",
+          "tick": "969",
+          "elapsed": "1942",
+          "x": "-3.88745856",
+          "y": "0.057192225",
+          "z": "-0.0016169548",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "438278"
+        }
+      ],
+      "last_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "case": "barrier-linear-8",
+      "frames": 3940,
+      "arrivals": [
+        {
+          "leg": "0",
+          "tick": "2005",
+          "elapsed": "2005",
+          "x": "7.76185131",
+          "y": "0.149780035",
+          "z": "-1.1920929e-07",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "465975"
+        },
+        {
+          "leg": "1",
+          "tick": "1934",
+          "elapsed": "3939",
+          "x": "-7.75237799",
+          "y": "0.128859624",
+          "z": "-1.1920929e-07",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "913614"
+        }
+      ],
+      "last_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "case": "barrier-linear-9",
+      "frames": 3741,
+      "arrivals": [
+        {
+          "leg": "0",
+          "tick": "1782",
+          "elapsed": "1782",
+          "x": "-7.77113199",
+          "y": "0.127301306",
+          "z": "-0.0154788494",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "408718"
+        },
+        {
+          "leg": "1",
+          "tick": "1958",
+          "elapsed": "3740",
+          "x": "7.76185369",
+          "y": "0.14977853",
+          "z": "-1.1920929e-07",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "862661"
+        }
+      ],
+      "last_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "case": "barrier-linear-11",
+      "frames": 3755,
+      "arrivals": [
+        {
+          "leg": "0",
+          "tick": "1715",
+          "elapsed": "1715",
+          "x": "-0.0550410822",
+          "y": "-7.70623541",
+          "z": "0",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "395324"
+        },
+        {
+          "leg": "1",
+          "tick": "2039",
+          "elapsed": "3754",
+          "x": "0.072313793",
+          "y": "7.69947338",
+          "z": "0",
+          "vx": "0",
+          "vy": "0",
+          "vz": "0",
+          "work": "866472"
+        }
+      ],
+      "last_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

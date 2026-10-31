@@ -244,6 +244,8 @@ et validation de données commune. Leur ajusteur compose désormais le
 `navigation_motion_driver.cpp`. Le [noyau de sélection partagé](../test/benchmarks/reports/motion-control-search-20261031/README.md)
 `motion/models/motion_driver_search.h` consomme `MotionControlEvaluator` et rend
 `MotionControlSelection` : état local, faisabilité/sondage/acceptation bornés,
+  [modèle couplé local](../test/benchmarks/reports/control-coupling-20261031/README.md)
+  après seul échec fini ; ses propositions restent évaluées par le contrat original,
 aucun monde ni autorité. Le driver garde validation, objectif/limites, rollout,
 travail cumulatif et dernière évaluation immédiate. Le [port privé de contrainte](../modules/rgn-engine/internal/rgn/motion/models/motion_driver_target.h)
 `IMotionDriverConstraint` évalue une prévision immédiate sous source fermée,

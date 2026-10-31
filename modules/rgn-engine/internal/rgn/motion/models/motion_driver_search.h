@@ -6,6 +6,8 @@
 #include <array>
 #include <cmath>
 #include <concepts>
+#include <cstddef>
+#include <optional>
 
 namespace rgn::motion_detail {
 
@@ -32,7 +34,9 @@ concept MotionControlEvaluator =
 // synchronous evaluator. It retains no evaluator/source, callback or ledger.
 // Precondition: valid previous control and caller-validated sweeps. The evaluator
 // owns prediction, objective/feasibility and cumulative credits. Calls preserve
-// order and original exceptions; no cache, retry, renewal or refund is introduced.
+// original exceptions; no cache, retry, renewal or refund is introduced.
+// Original successful traces remain unchanged; finite failed fits also sample
+// coupled feasibility before returning a refusal.
 // The result is only the best sampled assessment. Positive violation is not a
 // proof of global infeasibility; the owner must refuse it, and re-evaluate the
 // selected immediate motion before any separate support/admission/publication.
@@ -43,10 +47,129 @@ concept MotionControlEvaluator =
 // interpolations/backtracks. O(S*D*(R+1)*(B+1)) evaluator invocations;
 // O(S*D*D*(R+1)*(B+1)) worst-case orchestration includes D-field interpolation
 // and effort passes. Shared read-only stencil O(D+R), call-local/returned value
-// O(D), no retained dynamic allocation. D/R/B are fixed here, hence O(S).
+// O(D), plus O(D^2) call-local quadratic scratch on finite failed fits.
+// Coupled restoration adds O(R*D^2) queries/O(R*D^3) scalar work, still within
+// the above fixed-D conservative query bound (see implementation proof).
+// No retained dynamic allocation. D/R/B are fixed here, hence O(S).
 // Evaluator integration/query/locking/allocation/reclamation and diagnostic costs
 // remain excluded and owned by composition. No asymptotic/CPU gain is claimed.
 namespace control_search_detail {
+inline constexpr std::array fields{&NavigationMotionControl::throttle,
+                                   &NavigationMotionControl::brake,
+                                   &NavigationMotionControl::steering,
+                                   &NavigationMotionControl::pitch,
+                                   &NavigationMotionControl::yaw,
+                                   &NavigationMotionControl::roll,
+                                   &NavigationMotionControl::lift};
+
+// Local finite-difference quadratic of violation only. This value owns no
+// provider, actuator authority or certification. A stationary point is merely
+// a proposal: the original evaluator must independently accept it.
+struct ControlQuadraticModel {
+    static constexpr auto dimensions = fields.size();
+    using Vector = std::array<double, dimensions>;
+    using Matrix = std::array<Vector, dimensions>;
+    Matrix hessian{};
+    Vector gradient{};
+    Vector offsets{};
+    Vector values{};
+
+    bool diagonal(std::size_t i,
+                  double base,
+                  double first,
+                  double second,
+                  double firstOffset,
+                  double secondOffset) {
+        if (!std::isfinite(first) || !std::isfinite(second) || firstOffset == 0 || secondOffset == 0
+            || firstOffset == secondOffset)
+            return false;
+        const double firstSlope = (first - base) / firstOffset;
+        const double secondSlope = (second - base) / secondOffset;
+        const double quadratic = (secondSlope - firstSlope) / (secondOffset - firstOffset);
+        hessian[i][i] = 2 * quadratic;
+        gradient[i] = firstSlope - quadratic * firstOffset;
+        offsets[i] = firstOffset;
+        values[i] = first;
+        return std::isfinite(hessian[i][i]) && std::isfinite(gradient[i]);
+    }
+    bool mixed(std::size_t i, std::size_t j, double base, double pair) {
+        // Group differences so a mathematically inactive field stays exactly zero.
+        const double curvature =
+            ((pair - values[j]) - (values[i] - base)) / (offsets[i] * offsets[j]);
+        hessian[i][j] = hessian[j][i] = curvature;
+        return std::isfinite(curvature);
+    }
+    void exchange(std::size_t first, std::size_t second) {
+        std::swap(hessian[first], hessian[second]);
+        for (auto& row : hessian)
+            std::swap(row[first], row[second]);
+        std::swap(gradient[first], gradient[second]);
+    }
+    bool eliminate(std::size_t pivot) {
+        for (std::size_t i = pivot + 1; i < dimensions; ++i) {
+            const double factor = hessian[i][pivot] / hessian[pivot][pivot];
+            gradient[i] -= factor * gradient[pivot];
+            if (!std::isfinite(gradient[i]))
+                return false;
+            for (std::size_t j = pivot + 1; j < dimensions; ++j) {
+                hessian[i][j] -= factor * hessian[pivot][j];
+                if (!std::isfinite(hessian[i][j]))
+                    return false;
+            }
+            hessian[i][pivot] = 0;
+        }
+        return true;
+    }
+    bool nullRemainder(std::size_t rank) const {
+        for (std::size_t i = rank; i < dimensions; ++i) {
+            if (gradient[i] != 0)
+                return false;
+            for (std::size_t j = rank; j < dimensions; ++j)
+                if (hessian[i][j] != 0)
+                    return false;
+        }
+        return true;
+    }
+    // Symmetric diagonal pivoting, exact inactive directions frozen. Indefinite,
+    // unresolved null or non-finite systems decline: no regularization can
+    // silently change the owning feasibility metric. Rounding may decline a
+    // valid local model; that is a missed proposal, never an admission.
+    std::optional<Vector> stationaryPoint() {
+        std::array<std::size_t, dimensions> order{};
+        for (std::size_t i = 0; i < dimensions; ++i)
+            order[i] = i;
+        std::size_t rank{};
+        for (; rank < dimensions; ++rank) {
+            auto pivot = rank;
+            for (auto i = rank + 1; i < dimensions; ++i)
+                if (hessian[i][i] > hessian[pivot][pivot])
+                    pivot = i;
+            if (hessian[pivot][pivot] <= 0) {
+                if (!nullRemainder(rank))
+                    return std::nullopt;
+                break;
+            }
+            exchange(rank, pivot);
+            std::swap(order[rank], order[pivot]);
+            if (!eliminate(rank))
+                return std::nullopt;
+        }
+        if (rank == 0)
+            return std::nullopt;
+        Vector step{}, result{};
+        for (auto i = rank; i-- > 0;) {
+            double rhs = -gradient[i];
+            for (auto j = i + 1; j < rank; ++j)
+                rhs -= hessian[i][j] * step[j];
+            step[i] = rhs / hessian[i][i];
+            if (!std::isfinite(step[i]))
+                return std::nullopt;
+            result[order[i]] = step[i];
+        }
+        return result;
+    }
+};
+
 // One call-local numerical search state. The owner below exposes only a value
 // result; evaluator references cannot escape through the selection boundary.
 template <MotionControlEvaluator Evaluation>
@@ -63,17 +186,12 @@ public:
                     refineFeasibility(field);
                 probeAxis(field);
             }
+        if (constrained_ && score_.violation > 0 && std::isfinite(score_.violation))
+            restoreCoupledFeasibility();
         return {best_, MotionControlScore{score_.cost, score_.violation == 0, score_.violation}};
     }
 
 private:
-    static constexpr std::array fields{&NavigationMotionControl::throttle,
-                                       &NavigationMotionControl::brake,
-                                       &NavigationMotionControl::steering,
-                                       &NavigationMotionControl::pitch,
-                                       &NavigationMotionControl::yaw,
-                                       &NavigationMotionControl::roll,
-                                       &NavigationMotionControl::lift};
     // Existing deterministic numerical stencil: five decimal local radii,
     // 1/16 interpolation probe, twelve halvings and positive-curvature floor.
     // Preserve the algorithm's sample/order/credit contract, not host settings.
@@ -176,6 +294,80 @@ private:
             }
         }
     }
+
+    bool sampleDiagonals(ControlQuadraticModel& model,
+                         const NavigationMotionControl& centre,
+                         double base,
+                         float radius) {
+        for (std::size_t i = 0; i < fields.size(); ++i) {
+            const auto field = fields[i];
+            const float step = centre.*field > 0 ? -radius : radius;
+            auto first = centre, second = centre;
+            first.*field += step;
+            second.*field += 2 * step;
+            const auto one = evaluator_(first);
+            accept(first, one);
+            if (score_.violation == 0)
+                return false;
+            const auto two = evaluator_(second);
+            accept(second, two);
+            if (score_.violation == 0
+                || !model.diagonal(i,
+                                   base,
+                                   one.violation,
+                                   two.violation,
+                                   double(first.*field) - double(centre.*field),
+                                   double(second.*field) - double(centre.*field)))
+                return false;
+        }
+        return true;
+    }
+    bool
+    sampleMixed(ControlQuadraticModel& model, const NavigationMotionControl& centre, double base) {
+        for (std::size_t i = 0; i < fields.size(); ++i)
+            for (auto j = i + 1; j < fields.size(); ++j) {
+                auto pair = centre;
+                pair.*fields[i] = float(double(centre.*fields[i]) + model.offsets[i]);
+                pair.*fields[j] = float(double(centre.*fields[j]) + model.offsets[j]);
+                const auto result = evaluator_(pair);
+                accept(pair, result);
+                if (score_.violation == 0 || !model.mixed(i, j, base, result.violation))
+                    return false;
+            }
+        return true;
+    }
+    void restoreCoupledFeasibility() {
+        // Run only after the original search has failed with a finite merit.
+        // Existing successful selections/callback traces remain unchanged. A
+        // quadratic includes mixed derivatives lost by coordinate minimization;
+        // an opaque/nonquadratic provider need not admit its stationary proposal.
+        // Original hard checks, exceptions and cumulative caller credits apply.
+        // No objective/feasibility tolerance, regularizer or extra sweep exists.
+        // For D actuators and R existing radii, at most R*(2D+D(D-1)/2+1)
+        // additional evaluations (180 for D=7,R=5), O(R*D^3) scalar work and
+        // O(D^2) stack, no allocation/retained memory. Provider costs excluded.
+        // A failed coordinate prefix has no feasible best, hence no backtracks:
+        // <=2+DS*(4R+9). With S>=1, the combined bound remains below the
+        // pre-existing conservative constrained bound documented above.
+        for (const auto radius : feasibilityRadii) {
+            if (score_.violation == 0)
+                break;
+            const auto centre = best_;
+            const double base = score_.violation;
+            ControlQuadraticModel model;
+            if (!sampleDiagonals(model, centre, base, radius) || !sampleMixed(model, centre, base))
+                continue;
+            const auto step = model.stationaryPoint();
+            if (!step)
+                continue;
+            auto candidate = centre;
+            for (std::size_t i = 0; i < fields.size(); ++i)
+                candidate.*fields[i] =
+                    float(std::clamp(double(centre.*fields[i]) + (*step)[i], -1., 1.));
+            accept(candidate, evaluator_(candidate));
+        }
+    }
+
     Evaluation& evaluator_;
     const bool constrained_;
     NavigationMotionControl best_;
