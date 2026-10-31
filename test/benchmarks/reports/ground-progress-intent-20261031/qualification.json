@@ -1,0 +1,120 @@
+{
+  "parent": "3ed7384c",
+  "sources": {
+    "test/lab/tests/physics_branch_tests.cpp": "1c3b5dbaeeded58686e71c95d2b924e4fc156933e318f9c3159d21fca744969f",
+    "test/lab/tests/support/ground_attempt_journey.h": "668f0e159a5309fd6b6f218b675a4714e79a78b88c10c07b52eab2bfa2fcc297",
+    "test/lab/tests/support/ground_terminal_journey_contract.h": "4750985cb354434cb6c21fdba9ab737a3cddd6ec1af3f1753979f4b53ac95009",
+    "test/lab/tests/support/ground_journey_cli.h": "c7618324debd0db5b2f1638bb650202dfe84cc7dd02bf516e40dcbf6f826a5b3",
+    "test/lab/tests/support/ground_journey_observation.h": "99296d64addd326e9f4352b522d4aab34125911076836afa0dddda0cf737f556"
+  },
+  "summary": [
+    {
+      "platform": "windows",
+      "single_direct_test_passed": true,
+      "new_contract_cases": 15,
+      "new_contract_categories": 5,
+      "old_stdout_identical_outside_new_contracts": true,
+      "preserved_cases": 48,
+      "preserved_csv_and_metrics": 48,
+      "observed_csv_identical": 48,
+      "outward": 13,
+      "round_trips": 9,
+      "deadline_observations": 8,
+      "classifications": {
+        "dominated_native_sample": 5,
+        "no_better_grid_sample": 2,
+        "endpoint_at_deadline": 1
+      },
+      "grid_model_steps": 5840,
+      "native_model_steps": 916,
+      "extra_operations": 13544
+    },
+    {
+      "platform": "linux",
+      "single_direct_test_passed": true,
+      "new_contract_cases": 15,
+      "new_contract_categories": 5,
+      "old_stdout_identical_outside_new_contracts": true,
+      "preserved_cases": 48,
+      "preserved_csv_and_metrics": 48,
+      "observed_csv_identical": 48,
+      "outward": 13,
+      "round_trips": 9,
+      "deadline_observations": 8,
+      "classifications": {
+        "dominated_native_sample": 5,
+        "no_better_grid_sample": 2,
+        "endpoint_at_deadline": 1
+      },
+      "grid_model_steps": 5840,
+      "native_model_steps": 916,
+      "extra_operations": 13544
+    }
+  ],
+  "reviews": [
+    {
+      "phase": "qualified-review",
+      "source": "test/lab/tests/support/ground_attempt_journey.h",
+      "mode": "strict",
+      "passed": true
+    },
+    {
+      "phase": "qualified-review",
+      "source": "test/lab/tests/support/ground_attempt_journey.h",
+      "mode": "cognitive",
+      "passed": true
+    },
+    {
+      "phase": "qualified-review",
+      "source": "test/lab/tests/support/ground_terminal_journey_contract.h",
+      "mode": "strict",
+      "passed": true
+    },
+    {
+      "phase": "qualified-review",
+      "source": "test/lab/tests/support/ground_terminal_journey_contract.h",
+      "mode": "cognitive",
+      "passed": true
+    },
+    {
+      "phase": "qualified-review",
+      "source": "test/lab/tests/support/ground_journey_cli.h",
+      "mode": "strict",
+      "passed": true
+    },
+    {
+      "phase": "qualified-review",
+      "source": "test/lab/tests/support/ground_journey_cli.h",
+      "mode": "cognitive",
+      "passed": true
+    },
+    {
+      "phase": "source-review",
+      "source": "test/lab/tests/physics_branch_tests.cpp",
+      "mode": "strict",
+      "passed": true
+    },
+    {
+      "phase": "source-review",
+      "source": "test/lab/tests/physics_branch_tests.cpp",
+      "mode": "cognitive",
+      "passed": true
+    },
+    {
+      "phase": "same-source-review",
+      "source": "test/lab/tests/support/ground_journey_observation.h",
+      "mode": "strict",
+      "passed": true
+    },
+    {
+      "phase": "same-source-review",
+      "source": "test/lab/tests/support/ground_journey_observation.h",
+      "mode": "cognitive",
+      "passed": true
+    }
+  ],
+  "scope": "Private Lab observation and CLI composition only. No navigation algorithm, defaults, budget or SDK/ABI change. Samples never applied; no new arrival or global qualification.",
+  "remaining_checked": 128,
+  "remaining_total": 222,
+  "active_tickets": 11
+}

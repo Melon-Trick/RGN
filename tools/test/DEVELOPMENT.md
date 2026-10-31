@@ -59,6 +59,14 @@ mêmes propriétés finales et sans élargir le plafond de la jambe. Pour le rej
 explicite de la fixture affectée : `rgn.lab-physics-branch --ground-terminal-journey
 <sortie> <smoothing-id> <case-index> <barrier> <neutral-steps> <approach-steps>`.
 Les deux derniers paramètres sont obligatoires ; aucun défaut public ajouté.
+Pour observer un parcours incomplet : `--ground-progress-journey` prend les mêmes
+six paramètres explicites. Au plafond seulement, il prépare Native et une grille
+finie sur la même capture, restaure le suivi et ne les applique jamais. Son coût
+est conservé dans le ledger de la jambe ; aucune permission ni arrivée n’en découle.
+Les deux anciennes entrées restent inchangées. Le seul CTest couvre aussi15 cas
+d’observation (trois échelles/cinq catégories) : succès, sortie en échec avec/sans
+exceptions, crédits épuisés, mémoire refusée et horloge invalide. Aucun rejeu
+Java/Studio n’est nécessaire pour modifier ces seuls helpers privés.
 L’entrée historique `--ground-attempt` garde son comportement.
  Si le contexte backend commun
 est modifié, ajouter ses seuls consommateurs directs `lab-agent-body`,

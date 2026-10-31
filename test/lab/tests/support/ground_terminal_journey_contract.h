@@ -3,19 +3,30 @@
 #include <rgn/engine/navigation_engine.h>
 #include <rgn/engine/navigation_engine_settings.h>
 #include <rgn/engine/navigation_engine_types.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/motion/control/controller_intent_access.h>
+#include <rgn/motion/control/controller_step_transaction.h>
 #include <rgn/motion/trajectory/smoothing_mode.h>
 #include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/test_lab/physics/worker_resources.h>
 #include <rgn/test_lab/physics_world.h>
 #include <rgn/test_lab/scenario.h>
 
 #include <array>
 #include <cstddef>
 #include <iostream>
+#include <limits>
+#include <memory>
 #include <sstream>
+#include <stdexcept>
+#include <streambuf>
 
 #include "../../src/physics/context.h"
+#include "../../src/physics/motion_driver_rollout.h"
+#include "../../src/physics/world_attempt.h"
 #include "ground_attempt_journey.h"
 #include "ground_goal_contract.h"
+#include "ground_journey_observation.h"
 #include "ground_terminal_execution.h"
 #include "ground_world_fixture.h"
 #include "world_inputs_contract.h"
@@ -164,5 +175,146 @@ inline void groundTerminalJourneyContracts() {
                     terminalJourneyObservation(scale, turn, sign, value);
     std::cout << "ground_terminal_journey_contract round_trips=2 legacy_refusals=1 "
                  "horizon_refusals=24 observed_rest=12 bounded_rest=12 full_rest=12\n";
+}
+enum class JourneyObservationCase {
+    accepted,
+    writerFailure,
+    workFailure,
+    storageFailure,
+    invalidClock
+};
+class ObservationWriterFailure final : public std::runtime_error {
+public:
+    ObservationWriterFailure() : std::runtime_error("fixture observation writer failed") {}
+};
+class ObservationFailureBuffer final : public std::streambuf {
+protected:
+    int_type overflow(int_type) override {
+        throw ObservationWriterFailure{};
+    }
+};
+inline void checkJourneyObservation(const GroundJourneyObservation& observation,
+                                    JourneyObservationCase mode,
+                                    physics_detail::PhysicsBranchWork& work) {
+    ObservationFailureBuffer buffer;
+    std::ostream rejected{&buffer};
+    rejected.exceptions(std::ios::badbit);
+    std::ostringstream output;
+    try {
+        const auto facts =
+            observation.report(mode == JourneyObservationCase::writerFailure ? rejected : output);
+        require(mode == JourneyObservationCase::accepted && facts.modelSteps == 28
+                    && facts.permitted <= facts.feasible && facts.feasible <= facts.modelSteps,
+                "finite observation reports its original evaluated samples");
+    } catch (const ObservationWriterFailure&) {
+        require(mode == JourneyObservationCase::writerFailure && work.used() == 0,
+                "original writer exception before physical capture");
+        std::ostream silent{&buffer};
+        bool rejectedState{};
+        try {
+            static_cast<void>(observation.report(silent));
+        } catch (const std::ios_base::failure&) {
+            rejectedState = true;
+        }
+        require(rejectedState && work.used() == 0,
+                "failed stream state also refuses before capture");
+    } catch (const physics_detail::PhysicsRolloutError& error) {
+        require((mode == JourneyObservationCase::workFailure
+                 && error.cause == physics_detail::PhysicsBranchFailure::workLimit)
+                    || (mode == JourneyObservationCase::invalidClock
+                        && error.cause == physics_detail::PhysicsBranchFailure::invalidClock),
+                "original work/clock cause is preserved without retry");
+    } catch (const foundation_detail::MemoryBudgetExceeded&) {
+        require(mode == JourneyObservationCase::storageFailure && work.used() == 1,
+                "storage release never refunds the admitted capture operation");
+    }
+}
+inline void journeyObservationCase(float scale, JourneyObservationCase mode) {
+    withFixture(
+        scale,
+        false,
+        false,
+        false,
+        SmoothingMode::linear,
+        [&](const Scenario& scenario,
+            const NavigationAgentSettings& settings,
+            NavigationEngine& engine,
+            NavigationEngineAgentHandle agent,
+            PhysicsWorld& world,
+            Vec3 offset) {
+            const auto setup = restingSource(world, scenario);
+            const auto source = world.state();
+            std::ostringstream trace;
+            AttemptJourney journey{scenario,
+                                   settings,
+                                   engine,
+                                   agent,
+                                   world,
+                                   offset,
+                                   trace,
+                                   physics_detail::PhysicsBranchWork{
+                                       mode == JourneyObservationCase::workFailure ? 0UL : 20000UL},
+                                   64,
+                                   8,
+                                   true};
+            auto cursor = journey.controller(scenario.agent.goal);
+            const auto preview = [&] {
+                motion_detail::ControllerStepTransaction checkpoint{cursor};
+                return motion_detail::ControllerIntentAccess::follow(
+                    cursor,
+                    {source.position - offset,
+                     source.velocity,
+                     (source.velocity - setup.previous) / scenario.timeStep},
+                    scenario.timeStep,
+                    false);
+            };
+            const auto before = preview();
+            const auto resources =
+                physics_detail::PhysicsWorldAttempt::requirements(world, 16384, 0);
+            auto memory = std::make_shared<RetainedMemoryBudget>(
+                mode == JourneyObservationCase::storageFailure ? 0 : resources.totalBytes);
+            PhysicsWorkerBudget workers{memory, 1, 0};
+            const auto speed = scenario.agent.maximumSpeed;
+            const physics_detail::VelocityControlMap map{
+                {{Vec3{speed, 0, 0}, {}, Vec3{0, speed, 0}, {}, {}, {}, Vec3{0, 0, speed}}}};
+            constexpr float grid[]{-1.F, 0.F, 1.F};
+            const auto time = mode == JourneyObservationCase::invalidClock
+                                  ? std::numeric_limits<float>::quiet_NaN()
+                                  : float(setup.ticks) * scenario.timeStep;
+            const GroundJourneyObservation observation{{cursor,
+                                                        world,
+                                                        workers,
+                                                        *memory,
+                                                        journey.work,
+                                                        map,
+                                                        journey.dynamics(),
+                                                        offset,
+                                                        setup.previous,
+                                                        {},
+                                                        scenario.timeStep,
+                                                        time,
+                                                        0,
+                                                        16384,
+                                                        grid}};
+            checkJourneyObservation(observation, mode, journey.work);
+            const auto after = preview();
+            require(sameInputState(source, world.state()) && memory->used() == 0
+                        && before.valid == after.valid && before.target == after.target
+                        && before.remainingDistance == after.remainingDistance
+                        && before.pathPointIndex == after.pathPointIndex
+                        && before.desiredVelocity == after.desiredVelocity,
+                    "observation restores tracking and releases memory without actual movement");
+        });
+}
+inline void groundJourneyObservationContracts() {
+    std::cout << "ground_journey_observation_contract_begin\n";
+    for (float scale : {.5F, 1.F, 2.F})
+        for (auto mode : {JourneyObservationCase::accepted,
+                          JourneyObservationCase::writerFailure,
+                          JourneyObservationCase::workFailure,
+                          JourneyObservationCase::storageFailure,
+                          JourneyObservationCase::invalidClock})
+            journeyObservationCase(scale, mode);
+    std::cout << "ground_journey_observation_contract cases=15 categories=5\n";
 }
 } // namespace rgn::test_lab::test::ground

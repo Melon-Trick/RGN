@@ -151,8 +151,20 @@ Les profils du lot de support gardent leur périmètre daté :−2,44 % Ir face 
 calcul dupliqué, mais+7,58 % face à son parent ; aucun gain CPU annoncé ici.
 Le profil physique Jolt/perf reste inconclusif. Défauts, budgets, API/ABI et
 autorité physique sont conservés ; aucun mode SDK de contact/parking livré.
-Suite : observer progression/refus sur les plafonds, dont le retour désormais
-atteint, puis reprendre perturbations, dense et ports. Aucune récupération arbitraire d’exception ou capacité publique qualifiée. Les plafonds manuels World restent hérités.
+Le [diagnostic de progression possédé](../test/benchmarks/reports/ground-progress-intent-20261031/README.md)
+est qualifié : CLI/parcours/observation séparés, sondes activées explicitement,
+préparations Native/grille depuis la même capture sans publication/application.
+Un seul CTest par OS,15 variantes/cinq catégories et dix revues ciblées passent.
+Les48 CSV/mesures historiques par OS restent identiques ; les48 CSV observés
+aussi, avec le coût de sonde conservé dans le ledger. Sur huit plafonds : cinq
+témoins admissibles meilleurs que Native, deux sans meilleur témoin de grille,
+un endpoint atteint seulement à l’échéance. Sept moniteurs sont bien stalled ;
+le support admet chaque arête mais refuse le connecteur depuis la pose actuelle.
+Ces témoins isolés ne constituent ni des arrivées ni une preuve d’infaisabilité.
+Suite : qualifier une continuation géométrique au coin retenu depuis la pose
+réelle sous les bornes/oracles existants, puis isoler l’activation des actuateurs
+sous le même contrat de préparation ; aucune projection du corps, hausse de
+budget ou substitution implicite. Perturbations, dense et ports restent ouverts. Aucune récupération arbitraire d’exception ou capacité publique qualifiée. Les plafonds manuels World restent hérités.
 Ne plus extraire de façade ; ne pas restaurer le World vivant, cacher un World
 dans le modèle stateless ou réinjecter une vitesse prévue dans un second servo.
 Le [noyau de contrôles](../test/benchmarks/reports/motion-control-search-20261031/README.md) est désormais séparé de son évaluateur : contrat statique,

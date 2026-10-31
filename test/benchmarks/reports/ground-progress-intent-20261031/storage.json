@@ -1,0 +1,16 @@
+{
+  "scratch": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-progress-intent-20261031",
+  "logical_files": 713,
+  "logical_bytes": 14639947,
+  "canonical_files": 422,
+  "archive_bytes": 157480,
+  "windows_retired": true,
+  "linux": {
+    "path": "/tmp/rgn-ground-progress-intent-20261031",
+    "verified_files": [],
+    "present": false,
+    "scope": "Final scratch absent; completed phases copied earlier. No assertion of complete historical /tmp retention from this final check."
+  },
+  "policy": "Verify every owned workspace file against the archive, then retire only this exact scratch. Configured builds and active references retained. No SDK/worktree or binary copy.",
+  "free_after_bytes": 166804897792
+}

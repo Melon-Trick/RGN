@@ -51,6 +51,7 @@
     #include "support/ground_attempt_journey.h"
     #include "support/ground_continuation_contract.h"
     #include "support/ground_goal_contract.h"
+    #include "support/ground_journey_cli.h"
     #include "support/ground_terminal_contract.h"
     #include "support/ground_terminal_journey_contract.h"
 #endif
@@ -921,6 +922,7 @@ int main(int argc, char** argv) {
         test::ground::groundContinuationContracts();
         test::ground::groundTerminalContracts();
         test::ground::groundTerminalJourneyContracts();
+        test::ground::groundJourneyObservationContracts();
 #endif
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
