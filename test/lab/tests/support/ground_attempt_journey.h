@@ -35,9 +35,11 @@
 #include <variant>
 
 #include "../../src/physics/context.h"
+#include "../../src/physics/continuation.h"
 #include "../../src/physics/motion_driver_rollout.h"
 #include "../../src/physics/world_attempt.h"
 #include "driver_selection_observation.h"
+#include "ground_continuation.h"
 #include "ground_world_fixture.h"
 #include "world_inputs_contract.h"
 
@@ -242,43 +244,31 @@ struct AttemptJourney {
         const auto before = world.state();
         const float time = static_cast<float>(elapsed) * scenario.timeStep;
         PhysicsWorldAttempt attempt{world, workers, memory, work, 16384, 0, time};
-        auto previous = before;
-        auto acceleration = (before.velocity - previousVelocity) / scenario.timeStep;
-        double maximumViolation{};
-        std::size_t supported{}, inactive{};
-        const auto replay = replayPhysicsBranch(
+        const auto& plan = *cursor.motionPlan();
+        GroundContinuationPolicy policy{cursor.agent(),
+                                        *plan.constraint(),
+                                        plan.clearanceRadius(),
+                                        offset,
+                                        resolvedGoal,
+                                        settings.tracking.arrivalTolerance};
+        const auto certificate = certifyPhysicsContinuation(
             attempt.preview(),
+            before,
+            (before.velocity - previousVelocity) / scenario.timeStep,
             neutralPreviewSteps,
             scenario.timeStep,
             [](std::size_t) { return Vec3{}; },
-            [&](std::size_t, const PhysicsStepResult& receipt) {
-                require(receipt.succeeded(), "neutral forecast keeps its real physics receipt");
-                const auto next = receipt.observation;
-                maximumViolation =
-                    std::max(maximumViolation,
-                             motion_detail::drivenVelocityViolation(cursor.agent(),
-                                                                    previous.velocity,
-                                                                    acceleration,
-                                                                    next.velocity,
-                                                                    scenario.timeStep));
-                const auto* plan = cursor.motionPlan();
-                if (plan->constraint()->permitsSegment(previous.position - offset,
-                                                       next.position - offset,
-                                                       plan->clearanceRadius()))
-                    ++supported;
-                if (!next.active)
-                    ++inactive;
-                acceleration = (next.velocity - previous.velocity) / scenario.timeStep;
-                previous = next;
-            });
-        require(replay.succeeded && sameInputState(before, world.state())
+            policy);
+        require(certificate.replay.succeeded && certificate.last
+                    && sameInputState(before, world.state())
                     && attempt.validateSource(world, time) == PhysicsBranchFailure::none,
                 "neutral preview preserves live source and cumulative credits");
+        const auto& previous = certificate.last->observation;
         std::cout << "ground_neutral_preview steps=" << neutralPreviewSteps
-                  << " inactive=" << inactive << " supported=" << supported
-                  << " maximum_violation=" << maximumViolation
+                  << " inactive=" << policy.inactive << " supported=" << policy.supported
+                  << " maximum_violation=" << policy.maximumViolation
                   << " zero_velocity=" << (previous.velocity == Vec3{})
-                  << " zero_acceleration=" << (acceleration == Vec3{})
+                  << " zero_acceleration=" << (certificate.finalAcceleration == Vec3{})
                   << " requested_distance=" << distance(previous.position - offset, requestedGoal)
                   << " resolved_distance=" << distance(previous.position - offset, resolvedGoal)
                   << " work=" << work.used() << '\n';

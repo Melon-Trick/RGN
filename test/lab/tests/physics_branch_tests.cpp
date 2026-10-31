@@ -49,6 +49,7 @@
 
 #if defined(RGN_HAS_GROUND)
     #include "support/ground_attempt_journey.h"
+    #include "support/ground_continuation_contract.h"
     #include "support/ground_goal_contract.h"
 #endif
 
@@ -915,6 +916,7 @@ int main(int argc, char** argv) {
         std::cout << "driver_layout branch_bytes=" << sizeof(JoltPhysicsBranch) << '\n';
 #if defined(RGN_HAS_GROUND)
         test::ground::resolvedGoalContracts<test::ground::AttemptJourney>();
+        test::ground::groundContinuationContracts();
 #endif
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

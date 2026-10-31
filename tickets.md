@@ -91,9 +91,12 @@ avant la fin. Le [contrat terminal Lab](test/benchmarks/reports/ground-terminal-
 corrige le checker au but résolu déjà utilisé par Native :36 cas physiques par OS,
 témoin de l’ancien prédicat en échec,96 CSV historiques identiques. Les15 prévisions
 neutres64 pas par OS atteignent le repos sans violation dynamique/support, mais
-14 terminent hors du rayon résolu ; elles ne sont jamais appliquées. Suite :
-candidat d’approche/arrêt qui conserve l’admission du but, puis admissibilité,
-perturbations, composition dense et raccord service/ports.
+14 terminent hors du rayon résolu ; elles ne sont jamais appliquées. La
+[certification de continuation privée](test/benchmarks/reports/physical-continuation-20261031/README.md) partage maintenant replay, reçus et refus sous un contrat statique de domaine :
+48 contrôles physiques et quatre fautes de protocole par OS ;30 prévisions
+antérieures conservées. Aucun arrêt ni candidat de commande sélectionné par ce
+helper. Suite : préparer l’approche/arrêt sous ce certificat et le même Attempt,
+puis admissibilité, perturbations, composition dense et raccord service/ports.
 Aucune récupération arbitraire d’exception ou capacité publique qualifiée.
 Contact/parking publics restent ouverts. Le [noyau de contrôles](test/benchmarks/reports/motion-control-search-20261031/README.md) est désormais séparé de son évaluateur : contrat statique,
 état local et phases bornées partagés ; ancien chemin inline supprimé. Trois seuls

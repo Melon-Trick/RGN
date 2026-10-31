@@ -1,0 +1,376 @@
+{
+  "reference": "8b3b66f0be0f0ae5fdf0e97143298d2c4d916442",
+  "source_inputs": {
+    "test/lab/tests/physics_branch_tests.cpp": {
+      "bytes": 48562,
+      "sha256": "cc0bc79660d33c8f1ac18c7a0c313abf5f5b1103e9113c6150c5d88e18eaf5d0"
+    },
+    "test/lab/tests/support/ground_attempt_journey.h": {
+      "bytes": 19580,
+      "sha256": "e11a4e2300a2a1555d47f8ce370bae173794df04391913aef24e083b54200a7d"
+    },
+    "test/lab/src/physics/continuation.h": {
+      "bytes": 5289,
+      "sha256": "2bf4dbd04a85552646b3179e9c6512acd51a85cd0b18871af0e493753ed8fd5e"
+    },
+    "test/lab/tests/support/ground_continuation.h": {
+      "bytes": 2276,
+      "sha256": "60d89541b57f0ac8ee4c146dfbfbcf35de3a0cc560e39f4d4464b55f9202aaf1"
+    },
+    "test/lab/tests/support/ground_continuation_contract.h": {
+      "bytes": 9570,
+      "sha256": "f169e66ffa7e8919978f5d676e67b1d03ef7bd4e9c4e7d9a59a63c45487e4e0b"
+    }
+  },
+  "targeted": [
+    {
+      "platform": "windows",
+      "scope": "lab-physics-branch",
+      "passed": true,
+      "physical_variants": 12,
+      "physical_checks": 48,
+      "protocol_probes": 4,
+      "legacy_output_preserved": true,
+      "binary": {
+        "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\rgn.lab-physics-branch.exe",
+        "sha256": "9576069d95b9d474c781d02895c3f4de9af804230a99770fbb3dedc27b7503ce"
+      },
+      "stages": [
+        {
+          "name": "diff",
+          "passed": true,
+          "elapsed_ms": 55.95300000277348
+        },
+        {
+          "name": "revision",
+          "passed": true,
+          "elapsed_ms": 36.97239999746671
+        },
+        {
+          "name": "build",
+          "passed": true,
+          "elapsed_ms": 8015.666300001612
+        },
+        {
+          "name": "catalog",
+          "passed": true,
+          "elapsed_ms": 354.0754999994533
+        },
+        {
+          "name": "tests",
+          "passed": true,
+          "elapsed_ms": 1968.6216999980388
+        }
+      ]
+    },
+    {
+      "platform": "linux",
+      "scope": "lab-physics-branch",
+      "passed": true,
+      "physical_variants": 12,
+      "physical_checks": 48,
+      "protocol_probes": 4,
+      "legacy_output_preserved": true,
+      "binary": {
+        "path": "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless/test/lab/rgn.lab-physics-branch",
+        "sha256": "07874c47f5b184d6f7c59cf762013b55cebdca9b4479475042d16760573bb788"
+      },
+      "stages": [
+        {
+          "name": "diff",
+          "passed": true,
+          "elapsed_ms": 143.1599169999913
+        },
+        {
+          "name": "revision",
+          "passed": true,
+          "elapsed_ms": 45.016709000037736
+        },
+        {
+          "name": "build",
+          "passed": true,
+          "elapsed_ms": 81338.10794700003
+        },
+        {
+          "name": "catalog",
+          "passed": true,
+          "elapsed_ms": 64.81472300004043
+        },
+        {
+          "name": "tests",
+          "passed": true,
+          "elapsed_ms": 14884.56435500001
+        }
+      ]
+    }
+  ],
+  "strict_and_cognitive": [
+    {
+      "source": "test/lab/tests/physics_branch_tests.cpp",
+      "mode": "strict",
+      "returncode": 0
+    },
+    {
+      "source": "test/lab/tests/physics_branch_tests.cpp",
+      "mode": "cognitive",
+      "returncode": 0
+    },
+    {
+      "source": "test/lab/tests/support/ground_attempt_journey.h",
+      "mode": "strict",
+      "returncode": 0
+    },
+    {
+      "source": "test/lab/tests/support/ground_attempt_journey.h",
+      "mode": "cognitive",
+      "returncode": 0
+    },
+    {
+      "source": "test/lab/src/physics/continuation.h",
+      "mode": "strict",
+      "returncode": 0
+    },
+    {
+      "source": "test/lab/src/physics/continuation.h",
+      "mode": "cognitive",
+      "returncode": 0
+    },
+    {
+      "source": "test/lab/tests/support/ground_continuation.h",
+      "mode": "strict",
+      "returncode": 0
+    },
+    {
+      "source": "test/lab/tests/support/ground_continuation.h",
+      "mode": "cognitive",
+      "returncode": 0
+    },
+    {
+      "source": "test/lab/tests/support/ground_continuation_contract.h",
+      "mode": "strict",
+      "returncode": 0
+    },
+    {
+      "source": "test/lab/tests/support/ground_continuation_contract.h",
+      "mode": "cognitive",
+      "returncode": 0
+    }
+  ],
+  "comparison": [
+    {
+      "platform": "windows",
+      "case": "flat-linear-2",
+      "stdout_identical": true,
+      "csv_identical": true,
+      "returncode": 1
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-4",
+      "stdout_identical": true,
+      "csv_identical": true,
+      "returncode": 1
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-5",
+      "stdout_identical": true,
+      "csv_identical": true,
+      "returncode": 1
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-6",
+      "stdout_identical": true,
+      "csv_identical": true,
+      "returncode": 1
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-7",
+      "stdout_identical": true,
+      "csv_identical": true,
+      "returncode": 1
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-8",
+      "stdout_identical": true,
+      "csv_identical": true,
+      "returncode": 1
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-9",
+      "stdout_identical": true,
+      "csv_identical": true,
+      "returncode": 1
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-10",
+      "stdout_identical": true,
+      "csv_identical": true,
+      "returncode": 1
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-11",
+      "stdout_identical": true,
+      "csv_identical": true,
+      "returncode": 1
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-linear-4",
+      "stdout_identical": true,
+      "csv_identical": true,
+      "returncode": 1
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-linear-5",
+      "stdout_identical": true,
+      "csv_identical": true,
+      "returncode": 1
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-linear-9",
+      "stdout_identical": true,
+      "csv_identical": true,
+      "returncode": 1
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-linear-11",
+      "stdout_identical": true,
+      "csv_identical": true,
+      "returncode": 1
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-natural-0",
+      "stdout_identical": true,
+      "csv_identical": true,
+      "returncode": 1
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-natural-4",
+      "stdout_identical": true,
+      "csv_identical": true,
+      "returncode": 1
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-2",
+      "stdout_identical": true,
+      "csv_identical": true,
+      "returncode": 1
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-4",
+      "stdout_identical": true,
+      "csv_identical": true,
+      "returncode": 1
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-5",
+      "stdout_identical": true,
+      "csv_identical": true,
+      "returncode": 1
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-6",
+      "stdout_identical": true,
+      "csv_identical": true,
+      "returncode": 1
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-7",
+      "stdout_identical": true,
+      "csv_identical": true,
+      "returncode": 1
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-8",
+      "stdout_identical": true,
+      "csv_identical": true,
+      "returncode": 1
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-9",
+      "stdout_identical": true,
+      "csv_identical": true,
+      "returncode": 1
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-10",
+      "stdout_identical": true,
+      "csv_identical": true,
+      "returncode": 1
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-11",
+      "stdout_identical": true,
+      "csv_identical": true,
+      "returncode": 1
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-linear-4",
+      "stdout_identical": true,
+      "csv_identical": true,
+      "returncode": 1
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-linear-5",
+      "stdout_identical": true,
+      "csv_identical": true,
+      "returncode": 1
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-linear-9",
+      "stdout_identical": true,
+      "csv_identical": true,
+      "returncode": 1
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-linear-11",
+      "stdout_identical": true,
+      "csv_identical": true,
+      "returncode": 1
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-natural-0",
+      "stdout_identical": true,
+      "csv_identical": true,
+      "returncode": 1
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-natural-4",
+      "stdout_identical": true,
+      "csv_identical": true,
+      "returncode": 1
+    }
+  ],
+  "remaining": {
+    "checked": 128,
+    "total": 222
+  },
+  "scope": "Private Lab continuation extraction only. No command selection or physical application added. No global qualification."
+}
