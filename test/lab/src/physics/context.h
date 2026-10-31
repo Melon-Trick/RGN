@@ -20,9 +20,9 @@
 namespace rgn::test_lab::physics_detail {
 
 // Attempt-owned ledger, deliberately independent of storage lifetime. Each API
-// attempt (worker preparation/capture/restart/step), including a refused or throwing one, consumes
-// one operation before backend work. No reset/refund; serialize shared borrowers.
-// This quota counts operations, not solver iterations, modelSteps or CPU time.
+// attempt (worker preparation/capture/source validation/restart/step), including refusal/throw,
+// consumes one operation before backend work. No reset/refund; serialize shared borrowers. This
+// quota counts operations, not solver iterations, modelSteps or CPU time.
 class PhysicsBranchWork final {
 public:
     explicit PhysicsBranchWork(std::size_t maximum) : maximum_(maximum) {}
@@ -53,6 +53,7 @@ enum class PhysicsBranchFailure {
     invalidSource,
     unsupportedSource,
     staleObservation,
+    staleSource,
     insufficientOutput,
     sourceIsWorker,
     invalidClock,

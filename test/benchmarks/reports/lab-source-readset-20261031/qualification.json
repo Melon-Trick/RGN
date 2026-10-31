@@ -1,0 +1,294 @@
+{
+  "base": "4826b4cefc2025ba4e45436acb3794f46cf53c1d",
+  "reference_archive_sha256": "2f3969678234f1f4e836a61c4d4317e8f9ae27634be0b9bbd4e9871f64d220dd",
+  "baseline_input_files": 10,
+  "scope": "Exact-base retained five-test Lab baseline;five direct tests per OS,then only branch final after trivial layout fix.No Python,Java,Studio,Recast or benchmark campaign.",
+  "platforms": {
+    "windows": {
+      "native_tests": 5,
+      "branch_final_tests": 1,
+      "new_contracts": {
+        "source_readset_current": {
+          "cases": 12
+        },
+        "source_readset_mutation": {
+          "cases": 72,
+          "solver_only_counterexamples": 24
+        },
+        "source_readset_identity": {
+          "cases": 12,
+          "exhausted_capture_refusals": 12
+        },
+        "source_readset_observation": {
+          "cases": 12
+        },
+        "source_readset_admission": {
+          "cases": 12
+        }
+      },
+      "artifacts": {
+        ".json": 92,
+        ".csv": 12,
+        ".ndjson": 57
+      },
+      "excluded_json_metrics": [
+        "initial_query_milliseconds",
+        "wall_clock_milliseconds"
+      ],
+      "private_layout_bytes": {
+        "branch_before": 1344,
+        "branch_after": 1360,
+        "worker_before": 16787328,
+        "worker_after": 16787361
+      },
+      "historical_stdout_rows": {
+        "rgn.lab-ground-physics": 854,
+        "rgn.lab-physics-branch": 19,
+        "rgn.lab-agent-body": 144,
+        "rgn.lab-update-observation": 2,
+        "rgn.lab-physics-admission": 25
+      }
+    },
+    "linux": {
+      "native_tests": 5,
+      "branch_final_tests": 1,
+      "new_contracts": {
+        "source_readset_current": {
+          "cases": 12
+        },
+        "source_readset_mutation": {
+          "cases": 72,
+          "solver_only_counterexamples": 24
+        },
+        "source_readset_identity": {
+          "cases": 12,
+          "exhausted_capture_refusals": 12
+        },
+        "source_readset_observation": {
+          "cases": 12
+        },
+        "source_readset_admission": {
+          "cases": 12
+        }
+      },
+      "artifacts": {
+        ".csv": 12,
+        ".json": 92,
+        ".ndjson": 57
+      },
+      "excluded_json_metrics": [
+        "initial_query_milliseconds",
+        "wall_clock_milliseconds"
+      ],
+      "private_layout_bytes": {
+        "branch_before": 1344,
+        "branch_after": 1360,
+        "worker_before": 16787488,
+        "worker_after": 16787521
+      },
+      "historical_stdout_rows": {
+        "rgn.lab-agent-body": 144,
+        "rgn.lab-update-observation": 2,
+        "rgn.lab-physics-branch": 19,
+        "rgn.lab-physics-admission": 25,
+        "rgn.lab-ground-physics": 854
+      }
+    }
+  },
+  "remaining": {
+    "checked": 128,
+    "total": 222,
+    "open": 94
+  },
+  "review": {
+    "strict_and_cognitive_passed": 12,
+    "retained_unchanged_reference_context_checks": 8,
+    "final_affected_checks": 4,
+    "suppression_added": false
+  },
+  "privacy": [
+    {
+      "version": "reference",
+      "command": [
+        "clang++-22",
+        "-fsyntax-only",
+        "/tmp/rgn-lab-source-readset-20261031/privacy/reference.cpp",
+        "-DJPH_CROSS_PLATFORM_DETERMINISTIC",
+        "-DJPH_OBJECT_STREAM",
+        "-DJPH_USE_AVX",
+        "-DJPH_USE_AVX2",
+        "-DJPH_USE_F16C",
+        "-DJPH_USE_LZCNT",
+        "-DJPH_USE_SSE4_1",
+        "-DJPH_USE_SSE4_2",
+        "-DJPH_USE_TZCNT",
+        "-DNDEBUG",
+        "-DRGN_HAS_AVOIDANCE=1",
+        "-DRGN_HAS_GROUND=1",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/integrations/jolt/Build/..",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/runtime/jolt/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/integrations/json/include",
+        "-isystem",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/../integrations/jolt",
+        "-O3",
+        "-DNDEBUG",
+        "-std=gnu++20",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Wundef",
+        "-Wsign-conversion",
+        "-Wnon-virtual-dtor",
+        "-Woverloaded-virtual",
+        "-Wold-style-cast",
+        "-Wnull-dereference",
+        "-Wdouble-promotion",
+        "-mavx2",
+        "-mbmi",
+        "-mpopcnt",
+        "-mlzcnt",
+        "-mf16c",
+        "-mfpmath=sse",
+        "-pthread",
+        "-Werror",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/src/physics"
+      ],
+      "returncode": 1,
+      "expected_refusal": true,
+      "passed": true
+    },
+    {
+      "version": "candidate",
+      "command": [
+        "clang++-22",
+        "-fsyntax-only",
+        "/tmp/rgn-lab-source-readset-20261031/privacy/candidate.cpp",
+        "-DJPH_CROSS_PLATFORM_DETERMINISTIC",
+        "-DJPH_OBJECT_STREAM",
+        "-DJPH_USE_AVX",
+        "-DJPH_USE_AVX2",
+        "-DJPH_USE_F16C",
+        "-DJPH_USE_LZCNT",
+        "-DJPH_USE_SSE4_1",
+        "-DJPH_USE_SSE4_2",
+        "-DJPH_USE_TZCNT",
+        "-DNDEBUG",
+        "-DRGN_HAS_AVOIDANCE=1",
+        "-DRGN_HAS_GROUND=1",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/integrations/jolt/Build/..",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/runtime/jolt/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/integrations/json/include",
+        "-isystem",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/../integrations/jolt",
+        "-O3",
+        "-DNDEBUG",
+        "-std=gnu++20",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Wundef",
+        "-Wsign-conversion",
+        "-Wnon-virtual-dtor",
+        "-Woverloaded-virtual",
+        "-Wold-style-cast",
+        "-Wnull-dereference",
+        "-Wdouble-promotion",
+        "-mavx2",
+        "-mbmi",
+        "-mpopcnt",
+        "-mlzcnt",
+        "-mf16c",
+        "-mfpmath=sse",
+        "-pthread",
+        "-Werror",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/src/physics"
+      ],
+      "returncode": 0,
+      "expected_refusal": false,
+      "passed": true
+    }
+  ],
+  "preservation": {
+    "normalization": "Whitespace/comments plus only the explicit source invalidation call before writes. No arithmetic,settings,quota,physical update or refusal normalized. New source/read-set/identity code reviewed separately.",
+    "checks": {
+      "JoltPhysicsContext::prepare": {
+        "passed": true,
+        "normalized_sha256": "299ef282f97bee43172af7bb2f3a05c7374dd9bbecf290290f90d2b728dcd59f"
+      },
+      "JoltPhysicsContext::allowSleeping": {
+        "passed": true,
+        "normalized_sha256": "9e6aee03220c6b7540b843ec5bdaef011a707f8026bec221f1affab614b43bf5"
+      },
+      "JoltPhysicsContext::applyStep": {
+        "passed": true,
+        "normalized_sha256": "5f70271f511d8a56cdb39ae75795d143882da36ad5ac77d988f25066e85f31cb"
+      },
+      "JoltPhysicsContext::observe": {
+        "passed": true,
+        "normalized_sha256": "c26e0309056576e42f5d4e1e47498d9e94a3dee3fe5b8b0377088d97cd9f731e"
+      },
+      "JoltPhysicsContext::clearBodies": {
+        "passed": true,
+        "normalized_sha256": "5147f981a33e17dc8480266dc871ec4281bcceb4c6fce679757a307c6aab795b"
+      },
+      "JoltPhysicsContext::readObservation": {
+        "passed": true,
+        "normalized_sha256": "37c6955b4bc76fc978492044a5bec0a02faa92a344abb7f71490c4694fe4c5f5"
+      },
+      "JoltPhysicsContext::OnContactAdded": {
+        "passed": true,
+        "normalized_sha256": "7d6869319a0eaecbeb520811c4a4bb056c591ad77ad5eb8c354343bc65e77aff"
+      },
+      "JoltPhysicsContext::prepareStep": {
+        "passed": true,
+        "normalized_sha256": "169f6687d632a4133879680b403f5025db9e10cf8dc2ffffe10716bc08a9f75b"
+      },
+      "JoltPhysicsContext::actuationObservation": {
+        "passed": true,
+        "normalized_sha256": "bf9137c9dc396885bbd6cb0d43b7e3d947b0c5098db2eace91b4193df76ac8d2"
+      },
+      "JoltPhysicsContext::terrainContact": {
+        "passed": true,
+        "normalized_sha256": "0ab4283a705dde47b53fbee74f1bbee70802d73c8b96ec17718c874739f93bd3"
+      },
+      "JoltPhysicsBranch::restart": {
+        "passed": true,
+        "normalized_sha256": "22d30f9062538352377ee51df3f8d7e86b8fa6849d416bdaecc60afe7fd5cc51"
+      },
+      "JoltPhysicsBranch::createBody": {
+        "passed": true,
+        "normalized_sha256": "bc159137dfae3739e109af2fa08e624b84e34c16b593c24f4c07cfd4fff3c898"
+      },
+      "JoltPhysicsBranch::bindWorker": {
+        "passed": true,
+        "normalized_sha256": "4b107cd33c10982dfba1924c5a20c1047167ac434f288ad9ee83715ca3a653fe"
+      },
+      "JoltPhysicsBranch::step": {
+        "passed": true,
+        "normalized_sha256": "83db8fb32312f75f66154f7f8843934e889adf4263dd03280f8a32205538b21f"
+      },
+      "JoltPhysicsBranch::linearSource": {
+        "passed": true,
+        "normalized_sha256": "747982184d22e9571f0246aaae3768ed349e0d7e8e557be2bcd0312efd192b2e"
+      }
+    }
+  },
+  "format_files": 9,
+  "source_identity_notes": "Full five-test cohort differs from final branch-only cohort by relocation of trivial snapshotBytes_,documentation-only header changes(C++ tokens compared),and the additional exhausted-generation capture regression confined to branch tests. Final branch inputs match current source exactly.",
+  "limits": [
+    "Serialized source writes and immutable shared shape/material/filter contract required;no asynchronous world certificate.",
+    "validateSource is a read-set fact,not publication permission or execution authority.",
+    "One small identity allocation per context;stamp pins it without retaining backend.Worker fixed-object quote +33 bytes,branch metadata +16 bytes;control-block/RSS excluded.",
+    "No SDK/C/Java/Studio physics mode or complete navigation journey qualified;host acknowledgement/integration open."
+  ]
+}

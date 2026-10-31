@@ -97,6 +97,15 @@ struct InitializedPhysicsInputs {
 };
 
 class PhysicsBranchWork;
+class JoltPhysicsBranch;
+struct JoltPhysicsContextTestAccess;
+struct PhysicsSourceIdentity;
+// Pins only an identity, never the context/backend. A replacement at a reused
+// address cannot match this stamp. Revision is owned by the serialized context.
+struct PhysicsSourceStamp {
+    std::shared_ptr<const PhysicsSourceIdentity> identity;
+    std::uint64_t revision{};
+};
 struct JoltPhysicsContext;
 enum class PhysicsWorkerPreparationFailure {
     workLimit,
@@ -115,7 +124,8 @@ struct PhysicsWorkerRequirements {
     std::size_t threads;
 };
 // Quote the initialized source's real arena and fixed C++ backend objects.
-// Dynamic Jolt pools, pinned geometry, thread stacks and allocator overhead/RSS
+// Includes its identity object; shared_ptr control-block/allocator overhead,
+// dynamic Jolt pools, pinned geometry, thread stacks and RSS
 // are excluded. Required worker count may reduce source concurrency down to zero
 // (caller-only execution), never silently clamp or exceed its supported profile.
 [[nodiscard]] PhysicsWorkerRequirements joltWorkerRequirements(const JoltPhysicsContext& source,
@@ -131,9 +141,15 @@ prepareJoltWorker(const JoltPhysicsContext& source,
                   std::size_t workerThreads);
 
 // The existing Jolt state/resource owner, private to Lab's physics composition.
-// Implements PhysicsContext without another PIMPL, allocation or body authority.
+// Implements PhysicsContext without another PIMPL or body authority. One small
+// shared identity allocation belongs to each context; stamps retain only this
+// token, not the backend. Worker quotes include the token object; its shared_ptr
+// control block remains explicitly excluded allocator overhead.
 // All access is serialized; copies/moves are forbidden because the contact
 // listener, body IDs, shapes, jobs and allocator belong to this exact instance.
+// Every owned backend/configuration mutation invalidates its source version
+// before writes; only const observation values escape production. Shared shapes,
+// materials and filters retain their existing immutable/no-extension contract.
 // Runtime registration is acquired first and released last. Existing settings
 // and resource limits are preserved; they do not budget a future second context.
 struct JoltPhysicsContext final : JPH::ContactListener {
@@ -142,9 +158,8 @@ struct JoltPhysicsContext final : JPH::ContactListener {
 
     // Declared first, released last: physics, bodies, shapes, jobs and allocator
     // must all be destroyed before registration is eligible for teardown.
-    test_runtime::JoltRuntimeLease runtime;
-
 private:
+    test_runtime::JoltRuntimeLease runtime;
     // Released only after bodies/physics/jobs/arena and their joins are complete;
     // the runtime lease above outlives everything. Empty for legacy host sources.
     std::optional<PhysicsWorkerLease> workerResources_;
@@ -153,8 +168,10 @@ private:
         std::uint32_t maximumBodies, maximumBodyPairs, maximumContactConstraints;
     };
     ResourceProfile resourceProfile_{};
-
-public:
+    std::shared_ptr<const PhysicsSourceIdentity> sourceIdentity_;
+    std::uint64_t sourceRevision_{};
+    // Backend/configuration/roles have no mutable consumer access. The branch
+    // is a composing owner; the test-only friend scopes deliberate mutations.
     std::optional<InitializedPhysicsInputs> inputs;
     BroadPhaseLayerMap broadPhaseLayerMap;
     ObjectPairFilter objectPairFilter;
@@ -165,13 +182,19 @@ public:
     JPH::BodyID terrainBody;
     JPH::BodyID agentBody;
     JPH::BodyID obstacleBody;
+
+public:
     PhysicsState state;
+
+private:
     std::atomic_size_t obstacleContacts;
     std::atomic_size_t terrainContacts;
+
+public:
     std::string error;
     bool initialized{};
 
-    JoltPhysicsContext() = default;
+    JoltPhysicsContext();
     ~JoltPhysicsContext() override;
     JoltPhysicsContext(const JoltPhysicsContext&) = delete;
     JoltPhysicsContext& operator=(const JoltPhysicsContext&) = delete;
@@ -200,8 +223,17 @@ public:
                         JPH::ContactSettings&) override;
 
 private:
+    // O(1) own work/storage; no serialization, allocation or callbacks. Saturate
+    // instead of wrapping: exhausted versions never certify a fresh source.
+    // No source mutation is permitted between validation and host publication.
+    void invalidateSource() noexcept;
+    [[nodiscard]] PhysicsSourceStamp sourceStamp() const;
+    [[nodiscard]] bool currentSource(const PhysicsSourceStamp&) const noexcept;
     explicit JoltPhysicsContext(PhysicsWorkerLease);
     void initializeBackend(const ResourceProfile&, int workerThreads);
+    friend class JoltPhysicsBranch;
+    friend struct JoltPhysicsContextTestAccess;
+    friend PhysicsWorkerRequirements joltWorkerRequirements(const JoltPhysicsContext&, std::size_t);
     friend std::unique_ptr<JoltPhysicsContext> prepareJoltWorker(const JoltPhysicsContext&,
                                                                  const IPhysicsWorkerAdmission&,
                                                                  PhysicsBranchWork&,

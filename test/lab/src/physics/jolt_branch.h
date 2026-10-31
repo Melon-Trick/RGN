@@ -54,6 +54,13 @@ public:
 
     [[nodiscard]] PhysicsBranchFailure capture(const JoltPhysicsContext& source,
                                                float simulationTime);
+    // Read-set check only, not a publication/execution grant. One parent work
+    // credit per attempt, no refund or hidden retry. Caller serializes this
+    // check with permission/publication/application; no borrow escapes. Identity,
+    // owned mutation version, source time and actual/cached observations must
+    // match the capture. Backend configuration/geometry stay behind that owner.
+    [[nodiscard]] PhysicsBranchFailure validateSource(const JoltPhysicsContext& source,
+                                                      float simulationTime);
     [[nodiscard]] PhysicsBranchFailure restart();
     [[nodiscard]] PhysicsBranchStep step(Vec3 desiredVelocity, float deltaTime);
     [[nodiscard]] std::optional<PhysicsLinearBranchSource> linearSource() const;
@@ -87,6 +94,7 @@ private:
         bool dynamic{};
     };
     [[nodiscard]] bool captureBodies(const JoltPhysicsContext& source);
+    [[nodiscard]] static std::array<JPH::BodyID, 3> bodyIds(const JoltPhysicsContext&);
     [[nodiscard]] bool bindWorker();
     [[nodiscard]] bool createBody(const BodySource& source, JPH::BodyID& published);
 
@@ -98,13 +106,19 @@ private:
     std::optional<RetainedMemoryBudget::Reservation> reservation_;
     std::unique_ptr<std::byte[]> snapshot_;
     const std::size_t capacity_;
+    // Fill the existing 8-byte gap before the aligned B-role records. This
+    // removes 16 bytes of final layout rounding after adding the source stamp;
+    // O(B) retained metadata/O(1) access and all nontrivial destruction order
+    // stay unchanged. No allocation/callback/reclamation or CPU gain included.
+    // Evidence:test/benchmarks/reports/lab-source-readset-20261031.
+    std::size_t snapshotBytes_{};
     // Structural World roles: terrain, agent, moving obstacle; not a MAPF count.
     std::array<BodySource, 3> bodies_;
     std::optional<InitializedPhysicsInputs> inputs_;
     JPH::PhysicsSettings settings_;
     PhysicsState sourceState_;
+    PhysicsSourceStamp sourceStamp_;
     Vec3 sourceGravity_;
-    std::size_t snapshotBytes_{};
     float sourceTime_{};
     float time_{};
     PhysicsBranchPhase phase_{PhysicsBranchPhase::empty};

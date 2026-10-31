@@ -39,6 +39,8 @@
 #include "../src/physics/jolt_branch.h"
 #include "../src/physics/jolt_context.h"
 #include "../src/physics/motion_driver_rollout.h"
+#include "support/jolt_context_access.h"
+#include "support/source_readset_contract.h"
 #include "support/worker_admission_contract.h"
 #include "support/world_inputs_contract.h"
 
@@ -78,7 +80,7 @@ struct Counts {
 
 std::string solverState(const JoltPhysicsContext& source) {
     JPH::StateRecorderImpl recorder;
-    source.physics.SaveState(recorder);
+    JoltPhysicsContextTestAccess::backend(source).SaveState(recorder);
     return recorder.GetData();
 }
 bool sameReceipt(const PhysicsStepResult& a, const PhysicsStepResult& b) {
@@ -94,14 +96,18 @@ std::unique_ptr<JoltPhysicsContext>
 worker(const JoltPhysicsContext& source, PhysicsWorkerBudget& resources, PhysicsBranchWork& work) {
     auto result =
         prepareJoltWorker(source, resources, work, 0); // Explicit caller-only worker choice.
-    requireInputs(result->admittedWorker() && result->physics.GetNumBodies() == 0
-                      && result->jobs->GetMaxConcurrency() == 1
-                      && result->inputs->terrain.samples().data()
-                             == source.inputs->terrain.samples().data(),
-                  "worker admitted before body construction and shares immutable geometry");
-    result->inputs->agent.mass *= .5F;
-    result->inputs->agent.maximumAcceleration *= .5F;
-    result->inputs->obstacle.periodSeconds *= 1.25F;
+    requireInputs(
+        result->admittedWorker()
+            && JoltPhysicsContextTestAccess::backend(*result).GetNumBodies() == 0
+            && JoltPhysicsContextTestAccess::concurrency(*result) == 1
+            && JoltPhysicsContextTestAccess::inputs(*result).terrain.samples().data()
+                   == JoltPhysicsContextTestAccess::inputs(source).terrain.samples().data(),
+        "worker admitted before body construction and shares immutable geometry");
+    JoltPhysicsContextTestAccess::editInputs(*result, [](InitializedPhysicsInputs& inputs) {
+        inputs.agent.mass *= .5F;
+        inputs.agent.maximumAcceleration *= .5F;
+        inputs.obstacle.periodSeconds *= 1.25F;
+    });
     return result;
 }
 Scenario scenarioFor(Category category, float scale, float halfHeight, float dt) {
@@ -118,20 +124,23 @@ Scenario scenarioFor(Category category, float scale, float halfHeight, float dt)
     return scenario;
 }
 void configureSource(JoltPhysicsContext& source) {
-    auto& bodies = source.physics.GetBodyInterface();
-    bodies.SetFriction(source.agentBody, .125F);
-    bodies.SetRestitution(source.agentBody, .0625F);
-    {
-        const JPH::BodyLockWrite lock(source.physics.GetBodyLockInterface(), source.agentBody);
-        requireInputs(lock.Succeeded(), "source body property writer serialized");
-        auto* motion = lock.GetBody().GetMotionProperties();
-        motion->SetLinearDamping(.125F);
-        motion->SetInverseMass(
-            std::nextafter(motion->GetInverseMass(), std::numeric_limits<float>::infinity()));
-    }
-    auto settings = source.physics.GetPhysicsSettings();
-    ++settings.mNumPositionSteps;
-    source.physics.SetPhysicsSettings(settings);
+    JoltPhysicsContextTestAccess::editBackend(source, [&](JPH::PhysicsSystem& physics) {
+        auto& bodies = physics.GetBodyInterface();
+        bodies.SetFriction(JoltPhysicsContextTestAccess::agent(source), .125F);
+        bodies.SetRestitution(JoltPhysicsContextTestAccess::agent(source), .0625F);
+        {
+            const JPH::BodyLockWrite lock(physics.GetBodyLockInterface(),
+                                          JoltPhysicsContextTestAccess::agent(source));
+            requireInputs(lock.Succeeded(), "source body property writer serialized");
+            auto* motion = lock.GetBody().GetMotionProperties();
+            motion->SetLinearDamping(.125F);
+            motion->SetInverseMass(
+                std::nextafter(motion->GetInverseMass(), std::numeric_limits<float>::infinity()));
+        }
+        auto settings = physics.GetPhysicsSettings();
+        ++settings.mNumPositionSteps;
+        physics.SetPhysicsSettings(settings);
+    });
 }
 bool warmupReady(const PhysicsState& observed, Category category) {
     if (category == Category::sleeping)
@@ -381,12 +390,14 @@ void linearCapabilityContracts() {
         requireInputs(source.prepare(terrain, scenario, {0, 0, 3}), "capability source prepared");
         auto resources = workerBudget(source);
         // Actual backend gravity may differ from the retained initialized input.
-        source.physics.SetGravity({1, -2, 3});
-        if (rotated)
-            source.physics.GetBodyInterface().SetRotation(
-                source.agentBody,
-                JPH::Quat::sRotation(JPH::Vec3::sAxisY(), .25F),
-                JPH::EActivation::DontActivate);
+        JoltPhysicsContextTestAccess::editBackend(source, [&](JPH::PhysicsSystem& physics) {
+            physics.SetGravity({1, -2, 3});
+            if (rotated)
+                physics.GetBodyInterface().SetRotation(
+                    JoltPhysicsContextTestAccess::agent(source),
+                    JPH::Quat::sRotation(JPH::Vec3::sAxisY(), .25F),
+                    JPH::EActivation::DontActivate);
+        });
         RetainedMemoryBudget memory{sizeof(JoltPhysicsBranch) + payloadCapacity};
         PhysicsBranchWork work{8};
         JoltPhysicsBranch branch{worker(source, resources, work), payloadCapacity, memory, work};
@@ -581,8 +592,11 @@ void sourceContracts() {
     }
     {
         JoltPhysicsBranch branch{worker(source, resources, work), payloadCapacity, memory, work};
-        source.physics.GetBodyInterface().SetPosition(
-            source.agentBody, {0, 4, 0}, JPH::EActivation::DontActivate);
+        JoltPhysicsContextTestAccess::editBackend(source, [&](JPH::PhysicsSystem& physics) {
+            physics.GetBodyInterface().SetPosition(JoltPhysicsContextTestAccess::agent(source),
+                                                   {0, 4, 0},
+                                                   JPH::EActivation::DontActivate);
+        });
         requireInputs(branch.capture(source, 0) == PhysicsBranchFailure::staleObservation,
                       "unpublished changed body is not a valid observed source");
         source.observe();
@@ -750,14 +764,17 @@ void physicalAdmissionCase(
             if (mode == AdmissionCase::stale) {
                 requireInputs(stepPhysicsContext(source, {0, scale, 0}, time, dt).succeeded(),
                               "external host observation genuinely advances");
-                requireInputs(solverState(source) != physicalBefore,
-                              "read set invalidates after real update");
+                requireInputs(branch.validateSource(source, time + dt)
+                                  == PhysicsBranchFailure::staleSource,
+                              "owned read set invalidates after real update");
                 ++count.stale;
             } else if (mode == AdmissionCase::denied) {
                 ++count.denied; // Host explicitly revokes permission before internal publication.
             } else {
                 requireInputs(mode == AdmissionCase::accepted,
                               "quota must have refused during fitting");
+                requireInputs(branch.validateSource(source, time) == PhysicsBranchFailure::none,
+                              "owned source read set revalidated before internal publication");
                 admission.commit(); // Internal admission precedes the sole external application.
                 ++count.published;
                 const auto applied =
@@ -818,6 +835,7 @@ void physicalAdmissionContracts() {
 int main() {
     try {
         test::worker_admission::run();
+        test::source_readset::run(solverState);
         replayContracts();
         driverRefusals();
         linearCapabilityContracts();

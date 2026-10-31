@@ -112,14 +112,20 @@ Le [pas transactionnel privé](../test/benchmarks/reports/driven-step-compositio
 offset centre/ancre obligatoire et admission extérieure sous le checkpoint existant.
 Six seuls CTests avant/après par OS, 48 tentatives physiques par OS et douze revues
 strictes/cognitives passent ; les anciens résultats restent identiques.
-La fraîcheur et les permissions testées appartiennent à l’hôte de fixture.
+Les permissions restent chez l’hôte de fixture ; la revalidation physique
+est désormais possédée par contexte/branche.
 Les [ressources des workers](../test/benchmarks/reports/lab-worker-admission-20261031/README.md) sont maintenant admises par un contrat substituable :
 octets déclarés/instances/threads, bail jusqu’à destruction et opération cumulée
 avant construction. Backend vide sans copie de maillage ; cinq seuls CTests
 Lab avant/après par OS, cinq catégories nouvelles et quatorze revues ciblées.
 Pools Jolt, géométrie retenue, piles/RSS et plafonds manuels historiques restent
-hors de cette borne. Suite : read-set de production et acquittement hôte dans
-leurs propriétaires, puis parcours complets avant exposition. Les plafonds manuels World restent hérités.
+hors de cette borne. Le [read-set physique privé](../test/benchmarks/reports/lab-source-readset-20261031/README.md) est maintenant possédé par contexte/branche :
+backend/entrées fermés, identité épinglée sans World, version avant écritures
+et refus sans renouvellement. Cinq catégories par OS, dont24 contre-exemples
+au snapshot solveur seul ; cinq seuls CTests puis branche seule, douze revues
+strictes/cognitives et témoin de confidentialité rouge/vert. Suite : raccord
+du propriétaire de tentative à World/service et application/acquittement hôte,
+puis parcours complets avant exposition. Les plafonds manuels World restent hérités.
 Ne plus extraire de façade ; ne pas restaurer le World vivant, cacher un World
 dans le modèle stateless ou réinjecter une vitesse prévue dans un second servo.
 Recherche58 : lot distinct. Aucun nouveau port SDK ou parking qualifié.

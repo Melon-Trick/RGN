@@ -64,6 +64,21 @@
 #include <Jolt/Physics/PhysicsSystem.h>
 
 namespace rgn::test_lab::physics_detail {
+struct PhysicsSourceIdentity {};
+
+JoltPhysicsContext::JoltPhysicsContext()
+    : sourceIdentity_(std::make_shared<const PhysicsSourceIdentity>()) {}
+void JoltPhysicsContext::invalidateSource() noexcept {
+    if (sourceRevision_ != std::numeric_limits<std::uint64_t>::max())
+        ++sourceRevision_;
+}
+PhysicsSourceStamp JoltPhysicsContext::sourceStamp() const {
+    return {sourceIdentity_, sourceRevision_};
+}
+bool JoltPhysicsContext::currentSource(const PhysicsSourceStamp& captured) const noexcept {
+    return sourceRevision_ != std::numeric_limits<std::uint64_t>::max()
+           && captured.identity == sourceIdentity_ && captured.revision == sourceRevision_;
+}
 namespace {
 [[nodiscard]] JPH::RVec3 toPhysics(Vec3 value) noexcept {
     return {value.x, value.z, value.y};
@@ -223,9 +238,11 @@ PhysicsState JoltPhysicsContext::readObservation() const {
     return observed;
 }
 void JoltPhysicsContext::observe() {
+    invalidateSource();
     state = readObservation();
 }
 void JoltPhysicsContext::clearBodies() {
+    invalidateSource();
     auto& bodies = physics.GetBodyInterface();
     for (auto* body : {&agentBody, &obstacleBody, &terrainBody}) {
         if (!body->IsInvalid()) {
@@ -263,6 +280,7 @@ bool JoltPhysicsContext::prepare(const Terrain& sourceTerrain,
         error = "an admitted worker cannot use legacy host initialization";
         return false;
     }
+    invalidateSource();
     auto& implementation = *this;
     inputs.emplace(InitializedPhysicsInputs{
         sourceTerrain, sourceScenario.agent, sourceScenario.obstacle, sourceScenario.gravity});
@@ -396,7 +414,8 @@ bool JoltPhysicsContext::prepare(const Terrain& sourceTerrain,
 }
 
 JoltPhysicsContext::JoltPhysicsContext(PhysicsWorkerLease lease)
-    : workerResources_(std::move(lease)) {}
+    : workerResources_(std::move(lease)),
+      sourceIdentity_(std::make_shared<const PhysicsSourceIdentity>()) {}
 void JoltPhysicsContext::initializeBackend(const ResourceProfile& profile, int workerThreads) {
     allocator = std::make_unique<JPH::TempAllocatorImpl>(profile.arenaBytes);
     // Vendor bounds describe the job graph's supported pool/barrier capacity,
@@ -425,7 +444,7 @@ PhysicsWorkerRequirements joltWorkerRequirements(const JoltPhysicsContext& sourc
         throw PhysicsWorkerPreparationError{
             PhysicsWorkerPreparationFailure::unsupportedParallelism};
     constexpr auto fixed = sizeof(JoltPhysicsContext) + sizeof(JPH::TempAllocatorImpl)
-                           + sizeof(JPH::JobSystemThreadPool);
+                           + sizeof(JPH::JobSystemThreadPool) + sizeof(PhysicsSourceIdentity);
     const auto arena = source.allocator->GetSize();
     if (arena > std::numeric_limits<std::size_t>::max() - fixed)
         throw std::overflow_error("physical worker extent is not representable");
@@ -470,6 +489,7 @@ bool JoltPhysicsContext::allowSleeping(bool allowed) {
         implementation.error = "cannot acquire the agent body for sleep permission";
         return false;
     }
+    invalidateSource();
     lock.GetBody().SetAllowSleeping(allowed);
     return true;
 }
@@ -486,6 +506,10 @@ PhysicsStepPreparation JoltPhysicsContext::prepareStep(const PhysicsActuationObs
 }
 
 PhysicsStepResult JoltPhysicsContext::applyStep(const PreparedPhysicsStep& command) {
+    // Invalidate before the first physical mutation, including a later throw or
+    // completed error. Contact callbacks run under this same guarded Update;
+    // they do not write the serialized owner's revision from worker threads.
+    invalidateSource();
     auto& bodies = physics.GetBodyInterface();
     bodies.MoveKinematic(obstacleBody,
                          toPhysics(command.obstaclePosition),

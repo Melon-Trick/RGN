@@ -58,7 +58,10 @@ la suite Python. Réutiliser l'arbre configuré ; aucune campagne Java/Studio,
 Recast ou benchmark implicite. Ces passages ne livrent pas un mode physique SDK.
 Le même contrat de branche couvre aussi l’admission des ressources du worker :
 octets déclarés/instances/threads, baux et refus avant backend, partage du terrain
-et réponse réelle avec zéro/un thread créé. Conserver les quatre consommateurs
+et réponse réelle avec zéro/un thread créé. Il couvre maintenant aussi le
+read-set physique possédé : source courante, mutations, identité réutilisée,
+observation/version et horloge/quota ; le témoin de confidentialité compile
+séparément avec les mêmes arguments natifs. Conserver les quatre consommateurs
 directs seulement si `JoltPhysicsContext` est modifié ; la seule politique de
 ressources ou sa fixture se valide par `lab-physics-branch` seul.
 

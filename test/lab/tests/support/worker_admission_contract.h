@@ -20,6 +20,7 @@
 #include "../../src/physics/context.h"
 #include "../../src/physics/jolt_branch.h"
 #include "../../src/physics/jolt_context.h"
+#include "jolt_context_access.h"
 #include "world_inputs_contract.h"
 
 namespace rgn::test_lab::test::worker_admission {
@@ -176,15 +177,22 @@ inline void profiles(JoltPhysicsContext& source) {
     std::array<PhysicsStepResult, 2> predictions;
     for (std::size_t threads : {0U, 1U}) {
         auto backend = prepareJoltWorker(source, budget, work, threads);
-        const auto sourceInputs = backend->inputs->terrain.samples().data();
-        requireInputs(!backend->prepare(source.inputs->terrain, inputFixture(1), {0, 0, 3})
-                          && backend->inputs->terrain.samples().data() == sourceInputs
-                          && backend->jobs->GetMaxConcurrency() == static_cast<int>(threads + 1),
+        const auto sourceInputs =
+            JoltPhysicsContextTestAccess::inputs(*backend).terrain.samples().data();
+        requireInputs(!backend->prepare(JoltPhysicsContextTestAccess::inputs(source).terrain,
+                                        inputFixture(1),
+                                        {0, 0, 3})
+                          && JoltPhysicsContextTestAccess::inputs(*backend).terrain.samples().data()
+                                 == sourceInputs
+                          && JoltPhysicsContextTestAccess::concurrency(*backend)
+                                 == static_cast<int>(threads + 1),
                       "legacy initialization cannot replace an admitted backend or its quotas");
-        requireInputs(backend->physics.GetNumBodies() == 0 && backend->admittedWorker()
-                          && backend->inputs->terrain.samples().data()
-                                 == source.inputs->terrain.samples().data(),
-                      "admitted backend has zero bodies and no copied terrain samples");
+        requireInputs(
+            JoltPhysicsContextTestAccess::backend(*backend).GetNumBodies() == 0
+                && backend->admittedWorker()
+                && JoltPhysicsContextTestAccess::inputs(*backend).terrain.samples().data()
+                       == JoltPhysicsContextTestAccess::inputs(source).terrain.samples().data(),
+            "admitted backend has zero bodies and no copied terrain samples");
         JoltPhysicsBranch branch{std::move(backend), 16384, *memory, work};
         requireInputs(branch.capture(source, 0) == PhysicsBranchFailure::none
                           && branch.restart() == PhysicsBranchFailure::none,
@@ -208,12 +216,12 @@ inline void profiles(JoltPhysicsContext& source) {
                   "two complete constructions/replays consume work and release real storage");
     std::cout << "worker_profile legacy_bodies=3 prepared_bodies=0 concurrency_variants=2 "
                  "legacy_reinitialization_refusals=2 bytes="
-              << demand.bytes << " arena=" << source.allocator->GetSize() << '\n';
+              << demand.bytes << " arena=" << JoltPhysicsContextTestAccess::arena(source) << '\n';
 }
 inline void unadmitted(const Terrain& terrain, const Scenario& scenario) {
     auto legacy = std::make_unique<JoltPhysicsContext>();
     requireInputs(legacy->prepare(terrain, scenario, {0, 0, 3})
-                      && legacy->physics.GetNumBodies() == 3,
+                      && JoltPhysicsContextTestAccess::backend(*legacy).GetNumBodies() == 3,
                   "legacy host prepare remains distinct from empty worker creation");
     legacy->clearBodies();
     RetainedMemoryBudget memory{16384 + sizeof(JoltPhysicsBranch)};

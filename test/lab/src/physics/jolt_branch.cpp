@@ -91,10 +91,10 @@ private:
            && a.obstaclePosition == b.obstaclePosition && a.active == b.active
            && a.obstacleContacts == b.obstacleContacts && a.terrainContacts == b.terrainContacts;
 }
-[[nodiscard]] std::array<JPH::BodyID, 3> bodyIds(const JoltPhysicsContext& context) {
+} // namespace
+std::array<JPH::BodyID, 3> JoltPhysicsBranch::bodyIds(const JoltPhysicsContext& context) {
     return {context.terrainBody, context.agentBody, context.obstacleBody};
 }
-} // namespace
 
 JoltPhysicsBranch::JoltPhysicsBranch(std::unique_ptr<JoltPhysicsContext> worker,
                                      std::size_t maximumSnapshotBytes,
@@ -174,6 +174,9 @@ PhysicsBranchFailure JoltPhysicsBranch::capture(const JoltPhysicsContext& source
             return PhysicsBranchFailure::unsupportedSource;
         if (!sameObservation(source.state, source.readObservation()))
             return PhysicsBranchFailure::staleObservation;
+        const auto stamp = source.sourceStamp();
+        if (!source.currentSource(stamp))
+            return PhysicsBranchFailure::invalidSource;
         inputs_ = source.inputs;
         settings_ = source.physics.GetPhysicsSettings();
         BoundedRecorder recorder{std::span<std::byte>{snapshot_.get(), capacity_}};
@@ -184,6 +187,7 @@ PhysicsBranchFailure JoltPhysicsBranch::capture(const JoltPhysicsContext& source
         }
         snapshotBytes_ = recorder.position();
         sourceState_ = source.state;
+        sourceStamp_ = stamp;
         // Reuse the backend owner's actual actuator observation/conversion.
         const auto actuator = source.actuationObservation();
         if (!actuator) {
@@ -199,6 +203,36 @@ PhysicsBranchFailure JoltPhysicsBranch::capture(const JoltPhysicsContext& source
         phase_ = PhysicsBranchPhase::poisoned;
         throw;
     }
+}
+
+PhysicsBranchFailure JoltPhysicsBranch::validateSource(const JoltPhysicsContext& source,
+                                                       float simulationTime) {
+    if (!work_.admit())
+        return PhysicsBranchFailure::workLimit;
+    if (phase_ == PhysicsBranchPhase::empty)
+        return PhysicsBranchFailure::unavailableSnapshot;
+    if (phase_ == PhysicsBranchPhase::poisoned)
+        return PhysicsBranchFailure::poisoned;
+    if (!std::isfinite(simulationTime))
+        return PhysicsBranchFailure::invalidClock;
+    if (!source.initialized)
+        return PhysicsBranchFailure::invalidSource;
+    if (simulationTime != sourceTime_ || !source.currentSource(sourceStamp_))
+        return PhysicsBranchFailure::staleSource;
+    // Fixed structural World roles: O(1) own comparisons/stack, no allocation,
+    // serializer, callback or retained backend borrow. Backend observation locks
+    // keep their separate costs. All backend/configuration mutation paths are
+    // sealed in their owner and invalidate before writes, even on later failure.
+    // The pinned identity survives destruction without pinning a whole World;
+    // revision saturation rejects rather than permitting ABA/wraparound.
+    // This replaces the fixture's O(S) solver serialization (S saved bytes)
+    // for freshness only, under sealed serialized writes and immutable shared
+    // shape/material/filter contracts. No CPU/RSS gain or motion grant claimed.
+    // Evidence:test/benchmarks/reports/lab-source-readset-20261031.
+    if (!sameObservation(sourceState_, source.state)
+        || !sameObservation(sourceState_, source.readObservation()))
+        return PhysicsBranchFailure::staleObservation;
+    return PhysicsBranchFailure::none;
 }
 
 std::optional<PhysicsLinearBranchSource> JoltPhysicsBranch::linearSource() const {
@@ -261,6 +295,7 @@ PhysicsBranchFailure JoltPhysicsBranch::restart() {
         return PhysicsBranchFailure::unavailableSnapshot;
     if (phase_ == PhysicsBranchPhase::poisoned)
         return PhysicsBranchFailure::poisoned;
+    worker_->invalidateSource();           // Restore/bind also own every private backend write.
     phase_ = PhysicsBranchPhase::poisoned; // Exceptions can never publish a partly restored worker.
     if (!bound_ && !bindWorker())
         return PhysicsBranchFailure::bodyCreation;
