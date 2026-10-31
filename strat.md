@@ -74,8 +74,15 @@ de support,15 plafonds ;35400 vrais pas par OS reproduisent exactement leur
 prévision. Témoins admissibles/supportés dans15 refus d’ajustement et les huit
 de support ; ils ne prouvent pas un trajet complet. Les deux seuls CTests changés
 passent par OS,24 CSV plats identiques au parent ; anciens modes7/8 chacun12/12
-allers-retours par OS. Suite : frontière partagée d’admissibilité/sélection et
-achèvement physique, puis perturbations, composition dense et raccord service/ports.
+allers-retours par OS. L’[observateur du driver](test/benchmarks/reports/driver-candidate-selection-20261031/README.md)
+reproduit66 premières évaluations de contrôle et conserve les96 CSV historiques.
+Les25 refus d’ajustement par OS n’ont échantillonné aucun candidat admissible ;
+les huit refus spatiaux suivent une finalisation dynamique admissible. Sur15
+plafonds, douze commandes signalent la fin du chemin : dix positions sont hors
+du rayon du but brut et deux gardent une vitesse non nulle ; trois plafonnent
+avant la fin. But de feuille projeté et arrêt réel restent distincts. Suite :
+contrat du but admis/arrêt, puis admissibilité des candidats, perturbations,
+composition dense et raccord service/ports.
 Aucune récupération arbitraire d’exception ou capacité publique qualifiée. Aucun
 World vivant restauré ou modèle stateless chargé d'un World.
 Le [noyau de contrôles](test/benchmarks/reports/motion-control-search-20261031/README.md) est désormais séparé de son évaluateur : contrat statique,

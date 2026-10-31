@@ -1,0 +1,20 @@
+{
+  "scratch": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\driver-candidate-selection-20261031",
+  "logical_files": 735,
+  "logical_bytes": 20287029,
+  "canonical_files": 492,
+  "aliases": 243,
+  "archive_bytes": 769288,
+  "windows_retired": true,
+  "linux": {
+    "path": "/tmp/rgn-driver-candidate-selection-20261031",
+    "present_before": false,
+    "present": false,
+    "verified_current_files": [],
+    "status": "Remaining live scratch verified against completed workspace copies and retired; earlier /tmp data may disappear between WSL invocations. No complete historical /tmp archival claim."
+  },
+  "policy": "Verify every workspace file against the archive; retire only this exact owned scratch, preserving configured builds, active references and user files. No SDK/worktree/object/executable copied.",
+  "verified_utc": "2026-10-31T10:01:18.098175+00:00",
+  "free_after_retirement": 160790388736,
+  "retired_utc": "2026-10-31T10:02:10.917361+00:00"
+}

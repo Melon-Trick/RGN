@@ -80,9 +80,9 @@ physique séparé ; elles ne remplacent pas les reçus du runner standard.
 CMake a régénéré l’arbre Linux lors de l’ajout du header possédé :553,65s de
 build/configuration dans ce passage, sans mesure comparative de performance.
 Les commandes de compilation configurées restent identiques ; arbres et outils
-cachés réutilisés, aucune nouvelle copie SDK ou worktree. Le scratch de campagne
-reste temporairement détenu par l’investigation physique liée, puis sera retiré
-après vérification de son archive. Cette archive Native bornée est déjà relue.
+cachés réutilisés, aucune nouvelle copie SDK ou worktree. Le scratch de campagne lié est désormais
+archivé et retiré : [inventaire vérifié](../driver-candidate-selection-20261031/storage.json).
+Cette archive Native bornée reste relue et indépendante.
 
 ## Suite
 

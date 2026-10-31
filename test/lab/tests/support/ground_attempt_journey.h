@@ -36,6 +36,7 @@
 #include "../../src/physics/context.h"
 #include "../../src/physics/motion_driver_rollout.h"
 #include "../../src/physics/world_attempt.h"
+#include "driver_selection_observation.h"
 #include "ground_world_fixture.h"
 #include "world_inputs_contract.h"
 
@@ -85,6 +86,13 @@ struct AttemptJourney {
         require(plan && plan->segmentCount() == 1 && plan->segment(0)
                     && result.setMotionPlan(*plan->segment(0)),
                 "single owned Ground leaf installed without a replacement route");
+        const auto& points = result.motionPlan()->path().points;
+        if (!points.empty()) {
+            const auto endpoint = points.back().position;
+            std::cout << "ground_attempt_destination requested=" << goal.x << ',' << goal.y << ','
+                      << goal.z << " leaf_endpoint=" << endpoint.x << ',' << endpoint.y << ','
+                      << endpoint.z << " projection_distance=" << distance(endpoint, goal) << '\n';
+        }
         return result;
     }
     void refusalWitness(const MovementController& cursor,
@@ -114,6 +122,7 @@ struct AttemptJourney {
                 ++supported;
         };
         evaluate(observed.control);
+        const auto previousViolation = minimum;
         // Finite diagnostic grid only: a witness proves existence for this source;
         // no witness proves neither infeasibility nor universal solver completeness.
         // Never applied or substituted for the rejected production candidate.
@@ -127,8 +136,8 @@ struct AttemptJourney {
                     evaluate(command);
                 }
         std::cout << "ground_attempt_witness samples=" << evaluations
-                  << " minimum_violation=" << minimum << " feasible=" << feasible
-                  << " supported=" << supported << '\n';
+                  << " previous_violation=" << previousViolation << " minimum_violation=" << minimum
+                  << " feasible=" << feasible << " supported=" << supported << '\n';
     }
     bool travel(Vec3 goal, std::size_t leg) {
         auto cursor = controller(goal);
@@ -148,10 +157,12 @@ struct AttemptJourney {
             observed.observedAcceleration =
                 (source.velocity - previousVelocity) / scenario.timeStep;
             observed.control = control;
+            const DriverSelectionObservation observedRollout{
+                rollout, cursor.agent(), observed.observedAcceleration};
             motion_detail::ControllerStepTransaction admission{cursor};
             std::optional<NavigationDrivenStepOrigin> origin;
             const auto candidate = motion_detail::driveMovementStep(
-                cursor, rollout, dynamics(), observed, scenario.timeStep, false, &origin);
+                cursor, observedRollout, dynamics(), observed, scenario.timeStep, false, &origin);
             require(sameInputState(world.state(), source),
                     "candidate leaves the real source intact");
             const auto anchor = source.position - offset;
@@ -162,6 +173,7 @@ struct AttemptJourney {
                   << work.used() << ',' << source.terrainContacts << ',' << distance(anchor, goal)
                   << '\n';
             if (!candidate.movement.valid) {
+                observedRollout.report();
                 std::cout << "ground_attempt_refusal leg=" << leg << " tick=" << tick
                           << " status=" << static_cast<int>(candidate.status)
                           << " contains=" << cursor.motionPlan()->constraint()->contains(anchor)
@@ -204,6 +216,14 @@ struct AttemptJourney {
         }
         std::cout << "ground_attempt_limit leg=" << leg << " ticks=" << scenario.maximumSteps
                   << " distance=" << distance(world.state().position - offset, goal) << '\n';
+        const auto actual = world.state();
+        const auto anchor = actual.position - offset;
+        const auto requested = map.request(control);
+        std::cout << "ground_attempt_limit_state active=" << actual.active
+                  << " position=" << anchor.x << ',' << anchor.y << ',' << anchor.z
+                  << " velocity=" << actual.velocity.x << ',' << actual.velocity.y << ','
+                  << actual.velocity.z << " requested_velocity=" << requested.x << ','
+                  << requested.y << ',' << requested.z << '\n';
         return false;
     }
 };
