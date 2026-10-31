@@ -583,9 +583,13 @@ Les25 refus d’ajustement par OS n’ont échantillonné aucun candidat admissi
 les huit refus spatiaux suivent une finalisation dynamique admissible. Sur15
 plafonds, douze commandes signalent la fin du chemin : dix positions sont hors
 du rayon du but brut et deux gardent une vitesse non nulle ; trois plafonnent
-avant la fin. But de feuille projeté et arrêt réel restent distincts. Suite :
-contrat du but admis/arrêt, puis admissibilité des candidats, perturbations,
-composition dense et raccord service/ports.
+avant la fin. Le [contrat terminal Lab](test/benchmarks/reports/ground-terminal-contract-20261031/README.md)
+corrige le checker au but résolu déjà utilisé par Native :36 cas physiques par OS,
+témoin de l’ancien prédicat en échec,96 CSV historiques identiques. Les15 prévisions
+neutres64 pas par OS atteignent le repos sans violation dynamique/support, mais
+14 terminent hors du rayon résolu ; elles ne sont jamais appliquées. Suite :
+candidat d’approche/arrêt qui conserve l’admission du but, puis admissibilité,
+perturbations, composition dense et raccord service/ports.
 Aucune récupération arbitraire d’exception ou capacité publique qualifiée. Pas
 de parking/contact SDK livré. API/ABI/défauts/budgets publics conservés.
 Les capacités physiques restent à raccorder ; aucun nouveau mode de navigation.

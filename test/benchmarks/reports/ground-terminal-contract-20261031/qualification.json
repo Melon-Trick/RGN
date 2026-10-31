@@ -1,0 +1,1481 @@
+{
+  "reference": "a93f71d4e7557e9c1f2e6eba3aa980b717cfe0b0",
+  "legacy": [
+    {
+      "platform": "windows",
+      "historical_stdout_identical": true,
+      "goal_cases": 36,
+      "categories": {
+        "resolved_rest": 12,
+        "moving_body": 12,
+        "outside_resolved": 12
+      }
+    },
+    {
+      "platform": "linux",
+      "historical_stdout_identical": true,
+      "goal_cases": 36,
+      "categories": {
+        "resolved_rest": 12,
+        "moving_body": 12,
+        "outside_resolved": 12
+      }
+    }
+  ],
+  "csv_comparisons": [
+    {
+      "platform": "windows",
+      "case": "flat-linear-0",
+      "sha256": "6920c1874948d7e9db252fe687e1f1e54d1ca4ecda62e84fa29e82cc481278db",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-1",
+      "sha256": "0f1af16603d3435ebf4033c6a656bbd402471441cebab642e4b6a39df561d0c4",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-2",
+      "sha256": "92b70362411ac1643b490a744015ff37c9953267ede9598510e93748400c5c74",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-3",
+      "sha256": "9ea3cb446dd85f7ad9a46a05720155200092e86e9553a3581fcb9b92ca8c4fae",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-4",
+      "sha256": "de3416d731af54b8847f30a9352b14ac5a555cb831cb1cc0d2f919b0c741f7b0",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-5",
+      "sha256": "e56f091a2c5b6c20143f2d0c03b8806fc541f2b7a98760ab632cffb7cf32513b",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-6",
+      "sha256": "25858973b845edf9ffc2fd07e551813529a8c34fadecf15d44e0f8f0f550b020",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-7",
+      "sha256": "2204bae6ddd9916fa752b9e462aeeae4f9846a4fca9f81d05abdef63b307f140",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-8",
+      "sha256": "165f2383a1333381b6ce12e9e0c254a9f0a1076a0b04dca865e67fb71d25998e",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-9",
+      "sha256": "8522c8ea3b47c2967449db2a6f8c304fece43f1531bc726aa44c0c535cbf988f",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-10",
+      "sha256": "f4adf9366fed93019d97100ed246bc79082d5d875b691da9262deb9462017ddc",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-11",
+      "sha256": "8a15a7c454dd85408cf94dc4cef932a5bf532307ca6466590cbaca2ce6f87c3b",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-linear-0",
+      "sha256": "7c2cd9f03e7dd18a25f60cbcaec248abbdb36110712c83f4d68fab46d3a04d27",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-linear-1",
+      "sha256": "0cca4ff31fa745c0bba29236efb23c91d0f8593e28432f9c9728d1d817a07398",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-linear-2",
+      "sha256": "291780b3d27f5f63cb70c906353d099e3fa60f5fac10f3eaebc738a126b49831",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-linear-3",
+      "sha256": "e7f9951f72a578f22c5b69e1e97567a4b5a545e745933872eb3564d4d0880bed",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-linear-4",
+      "sha256": "e8ba78f22a51d40b9b883045354799a9a8044e103389a79f256443f4458d7579",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-linear-5",
+      "sha256": "e261a2232998005a3cbfbedeeef5d9d35e83e5032b7847d3d7d9541ee0a3d20b",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-linear-6",
+      "sha256": "69eb651965e0e95ec7e99c1634c1f63eddec73873a0ff121434a3e8f1db9061f",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-linear-7",
+      "sha256": "2d013dcabd789802c4bf6029ea76f1e779cc8b0f73962d942f514399aeabc182",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-linear-8",
+      "sha256": "4846d7f7adc22f34d0850db461dfadace9ef3903a29007be42c6631b3001bf85",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-linear-9",
+      "sha256": "e5c9c3a2c8e8b01df2004766c5b7d8496c2814ce0bd975415034f7d069b542cb",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-linear-10",
+      "sha256": "8e8645874a6f7097edddba9c1f5d9ea3e3d28b404c7d8e63d31fd03e5f7e50af",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-linear-11",
+      "sha256": "def745d0f81a18b09b83ae30a0bee6796d0cb75009e65a586898b649ca777445",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-spline-0",
+      "sha256": "bf611ae7a29eb2b53824f8a9045fa4b76879fd716a2ac45d446ac98d7d9820b1",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-spline-1",
+      "sha256": "a71e58e1b0d31ec4f965541afb3cbd5590e4619b6a60621ded1e76febe62cdde",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-spline-2",
+      "sha256": "c42db88c3dcaa2829f0ea8698f322ac2d10ecef8f2c0fb3291d1c055c41d7661",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-spline-3",
+      "sha256": "056c3d9d389bee0225b7759a67bd6caf918a5222ef2e96afe6bffdd631b910e2",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-spline-4",
+      "sha256": "8ee7313f5738a2fab69c3ba7a6b0727ab243236466acf9b96af9cf39d3c82afe",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-spline-5",
+      "sha256": "e134e3f8fbac6819c73a5fcf3ca72a661552a876f48acc6ec555292381df734b",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-spline-6",
+      "sha256": "53aba10466c3ed5d842ffbd16bdc366c7871edc4069786eaf32fefed216756dc",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-spline-7",
+      "sha256": "23562900b0d3b625f4624b3f49e0f0b9976a5e7789ba8b507d8688ce696058ce",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-spline-8",
+      "sha256": "1dfd0c4e3d809015cbbb49bccde2bf0d1ec83847c207ff26356ce5f8dbbc80dc",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-spline-9",
+      "sha256": "f6f888c554cf59320e1d4ed690b5616ab3de41745e72256eb5dad82aad6f2f9f",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-spline-10",
+      "sha256": "cda545aa98942546947dd008a39ff579bb5660b41c9b7e0c30f3a22cf21ca586",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-spline-11",
+      "sha256": "40e07fb27dc3377a34dbad6b351305c05c427658ed5353facbdecd5e4086caf9",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-natural-0",
+      "sha256": "2626661915c64691dee252b0dba3f3022448a24db0cb92df0b7c0f6f78dd00ca",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-natural-1",
+      "sha256": "bad7fbbec15884f4a609a9ffabf815d22ebf83f7fbbb69fe8b14a3558f073591",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-natural-2",
+      "sha256": "4fcf3e5b34232cc32020be5b788def4ab441397ebb63423c8a9479ea3db1cb6a",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-natural-3",
+      "sha256": "526e55a4bc6fe31294e3db89d2585d6fc4e17759ded236b92eddce5786523399",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-natural-4",
+      "sha256": "577727f66fcf2341684349fe155b63ee199a79a33431d3d4695b1675c1675df0",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-natural-5",
+      "sha256": "a09f55d29a6bd4bf085bcb87c459e44c7e5f51e34e460d581856edfa55610f86",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-natural-6",
+      "sha256": "c87c3846790863c5a5120750c8f270d01239b7e2e60822f5cf3dfffd215cc19a",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-natural-7",
+      "sha256": "b564ac67dd89fe0ff5f7dd3e36652424b632025e00a0d38b684bd63a4d1e7219",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-natural-8",
+      "sha256": "ac299504b8ae35957cf2980e5cd401fe4bc97b676be92a3a9fc42da08865f52c",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-natural-9",
+      "sha256": "186ec400ddf9e40633340e522f67b9d4a0adc4a74c1a255ee0f92bcc896bf253",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-natural-10",
+      "sha256": "b348d2d3dc46bba6fc79cbbd9f7699558b4bfc75e222aef560215be08f9b2837",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-natural-11",
+      "sha256": "dc9c8b953d26a575198ed02d24cd78dbab0b8551c7212737ffe90359905ad005",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-0",
+      "sha256": "6e122d6449057bedfbee9e200b968130cb5b3fb00e9a6e09beedac259e8093a2",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-1",
+      "sha256": "7ae6c15575985e67acaa2843d527625ca0948b8ba0244f8cb5fcf7739fadc108",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-2",
+      "sha256": "ea8a770a59f054828642ada6d76ce7cbba766413eba9846603ae97304206fa9c",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-3",
+      "sha256": "63fe07eea04146c9927670b8c89ed8f705c136e890fb3e9db75a450d8bdd6160",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-4",
+      "sha256": "39f33b4bd0359d124be337465c4b4a49f7368b5b39c1d3f2b12d3009b4c408e5",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-5",
+      "sha256": "99770350eb7ea508ea8276226f0bdfa2e436f3d0d35069f7c49ec6647b206a9b",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-6",
+      "sha256": "1546e8367df14ece3e61fa1a2423fa6d57cf4a3c1ba11bf2f6517fac8fc888bd",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-7",
+      "sha256": "c89515dde29343f280f3665879753b7790ad00e5e80c42e9a176a500514bb64d",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-8",
+      "sha256": "2b4ead50a0a3ac183bb05844191ae028d04b247e66b2bf8a755604493b3e8ecf",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-9",
+      "sha256": "656dfaf75d18f9765ba2366f564ed35d043ddaec6c04dfee99690145286819f9",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-10",
+      "sha256": "bafc7b33b0cd7cf1147de843e6a03d974dad104b6cea234caf096b3a3719f840",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-11",
+      "sha256": "59dd7abf415e95eb1423ce094f7092a155052ada2f198df6900def1caf3997b5",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-linear-0",
+      "sha256": "1fae07487239c1ef9b890cb6c44a30db08adf76bd04438efbc11aaf906575bdb",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-linear-1",
+      "sha256": "bbeb1c4c3409ac8d2d494a85ed3e18fecbd305421903748f23ec9bc6d04b110e",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-linear-2",
+      "sha256": "4f13d18816e73763b02849cda8fe69f0ca36710c10a9708638abdf2a4512d5a2",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-linear-3",
+      "sha256": "725a535b284dddda663c4f5ad3a4038669643ba3565da229b2926d29c672d944",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-linear-4",
+      "sha256": "7f7b58ba2a79cc2ad0716d24ddac477b653061a8dd94cee573722afaa31fa34c",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-linear-5",
+      "sha256": "30072c4c3b05845c5c9e901242276d4e9a90e1f2eba7b69390361a7da5e3442e",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-linear-6",
+      "sha256": "d55d40295553266f758e82b0b711a4b7c85df959507e878d7e46b0f52c39cac8",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-linear-7",
+      "sha256": "b646985ae6c158ca2139dc97dc97cfd865e5c157a128fd567291b82adaeab942",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-linear-8",
+      "sha256": "684c4651e0a533768a0864875ec16e14afb01fe0d5cf2b441758180bb16a8c53",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-linear-9",
+      "sha256": "26881474da606ff4cd47423920e35d938178028473ca2c3a848e2cdc0edd23f5",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-linear-10",
+      "sha256": "510e25e384af060d1e6d50c44abb0214f19e57e9af50e1794dbcd8328e32f676",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-linear-11",
+      "sha256": "cf9f40930bf6f927d817ae241d6c8f804492943c8f64c02064f635cb0ac41bad",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-spline-0",
+      "sha256": "494996ca64bc1bc390df64f377598abe656c4b70249969b0b62e6685b7a72dd8",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-spline-1",
+      "sha256": "b38867e00f9d48cf3330448b3868d3d605cca94f4de67c44124d97ba3be71cc5",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-spline-2",
+      "sha256": "91d6df32f2a5034b3f7cfa085c136a73332bf03a27abceda55f6a113818fc242",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-spline-3",
+      "sha256": "bbe7ef2f854792f51db3fab5772aa4ccdce2d16c6742159c95648ff1fe7c5839",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-spline-4",
+      "sha256": "43e076e1d341926fd3ceefe08e9cead3851f558b12d7a39e1a8c8b1ea4ad2a67",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-spline-5",
+      "sha256": "f86faf069eec1811d8c6f8500082763fc4ec49fcfbdcac813400606ea90916c2",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-spline-6",
+      "sha256": "810c899cda0d8cff0925460b01b3ecfbd5ac3ee5b58d925fc327a9a4f9c07ff3",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-spline-7",
+      "sha256": "f76604d008925d13ff16b312c50630ba50d3af0f6b0e6b74f9243a9ecb9bd3ef",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-spline-8",
+      "sha256": "6015027bc6ced1b1d807cc23fbfd4aa5f3ab70f6cc71b2fc79c8a23aa009fe06",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-spline-9",
+      "sha256": "74aea689631404ca5489f2b756c203befd3b7c8a5cb6ad5d4b692b9b53f087af",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-spline-10",
+      "sha256": "4e0edb898a1a4b56f0f3cfaa4f611256aeb459ba8ac7632e61de711665189d28",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-spline-11",
+      "sha256": "f02f9d192ea3adcfaa326fcd7574327b720e5a48905cf8bfedb3123bbd5dd88f",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-natural-0",
+      "sha256": "cd322626c23b5720cc58fe4c04c876a9c8ff89fb6d1c793722d593cd7b8212ac",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-natural-1",
+      "sha256": "a1546c4d27f279d0cfeb0c2087b2e5f3294bc8bca909a63431c82baf7194f4d6",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-natural-2",
+      "sha256": "1eb38509666364609a760483beccfd6af9ddb60b85eaffb9e4a9cc86175bf095",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-natural-3",
+      "sha256": "7107d8827438bf6dc188b10282de7166b6568bd29f87365e940e259670c8a9d6",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-natural-4",
+      "sha256": "6cfcb50fd8b1b594efe333153345819b929a3eeec4cb9b536dc3fe48e6da74ed",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-natural-5",
+      "sha256": "9a7e7d2d1a26cc1c144bc6c18b84a28c2f4e8ca778249a16f7282d6f365b1a81",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-natural-6",
+      "sha256": "6d5f727fa8443cc447638bd21994c9f754dd040b393971adb9f2ef9deceae83e",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-natural-7",
+      "sha256": "c6b7951c2174d6430f80351bf216cae2d8127dd0dab052747917df2d971fac39",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-natural-8",
+      "sha256": "368c789d0ea0867b7a0d6375425af3ca9fc42360d1657ac91e6590cb3b346479",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-natural-9",
+      "sha256": "b230856cedb5f525277fafca41f9fdecce6ad1f0a46583a844e5ecc9decaf69f",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-natural-10",
+      "sha256": "3da30ba26b55f03a20efb48ce14b68325ee3e1d0e9ecec8c3340b2fd7866760b",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-natural-11",
+      "sha256": "fa96dbe6b52ca12e20dc54537898daac22cc2f9b22acfc248ab38190146f816e",
+      "bytes_identical": true
+    }
+  ],
+  "neutral_previews": [
+    {
+      "platform": "windows",
+      "case": "flat-linear-2",
+      "arrival_tolerance": 0.1,
+      "inside_resolved_after_neutral": false,
+      "additional_cumulative_operations": 69,
+      "steps": "64",
+      "inactive": "34",
+      "supported": "64",
+      "maximum_violation": "0",
+      "zero_velocity": "1",
+      "zero_acceleration": "1",
+      "requested_distance": "0.0983983",
+      "resolved_distance": "0.101524",
+      "work": "481513"
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-4",
+      "arrival_tolerance": 0.2,
+      "inside_resolved_after_neutral": false,
+      "additional_cumulative_operations": 69,
+      "steps": "64",
+      "inactive": "20",
+      "supported": "64",
+      "maximum_violation": "0",
+      "zero_velocity": "1",
+      "zero_acceleration": "1",
+      "requested_distance": "0.196511",
+      "resolved_distance": "0.202772",
+      "work": "474381"
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-5",
+      "arrival_tolerance": 0.2,
+      "inside_resolved_after_neutral": false,
+      "additional_cumulative_operations": 69,
+      "steps": "64",
+      "inactive": "20",
+      "supported": "64",
+      "maximum_violation": "0",
+      "zero_velocity": "1",
+      "zero_acceleration": "1",
+      "requested_distance": "0.195917",
+      "resolved_distance": "0.202197",
+      "work": "598274"
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-6",
+      "arrival_tolerance": 0.2,
+      "inside_resolved_after_neutral": false,
+      "additional_cumulative_operations": 69,
+      "steps": "64",
+      "inactive": "20",
+      "supported": "64",
+      "maximum_violation": "0",
+      "zero_velocity": "1",
+      "zero_acceleration": "1",
+      "requested_distance": "0.196414",
+      "resolved_distance": "0.202679",
+      "work": "477161"
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-7",
+      "arrival_tolerance": 0.2,
+      "inside_resolved_after_neutral": false,
+      "additional_cumulative_operations": 69,
+      "steps": "64",
+      "inactive": "20",
+      "supported": "64",
+      "maximum_violation": "0",
+      "zero_velocity": "1",
+      "zero_acceleration": "1",
+      "requested_distance": "0.196433",
+      "resolved_distance": "0.202697",
+      "work": "476569"
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-8",
+      "arrival_tolerance": 0.4,
+      "inside_resolved_after_neutral": false,
+      "additional_cumulative_operations": 69,
+      "steps": "64",
+      "inactive": "12",
+      "supported": "64",
+      "maximum_violation": "0",
+      "zero_velocity": "1",
+      "zero_acceleration": "1",
+      "requested_distance": "0.398424",
+      "resolved_distance": "0.410781",
+      "work": "477257"
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-9",
+      "arrival_tolerance": 0.4,
+      "inside_resolved_after_neutral": false,
+      "additional_cumulative_operations": 69,
+      "steps": "64",
+      "inactive": "12",
+      "supported": "64",
+      "maximum_violation": "0",
+      "zero_velocity": "1",
+      "zero_acceleration": "1",
+      "requested_distance": "0.395302",
+      "resolved_distance": "0.407754",
+      "work": "473305"
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-10",
+      "arrival_tolerance": 0.4,
+      "inside_resolved_after_neutral": false,
+      "additional_cumulative_operations": 69,
+      "steps": "64",
+      "inactive": "12",
+      "supported": "64",
+      "maximum_violation": "0",
+      "zero_velocity": "1",
+      "zero_acceleration": "1",
+      "requested_distance": "0.395455",
+      "resolved_distance": "0.407903",
+      "work": "473257"
+    },
+    {
+      "platform": "windows",
+      "case": "flat-linear-11",
+      "arrival_tolerance": 0.4,
+      "inside_resolved_after_neutral": false,
+      "additional_cumulative_operations": 69,
+      "steps": "64",
+      "inactive": "12",
+      "supported": "64",
+      "maximum_violation": "0",
+      "zero_velocity": "1",
+      "zero_acceleration": "1",
+      "requested_distance": "0.399129",
+      "resolved_distance": "0.411466",
+      "work": "476969"
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-linear-4",
+      "arrival_tolerance": 0.2,
+      "inside_resolved_after_neutral": false,
+      "additional_cumulative_operations": 69,
+      "steps": "64",
+      "inactive": "34",
+      "supported": "64",
+      "maximum_violation": "0",
+      "zero_velocity": "1",
+      "zero_acceleration": "1",
+      "requested_distance": "5.39677",
+      "resolved_distance": "5.39703",
+      "work": "464013"
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-linear-5",
+      "arrival_tolerance": 0.2,
+      "inside_resolved_after_neutral": false,
+      "additional_cumulative_operations": 69,
+      "steps": "64",
+      "inactive": "35",
+      "supported": "64",
+      "maximum_violation": "0",
+      "zero_velocity": "1",
+      "zero_acceleration": "1",
+      "requested_distance": "5.46008",
+      "resolved_distance": "5.46035",
+      "work": "473293"
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-linear-9",
+      "arrival_tolerance": 0.4,
+      "inside_resolved_after_neutral": false,
+      "additional_cumulative_operations": 69,
+      "steps": "64",
+      "inactive": "34",
+      "supported": "64",
+      "maximum_violation": "0",
+      "zero_velocity": "1",
+      "zero_acceleration": "1",
+      "requested_distance": "10.9202",
+      "resolved_distance": "10.9207",
+      "work": "478469"
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-linear-11",
+      "arrival_tolerance": 0.4,
+      "inside_resolved_after_neutral": false,
+      "additional_cumulative_operations": 69,
+      "steps": "64",
+      "inactive": "12",
+      "supported": "64",
+      "maximum_violation": "0",
+      "zero_velocity": "1",
+      "zero_acceleration": "1",
+      "requested_distance": "0.399736",
+      "resolved_distance": "0.412055",
+      "work": "476021"
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-natural-0",
+      "arrival_tolerance": 0.1,
+      "inside_resolved_after_neutral": false,
+      "additional_cumulative_operations": 69,
+      "steps": "64",
+      "inactive": "34",
+      "supported": "64",
+      "maximum_violation": "0",
+      "zero_velocity": "1",
+      "zero_acceleration": "1",
+      "requested_distance": "0.0983989",
+      "resolved_distance": "0.101525",
+      "work": "480041"
+    },
+    {
+      "platform": "windows",
+      "case": "barrier-natural-4",
+      "arrival_tolerance": 0.2,
+      "inside_resolved_after_neutral": true,
+      "additional_cumulative_operations": 69,
+      "steps": "64",
+      "inactive": "20",
+      "supported": "64",
+      "maximum_violation": "0",
+      "zero_velocity": "1",
+      "zero_acceleration": "1",
+      "requested_distance": "0.183504",
+      "resolved_distance": "0.190194",
+      "work": "486253"
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-2",
+      "arrival_tolerance": 0.1,
+      "inside_resolved_after_neutral": false,
+      "additional_cumulative_operations": 69,
+      "steps": "64",
+      "inactive": "34",
+      "supported": "64",
+      "maximum_violation": "0",
+      "zero_velocity": "1",
+      "zero_acceleration": "1",
+      "requested_distance": "0.0983983",
+      "resolved_distance": "0.101524",
+      "work": "481513"
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-4",
+      "arrival_tolerance": 0.2,
+      "inside_resolved_after_neutral": false,
+      "additional_cumulative_operations": 69,
+      "steps": "64",
+      "inactive": "20",
+      "supported": "64",
+      "maximum_violation": "0",
+      "zero_velocity": "1",
+      "zero_acceleration": "1",
+      "requested_distance": "0.196511",
+      "resolved_distance": "0.202772",
+      "work": "474381"
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-5",
+      "arrival_tolerance": 0.2,
+      "inside_resolved_after_neutral": false,
+      "additional_cumulative_operations": 69,
+      "steps": "64",
+      "inactive": "20",
+      "supported": "64",
+      "maximum_violation": "0",
+      "zero_velocity": "1",
+      "zero_acceleration": "1",
+      "requested_distance": "0.195917",
+      "resolved_distance": "0.202197",
+      "work": "598274"
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-6",
+      "arrival_tolerance": 0.2,
+      "inside_resolved_after_neutral": false,
+      "additional_cumulative_operations": 69,
+      "steps": "64",
+      "inactive": "20",
+      "supported": "64",
+      "maximum_violation": "0",
+      "zero_velocity": "1",
+      "zero_acceleration": "1",
+      "requested_distance": "0.196414",
+      "resolved_distance": "0.202679",
+      "work": "477161"
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-7",
+      "arrival_tolerance": 0.2,
+      "inside_resolved_after_neutral": false,
+      "additional_cumulative_operations": 69,
+      "steps": "64",
+      "inactive": "20",
+      "supported": "64",
+      "maximum_violation": "0",
+      "zero_velocity": "1",
+      "zero_acceleration": "1",
+      "requested_distance": "0.196433",
+      "resolved_distance": "0.202697",
+      "work": "476569"
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-8",
+      "arrival_tolerance": 0.4,
+      "inside_resolved_after_neutral": false,
+      "additional_cumulative_operations": 69,
+      "steps": "64",
+      "inactive": "12",
+      "supported": "64",
+      "maximum_violation": "0",
+      "zero_velocity": "1",
+      "zero_acceleration": "1",
+      "requested_distance": "0.398424",
+      "resolved_distance": "0.410781",
+      "work": "477257"
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-9",
+      "arrival_tolerance": 0.4,
+      "inside_resolved_after_neutral": false,
+      "additional_cumulative_operations": 69,
+      "steps": "64",
+      "inactive": "12",
+      "supported": "64",
+      "maximum_violation": "0",
+      "zero_velocity": "1",
+      "zero_acceleration": "1",
+      "requested_distance": "0.395302",
+      "resolved_distance": "0.407754",
+      "work": "473305"
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-10",
+      "arrival_tolerance": 0.4,
+      "inside_resolved_after_neutral": false,
+      "additional_cumulative_operations": 69,
+      "steps": "64",
+      "inactive": "12",
+      "supported": "64",
+      "maximum_violation": "0",
+      "zero_velocity": "1",
+      "zero_acceleration": "1",
+      "requested_distance": "0.395455",
+      "resolved_distance": "0.407903",
+      "work": "473257"
+    },
+    {
+      "platform": "linux",
+      "case": "flat-linear-11",
+      "arrival_tolerance": 0.4,
+      "inside_resolved_after_neutral": false,
+      "additional_cumulative_operations": 69,
+      "steps": "64",
+      "inactive": "12",
+      "supported": "64",
+      "maximum_violation": "0",
+      "zero_velocity": "1",
+      "zero_acceleration": "1",
+      "requested_distance": "0.399129",
+      "resolved_distance": "0.411466",
+      "work": "476969"
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-linear-4",
+      "arrival_tolerance": 0.2,
+      "inside_resolved_after_neutral": false,
+      "additional_cumulative_operations": 69,
+      "steps": "64",
+      "inactive": "34",
+      "supported": "64",
+      "maximum_violation": "0",
+      "zero_velocity": "1",
+      "zero_acceleration": "1",
+      "requested_distance": "5.39677",
+      "resolved_distance": "5.39703",
+      "work": "464013"
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-linear-5",
+      "arrival_tolerance": 0.2,
+      "inside_resolved_after_neutral": false,
+      "additional_cumulative_operations": 69,
+      "steps": "64",
+      "inactive": "35",
+      "supported": "64",
+      "maximum_violation": "0",
+      "zero_velocity": "1",
+      "zero_acceleration": "1",
+      "requested_distance": "5.46008",
+      "resolved_distance": "5.46035",
+      "work": "473293"
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-linear-9",
+      "arrival_tolerance": 0.4,
+      "inside_resolved_after_neutral": false,
+      "additional_cumulative_operations": 69,
+      "steps": "64",
+      "inactive": "34",
+      "supported": "64",
+      "maximum_violation": "0",
+      "zero_velocity": "1",
+      "zero_acceleration": "1",
+      "requested_distance": "10.9202",
+      "resolved_distance": "10.9207",
+      "work": "478469"
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-linear-11",
+      "arrival_tolerance": 0.4,
+      "inside_resolved_after_neutral": false,
+      "additional_cumulative_operations": 69,
+      "steps": "64",
+      "inactive": "12",
+      "supported": "64",
+      "maximum_violation": "0",
+      "zero_velocity": "1",
+      "zero_acceleration": "1",
+      "requested_distance": "0.399736",
+      "resolved_distance": "0.412055",
+      "work": "476021"
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-natural-0",
+      "arrival_tolerance": 0.1,
+      "inside_resolved_after_neutral": false,
+      "additional_cumulative_operations": 69,
+      "steps": "64",
+      "inactive": "34",
+      "supported": "64",
+      "maximum_violation": "0",
+      "zero_velocity": "1",
+      "zero_acceleration": "1",
+      "requested_distance": "0.0983989",
+      "resolved_distance": "0.101525",
+      "work": "480041"
+    },
+    {
+      "platform": "linux",
+      "case": "barrier-natural-4",
+      "arrival_tolerance": 0.2,
+      "inside_resolved_after_neutral": true,
+      "additional_cumulative_operations": 69,
+      "steps": "64",
+      "inactive": "20",
+      "supported": "64",
+      "maximum_violation": "0",
+      "zero_velocity": "1",
+      "zero_acceleration": "1",
+      "requested_distance": "0.183504",
+      "resolved_distance": "0.190194",
+      "work": "486253"
+    }
+  ],
+  "candidate_reviews": [
+    {
+      "source": "test/lab/tests/physics_branch_tests.cpp",
+      "version": "candidate",
+      "mode": "strict",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/tests/physics_branch_tests.cpp",
+        "--config-file",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/.clang-tidy",
+        "--warnings-as-errors=*",
+        "--",
+        "-DJPH_CROSS_PLATFORM_DETERMINISTIC",
+        "-DJPH_OBJECT_STREAM",
+        "-DJPH_USE_AVX",
+        "-DJPH_USE_AVX2",
+        "-DJPH_USE_F16C",
+        "-DJPH_USE_LZCNT",
+        "-DJPH_USE_SSE4_1",
+        "-DJPH_USE_SSE4_2",
+        "-DJPH_USE_TZCNT",
+        "-DNDEBUG",
+        "-DRGN_HAS_AVOIDANCE=1",
+        "-DRGN_HAS_GROUND=1",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/integrations/jolt/Build/..",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/runtime/jolt/include",
+        "-isystem",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/../integrations/jolt",
+        "-O3",
+        "-DNDEBUG",
+        "-std=gnu++20",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Wundef",
+        "-Wsign-conversion",
+        "-Wnon-virtual-dtor",
+        "-Woverloaded-virtual",
+        "-Wold-style-cast",
+        "-Wnull-dereference",
+        "-Wdouble-promotion",
+        "-mavx2",
+        "-mbmi",
+        "-mpopcnt",
+        "-mlzcnt",
+        "-mf16c",
+        "-mfpmath=sse",
+        "-pthread",
+        "-Werror"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 95.04645742000001,
+      "log": "candidate-physics_branch_tests-strict.log"
+    },
+    {
+      "source": "test/lab/tests/physics_branch_tests.cpp",
+      "version": "candidate",
+      "mode": "cognitive",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/tests/physics_branch_tests.cpp",
+        "--config-file",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/.clang-tidy",
+        "--warnings-as-errors=*",
+        "--checks=-*,readability-function-cognitive-complexity",
+        "--",
+        "-DJPH_CROSS_PLATFORM_DETERMINISTIC",
+        "-DJPH_OBJECT_STREAM",
+        "-DJPH_USE_AVX",
+        "-DJPH_USE_AVX2",
+        "-DJPH_USE_F16C",
+        "-DJPH_USE_LZCNT",
+        "-DJPH_USE_SSE4_1",
+        "-DJPH_USE_SSE4_2",
+        "-DJPH_USE_TZCNT",
+        "-DNDEBUG",
+        "-DRGN_HAS_AVOIDANCE=1",
+        "-DRGN_HAS_GROUND=1",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/integrations/jolt/Build/..",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/runtime/jolt/include",
+        "-isystem",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/../integrations/jolt",
+        "-O3",
+        "-DNDEBUG",
+        "-std=gnu++20",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Wundef",
+        "-Wsign-conversion",
+        "-Wnon-virtual-dtor",
+        "-Woverloaded-virtual",
+        "-Wold-style-cast",
+        "-Wnull-dereference",
+        "-Wdouble-promotion",
+        "-mavx2",
+        "-mbmi",
+        "-mpopcnt",
+        "-mlzcnt",
+        "-mf16c",
+        "-mfpmath=sse",
+        "-pthread",
+        "-Werror"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 5.78509875200001,
+      "log": "candidate-physics_branch_tests-cognitive.log"
+    },
+    {
+      "source": "test/lab/tests/support/ground_attempt_journey.h",
+      "version": "candidate",
+      "mode": "strict",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/tests/support/ground_attempt_journey.h",
+        "--config-file",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/.clang-tidy",
+        "--warnings-as-errors=*",
+        "--",
+        "-DJPH_CROSS_PLATFORM_DETERMINISTIC",
+        "-DJPH_OBJECT_STREAM",
+        "-DJPH_USE_AVX",
+        "-DJPH_USE_AVX2",
+        "-DJPH_USE_F16C",
+        "-DJPH_USE_LZCNT",
+        "-DJPH_USE_SSE4_1",
+        "-DJPH_USE_SSE4_2",
+        "-DJPH_USE_TZCNT",
+        "-DNDEBUG",
+        "-DRGN_HAS_AVOIDANCE=1",
+        "-DRGN_HAS_GROUND=1",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/integrations/jolt/Build/..",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/runtime/jolt/include",
+        "-isystem",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/../integrations/jolt",
+        "-O3",
+        "-DNDEBUG",
+        "-std=gnu++20",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Wundef",
+        "-Wsign-conversion",
+        "-Wnon-virtual-dtor",
+        "-Woverloaded-virtual",
+        "-Wold-style-cast",
+        "-Wnull-dereference",
+        "-Wdouble-promotion",
+        "-mavx2",
+        "-mbmi",
+        "-mpopcnt",
+        "-mlzcnt",
+        "-mf16c",
+        "-mfpmath=sse",
+        "-pthread",
+        "-Werror",
+        "-x",
+        "c++",
+        "-Wno-pragma-once-outside-header"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 11.234012628000002,
+      "log": "candidate-ground_attempt_journey-strict.log"
+    },
+    {
+      "source": "test/lab/tests/support/ground_attempt_journey.h",
+      "version": "candidate",
+      "mode": "cognitive",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/tests/support/ground_attempt_journey.h",
+        "--config-file",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/.clang-tidy",
+        "--warnings-as-errors=*",
+        "--checks=-*,readability-function-cognitive-complexity",
+        "--",
+        "-DJPH_CROSS_PLATFORM_DETERMINISTIC",
+        "-DJPH_OBJECT_STREAM",
+        "-DJPH_USE_AVX",
+        "-DJPH_USE_AVX2",
+        "-DJPH_USE_F16C",
+        "-DJPH_USE_LZCNT",
+        "-DJPH_USE_SSE4_1",
+        "-DJPH_USE_SSE4_2",
+        "-DJPH_USE_TZCNT",
+        "-DNDEBUG",
+        "-DRGN_HAS_AVOIDANCE=1",
+        "-DRGN_HAS_GROUND=1",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/integrations/jolt/Build/..",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/runtime/jolt/include",
+        "-isystem",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/../integrations/jolt",
+        "-O3",
+        "-DNDEBUG",
+        "-std=gnu++20",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Wundef",
+        "-Wsign-conversion",
+        "-Wnon-virtual-dtor",
+        "-Woverloaded-virtual",
+        "-Wold-style-cast",
+        "-Wnull-dereference",
+        "-Wdouble-promotion",
+        "-mavx2",
+        "-mbmi",
+        "-mpopcnt",
+        "-mlzcnt",
+        "-mf16c",
+        "-mfpmath=sse",
+        "-pthread",
+        "-Werror",
+        "-x",
+        "c++",
+        "-Wno-pragma-once-outside-header"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 5.078627485999988,
+      "log": "candidate-ground_attempt_journey-cognitive.log"
+    },
+    {
+      "source": "test/lab/tests/support/ground_goal_contract.h",
+      "version": "candidate",
+      "mode": "strict",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/tests/support/ground_goal_contract.h",
+        "--config-file",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/.clang-tidy",
+        "--warnings-as-errors=*",
+        "--",
+        "-DJPH_CROSS_PLATFORM_DETERMINISTIC",
+        "-DJPH_OBJECT_STREAM",
+        "-DJPH_USE_AVX",
+        "-DJPH_USE_AVX2",
+        "-DJPH_USE_F16C",
+        "-DJPH_USE_LZCNT",
+        "-DJPH_USE_SSE4_1",
+        "-DJPH_USE_SSE4_2",
+        "-DJPH_USE_TZCNT",
+        "-DNDEBUG",
+        "-DRGN_HAS_AVOIDANCE=1",
+        "-DRGN_HAS_GROUND=1",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/integrations/jolt/Build/..",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/runtime/jolt/include",
+        "-isystem",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/../integrations/jolt",
+        "-O3",
+        "-DNDEBUG",
+        "-std=gnu++20",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Wundef",
+        "-Wsign-conversion",
+        "-Wnon-virtual-dtor",
+        "-Woverloaded-virtual",
+        "-Wold-style-cast",
+        "-Wnull-dereference",
+        "-Wdouble-promotion",
+        "-mavx2",
+        "-mbmi",
+        "-mpopcnt",
+        "-mlzcnt",
+        "-mf16c",
+        "-mfpmath=sse",
+        "-pthread",
+        "-Werror",
+        "-x",
+        "c++",
+        "-Wno-pragma-once-outside-header"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 5.457135589,
+      "log": "candidate-ground_goal_contract-strict.log"
+    },
+    {
+      "source": "test/lab/tests/support/ground_goal_contract.h",
+      "version": "candidate",
+      "mode": "cognitive",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/tests/support/ground_goal_contract.h",
+        "--config-file",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/.clang-tidy",
+        "--warnings-as-errors=*",
+        "--checks=-*,readability-function-cognitive-complexity",
+        "--",
+        "-DJPH_CROSS_PLATFORM_DETERMINISTIC",
+        "-DJPH_OBJECT_STREAM",
+        "-DJPH_USE_AVX",
+        "-DJPH_USE_AVX2",
+        "-DJPH_USE_F16C",
+        "-DJPH_USE_LZCNT",
+        "-DJPH_USE_SSE4_1",
+        "-DJPH_USE_SSE4_2",
+        "-DJPH_USE_TZCNT",
+        "-DNDEBUG",
+        "-DRGN_HAS_AVOIDANCE=1",
+        "-DRGN_HAS_GROUND=1",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/integrations/jolt/Build/..",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/runtime/jolt/include",
+        "-isystem",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/../integrations/jolt",
+        "-O3",
+        "-DNDEBUG",
+        "-std=gnu++20",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Wundef",
+        "-Wsign-conversion",
+        "-Wnon-virtual-dtor",
+        "-Woverloaded-virtual",
+        "-Wold-style-cast",
+        "-Wnull-dereference",
+        "-Wdouble-promotion",
+        "-mavx2",
+        "-mbmi",
+        "-mpopcnt",
+        "-mlzcnt",
+        "-mf16c",
+        "-mfpmath=sse",
+        "-pthread",
+        "-Werror",
+        "-x",
+        "c++",
+        "-Wno-pragma-once-outside-header"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 3.582933113000001,
+      "log": "candidate-ground_goal_contract-cognitive.log"
+    }
+  ],
+  "negative_witness": {
+    "source": "original private consumer, output stream type adapted only",
+    "returncode": 1,
+    "failure": "arrival uses resolved goal and observed rest"
+  },
+  "source_inputs": {
+    "test/lab/tests/physics_branch_tests.cpp": {
+      "bytes": 48453,
+      "sha256": "589a58e10ea509db3aefe058e0e808626e7031cdbd148c6bc4c94e3cec89cdb4"
+    },
+    "test/lab/tests/support/ground_attempt_journey.h": {
+      "bytes": 20287,
+      "sha256": "f38f25c50cdb0a6e11a547bfcd72b7786110341c60f0e7e38d1e5d99e8668a83"
+    },
+    "test/lab/tests/support/ground_goal_contract.h": {
+      "bytes": 5594,
+      "sha256": "8c86367ba3f63cc47c91430668364b6fd4d7cb3851f35df3f03706e257b9dfcd"
+    },
+    "tools/visualization/render_ground_goal_contract.py": {
+      "bytes": 1934,
+      "sha256": "66e15d4f52665ff8f2a34856b866ca52c689a871f1620db7a3c6a5c712f18828"
+    }
+  },
+  "navigation_qualified": false,
+  "scope": "Lab branch and its direct diagnostic journeys only. No Native/Java/Studio/Recast/global benchmark campaign."
+}

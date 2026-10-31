@@ -49,6 +49,7 @@
 
 #if defined(RGN_HAS_GROUND)
     #include "support/ground_attempt_journey.h"
+    #include "support/ground_goal_contract.h"
 #endif
 
 // Jolt's prelude precedes its narrower headers.
@@ -912,6 +913,9 @@ int main(int argc, char** argv) {
         std::cout << "driver_physics variants=90 fits=" << fits << " double_servo=" << wrongServo
                   << '\n';
         std::cout << "driver_layout branch_bytes=" << sizeof(JoltPhysicsBranch) << '\n';
+#if defined(RGN_HAS_GROUND)
+        test::ground::resolvedGoalContracts<test::ground::AttemptJourney>();
+#endif
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

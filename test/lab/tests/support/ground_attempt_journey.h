@@ -30,6 +30,7 @@
 #include <limits>
 #include <memory>
 #include <optional>
+#include <ostream>
 #include <string>
 #include <variant>
 
@@ -54,8 +55,9 @@ struct AttemptJourney {
     NavigationEngineAgentHandle agent;
     PhysicsWorld& world;
     Vec3 offset;
-    std::ofstream& trace;
+    std::ostream& trace;
     PhysicsBranchWork work;
+    std::size_t neutralPreviewSteps{};
     std::size_t elapsed{};
     Vec3 previousVelocity{};
     NavigationMotionControl control{};
@@ -141,6 +143,9 @@ struct AttemptJourney {
     }
     bool travel(Vec3 goal, std::size_t leg) {
         auto cursor = controller(goal);
+        const auto& points = cursor.motionPlan()->path().points;
+        require(!points.empty(), "resolved endpoint belongs to the admitted leaf");
+        const auto resolvedGoal = points.back().position;
         const auto resources = PhysicsWorldAttempt::requirements(world, 16384, 0);
         auto memory = std::make_shared<RetainedMemoryBudget>(resources.totalBytes);
         PhysicsWorkerBudget workers{memory, 1, 0};
@@ -209,7 +214,8 @@ struct AttemptJourney {
             const auto actual = applied->observation;
             if (candidate.movement.reachedPathEnd && actual.velocity == Vec3{}
                 && candidate.next.observedAcceleration == Vec3{}
-                && distance(actual.position - offset, goal) <= settings.tracking.arrivalTolerance) {
+                && distance(actual.position - offset, resolvedGoal)
+                       <= settings.tracking.arrivalTolerance) {
                 std::cout << "ground_attempt_arrival leg=" << leg << " tick=" << tick << '\n';
                 return true;
             }
@@ -224,13 +230,65 @@ struct AttemptJourney {
                   << " velocity=" << actual.velocity.x << ',' << actual.velocity.y << ','
                   << actual.velocity.z << " requested_velocity=" << requested.x << ','
                   << requested.y << ',' << requested.z << '\n';
+        if (neutralPreviewSteps != 0)
+            previewNeutral(cursor, goal, resolvedGoal, workers, *memory);
         return false;
+    }
+    void previewNeutral(const MovementController& cursor,
+                        Vec3 requestedGoal,
+                        Vec3 resolvedGoal,
+                        const IPhysicsWorkerAdmission& workers,
+                        const RetainedMemoryBudget& memory) {
+        const auto before = world.state();
+        const float time = static_cast<float>(elapsed) * scenario.timeStep;
+        PhysicsWorldAttempt attempt{world, workers, memory, work, 16384, 0, time};
+        auto previous = before;
+        auto acceleration = (before.velocity - previousVelocity) / scenario.timeStep;
+        double maximumViolation{};
+        std::size_t supported{}, inactive{};
+        const auto replay = replayPhysicsBranch(
+            attempt.preview(),
+            neutralPreviewSteps,
+            scenario.timeStep,
+            [](std::size_t) { return Vec3{}; },
+            [&](std::size_t, const PhysicsStepResult& receipt) {
+                require(receipt.succeeded(), "neutral forecast keeps its real physics receipt");
+                const auto next = receipt.observation;
+                maximumViolation =
+                    std::max(maximumViolation,
+                             motion_detail::drivenVelocityViolation(cursor.agent(),
+                                                                    previous.velocity,
+                                                                    acceleration,
+                                                                    next.velocity,
+                                                                    scenario.timeStep));
+                const auto* plan = cursor.motionPlan();
+                if (plan->constraint()->permitsSegment(previous.position - offset,
+                                                       next.position - offset,
+                                                       plan->clearanceRadius()))
+                    ++supported;
+                if (!next.active)
+                    ++inactive;
+                acceleration = (next.velocity - previous.velocity) / scenario.timeStep;
+                previous = next;
+            });
+        require(replay.succeeded && sameInputState(before, world.state())
+                    && attempt.validateSource(world, time) == PhysicsBranchFailure::none,
+                "neutral preview preserves live source and cumulative credits");
+        std::cout << "ground_neutral_preview steps=" << neutralPreviewSteps
+                  << " inactive=" << inactive << " supported=" << supported
+                  << " maximum_violation=" << maximumViolation
+                  << " zero_velocity=" << (previous.velocity == Vec3{})
+                  << " zero_acceleration=" << (acceleration == Vec3{})
+                  << " requested_distance=" << distance(previous.position - offset, requestedGoal)
+                  << " resolved_distance=" << distance(previous.position - offset, resolvedGoal)
+                  << " work=" << work.used() << '\n';
     }
 };
 
 inline int runAttemptJourney(int argc, char** argv) {
-    require(argc == 6 && std::string(argv[1]) == "--ground-attempt",
-            "usage: --ground-attempt output-directory smoothing-id case-index barrier");
+    require((argc == 6 || argc == 7) && std::string(argv[1]) == "--ground-attempt",
+            "usage: --ground-attempt output-directory smoothing-id case-index barrier "
+            "[neutral-preview-steps]");
     const auto identity = [](const char* argument) {
         std::size_t consumed{};
         const std::string text{argument};
@@ -241,6 +299,7 @@ inline int runAttemptJourney(int argc, char** argv) {
     const auto mode = identity(argv[3]);
     const auto index = identity(argv[4]);
     const auto barrier = identity(argv[5]);
+    const auto neutralSteps = argc == 7 ? identity(argv[6]) : 0UL;
     require(mode <= static_cast<unsigned long>(SmoothingMode::gradientDescentNaturalSpline)
                 && index < 12 && barrier <= 1,
             "explicit Ground fixture identities");
@@ -253,39 +312,43 @@ inline int runAttemptJourney(int argc, char** argv) {
     require(bool(trace), "explicit journey trace owner");
     trace << std::setprecision(std::numeric_limits<float>::max_digits10);
     trace << "leg,tick,elapsed,px,py,pz,vx,vy,vz,status,valid,reached,work,contacts,distance\n";
-    const bool complete = withFixture(
-        scale,
-        turn,
-        reverse,
-        barrier != 0,
-        static_cast<SmoothingMode>(mode),
-        [&](const Scenario& scenario,
-            const NavigationAgentSettings& settings,
-            NavigationEngine& engine,
-            NavigationEngineAgentHandle agent,
-            PhysicsWorld& world,
-            Vec3 offset) {
-            // One cumulative episode ledger across both legs and all captures.
-            // The explicit episode ceiling quotes 20,000 operations per step slot
-            // across both 2,048-step legs. It is not a fresh per-attempt grant:
-            // teardown releases bytes, never work credits.
-            AttemptJourney journey{scenario,
-                                   settings,
-                                   engine,
-                                   agent,
-                                   world,
-                                   offset,
-                                   trace,
-                                   PhysicsBranchWork{2 * scenario.maximumSteps * 20000}};
-            const bool outward = journey.travel(scenario.agent.goal, 0);
-            const bool returning = outward && journey.travel(scenario.agent.start, 1);
-            std::cout << "ground_attempt_result case=" << index << " smoothing=" << mode
-                      << " barrier=" << barrier << " outward=" << outward
-                      << " returning=" << returning << " updates=" << journey.elapsed
-                      << " work=" << journey.work.used() << " declared_bytes="
-                      << PhysicsWorldAttempt::requirements(world, 16384, 0).totalBytes << '\n';
-            return returning;
-        });
+    const bool complete =
+        withFixture(scale,
+                    turn,
+                    reverse,
+                    barrier != 0,
+                    static_cast<SmoothingMode>(mode),
+                    [&](const Scenario& scenario,
+                        const NavigationAgentSettings& settings,
+                        NavigationEngine& engine,
+                        NavigationEngineAgentHandle agent,
+                        PhysicsWorld& world,
+                        Vec3 offset) {
+                        // One cumulative episode ledger across both legs and all captures.
+                        // The explicit episode ceiling quotes 20,000 operations per step slot
+                        // across both 2,048-step legs. It is not a fresh per-attempt grant:
+                        // teardown releases bytes, never work credits.
+                        AttemptJourney journey{scenario,
+                                               settings,
+                                               engine,
+                                               agent,
+                                               world,
+                                               offset,
+                                               trace,
+                                               PhysicsBranchWork{2 * scenario.maximumSteps * 20000},
+                                               neutralSteps};
+                        require(neutralSteps <= scenario.maximumSteps,
+                                "neutral preview stays within fixture horizon");
+                        const bool outward = journey.travel(scenario.agent.goal, 0);
+                        const bool returning = outward && journey.travel(scenario.agent.start, 1);
+                        std::cout << "ground_attempt_result case=" << index << " smoothing=" << mode
+                                  << " barrier=" << barrier << " outward=" << outward
+                                  << " returning=" << returning << " updates=" << journey.elapsed
+                                  << " work=" << journey.work.used() << " declared_bytes="
+                                  << PhysicsWorldAttempt::requirements(world, 16384, 0).totalBytes
+                                  << '\n';
+                        return returning;
+                    });
     trace.flush();
     require(bool(trace), "journey trace write completed");
     return complete ? 0 : 1; // Incomplete/refused journeys cannot report a pass.
