@@ -1,6 +1,6 @@
 # Stratégie et décisions de développement
 
-Consolidation du **31 octobre 2026**. Ce document porte les décisions et objectifs,
+Consolidation du **1er novembre 2026**. Ce document porte les décisions et objectifs,
 pas un journal de livraison. [tickets.md](tickets.md) est l'état courant,
 [remaining.md](remaining.md) les actions, [debt.md](debt.md) les diagnostics.
 [Passation et commandes](docs/HANDOFF.md).
@@ -135,6 +135,19 @@ sous2233 existants ; crédits effectifs et plafonds utilisateur inchangés.
 Preuves compactées vérifiées, scratch Windows retiré ; contrôle Linux final
 séparé de toute affirmation de rétention historique. Links Windows600 s reste
 sous REG-002. Compteur128/222 inchangé ; ARCH-001/KIN-001 restent ouverts.
+Le [diagnostic des quatre refus de support](test/benchmarks/reports/support-refusal-20261031/README.md)
+conserve les issues physiques :281 évaluations natives admissibles par OS,
+aucun endpoint/chord soutenu, même sur la surface baked complète. Les sondes
+XY/hauteur séparent la sortie latérale d’une erreur verticale. Un cas garde
+pourtant une proposition cinématique valide : dix prévisions isolées donnent
+sept témoins physiques conjoints par OS, non appliqués et absents de la grille
+historique. Les trois autres n’ont pas de proposition dans les deux parcours
+cinématiques testés ; aucune impossibilité globale déduite.40 rejeux ciblés,
+CSV exacts,20 crédits diagnostiques supplémentaires conservés dans le seul
+cas sondé. Un seul CTest Lab par cohorte ; dix cohortes qualifiées, aucune
+campagne globale. Quatre headers expérimentaux restaurés contre Git ; image
+Windows périmée détectée puis recompilation Lab vérifiée, Linux déjà compilé.
+Production, réglages et compteur128/222 inchangés ; corpus complet non rejoué.
 La [sélection terminale avant le fit](test/benchmarks/reports/terminal-intent-selection-20261031/README.md)
 est maintenant raccordée au port privé natif `prepareDrivenStep` : choix depuis
 l’intention native, différé sans modèle/origine et suivi restauré ; ancien choix
@@ -150,12 +163,13 @@ Le [scope de feedback du port](test/benchmarks/reports/driven-intent-feedback-20
 Java/Python implicite ;15 tests du seul module de sélection par OS passent.
 Les autres entrées de politique restent identiques ; aucun nouveau rejeu natif
 ou passage global déduit de ce lot de tooling.
-Suite : diagnostiquer les quatre refus de support depuis leurs captures
-actuelles, en séparant porte native et corde corporelle ; certificat Linux
-distinct. Les23/24 refus natifs sans témoin soutenu restent bornés, sans preuve
-d’infaisabilité. Pas de nouvelle phase de fit sans contre-exemple faisable.
-Source fermée, aucune projection, hausse de budget ou relance implicite.
-Perturbations, dense et ports restent ouverts. Aucune récupération arbitraire d’exception ou capacité publique qualifiée. Aucun
+Suite : traiter le contre-exemple de support avec témoin physique non présent
+dans la grille, par une préparation guidée par l’objectif derrière le noyau
+partagé ; valider cette piste avant intégration. Examiner ensuite la continuation
+physique avant les trois autres refus et le certificat terminal Linux distinct.
+Les23/24 refus natifs sans témoin soutenu restent bornés, sans preuve
+d’infaisabilité. Source fermée, aucune projection, hausse de budget ou relance
+implicite. Perturbations, dense et ports restent ouverts. Aucune récupération arbitraire d’exception ou capacité publique qualifiée. Aucun
 World vivant restauré ou modèle stateless chargé d'un World.
 Le [noyau de contrôles](test/benchmarks/reports/motion-control-search-20261031/README.md) est désormais séparé de son évaluateur : contrat statique,
 état local et phases bornées partagés ; ancien chemin inline supprimé. Trois seuls
