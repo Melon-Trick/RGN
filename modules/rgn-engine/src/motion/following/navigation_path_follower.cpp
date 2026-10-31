@@ -280,7 +280,7 @@ struct OrderedPathSampler {
     }
 };
 
-// Pure proposal from the retained incoming leg, never consumption of its corner.
+// Pure proposal from both retained legs, never consumption of their corner.
 // The user's waypoint neighbourhood and remaining look-ahead bound the extension.
 // A missing/other-space incoming leg or zero refinement budget retains the exact
 // original corner. No body projection, hidden margin, new setting or source write.
@@ -306,12 +306,8 @@ motion_detail::CornerContinuation cornerContinuation(const PathObservation& sour
     if (incoming == 0 || !sameRouteSpace(points[incoming - 1], points[index]))
         return {};
     const auto previous = points[incoming - 1].position;
-    const auto length = motion_detail::steeringDistance(corner, previous);
-    if (length == 0)
-        return {};
-    const Vec3 direction{float((double(corner.x) - double(previous.x)) / length),
-                         float((double(corner.y) - double(previous.y)) / length),
-                         float((double(corner.z) - double(previous.z)) / length)};
+    const auto direction = motion_detail::cornerSteeringDirection(
+        {previous, corner}, {corner, points[index + 1].position});
     const auto span = float(std::min(double(source.settings.waypointTolerance),
                                      double(source.settings.lookAheadDistance) - gap));
     return {direction, span};

@@ -80,6 +80,37 @@ inline double steeringDistance(Vec3 a, Vec3 b) noexcept {
     return std::hypot(
         double(a.x) - double(b.x), double(a.y) - double(b.y), double(a.z) - double(b.z));
 }
+// Finite binary32 leg coordinates are widened before subtraction/norm. Zero
+// legs return zero; no metric threshold, world-up axis or configurable margin.
+inline Vec3 normalizedSteeringDirection(SteeringLeg leg) noexcept {
+    const auto length = steeringDistance(leg.from, leg.to);
+    if (length == 0)
+        return {};
+    return {float((double(leg.to.x) - double(leg.from.x)) / length),
+            float((double(leg.to.y) - double(leg.from.y)) / length),
+            float((double(leg.to.z) - double(leg.from.z)) / length)};
+}
+// Exterior angle bisector of two ordered unit legs. It proposes room outside
+// the turn instead of assuming that the incoming ray remains supported beyond
+// the corner. Equal/absent outgoing directions keep the incoming continuation.
+// Preserve the incoming forward half-space after float conversion as well.
+// Pure geometry: O(1) scalar time/local storage, no oracle, allocation, retained
+// state or progress authority. The caller keeps user distance/refinement bounds
+// and certifies the WHOLE candidate chord; this is no visibility/arrival proof.
+// Callback, fitting, backend and reclamation costs remain with their owners.
+// Not an asymptotic optimization or universal progress guarantee.
+inline Vec3 cornerSteeringDirection(SteeringLeg incoming, SteeringLeg outgoing) noexcept {
+    const auto entering = normalizedSteeringDirection(incoming);
+    const auto leaving = normalizedSteeringDirection(outgoing);
+    if (leaving.lengthSquared() == 0)
+        return entering;
+    const auto exterior = normalizedSteeringDirection({leaving, entering});
+    const double progress =
+        (double(incoming.to.x) - double(incoming.from.x)) * double(exterior.x)
+        + (double(incoming.to.y) - double(incoming.from.y)) * double(exterior.y)
+        + (double(incoming.to.z) - double(incoming.from.z)) * double(exterior.z);
+    return progress > 0 ? exterior : entering;
+}
 // Binary32 coordinates are widened before subtraction/products. Squared finite
 // displacements fit binary64 even when their float norm underflows/overflows.
 inline double squaredSteeringLength(SteeringLeg leg) noexcept {

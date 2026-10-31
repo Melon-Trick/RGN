@@ -4,6 +4,7 @@
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -220,6 +221,7 @@ class NotchedSupport final : public TrajectoryConstraint {
 public:
     Vec3 right, forward;
     bool blockExtension{};
+    float obstacleScale{};
     mutable std::size_t checks{};
     std::size_t throwAt{};
     TrajectoryConstraintStamp stamp() const override {
@@ -229,9 +231,26 @@ public:
         return double(point.x) * double(axis.x) + double(point.y) * double(axis.y)
                + double(point.z) * double(axis.z);
     }
+    // Optional disk on the incoming extension, extruded along the third axis.
+    // The original incoming/outgoing route chords avoid it. Exact closest-point
+    // segment distance certifies this additional obstacle without sampling.
+    bool diskClear(double au, double av, double bu, double bv, float radius) const {
+        if (obstacleScale == 0)
+            return true;
+        const auto unit = double(obstacleScale) / std::sqrt(5.);
+        const auto u = .125 * unit, v = .25 * unit;
+        const auto du = bu - au, dv = bv - av;
+        const auto squared = du * du + dv * dv;
+        const auto t =
+            squared > 0 ? std::clamp(((u - au) * du + (v - av) * dv) / squared, 0., 1.) : 0.;
+        const auto x = au + t * du - u, y = av + t * dv - v;
+        const auto margin = .025 * double(obstacleScale) + double(radius);
+        return x * x + y * y > margin * margin;
+    }
     bool contains(Vec3 point) const override {
         const auto u = coordinate(point, right), v = coordinate(point, forward);
-        return point.finite() && u + std::abs(v) >= 0 && (!blockExtension || u <= 0);
+        return point.finite() && u + std::abs(v) >= 0 && (!blockExtension || u <= 0)
+               && diskClear(u, v, u, v, 0);
     }
     bool permitsSegment(Vec3 a, Vec3 b, float radius) const override {
         ++checks;
@@ -245,7 +264,7 @@ public:
         const auto allowed = [&](double u, double v) {
             return u + std::abs(v) >= margin && (!blockExtension || u <= 0);
         };
-        if (!allowed(au, av) || !allowed(bu, bv))
+        if (!allowed(au, av) || !allowed(bu, bv) || !diskClear(au, av, bu, bv, radius))
             return false;
         if ((av < 0 && bv > 0) || (av > 0 && bv < 0)) {
             const auto fraction = av / (av - bv);
@@ -267,6 +286,7 @@ struct CornerCase {
     float sign;
     CornerMode mode;
     unsigned boundary{};
+    bool obstructIncoming{};
 };
 void checkRetainedCorner(const CornerCase& value) {
     const std::array axes{Vec3{1, 0, 0}, Vec3{0, 1, 0}, Vec3{0, 0, 1}};
@@ -274,6 +294,7 @@ void checkRetainedCorner(const CornerCase& value) {
     support.right = axes[value.axis] * value.sign;
     support.forward = axes[(value.axis + 1) % axes.size()];
     support.blockExtension = value.mode == CornerMode::blocked;
+    support.obstacleScale = value.obstructIncoming ? value.scale : 0;
     const auto normal = axes[(value.axis + 2) % axes.size()];
     const auto previous = (support.right * -.5F - support.forward) * value.scale;
     const auto next = (support.right * -.5F + support.forward) * value.scale;
@@ -304,8 +325,13 @@ void checkRetainedCorner(const CornerCase& value) {
                                      2 * value.scale,
                                      .25F * value.scale});
     require(follower.setPath(path), "retained corner fixture admitted");
+    for (std::size_t i = 1; i < path.points.size(); ++i)
+        require(support.permitsSegment(path.points[i - 1].position, path.points[i].position, 0),
+                "both original route legs remain supported around the extra obstacle");
     constexpr float interval = 1.F / 64;
-    const auto refinements = value.mode == CornerMode::zeroBudget ? 0U : 3U;
+    const auto refinements = value.mode == CornerMode::zeroBudget ? 0U
+                             : value.obstructIncoming             ? 1U
+                                                                  : 3U;
     require(follower.follow(previous, {}, interval, &support, 0, refinements).valid
                 && follower.cursor() == 1,
             "prime the original incoming leg without a replacement path");
@@ -365,8 +391,7 @@ void retainedCornerFamily(CornerCase value, std::array<std::size_t, 5>& counts) 
         }
     }
 }
-void checkRetainedCorners() {
-    std::array<std::size_t, 5> counts{};
+void retainedCornerVariants(bool obstructIncoming, std::array<std::size_t, 5>& counts) {
     for (float scale : {.125F, 1.F, 16.F})
         for (std::size_t axis : {0U, 1U, 2U})
             for (float sign : {-1.F, 1.F})
@@ -379,9 +404,16 @@ void checkRetainedCorners() {
                                                   axis,
                                                   duplicates,
                                                   sign,
-                                                  CornerMode::continuation},
+                                                  CornerMode::continuation,
+                                                  0,
+                                                  obstructIncoming},
                                                  counts);
-    require(counts == std::array<std::size_t, 5>{216, 216, 216, 864, 216},
+}
+void checkRetainedCorners() {
+    std::array<std::size_t, 5> counts{};
+    for (bool obstructIncoming : {false, true})
+        retainedCornerVariants(obstructIncoming, counts);
+    require(counts == std::array<std::size_t, 5>{432, 432, 432, 1728, 432},
             "five complete retained-corner categories");
     std::cout << "retained_corner_contract continuation=" << counts[0] << " budget=" << counts[1]
               << " blocked=" << counts[2] << " boundary=" << counts[3]

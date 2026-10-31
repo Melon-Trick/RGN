@@ -83,7 +83,7 @@ public:
     /// Failure emits invalid motion, never an unchecked shortcut. Clearance is extra baked Ground
     /// inset or full provider-body radius. The borrowed oracle need only outlive this call.
     /// A nearby corner is retained until a later waypoint is visible. Its same-space
-    /// incoming continuation may propose a supported target beyond the corner,
+    /// exterior corner continuation may propose a supported target beyond the corner,
     /// bounded by waypointTolerance and remaining look-ahead. It uses the existing
     /// refinement allowance, preserving the original corner as its final probe.
     /// Only a subsequent host observation can consume the corner; no future body

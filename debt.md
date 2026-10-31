@@ -609,26 +609,27 @@ l’interface publique existante, sans chemin recopié ni dépendance SDK nouvel
 Trois seuls contrats externes épinglés :96 arrivées depuis leurs ancres sur Linux,
 64 sur Windows ; les refus des entrées brutes restent conservés. Links Windows
 atteint600 s et reste en échec sous REG-002 ; aucune qualification globale déduite.
-Le [suivi du coin retenu](test/benchmarks/reports/retained-corner-continuation-20261031/README.md)
-compose observation, sélection et préparation dans le follower ; géométrie pure
-partagée, ancien bloc monolithique retiré. Sept seuls contrats par OS,
-1 728 variantes/cinq catégories par OS et huit revues strictes/cognitives passent ;
-source592 lignes sous le garde600. Les48 parcours physiques par OS passent de9
-à11 allers-retours et de13 à17 allers, sans perte des réussites antérieures ;
-39 CSV identiques, neuf parcours avec barrière changés. Plafonds de pas8→2 ;
-26 refus de commande, sept de support et deux certificats terminaux restent.
-Coûts conservés : parcours capturé433→461 pas, profil des anciens contrats
-+2,42 % Ir ; aucun gain CPU ou progrès universel annoncé.
-Trois Recast épinglés Linux/deux Windows passent ; coûts/pas modifiés conservés
-(hausse maximale1,43 %). Links Windows non rejoué reste ouvert sous REG-002.
-Compteur128/222 inchangé.
+Le [suivi du coin retenu](test/benchmarks/reports/corner-aperture-20261031/README.md)
+utilise les deux jambes pour proposer une continuation extérieure3D, dans le
+helper géométrique existant ; ancien calcul remplacé, aucun nouveau fichier
+ou réglage. Sept seuls contrats par OS,3 456 variantes/cinq catégories et huit
+revues strictes/cognitives passent ; source588 lignes sous le garde600.
+Les48 situations physiques par OS passent de11 à13 allers-retours,17 allers
+conservés, sans perte des réussites antérieures. Plafonds de pas2→0 ; restent
+28 refus de commande, six de support et un certificat terminal. Dix traces
+linéaires avec barrière changent,38 CSV restent identiques au parent du même OS.
+La trajectoire capturée passe de461 à398 pas ; profil des anciens contrats
+quasi stable (−0,084 % Ir), aucun gain CPU annoncé. Trois Recast épinglés Linux/
+deux Windows passent : arrivées/refus bruts conservés, coûts/pas changés en baisse.
+Links Windows non rejoué reste ouvert sous REG-002. Compteur128/222 inchangé.
 La [sélection terminale avant le fit](test/benchmarks/reports/terminal-intent-selection-20261031/README.md)
 est maintenant raccordée au port privé natif `prepareDrivenStep` : choix depuis
 l’intention native, différé sans modèle/origine et suivi restauré ; ancien choix
 après fit supprimé. Quatre seuls contrats par OS,15 variantes/cinq catégories,
 60 observations terminales renforcées et huit revues strictes/cognitives passent.
-Les48 situations par OS gardent réussites/refus, updates et octets déclarés ;
-les11 allers-retours ont exactement les mêmes observations physiques par frame.
+Dans ce lot de sélection, les48 situations par OS gardent réussites/refus,
+updates et octets déclarés ; les11 allers-retours ont exactement les mêmes
+observations physiques par frame.
 6 880/7 192 crédits économisés Windows/Linux, sans gain CPU annoncé. L’export
 conserve l’observation réelle au choix de stratégie, sans faux candidat de fit.
 Le [scope de feedback du port](test/benchmarks/reports/driven-intent-feedback-20261031/README.md)
@@ -636,9 +637,9 @@ Le [scope de feedback du port](test/benchmarks/reports/driven-intent-feedback-20
 Java/Python implicite ;15 tests du seul module de sélection par OS passent.
 Les autres entrées de politique restent identiques ; aucun nouveau rejeu natif
 ou passage global déduit de ce lot de tooling.
-Suite : isoler les causes non terminales depuis la même capture : faisabilité
-couplée du fitter, sept refus de support et deux retours plafonnés ; aucune
-projection, hausse de budget ou relance implicite. Perturbations, dense et ports restent ouverts. Aucune récupération arbitraire d’exception ou capacité publique qualifiée. Pas
+Suite : isoler les28 refus de commande et six refus de support depuis leur
+source fermée, puis le certificat terminal ; aucune projection, hausse de
+budget ou relance implicite. Perturbations, dense et ports restent ouverts. Aucune récupération arbitraire d’exception ou capacité publique qualifiée. Pas
 de parking/contact SDK livré. API/ABI/défauts/budgets publics conservés.
 Les capacités physiques restent à raccorder ; aucun nouveau mode de navigation.
 Le probe de layout garde son `main` cognitif29 hérité, reproduit à la référence ;
