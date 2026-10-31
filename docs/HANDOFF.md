@@ -129,9 +129,15 @@ original ou exception sans rejeu.48 tentatives natives migrées vers le vrai
 World, cinq catégories par OS dont12 erreurs et12 exceptions après vrai Update ;
 cinq seuls CTests puis replays directs,22 revues strictes/cognitives. Les
 déplacements de World invalident les anciennes préparations ; témoin négatif
-avec le seul ancien objet conservé comme preuve puis retiré. Suite : parcours
-physiques complets Ground/perturbés, composition dense et raccord service/ports
-avant exposition ; aucune récupération arbitraire d’exception qualifiée. Les plafonds manuels World restent hérités.
+avec le seul ancien objet conservé comme preuve puis retiré. Les [parcours Ground privés](../test/benchmarks/reports/ground-attempt-journeys-20261031/README.md)
+conservent48 allers-retours incomplets par OS :25 refus d’ajustement, huit refus
+de support,15 plafonds ;35400 vrais pas par OS reproduisent exactement leur
+prévision. Témoins admissibles/supportés dans15 refus d’ajustement et les huit
+de support ; ils ne prouvent pas un trajet complet. Les deux seuls CTests changés
+passent par OS,24 CSV plats identiques au parent ; anciens modes7/8 chacun12/12
+allers-retours par OS. Suite : frontière partagée d’admissibilité/sélection et
+achèvement physique, puis perturbations, composition dense et raccord service/ports.
+Aucune récupération arbitraire d’exception ou capacité publique qualifiée. Les plafonds manuels World restent hérités.
 Ne plus extraire de façade ; ne pas restaurer le World vivant, cacher un World
 dans le modèle stateless ou réinjecter une vitesse prévue dans un second servo.
 Recherche58 : lot distinct. Aucun nouveau port SDK ou parking qualifié.

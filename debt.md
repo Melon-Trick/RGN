@@ -570,9 +570,15 @@ original ou exception sans rejeu.48 tentatives natives migrées vers le vrai
 World, cinq catégories par OS dont12 erreurs et12 exceptions après vrai Update ;
 cinq seuls CTests puis replays directs,22 revues strictes/cognitives. Les
 déplacements de World invalident les anciennes préparations ; témoin négatif
-avec le seul ancien objet conservé comme preuve puis retiré. Suite : parcours
-physiques complets Ground/perturbés, composition dense et raccord service/ports
-avant exposition ; aucune récupération arbitraire d’exception qualifiée. Pas
+avec le seul ancien objet conservé comme preuve puis retiré. Les [parcours Ground privés](test/benchmarks/reports/ground-attempt-journeys-20261031/README.md)
+conservent48 allers-retours incomplets par OS :25 refus d’ajustement, huit refus
+de support,15 plafonds ;35400 vrais pas par OS reproduisent exactement leur
+prévision. Témoins admissibles/supportés dans15 refus d’ajustement et les huit
+de support ; ils ne prouvent pas un trajet complet. Les deux seuls CTests changés
+passent par OS,24 CSV plats identiques au parent ; anciens modes7/8 chacun12/12
+allers-retours par OS. Suite : frontière partagée d’admissibilité/sélection et
+achèvement physique, puis perturbations, composition dense et raccord service/ports.
+Aucune récupération arbitraire d’exception ou capacité publique qualifiée. Pas
 de parking/contact SDK livré. API/ABI/défauts/budgets publics conservés.
 Les capacités physiques restent à raccorder ; aucun nouveau mode de navigation.
 Le probe de layout garde son `main` cognitif29 hérité, reproduit à la référence ;

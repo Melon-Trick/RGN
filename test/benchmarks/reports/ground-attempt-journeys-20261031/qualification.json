@@ -1,0 +1,413 @@
+{
+  "reference": "4e7bedc5d39783684e3d2ab62b04e8ad2eea183e",
+  "categories": [
+    {
+      "platform": "windows",
+      "category": "flat-linear",
+      "cases": 12,
+      "driver": 3,
+      "support": 0,
+      "limit": 9,
+      "round_trips": 0,
+      "outward": 1,
+      "updates": 19268,
+      "supported_witnesses": {
+        "driver": 3
+      }
+    },
+    {
+      "platform": "windows",
+      "category": "barrier-linear",
+      "cases": 12,
+      "driver": 2,
+      "support": 6,
+      "limit": 4,
+      "round_trips": 0,
+      "outward": 0,
+      "updates": 11035,
+      "supported_witnesses": {
+        "support": 6
+      }
+    },
+    {
+      "platform": "windows",
+      "category": "barrier-spline",
+      "cases": 12,
+      "driver": 10,
+      "support": 2,
+      "limit": 0,
+      "round_trips": 0,
+      "outward": 0,
+      "updates": 844,
+      "supported_witnesses": {
+        "driver": 6,
+        "support": 2
+      }
+    },
+    {
+      "platform": "windows",
+      "category": "barrier-natural",
+      "cases": 12,
+      "driver": 10,
+      "support": 0,
+      "limit": 2,
+      "round_trips": 0,
+      "outward": 0,
+      "updates": 4253,
+      "supported_witnesses": {
+        "driver": 6
+      }
+    },
+    {
+      "platform": "linux",
+      "category": "flat-linear",
+      "cases": 12,
+      "driver": 3,
+      "support": 0,
+      "limit": 9,
+      "round_trips": 0,
+      "outward": 1,
+      "updates": 19268,
+      "supported_witnesses": {
+        "driver": 3
+      }
+    },
+    {
+      "platform": "linux",
+      "category": "barrier-linear",
+      "cases": 12,
+      "driver": 2,
+      "support": 6,
+      "limit": 4,
+      "round_trips": 0,
+      "outward": 0,
+      "updates": 11035,
+      "supported_witnesses": {
+        "support": 6
+      }
+    },
+    {
+      "platform": "linux",
+      "category": "barrier-spline",
+      "cases": 12,
+      "driver": 10,
+      "support": 2,
+      "limit": 0,
+      "round_trips": 0,
+      "outward": 0,
+      "updates": 844,
+      "supported_witnesses": {
+        "driver": 6,
+        "support": 2
+      }
+    },
+    {
+      "platform": "linux",
+      "category": "barrier-natural",
+      "cases": 12,
+      "driver": 10,
+      "support": 0,
+      "limit": 2,
+      "round_trips": 0,
+      "outward": 0,
+      "updates": 4253,
+      "supported_witnesses": {
+        "driver": 6
+      }
+    }
+  ],
+  "physical": {
+    "windows": {
+      "actual_updates": 35400,
+      "completed_round_trips": 0,
+      "outward_legs": 1,
+      "declared_bytes": 16805121,
+      "episode_work_ceiling": 81920000
+    },
+    "linux": {
+      "actual_updates": 35400,
+      "completed_round_trips": 0,
+      "outward_legs": 1,
+      "declared_bytes": 16805281,
+      "episode_work_ceiling": 81920000
+    }
+  },
+  "legacy": [
+    {
+      "platform": "windows",
+      "test": "rgn.lab-physics-branch",
+      "stdout_identical": true
+    },
+    {
+      "platform": "windows",
+      "test": "rgn.lab-ground-physics",
+      "stdout_identical": true
+    },
+    {
+      "platform": "windows",
+      "file": "0.500000-0-0-0.csv",
+      "sha256": "df5613d5c7f2ffce6e44eb48ce4cf1acc22cdae9c9c6a91d5cbe9edf4806787d",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "file": "0.500000-0-1-0.csv",
+      "sha256": "26cf91893765b6c2dc176e5e55e2a2867fa6a159e300227913254259ed979608",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "file": "0.500000-1-0-0.csv",
+      "sha256": "110859738379ad8fbb9140b19be05560daad759b0560e2c087f78496b5fa1286",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "file": "0.500000-1-1-0.csv",
+      "sha256": "ca48eacdf2b24059a0305231f655f0316ee6f8f6ad7c3aea1141b225cdf0178c",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "file": "1.000000-0-0-0.csv",
+      "sha256": "e4b0ac1f0c37ff191f3570749e8b33d5ad92336403ffdede5f62b787f06612d5",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "file": "1.000000-0-1-0.csv",
+      "sha256": "45b35f677e0a51e575dcaba91f975ea6a39d96ece4436d6c98f6f8eed6fbc2e5",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "file": "1.000000-1-0-0.csv",
+      "sha256": "2e486a0085201ad0d5952a6bd0bff5a4f81a6c2d3b1035a29138a083e757a6d6",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "file": "1.000000-1-1-0.csv",
+      "sha256": "3bc1ce0ab1206c43be6ab3ba8654793c247a87ce14d57e78227f4565df6b1125",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "file": "2.000000-0-0-0.csv",
+      "sha256": "9f1adf472decf94b9de45bf0093ccb78564b52db0adfd3e876fc02d4a2877361",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "file": "2.000000-0-1-0.csv",
+      "sha256": "8d73bf421df7dfccb527bad28084245d28eaeb08991dd3e3752b2f3aca23073d",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "file": "2.000000-1-0-0.csv",
+      "sha256": "41e9f79dd911b45cabe0c39c42ff6182a0cf621b09595486a129468f1722447d",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "file": "2.000000-1-1-0.csv",
+      "sha256": "4e7572bed2b88b93ecff209e9317c2e2f2b9313adf5d23782dfeb8757c3ba285",
+      "bytes_identical": true
+    },
+    {
+      "platform": "windows",
+      "barrier_smoothing": 7,
+      "round_trips": 12,
+      "passed": true
+    },
+    {
+      "platform": "windows",
+      "barrier_smoothing": 8,
+      "round_trips": 12,
+      "passed": true
+    },
+    {
+      "platform": "linux",
+      "test": "rgn.lab-physics-branch",
+      "stdout_identical": true
+    },
+    {
+      "platform": "linux",
+      "test": "rgn.lab-ground-physics",
+      "stdout_identical": true
+    },
+    {
+      "platform": "linux",
+      "file": "0.500000-0-0-0.csv",
+      "sha256": "863f1e7bb0f100e32f0118131025985354dca711cbdb687f2a20f0bcd5a7eb18",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "file": "0.500000-0-1-0.csv",
+      "sha256": "78a14147d9d71cce2287774f6d06538ec3a36d450ef5ff9c4696c6df61655333",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "file": "0.500000-1-0-0.csv",
+      "sha256": "e5203a39a844bffdddec90b54bf434de6324210c8e657bee0bcbc32c4939798d",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "file": "0.500000-1-1-0.csv",
+      "sha256": "27cb325594e5453e8fec42267d236ffd883582c3a75ebc6546de583241ade8d0",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "file": "1.000000-0-0-0.csv",
+      "sha256": "47a781e253ff3a7c32666442d27645a6e41d672317e7cd230a22374a00be7f87",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "file": "1.000000-0-1-0.csv",
+      "sha256": "d069532cefd40083c07c1b6f986df398a57bb641bc33894802fa42cf4f1af212",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "file": "1.000000-1-0-0.csv",
+      "sha256": "18e80647fc05097800453d897ca5909968ff566676cccd00119d44647ad085e2",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "file": "1.000000-1-1-0.csv",
+      "sha256": "5e3575e58fdd03ae375efde128bcd77003a3816ae780cc5d37b1f22e4064e8a1",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "file": "2.000000-0-0-0.csv",
+      "sha256": "81b2cca6c6747fd7a1db21ba26f52445fa3d4370cf117511a7dfe45718b7fc89",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "file": "2.000000-0-1-0.csv",
+      "sha256": "efdcd89205c20153d1975caaeb89e3317eec139ae3df5583baae2eb7342dff6b",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "file": "2.000000-1-0-0.csv",
+      "sha256": "cd929d4d4251f56ec34ea96c08ff80c125f4819b989636603b8d3148d1efc802",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "file": "2.000000-1-1-0.csv",
+      "sha256": "4ad90b4ffb64f579c2038bee603678afbbc6f767ffdd107406d3a0781a40f96f",
+      "bytes_identical": true
+    },
+    {
+      "platform": "linux",
+      "barrier_smoothing": 7,
+      "round_trips": 12,
+      "passed": true
+    },
+    {
+      "platform": "linux",
+      "barrier_smoothing": 8,
+      "round_trips": 12,
+      "passed": true
+    }
+  ],
+  "cross_platform": {
+    "lf_identical_csvs": 43,
+    "total_csvs": 48,
+    "differences": [
+      {
+        "case": "flat-linear-9",
+        "maximum_absolute_differences": {
+          "vx": 2.98099999995749e-06,
+          "vz": 8.890000000021463e-14
+        }
+      },
+      {
+        "case": "barrier-linear-10",
+        "maximum_absolute_differences": {
+          "vx": 1.2819999999913456e-06,
+          "vy": 1.1504000000051029e-05,
+          "px": 4.800000001914384e-07,
+          "py": 2.8700000003212267e-06,
+          "distance": 3.900000001166859e-06,
+          "vz": 5.763504000000065e-07,
+          "pz": 1.1930000000381913e-07
+        }
+      },
+      {
+        "case": "barrier-natural-2",
+        "maximum_absolute_differences": {
+          "px": 3.3160000000032053e-07,
+          "vx": 6.869000000020442e-06,
+          "vy": 6.287999999965432e-06,
+          "py": 3.600000000325565e-07,
+          "vz": 6.631000000010406e-07,
+          "distance": 4.800000001914384e-07
+        }
+      },
+      {
+        "case": "barrier-natural-6",
+        "maximum_absolute_differences": {
+          "px": 5.51299999998478e-07,
+          "vx": 1.0431000000032942e-05,
+          "vy": 3.51700000000843e-06,
+          "vz": 1.0728999999994049e-06,
+          "work": 4.0
+        }
+      },
+      {
+        "case": "barrier-natural-10",
+        "maximum_absolute_differences": {
+          "px": 2.2053999999965823e-06,
+          "vx": 5.327999999993338e-05,
+          "vy": 1.8589999999818474e-05,
+          "vz": 3.963699999998127e-06,
+          "py": 4.699999998081239e-07,
+          "pz": 1.1920999999984194e-07,
+          "distance": 1.0000000010279564e-06
+        }
+      }
+    ],
+    "terminal_outcomes_equal": true,
+    "work_differences": [
+      {
+        "case": "barrier-natural-6",
+        "windows": 2995,
+        "linux": 2991
+      }
+    ],
+    "transient_work_may_differ": true
+  },
+  "source_regions": [
+    {
+      "source": "test/lab/tests/physics_branch_tests.cpp",
+      "journey_body_unchanged_since_matrix": true
+    },
+    {
+      "source": "test/lab/tests/ground_physics_tests.cpp",
+      "journey_body_unchanged_since_matrix": true
+    },
+    {
+      "source": "test/lab/tests/support/ground_world_fixture.h",
+      "journey_body_unchanged_since_matrix": true
+    },
+    {
+      "source": "test/lab/tests/support/ground_attempt_journey.h",
+      "journey_body_unchanged_since_matrix": true
+    }
+  ],
+  "shared_fixture_setup_identical": true,
+  "navigation_qualified": false,
+  "scope": "Private diagnostic. Two default CTests per OS, final direct replays and two ordinary Ground controls; no global, Java, Studio, Recast or benchmark campaign."
+}

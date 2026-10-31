@@ -47,6 +47,10 @@
 #include "support/worker_admission_contract.h"
 #include "support/world_inputs_contract.h"
 
+#if defined(RGN_HAS_GROUND)
+    #include "support/ground_attempt_journey.h"
+#endif
+
 // Jolt's prelude precedes its narrower headers.
 // clang-format off
 #include <Jolt/Jolt.h> // IWYU pragma: keep
@@ -866,8 +870,14 @@ void physicalAdmissionContracts() {
 }
 } // namespace
 
-int main() {
+int main(int argc, char** argv) {
     try {
+#if defined(RGN_HAS_GROUND)
+        if (argc > 1)
+            return test::ground::runAttemptJourney(argc, argv);
+#else
+        requireInputs(argc == 1 && argv, "Ground journey needs a Ground-enabled build");
+#endif
         test::worker_admission::run();
         test::source_readset::run(solverState);
         replayContracts();
