@@ -6,6 +6,7 @@ add_library(rgn_lab_world STATIC
     src/obstacle_motion.cpp
     src/physics_world.cpp
     src/physics/jolt_context.cpp
+    src/physics/jolt_branch.cpp
     src/scenario.cpp
     src/terrain.cpp
     src/geometry/box.cpp)
@@ -42,6 +43,16 @@ rgn_enable_clang_tidy(rgn.lab-agent-body)
 rgn_enable_owned_warnings(rgn.lab-agent-body)
 add_test(NAME rgn.lab-agent-body COMMAND rgn.lab-agent-body)
 set_tests_properties(rgn.lab-agent-body PROPERTIES LABELS "lab;physics;body;regression" TIMEOUT 60)
+
+# Private branch-state contract;the SDK-like agent/body target stays Jolt-free.
+add_executable(rgn.lab-physics-branch tests/physics_branch_tests.cpp)
+target_link_libraries(rgn.lab-physics-branch PRIVATE rgn_lab_world Jolt rgn_jolt_runtime)
+target_include_directories(rgn.lab-physics-branch SYSTEM PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../integrations/jolt)
+rgn_enable_clang_tidy(rgn.lab-physics-branch)
+rgn_enable_owned_warnings(rgn.lab-physics-branch)
+add_test(NAME rgn.lab-physics-branch COMMAND rgn.lab-physics-branch)
+set_tests_properties(rgn.lab-physics-branch PROPERTIES LABELS "lab;physics;branch;regression" TIMEOUT 120)
 
 # Test-only fault delivery after the real Jolt update; the Lab and SDK keep their
 # ordinary linkage. GNU/Itanium symbol wrapping is unavailable on MSVC/Apple ld.

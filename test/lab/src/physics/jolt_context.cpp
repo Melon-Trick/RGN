@@ -205,7 +205,7 @@ struct JoltStepAdmission {
 
 } // namespace
 
-void JoltPhysicsContext::observe() {
+PhysicsState JoltPhysicsContext::readObservation() const {
     auto& bodies = physics.GetBodyInterface();
     PhysicsState observed;
     observed.position = fromPhysics(bodies.GetPosition(agentBody));
@@ -214,19 +214,26 @@ void JoltPhysicsContext::observe() {
     observed.obstaclePosition = fromPhysics(bodies.GetPosition(obstacleBody));
     observed.obstacleContacts = obstacleContacts.load(std::memory_order_relaxed);
     observed.terrainContacts = terrainContacts.load(std::memory_order_relaxed);
-    state = observed;
+    return observed;
 }
-JoltPhysicsContext::~JoltPhysicsContext() {
-    if (initialized) {
-        auto& bodies = physics.GetBodyInterface();
-        for (const auto body : {agentBody, obstacleBody, terrainBody}) {
-            if (!body.IsInvalid()) {
-                bodies.RemoveBody(body);
-                bodies.DestroyBody(body);
-            }
+void JoltPhysicsContext::observe() {
+    state = readObservation();
+}
+void JoltPhysicsContext::clearBodies() {
+    auto& bodies = physics.GetBodyInterface();
+    for (auto* body : {&agentBody, &obstacleBody, &terrainBody}) {
+        if (!body->IsInvalid()) {
+            bodies.RemoveBody(*body);
+            bodies.DestroyBody(*body);
+            *body = JPH::BodyID{};
         }
     }
 }
+JoltPhysicsContext::~JoltPhysicsContext() {
+    if (initialized)
+        clearBodies();
+}
+
 void JoltPhysicsContext::OnContactAdded(const JPH::Body& first,
                                         const JPH::Body& second,
                                         const JPH::ContactManifold&,

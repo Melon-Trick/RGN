@@ -205,8 +205,16 @@ sépare maintenant le concept de cycle de vie commun du propriétaire Jolt :
 `physics/context.h` et `physics/jolt_context.h/.cpp`, sans allocation ou mode
 public supplémentaire. World compose les services ; sources, jobs, bodies et
 observations restent chez le backend non déplaçable.
-Le futur backend de contacts doit encore posséder capture solveur/faits externes,
-ressources/validité source/horloge ; les contrôles ciblés ne livrent pas ce raccord.
+La [branche privée Lab](../test/benchmarks/reports/lab-branch-state-20261031/README.md) possède désormais capture fermée solveur/propriétés,
+observations et temps ; `PhysicsBranchReplay` dans le même owner orchestre un
+rejeu synchrone sans Jolt, `JoltPhysicsBranch` possède payload et worker fourni.
+Ledger d'opérations parent sans refund et budget partagé métadonnées/payload
+restent distincts des ressources du worker/géométrie/solveur/CPU. Source lue
+seulement, refus typés et phases explicites, aucun certificat de fraîcheur future.
+Le scope `lab-physics-branch` sélectionne son seul contrat ; les quatre contrats
+Lab directs sont ajoutés seulement si leur contexte backend est modifié.
+Suite : composition privée au driver avec provenance et admission de tentative,
+puis parcours composés. Aucun mode SDK/C/Java/Studio de contact n'est livré.
 Le scope `java-driven-receipt`
 sélectionne trois seuls gardes Java/ABI ; le main Gradle ciblé est
 `JavaDrivenReceiptTest`. Le scope C distinct `driven-receipt-abi` garde ses

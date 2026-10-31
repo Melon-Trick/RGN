@@ -7,8 +7,10 @@
 
 #include <cmath>
 #include <concepts>
+#include <cstddef>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
 #include <variant>
@@ -16,6 +18,66 @@
 #include "step_preparation.h"
 
 namespace rgn::test_lab::physics_detail {
+
+// Attempt-owned ledger, deliberately independent of storage lifetime. Each API
+// attempt (capture/restart/step), including a refused or throwing one, consumes
+// one operation before backend work. No reset/refund; serialize shared borrowers.
+// This quota counts operations, not solver iterations, modelSteps or CPU time.
+class PhysicsBranchWork final {
+public:
+    explicit PhysicsBranchWork(std::size_t maximum) : maximum_(maximum) {}
+    ~PhysicsBranchWork() = default;
+    PhysicsBranchWork(const PhysicsBranchWork&) = delete;
+    PhysicsBranchWork& operator=(const PhysicsBranchWork&) = delete;
+    PhysicsBranchWork(PhysicsBranchWork&&) = delete;
+    PhysicsBranchWork& operator=(PhysicsBranchWork&&) = delete;
+    [[nodiscard]] bool admit() noexcept {
+        if (used_ >= maximum_)
+            return false;
+        ++used_;
+        return true;
+    }
+    [[nodiscard]] std::size_t used() const noexcept {
+        return used_;
+    }
+
+private:
+    const std::size_t maximum_;
+    std::size_t used_{};
+};
+
+enum class PhysicsBranchFailure {
+    none,
+    workLimit,
+    storageLimit,
+    invalidSource,
+    unsupportedSource,
+    staleObservation,
+    insufficientOutput,
+    sourceIsWorker,
+    invalidClock,
+    alreadyCaptured,
+    unavailableSnapshot,
+    bodyCreation,
+    restoreFailed,
+    requiresRestart,
+    poisoned
+};
+enum class PhysicsBranchPhase {
+    empty,
+    captured,
+    ready,
+    requiresRestart,
+    poisoned
+};
+
+struct PhysicsBranchStep {
+    // failure describes branch admission; an invoked physics result retains its
+    // own typed failure/consumed interval, even when branch admission succeeded.
+    PhysicsBranchFailure failure;
+    std::optional<PhysicsStepResult> physics;
+    float simulationTime;
+};
 
 // Private synchronous context contract for World lifecycle and step orchestration.
 // The context alone owns backend bodies, retained inputs, jobs and observations.
@@ -96,5 +158,45 @@ stepPhysicsContext(Context& context, Vec3 desiredVelocity, float simulationTime,
     if (const auto* refusal = std::get_if<PhysicsStepRefusal>(&preparation))
         return reject(refusal->cause, refusal->message);
     return context.applyStep(std::get<PreparedPhysicsStep>(preparation));
+}
+// Consumer-sized replay contract: independent state/capture formats stay in the
+// backend. A successful admission returns an actual physics receipt; failures
+// and exceptions never trigger a retry. All borrows are synchronous.
+template <class Branch>
+concept PhysicsBranchReplay = requires(Branch& branch, Vec3 desired, float interval) {
+    { branch.restart() } -> std::same_as<PhysicsBranchFailure>;
+    { branch.step(desired, interval) } -> std::same_as<PhysicsBranchStep>;
+};
+struct PhysicsBranchReplayResult {
+    std::size_t written;
+    PhysicsBranchFailure failure;
+    bool succeeded;
+};
+// Common orchestration, not a physics algorithm. For N controls, O(N) time plus
+// backend restart/steps, O(1) auxiliary storage and N caller-owned output slots.
+// No own allocation/publication. Stop at the first failure and retain every
+// returned receipt, including a completed failed update; no work/time refund.
+template <PhysicsBranchReplay Branch>
+[[nodiscard]] PhysicsBranchReplayResult replayPhysicsBranch(Branch& branch,
+                                                            std::span<const Vec3> controls,
+                                                            float interval,
+                                                            std::span<PhysicsStepResult> output) {
+    if (output.size() < controls.size())
+        return {0, PhysicsBranchFailure::insufficientOutput, false};
+    const auto restart = branch.restart();
+    if (restart != PhysicsBranchFailure::none)
+        return {0, restart, false};
+    std::size_t written{};
+    for (const auto control : controls) {
+        const auto value = branch.step(control, interval);
+        if (value.failure != PhysicsBranchFailure::none)
+            return {written, value.failure, false};
+        // Nonempty on successful branch admission is part of the producer contract.
+        const auto& physics = value.physics.value();
+        output[written++] = physics;
+        if (!physics.succeeded())
+            return {written, PhysicsBranchFailure::none, false};
+    }
+    return {written, PhysicsBranchFailure::none, true};
 }
 } // namespace rgn::test_lab::physics_detail

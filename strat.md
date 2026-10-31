@@ -42,8 +42,13 @@ retire le bloc d’admission couplé au World : contrat statique, source/temps
 explicites et application unique conservée, quatre seuls CTests par OS et
 sorties physiques identiques. Le [propriétaire de contexte](test/benchmarks/reports/lab-context-owner-20261031/README.md) sépare maintenant
 backend privé et cycle de vie statique : même allocation, remplacement atomique
-et pas unique, quatre contrats par OS. Priorité suivante : capture/validité
-solveur et ressources bornées du worker ; recherche cognitive58 reste distincte.
+et pas unique, quatre contrats par OS. La [capture physique privée](test/benchmarks/reports/lab-branch-state-20261031/README.md) possède maintenant
+source/solveur/temps fermés, worker explicitement fourni et recorder fixe. Replay
+commun sans Jolt, refus/phases et opérations cumulatives ; réservation partagée
+des seuls métadonnées/payload, sans prétendre borner worker/géométrie/RSS/CPU.
+Priorité suivante : composition privée avec le driver, provenance/validité et
+admission des ressources de tentative, puis parcours avant exposition. Aucun
+World vivant restauré ou modèle stateless chargé d'un World ; recherche58 distincte.
 Le [raccord de façade](test/benchmarks/reports/engine-driven-origin-20261030/README.md)
 transmet désormais ce même reçu après attente/replanification/publication.
 C++, C, Java et Studio transportent désormais les mêmes faits dans leurs

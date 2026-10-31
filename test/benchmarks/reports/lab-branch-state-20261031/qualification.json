@@ -1,0 +1,256 @@
+{
+  "base": "dbf489203d53e86e75361b2fada287d4331d416e",
+  "scope": "Five direct Lab CTests and fourteen tests from the exact Python scope module per OS. No Java/Studio/Recast/global campaign or native driver integration.",
+  "reference": {
+    "archive": "../lab-context-owner-20261031/evidence.tar.xz",
+    "sha256": "5cb4e8d3ec117af4387df2ad2163cdd0404a81356fb98a40ad1fb38ec598b5e8",
+    "qualified_base_inputs": 9
+  },
+  "platforms": {
+    "windows": {
+      "native_tests": 5,
+      "python_tests": 14,
+      "categories": [
+        {
+          "branch_category": 0,
+          "cases": 18,
+          "actual": 108,
+          "predicted": 216,
+          "detached": 108,
+          "contacts": 0,
+          "slept": 0,
+          "warmup": 0,
+          "snapshot_min": 334,
+          "snapshot_max": 334
+        },
+        {
+          "branch_category": 1,
+          "cases": 18,
+          "actual": 108,
+          "predicted": 216,
+          "detached": 108,
+          "contacts": 18,
+          "slept": 0,
+          "warmup": 3606,
+          "snapshot_min": 472,
+          "snapshot_max": 472
+        },
+        {
+          "branch_category": 2,
+          "cases": 18,
+          "actual": 108,
+          "predicted": 216,
+          "detached": 108,
+          "contacts": 18,
+          "slept": 18,
+          "warmup": 4432,
+          "snapshot_min": 472,
+          "snapshot_max": 472
+        },
+        {
+          "branch_category": 3,
+          "cases": 18,
+          "actual": 108,
+          "predicted": 216,
+          "detached": 108,
+          "contacts": 18,
+          "slept": 0,
+          "warmup": 1377,
+          "snapshot_min": 436,
+          "snapshot_max": 436
+        },
+        {
+          "branch_category": 4,
+          "cases": 18,
+          "actual": 108,
+          "predicted": 216,
+          "detached": 108,
+          "contacts": 18,
+          "slept": 0,
+          "warmup": 3608,
+          "snapshot_min": 472,
+          "snapshot_max": 544
+        }
+      ],
+      "artifacts": {
+        ".csv": 12,
+        ".json": 92,
+        ".ndjson": 57
+      },
+      "historical_stdout_rows": {
+        "rgn.lab-ground-physics": 854,
+        "rgn.lab-agent-body": 144,
+        "rgn.lab-update-observation": 2,
+        "rgn.lab-physics-admission": 25
+      },
+      "final_stages_seconds": {
+        "diff": 0.06408620000001974,
+        "revision": 0.03455910000047879,
+        "build": 10.815817099999549,
+        "catalog": 0.31596580000041286,
+        "tests": 10.37672720000046,
+        "python-test_development_scopes": 0.4022676999993564
+      }
+    },
+    "linux": {
+      "native_tests": 5,
+      "python_tests": 14,
+      "categories": [
+        {
+          "branch_category": 0,
+          "cases": 18,
+          "actual": 108,
+          "predicted": 216,
+          "detached": 108,
+          "contacts": 0,
+          "slept": 0,
+          "warmup": 0,
+          "snapshot_min": 334,
+          "snapshot_max": 334
+        },
+        {
+          "branch_category": 1,
+          "cases": 18,
+          "actual": 108,
+          "predicted": 216,
+          "detached": 108,
+          "contacts": 18,
+          "slept": 0,
+          "warmup": 3606,
+          "snapshot_min": 472,
+          "snapshot_max": 472
+        },
+        {
+          "branch_category": 2,
+          "cases": 18,
+          "actual": 108,
+          "predicted": 216,
+          "detached": 108,
+          "contacts": 18,
+          "slept": 18,
+          "warmup": 4432,
+          "snapshot_min": 472,
+          "snapshot_max": 472
+        },
+        {
+          "branch_category": 3,
+          "cases": 18,
+          "actual": 108,
+          "predicted": 216,
+          "detached": 108,
+          "contacts": 18,
+          "slept": 0,
+          "warmup": 1377,
+          "snapshot_min": 436,
+          "snapshot_max": 436
+        },
+        {
+          "branch_category": 4,
+          "cases": 18,
+          "actual": 108,
+          "predicted": 216,
+          "detached": 108,
+          "contacts": 18,
+          "slept": 0,
+          "warmup": 3608,
+          "snapshot_min": 472,
+          "snapshot_max": 544
+        }
+      ],
+      "artifacts": {
+        ".json": 92,
+        ".csv": 12,
+        ".ndjson": 57
+      },
+      "historical_stdout_rows": {
+        "rgn.lab-update-observation": 2,
+        "rgn.lab-physics-admission": 25,
+        "rgn.lab-agent-body": 144,
+        "rgn.lab-ground-physics": 854
+      },
+      "final_stages_seconds": {
+        "diff": 0.2726290849999984,
+        "revision": 0.043432797999997774,
+        "build": 90.854054133,
+        "catalog": 0.09683116500001177,
+        "tests": 22.548513770999993,
+        "python-test_development_scopes": 0.49923522299999945
+      }
+    }
+  },
+  "excluded_metrics": [
+    "initial_query_milliseconds",
+    "wall_clock_milliseconds"
+  ],
+  "remaining": {
+    "checked": 128,
+    "total": 222,
+    "open": 94,
+    "active_tickets": 11
+  },
+  "preservation": [
+    "bool initializePhysicsContext(:same lifecycle kernel",
+    "stepPhysicsContext(:same lifecycle kernel",
+    "test/lab/src/physics_world.cpp:unchanged",
+    "test/lab/include/rgn/test_lab/physics_world.h:unchanged",
+    "test/lab/src/physics/step_preparation.h:unchanged",
+    "backend outside observation/cleanup:unchanged",
+    "readObservation:old observation body,return value only",
+    "cleanup reviewed:agent/obstacle/terrain order,now invalidate destroyed IDs"
+  ],
+  "review": {
+    "strict_and_cognitive_runs": 8,
+    "passed": true,
+    "format_sources": 6,
+    "new_suppressions": 0,
+    "inherited_driver_cognitive": 58
+  },
+  "layout": {
+    "platforms": {
+      "windows": {
+        "before_bytes": 1424,
+        "after_bytes": 1328,
+        "saved_bytes": 96
+      },
+      "linux": {
+        "before_bytes": 1424,
+        "after_bytes": 1328,
+        "saved_bytes": 96
+      }
+    },
+    "scope": "Private branch metadata only;no worker,geometry,allocator/RSS or CPU gain claim. O(B) retained metadata unchanged."
+  },
+  "negative_cohorts": {
+    "after-windows": {
+      "passed": false,
+      "terminal_stage": "build"
+    },
+    "after-linux": {
+      "passed": false,
+      "terminal_stage": "build"
+    },
+    "ready-windows": {
+      "passed": false,
+      "terminal_stage": "build"
+    },
+    "ready-linux": {
+      "passed": false,
+      "terminal_stage": "build"
+    },
+    "qualified-windows": {
+      "passed": false,
+      "terminal_stage": "tests"
+    }
+  },
+  "cancelled_regenerations": [
+    "cancelled-build.json",
+    "cancelled-ready-build.json"
+  ],
+  "limits": [
+    "Private Lab only;no driver/SDK mode or new C/Java/Studio capability.",
+    "Caller pre-provisions one worker. Capture reservation covers sizeof(branch)+fixed payload only;worker/Jolt internals,pinned geometry,allocator bookkeeping/RSS excluded.",
+    "Shared caller operation ledger does not refund work;not modelSteps/solver iteration/CPU/deadline budget.",
+    "Closed current World roles only;immutable shapes/materials,no mutable custom extensions or constraints. No later live-source freshness/collision/route/parking certificate.",
+    "Next:source/time provenance and attempt resource admission at private IMotionDriverRollout composition,then composed journeys before exposure."
+  ]
+}

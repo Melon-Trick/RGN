@@ -43,8 +43,13 @@ isole maintenant source/temps/commande et admission Jolt : quatre seuls CTests
 par OS, cinq catégories, douze CSV et 149 fichiers JSON/NDJSON conservés par OS.
 Le [propriétaire de contexte](test/benchmarks/reports/lab-context-owner-20261031/README.md) est maintenant privé et réutilisable : façade inchangée,
 initialisation atomique et pas unique sous contrat statique, quatre seuls CTests
-par OS et 24 blocs conservés. Capturer ensuite solveur/faits externes/validité,
-horloge et ressources bornées ; aucun worker de contacts ou nouvelle autorité livré.
+par OS et 24 blocs conservés. La [branche physique privée](test/benchmarks/reports/lab-branch-state-20261031/README.md) possède maintenant capture
+fermée solveur/faits/horloge et worker fourni, sans mutation du World vivant.
+Cinq catégories, 90 variantes/540 pas source/1 620 prévisions par OS ; cinq seuls
+CTests et 14 tests Python de sélection. Mémoire payload/métadonnées et opérations
+bornées séparément ; worker/géométrie/CPU hors de ces quotas. Raccorder ensuite
+au driver privé avec provenance/validité et admission des ressources de tentative,
+puis qualifier les parcours composés. Aucune capacité SDK de contact/parking livrée.
 Compteur128/222 inchangé ; aucune case composite close.
 
 | Périmètre | État et suite |

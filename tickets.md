@@ -48,8 +48,13 @@ La [préparation physique commune](test/benchmarks/reports/lab-step-context-2026
 d’admission privé : quatre seuls CTests par OS, cinq catégories et sorties
 physiques conservées. Le [propriétaire de contexte](test/benchmarks/reports/lab-context-owner-20261031/README.md) est extrait avec cycle de vie
 statique commun : mêmes quatre contrats par OS, cinq catégories et 24 blocs
-conservés ; référence précédente réutilisée sans rebuild. Contact/parking
-restent ouverts ; recherche cognitive héritée 60→58 suivie
+conservés ; référence précédente réutilisée sans rebuild. La [capture privée possédée](test/benchmarks/reports/lab-branch-state-20261031/README.md)
+qualifie maintenant source/solveur/horloge fermés et rejeu sur worker fourni :
+90 variantes, 540 pas réels/1 620 prévus ou détachés par OS, cinq seuls CTests
+et 14 tests Python de sélection. Payload/métadonnées bornés, travail cumulatif
+distinct du solveur/CPU ; ressources du worker préadmis exclues de ce quota.
+Suite : raccord privé au driver avec provenance et admission de tentative.
+Contact/parking publics restent ouverts ; recherche cognitive héritée 60→58 suivie
 sous ARCH-001/LINT-002. Le probe de layout garde sa
 complexité cognitive héritée29 sous ARCH-001/LINT-002.
 Coût multidomaine qualifié : borne pure partagée, sans cache ni allocation ;

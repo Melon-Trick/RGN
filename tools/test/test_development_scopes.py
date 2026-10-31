@@ -18,6 +18,10 @@ class ScopeCompositionTests(unittest.TestCase):
     def setUp(self):
         self.policy = development.load_policy(development.POLICY)
 
+    def test_lab_branch_scope_is_private_and_component_only(self):
+        _, selected = compose_scopes(self.policy, ["lab-physics-branch"], [])
+        self.assertEqual(selected, {"targets": ["rgn.lab-physics-branch"], "tests": ["lab-physics-branch"], "java": False, "python": False})
+
     def test_motion_driver_evaluation_keeps_only_model_and_driven_contracts(self):
         _, model = compose_scopes(self.policy, ["motion-model-api"], [])
         self.assertEqual(model, {"targets": ["rgn.motion-model-api"], "tests": ["motion-model-api"], "java": False, "python": False})

@@ -48,6 +48,15 @@ le changement. `auto` et `full` restent disponibles pour les campagnes complète
 explicitement demandées ; ils ne sont pas le retour court de développement.
 Un passage ciblé ne qualifie que les contrats effectivement exécutés.
 
+`lab-physics-branch` construit et exécute uniquement `rgn.lab-physics-branch` :
+capture possédée, replay isolé, quotas et refus. Si le contexte backend commun
+est modifié, ajouter ses seuls consommateurs directs `lab-agent-body`,
+`lab-update-observation`, `lab-physics-admission`, `lab-ground-physics`.
+Pour une modification de sélection, ajouter `--scope tools --python-test
+test_development_scopes.py` : 14 tests dans la cohorte du 31 octobre, pas toute
+la suite Python. Réutiliser l'arbre configuré ; aucune campagne Java/Studio,
+Recast ou benchmark implicite. Ces passages ne livrent pas le raccord au driver.
+
 `motion-driver-evaluation` sélectionne seulement `motion-model-api` et
 `driven-motion` : adapter de rollout, ajustement, travail et refus. Pour le
 seul témoin de modèle ou de substitution, `motion-model-api` construit et

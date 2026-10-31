@@ -139,7 +139,9 @@ struct JoltPhysicsContext final : JPH::ContactListener {
                                                      float simulationTime,
                                                      float deltaTime) const;
     [[nodiscard]] PhysicsStepResult applyStep(const PreparedPhysicsStep& command);
+    [[nodiscard]] PhysicsState readObservation() const;
     void observe();
+    void clearBodies();
     void OnContactAdded(const JPH::Body& first,
                         const JPH::Body& second,
                         const JPH::ContactManifold&,

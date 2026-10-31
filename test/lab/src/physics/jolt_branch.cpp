@@ -1,0 +1,279 @@
+#include "jolt_branch.h"
+
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/test_lab/physics/step.h>
+
+#include <array>
+#include <atomic>
+#include <cmath>
+#include <cstddef>
+#include <cstring>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <span>
+#include <stdexcept>
+#include <utility>
+
+#include "context.h"
+#include "jolt_context.h"
+
+// Jolt's prelude must precede narrower Jolt headers.
+// clang-format off
+#include <Jolt/Jolt.h> // IWYU pragma: keep
+// clang-format on
+#include <Jolt/Physics/Body/Body.h>
+#include <Jolt/Physics/Body/BodyID.h>
+#include <Jolt/Physics/Body/BodyInterface.h>
+#include <Jolt/Physics/Body/BodyLock.h>
+#include <Jolt/Physics/Body/MotionProperties.h>
+#include <Jolt/Physics/Body/MotionType.h>
+#include <Jolt/Physics/EActivation.h>
+#include <Jolt/Physics/StateRecorder.h>
+
+namespace rgn::test_lab::physics_detail {
+namespace {
+// Fixed owned payload only: no stringstream/vector growth or file IO. Overrun
+// fails before copying bytes; failed streams never become a usable snapshot.
+// For S serialized bytes: O(S) copies, O(1) adapter storage; Jolt traversal,
+// body locks and internal temporary allocations retain their separate costs.
+class BoundedRecorder final : public JPH::StateRecorder {
+public:
+    explicit BoundedRecorder(std::span<std::byte> output) : output_(output), writing_(true) {}
+    explicit BoundedRecorder(std::span<const std::byte> input) : input_(input) {}
+    void WriteBytes(const void* data, std::size_t count) override {
+        if (failed_)
+            return;
+        if (!writing_ || count > output_.size() - position_) {
+            failed_ = true;
+            return;
+        }
+        if (count != 0)
+            std::memcpy(output_.data() + position_, data, count);
+        position_ += count;
+    }
+    void ReadBytes(void* data, std::size_t count) override {
+        if (failed_ || writing_ || count > input_.size() - position_) {
+            failed_ = true;
+            pastEnd_ = true;
+            if (count != 0)
+                std::memset(data, 0, count);
+            return;
+        }
+        if (count != 0)
+            std::memcpy(data, input_.data() + position_, count);
+        position_ += count;
+    }
+    [[nodiscard]] bool IsEOF() const override {
+        return pastEnd_;
+    }
+    [[nodiscard]] bool IsFailed() const override {
+        return failed_;
+    }
+    [[nodiscard]] std::size_t position() const noexcept {
+        return position_;
+    }
+
+private:
+    std::span<std::byte> output_;
+    std::span<const std::byte> input_;
+    std::size_t position_{};
+    bool writing_{};
+    bool failed_{};
+    bool pastEnd_{};
+};
+
+[[nodiscard]] bool sameObservation(const PhysicsState& a, const PhysicsState& b) noexcept {
+    return a.position == b.position && a.velocity == b.velocity
+           && a.obstaclePosition == b.obstaclePosition && a.active == b.active
+           && a.obstacleContacts == b.obstacleContacts && a.terrainContacts == b.terrainContacts;
+}
+[[nodiscard]] std::array<JPH::BodyID, 3> bodyIds(const JoltPhysicsContext& context) {
+    return {context.terrainBody, context.agentBody, context.obstacleBody};
+}
+} // namespace
+
+JoltPhysicsBranch::JoltPhysicsBranch(std::unique_ptr<JoltPhysicsContext> worker,
+                                     std::size_t maximumSnapshotBytes,
+                                     const RetainedMemoryBudget& captureMemory,
+                                     PhysicsBranchWork& work)
+    : work_(work), worker_(std::move(worker)), capacity_(maximumSnapshotBytes) {
+    if (!worker_ || !worker_->initialized || !worker_->inputs
+        || worker_->physics.GetNumBodies() != bodies_.size()
+        || !worker_->physics.GetConstraints().empty())
+        throw std::invalid_argument("branch requires an independently prepared World context");
+    if (capacity_ > std::numeric_limits<std::size_t>::max() - sizeof(*this))
+        throw std::invalid_argument("branch capture storage extent is not representable");
+    reservation_ = captureMemory.tryReserve(sizeof(*this) + capacity_);
+    if (!reservation_)
+        throw foundation_detail::MemoryBudgetExceeded{};
+    if (capacity_ != 0)
+        snapshot_ = std::make_unique<std::byte[]>(capacity_);
+}
+
+bool JoltPhysicsBranch::captureBodies(const JoltPhysicsContext& source) {
+    const auto ids = bodyIds(source);
+    const std::array roles{
+        JPH::EMotionType::Static, JPH::EMotionType::Dynamic, JPH::EMotionType::Kinematic};
+    for (std::size_t i = 0; i < ids.size(); ++i) {
+        const JPH::BodyLockRead lock(source.physics.GetBodyLockInterface(), ids[i]);
+        if (!lock.Succeeded() || !lock.GetBody().IsRigidBody()
+            || lock.GetBody().GetMotionType() != roles[i]
+            || ids[i].GetIndex() >= worker_->physics.GetMaxBodies())
+            return false;
+        const auto& body = lock.GetBody();
+        auto& captured = bodies_[i];
+        captured.id = ids[i];
+        captured.settings = body.GetBodyCreationSettings();
+        if (captured.settings.mCollisionGroup.GetGroupFilter())
+            return false;
+        captured.hasMotion = !body.IsStatic();
+        captured.dynamic = body.IsDynamic();
+        if (captured.hasMotion) {
+            const auto* motion = body.GetMotionProperties();
+            captured.inverseMass = motion->GetInverseMassUnchecked();
+            if (!std::isfinite(captured.inverseMass) || captured.inverseMass < 0)
+                return false;
+            if (captured.dynamic) {
+                captured.inverseInertia = motion->GetInverseInertiaDiagonal();
+                captured.inertiaRotation = motion->GetInertiaRotation();
+                // GetBodyCreationSettings reconstructs mass via reciprocal. Use
+                // the admitted actuator mass as the finite construction seed,
+                // then restore its actual stored inverse and inertia exactly.
+                // This preserves representable FLT_MAX inputs and changed body
+                // mass without a reciprocal-of-reciprocal rounding substitution.
+                captured.settings.mMassPropertiesOverride.mMass = source.inputs->agent.mass;
+            }
+        }
+    }
+    return true;
+}
+
+PhysicsBranchFailure JoltPhysicsBranch::capture(const JoltPhysicsContext& source,
+                                                float simulationTime) {
+    if (!work_.admit())
+        return PhysicsBranchFailure::workLimit;
+    if (phase_ == PhysicsBranchPhase::poisoned)
+        return PhysicsBranchFailure::poisoned;
+    if (phase_ != PhysicsBranchPhase::empty)
+        return PhysicsBranchFailure::alreadyCaptured;
+    if (&source == worker_.get())
+        return PhysicsBranchFailure::sourceIsWorker;
+    if (!std::isfinite(simulationTime))
+        return PhysicsBranchFailure::invalidClock;
+    if (!source.initialized || !source.inputs || !source.state.finite())
+        return PhysicsBranchFailure::invalidSource;
+    if (source.physics.GetNumBodies() != bodies_.size() || !source.physics.GetConstraints().empty()
+        || source.physics.GetCombineFriction() != worker_->physics.GetCombineFriction()
+        || source.physics.GetCombineRestitution() != worker_->physics.GetCombineRestitution())
+        return PhysicsBranchFailure::unsupportedSource;
+    try {
+        if (!captureBodies(source))
+            return PhysicsBranchFailure::unsupportedSource;
+        if (!sameObservation(source.state, source.readObservation()))
+            return PhysicsBranchFailure::staleObservation;
+        inputs_ = source.inputs;
+        settings_ = source.physics.GetPhysicsSettings();
+        BoundedRecorder recorder{std::span<std::byte>{snapshot_.get(), capacity_}};
+        source.physics.SaveState(recorder, JPH::EStateRecorderState::All);
+        if (recorder.IsFailed()) {
+            phase_ = PhysicsBranchPhase::poisoned;
+            return PhysicsBranchFailure::storageLimit;
+        }
+        snapshotBytes_ = recorder.position();
+        sourceState_ = source.state;
+        sourceTime_ = simulationTime;
+        time_ = simulationTime;
+        phase_ = PhysicsBranchPhase::captured;
+        return PhysicsBranchFailure::none;
+    } catch (...) {
+        phase_ = PhysicsBranchPhase::poisoned;
+        throw;
+    }
+}
+
+bool JoltPhysicsBranch::createBody(const BodySource& source, JPH::BodyID& published) {
+    auto& bodies = worker_->physics.GetBodyInterface();
+    auto* created = bodies.CreateBodyWithID(source.id, source.settings);
+    if (!created)
+        return false;
+    try {
+        if (source.hasMotion) {
+            auto* motion = created->GetMotionProperties();
+            motion->SetInverseMass(source.inverseMass);
+            if (source.dynamic)
+                motion->SetInverseInertia(source.inverseInertia, source.inertiaRotation);
+        }
+        bodies.AddBody(source.id, JPH::EActivation::DontActivate);
+    } catch (...) {
+        if (bodies.IsAdded(source.id))
+            bodies.RemoveBody(source.id);
+        bodies.DestroyBody(source.id);
+        throw;
+    }
+    published = source.id;
+    return true;
+}
+
+bool JoltPhysicsBranch::bindWorker() {
+    worker_->clearBodies();
+    worker_->inputs = inputs_;
+    worker_->physics.SetPhysicsSettings(settings_);
+    const std::array<JPH::BodyID*, 3> slots{
+        &worker_->terrainBody, &worker_->agentBody, &worker_->obstacleBody};
+    for (std::size_t i = 0; i < slots.size(); ++i)
+        if (!createBody(bodies_[i], *slots[i]))
+            return false;
+    worker_->physics.OptimizeBroadPhase();
+    bound_ = true;
+    return true;
+}
+
+PhysicsBranchFailure JoltPhysicsBranch::restart() {
+    if (!work_.admit())
+        return PhysicsBranchFailure::workLimit;
+    if (phase_ == PhysicsBranchPhase::empty)
+        return PhysicsBranchFailure::unavailableSnapshot;
+    if (phase_ == PhysicsBranchPhase::poisoned)
+        return PhysicsBranchFailure::poisoned;
+    phase_ = PhysicsBranchPhase::poisoned; // Exceptions can never publish a partly restored worker.
+    if (!bound_ && !bindWorker())
+        return PhysicsBranchFailure::bodyCreation;
+    BoundedRecorder recorder{std::span<const std::byte>{snapshot_.get(), snapshotBytes_}};
+    if (!worker_->physics.RestoreState(recorder) || recorder.IsFailed()
+        || recorder.position() != snapshotBytes_)
+        return PhysicsBranchFailure::restoreFailed;
+    worker_->state = sourceState_;
+    worker_->obstacleContacts.store(sourceState_.obstacleContacts, std::memory_order_relaxed);
+    worker_->terrainContacts.store(sourceState_.terrainContacts, std::memory_order_relaxed);
+    worker_->error.clear();
+    if (!sameObservation(worker_->readObservation(), sourceState_))
+        return PhysicsBranchFailure::restoreFailed;
+    time_ = sourceTime_;
+    phase_ = PhysicsBranchPhase::ready;
+    return PhysicsBranchFailure::none;
+}
+
+PhysicsBranchStep JoltPhysicsBranch::step(Vec3 desiredVelocity, float deltaTime) {
+    if (!work_.admit())
+        return {PhysicsBranchFailure::workLimit, std::nullopt, time_};
+    if (phase_ == PhysicsBranchPhase::poisoned)
+        return {PhysicsBranchFailure::poisoned, std::nullopt, time_};
+    if (phase_ == PhysicsBranchPhase::empty)
+        return {PhysicsBranchFailure::unavailableSnapshot, std::nullopt, time_};
+    if (phase_ != PhysicsBranchPhase::ready)
+        return {PhysicsBranchFailure::requiresRestart, std::nullopt, time_};
+    const auto nextTime = time_ + deltaTime;
+    if (desiredVelocity.finite() && std::isfinite(deltaTime) && deltaTime > 0
+        && (!std::isfinite(nextTime) || nextTime <= time_))
+        return {PhysicsBranchFailure::invalidClock, std::nullopt, time_};
+    phase_ = PhysicsBranchPhase::requiresRestart;
+    auto result = stepPhysicsContext(*worker_, desiredVelocity, time_, deltaTime);
+    if (result.completed())
+        time_ = nextTime;
+    if (result.succeeded())
+        phase_ = PhysicsBranchPhase::ready;
+    return {PhysicsBranchFailure::none, result, time_};
+}
+} // namespace rgn::test_lab::physics_detail

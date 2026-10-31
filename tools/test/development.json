@@ -164,6 +164,12 @@
       "java": false,
       "python": false
     },
+    "lab-physics-branch": {
+      "targets": ["rgn.lab-physics-branch"],
+      "tests": ["lab-physics-branch"],
+      "java": false,
+      "python": false
+    },
     "lab-agent-body": {
       "targets": ["rgn.lab-agent-body"],
       "tests": ["lab-agent-body"],

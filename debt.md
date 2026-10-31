@@ -539,9 +539,16 @@ backend Jolt privé non déplaçable et orchestration statique commune. Même al
 ordre des champs/lease/destruction et opérations ; quatre seuls CTests par OS,
 cinq catégories18/24/36/18/18 et 24 blocs conservés. Ancien chemin retiré, revues
 stricte/cognitive des trois unités propres. Pas de budget de workers déduit.
-Le contact exige encore capture solveur/faits externes, validité source, horloge
-possédée et ressources de son contexte de rollout,
-sans World vivant caché dans le modèle. API/ABI/défauts/budgets conservés.
+La [capture fermée privée](test/benchmarks/reports/lab-branch-state-20261031/README.md) possède maintenant solveur/propriétés externes,
+observations et horloge ; rejeu sur worker fourni, jamais sur World vivant.
+90 variantes dans cinq catégories, 540 pas réels et 1 620 pas de branche par OS ;
+cinq seuls CTests et 14 tests Python de sélection. Observations périmées, stockage,
+travail, clock, poison et reçu physique en échec gardent leurs refus. Le quota
+mémoire couvre métadonnées/payload seulement ; worker Jolt, géométrie et RSS restent
+hors portée. Travail cumulatif en opérations, sans remboursement à destruction,
+distinct des crédits modèle/solveur/CPU. Suite : adaptateur privé de driver et
+admission de tentative avec provenance/fraîcheur, puis parcours composés ; pas
+de parking/contact SDK livré. API/ABI/défauts/budgets publics conservés.
 Les capacités physiques restent à raccorder ; aucun nouveau mode de navigation.
 Le probe de layout garde son `main` cognitif29 hérité, reproduit à la référence ;
 constat ARCH-001/LINT-002, sans prétendre une revue cognitive globale passante.
@@ -951,6 +958,13 @@ des occurrences de l’ancien World : ses plages/identités devront être récon
 sur des fragments actuels lors du rejeu concerné, sans simple réécriture de chemins
 ou approbation nouvelle implicite. Les réglages/limites Lab manuels hérités restent
 à traiter avant de multiplier les contextes ; aucune baseline élargie ici.
+La [branche physique privée](test/benchmarks/reports/lab-branch-state-20261031/README.md) réutilise le contexte et le budget mémoire commun,
+avec replay sous concept indépendant de Jolt et états/refus synchrones. Huit
+revues strictes/cognitives passent, sans nouvelle suppression. Métadonnées
+1 424→1 328 octets sur les deux OS par ordre des champs alignés, O(B) inchangé,
+sans gain CPU/RSS annoncé. Le quota de capture exclut explicitement worker,
+géométrie et allocations Jolt ; leur admission de tentative et le raccord au
+driver restent ouverts, sans certification générale de fraîcheur/contact.
 
 Le [coût de travail réservé](test/benchmarks/reports/reserved-driven-work-20261030/README.md)
 reste désormais indépendant de l'admission du candidat ; correction dans le

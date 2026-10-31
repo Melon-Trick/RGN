@@ -89,12 +89,19 @@ isole aussi source, temps et admission Jolt sous contrat statique ; sa commande
 privée reste appliquée une seule fois par World. Le [contexte privé Jolt](../test/benchmarks/reports/lab-context-owner-20261031/README.md)
 possède maintenant les ressources sous le contrat statique d’initialisation/pas,
 séparé de la façade World ; aucune sélection publique ou allocation supplémentaire.
-Aucun port SDK nouveau.
-Un futur contexte de contact devra posséder
-snapshot, sources/observations, temps et workspaces isolés sous limites
-explicites, sans mutation du World vivant ni cache global implicite. La preuve
-suppose topologie et propriétés compatibles ; ses334–814 octets de snapshot
-n’incluent pas les ressources du monde physique et ne sont pas un budget livré.
+La [branche privée Lab](../test/benchmarks/reports/lab-branch-state-20261031/README.md) possède maintenant capture fermée, faits réels, horloge et
+worker fourni. Rejeu commun sous `PhysicsBranchReplay` sans mutation du World
+vivant ; état/exception/refus explicites, aucune relance ou autorité implicite.
+La source ne survit pas nécessairement aux replays. Les quotas mémoire partagés
+bornent métadonnées/payload seulement ; worker, géométrie et allocations Jolt
+ont leurs admissions propres. Travail parent cumulatif en opérations, distinct
+des crédits modèle/solveur/CPU. Payload mesuré334–544 octets dans les nouvelles
+fixtures, sans borne RSS ou certificat de contact/parking/fraîcheur future.
+Le driver compose encore son adapter stateless. Le prochain raccord privé doit
+lier source/observation/temps et ressources de tentative, prévoir la réponse aux
+contrôles choisis puis appliquer ces contrôles une seule fois. Ne pas transmettre
+la vitesse prévue à un second servo. Aucun port SDK nouveau ; parcours composés
+à qualifier avant exposition.
 
 ## Observation et exécution
 
