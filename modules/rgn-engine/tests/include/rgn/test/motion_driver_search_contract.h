@@ -384,13 +384,13 @@ inline std::size_t coupledRefusal(bool nonfinite) {
         }
     return count;
 }
-inline std::size_t coupledFailure(bool quota) {
+inline std::size_t coupledFailure(bool quota, std::size_t additionalPrefix = 0) {
     std::size_t count{};
     // A finite strictly positive separable merit uses all existing coordinate probes.
     // The next callback belongs to coupled restoration, after 2+D*(4R+9) calls.
     constexpr std::size_t coordinateCalls = 2U + 7U * (4U * 5U + 9U);
     for (std::size_t extra : {1U, 3U, 9U}) {
-        const auto throwAt = coordinateCalls + extra;
+        const auto throwAt = coordinateCalls + additionalPrefix + extra;
         std::size_t calls{}, used{};
         const auto evaluate = [&](const NavigationMotionControl& control) {
             require(control.valid(), "failure-path proposals remain valid");
@@ -427,6 +427,87 @@ inline void coupledContracts() {
               << "\ncontrol_search_coupled_end\n";
 }
 
+struct ActiveFaceScore {
+    std::array<std::size_t, 3> axes;
+    double target;
+    double firstSign;
+    double secondSign;
+    MotionControlScore operator()(const NavigationMotionControl& control) const {
+        require(control.valid(), "domain proposals remain normalized");
+        const double x = double(control.*fields[axes[0]]);
+        const double y = double(control.*fields[axes[1]]), z = double(control.*fields[axes[2]]);
+        const double error = x - target;
+        const double active =
+            y == firstSign && z == secondSign ? std::max(0., error * error - .0001) : 1;
+        const double violation =
+            (y - firstSign) * (y - firstSign) + (z - secondSign) * (z - secondSign) + active;
+        return {x * x + y * y + z * z, violation == 0, violation};
+    }
+};
+inline void activeFaceCase(
+    std::array<std::size_t, 3> axes, double target, double first, double second, int sweeps) {
+    ActiveFaceScore evaluate{axes, target, first, second};
+    NavigationMotionControl witness;
+    witness.*fields[axes[0]] = float(target);
+    witness.*fields[axes[1]] = float(first);
+    witness.*fields[axes[2]] = float(second);
+    require(evaluate(witness).admissible, "independent hybrid-face witness is admissible");
+    const auto result = selectMotionControl(evaluate, {}, sweeps, true);
+    require(result.score.admissible && result.score.violation == 0
+                && evaluate(result.control).admissible,
+            "a later actuator face cannot hide a distant feasible earlier actuator");
+}
+inline std::size_t faceVariants(std::array<std::size_t, 3> axes) {
+    std::size_t cases{};
+    for (double target : {-.75, -.5, -.25, .25, .5, .75})
+        for (double first : {-1., 1.})
+            for (double second : {-1., 1.})
+                for (int sweeps : {1, 2, 4}) {
+                    activeFaceCase(axes, target, first, second, sweeps);
+                    ++cases;
+                }
+    return cases;
+}
+inline std::size_t outerGapContracts() {
+    std::size_t cases{};
+    for (const auto field : fields)
+        for (double target : {-.5, -.25, -.125, .125, .25, .5})
+            for (int sweeps : {1, 2, 4}) {
+                const auto evaluate = [&](const NavigationMotionControl& control) {
+                    require(control.valid(), "outer-gap probes remain normalized");
+                    const double error = double(control.*field) - target;
+                    const double violation = std::abs(error) <= .001 ? 0 : 1;
+                    return MotionControlScore{0, violation == 0, violation};
+                };
+                NavigationMotionControl witness;
+                witness.*field = float(target);
+                require(evaluate(witness).admissible,
+                        "independent finite-width outer-domain witness");
+                const auto result = selectMotionControl(evaluate, {}, sweeps, true);
+                require(result.score.admissible && evaluate(result.control).admissible,
+                        "flat local models cannot suppress unsampled outer actuator intervals");
+                ++cases;
+            }
+    return cases;
+}
+
+inline void domainContracts() {
+    std::size_t cases{};
+    for (std::size_t i = 0; i < fields.size(); ++i)
+        for (std::size_t j = i + 1; j < fields.size(); ++j)
+            for (std::size_t k = j + 1; k < fields.size(); ++k)
+                cases += faceVariants({i, j, k});
+    const auto gaps = outerGapContracts();
+    constexpr std::size_t localModels = std::size_t{5} * (2U * 7U + 21U + 1U);
+    const auto exceptions =
+        coupledFailure(false, localModels) + coupledFailure(false, localModels + 56U);
+    const auto quotas = coupledFailure(true, localModels) + coupledFailure(true, localModels + 56U);
+    require(cases == 2520 && gaps == 126 && exceptions == 6 && quotas == 6,
+            "domain faces and late callback failure categories execute");
+    std::cout << "control_search_domain faces=" << cases << " gaps=" << gaps
+              << " exceptions=" << exceptions << " quotas=" << quotas << '\n';
+}
+
 inline void run() {
     const auto substituted = substitution(), admitted = admissionPriority(), tied = tiePolicy();
     const auto exceptions = exceptionPropagation(), bounded = boundedWork();
@@ -436,5 +517,6 @@ inline void run() {
               << " ties=" << tied << " exceptions=" << exceptions << " bounded=" << bounded << '\n';
     nonfiniteContracts();
     coupledContracts();
+    domainContracts();
 }
 } // namespace rgn::test::control_search_contract

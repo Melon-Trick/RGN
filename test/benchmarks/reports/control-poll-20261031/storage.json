@@ -1,0 +1,16 @@
+{
+  "scratch": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\control-poll-20261031",
+  "logical_files": 515,
+  "logical_bytes": 16464737,
+  "canonical_files": 333,
+  "archive_bytes": 1345000,
+  "windows_retired": true,
+  "linux": {
+    "path": "/tmp/rgn-control-poll-20261031",
+    "verified_files": [],
+    "present": false,
+    "scope": "Final scratch absent; completed phases copied earlier. No assertion of complete historical /tmp retention from this final check."
+  },
+  "policy": "Verify every owned workspace file against the archive, then retire only this exact scratch. Configured builds and active references retained. No SDK/worktree or binary copy.",
+  "free_bytes_after": 162572541952
+}

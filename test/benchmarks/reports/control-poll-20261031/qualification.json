@@ -1,0 +1,482 @@
+{
+  "parent": "25a59f3f30a7d4f01cbe8fc25c8cf0e521ef114b",
+  "native": {
+    "windows": {
+      "contracts": [
+        "rgn.motion-model-api",
+        "rgn.driven-motion",
+        "rgn.driven-motion-api",
+        "rgn.movement-controller",
+        "rgn.lab-physics-branch"
+      ],
+      "changed_stdout": {
+        "rgn.driven-motion": [
+          [
+            "reserved_work kind=0 origin_y=0 actual=2425 reported=2425 preserved=1",
+            "reserved_work kind=0 origin_y=0 actual=2880 reported=2880 preserved=1"
+          ],
+          [
+            "reserved_work kind=0 origin_y=3 actual=2425 reported=2425 preserved=1",
+            "reserved_work kind=0 origin_y=3 actual=2880 reported=2880 preserved=1"
+          ]
+        ],
+        "rgn.driven-motion-api": [],
+        "rgn.movement-controller": [],
+        "rgn.lab-physics-branch": []
+      },
+      "driver_traces": [
+        "driver_trace case=0 calls=111 digest=16508698272842936106 result=10980177419232933452",
+        "driver_trace case=1 calls=121 digest=7533675858486251843 result=13130678303459955102",
+        "driver_trace case=2 calls=166 digest=17945617269005627743 result=8200669083585850745",
+        "driver_trace case=3 calls=181 digest=12597769670575205656 result=2017174584656901470",
+        "driver_trace case=4 calls=276 digest=1202058533129453041 result=15698689732881567778",
+        "driver_trace case=5 calls=301 digest=18421292468093884389 result=392298869467853470",
+        "driver_trace case=6 calls=111 digest=4788801754668387713 result=2779831814317515313",
+        "driver_trace case=7 calls=121 digest=7202397687780275711 result=15118321537736675742",
+        "driver_trace case=8 calls=166 digest=15134496133827558983 result=11320587790428345376",
+        "driver_trace case=9 calls=181 digest=8332048328630979586 result=13647427137353381214",
+        "driver_trace case=10 calls=276 digest=12585059419601494296 result=10700221285701984459",
+        "driver_trace case=11 calls=301 digest=18129142361493294854 result=9033618896924045982",
+        "driver_trace case=12 calls=111 digest=14892886843938250675 result=15756946603559249273",
+        "driver_trace case=13 calls=121 digest=14268893688657278801 result=3943752458467862111",
+        "driver_trace case=14 calls=166 digest=6666065927331172606 result=2511490308165662937",
+        "driver_trace case=15 calls=181 digest=17526972302580344787 result=6181399671750491387",
+        "driver_trace case=16 calls=276 digest=13949401691669300912 result=5604629182835978799",
+        "driver_trace case=17 calls=301 digest=14405448233384326181 result=13040154106470553383",
+        "driver_trace case=18 calls=111 digest=13471471658064133971 result=16456510726174146046",
+        "driver_trace case=19 calls=121 digest=1561607794242911657 result=5690717008323102303",
+        "driver_trace case=20 calls=166 digest=8751733703437149201 result=4863881803905538646",
+        "driver_trace case=21 calls=181 digest=17633271760155460821 result=10759196447898328315",
+        "driver_trace case=22 calls=276 digest=7252501683686607053 result=120599532801156948",
+        "driver_trace case=23 calls=301 digest=7123705699269025802 result=15641781416865609511",
+        "driver_trace case=24 calls=111 digest=7534842727751938911 result=11273395068852035731",
+        "driver_trace case=25 calls=121 digest=603951209487136363 result=2009594147128459301",
+        "driver_trace case=26 calls=166 digest=2437974562306204402 result=13187772775377326980",
+        "driver_trace case=27 calls=181 digest=12997905844059686707 result=185726290867490281",
+        "driver_trace case=28 calls=276 digest=11041698815197750263 result=3494570581264558932",
+        "driver_trace case=29 calls=301 digest=14997136193212465218 result=15368251566819855893",
+        "driver_trace case=30 calls=111 digest=6571373629963724872 result=17797316076872903112",
+        "driver_trace case=31 calls=121 digest=4773698039219959679 result=3192016443284426789",
+        "driver_trace case=32 calls=166 digest=10794247954557985818 result=12181955851737935575",
+        "driver_trace case=33 calls=181 digest=6441578378806691790 result=2603229795964018153",
+        "driver_trace case=34 calls=276 digest=1672592368507035635 result=3097582338915448855",
+        "driver_trace case=35 calls=301 digest=1576822817653499677 result=16596457630296481301"
+      ],
+      "new_cases": 2658,
+      "legacy_windows_prefix_exact": true,
+      "recast": {
+        "command": [
+          "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\native\\tests\\rgn.driven-motion.exe",
+          "--recast-support",
+          "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\test\\fixtures\\recast-v1.6.0"
+        ],
+        "returncode": 0,
+        "elapsed_seconds": 0.75,
+        "binary_sha256": "35e60b752862feecc8866b1aba1c13730043bea80ed40e4b1935a0c21c7d3b30",
+        "fixtures": {
+          "dungeon.obj": "6b157db01f8eaa4b0290d18bd8d6515e969f674213de6f3a3e014f82ae1facc4",
+          "nav_test.obj": "ed27fc1a85ef73faa4d0621d640b67842e9081606e732267c662327c35fabc0f",
+          "undulating.obj": "3207fee6720faa45f9a677e2a64e1be516318efee94cb0c7ef15a55c288fa2ff"
+        },
+        "reference_report": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\test\\benchmarks\\reports\\driven-support-selection-20261031",
+        "retained_log_matches": {
+          "recast-windows/native.log": true
+        }
+      }
+    },
+    "linux": {
+      "contracts": [
+        "rgn.motion-model-api",
+        "rgn.driven-motion",
+        "rgn.driven-motion-api",
+        "rgn.movement-controller",
+        "rgn.lab-physics-branch"
+      ],
+      "changed_stdout": {
+        "rgn.driven-motion": [
+          [
+            "reserved_work kind=0 origin_y=0 actual=2425 reported=2425 preserved=1",
+            "reserved_work kind=0 origin_y=0 actual=2880 reported=2880 preserved=1"
+          ],
+          [
+            "reserved_work kind=0 origin_y=3 actual=2425 reported=2425 preserved=1",
+            "reserved_work kind=0 origin_y=3 actual=2880 reported=2880 preserved=1"
+          ]
+        ],
+        "rgn.driven-motion-api": [],
+        "rgn.movement-controller": [],
+        "rgn.lab-physics-branch": []
+      },
+      "driver_traces": [
+        "driver_trace case=0 calls=111 digest=16508698272842936106 result=10980177419232933452",
+        "driver_trace case=1 calls=121 digest=7533675858486251843 result=13130678303459955102",
+        "driver_trace case=2 calls=166 digest=17945617269005627743 result=8200669083585850745",
+        "driver_trace case=3 calls=181 digest=12597769670575205656 result=2017174584656901470",
+        "driver_trace case=4 calls=276 digest=1202058533129453041 result=15698689732881567778",
+        "driver_trace case=5 calls=301 digest=18421292468093884389 result=392298869467853470",
+        "driver_trace case=6 calls=111 digest=4788801754668387713 result=2779831814317515313",
+        "driver_trace case=7 calls=121 digest=7202397687780275711 result=15118321537736675742",
+        "driver_trace case=8 calls=166 digest=15134496133827558983 result=11320587790428345376",
+        "driver_trace case=9 calls=181 digest=8332048328630979586 result=13647427137353381214",
+        "driver_trace case=10 calls=276 digest=12585059419601494296 result=10700221285701984459",
+        "driver_trace case=11 calls=301 digest=18129142361493294854 result=9033618896924045982",
+        "driver_trace case=12 calls=111 digest=14892886843938250675 result=15756946603559249273",
+        "driver_trace case=13 calls=121 digest=14268893688657278801 result=3943752458467862111",
+        "driver_trace case=14 calls=166 digest=6666065927331172606 result=2511490308165662937",
+        "driver_trace case=15 calls=181 digest=17526972302580344787 result=6181399671750491387",
+        "driver_trace case=16 calls=276 digest=13949401691669300912 result=5604629182835978799",
+        "driver_trace case=17 calls=301 digest=14405448233384326181 result=13040154106470553383",
+        "driver_trace case=18 calls=111 digest=13471471658064133971 result=16456510726174146046",
+        "driver_trace case=19 calls=121 digest=1561607794242911657 result=5690717008323102303",
+        "driver_trace case=20 calls=166 digest=8751733703437149201 result=4863881803905538646",
+        "driver_trace case=21 calls=181 digest=17633271760155460821 result=10759196447898328315",
+        "driver_trace case=22 calls=276 digest=7252501683686607053 result=120599532801156948",
+        "driver_trace case=23 calls=301 digest=7123705699269025802 result=15641781416865609511",
+        "driver_trace case=24 calls=111 digest=7534842727751938911 result=11273395068852035731",
+        "driver_trace case=25 calls=121 digest=603951209487136363 result=2009594147128459301",
+        "driver_trace case=26 calls=166 digest=2437974562306204402 result=13187772775377326980",
+        "driver_trace case=27 calls=181 digest=12997905844059686707 result=185726290867490281",
+        "driver_trace case=28 calls=276 digest=11041698815197750263 result=3494570581264558932",
+        "driver_trace case=29 calls=301 digest=14997136193212465218 result=15368251566819855893",
+        "driver_trace case=30 calls=111 digest=6571373629963724872 result=17797316076872903112",
+        "driver_trace case=31 calls=121 digest=4773698039219959679 result=3192016443284426789",
+        "driver_trace case=32 calls=166 digest=10794247954557985818 result=12181955851737935575",
+        "driver_trace case=33 calls=181 digest=6441578378806691790 result=2603229795964018153",
+        "driver_trace case=34 calls=276 digest=1672592368507035635 result=3097582338915448855",
+        "driver_trace case=35 calls=301 digest=1576822817653499677 result=16596457630296481301"
+      ],
+      "new_cases": 2658,
+      "legacy_windows_prefix_exact": false,
+      "recast": {
+        "command": [
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless/native/tests/rgn.driven-motion",
+          "--recast-support",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/fixtures/recast-v1.6.0"
+        ],
+        "returncode": 0,
+        "elapsed_seconds": 0.6867164589999675,
+        "binary_sha256": "7a9e5688633e44e5df2d22654b37b0af5afe0c443541289dbbd4e0affe4b2bac",
+        "fixtures": {
+          "dungeon.obj": "6b157db01f8eaa4b0290d18bd8d6515e969f674213de6f3a3e014f82ae1facc4",
+          "nav_test.obj": "ed27fc1a85ef73faa4d0621d640b67842e9081606e732267c662327c35fabc0f",
+          "undulating.obj": "3207fee6720faa45f9a677e2a64e1be516318efee94cb0c7ef15a55c288fa2ff"
+        },
+        "reference_report": "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/benchmarks/reports/driven-support-selection-20261031",
+        "retained_log_matches": {
+          "recast-linux/native.log": true
+        }
+      }
+    }
+  },
+  "physical": {
+    "windows": {
+      "cases": 48,
+      "old_outward": 20,
+      "outward": 26,
+      "old_roundtrips": 16,
+      "roundtrips": 19,
+      "old_complete_csv_exact": 16,
+      "all_csv_exact": [
+        "flat-linear-0",
+        "flat-linear-2",
+        "flat-linear-4",
+        "flat-linear-5",
+        "flat-linear-6",
+        "flat-linear-7",
+        "flat-linear-8",
+        "flat-linear-9",
+        "flat-linear-10",
+        "flat-linear-11",
+        "barrier-linear-4",
+        "barrier-linear-7",
+        "barrier-linear-8",
+        "barrier-linear-9",
+        "barrier-linear-10",
+        "barrier-linear-11",
+        "barrier-natural-4"
+      ],
+      "new_roundtrips": [
+        "barrier-spline-5",
+        "barrier-natural-0",
+        "barrier-natural-11"
+      ],
+      "new_outward": [
+        "barrier-linear-0",
+        "barrier-spline-1",
+        "barrier-spline-5",
+        "barrier-spline-7",
+        "barrier-natural-7",
+        "barrier-natural-11"
+      ],
+      "refusals": {
+        "status=4": 24,
+        "status=5": 4,
+        "terminal_certificate": 1
+      },
+      "actuator_grid_witnesses": {
+        "supported": 1,
+        "no_supported_grid_witness": 23
+      },
+      "max_work": 913614,
+      "work_before": 8978828,
+      "work_after": 10095477
+    },
+    "linux": {
+      "cases": 48,
+      "old_outward": 20,
+      "outward": 26,
+      "old_roundtrips": 16,
+      "roundtrips": 18,
+      "old_complete_csv_exact": 16,
+      "all_csv_exact": [
+        "flat-linear-0",
+        "flat-linear-2",
+        "flat-linear-4",
+        "flat-linear-5",
+        "flat-linear-6",
+        "flat-linear-7",
+        "flat-linear-8",
+        "flat-linear-9",
+        "flat-linear-10",
+        "flat-linear-11",
+        "barrier-linear-4",
+        "barrier-linear-7",
+        "barrier-linear-8",
+        "barrier-linear-9",
+        "barrier-linear-10",
+        "barrier-linear-11",
+        "barrier-natural-4"
+      ],
+      "new_roundtrips": [
+        "barrier-spline-5",
+        "barrier-natural-11"
+      ],
+      "new_outward": [
+        "barrier-linear-0",
+        "barrier-spline-1",
+        "barrier-spline-5",
+        "barrier-spline-7",
+        "barrier-natural-7",
+        "barrier-natural-11"
+      ],
+      "refusals": {
+        "status=4": 25,
+        "status=5": 4,
+        "terminal_certificate": 1
+      },
+      "actuator_grid_witnesses": {
+        "supported": 1,
+        "no_supported_grid_witness": 24
+      },
+      "max_work": 913614,
+      "work_before": 8986943,
+      "work_after": 10092800
+    }
+  },
+  "sources": {
+    "modules/rgn-engine/internal/rgn/motion/models/motion_driver_search.h": {
+      "lf_sha256": "8910cdb39deefee270b4c026e7052af281655d1c9240bf5f87f09109792af0d4",
+      "lines": 495
+    },
+    "modules/rgn-engine/tests/include/rgn/test/motion_driver_search_contract.h": {
+      "lf_sha256": "9d05488e4877c23ac4c40ed759d7281f875dabcec9209ea1f584fce646f894f1",
+      "lines": 522
+    }
+  },
+  "csv_references_verified": 34,
+  "review": [
+    {
+      "source": "modules/rgn-engine/internal/rgn/motion/models/motion_driver_search.h",
+      "version": "candidate",
+      "mode": "strict",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/internal/rgn/motion/models/motion_driver_search.h",
+        "--config-file",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/.clang-tidy",
+        "--warnings-as-errors=*",
+        "--",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/include",
+        "-O3",
+        "-DNDEBUG",
+        "-std=c++20",
+        "-fPIC",
+        "-fvisibility=hidden",
+        "-fvisibility-inlines-hidden",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Wundef",
+        "-Wsign-conversion",
+        "-Wnon-virtual-dtor",
+        "-Woverloaded-virtual",
+        "-Wold-style-cast",
+        "-Wnull-dereference",
+        "-Wdouble-promotion",
+        "-Werror",
+        "-x",
+        "c++",
+        "-Wno-pragma-once-outside-header"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 1.4319477040000006,
+      "log": "candidate-motion_driver_search-h-strict.log"
+    },
+    {
+      "source": "modules/rgn-engine/internal/rgn/motion/models/motion_driver_search.h",
+      "version": "candidate",
+      "mode": "cognitive",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/internal/rgn/motion/models/motion_driver_search.h",
+        "--config-file",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/.clang-tidy",
+        "--warnings-as-errors=*",
+        "--checks=-*,readability-function-cognitive-complexity",
+        "--",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/include",
+        "-O3",
+        "-DNDEBUG",
+        "-std=c++20",
+        "-fPIC",
+        "-fvisibility=hidden",
+        "-fvisibility-inlines-hidden",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Wundef",
+        "-Wsign-conversion",
+        "-Wnon-virtual-dtor",
+        "-Woverloaded-virtual",
+        "-Wold-style-cast",
+        "-Wnull-dereference",
+        "-Wdouble-promotion",
+        "-Werror",
+        "-x",
+        "c++",
+        "-Wno-pragma-once-outside-header"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 0.8334068979999998,
+      "log": "candidate-motion_driver_search-h-cognitive.log"
+    },
+    {
+      "source": "modules/rgn-engine/tests/include/rgn/test/motion_driver_search_contract.h",
+      "version": "candidate",
+      "mode": "strict",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/tests/include/rgn/test/motion_driver_search_contract.h",
+        "--config-file",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/.clang-tidy",
+        "--warnings-as-errors=*",
+        "--",
+        "-DRGN_HAS_AVOIDANCE=1",
+        "-DRGN_HAS_GROUND=1",
+        "-DRGN_NATIVE_SHARED=1",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/tests/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/tools/scene",
+        "-O3",
+        "-DNDEBUG",
+        "-std=gnu++20",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Wundef",
+        "-Wsign-conversion",
+        "-Wnon-virtual-dtor",
+        "-Woverloaded-virtual",
+        "-Wold-style-cast",
+        "-Wnull-dereference",
+        "-Wdouble-promotion",
+        "-Werror",
+        "-x",
+        "c++",
+        "-Wno-pragma-once-outside-header"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 13.551256444,
+      "log": "candidate-motion_driver_search_contract-h-strict.log"
+    },
+    {
+      "source": "modules/rgn-engine/tests/include/rgn/test/motion_driver_search_contract.h",
+      "version": "candidate",
+      "mode": "cognitive",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/tests/include/rgn/test/motion_driver_search_contract.h",
+        "--config-file",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/.clang-tidy",
+        "--warnings-as-errors=*",
+        "--checks=-*,readability-function-cognitive-complexity",
+        "--",
+        "-DRGN_HAS_AVOIDANCE=1",
+        "-DRGN_HAS_GROUND=1",
+        "-DRGN_NATIVE_SHARED=1",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/tests/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/tools/scene",
+        "-O3",
+        "-DNDEBUG",
+        "-std=gnu++20",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Wundef",
+        "-Wsign-conversion",
+        "-Wnon-virtual-dtor",
+        "-Woverloaded-virtual",
+        "-Wold-style-cast",
+        "-Wnull-dereference",
+        "-Wdouble-promotion",
+        "-Werror",
+        "-x",
+        "c++",
+        "-Wno-pragma-once-outside-header"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 1.1610233209999983,
+      "log": "candidate-motion_driver_search_contract-h-cognitive.log"
+    }
+  ],
+  "profile": {
+    "command": [
+      "valgrind",
+      "--tool=callgrind",
+      "--callgrind-out-file=/tmp/rgn-control-poll-20261031/profile-final/callgrind.out",
+      "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless/native/tests/rgn.driven-motion",
+      "--legacy-contracts-only"
+    ],
+    "returncode": 0,
+    "elapsed_seconds": 28.252453057999958,
+    "binary_sha256": "7a9e5688633e44e5df2d22654b37b0af5afe0c443541289dbbd4e0affe4b2bac",
+    "source_lf_sha256": "8910cdb39deefee270b4c026e7052af281655d1c9240bf5f87f09109792af0d4",
+    "complete": true,
+    "scope": "Instruction counts for rgn.driven-motion existing contracts only; not CPU time or whole-project performance",
+    "raw_bytes": 342491,
+    "raw_sha256": "e10e1e92c74d30e82501fdacab57a21566f2828a63876491e2b886ca90d226ce",
+    "summary": [
+      "events: Ir",
+      "summary: 5302003327",
+      "totals: 5302003327"
+    ],
+    "annotate_returncode": 0
+  }
+}

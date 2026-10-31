@@ -50,6 +50,9 @@ concept MotionControlEvaluator =
 // O(D), plus O(D^2) call-local quadratic scratch on finite failed fits.
 // Coupled restoration adds O(R*D^2) queries/O(R*D^3) scalar work, still within
 // the above fixed-D conservative query bound (see implementation proof).
+// Failed fits also cover the outer domain and build one bounded-domain model:
+// <=56+43 further calls for D=7, still within that bound; O(D^3) scalar work
+// and O(D^2) stack, with no retained dynamic allocation.
 // No retained dynamic allocation. D/R/B are fixed here, hence O(S).
 // Evaluator integration/query/locking/allocation/reclamation and diagnostic costs
 // remain excluded and owned by composition. No asymptotic/CPU gain is claimed.
@@ -98,6 +101,12 @@ struct ControlQuadraticModel {
             ((pair - values[j]) - (values[i] - base)) / (offsets[i] * offsets[j]);
         hessian[i][j] = hessian[j][i] = curvature;
         return std::isfinite(curvature);
+    }
+    std::optional<double> coordinateStep(std::size_t index) const {
+        if (hessian[index][index] <= 0)
+            return std::nullopt;
+        const double step = -gradient[index] / hessian[index][index];
+        return std::isfinite(step) ? std::optional<double>{step} : std::nullopt;
     }
     void exchange(std::size_t first, std::size_t second) {
         std::swap(hessian[first], hessian[second]);
@@ -186,8 +195,13 @@ public:
                     refineFeasibility(field);
                 probeAxis(field);
             }
-        if (constrained_ && score_.violation > 0 && std::isfinite(score_.violation))
+        if (constrained_ && score_.violation > 0 && std::isfinite(score_.violation)) {
             restoreCoupledFeasibility();
+            if (score_.violation > 0)
+                probeOuterDomain();
+            if (score_.violation > 0)
+                restoreDomainFeasibility();
+        }
         return {best_, MotionControlScore{score_.cost, score_.violation == 0, score_.violation}};
     }
 
@@ -368,6 +382,101 @@ private:
         }
     }
 
+    void probeOuterDomain() {
+        // Cover the existing gap from the local interpolation probe to the
+        // structural normalized endpoint. Binary subdivision reuses the same
+        // half-step algebra; there is no new distance/weight/quality setting.
+        // This is candidate preparation after finite failed fits, not a host
+        // retry or an additional configured objective sweep. Every sampled
+        // point still needs the original hard assessment. Earlier successful
+        // fits never reach this phase; exceptions/credits are not intercepted.
+        // L=ceil(log2(1/interpolationProbe))=4, D=7: <=2DL=56 evaluations,
+        // O(LD^2) scalar copies/O(D) stack, no own allocation/retained memory.
+        // Provider/callback/allocation/reclamation costs excluded. Including
+        // the domain quadratic, S=1 remains <=205+180+56+43=484 <2233.
+        // No global completeness or CPU gain follows from this finite stencil.
+        for (const auto field : fields) {
+            const auto centre = best_;
+            for (int level = 0;; ++level) {
+                const float span = std::ldexp(1.F, -level);
+                if (span <= interpolationProbe)
+                    break;
+                for (const float sign : {-1.F, 1.F}) {
+                    auto candidate = centre;
+                    candidate.*field = sign * span;
+                    accept(candidate, evaluator_(candidate));
+                    if (score_.violation == 0)
+                        return;
+                }
+            }
+        }
+    }
+    bool sampleDomainDiagonals(ControlQuadraticModel& model,
+                               const NavigationMotionControl& centre,
+                               double base) {
+        for (std::size_t i = 0; i < fields.size(); ++i) {
+            const auto field = fields[i];
+            auto left = centre, right = centre;
+            // Normalized box endpoints; a centre already on that face uses
+            // the box midpoint so both offsets remain distinct and nonzero.
+            left.*field = centre.*field == -1.F ? 0.F : -1.F;
+            right.*field = centre.*field == 1.F ? 0.F : 1.F;
+            const auto lhs = evaluator_(left);
+            accept(left, lhs);
+            if (score_.violation == 0)
+                return false;
+            const auto rhs = evaluator_(right);
+            accept(right, rhs);
+            if (score_.violation == 0
+                || !model.diagonal(i,
+                                   base,
+                                   lhs.violation,
+                                   rhs.violation,
+                                   double(left.*field) - double(centre.*field),
+                                   double(right.*field) - double(centre.*field)))
+                return false;
+            const auto step = model.coordinateStep(i);
+            if (!step)
+                continue;
+            auto candidate = centre;
+            candidate.*field = float(std::clamp(double(centre.*field) + *step, -1., 1.));
+            accept(candidate, evaluator_(candidate));
+            if (score_.violation == 0)
+                return false;
+        }
+        return true;
+    }
+    void restoreDomainFeasibility() {
+        // A later actuator can change an earlier actuator's active response.
+        // Local radii then model only one piece of a hybrid/clamped response.
+        // Use the STRUCTURAL normalized domain for one additional quadratic,
+        // after all original successful fits have already returned unchanged.
+        // Its coordinate/stationary points are proposals, checked by the same
+        // evaluator/source and final immediate gate. No extra configured sweep,
+        // tolerance, relaxation, credit refund or host retry is introduced.
+        // D fields: <=3D+D(D-1)/2+1 evaluations (43 for D=7), O(D^3)
+        // scalar work/O(D^2) stack, no allocation/retained state. Provider,
+        // callback/allocation/reclamation costs remain excluded. Entirely
+        // refused prefixes never backtrack; including outer probes, S=1 still uses
+        // <=205+180+56+43=484,
+        // below the existing conservative constrained bound2233. Every actual
+        // integration consumes its original cumulative ledger. No CPU gain
+        // or global feasibility claim; opaque/nonquadratic models may decline.
+        // Evidence/limits: test/benchmarks/reports/control-poll-20261031.
+        const auto centre = best_;
+        const double base = score_.violation;
+        ControlQuadraticModel model;
+        if (!sampleDomainDiagonals(model, centre, base) || !sampleMixed(model, centre, base))
+            return;
+        const auto step = model.stationaryPoint();
+        if (!step)
+            return;
+        auto candidate = centre;
+        for (std::size_t i = 0; i < fields.size(); ++i)
+            candidate.*fields[i] =
+                float(std::clamp(double(centre.*fields[i]) + (*step)[i], -1., 1.));
+        accept(candidate, evaluator_(candidate));
+    }
     Evaluation& evaluator_;
     const bool constrained_;
     NavigationMotionControl best_;
