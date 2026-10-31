@@ -4,12 +4,10 @@
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/motion/trajectory/smoothing_mode.h>
-#include <rgn/motion/trajectory/smoothing_settings.h>
 #include <rgn/navigation/foundation/navigation_types.h>
-#include <rgn/navigation/ground/ground_navigation_provider.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
-#include <rgn/test_lab/physics_world.h>
 #include <rgn/test_lab/physics/terrain_contact.h>
+#include <rgn/test_lab/physics_world.h>
 #include <rgn/test_lab/scenario.h>
 #include <rgn/test_lab/terrain.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
@@ -24,6 +22,8 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
+
+#include "support/ground_world_fixture.h"
 
 namespace {
 using namespace rgn;
@@ -120,11 +120,13 @@ struct PhysicalJourney {
     }
 
     void recordConstraintWitness(const MovementState& state, std::size_t index) const {
-        const PhysicsTerrainContactQuery query{{0, 0, 1}, .0001F * scenario.terrain.cellSize, .0001F};
+        const PhysicsTerrainContactQuery query{
+            {0, 0, 1}, .0001F * scenario.terrain.cellSize, .0001F};
         const auto contact = world.terrainContact(query);
         std::cout << "physical_terrain_witness status=" << static_cast<int>(contact.status)
-                  << " normal=" << contact.normal.x << ',' << contact.normal.y << ',' << contact.normal.z
-                  << " point=" << contact.position.x << ',' << contact.position.y << ',' << contact.position.z
+                  << " normal=" << contact.normal.x << ',' << contact.normal.y << ','
+                  << contact.normal.z << " point=" << contact.position.x << ','
+                  << contact.position.y << ',' << contact.position.z
                   << " penetration=" << contact.penetration << '\n';
         const auto plan = engine.motionPlan(agent);
         if (!plan)
@@ -270,82 +272,31 @@ void walk(float scale,
           bool barrier,
           SmoothingMode smoothing,
           const std::filesystem::path& output) {
-    const auto point = [&](float x, float y, float z) {
-        return Vec3{turn ? y : x, turn ? x : y, z} * scale;
-    };
-    Scenario scenario;
-    scenario.name = "ground-host-contact";
-    scenario.timeStep = 1.F / 64;
-    scenario.maximumSteps = 2048;
-    scenario.terrain.resolution = 17;
-    scenario.terrain.cellSize = scale;
-    scenario.terrain.amplitude = 0;
-    scenario.agent.radius = .25F * scale;
-    scenario.agent.halfHeight = .5F * scale;
-    scenario.agent.maximumSpeed = 2 * scale;
-    scenario.agent.maximumAcceleration = 32 * scale;
-    scenario.agent.gravityFactor = scale;
-    scenario.agent.start = point(reverse ? 4.F : -4.F, 0, 0);
-    scenario.agent.goal = point(reverse ? -4.F : 4.F, 0, 0);
-    scenario.obstacle.center = point(6, 6, 0);
-    scenario.obstacle.halfExtents = {.25F * scale, .25F * scale, .5F * scale};
-    scenario.obstacle.travelDistance = 0;
-    if (barrier)
-        scenario.terrain.staticBoxes.push_back({point(0, 0, 1), Vec3{1, 1, 1} * scale, {}});
-    const Terrain terrain{scenario};
-    require(terrain.valid(), "physical source terrain");
-    GroundBuildSettings ground;
-    ground.cellSize = .25F * scale;
-    ground.cellHeight = .05F * scale;
-    ground.agentRadius = scenario.agent.radius;
-    ground.agentHeight = 2 * (scenario.agent.halfHeight + scenario.agent.radius);
-    ground.minimumRegionSize = 1;
-    ground.mergedRegionSize = 4;
-    NavigationEngine engine;
-    const auto region =
-        engine.buildGround(terrain.geometry(), {point(-8, -8, -2), point(8, 8, 4)}, ground);
-    require(bool(region), "native Ground source built from the physical triangles");
-    NavigationAgentSettings settings;
-    settings.body = {scenario.agent.radius, ground.agentHeight};
-    settings.motion.maximumSpeed = scenario.agent.maximumSpeed;
-    settings.motion.maximumAcceleration = scenario.agent.maximumAcceleration;
-    settings.motion.maximumDeceleration = scenario.agent.maximumAcceleration;
-    settings.motion.maximumJerk = 2048 * scale;
-    settings.tracking.arrivalTolerance = .2F * scale;
-    settings.tracking.waypointTolerance = .2F * scale;
-    settings.tracking.lookAheadDistance = scale;
-    settings.tracking.slowdownDistance = scale;
-    settings.tracking.motionPlan.maximumSurfaceDeviation = .25F * scale;
-    settings.tracking.motionPlan.smoothing.mode = smoothing;
-    settings.tracking.motionPlan.smoothing.maximumKnotOffset *= scale;
-    settings.tracking.motionPlan.smoothing.preferredClearance *= scale;
-    std::cout << "ground_configuration scale=" << scale
-              << " smoothing=" << static_cast<unsigned>(smoothing)
-              << " knot_offset=" << settings.tracking.motionPlan.smoothing.maximumKnotOffset
-              << " preferred_clearance="
-              << settings.tracking.motionPlan.smoothing.preferredClearance
-              << " maximum_steps=" << scenario.maximumSteps << '\n';
-    const auto agent = engine.createAgent(settings);
-    require(agent.has_value(), "host-owned Ground agent");
-    PhysicsWorld world;
-    const Vec3 centerOffset{0, 0, scenario.agent.radius + scenario.agent.halfHeight};
-    require(world.initialize(terrain, scenario, scenario.agent.start + centerOffset),
-            "physical host initialized");
-    require(world.allowSleeping(false) && world.state().active,
-            "sleep permission does not immediately stop an active body");
-    require(world.allowSleeping(true), "host explicitly permits solver-owned rest");
-    const auto label = std::to_string(scale) + '-' + std::to_string(turn) + '-'
-                       + std::to_string(reverse) + '-' + std::to_string(barrier);
-    std::ofstream trace(output / (label + ".csv"));
-    require(bool(trace), "explicit trace owner");
-    trace << std::setprecision(std::numeric_limits<float>::max_digits10);
-    trace << "leg,tick,px,py,pz,vx,vy,vz,ax,ay,az,dx,dy,dz,state,active,terrainContacts,"
-             "tx,ty,tz,dax,day,daz,remaining,pathPoint,reached\n";
-    PhysicalJourney journey{scenario, settings, engine, *agent, world, centerOffset, trace};
-    journey.travel(scenario.agent.goal, 0);
-    journey.travel(scenario.agent.start, 1);
-    trace.flush();
-    require(bool(trace), "physical trace write completed");
+    test::ground::withFixture(
+        scale,
+        turn,
+        reverse,
+        barrier,
+        smoothing,
+        [&](const Scenario& scenario,
+            const NavigationAgentSettings& settings,
+            NavigationEngine& engine,
+            NavigationEngineAgentHandle agent,
+            PhysicsWorld& world,
+            Vec3 centerOffset) {
+            const auto label = std::to_string(scale) + '-' + std::to_string(turn) + '-'
+                               + std::to_string(reverse) + '-' + std::to_string(barrier);
+            std::ofstream trace(output / (label + ".csv"));
+            require(bool(trace), "explicit trace owner");
+            trace << std::setprecision(std::numeric_limits<float>::max_digits10);
+            trace << "leg,tick,px,py,pz,vx,vy,vz,ax,ay,az,dx,dy,dz,state,active,terrainContacts,"
+                     "tx,ty,tz,dax,day,daz,remaining,pathPoint,reached\n";
+            PhysicalJourney journey{scenario, settings, engine, agent, world, centerOffset, trace};
+            journey.travel(scenario.agent.goal, 0);
+            journey.travel(scenario.agent.start, 1);
+            trace.flush();
+            require(bool(trace), "physical trace write completed");
+        });
 }
 
 } // namespace
