@@ -603,6 +603,12 @@ témoins admissibles meilleurs que Native, deux sans meilleur témoin de grille,
 un endpoint atteint seulement à l’échéance. Sept moniteurs sont bien stalled ;
 le support admet chaque arête mais refuse le connecteur depuis la pose actuelle.
 Ces témoins isolés ne constituent ni des arrivées ni une preuve d’infaisabilité.
+Le [raccord de Ground Corpus au support partagé](test/benchmarks/reports/ground-corpus-support-20261031/README.md)
+répare l’include OBJ manquant, reproduit sur les deux OS. Le target consomme
+l’interface publique existante, sans chemin recopié ni dépendance SDK nouvelle.
+Trois seuls contrats externes épinglés :96 arrivées depuis leurs ancres sur Linux,
+64 sur Windows ; les refus des entrées brutes restent conservés. Links Windows
+atteint600 s et reste en échec sous REG-002 ; aucune qualification globale déduite.
 Suite : qualifier une continuation géométrique au coin retenu depuis la pose
 réelle sous les bornes/oracles existants, puis isoler l’activation des actuateurs
 sous le même contrat de préparation ; aucune projection du corps, hausse de

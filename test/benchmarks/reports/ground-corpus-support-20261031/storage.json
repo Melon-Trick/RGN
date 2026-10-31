@@ -1,0 +1,15 @@
+{
+  "scratch": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-corpus-support-20261031",
+  "logical_files": 56,
+  "logical_bytes": 2356294,
+  "canonical_files": 45,
+  "archive_bytes": 87368,
+  "windows_retired": true,
+  "linux": {
+    "path": "/tmp/rgn-ground-corpus-support-20261031",
+    "verified_files": [],
+    "present": false,
+    "scope": "Final scratch absent; completed phases copied earlier. No assertion of complete historical /tmp retention from this final check."
+  },
+  "policy": "Verify every owned workspace file against the archive, then retire only this exact scratch. Configured builds and active references retained. No SDK/worktree or binary copy."
+}

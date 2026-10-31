@@ -923,8 +923,7 @@ if(RGN_NATIVE_ENABLE_GROUND)
         endif()
     endforeach()
     add_executable(rgn.ground-corpus ground_corpus_tests.cpp)
-    target_link_libraries(rgn.ground-corpus PRIVATE RGN::Native)
-    target_include_directories(rgn.ground-corpus PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+    target_link_libraries(rgn.ground-corpus PRIVATE rgn_test_support)
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
     add_test(NAME rgn.ground-reserved-inputs
         COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/test/check_reserved_corpus_cases.py"
