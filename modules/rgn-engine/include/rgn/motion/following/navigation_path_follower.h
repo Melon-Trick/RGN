@@ -1,6 +1,7 @@
 #pragma once
 
 #include <rgn/navigation/configuration/navigation_defaults.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 
 #include <cstddef>
@@ -81,7 +82,14 @@ public:
     /// target is retried at half its distance along the path, up to maximumSteeringRefinements.
     /// Failure emits invalid motion, never an unchecked shortcut. Clearance is extra baked Ground
     /// inset or full provider-body radius. The borrowed oracle need only outlive this call.
-    /// A nearby corner is retained until a later waypoint is visible. Rounded edge
+    /// A nearby corner is retained until a later waypoint is visible. Its same-space
+    /// incoming continuation may propose a supported target beyond the corner,
+    /// bounded by waypointTolerance and remaining look-ahead. It uses the existing
+    /// refinement allowance, preserving the original corner as its final probe.
+    /// Only a subsequent host observation can consume the corner; no future body
+    /// motion, reservation or arrival is authorized by this geometric proposal.
+    /// Serialize calls; support callbacks must not replace/reenter this follower.
+    /// Rounded edge
     /// samples may be skipped within the look-ahead distance/refinement budget.
     /// After displacement, samples follow the active leg from its projection in
     /// the same volume/frame. The connector consumes the look-ahead allowance

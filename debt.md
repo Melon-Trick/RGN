@@ -1,6 +1,6 @@
 # Diagnostics ouverts
 
-État du **30 octobre 2026**, avec les
+État du **31 octobre 2026**, avec les
 [résultats Studio limités](test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
 Ce document distingue défaut reproduit, limite contractuelle et validation
 manquante. Aucun ticket n'est clos par cette migration. Les anciennes
@@ -609,10 +609,22 @@ l’interface publique existante, sans chemin recopié ni dépendance SDK nouvel
 Trois seuls contrats externes épinglés :96 arrivées depuis leurs ancres sur Linux,
 64 sur Windows ; les refus des entrées brutes restent conservés. Links Windows
 atteint600 s et reste en échec sous REG-002 ; aucune qualification globale déduite.
-Suite : qualifier une continuation géométrique au coin retenu depuis la pose
-réelle sous les bornes/oracles existants, puis isoler l’activation des actuateurs
-sous le même contrat de préparation ; aucune projection du corps, hausse de
-budget ou substitution implicite. Perturbations, dense et ports restent ouverts. Aucune récupération arbitraire d’exception ou capacité publique qualifiée. Pas
+Le [suivi du coin retenu](test/benchmarks/reports/retained-corner-continuation-20261031/README.md)
+compose observation, sélection et préparation dans le follower ; géométrie pure
+partagée, ancien bloc monolithique retiré. Sept seuls contrats par OS,
+1 728 variantes/cinq catégories par OS et huit revues strictes/cognitives passent ;
+source592 lignes sous le garde600. Les48 parcours physiques par OS passent de9
+à11 allers-retours et de13 à17 allers, sans perte des réussites antérieures ;
+39 CSV identiques, neuf parcours avec barrière changés. Plafonds de pas8→2 ;
+26 refus de commande, sept de support et deux certificats terminaux restent.
+Coûts conservés : parcours capturé433→461 pas, profil des anciens contrats
++2,42 % Ir ; aucun gain CPU ou progrès universel annoncé.
+Trois Recast épinglés Linux/deux Windows passent ; coûts/pas modifiés conservés
+(hausse maximale1,43 %). Links Windows non rejoué reste ouvert sous REG-002.
+Compteur128/222 inchangé.
+Suite : isoler les deux retours plafonnés et les refus de support depuis la même
+capture, puis vérifier la sélection terminale avant le fit ordinaire ; aucune
+projection, hausse de budget ou relance implicite. Perturbations, dense et ports restent ouverts. Aucune récupération arbitraire d’exception ou capacité publique qualifiée. Pas
 de parking/contact SDK livré. API/ABI/défauts/budgets publics conservés.
 Les capacités physiques restent à raccorder ; aucun nouveau mode de navigation.
 Le probe de layout garde son `main` cognitif29 hérité, reproduit à la référence ;

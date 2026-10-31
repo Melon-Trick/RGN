@@ -3,6 +3,7 @@
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
 
+#include <cmath>
 #include <cstddef>
 #include <numeric>
 
@@ -12,6 +13,73 @@ struct SteeringLeg {
     Vec3 from;
     Vec3 to;
 };
+// Local geometric proposal only; no cursor, support grant or motion authority.
+struct CornerContinuation {
+    Vec3 direction{};
+    float span{};
+};
+// Pure leg predicates: widened finite binary32 geometry, O(1) scalar work
+// and stack storage; no allocation, oracle, lifecycle or progress authority.
+// Collinearity uses exact widened products, with no behavioral angle threshold.
+inline bool forwardCollinear(Vec3 start, Vec3 corner, Vec3 end) noexcept {
+    // Widen before subtraction: finite binary32 differences/products, including
+    // subnormals, fit binary64. No metric/angle tolerance or new behavioral knob.
+    const double ax = double(corner.x) - double(start.x);
+    const double ay = double(corner.y) - double(start.y);
+    const double az = double(corner.z) - double(start.z);
+    const double bx = double(end.x) - double(corner.x);
+    const double by = double(end.y) - double(corner.y);
+    const double bz = double(end.z) - double(corner.z);
+    if ((ax == 0 && ay == 0 && az == 0) || (bx == 0 && by == 0 && bz == 0))
+        return true;
+    return ax * bx + ay * by + az * bz > 0 && ax * by == ay * bx && ax * bz == az * bx
+           && ay * bz == az * by;
+}
+
+// A look-ahead may carry the observed body beyond a waypoint without entering its arrival
+// radius. An incoming near-zero seam can then point opposite to the outgoing route. Recognize
+// progress only on that outgoing ray, within the user's lateral tolerance and look-ahead window.
+// This is an ordered progress predicate, NOT a support certificate: the caller still checks its
+// ordinary next-waypoint shortcut. Finite binary32 inputs are widened before subtraction;
+// squared differences/products fit binary64, including subnormal-length outgoing legs.
+// O(1) time/storage; no oracle, allocation or retained state and no CPU improvement claimed.
+inline bool passedOutgoingLeg(
+    Vec3 position, Vec3 waypoint, Vec3 end, float tolerance, float lookAhead) noexcept {
+    const double dx = static_cast<double>(end.x) - static_cast<double>(waypoint.x);
+    const double dy = static_cast<double>(end.y) - static_cast<double>(waypoint.y);
+    const double dz = static_cast<double>(end.z) - static_cast<double>(waypoint.z);
+    const double px = static_cast<double>(position.x) - static_cast<double>(waypoint.x);
+    const double py = static_cast<double>(position.y) - static_cast<double>(waypoint.y);
+    const double pz = static_cast<double>(position.z) - static_cast<double>(waypoint.z);
+    const double squared = dx * dx + dy * dy + dz * dz;
+    const double projection = px * dx + py * dy + pz * dz;
+    const double window = static_cast<double>(lookAhead);
+    if (!(squared > 0) || !(projection > 0) || px * px + py * py + pz * pz > window * window)
+        return false;
+    const double fraction = projection / squared;
+    const double ox = px - fraction * dx;
+    const double oy = py - fraction * dy;
+    const double oz = pz - fraction * dz;
+    const double lateral = static_cast<double>(tolerance);
+    return ox * ox + oy * oy + oz * oz <= lateral * lateral;
+}
+
+// Neumaier compensated summation, also used for negative consumed lengths. Keep the two
+// roundoff-sensitive subtractions ordered (no associative/fast-math reassociation).
+// https://doi.org/10.1002/zamm.19740540106
+inline void accumulateSteeringLength(double value, double& sum, double& correction) noexcept {
+    const double updated = sum + value;
+    correction +=
+        std::abs(sum) >= std::abs(value) ? (sum - updated) + value : (value - updated) + sum;
+    sum = updated;
+}
+
+// Wide Euclidean length for finite binary32 coordinates. O(1) scalar work
+// and local storage, no callback/allocation or configurable metric margin.
+inline double steeringDistance(Vec3 a, Vec3 b) noexcept {
+    return std::hypot(
+        double(a.x) - double(b.x), double(a.y) - double(b.y), double(a.z) - double(b.z));
+}
 // Binary32 coordinates are widened before subtraction/products. Squared finite
 // displacements fit binary64 even when their float norm underflows/overflows.
 inline double squaredSteeringLength(SteeringLeg leg) noexcept {

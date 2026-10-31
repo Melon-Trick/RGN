@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <limits>
 #include <memory>
+#include <numeric>
 #include <optional>
 #include <utility>
 
@@ -26,21 +27,6 @@ bool sameApproachConditions(const PathPoint& a, const PathPoint& b) noexcept {
     return sameRouteSpace(a, b) && a.direction == b.direction
            && a.facingDirection == b.facingDirection && a.clearance == b.clearance
            && a.curvature == b.curvature && a.recommendedSpeed == b.recommendedSpeed;
-}
-
-bool forwardCollinear(Vec3 start, Vec3 corner, Vec3 end) noexcept {
-    // Widen before subtraction: finite binary32 differences/products, including
-    // subnormals, fit binary64. No metric/angle tolerance or new behavioral knob.
-    const double ax = double(corner.x) - double(start.x);
-    const double ay = double(corner.y) - double(start.y);
-    const double az = double(corner.z) - double(start.z);
-    const double bx = double(end.x) - double(corner.x);
-    const double by = double(end.y) - double(corner.y);
-    const double bz = double(end.z) - double(corner.z);
-    if ((ax == 0 && ay == 0 && az == 0) || (bx == 0 && by == 0 && bz == 0))
-        return true;
-    return ax * bx + ay * by + az * bz > 0 && ax * by == ay * bx && ax * bz == az * bx
-           && ay * bz == az * by;
 }
 
 /// A visibility-retained bend keeps its approach envelope until observation
@@ -118,7 +104,7 @@ std::optional<motion_detail::TrackingApproach> approachBoundary(const Path& path
                                                    slowdownDistance};
         const auto& next = path.points[index + 1];
         if (!sameApproachConditions(point, next)
-            || !forwardCollinear(incoming, point.position, next.position))
+            || !motion_detail::forwardCollinear(incoming, point.position, next.position))
             return motion_detail::TrackingApproach{std::max(targetDistance, distanceAlong),
                                                    slowdownDistance};
         previous = point.position;
@@ -126,42 +112,314 @@ std::optional<motion_detail::TrackingApproach> approachBoundary(const Path& path
     return {};
 }
 
-// Neumaier compensated summation, also used for negative consumed lengths. Keep the two
-// roundoff-sensitive subtractions ordered (no associative/fast-math reassociation).
-// https://doi.org/10.1002/zamm.19740540106
-void accumulateLength(double value, double& sum, double& correction) noexcept {
-    const double updated = sum + value;
-    correction +=
-        std::abs(sum) >= std::abs(value) ? (sum - updated) + value : (value - updated) + sum;
-    sum = updated;
+// Observation-local borrowed inputs. Path/settings/support remain with the same
+// serialized follower; none of these stages retains an oracle or selects a mode.
+struct PathObservation {
+    const Path& path;
+    const NavigationPathFollowerSettings& settings;
+    Vec3 position;
+    const TrajectoryConstraint* support;
+    float clearance;
+    std::size_t refinements;
+};
+// The follower owns these values. Update in the original order, including partial
+// bookkeeping before an oracle exception; controller transactions still own rollback.
+struct ObservedPathCursor {
+    std::size_t& index;
+    double& suffix;
+    double& correction;
+    std::size_t& approach;
+};
+bool observedWaypointReached(const PathObservation& source,
+                             std::size_t index,
+                             std::size_t& outgoing) {
+    const auto& points = source.path.points;
+    const auto waypoint = points[index].position;
+    const bool reached = distance(source.position, waypoint) <= source.settings.waypointTolerance;
+    bool passed{};
+    if (index > 0) {
+        const auto segment = waypoint - points[index - 1].position;
+        passed = segment.lengthSquared() > 0.F
+                 && dot(source.position - points[index - 1].position, segment)
+                        >= segment.lengthSquared();
+    }
+    if (reached || passed)
+        return true;
+    const auto& current = points[index];
+    if (index == 0 || sameRouteSpace(points[index - 1], current)) {
+        outgoing = std::max(outgoing, index + 1);
+        while (outgoing + 1 < points.size() && points[outgoing].position == waypoint
+               && sameRouteSpace(points[outgoing], current))
+            ++outgoing;
+        const auto& next = points[outgoing];
+        passed = sameRouteSpace(next, current)
+                 && motion_detail::passedOutgoingLeg(source.position,
+                                                     waypoint,
+                                                     next.position,
+                                                     source.settings.waypointTolerance,
+                                                     source.settings.lookAheadDistance);
+    }
+    return passed;
 }
+bool continuationVisible(const PathObservation& source, std::size_t index) {
+    const auto& points = source.path.points;
+    if (!source.support
+        || source.support->permitsSegment(
+            source.position, points[index + 1].position, source.clearance))
+        return true;
+    bool visible = false;
+    float lookAhead = distance(source.position, points[index + 1].position);
+    for (std::size_t next = index + 2;
+         next < points.size() && next - index - 1 <= source.refinements;
+         ++next) {
+        lookAhead += distance(points[next - 1].position, points[next].position);
+        if (lookAhead > source.settings.lookAheadDistance)
+            break;
+        if (source.support->permitsSegment(
+                source.position, points[next].position, source.clearance)) {
+            visible = true;
+            break;
+        }
+    }
+    return visible;
+}
+// Same monotone duplicate scan and visibility budget as the original owner.
+// Across N consumed points: O(N) bookkeeping/O(1) local storage. Oracle work,
+// callbacks and reclamation retain their costs; no optimization is claimed.
+bool observePathCursor(const PathObservation& source,
+                       ObservedPathCursor state,
+                       bool captureApproach) {
+    const auto& points = source.path.points;
+    auto outgoing = state.index + 1;
+    while (state.index + 1 < points.size()) {
+        if (!observedWaypointReached(source, state.index, outgoing))
+            break;
+        if (!continuationVisible(source, state.index)) {
+            if (captureApproach)
+                state.approach = state.index;
+            return true;
+        }
+        motion_detail::accumulateSteeringLength(
+            -static_cast<double>(
+                distance(points[state.index].position, points[state.index + 1].position)),
+            state.suffix,
+            state.correction);
+        ++state.index;
+        if (state.index + 1 == points.size())
+            state.suffix = state.correction = 0;
+    }
+    return false;
+}
+struct PathSteeringTarget {
+    Vec3 position;
+    std::size_t index;
+    float previewDistance;
+    bool topologyFrontier;
+};
+std::optional<PathSteeringTarget>
+pathRejoin(const PathObservation& source, std::size_t index, bool retainedCorner) {
+    if (!source.support || retainedCorner || index == 0 || source.settings.lookAheadDistance <= 0)
+        return {};
+    const auto& previous = source.path.points[index - 1];
+    const auto& current = source.path.points[index];
+    if (!sameRouteSpace(previous, current))
+        return {};
+    const auto segment = current.position - previous.position;
+    const auto squared = segment.lengthSquared();
+    const auto fraction =
+        squared > 0
+            ? std::clamp(dot(source.position - previous.position, segment) / squared, 0.F, 1.F)
+            : 0.F;
+    const auto origin = previous.position + segment * fraction;
+    const auto gap = distance(source.position, origin);
+    if (gap > 0 && gap <= source.settings.lookAheadDistance)
+        return PathSteeringTarget{origin, index, gap, true};
+    return {};
+}
+// Synchronous sampler contract consumed by visibleSteeringTarget; never mutates
+// the ordered cursor or bypasses its provider/frame and swept-support predicates.
+struct OrderedPathSampler {
+    const PathObservation& source;
+    std::size_t index;
+    const std::optional<PathSteeringTarget>& rejoin;
+    float originDistance;
+    std::optional<PathSteeringTarget> operator()(float lookAheadDistance) const {
+        auto targetIndex = index;
+        auto target = source.path.points[targetIndex].position;
+        bool topologyFrontier = false;
+        if (lookAheadDistance > 1.e-6F) {
+            auto segmentStart = rejoin ? rejoin->position : source.position;
+            auto remainingLookAhead = std::max(0.F, lookAheadDistance - originDistance);
+            motion_detail::OrderedSteeringDirection preview(
+                index > 0 ? motion_detail::SteeringLeg{source.path.points[index - 1].position,
+                                                       source.path.points[index].position}
+                          : motion_detail::SteeringLeg{});
+            for (; targetIndex < source.path.points.size(); ++targetIndex) {
+                const auto segmentEnd = source.path.points[targetIndex].position;
+                if (preview.alignment({segmentStart, segmentEnd}) < 0) {
+                    target = segmentStart;
+                    topologyFrontier = true;
+                    if (targetIndex > index)
+                        --targetIndex;
+                    break;
+                }
+                const auto segmentLength = distance(segmentStart, segmentEnd);
+                if (segmentLength > 1.e-6F && remainingLookAhead <= segmentLength) {
+                    target = segmentStart
+                             + (segmentEnd - segmentStart) * (remainingLookAhead / segmentLength);
+                    break;
+                }
+                target = segmentEnd;
+                remainingLookAhead = std::max(0.F, remainingLookAhead - segmentLength);
+                segmentStart = segmentEnd;
+                if (targetIndex + 1 == source.path.points.size())
+                    break;
+            }
+        }
+        return PathSteeringTarget{target, targetIndex, lookAheadDistance, topologyFrontier};
+    }
+};
 
-// A look-ahead may carry the observed body beyond a waypoint without entering its arrival
-// radius. An incoming near-zero seam can then point opposite to the outgoing route. Recognize
-// progress only on that outgoing ray, within the user's lateral tolerance and look-ahead window.
-// This is an ordered progress predicate, NOT a support certificate: the caller still checks its
-// ordinary next-waypoint shortcut. Finite binary32 inputs are widened before subtraction;
-// squared differences/products fit binary64, including subnormal-length outgoing legs.
-// O(1) time/storage; no oracle, allocation or retained state and no CPU improvement claimed.
-bool passedOutgoingLeg(
-    Vec3 position, Vec3 waypoint, Vec3 end, float tolerance, float lookAhead) noexcept {
-    const double dx = static_cast<double>(end.x) - static_cast<double>(waypoint.x);
-    const double dy = static_cast<double>(end.y) - static_cast<double>(waypoint.y);
-    const double dz = static_cast<double>(end.z) - static_cast<double>(waypoint.z);
-    const double px = static_cast<double>(position.x) - static_cast<double>(waypoint.x);
-    const double py = static_cast<double>(position.y) - static_cast<double>(waypoint.y);
-    const double pz = static_cast<double>(position.z) - static_cast<double>(waypoint.z);
-    const double squared = dx * dx + dy * dy + dz * dz;
-    const double projection = px * dx + py * dy + pz * dz;
-    const double window = static_cast<double>(lookAhead);
-    if (!(squared > 0) || !(projection > 0) || px * px + py * py + pz * pz > window * window)
-        return false;
-    const double fraction = projection / squared;
-    const double ox = px - fraction * dx;
-    const double oy = py - fraction * dy;
-    const double oz = pz - fraction * dz;
-    const double lateral = static_cast<double>(tolerance);
-    return ox * ox + oy * oy + oz * oz <= lateral * lateral;
+// Pure proposal from the retained incoming leg, never consumption of its corner.
+// The user's waypoint neighbourhood and remaining look-ahead bound the extension.
+// A missing/other-space incoming leg or zero refinement budget retains the exact
+// original corner. No body projection, hidden margin, new setting or source write.
+// K coincident incoming knots: O(K+1) scalar work/O(1) local storage, no allocation
+// or callback. Source lifetime, following, geometry and reclamation keep their
+// owners/costs. Not an optimization or a universal progress certificate.
+motion_detail::CornerContinuation cornerContinuation(const PathObservation& source,
+                                                     std::size_t index) {
+    const auto& points = source.path.points;
+    if (source.refinements == 0 || index == 0 || !sameRouteSpace(points[index], points[index + 1]))
+        return {};
+    const auto corner = points[index].position;
+    const auto gap = motion_detail::steeringDistance(source.position, corner);
+    if (source.settings.waypointTolerance <= 0 || gap > double(source.settings.waypointTolerance)
+        || gap >= double(source.settings.lookAheadDistance))
+        return {};
+    auto incoming = index;
+    while (incoming > 0 && points[incoming - 1].position == corner) {
+        if (!sameRouteSpace(points[incoming - 1], points[index]))
+            return {};
+        --incoming;
+    }
+    if (incoming == 0 || !sameRouteSpace(points[incoming - 1], points[index]))
+        return {};
+    const auto previous = points[incoming - 1].position;
+    const auto length = motion_detail::steeringDistance(corner, previous);
+    if (length == 0)
+        return {};
+    const Vec3 direction{float((double(corner.x) - double(previous.x)) / length),
+                         float((double(corner.y) - double(previous.y)) / length),
+                         float((double(corner.z) - double(previous.z)) / length)};
+    const auto span = float(std::min(double(source.settings.waypointTolerance),
+                                     double(source.settings.lookAheadDistance) - gap));
+    return {direction, span};
+}
+// Same optional-target sampler contract as the ordinary ordered preview. It
+// supplies only geometry: visibleSteeringTarget spends the EXISTING per-selection
+// refinement allowance, including the final original-corner probe. Each proposed
+// chord still queries the same support/radius; no geometry budget is renewed.
+struct RetainedCornerSampler {
+    const PathObservation& source;
+    std::size_t index;
+    Vec3 direction;
+    bool bounded(Vec3 target) const noexcept {
+        return target.finite()
+               && motion_detail::steeringDistance(target, source.path.points[index].position)
+                      <= double(source.settings.waypointTolerance)
+               && motion_detail::steeringDistance(target, source.position)
+                      <= double(source.settings.lookAheadDistance);
+    }
+    std::optional<PathSteeringTarget> operator()(float span) const {
+        const auto corner = source.path.points[index].position;
+        auto target = corner;
+        if (span > 0) {
+            const auto proposed = corner + direction * span;
+            if (bounded(proposed))
+                target = proposed;
+            else {
+                // Float conversion may exceed a strict user bound. One midpoint
+                // repairs only this representability case; otherwise keep the
+                // original corner. O(1) math, no extra oracle or margin setting.
+                const auto middle = corner + direction * std::midpoint(0.F, span);
+                if (bounded(middle))
+                    target = middle;
+            }
+        }
+        return PathSteeringTarget{target, index, 0.F, true};
+    }
+};
+
+struct PathSteeringSelection {
+    std::optional<PathSteeringTarget> target;
+    std::optional<PathSteeringTarget> rejoin;
+};
+PathSteeringSelection
+selectPathSteering(const PathObservation& source, std::size_t index, bool retainedCorner) {
+    if (retainedCorner) {
+        const auto extension = cornerContinuation(source, index);
+        const RetainedCornerSampler sample{source, index, extension.direction};
+        return {motion_detail::visibleSteeringTarget(source.support,
+                                                     source.position,
+                                                     source.clearance,
+                                                     0.F,
+                                                     extension.span,
+                                                     source.refinements,
+                                                     sample),
+                {}};
+    }
+    const auto rejoin = pathRejoin(source, index, retainedCorner);
+    const auto gap = rejoin ? rejoin->previewDistance : 0.F;
+    const OrderedPathSampler sample{source, index, rejoin, gap};
+    return {motion_detail::visibleSteeringTarget(source.support,
+                                                 source.position,
+                                                 source.clearance,
+                                                 gap,
+                                                 source.settings.lookAheadDistance,
+                                                 source.refinements,
+                                                 sample,
+                                                 rejoin),
+            rejoin};
+}
+NavigationDesiredMotion desiredPathMotion(const PathObservation& source,
+                                          const PathSteeringTarget& selected,
+                                          Vec3 currentVelocity,
+                                          float deltaTime,
+                                          float remainingDistance,
+                                          float targetDistance) {
+    NavigationDesiredMotion result;
+    const auto target = selected.position;
+    const auto targetIndex = selected.index;
+    const auto direction = (target - source.position).normalized(0);
+    result.remainingDistance = remainingDistance;
+    const auto slowdown = motion_detail::arrivalSpeedScale(result.remainingDistance,
+                                                           source.settings.slowdownDistance);
+    const auto trajectorySpeed = source.path.points[targetIndex].recommendedSpeed;
+    const auto maximumSpeed = trajectorySpeed > 0.F
+                                  ? std::min(source.settings.maximumSpeed, trajectorySpeed)
+                                  : source.settings.maximumSpeed;
+    const auto requestedSpeed = source.support
+                                    ? std::min(maximumSpeed * slowdown, targetDistance / deltaTime)
+                                    : maximumSpeed * slowdown;
+    result.speedLimit = maximumSpeed;
+    const Vec3 requestedVelocity = direction * requestedSpeed;
+    auto velocityDelta = requestedVelocity - currentVelocity;
+    const auto maximumDelta = source.settings.maximumAcceleration * deltaTime;
+    if (velocityDelta.lengthSquared() > maximumDelta * maximumDelta)
+        velocityDelta = velocityDelta.normalized() * maximumDelta;
+    result.velocity = currentVelocity + velocityDelta;
+    result.direction = result.velocity.normalized(0);
+    const auto facing = source.path.points[targetIndex].facingDirection;
+    result.hasFacingDirection = facing.lengthSquared() > 1.e-8F;
+    result.facingDirection =
+        facing.lengthSquared() > 1.e-8F ? facing.normalized() : result.direction;
+    result.acceleration = velocityDelta / deltaTime;
+    result.speed = result.velocity.length();
+    result.target = target;
+    result.pathPointIndex = targetIndex;
+    result.valid = result.velocity.finite() && result.facingDirection.finite();
+    return result;
 }
 
 } // namespace
@@ -213,7 +471,7 @@ bool NavigationPathFollower::preparePath(const Path& path) {
         const float edge = distance(path.points[index - 1].position, path.points[index].position);
         if (!std::isfinite(edge))
             return false;
-        accumulateLength(static_cast<double>(edge), length, correction);
+        motion_detail::accumulateSteeringLength(static_cast<double>(edge), length, correction);
     }
     if (length + correction > static_cast<double>(std::numeric_limits<float>::max()))
         return false;
@@ -275,79 +533,10 @@ NavigationPathFollower::prepareTracking(Vec3 position,
         || !motion_detail::steeringStartPermitted(constraint, position, clearanceRadius))
         return tracking;
 
-    bool retainedCorner = false;
-    // Monotone scan through equal-position knots: across N inspected route points this adds
-    // O(N) work and O(1) local storage, not one suffix scan per duplicate. Frame/volume boundaries
-    // stop the scan. Existing provider queries, visibility repair and reclamation are separate.
-    std::size_t outgoing = cursor_ + 1;
-    while (cursor_ + 1 < path().points.size()) {
-        const Vec3 waypoint = path().points[cursor_].position;
-        const bool reached = distance(position, waypoint) <= settings_.waypointTolerance;
-        bool passed{};
-        if (cursor_ > 0) {
-            const Vec3 segment = waypoint - path().points[cursor_ - 1].position;
-            passed = segment.lengthSquared() > 0.0F
-                     && dot(position - path().points[cursor_ - 1].position, segment)
-                            >= segment.lengthSquared();
-        }
-        if (!reached && !passed) {
-            const auto& current = path().points[cursor_];
-            // Outgoing progress does not authorize an incoming namespace transfer.
-            if (cursor_ == 0 || sameRouteSpace(path().points[cursor_ - 1], current)) {
-                outgoing = std::max(outgoing, cursor_ + 1);
-                while (outgoing + 1 < path().points.size()
-                       && path().points[outgoing].position == waypoint
-                       && sameRouteSpace(path().points[outgoing], current))
-                    ++outgoing;
-                const auto& next = path().points[outgoing];
-                passed = sameRouteSpace(next, current)
-                         && passedOutgoingLeg(position,
-                                              waypoint,
-                                              next.position,
-                                              settings_.waypointTolerance,
-                                              settings_.lookAheadDistance);
-            }
-        }
-        if (!reached && !passed)
-            break;
-        // Proximity alone must not discard a corner needed to stay on the support.
-        // Otherwise look-ahead refinement approaches the blocked chord's boundary
-        // instead of preserving the waypoint that leads around it.
-        if (constraint
-            && !constraint->permitsSegment(
-                position, path().points[cursor_ + 1].position, clearanceRadius)) {
-            bool visible = false;
-            float lookAhead = distance(position, path().points[cursor_ + 1].position);
-            for (std::size_t next = cursor_ + 2;
-                 next < path().points.size() && next - cursor_ - 1 <= maximumSteeringRefinements;
-                 ++next) {
-                lookAhead +=
-                    distance(path().points[next - 1].position, path().points[next].position);
-                if (lookAhead > settings_.lookAheadDistance)
-                    break;
-                if (constraint->permitsSegment(
-                        position, path().points[next].position, clearanceRadius)) {
-                    visible = true;
-                    break;
-                }
-            }
-            if (!visible) {
-                retainedCorner = true;
-                if (captureApproach)
-                    approachCorner_ = cursor_;
-                break;
-            }
-        }
-        accumulateLength(
-            -static_cast<double>(distance(waypoint, path().points[cursor_ + 1].position)),
-            suffixDistance_,
-            suffixCorrection_);
-        ++cursor_;
-        if (cursor_ + 1 == path().points.size()) {
-            suffixDistance_ = 0;
-            suffixCorrection_ = 0;
-        }
-    }
+    const PathObservation source{
+        path(), settings_, position, constraint, clearanceRadius, maximumSteeringRefinements};
+    const bool retainedCorner = observePathCursor(
+        source, {cursor_, suffixDistance_, suffixCorrection_, approachCorner_}, captureApproach);
 
     const Vec3 endpoint = path().points.back().position;
     const float finalRadius = finalDestination ? settings_.arrivalTolerance : 0.F;
@@ -369,84 +558,9 @@ NavigationPathFollower::prepareTracking(Vec3 position,
         return tracking;
     }
 
-    struct Target {
-        Vec3 position;
-        std::size_t index;
-        float previewDistance;
-        bool topologyFrontier;
-    };
-    std::optional<Target> rejoin;
-    float originDistance = 0;
-    if (constraint && !retainedCorner && cursor_ > 0 && settings_.lookAheadDistance > 0) {
-        const auto& previous = path().points[cursor_ - 1];
-        const auto& current = path().points[cursor_];
-        // Sample the active route leg, not a disconnected chord from an avoidance
-        // displacement toward its upcoming waypoint. Preserve the ordered cursor
-        // and never bridge a volume or reference-frame transition.
-        if (sameRouteSpace(previous, current)) {
-            const auto segment = current.position - previous.position;
-            const auto squared = segment.lengthSquared();
-            const float fraction =
-                squared > 0
-                    ? std::clamp(dot(position - previous.position, segment) / squared, 0.F, 1.F)
-                    : 0.F;
-            const auto origin = previous.position + segment * fraction;
-            const auto gap = distance(position, origin);
-            if (gap > 0 && gap <= settings_.lookAheadDistance) {
-                rejoin = Target{origin, cursor_, gap, true};
-                originDistance = gap;
-            }
-        }
-    }
-    const auto sampleTarget = [&](float lookAheadDistance) -> std::optional<Target> {
-        std::size_t targetIndex = cursor_;
-        Vec3 target = path().points[targetIndex].position;
-        bool topologyFrontier = false;
-        if (lookAheadDistance > 1.0e-6F) {
-            Vec3 segmentStart = rejoin ? rejoin->position : position;
-            float remainingLookAhead = std::max(0.F, lookAheadDistance - originDistance);
-            motion_detail::OrderedSteeringDirection preview(
-                cursor_ > 0 ? motion_detail::SteeringLeg{path().points[cursor_ - 1].position,
-                                                         path().points[cursor_].position}
-                            : motion_detail::SteeringLeg{});
-            for (; targetIndex < path().points.size(); ++targetIndex) {
-                const Vec3 segmentEnd = path().points[targetIndex].position;
-                if (preview.alignment({segmentStart, segmentEnd}) < 0) {
-                    target = segmentStart;
-                    topologyFrontier = true;
-                    if (targetIndex > cursor_)
-                        --targetIndex;
-                    break;
-                }
-                const float segmentLength = distance(segmentStart, segmentEnd);
-                if (segmentLength > 1.0e-6F && remainingLookAhead <= segmentLength) {
-                    target = segmentStart
-                             + (segmentEnd - segmentStart) * (remainingLookAhead / segmentLength);
-                    break;
-                }
-                target = segmentEnd;
-                remainingLookAhead = std::max(0.0F, remainingLookAhead - segmentLength);
-                segmentStart = segmentEnd;
-                if (targetIndex + 1 == path().points.size())
-                    break;
-            }
-        }
-        return Target{target, targetIndex, lookAheadDistance, topologyFrontier};
-    };
-    const auto selected =
-        retainedCorner
-            ? (constraint->permitsSegment(
-                   position, path().points[cursor_].position, clearanceRadius)
-                   ? std::optional<Target>{{path().points[cursor_].position, cursor_, 0.F, true}}
-                   : std::nullopt)
-            : motion_detail::visibleSteeringTarget(constraint,
-                                                   position,
-                                                   clearanceRadius,
-                                                   originDistance,
-                                                   settings_.lookAheadDistance,
-                                                   maximumSteeringRefinements,
-                                                   sampleTarget,
-                                                   rejoin);
+    const auto steering = selectPathSteering(source, cursor_, retainedCorner);
+    const auto& selected = steering.target;
+    const auto& rejoin = steering.rejoin;
     if (!selected)
         return tracking;
     const Vec3 target = selected->position;
@@ -454,37 +568,9 @@ NavigationPathFollower::prepareTracking(Vec3 position,
         return tracking;
     const auto targetIndex = selected->index;
 
-    const Vec3 direction = (target - position).normalized(0);
-    result.remainingDistance = remainingDistance(position);
-    const float slowdown =
-        motion_detail::arrivalSpeedScale(result.remainingDistance, settings_.slowdownDistance);
-    const float trajectorySpeed = path().points[targetIndex].recommendedSpeed;
-    const float maximumSpeed = trajectorySpeed > 0.0F
-                                   ? std::min(settings_.maximumSpeed, trajectorySpeed)
-                                   : settings_.maximumSpeed;
     const float targetDistance = constraint ? distance(position, target) : 0.F;
-    const float requestedSpeed = constraint
-                                     ? std::min(maximumSpeed * slowdown, targetDistance / deltaTime)
-                                     : maximumSpeed * slowdown;
-    result.speedLimit = maximumSpeed;
-    const Vec3 requestedVelocity = direction * requestedSpeed;
-    Vec3 velocityDelta = requestedVelocity - currentVelocity;
-    const float maximumDelta = settings_.maximumAcceleration * deltaTime;
-    if (velocityDelta.lengthSquared() > maximumDelta * maximumDelta)
-        velocityDelta = velocityDelta.normalized() * maximumDelta;
-
-    result.velocity = currentVelocity + velocityDelta;
-    result.direction = result.velocity.normalized(0);
-    const Vec3 trajectoryFacing = path().points[targetIndex].facingDirection;
-    result.hasFacingDirection = trajectoryFacing.lengthSquared() > 1.0e-8F;
-    result.facingDirection = trajectoryFacing.lengthSquared() > 1.0e-8F
-                                 ? trajectoryFacing.normalized()
-                                 : result.direction;
-    result.acceleration = velocityDelta / deltaTime;
-    result.speed = result.velocity.length();
-    result.target = target;
-    result.pathPointIndex = targetIndex;
-    result.valid = result.velocity.finite() && result.facingDirection.finite();
+    result = desiredPathMotion(
+        source, *selected, currentVelocity, deltaTime, remainingDistance(position), targetDistance);
     const bool endpointSelected = targetIndex + 1 == path().points.size() && target == endpoint;
     tracking.setTerminal(endpoint, finalDestination, captureApproach, endpointSelected);
     if (captureApproach && constraint && result.valid) {
