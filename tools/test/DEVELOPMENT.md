@@ -62,8 +62,15 @@ et réponse réelle avec zéro/un thread créé. Il couvre maintenant aussi le
 read-set physique possédé : source courante, mutations, identité réutilisée,
 observation/version et horloge/quota ; le témoin de confidentialité compile
 séparément avec les mêmes arguments natifs. Conserver les quatre consommateurs
-directs seulement si `JoltPhysicsContext` est modifié ; la seule politique de
+directs seulement si `JoltPhysicsContext` ou le cycle de vie World est modifié ; la seule politique de
 ressources ou sa fixture se valide par `lab-physics-branch` seul.
+
+La tentative privée `physics/world_attempt.h/.cpp` se vérifie par
+`lab-physics-branch` et `lab-physics-admission` : vraie autorité World, application
+unique, refus et reçus/exception après le vrai Update. Ce second contrat réutilise
+son wrapper de faute existant ; aucune instrumentation du Lab distribué.
+Après une modification de sa seule fixture, garder `lab-physics-admission` seul.
+Les cinq contrats restent nécessaires si World ou le contexte partagé change.
 
 Pour une modification du pas piloté partagé ou de son point d’injection privé,
 `--scope driven-body --scope lab-physics-branch` rejoue les six seuls consommateurs

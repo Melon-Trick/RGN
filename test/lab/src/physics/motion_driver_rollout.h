@@ -44,16 +44,6 @@ struct VelocityControlMap {
     }
 };
 
-// Preserve branch admission and the complete original physics failure receipt.
-// This exception never authorizes retry/publication or refunds attempted work.
-class PhysicsRolloutError final : public std::runtime_error {
-public:
-    PhysicsRolloutError(PhysicsBranchFailure failure, std::optional<PhysicsStepResult> actual)
-        : std::runtime_error("physical driver rollout refused"), cause(failure), receipt(actual) {}
-    PhysicsBranchFailure cause;
-    std::optional<PhysicsStepResult> receipt;
-};
-
 template <class Branch>
 concept LinearPhysicsBranch = PhysicsBranchReplay<Branch> && requires(const Branch& branch) {
     { branch.linearSource() } -> std::same_as<std::optional<PhysicsLinearBranchSource>>;

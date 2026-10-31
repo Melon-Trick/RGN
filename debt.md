@@ -564,9 +564,15 @@ hors de cette borne. Le [read-set physique privé](test/benchmarks/reports/lab-s
 backend/entrées fermés, identité épinglée sans World, version avant écritures
 et refus sans renouvellement. Cinq catégories par OS, dont24 contre-exemples
 au snapshot solveur seul ; cinq seuls CTests puis branche seule, douze revues
-strictes/cognitives et témoin de confidentialité rouge/vert. Suite : raccord
-du propriétaire de tentative à World/service et application/acquittement hôte,
-puis parcours complets avant exposition. Pas
+strictes/cognitives et témoin de confidentialité rouge/vert. La [tentative World privée](test/benchmarks/reports/lab-world-attempt-20261031/README.md) possède désormais la branche et son application unique :
+réserve d’owner/capture avant backend, permission/source vérifiées, reçu World
+original ou exception sans rejeu.48 tentatives natives migrées vers le vrai
+World, cinq catégories par OS dont12 erreurs et12 exceptions après vrai Update ;
+cinq seuls CTests puis replays directs,22 revues strictes/cognitives. Les
+déplacements de World invalident les anciennes préparations ; témoin négatif
+avec le seul ancien objet conservé comme preuve puis retiré. Suite : parcours
+physiques complets Ground/perturbés, composition dense et raccord service/ports
+avant exposition ; aucune récupération arbitraire d’exception qualifiée. Pas
 de parking/contact SDK livré. API/ABI/défauts/budgets publics conservés.
 Les capacités physiques restent à raccorder ; aucun nouveau mode de navigation.
 Le probe de layout garde son `main` cognitif29 hérité, reproduit à la référence ;
@@ -982,7 +988,7 @@ avec replay sous concept indépendant de Jolt et états/refus synchrones. Huit
 revues strictes/cognitives passent, sans nouvelle suppression. Métadonnées
 1 424→1 328 octets sur les deux OS par ordre des champs alignés, O(B) inchangé,
 sans gain CPU/RSS annoncé. Le quota de capture exclut explicitement worker,
-géométrie et allocations Jolt. Le driver privé et le [pas transactionnel commun](test/benchmarks/reports/driven-step-composition-20261031/README.md) sont maintenant raccordés dans leur périmètre ; offset corporel obligatoire, contrôles appliqués une fois et rollback de suivi seuls. Le read-set de source privé est [possédé et qualifié](test/benchmarks/reports/lab-source-readset-20261031/README.md) sous écritures sérialisées et referents immuables ; son insertion dans le propriétaire de tentative World/service et l’acquittement hôte restent ouverts, sans certification générale de fraîcheur/contact. Les ressources déclarées des workers ont leur [admission dédiée](test/benchmarks/reports/lab-worker-admission-20261031/README.md), distincte des pools Jolt, de la géométrie, des piles/RSS et de l’épuisement fatal de l’arena héritée. La gravité réelle ajoutée porte les métadonnées de branche à1 344 octets ; aucun nouveau gain mémoire ou CPU annoncé.
+géométrie et allocations Jolt. Le driver privé et le [pas transactionnel commun](test/benchmarks/reports/driven-step-composition-20261031/README.md) sont maintenant raccordés dans leur périmètre ; offset corporel obligatoire, contrôles appliqués une fois et rollback de suivi seuls. Le read-set de source privé est [possédé et qualifié](test/benchmarks/reports/lab-source-readset-20261031/README.md) sous écritures sérialisées et referents immuables ; son [propriétaire privé World](test/benchmarks/reports/lab-world-attempt-20261031/README.md) porte maintenant application unique et reçu réel. Parcours complets et insertion dans le service/ports restent ouverts, sans certification générale de fraîcheur/contact ni récupération arbitraire après exception. Les ressources déclarées des workers ont leur [admission dédiée](test/benchmarks/reports/lab-worker-admission-20261031/README.md), distincte des pools Jolt, de la géométrie, des piles/RSS et de l’épuisement fatal de l’arena héritée. La gravité réelle ajoutée porte les métadonnées de branche à1 344 octets ; aucun nouveau gain mémoire ou CPU annoncé.
 
 Le [coût de travail réservé](test/benchmarks/reports/reserved-driven-work-20261030/README.md)
 reste désormais indépendant de l'admission du candidat ; correction dans le

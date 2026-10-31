@@ -11,6 +11,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <variant>
@@ -20,9 +21,9 @@
 namespace rgn::test_lab::physics_detail {
 
 // Attempt-owned ledger, deliberately independent of storage lifetime. Each API
-// attempt (worker preparation/capture/source validation/restart/step), including refusal/throw,
-// consumes one operation before backend work. No reset/refund; serialize shared borrowers. This
-// quota counts operations, not solver iterations, modelSteps or CPU time.
+// attempt (owner setup/application,worker preparation/capture/source validation/restart/step),
+// including refusal/throw, consumes one operation before backend work. No reset/refund; serialize
+// shared borrowers. This quota counts operations, not solver iterations, modelSteps or CPU time.
 class PhysicsBranchWork final {
 public:
     explicit PhysicsBranchWork(std::size_t maximum) : maximum_(maximum) {}
@@ -78,6 +79,16 @@ struct PhysicsBranchStep {
     PhysicsBranchFailure failure;
     std::optional<PhysicsStepResult> physics;
     float simulationTime;
+};
+
+// Preserve the original branch cause and any actual physics failure receipt.
+// Construction/rollout refusal never grants retry, publication or work refund.
+class PhysicsRolloutError final : public std::runtime_error {
+public:
+    PhysicsRolloutError(PhysicsBranchFailure failure, std::optional<PhysicsStepResult> actual)
+        : std::runtime_error("physical driver rollout refused"), cause(failure), receipt(actual) {}
+    PhysicsBranchFailure cause;
+    std::optional<PhysicsStepResult> receipt;
 };
 
 // Optional linear-servo capability of a closed source: identity body orientation,

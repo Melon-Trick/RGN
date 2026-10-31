@@ -69,9 +69,15 @@ hors de cette borne. Le [read-set physique privé](test/benchmarks/reports/lab-s
 backend/entrées fermés, identité épinglée sans World, version avant écritures
 et refus sans renouvellement. Cinq catégories par OS, dont24 contre-exemples
 au snapshot solveur seul ; cinq seuls CTests puis branche seule, douze revues
-strictes/cognitives et témoin de confidentialité rouge/vert. Suite : raccord
-du propriétaire de tentative à World/service et application/acquittement hôte,
-puis parcours complets avant exposition.
+strictes/cognitives et témoin de confidentialité rouge/vert. La [tentative World privée](test/benchmarks/reports/lab-world-attempt-20261031/README.md) possède désormais la branche et son application unique :
+réserve d’owner/capture avant backend, permission/source vérifiées, reçu World
+original ou exception sans rejeu.48 tentatives natives migrées vers le vrai
+World, cinq catégories par OS dont12 erreurs et12 exceptions après vrai Update ;
+cinq seuls CTests puis replays directs,22 revues strictes/cognitives. Les
+déplacements de World invalident les anciennes préparations ; témoin négatif
+avec le seul ancien objet conservé comme preuve puis retiré. Suite : parcours
+physiques complets Ground/perturbés, composition dense et raccord service/ports
+avant exposition ; aucune récupération arbitraire d’exception qualifiée.
 Contact/parking publics restent ouverts ; recherche cognitive héritée 60→58 suivie
 sous ARCH-001/LINT-002. Le probe de layout garde sa
 complexité cognitive héritée29 sous ARCH-001/LINT-002.

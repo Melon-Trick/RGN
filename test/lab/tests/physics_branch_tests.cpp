@@ -16,6 +16,7 @@
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/test_lab/physics/step.h>
 #include <rgn/test_lab/physics/worker_resources.h>
+#include <rgn/test_lab/physics_world.h>
 #include <rgn/test_lab/scenario.h>
 #include <rgn/test_lab/terrain.h>
 #include <rgn/world/geometry/triangle_soup.h>
@@ -34,11 +35,13 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <variant>
 
 #include "../src/physics/context.h"
 #include "../src/physics/jolt_branch.h"
 #include "../src/physics/jolt_context.h"
 #include "../src/physics/motion_driver_rollout.h"
+#include "../src/physics/world_attempt.h"
 #include "support/jolt_context_access.h"
 #include "support/source_readset_contract.h"
 #include "support/worker_admission_contract.h"
@@ -149,30 +152,45 @@ bool warmupReady(const PhysicsState& observed, Category category) {
         return observed.obstacleContacts > 0;
     return observed.terrainContacts > 0;
 }
-float warmup(JoltPhysicsContext& source, Category category, float dt, Counts& count) {
+PhysicsState sourceState(const JoltPhysicsContext& source) {
+    return source.state;
+}
+PhysicsState sourceState(const PhysicsWorld& source) {
+    return source.state();
+}
+PhysicsStepResult
+advanceSource(JoltPhysicsContext& source, Vec3 desired, float time, float interval) {
+    return stepPhysicsContext(source, desired, time, interval);
+}
+PhysicsStepResult advanceSource(PhysicsWorld& source, Vec3 desired, float time, float interval) {
+    return source.stepWithReceipt(desired, time, interval);
+}
+template <class Source>
+float warmup(Source& source, Category category, float dt, Counts& count) {
     requireInputs(source.allowSleeping(category == Category::sleeping),
                   "explicit source sleep permission");
     float time{};
     const std::size_t steps = category == Category::free ? 0U : 4096U;
     for (std::size_t i = 0; i < steps; ++i) {
-        requireInputs(stepPhysicsContext(source, {}, time, dt).succeeded(),
+        requireInputs(advanceSource(source, {}, time, dt).succeeded(),
                       "source warmup is a real successful update");
         time += dt;
         ++count.warmupSteps;
-        if (warmupReady(source.state, category))
+        if (warmupReady(sourceState(source), category))
             break;
     }
     if (category != Category::free)
-        requireInputs(source.state.terrainContacts > 0 || source.state.obstacleContacts > 0,
+        requireInputs(sourceState(source).terrainContacts > 0
+                          || sourceState(source).obstacleContacts > 0,
                       "contact source is actually observed");
     if (category == Category::sleeping) {
-        requireInputs(!source.state.active, "source really reaches solver-owned sleep");
+        requireInputs(!sourceState(source).active, "source really reaches solver-owned sleep");
         ++count.slept;
     }
     if (category == Category::obstacle)
-        requireInputs(source.state.obstacleContacts > 0,
+        requireInputs(sourceState(source).obstacleContacts > 0,
                       "moving-obstacle source really touched the body");
-    if (source.state.terrainContacts > 0 || source.state.obstacleContacts > 0)
+    if (sourceState(source).terrainContacts > 0 || sourceState(source).obstacleContacts > 0)
         ++count.contacts;
     return time;
 }
@@ -512,6 +530,19 @@ void resourceContracts() {
     requireInputs(memoryRefused && memory.used() == 0,
                   "capture metadata admission is distinct from upstream allocation failure");
     {
+        RetainedMemoryBudget denied{sizeof(JoltPhysicsBranch) - 1};
+        auto underfunded = denied.tryReserve(sizeof(JoltPhysicsBranch) - 1);
+        bool refused{};
+        try {
+            JoltPhysicsBranch branch{
+                worker(source, resources, work), payloadCapacity, std::move(*underfunded), work};
+        } catch (const std::invalid_argument&) {
+            refused = true;
+        }
+        requireInputs(refused && denied.used() == 0,
+                      "transferred capture lease cannot bypass storage admission");
+    }
+    {
         PhysicsBranchWork single{1};
         JoltPhysicsBranch branch{worker(source, resources, work), payloadCapacity, memory, single};
         requireInputs(branch.capture(source, std::numeric_limits<float>::quiet_NaN())
@@ -710,26 +741,26 @@ void physicalAdmissionCase(
     const auto category = sleeping ? Category::sleeping : Category::free;
     const auto scenario = scenarioFor(category, scale, .5F, dt);
     const Terrain terrain{scenario};
-    JoltPhysicsContext source;
+    PhysicsWorld source;
     const auto height =
         sleeping ? scenario.agent.radius + scenario.agent.halfHeight + .25F * scale : 3.F * scale;
-    requireInputs(source.prepare(terrain, scenario, {0, 0, height}), "host source prepared");
-    auto resources = workerBudget(source);
+    requireInputs(source.initialize(terrain, scenario, {0, 0, height}), "host source prepared");
     Counts setup;
     auto time = warmup(source, category, dt, setup);
     // One extra measured tick after sleep gives a real zero derivative, rather
     // than inventing acceleration at the tick where the solver first sleeps.
-    const auto previous = source.state.velocity;
-    requireInputs(stepPhysicsContext(source, {}, time, dt).succeeded(),
+    const auto previous = source.state().velocity;
+    requireInputs(source.stepWithReceipt({}, time, dt).succeeded(),
                   "actual derivative observation");
     time += dt;
-    const auto acceleration = (source.state.velocity - previous) / dt;
+    const auto acceleration = (source.state().velocity - previous) / dt;
     const Vec3 offset{0, 0, scenario.agent.radius + scenario.agent.halfHeight};
-    RetainedMemoryBudget memory{sizeof(JoltPhysicsBranch) + payloadCapacity};
+    const auto requirements = PhysicsWorldAttempt::requirements(source, payloadCapacity, 0);
+    auto memory = std::make_shared<RetainedMemoryBudget>(requirements.totalBytes);
+    PhysicsWorkerBudget resources{memory, 1, 0};
     PhysicsBranchWork work{mode == AdmissionCase::quota ? 3U : 20000U};
-    JoltPhysicsBranch branch{worker(source, resources, work), payloadCapacity, memory, work};
-    requireInputs(branch.capture(source, time) == PhysicsBranchFailure::none,
-                  "attempt owns closed source and credits");
+    PhysicsWorldAttempt attempt{source, resources, *memory, work, payloadCapacity, 0, time};
+    auto& branch = attempt.preview();
     const auto map = controlMap(scale);
     const PhysicsMotionDriverRollout rollout{branch, map, offset};
     NavigationDrivenState observed;
@@ -740,7 +771,7 @@ void physicalAdmissionCase(
         controllerFor(engine, observed.motion.state.transform.translation, scale, sign, scenario);
     const auto before = snapshotMotionController(controller);
     requireInputs(before.has_value(), "outer admission checkpoint");
-    const auto physicalBefore = solverState(source);
+    const auto physicalBefore = source.state();
     NavigationDrivenSettings settings;
     settings.parkingEnabled = false; // No unqualified host hold promise.
     settings.environment.gravity = scenario.gravity;
@@ -759,40 +790,43 @@ void physicalAdmissionCase(
                 candidate.movement.valid && origin == NavigationDrivenStepOrigin::model
                     && work.used() > 1,
                 "native intent,fitting,support and provenance compose on one closed source");
-            requireInputs(solverState(source) == physicalBefore,
+            requireInputs(sameInputState(source.state(), physicalBefore),
                           "candidate never advances live host");
-            if (mode == AdmissionCase::stale) {
-                requireInputs(stepPhysicsContext(source, {0, scale, 0}, time, dt).succeeded(),
+            if (mode == AdmissionCase::stale)
+                requireInputs(source.stepWithReceipt({0, scale, 0}, time, dt).succeeded(),
                               "external host observation genuinely advances");
-                requireInputs(branch.validateSource(source, time + dt)
-                                  == PhysicsBranchFailure::staleSource,
-                              "owned read set invalidates after real update");
-                ++count.stale;
-            } else if (mode == AdmissionCase::denied) {
-                ++count.denied; // Host explicitly revokes permission before internal publication.
-            } else {
-                requireInputs(mode == AdmissionCase::accepted,
-                              "quota must have refused during fitting");
-                requireInputs(branch.validateSource(source, time) == PhysicsBranchFailure::none,
-                              "owned source read set revalidated before internal publication");
-                admission.commit(); // Internal admission precedes the sole external application.
-                ++count.published;
-                const auto applied =
-                    stepPhysicsContext(source, map.request(candidate.next.control), time, dt);
+            const auto permission = mode == AdmissionCase::denied
+                                        ? PhysicsApplicationPermission::denied
+                                        : PhysicsApplicationPermission::permitted;
+            const auto application =
+                attempt.apply(source, map.request(candidate.next.control), time, dt, permission);
+            if (const auto* applied = std::get_if<PhysicsStepResult>(&application)) {
                 requireInputs(
-                    applied.succeeded()
-                        && applied.observation.position - offset
+                    applied->succeeded()
+                        && applied->observation.position - offset
                                == candidate.next.motion.state.transform.translation
-                        && applied.observation.velocity
+                        && applied->observation.velocity
                                == candidate.next.motion.state.linearVelocity
-                        && (applied.observation.velocity - observed.motion.state.linearVelocity)
+                        && (applied->observation.velocity - observed.motion.state.linearVelocity)
                                    / dt
                                == candidate.next.observedAcceleration,
-                    "selected controls applied once equal actual offset body response and "
-                    "derivative");
+                    "single World application acknowledges actual offset response and derivative");
+                // World retains its existing authority. Publish the private cursor
+                // only after its factual acknowledgement;never rewind physics.
+                admission.commit();
+                ++count.published;
                 ++count.accepted;
                 ++count.applied;
                 ++count.anchor;
+            } else if (const auto* refused = std::get_if<PhysicsApplicationRefusal>(&application)) {
+                requireInputs(*refused == PhysicsApplicationRefusal::permissionDenied,
+                              "explicit permission refuses before World application");
+                ++count.denied;
+            } else {
+                requireInputs(std::get<PhysicsBranchFailure>(application)
+                                  == PhysicsBranchFailure::staleSource,
+                              "owned source refusal governs publication without restoring host");
+                ++count.stale;
             }
         } catch (const PhysicsRolloutError& error) {
             quota = mode == AdmissionCase::quota && error.cause == PhysicsBranchFailure::workLimit;
@@ -807,7 +841,7 @@ void physicalAdmissionCase(
     if (mode != AdmissionCase::accepted) {
         sameProgress(controller, *before);
         if (mode != AdmissionCase::stale)
-            requireInputs(solverState(source) == physicalBefore,
+            requireInputs(sameInputState(source.state(), physicalBefore),
                           "rejected attempt leaves host intact");
     }
     requireInputs(quota == (mode == AdmissionCase::quota), "original attempt outcome preserved");

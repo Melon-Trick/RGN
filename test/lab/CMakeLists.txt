@@ -8,6 +8,7 @@ add_library(rgn_lab_world STATIC
     src/physics/jolt_context.cpp
     src/physics/worker_resources.cpp
     src/physics/jolt_branch.cpp
+    src/physics/world_attempt.cpp
     src/scenario.cpp
     src/terrain.cpp
     src/geometry/box.cpp)
@@ -82,7 +83,7 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT MSVC AND NOT APPLE
 
     add_executable(rgn.lab-physics-admission tests/physics_admission_tests.cpp)
     target_link_libraries(rgn.lab-physics-admission PRIVATE
-        rgn_lab_runner rgn_lab_update_witness nlohmann_json::nlohmann_json)
+        rgn_lab_runner rgn_lab_update_witness nlohmann_json::nlohmann_json Jolt rgn_jolt_runtime)
     rgn_enable_clang_tidy(rgn.lab-physics-admission)
     rgn_enable_owned_warnings(rgn.lab-physics-admission)
     add_test(NAME rgn.lab-physics-admission COMMAND rgn.lab-physics-admission

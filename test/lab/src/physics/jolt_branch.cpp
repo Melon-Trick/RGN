@@ -101,14 +101,31 @@ JoltPhysicsBranch::JoltPhysicsBranch(std::unique_ptr<JoltPhysicsContext> worker,
                                      const RetainedMemoryBudget& captureMemory,
                                      PhysicsBranchWork& work)
     : work_(work), worker_(std::move(worker)), capacity_(maximumSnapshotBytes) {
+    validateCaptureStorage();
+    reservation_ = captureMemory.tryReserve(sizeof(*this) + capacity_);
+    if (!reservation_)
+        throw foundation_detail::MemoryBudgetExceeded{};
+    allocateSnapshot();
+}
+JoltPhysicsBranch::JoltPhysicsBranch(std::unique_ptr<JoltPhysicsContext> worker,
+                                     std::size_t maximumSnapshotBytes,
+                                     RetainedMemoryBudget::Reservation captureStorage,
+                                     PhysicsBranchWork& work)
+    : work_(work), worker_(std::move(worker)), reservation_(std::move(captureStorage)),
+      capacity_(maximumSnapshotBytes) {
+    validateCaptureStorage();
+    if (reservation_->bytes() < sizeof(*this) + capacity_)
+        throw std::invalid_argument("pre-admitted capture storage is insufficient");
+    allocateSnapshot();
+}
+void JoltPhysicsBranch::validateCaptureStorage() const {
     if (!worker_ || !worker_->initialized || !worker_->inputs || !worker_->admittedWorker()
         || worker_->physics.GetNumBodies() != 0 || !worker_->physics.GetConstraints().empty())
         throw std::invalid_argument("branch requires an admitted empty worker backend");
     if (capacity_ > std::numeric_limits<std::size_t>::max() - sizeof(*this))
         throw std::invalid_argument("branch capture storage extent is not representable");
-    reservation_ = captureMemory.tryReserve(sizeof(*this) + capacity_);
-    if (!reservation_)
-        throw foundation_detail::MemoryBudgetExceeded{};
+}
+void JoltPhysicsBranch::allocateSnapshot() {
     if (capacity_ != 0)
         snapshot_ = std::make_unique<std::byte[]>(capacity_);
 }

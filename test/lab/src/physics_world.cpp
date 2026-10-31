@@ -7,6 +7,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 
 #include "physics/context.h"
 #include "physics/jolt_context.h"
@@ -21,8 +22,19 @@ bool PhysicsState::finite() const noexcept {
 PhysicsWorld::PhysicsWorld()
     : implementation_(std::make_unique<physics_detail::JoltPhysicsContext>()) {}
 PhysicsWorld::~PhysicsWorld() = default;
-PhysicsWorld::PhysicsWorld(PhysicsWorld&&) noexcept = default;
-PhysicsWorld& PhysicsWorld::operator=(PhysicsWorld&&) noexcept = default;
+PhysicsWorld::PhysicsWorld(PhysicsWorld&& other) noexcept
+    : implementation_(std::move(other.implementation_)) {
+    if (implementation_)
+        implementation_->invalidateSource();
+}
+PhysicsWorld& PhysicsWorld::operator=(PhysicsWorld&& other) noexcept {
+    if (this != &other) {
+        if (other.implementation_)
+            other.implementation_->invalidateSource();
+        implementation_ = std::move(other.implementation_);
+    }
+    return *this;
+}
 
 bool PhysicsWorld::initialize(const Terrain& terrain, const Scenario& scenario, Vec3 start) {
     return physics_detail::initializePhysicsContext(implementation_, terrain, scenario, start, [] {

@@ -30,6 +30,9 @@
 #include <Jolt/Physics/Collision/ObjectLayer.h>
 #include <Jolt/Physics/PhysicsSystem.h>
 
+namespace rgn::test_lab {
+class PhysicsWorld;
+}
 namespace rgn::test_lab::physics_detail {
 namespace object_layers {
 constexpr JPH::ObjectLayer stationary = 0;
@@ -232,6 +235,7 @@ private:
     explicit JoltPhysicsContext(PhysicsWorkerLease);
     void initializeBackend(const ResourceProfile&, int workerThreads);
     friend class JoltPhysicsBranch;
+    friend class ::rgn::test_lab::PhysicsWorld;
     friend struct JoltPhysicsContextTestAccess;
     friend PhysicsWorkerRequirements joltWorkerRequirements(const JoltPhysicsContext&, std::size_t);
     friend std::unique_ptr<JoltPhysicsContext> prepareJoltWorker(const JoltPhysicsContext&,

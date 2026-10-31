@@ -46,6 +46,14 @@ public:
                       std::size_t maximumSnapshotBytes,
                       const RetainedMemoryBudget& captureMemory,
                       PhysicsBranchWork& work);
+    // Transfer a real pre-admitted storage lease. It must cover at least this
+    // branch's metadata+payload; a composing owner may cover its overhead too.
+    // No second reservation or reclaim; payload dies before the transferred
+    // lease. Invalid/underfunded admission refuses before payload allocation.
+    JoltPhysicsBranch(std::unique_ptr<JoltPhysicsContext> worker,
+                      std::size_t maximumSnapshotBytes,
+                      RetainedMemoryBudget::Reservation captureStorage,
+                      PhysicsBranchWork& work);
     ~JoltPhysicsBranch() = default;
     JoltPhysicsBranch(const JoltPhysicsBranch&) = delete;
     JoltPhysicsBranch& operator=(const JoltPhysicsBranch&) = delete;
@@ -78,6 +86,8 @@ public:
     }
 
 private:
+    void validateCaptureStorage() const;
+    void allocateSnapshot();
     // Alignment-only layout: B role records retain O(B) metadata, with O(1)
     // access and no auxiliary allocation. Keep 16-byte backend values first
     // to avoid per-record holes; field values/copy order and guarantees stay

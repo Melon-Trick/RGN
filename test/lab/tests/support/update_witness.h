@@ -3,6 +3,7 @@
 #include <rgn/test_lab/physics_world.h>
 
 #include <cstddef>
+#include <stdexcept>
 
 // Jolt requires its prelude before its narrower headers.
 // clang-format off
@@ -13,6 +14,10 @@
 namespace rgn::test_lab::support {
 
 using UpdateError = JPH::EPhysicsUpdateError;
+class UpdateWitnessError final : public std::runtime_error {
+public:
+    UpdateWitnessError() : std::runtime_error("test fault after real physical update") {}
+};
 
 struct UpdateWitness {
     PhysicsState actual;
@@ -24,6 +29,7 @@ struct UpdateWitness {
     std::size_t faultAtCall{};
     std::size_t deliveredFailures{};
     bool terrainContact{};
+    bool throwAfterUpdate{};
 };
 
 // Single-world synchronous fixture owner. Reset only between serialized world

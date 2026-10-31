@@ -13,12 +13,15 @@ namespace rgn::test_lab {
 class Terrain;
 namespace physics_detail {
 struct JoltPhysicsContext;
-}
+class PhysicsWorldAttempt;
+} // namespace physics_detail
 
 class PhysicsWorld final {
 public:
     PhysicsWorld();
     ~PhysicsWorld();
+    // Transfer the same bodies without a physical step. Pending physical source
+    // preparations are invalidated,including a later move back to this facade.
     PhysicsWorld(PhysicsWorld&&) noexcept;
     PhysicsWorld& operator=(PhysicsWorld&&) noexcept;
     PhysicsWorld(const PhysicsWorld&) = delete;
@@ -55,7 +58,8 @@ public:
     // Same single execution as step(), with explicit outcome/observation/time.
     // Choose one entry point per request; step() is its boolean compatibility
     // adapter. No implicit retry, rollback, renewal or interval refund.
-    [[nodiscard]] PhysicsStepResult stepWithReceipt(Vec3 desiredVelocity, float simulationTime, float deltaTime);
+    [[nodiscard]] PhysicsStepResult
+    stepWithReceipt(Vec3 desiredVelocity, float simulationTime, float deltaTime);
     [[nodiscard]] PhysicsState state() const noexcept;
     // Read the same actuator/body inputs consumed by step's pure force proposal.
     // Call between serialized steps; no mutation, Update, allocation or retained
@@ -74,6 +78,7 @@ public:
     [[nodiscard]] const std::string& error() const noexcept;
 
 private:
+    friend class physics_detail::PhysicsWorldAttempt;
     std::unique_ptr<physics_detail::JoltPhysicsContext> implementation_;
 };
 

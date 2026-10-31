@@ -1,0 +1,224 @@
+{
+  "base": "36263cb765f9a62569ca1112a871e914f12b6e04",
+  "reference_archive_sha256": "d73709fc4da61de156b6fb11239bfd8218badc4f9660590ce1f25419d4aa0912",
+  "scope": "Five direct Lab contracts per OS;final only two attempt consumers after review cleanup.Reference exact-base retained cohort with its final branch overlay.No Python,Java,Studio,Recast or general benchmark campaign.",
+  "platforms": {
+    "windows": {
+      "direct_tests": 5,
+      "final_attempt_tests": 2,
+      "final_admission_tests": 1,
+      "new_contracts": {
+        "world_attempt_resources": {
+          "cases": 3,
+          "detached": 3
+        },
+        "world_attempt_application": {
+          "cases": 12
+        },
+        "world_attempt_refusal": {
+          "cases": 60
+        },
+        "world_attempt_lifecycle": {
+          "cases": 12
+        },
+        "world_attempt_ack": {
+          "cases": 24,
+          "completed_errors": 12,
+          "post_update_exceptions": 12
+        }
+      },
+      "artifacts": {
+        ".csv": 12,
+        ".json": 92,
+        ".ndjson": 57
+      },
+      "excluded_json_cpu": [
+        "initial_query_milliseconds",
+        "wall_clock_milliseconds"
+      ],
+      "historical_stdout_rows": {
+        "rgn.lab-ground-physics": 854,
+        "rgn.lab-physics-branch": 24,
+        "rgn.lab-agent-body": 144,
+        "rgn.lab-update-observation": 2,
+        "rgn.lab-physics-admission": 25
+      }
+    },
+    "linux": {
+      "direct_tests": 5,
+      "final_attempt_tests": 2,
+      "final_admission_tests": 1,
+      "new_contracts": {
+        "world_attempt_resources": {
+          "cases": 3,
+          "detached": 3
+        },
+        "world_attempt_application": {
+          "cases": 12
+        },
+        "world_attempt_refusal": {
+          "cases": 60
+        },
+        "world_attempt_lifecycle": {
+          "cases": 12
+        },
+        "world_attempt_ack": {
+          "cases": 24,
+          "completed_errors": 12,
+          "post_update_exceptions": 12
+        }
+      },
+      "artifacts": {
+        ".json": 92,
+        ".csv": 12,
+        ".ndjson": 57
+      },
+      "excluded_json_cpu": [
+        "initial_query_milliseconds",
+        "wall_clock_milliseconds"
+      ],
+      "historical_stdout_rows": {
+        "rgn.lab-agent-body": 144,
+        "rgn.lab-update-observation": 2,
+        "rgn.lab-physics-branch": 24,
+        "rgn.lab-physics-admission": 25,
+        "rgn.lab-ground-physics": 854
+      }
+    }
+  },
+  "remaining": {
+    "checked": 128,
+    "total": 222,
+    "open": 94
+  },
+  "negative_move": {
+    "base": "36263cb765f9a62569ca1112a871e914f12b6e04",
+    "reference_object": {
+      "source": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Linux\\editor-headless\\test\\lab\\CMakeFiles\\rgn_lab_world.dir\\src\\physics_world.cpp.o",
+      "copy": "reference/linux-world.o",
+      "bytes": 17456,
+      "sha256": "27ef44d0597db6a57179883194c87f642ee5484d5a92c89e466e303787b833b9",
+      "role": "Single existing validated base World object;negative move regression only,no reference build/SDK copy. Retire after recorded red/green;source and link command retained."
+    },
+    "original_link_command": ": && /usr/bin/c++ -O3 -DNDEBUG -pthread -Wl,--wrap=_ZN3JPH13PhysicsSystem6UpdateEfiPNS_13TempAllocatorEPNS_9JobSystemE test/lab/CMakeFiles/rgn.lab-physics-admission.dir/tests/physics_admission_tests.cpp.o -o test/lab/rgn.lab-physics-admission  test/lab/librgn_lab_runner.a  test/lab/librgn_lab_update_witness.a  dependencies/jolt/libJolt.a  tools/editor/librgn_jolt_runtime.a  test/lab/librgn_lab_world.a  tools/editor/librgn_jolt_runtime.a  dependencies/jolt/libJolt.a  native/librgn_native.a  -ldl && :",
+    "link_command": [
+      "/usr/bin/c++",
+      "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/lab-world-attempt-20261031/reference/linux-world.o",
+      "-O3",
+      "-DNDEBUG",
+      "-pthread",
+      "-Wl,--wrap=_ZN3JPH13PhysicsSystem6UpdateEfiPNS_13TempAllocatorEPNS_9JobSystemE",
+      "test/lab/CMakeFiles/rgn.lab-physics-admission.dir/tests/physics_admission_tests.cpp.o",
+      "-o",
+      "/tmp/rgn-lab-world-attempt-20261031/negative-move/old-world-moves",
+      "test/lab/librgn_lab_runner.a",
+      "test/lab/librgn_lab_update_witness.a",
+      "dependencies/jolt/libJolt.a",
+      "tools/editor/librgn_jolt_runtime.a",
+      "test/lab/librgn_lab_world.a",
+      "tools/editor/librgn_jolt_runtime.a",
+      "dependencies/jolt/libJolt.a",
+      "native/librgn_native.a",
+      "-ldl"
+    ],
+    "run_command": [
+      "/tmp/rgn-lab-world-attempt-20261031/negative-move/old-world-moves",
+      "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/scenarios/procedural_hills.json",
+      "/tmp/rgn-lab-world-attempt-20261031/negative-move/unused-artifacts"
+    ],
+    "returncode": 1,
+    "expected_failure": "Default World move wrongly keeps the captured source current while ownership transfers.",
+    "binary_sha256": "1a654a00fabf596d1a0a828cdd98ce1819f12822d01cad8a8865c7a19cd1a115",
+    "passed_negative_witness": true
+  },
+  "review": {
+    "strict_cognitive_checks": 22,
+    "passed": true,
+    "no_suppression_added": true
+  },
+  "format_files": 14,
+  "preservation": {
+    "normalization": "Whitespace/comments only;World behavior methods,branch capture/replay/read-set and moved shared error unchanged. World moves,pre-reserved storage and new attempt reviewed/tested separately.",
+    "checks": {
+      "PhysicsState::finite(": {
+        "passed": true,
+        "normalized_sha256": "309215d5a698cce3a1828c720bc2a7d70993d4f1f2fda43edf858bd31bbb6f4c"
+      },
+      "PhysicsWorld::initialize(": {
+        "passed": true,
+        "normalized_sha256": "22cba244c06e1770c1027b955f4ce7e013624dd0f37c74fd30a8de72ba0b9555"
+      },
+      "PhysicsWorld::allowSleeping(": {
+        "passed": true,
+        "normalized_sha256": "fa39bd856341db429113a4077ebf0c94a93daaa79a7b91e9bfb836c191767f5a"
+      },
+      "PhysicsWorld::step(": {
+        "passed": true,
+        "normalized_sha256": "68a176963acc8ac1abedf768f97a03bbbe9e0e44a54b271921bed8c0a818e6d8"
+      },
+      "PhysicsWorld::stepWithReceipt(": {
+        "passed": true,
+        "normalized_sha256": "798a8e2781a1dfcf34f3f2a0078dfba1dabe90b23a7d05330aa8742e106dd49a"
+      },
+      "PhysicsWorld::state(": {
+        "passed": true,
+        "normalized_sha256": "202c9eb9b7605d5019d99cfccd15c03b82236b772f7e49e857c9a82594bc2d67"
+      },
+      "PhysicsWorld::actuationObservation(": {
+        "passed": true,
+        "normalized_sha256": "c63cb7c0e4a7443b722e0d2d78564647832ca661b7e96367835094b932d82fe8"
+      },
+      "PhysicsWorld::terrainContact(": {
+        "passed": true,
+        "normalized_sha256": "fa5ae2ddd8801545b16c878e742d59ce1969637e75745c44ceb3a360a3d7363d"
+      },
+      "PhysicsWorld::error(": {
+        "passed": true,
+        "normalized_sha256": "e8eb88b67b572d4cc0b6a495a78c40b460d7951d1a3bbe02c314284c79d93432"
+      },
+      "JoltPhysicsBranch::captureBodies(": {
+        "passed": true,
+        "normalized_sha256": "6711804a00586fd0de55262a117a37bbfc4d3c5c1a0e9c889973c88fd079ff43"
+      },
+      "JoltPhysicsBranch::capture(": {
+        "passed": true,
+        "normalized_sha256": "cb6cc08505db44451dee9f07392c69f3eb11152e75d44f5431bad3dd9017d7c0"
+      },
+      "JoltPhysicsBranch::validateSource(": {
+        "passed": true,
+        "normalized_sha256": "a48845427533dc1654610040fbaefdb93f3f830d1549a6b5b3c0e92fca686fd0"
+      },
+      "JoltPhysicsBranch::linearSource(": {
+        "passed": true,
+        "normalized_sha256": "747982184d22e9571f0246aaae3768ed349e0d7e8e557be2bcd0312efd192b2e"
+      },
+      "JoltPhysicsBranch::createBody(": {
+        "passed": true,
+        "normalized_sha256": "bc159137dfae3739e109af2fa08e624b84e34c16b593c24f4c07cfd4fff3c898"
+      },
+      "JoltPhysicsBranch::bindWorker(": {
+        "passed": true,
+        "normalized_sha256": "4b107cd33c10982dfba1924c5a20c1047167ac434f288ad9ee83715ca3a653fe"
+      },
+      "JoltPhysicsBranch::restart(": {
+        "passed": true,
+        "normalized_sha256": "1e9233620f01eab980610c32d8f92a8dfab56ff42b5b157660ca56174bb4c5aa"
+      },
+      "JoltPhysicsBranch::step(": {
+        "passed": true,
+        "normalized_sha256": "83db8fb32312f75f66154f7f8843934e889adf4263dd03280f8a32205538b21f"
+      },
+      "shared PhysicsRolloutError": {
+        "passed": true,
+        "normalized_sha256": "71fddbf49dea5c9948762132fade0a70ce09e30603bff2fc96123279b52bf657"
+      }
+    }
+  },
+  "limits": [
+    "World remains sole execution authority;Native service exposure/full journeys still open.",
+    "Completed errors and exceptions delivered only after a real joined successful backend update;actual cache saturation is not simulated as solved.",
+    "No automatic recovery from arbitrary mid-update exceptions;absent receipt never means zero physical effect.",
+    "Declared worker+attempt/capture memory only;live World,Jolt dynamic pools,control-block/allocator overhead,thread stacks and RSS excluded.",
+    "Constructor adds one setup operation;application and source validation charge separately.No budget/default raised."
+  ]
+}
