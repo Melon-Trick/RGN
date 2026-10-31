@@ -26,8 +26,9 @@ namespace rgn::test_lab::physics_detail {
 
 // One closed source capture and an explicitly supplied, independently prepared
 // worker. No World/SDK/job system is created implicitly or per evaluation. The
-// worker must satisfy the existing World contract (three rigid roles, no user
-// callbacks/constraints or mutable shape/material/filter extensions); no alias
+// empty backend carries a worker-resource lease;bind creates the source's three
+// rigid roles once,no duplicate terrain mesh is built. Source has no user
+// callbacks/constraints or mutable shape/material/filter extensions;no alias
 // may mutate it after ownership transfer. Calls/source mutation are serialized.
 // The parent owns work for this entire lifetime, including storage release.
 // Captured settings/shapes/solver/observations survive source destruction. They

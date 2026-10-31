@@ -20,7 +20,7 @@
 namespace rgn::test_lab::physics_detail {
 
 // Attempt-owned ledger, deliberately independent of storage lifetime. Each API
-// attempt (capture/restart/step), including a refused or throwing one, consumes
+// attempt (worker preparation/capture/restart/step), including a refused or throwing one, consumes
 // one operation before backend work. No reset/refund; serialize shared borrowers.
 // This quota counts operations, not solver iterations, modelSteps or CPU time.
 class PhysicsBranchWork final {

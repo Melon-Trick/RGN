@@ -59,8 +59,13 @@ offset centre/ancre obligatoire et admission extérieure sous le checkpoint exis
 Six seuls CTests avant/après par OS, 48 tentatives physiques par OS et douze revues
 strictes/cognitives passent ; les anciens résultats restent identiques.
 La fraîcheur et les permissions testées appartiennent à l’hôte de fixture.
-Suite : ressources des workers et read-set de tentative dans leur propriétaire,
-puis parcours complets avant exposition.
+Les [ressources des workers](test/benchmarks/reports/lab-worker-admission-20261031/README.md) sont maintenant admises par un contrat substituable :
+octets déclarés/instances/threads, bail jusqu’à destruction et opération cumulée
+avant construction. Backend vide sans copie de maillage ; cinq seuls CTests
+Lab avant/après par OS, cinq catégories nouvelles et quatorze revues ciblées.
+Pools Jolt, géométrie retenue, piles/RSS et plafonds manuels historiques restent
+hors de cette borne. Suite : read-set de production et acquittement hôte dans
+leurs propriétaires, puis parcours complets avant exposition.
 Contact/parking publics restent ouverts ; recherche cognitive héritée 60→58 suivie
 sous ARCH-001/LINT-002. Le probe de layout garde sa
 complexité cognitive héritée29 sous ARCH-001/LINT-002.

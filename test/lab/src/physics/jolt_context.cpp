@@ -4,18 +4,24 @@
 #include <rgn/test_lab/obstacle_motion.h>
 #include <rgn/test_lab/physics/step.h>
 #include <rgn/test_lab/physics/terrain_contact.h>
+#include <rgn/test_lab/physics/worker_resources.h>
 #include <rgn/test_lab/scenario.h>
 #include <rgn/test_lab/terrain.h>
 
 #include <atomic>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <tuple>
+#include <utility>
 
+#include "context.h"
 #include "step_preparation.h"
 
 // Jolt requires its prelude before every narrower Jolt header.
@@ -253,6 +259,10 @@ void JoltPhysicsContext::OnContactAdded(const JPH::Body& first,
 bool JoltPhysicsContext::prepare(const Terrain& sourceTerrain,
                                  const Scenario& sourceScenario,
                                  Vec3 start) {
+    if (workerResources_) {
+        error = "an admitted worker cannot use legacy host initialization";
+        return false;
+    }
     auto& implementation = *this;
     inputs.emplace(InitializedPhysicsInputs{
         sourceTerrain, sourceScenario.agent, sourceScenario.obstacle, sourceScenario.gravity});
@@ -299,19 +309,13 @@ bool JoltPhysicsContext::prepare(const Terrain& sourceTerrain,
         return false;
     }
 
-    implementation.allocator = std::make_unique<JPH::TempAllocatorImpl>(16U * 1024U * 1024U);
     const auto hardwareThreads = std::thread::hardware_concurrency();
     const auto workerThreads = static_cast<int>(hardwareThreads > 1U ? hardwareThreads - 1U : 1U);
-    implementation.jobs = std::make_unique<JPH::JobSystemThreadPool>(
-        JPH::cMaxPhysicsJobs, JPH::cMaxPhysicsBarriers, workerThreads);
-    implementation.physics.Init(1024,
-                                0,
-                                2048,
-                                2048,
-                                implementation.broadPhaseLayerMap,
-                                implementation.objectBroadPhaseFilter,
-                                implementation.objectPairFilter);
-    implementation.physics.SetContactListener(&implementation);
+    // Preserve the inherited host profile during this ownership migration.
+    // These remaining manual caps and TempAllocatorImpl's fatal exhaustion
+    // contract stay under ARCH-001/KIN-001;worker quotas do not change them.
+    implementation.initializeBackend({std::size_t{16} * 1024U * 1024U, 1024, 2048, 2048},
+                                     workerThreads);
     implementation.physics.SetGravity(toPhysicsVector(inputs->gravity));
     implementation.initialized = true;
 
@@ -389,6 +393,69 @@ bool JoltPhysicsContext::prepare(const Terrain& sourceTerrain,
     implementation.physics.OptimizeBroadPhase();
     implementation.observe();
     return true;
+}
+
+JoltPhysicsContext::JoltPhysicsContext(PhysicsWorkerLease lease)
+    : workerResources_(std::move(lease)) {}
+void JoltPhysicsContext::initializeBackend(const ResourceProfile& profile, int workerThreads) {
+    allocator = std::make_unique<JPH::TempAllocatorImpl>(profile.arenaBytes);
+    // Vendor bounds describe the job graph's supported pool/barrier capacity,
+    // not another implicit user work budget. Zero body mutexes is Jolt's named
+    // automatic mutex-selection contract,retained from the existing host.
+    jobs = std::make_unique<JPH::JobSystemThreadPool>(
+        JPH::cMaxPhysicsJobs, JPH::cMaxPhysicsBarriers, workerThreads);
+    constexpr unsigned automaticBodyMutexes = 0;
+    physics.Init(profile.maximumBodies,
+                 automaticBodyMutexes,
+                 profile.maximumBodyPairs,
+                 profile.maximumContactConstraints,
+                 broadPhaseLayerMap,
+                 objectBroadPhaseFilter,
+                 objectPairFilter);
+    physics.SetContactListener(this);
+    resourceProfile_ = profile;
+}
+PhysicsWorkerRequirements joltWorkerRequirements(const JoltPhysicsContext& source,
+                                                 std::size_t workerThreads) {
+    if (!source.initialized || !source.inputs || !source.allocator || !source.jobs)
+        throw PhysicsWorkerPreparationError{PhysicsWorkerPreparationFailure::invalidSource};
+    const auto concurrency = source.jobs->GetMaxConcurrency();
+    if (concurrency < 1 || workerThreads > static_cast<std::size_t>(concurrency - 1)
+        || workerThreads >= static_cast<std::size_t>(std::numeric_limits<int>::max()))
+        throw PhysicsWorkerPreparationError{
+            PhysicsWorkerPreparationFailure::unsupportedParallelism};
+    constexpr auto fixed = sizeof(JoltPhysicsContext) + sizeof(JPH::TempAllocatorImpl)
+                           + sizeof(JPH::JobSystemThreadPool);
+    const auto arena = source.allocator->GetSize();
+    if (arena > std::numeric_limits<std::size_t>::max() - fixed)
+        throw std::overflow_error("physical worker extent is not representable");
+    return {arena + fixed, workerThreads};
+}
+std::unique_ptr<JoltPhysicsContext> prepareJoltWorker(const JoltPhysicsContext& source,
+                                                      const IPhysicsWorkerAdmission& budget,
+                                                      PhysicsBranchWork& work,
+                                                      std::size_t workerThreads) {
+    if (!work.admit())
+        throw PhysicsWorkerPreparationError{PhysicsWorkerPreparationFailure::workLimit};
+    const auto required = joltWorkerRequirements(source, workerThreads);
+    auto lease = budget.reserve(required.bytes, required.threads);
+    if (!lease.valid() || lease.bytes() < required.bytes || lease.threads() < required.threads)
+        throw PhysicsWorkerPreparationError{PhysicsWorkerPreparationFailure::invalidAdmission};
+    auto result = std::unique_ptr<JoltPhysicsContext>{new JoltPhysicsContext(std::move(lease))};
+    auto profile = source.resourceProfile_;
+    profile.arenaBytes = source.allocator->GetSize();
+    result->initializeBackend(profile, static_cast<int>(workerThreads));
+    // Geometry part for T source triangles: O(1) copied immutable Terrain pin
+    // avoids the old O(T) conversion plus backend BVH build discarded at bind.
+    // No body/shape creation here (measured3->0prepared bodies). Backend Init,
+    // fixed pools/arena allocation,thread startup,refcounts and reclamation keep
+    // their separate costs;no CPU/RSS improvement is claimed by this bound.
+    // Evidence:test/benchmarks/reports/lab-worker-admission-20261031.
+    result->inputs = source.inputs;
+    result->physics.SetGravity(source.physics.GetGravity());
+    result->physics.SetPhysicsSettings(source.physics.GetPhysicsSettings());
+    result->initialized = true;
+    return result;
 }
 
 bool JoltPhysicsContext::allowSleeping(bool allowed) {

@@ -55,7 +55,12 @@ est modifié, ajouter ses seuls consommateurs directs `lab-agent-body`,
 Pour une modification de sélection, ajouter `--scope tools --python-test
 test_development_scopes.py` : 14 tests dans la cohorte du 31 octobre, pas toute
 la suite Python. Réutiliser l'arbre configuré ; aucune campagne Java/Studio,
-Recast ou benchmark implicite. Ces passages ne livrent pas le raccord au driver.
+Recast ou benchmark implicite. Ces passages ne livrent pas un mode physique SDK.
+Le même contrat de branche couvre aussi l’admission des ressources du worker :
+octets déclarés/instances/threads, baux et refus avant backend, partage du terrain
+et réponse réelle avec zéro/un thread créé. Conserver les quatre consommateurs
+directs seulement si `JoltPhysicsContext` est modifié ; la seule politique de
+ressources ou sa fixture se valide par `lab-physics-branch` seul.
 
 Pour une modification du pas piloté partagé ou de son point d’injection privé,
 `--scope driven-body --scope lab-physics-branch` rejoue les six seuls consommateurs

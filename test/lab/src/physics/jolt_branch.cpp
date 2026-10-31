@@ -101,10 +101,9 @@ JoltPhysicsBranch::JoltPhysicsBranch(std::unique_ptr<JoltPhysicsContext> worker,
                                      const RetainedMemoryBudget& captureMemory,
                                      PhysicsBranchWork& work)
     : work_(work), worker_(std::move(worker)), capacity_(maximumSnapshotBytes) {
-    if (!worker_ || !worker_->initialized || !worker_->inputs
-        || worker_->physics.GetNumBodies() != bodies_.size()
-        || !worker_->physics.GetConstraints().empty())
-        throw std::invalid_argument("branch requires an independently prepared World context");
+    if (!worker_ || !worker_->initialized || !worker_->inputs || !worker_->admittedWorker()
+        || worker_->physics.GetNumBodies() != 0 || !worker_->physics.GetConstraints().empty())
+        throw std::invalid_argument("branch requires an admitted empty worker backend");
     if (capacity_ > std::numeric_limits<std::size_t>::max() - sizeof(*this))
         throw std::invalid_argument("branch capture storage extent is not representable");
     reservation_ = captureMemory.tryReserve(sizeof(*this) + capacity_);

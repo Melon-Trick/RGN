@@ -3,14 +3,17 @@
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/test_lab/physics/step.h>
 #include <rgn/test_lab/physics/terrain_contact.h>
+#include <rgn/test_lab/physics/worker_resources.h>
 #include <rgn/test_lab/scenario.h>
 #include <rgn/test_lab/terrain.h>
 #include <rgn/test_runtime/jolt_runtime.h>
 
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <stdexcept>
 #include <string>
 
 #include "step_preparation.h"
@@ -93,6 +96,40 @@ struct InitializedPhysicsInputs {
     Vec3 gravity;
 };
 
+class PhysicsBranchWork;
+struct JoltPhysicsContext;
+enum class PhysicsWorkerPreparationFailure {
+    workLimit,
+    invalidSource,
+    unsupportedParallelism,
+    invalidAdmission
+};
+class PhysicsWorkerPreparationError final : public std::runtime_error {
+public:
+    explicit PhysicsWorkerPreparationError(PhysicsWorkerPreparationFailure reason)
+        : std::runtime_error("physical worker preparation refused"), cause(reason) {}
+    PhysicsWorkerPreparationFailure cause;
+};
+struct PhysicsWorkerRequirements {
+    std::size_t bytes;
+    std::size_t threads;
+};
+// Quote the initialized source's real arena and fixed C++ backend objects.
+// Dynamic Jolt pools, pinned geometry, thread stacks and allocator overhead/RSS
+// are excluded. Required worker count may reduce source concurrency down to zero
+// (caller-only execution), never silently clamp or exceed its supported profile.
+[[nodiscard]] PhysicsWorkerRequirements joltWorkerRequirements(const JoltPhysicsContext& source,
+                                                               std::size_t workerThreads);
+// One charged construction attempt before validation/admission. Reserve bytes,
+// instance and spawned-thread slots before constructing the backend. Returns an
+// owned empty worker, sharing immutable inputs,never a new copy of the geometry.
+// Failure/exception releases real storage only,not this cumulative work credit.
+[[nodiscard]] std::unique_ptr<JoltPhysicsContext>
+prepareJoltWorker(const JoltPhysicsContext& source,
+                  const IPhysicsWorkerAdmission& budget,
+                  PhysicsBranchWork& work,
+                  std::size_t workerThreads);
+
 // The existing Jolt state/resource owner, private to Lab's physics composition.
 // Implements PhysicsContext without another PIMPL, allocation or body authority.
 // All access is serialized; copies/moves are forbidden because the contact
@@ -106,6 +143,18 @@ struct JoltPhysicsContext final : JPH::ContactListener {
     // Declared first, released last: physics, bodies, shapes, jobs and allocator
     // must all be destroyed before registration is eligible for teardown.
     test_runtime::JoltRuntimeLease runtime;
+
+private:
+    // Released only after bodies/physics/jobs/arena and their joins are complete;
+    // the runtime lease above outlives everything. Empty for legacy host sources.
+    std::optional<PhysicsWorkerLease> workerResources_;
+    struct ResourceProfile {
+        std::size_t arenaBytes;
+        std::uint32_t maximumBodies, maximumBodyPairs, maximumContactConstraints;
+    };
+    ResourceProfile resourceProfile_{};
+
+public:
     std::optional<InitializedPhysicsInputs> inputs;
     BroadPhaseLayerMap broadPhaseLayerMap;
     ObjectPairFilter objectPairFilter;
@@ -128,6 +177,9 @@ struct JoltPhysicsContext final : JPH::ContactListener {
     JoltPhysicsContext& operator=(const JoltPhysicsContext&) = delete;
     JoltPhysicsContext(JoltPhysicsContext&&) = delete;
     JoltPhysicsContext& operator=(JoltPhysicsContext&&) = delete;
+    [[nodiscard]] bool admittedWorker() const noexcept {
+        return workerResources_ && workerResources_->valid();
+    }
 
     [[nodiscard]] bool prepare(const Terrain& terrain, const Scenario& scenario, Vec3 start);
     [[nodiscard]] bool allowSleeping(bool allowed);
@@ -146,5 +198,13 @@ struct JoltPhysicsContext final : JPH::ContactListener {
                         const JPH::Body& second,
                         const JPH::ContactManifold&,
                         JPH::ContactSettings&) override;
+
+private:
+    explicit JoltPhysicsContext(PhysicsWorkerLease);
+    void initializeBackend(const ResourceProfile&, int workerThreads);
+    friend std::unique_ptr<JoltPhysicsContext> prepareJoltWorker(const JoltPhysicsContext&,
+                                                                 const IPhysicsWorkerAdmission&,
+                                                                 PhysicsBranchWork&,
+                                                                 std::size_t);
 };
 } // namespace rgn::test_lab::physics_detail

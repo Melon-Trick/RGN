@@ -15,6 +15,7 @@
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/test_lab/physics/step.h>
+#include <rgn/test_lab/physics/worker_resources.h>
 #include <rgn/test_lab/scenario.h>
 #include <rgn/test_lab/terrain.h>
 #include <rgn/world/geometry/triangle_soup.h>
@@ -38,6 +39,7 @@
 #include "../src/physics/jolt_branch.h"
 #include "../src/physics/jolt_context.h"
 #include "../src/physics/motion_driver_rollout.h"
+#include "support/worker_admission_contract.h"
 #include "support/world_inputs_contract.h"
 
 // Jolt's prelude precedes its narrower headers.
@@ -84,14 +86,22 @@ bool sameReceipt(const PhysicsStepResult& a, const PhysicsStepResult& b) {
            && a.backendErrorBits == b.backendErrorBits
            && sameInputState(a.observation, b.observation);
 }
-std::unique_ptr<JoltPhysicsContext> worker(const Terrain& terrain, const Scenario& scenario) {
-    auto result = std::make_unique<JoltPhysicsContext>();
-    auto independent = scenario;
-    independent.agent.mass *= 2;
-    independent.agent.maximumAcceleration *= .5F;
-    independent.obstacle.periodSeconds *= 1.25F;
-    requireInputs(result->prepare(terrain, independent, {4, 4, 4}),
-                  "independent worker explicitly provisioned");
+PhysicsWorkerBudget workerBudget(const JoltPhysicsContext& source) {
+    const auto required = joltWorkerRequirements(source, 0);
+    return PhysicsWorkerBudget{std::make_shared<RetainedMemoryBudget>(required.bytes), 1, 0};
+}
+std::unique_ptr<JoltPhysicsContext>
+worker(const JoltPhysicsContext& source, PhysicsWorkerBudget& resources, PhysicsBranchWork& work) {
+    auto result =
+        prepareJoltWorker(source, resources, work, 0); // Explicit caller-only worker choice.
+    requireInputs(result->admittedWorker() && result->physics.GetNumBodies() == 0
+                      && result->jobs->GetMaxConcurrency() == 1
+                      && result->inputs->terrain.samples().data()
+                             == source.inputs->terrain.samples().data(),
+                  "worker admitted before body construction and shares immutable geometry");
+    result->inputs->agent.mass *= .5F;
+    result->inputs->agent.maximumAcceleration *= .5F;
+    result->inputs->obstacle.periodSeconds *= 1.25F;
     return result;
 }
 Scenario scenarioFor(Category category, float scale, float halfHeight, float dt) {
@@ -212,12 +222,13 @@ void replayCase(Category category, float scale, float halfHeight, float dt, Coun
                                       + scenario.agent.halfHeight + .25F * scale;
         requireInputs(source.prepare(terrain, scenario, {0, 0, height}),
                       "source context initialized");
+        auto resources = workerBudget(source);
         configureSource(source);
         captureTime = warmup(source, category, dt, count);
         const auto before = solverState(source);
         const auto observed = source.state;
         branch = std::make_unique<JoltPhysicsBranch>(
-            worker(terrain, scenario), payloadCapacity, memory, work);
+            worker(source, resources, work), payloadCapacity, memory, work);
         requireInputs(branch->capture(source, captureTime) == PhysicsBranchFailure::none,
                       "bounded complete source capture");
         count.minimumBytes = std::min(count.minimumBytes, branch->snapshotBytes());
@@ -254,10 +265,10 @@ void replayCase(Category category, float scale, float halfHeight, float dt, Coun
         requireInputs(sameReceipt(predicted[i], detached[i]),
                       "detached source replays complete owned state");
     count.detachedSteps += replay.written;
-    requireInputs(work.used() == 34 && memory.used() == sizeof(JoltPhysicsBranch) + payloadCapacity,
+    requireInputs(work.used() == 35 && memory.used() == sizeof(JoltPhysicsBranch) + payloadCapacity,
                   "restart never resets work or grows fixed capture storage");
     branch.reset();
-    requireInputs(work.used() == 34 && memory.used() == 0,
+    requireInputs(work.used() == 35 && memory.used() == 0,
                   "storage release refunds memory only, never work");
     ++count.cases;
 }
@@ -368,6 +379,7 @@ void linearCapabilityContracts() {
     for (bool rotated : {false, true}) {
         JoltPhysicsContext source;
         requireInputs(source.prepare(terrain, scenario, {0, 0, 3}), "capability source prepared");
+        auto resources = workerBudget(source);
         // Actual backend gravity may differ from the retained initialized input.
         source.physics.SetGravity({1, -2, 3});
         if (rotated)
@@ -377,7 +389,7 @@ void linearCapabilityContracts() {
                 JPH::EActivation::DontActivate);
         RetainedMemoryBudget memory{sizeof(JoltPhysicsBranch) + payloadCapacity};
         PhysicsBranchWork work{8};
-        JoltPhysicsBranch branch{worker(terrain, scenario), payloadCapacity, memory, work};
+        JoltPhysicsBranch branch{worker(source, resources, work), payloadCapacity, memory, work};
         requireInputs(branch.capture(source, 0) == PhysicsBranchFailure::none,
                       "general branch still captures compatible rotated body");
         if (rotated) {
@@ -389,7 +401,7 @@ void linearCapabilityContracts() {
             } catch (const PhysicsRolloutError& error) {
                 refused = error.cause == PhysicsBranchFailure::unsupportedSource;
             }
-            requireInputs(refused && work.used() == 1, "unsupported adapter never restarts worker");
+            requireInputs(refused && work.used() == 2, "unsupported adapter never restarts worker");
             continue;
         }
         const PhysicsMotionDriverRollout rollout{branch, controlMap(1), Vec3{}};
@@ -450,24 +462,25 @@ void resourceContracts() {
     const Terrain terrain{scenario};
     JoltPhysicsContext source;
     requireInputs(source.prepare(terrain, scenario, {0, 0, 3}), "quota source initialized");
+    auto resources = workerBudget(source);
     const auto before = solverState(source);
     std::size_t bytes{};
     RetainedMemoryBudget memory{sizeof(JoltPhysicsBranch) + payloadCapacity};
     PhysicsBranchWork work{64};
     {
-        JoltPhysicsBranch branch{worker(terrain, scenario), payloadCapacity, memory, work};
+        JoltPhysicsBranch branch{worker(source, resources, work), payloadCapacity, memory, work};
         requireInputs(branch.capture(source, 0) == PhysicsBranchFailure::none,
                       "size reference captured");
         bytes = branch.snapshotBytes();
     }
     for (auto capacity : {std::size_t{0}, bytes - 1, bytes}) {
         const auto used = work.used();
-        JoltPhysicsBranch branch{worker(terrain, scenario), capacity, memory, work};
+        JoltPhysicsBranch branch{worker(source, resources, work), capacity, memory, work};
         const auto result = branch.capture(source, 0);
         requireInputs(result
                               == (capacity < bytes ? PhysicsBranchFailure::storageLimit
                                                    : PhysicsBranchFailure::none)
-                          && work.used() == used + 1 && solverState(source) == before,
+                          && work.used() == used + 2 && solverState(source) == before,
                       "zero/below/exact byte cap refuses without truncation or source mutation");
         if (capacity < bytes) {
             const auto charged = work.used();
@@ -481,7 +494,7 @@ void resourceContracts() {
     bool memoryRefused{};
     try {
         RetainedMemoryBudget denied{sizeof(JoltPhysicsBranch) - 1};
-        JoltPhysicsBranch branch{worker(terrain, scenario), 0, denied, work};
+        JoltPhysicsBranch branch{worker(source, resources, work), 0, denied, work};
     } catch (const foundation_detail::MemoryBudgetExceeded&) {
         memoryRefused = true;
     }
@@ -489,7 +502,7 @@ void resourceContracts() {
                   "capture metadata admission is distinct from upstream allocation failure");
     {
         PhysicsBranchWork single{1};
-        JoltPhysicsBranch branch{worker(terrain, scenario), payloadCapacity, memory, single};
+        JoltPhysicsBranch branch{worker(source, resources, work), payloadCapacity, memory, single};
         requireInputs(branch.capture(source, std::numeric_limits<float>::quiet_NaN())
                               == PhysicsBranchFailure::invalidClock
                           && single.used() == 1
@@ -498,7 +511,7 @@ void resourceContracts() {
                       "invalid attempt charged, no renewed operation quota");
     }
     {
-        JoltPhysicsBranch branch{worker(terrain, scenario), payloadCapacity, memory, work};
+        JoltPhysicsBranch branch{worker(source, resources, work), payloadCapacity, memory, work};
         requireInputs(branch.step({}, 1.F / 64).failure == PhysicsBranchFailure::unavailableSnapshot
                           && branch.capture(source, 0) == PhysicsBranchFailure::none
                           && branch.capture(source, 0) == PhysicsBranchFailure::alreadyCaptured
@@ -513,7 +526,7 @@ void resourceContracts() {
             "actual refusal preserves its cause and requires explicit branch restart");
     }
     {
-        JoltPhysicsBranch branch{worker(terrain, scenario), payloadCapacity, memory, work};
+        JoltPhysicsBranch branch{worker(source, resources, work), payloadCapacity, memory, work};
         requireInputs(branch.capture(source, std::numeric_limits<float>::max())
                               == PhysicsBranchFailure::none
                           && branch.restart() == PhysicsBranchFailure::none
@@ -528,13 +541,14 @@ void resourceContracts() {
 void maximumMassContract() {
     auto scenario = scenarioFor(Category::free, 1, .5F, 1.F / 64);
     const Terrain terrain{scenario};
-    auto provided = worker(terrain, scenario);
     scenario.agent.mass = std::numeric_limits<float>::max();
     JoltPhysicsContext source;
     requireInputs(source.prepare(terrain, scenario, {0, 0, 3}),
                   "maximum finite configured actuator mass remains representable");
+    auto resources = workerBudget(source);
     RetainedMemoryBudget memory{sizeof(JoltPhysicsBranch) + payloadCapacity};
     PhysicsBranchWork work{8};
+    auto provided = worker(source, resources, work);
     JoltPhysicsBranch branch{std::move(provided), payloadCapacity, memory, work};
     requireInputs(
         branch.capture(source, 0) == PhysicsBranchFailure::none
@@ -555,17 +569,18 @@ void sourceContracts() {
     JoltPhysicsContext source;
     requireInputs(source.prepare(terrain, scenario, {0, 0, 3}),
                   "source identity fixture initialized");
+    auto resources = workerBudget(source);
     RetainedMemoryBudget memory{sizeof(JoltPhysicsBranch) + payloadCapacity};
     PhysicsBranchWork work{32};
     {
-        auto owned = worker(terrain, scenario);
+        auto owned = worker(source, resources, work);
         const auto* alias = owned.get();
         JoltPhysicsBranch branch{std::move(owned), payloadCapacity, memory, work};
         requireInputs(branch.capture(*alias, 0) == PhysicsBranchFailure::sourceIsWorker,
                       "live source can never be this worker");
     }
     {
-        JoltPhysicsBranch branch{worker(terrain, scenario), payloadCapacity, memory, work};
+        JoltPhysicsBranch branch{worker(source, resources, work), payloadCapacity, memory, work};
         source.physics.GetBodyInterface().SetPosition(
             source.agentBody, {0, 4, 0}, JPH::EActivation::DontActivate);
         requireInputs(branch.capture(source, 0) == PhysicsBranchFailure::staleObservation,
@@ -586,13 +601,14 @@ void driverFitCase(Category category, float scale, std::size_t& fits, std::size_
                                                    : terrain.height(0, 0) + scenario.agent.radius
                                                          + scenario.agent.halfHeight + .25F * scale;
     requireInputs(source.prepare(terrain, scenario, {0, 0, height}), "driver fit source prepared");
+    auto resources = workerBudget(source);
     Counts counts;
     const auto time = warmup(source, category, dt, counts);
     const auto before = solverState(source);
     const auto observed = source.state;
     RetainedMemoryBudget memory{sizeof(JoltPhysicsBranch) + payloadCapacity};
     PhysicsBranchWork work{20000};
-    JoltPhysicsBranch branch{worker(terrain, scenario), payloadCapacity, memory, work};
+    JoltPhysicsBranch branch{worker(source, resources, work), payloadCapacity, memory, work};
     requireInputs(branch.capture(source, time) == PhysicsBranchFailure::none,
                   "fit source captured");
     const auto map = controlMap(scale);
@@ -607,7 +623,7 @@ void driverFitCase(Category category, float scale, std::size_t& fits, std::size_
     const auto fit = motion_detail::driveMotionTarget(
         rollout, settings, environment, rollout.sourceState(), {}, target, dt);
     requireInputs(
-        fit.admissible && work.used() == 2 * fit.result.modelSteps + 1
+        fit.admissible && work.used() == 2 * fit.result.modelSteps + 2
             && solverState(source) == before && sameInputState(source.state, observed),
         "actual driver uses one captured branch and leaves source untouched while fitting");
     const auto applied = stepPhysicsContext(source, map.request(fit.result.control), time, dt);
@@ -684,6 +700,7 @@ void physicalAdmissionCase(
     const auto height =
         sleeping ? scenario.agent.radius + scenario.agent.halfHeight + .25F * scale : 3.F * scale;
     requireInputs(source.prepare(terrain, scenario, {0, 0, height}), "host source prepared");
+    auto resources = workerBudget(source);
     Counts setup;
     auto time = warmup(source, category, dt, setup);
     // One extra measured tick after sleep gives a real zero derivative, rather
@@ -696,7 +713,7 @@ void physicalAdmissionCase(
     const Vec3 offset{0, 0, scenario.agent.radius + scenario.agent.halfHeight};
     RetainedMemoryBudget memory{sizeof(JoltPhysicsBranch) + payloadCapacity};
     PhysicsBranchWork work{mode == AdmissionCase::quota ? 3U : 20000U};
-    JoltPhysicsBranch branch{worker(terrain, scenario), payloadCapacity, memory, work};
+    JoltPhysicsBranch branch{worker(source, resources, work), payloadCapacity, memory, work};
     requireInputs(branch.capture(source, time) == PhysicsBranchFailure::none,
                   "attempt owns closed source and credits");
     const auto map = controlMap(scale);
@@ -800,6 +817,7 @@ void physicalAdmissionContracts() {
 
 int main() {
     try {
+        test::worker_admission::run();
         replayContracts();
         driverRefusals();
         linearCapabilityContracts();
