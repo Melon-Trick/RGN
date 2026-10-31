@@ -51,7 +51,11 @@ Un passage ciblé ne qualifie que les contrats effectivement exécutés.
 `lab-physics-branch` construit et exécute uniquement `rgn.lab-physics-branch` :
 capture possédée, replay isolé, quotas et refus.
 Il inclut les parcours Ground privés : deux allers-retours, un ancien refus,
-12 refus d’horizon sur source mobile et12 arrivées déjà au repos. Pour le rejeu
+24 refus d’horizon sur source mobile,12 arrivées déjà au repos et24 arrêts
+physiques avec52/72 pas disponibles. Les64 pas neutres explicites sont le
+maximum de prévision de repos pour l’exécution ; le diagnostic historique garde
+son horizon exact. La durée sélectionnée est certifiée entièrement, avec les
+mêmes propriétés finales et sans élargir le plafond de la jambe. Pour le rejeu
 explicite de la fixture affectée : `rgn.lab-physics-branch --ground-terminal-journey
 <sortie> <smoothing-id> <case-index> <barrier> <neutral-steps> <approach-steps>`.
 Les deux derniers paramètres sont obligatoires ; aucun défaut public ajouté.

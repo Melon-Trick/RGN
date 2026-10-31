@@ -61,6 +61,8 @@ struct AttemptJourney {
     Vec3 offset;
     std::ostream& trace;
     PhysicsBranchWork work;
+    // Exact diagnostic forecast; maximum resting forecast for terminal execution.
+    // Completion requires actual ordered arrival at rest, not a minimum hold time.
     std::size_t neutralPreviewSteps{};
     std::size_t terminalApproachSteps{};
     bool executeTerminal{};
@@ -223,7 +225,8 @@ struct AttemptJourney {
                                               PhysicsWorldAttempt& attempt,
                                               const VelocityControlMap& map,
                                               Vec3 goal,
-                                              Vec3 acceleration) const {
+                                              Vec3 acceleration,
+                                              std::size_t restingSteps) const {
         const auto& plan = *cursor.motionPlan();
         return prepareGroundTerminal(attempt.preview(),
                                      {cursor.agent(),
@@ -236,7 +239,7 @@ struct AttemptJourney {
                                       map,
                                       {},
                                       terminalApproachSteps,
-                                      neutralPreviewSteps,
+                                      restingSteps,
                                       scenario.timeStep,
                                       dynamics().driver.sweeps},
                                      control);
@@ -372,25 +375,35 @@ struct AttemptJourney {
                     continue;
                 }
                 const auto remaining = scenario.maximumSteps - tick;
-                if (neutralPreviewSteps + terminalApproachSteps > remaining) {
+                if (remaining <= terminalApproachSteps) {
                     terminalFailure.emplace();
                     terminalFailure->status = GroundTerminalStepStatus::horizonRejected;
                     std::cout << "ground_journey_terminal_horizon leg=" << leg << " tick=" << tick
                               << " remaining=" << remaining << '\n';
                     return false;
                 }
+                // Keep the configured approach and cap only its resting forecast
+                // by the actual leg deadline. This is NOT a shortened certificate:
+                // prepare/revalidate the whole selected sequence with the SAME
+                // final rest, derivatives, support and goal predicates. No retry,
+                // borrowed leg quota, new duration default or speculative stop.
+                // O(1) own time/space; search/replay/callback costs retain their
+                // contracts. A shorter forecast can still be refused physically.
+                const auto restingSteps =
+                    std::min(neutralPreviewSteps, remaining - terminalApproachSteps);
                 const auto terminal =
                     terminalCandidate(cursor,
                                       attempt,
                                       map,
                                       resolvedGoal,
-                                      (source.velocity - previousVelocity) / scenario.timeStep);
+                                      (source.velocity - previousVelocity) / scenario.timeStep,
+                                      restingSteps);
                 execution.emplace(terminal, remaining);
                 std::cout << "ground_journey_terminal_prepared leg=" << leg << " tick=" << tick
                           << " accepted=" << terminal.certificate.accepted()
                           << " samples=" << terminal.evaluations
-                          << " steps=" << terminal.sequence.size() << " work=" << work.used()
-                          << '\n';
+                          << " steps=" << terminal.sequence.size() << " remaining=" << remaining
+                          << " work=" << work.used() << '\n';
             }
             const auto ended =
                 terminalStep(cursor,
@@ -446,8 +459,13 @@ struct AttemptJourney {
         const auto before = world.state();
         const float time = float(elapsed) * scenario.timeStep;
         PhysicsWorldAttempt attempt{world, workers, memory, work, 16384, 0, time};
-        const auto candidate = terminalCandidate(
-            cursor, attempt, map, goal, (before.velocity - previousVelocity) / scenario.timeStep);
+        const auto candidate =
+            terminalCandidate(cursor,
+                              attempt,
+                              map,
+                              goal,
+                              (before.velocity - previousVelocity) / scenario.timeStep,
+                              neutralPreviewSteps);
         require(candidate.certificate.last && sameInputState(before, world.state())
                     && attempt.validateSource(world, time) == PhysicsBranchFailure::none,
                 "terminal candidate remains a closed-source forecast, never a live application");

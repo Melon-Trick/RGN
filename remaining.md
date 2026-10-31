@@ -56,19 +56,22 @@ par OS,60 variantes/cinq catégories, six refus de porte native et12 revues
 passent. Sur trois meshes Recast, leurs snapshots édités et les deux sens :
 60 requêtes par OS,48 candidats vérifiés et12 refus de route avant fit ; aucune
 application physique ou arrivée Recast déduite.
-Les48 parcours physiques privés restent à9 allers-retours/12 allers par OS.
-Refus finaux :26 dynamiques, quatre spatiaux, sept plafonds de pas, un horizon
-terminal et un certificat terminal. Cinq anciens refus spatiaux sont évités,
-mais deviennent quatre plafonds et un refus d’horizon ; aucune clôture globale.
-La porte partagée conserve les48 trajectoires et leur travail exactement par
-rapport au filtre conditionnel ;39 CSV restent identiques à la référence.
-Trois profils natifs Callgrind complets :−2,44 % Ir face à la vérification
-dupliquée, mais+7,58 % face à l’ancien consommateur ; aucun gain CPU annoncé.
-Le profil physique Jolt/perf reste inconclusif. Les défauts, budgets, API/ABI
-et propriété physique sont conservés ; aucun mode SDK de contact/parking livré.
-Suite : qualifier la continuation terminale sous le temps réellement restant
-(52 pas observés pour une famille demandant72), puis observer progression/refus
-sur les plafonds et reprendre perturbations, dense et ports.
+La [continuation terminale bornée](test/benchmarks/reports/ground-terminal-horizon-20261031/README.md)
+est qualifiée dans ce consommateur privé : prévision de repos bornée au temps
+restant, séquence entière préparée/revalidée, mêmes propriétés finales. Le cas
+original arrive réellement au repos au pas2039/2048 ; son retour reste incomplet.
+Un seul CTest par OS, rouge/vert,60 variantes/cinq catégories et quatre revues
+strictes/cognitives passent. Les48 parcours restent à9 allers-retours, mais
+passent de12 à13 allers par OS ;47 CSV et mesures restent identiques à4bed3088.
+Refus finaux :26 dynamiques, quatre spatiaux, huit plafonds de pas et un
+certificat terminal. Les24 contre-exemples permanents gardent leur refus
+d’horizon sans application ;12 repos déjà observés ne consomment aucun pas.
+Les profils du lot de support gardent leur périmètre daté :−2,44 % Ir face au
+calcul dupliqué, mais+7,58 % face à son parent ; aucun gain CPU annoncé ici.
+Le profil physique Jolt/perf reste inconclusif. Défauts, budgets, API/ABI et
+autorité physique sont conservés ; aucun mode SDK de contact/parking livré.
+Suite : observer progression/refus sur les plafonds, dont le retour désormais
+atteint, puis reprendre perturbations, dense et ports.
 Le [noyau de contrôles](test/benchmarks/reports/motion-control-search-20261031/README.md) est désormais séparé de son évaluateur : contrat statique,
 état local et phases bornées partagés ; ancien chemin inline supprimé. Trois seuls
 contrats directs avant/après par OS, cinq catégories126/9/9/12/24 et36 traces

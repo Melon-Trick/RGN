@@ -1,0 +1,58 @@
+{
+  "parent": "4bed3088",
+  "sources": {
+    "test/lab/tests/support/ground_attempt_journey.h": {
+      "lf_sha256": "5438a810610c31f77aaeb373fa7f00f4913c7eb09c4e06b9d36c9e16efe652b6",
+      "bytes": 34529
+    },
+    "test/lab/tests/support/ground_terminal_journey_contract.h": {
+      "lf_sha256": "36d8111c0ab507094ded1d03c745d24f0f10a36fd5da995d87ce76bb794098b5",
+      "bytes": 8008
+    }
+  },
+  "results": [
+    {
+      "platform": "windows",
+      "single_direct_ctest_passed": true,
+      "red_failure_reproduced": true,
+      "matrix_cases": 48,
+      "unchanged_csv": 47,
+      "changed": [
+        "barrier-linear-8"
+      ],
+      "outward_before": 12,
+      "outward_after": 13,
+      "round_trips_before": 9,
+      "round_trips_after": 9,
+      "actual_original_arrival_tick": 2039,
+      "actual_terminal_updates": 43,
+      "final_resolved_distance": 0.298255159258374,
+      "return_complete": false
+    },
+    {
+      "platform": "linux",
+      "single_direct_ctest_passed": true,
+      "red_failure_reproduced": true,
+      "matrix_cases": 48,
+      "unchanged_csv": 47,
+      "changed": [
+        "barrier-linear-8"
+      ],
+      "outward_before": 12,
+      "outward_after": 13,
+      "round_trips_before": 9,
+      "round_trips_after": 9,
+      "actual_original_arrival_tick": 2039,
+      "actual_terminal_updates": 43,
+      "final_resolved_distance": 0.298255159258374,
+      "return_complete": false
+    }
+  ],
+  "review_passes": 4,
+  "format_passes": 2,
+  "baseline_aliases_verified": 96,
+  "scope": "Private fixed-world Lab consumer only; no public contact/parking mode, perturbation, dense composition or global qualification. No performance gain claimed.",
+  "remaining_checked": 128,
+  "remaining_total": 222,
+  "active_tickets": 11
+}
