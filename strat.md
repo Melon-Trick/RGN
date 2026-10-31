@@ -77,7 +77,14 @@ passent par OS,24 CSV plats identiques au parent ; anciens modes7/8 chacun12/12
 allers-retours par OS. Suite : frontière partagée d’admissibilité/sélection et
 achèvement physique, puis perturbations, composition dense et raccord service/ports.
 Aucune récupération arbitraire d’exception ou capacité publique qualifiée. Aucun
-World vivant restauré ou modèle stateless chargé d'un World ; recherche58 distincte.
+World vivant restauré ou modèle stateless chargé d'un World.
+Le [noyau de contrôles](test/benchmarks/reports/motion-control-search-20261031/README.md) est désormais séparé de son évaluateur : contrat statique,
+état local et phases bornées partagés ; ancien chemin inline supprimé. Trois seuls
+contrats directs avant/après par OS, cinq catégories126/9/9/12/24 et36 traces
+historiques par OS préservées ; CSV modèle identiques. Les quatre unités finales
+passent strict/cognitif au seuil25 inchangé : le constat local58 est corrigé.
+Aucun algorithme, mode, défaut ou budget changé ; les parcours physiques restent
+incomplets et ne deviennent pas une preuve d’infaisabilité globale.
 Le [raccord de façade](test/benchmarks/reports/engine-driven-origin-20261030/README.md)
 transmet désormais ce même reçu après attente/replanification/publication.
 C++, C, Java et Studio transportent désormais les mêmes faits dans leurs

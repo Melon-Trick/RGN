@@ -5,6 +5,7 @@
 #include <rgn/native_api.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/test/motion_driver_rollout_contract.h>
+#include <rgn/test/motion_driver_search_contract.h>
 #include <rgn/test/motion_driver_trace.h>
 
 #include <atomic>
@@ -403,6 +404,7 @@ int main(int argc, char** argv) {
         driverParity();
         test::motionDriverTraceContracts();
         test::rollout_contract::run();
+        test::control_search_contract::run();
         builtinParity(csv);
         settingsOwnership();
         std::cout << "Motion model ABI, ownership, failures and native parity passed\n";

@@ -1,4 +1,5 @@
 #include <rgn/motion/models/motion_driver_rollout.h>
+#include <rgn/motion/models/motion_driver_search.h>
 #include <rgn/motion/models/motion_driver_target.h>
 #include <rgn/motion/models/motion_model_validation.h>
 #include <rgn/motion/models/navigation_motion_driver.h>
@@ -6,7 +7,6 @@
 #include <rgn/navigation/foundation/navigation_types.h>
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstddef>
 #include <stdexcept>
@@ -33,11 +33,6 @@ motion_detail::driveMotionTarget(const IMotionDriverRollout& rollout,
     NavigationMotionDriverResult result;
     const MotionDriverRolloutInput input{settings, environment, state, deltaTime};
     const float scale = std::max(1.F, target.velocity.lengthSquared());
-    struct Evaluation {
-        double cost;
-        bool admissible;
-        double violation;
-    };
     const auto score = [&](const NavigationMotionControl& control) {
         const auto prediction = rollout.evaluate(input, control, result.modelSteps);
         const auto& predicted = prediction.horizon;
@@ -70,116 +65,14 @@ motion_detail::driveMotionTarget(const IMotionDriverRollout& rollout,
                                                                    immediate.state.linearVelocity,
                                                                    deltaTime)
                           : 0;
-        return Evaluation{cost, violation == 0, violation};
+        return motion_detail::MotionControlScore{cost, violation == 0, violation};
     };
-    auto best = previous;
-    const auto initial = score(best);
-    double cost = initial.cost;
-    double violation = initial.violation;
-    constexpr std::array fields{&NavigationMotionControl::throttle,
-                                &NavigationMotionControl::brake,
-                                &NavigationMotionControl::steering,
-                                &NavigationMotionControl::pitch,
-                                &NavigationMotionControl::yaw,
-                                &NavigationMotionControl::roll,
-                                &NavigationMotionControl::lift};
-    // At rest, a held brake and neutral controls can have identical physical cost.
-    // Prefer less actuation on that exact tie so the next throttle probe can move;
-    // otherwise coordinate descent remains trapped behind a fully applied brake.
-    // Keep the standalone objective and all constrained feasibility tests unchanged.
-    const auto effort = [&](const NavigationMotionControl& control) {
-        double squared{};
-        for (const auto field : fields)
-            squared += double(control.*field) * double(control.*field);
-        return squared;
-    };
-    const auto accept = [&](NavigationMotionControl candidate, Evaluation candidateScore) {
-        if (target.limits && violation == 0 && !candidateScore.admissible
-            && candidateScore.cost < cost) {
-            const auto requested = candidate;
-            float fraction = 1.F;
-            for (int refinement = 0; refinement < 12 && !candidateScore.admissible; ++refinement) {
-                fraction *= .5F;
-                for (const auto field : fields)
-                    candidate.*field = best.*field + (requested.*field - best.*field) * fraction;
-                candidateScore = score(candidate);
-            }
-        }
-        if ((violation > 0 && candidateScore.violation < violation)
-            || (candidateScore.admissible
-                && (candidateScore.cost < cost
-                    || (target.limits && candidateScore.cost == cost
-                        && effort(candidate) < effort(best))))) {
-            best = candidate;
-            cost = candidateScore.cost;
-            violation = candidateScore.violation;
-        }
-    };
-    accept({}, score({}));
-    for (int sweep = 0; sweep < settings.sweeps; ++sweep) {
-        for (const auto field : fields) {
-            // Refine narrow feasible intervals around the current actuator setting.
-            // Every sampled model step is counted; the public standalone fit is unchanged.
-            if (target.limits && violation > 0) {
-                for (float radius : {.02F, .002F, .0002F, .00002F, .000002F}) {
-                    const auto local = best;
-                    auto left = local, right = local;
-                    left.*field = std::max(-1.F, local.*field - radius);
-                    right.*field = std::min(1.F, local.*field + radius);
-                    const auto lhs = score(left), rhs = score(right), mid = score(local);
-                    accept(left, lhs);
-                    accept(right, rhs);
-                    const double curvature = lhs.violation + rhs.violation - 2 * mid.violation;
-                    if (curvature > 0 && left.*field == local.*field - radius
-                        && right.*field == local.*field + radius) {
-                        auto optimum = local;
-                        optimum.*field =
-                            std::clamp(local.*field
-                                           + float(.5 * double(radius)
-                                                   * (lhs.violation - rhs.violation) / curvature),
-                                       -1.F,
-                                       1.F);
-                        accept(optimum, score(optimum));
-                    }
-                }
-            }
-            const auto centre = best;
-            const bool feasibility = violation > 0;
-            const auto merit = [&](Evaluation evaluation) {
-                return feasibility ? evaluation.violation : evaluation.cost;
-            };
-            auto zero = centre;
-            zero.*field = 0;
-            const auto zeroCost = score(zero);
-            accept(zero, zeroCost);
-            // Fit each sign separately: built-ins deliberately ignore negative throttle/brake.
-            // A single parabola across that actuator dead zone can wrongly choose no movement.
-            for (float sign : {-1.F, 1.F}) {
-                constexpr float probe = .0625F;
-                auto middle = centre, edge = centre, saturated = centre;
-                middle.*field = sign * probe * .5F;
-                edge.*field = sign * probe;
-                saturated.*field = sign;
-                accept(saturated, score(saturated));
-                const auto middleCost = score(middle), edgeCost = score(edge);
-                accept(middle, middleCost);
-                accept(edge, edgeCost);
-                const double a = 2 * (merit(edgeCost) - 2 * merit(middleCost) + merit(zeroCost));
-                const double b = merit(edgeCost) - merit(zeroCost) - a;
-                if (a > 1.e-12) {
-                    auto candidate = centre;
-                    candidate.*field = sign
-                                       * static_cast<float>(std::clamp(
-                                           static_cast<double>(probe) * -b / (2 * a), 0., 1.));
-                    accept(candidate, score(candidate));
-                }
-            }
-        }
-    }
-    if (!std::isfinite(cost) || violation > 0)
+    const auto selection = motion_detail::selectMotionControl(
+        score, previous, settings.sweeps, target.limits != nullptr);
+    if (!std::isfinite(selection.score.cost) || selection.score.violation > 0)
         return {result, false};
-    result.control = best;
-    result.motion = rollout.immediate(input, best, result.modelSteps);
+    result.control = selection.control;
+    result.motion = rollout.immediate(input, selection.control, result.modelSteps);
     return {result, true};
 }
 bool motion_detail::StatelessMotionDriverRollout::valid() const noexcept {

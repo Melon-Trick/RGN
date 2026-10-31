@@ -81,7 +81,7 @@ contrat privé `motion/models/motion_driver_rollout.h`, composition stateless
 dans le driver et recherche commune. Deux seuls CTests avant/après par OS,
 puis seul modèle final, 13 tests de scopes ; 36 traces et CSV conservés,
 cinq catégories de substitution. Deux unités strictes propres ; complexité
-de recherche héritée 60→58 ouverte sous LINT-002. Huit triplets contrôlés
+de recherche héritée58 désormais corrigée par le noyau partagé décrit ci-dessous. Huit triplets contrôlés
 par OS passent : −1,0 % Windows/+1,4 % Linux, aucun gain CPU annoncé.
 La [préparation physique commune](../test/benchmarks/reports/lab-step-context-20261031/README.md)
 consomme maintenant source/temps explicites et admission Jolt statique ; commande
@@ -140,7 +140,14 @@ achèvement physique, puis perturbations, composition dense et raccord service/p
 Aucune récupération arbitraire d’exception ou capacité publique qualifiée. Les plafonds manuels World restent hérités.
 Ne plus extraire de façade ; ne pas restaurer le World vivant, cacher un World
 dans le modèle stateless ou réinjecter une vitesse prévue dans un second servo.
-Recherche58 : lot distinct. Aucun nouveau port SDK ou parking qualifié.
+Le [noyau de contrôles](../test/benchmarks/reports/motion-control-search-20261031/README.md) est désormais séparé de son évaluateur : contrat statique,
+état local et phases bornées partagés ; ancien chemin inline supprimé. Trois seuls
+contrats directs avant/après par OS, cinq catégories126/9/9/12/24 et36 traces
+historiques par OS préservées ; CSV modèle identiques. Les quatre unités finales
+passent strict/cognitif au seuil25 inchangé : le constat local58 est corrigé.
+Aucun algorithme, mode, défaut ou budget changé ; les parcours physiques restent
+incomplets et ne deviennent pas une preuve d’infaisabilité globale.
+Aucun nouveau port SDK ou parking qualifié.
 Garder les refus Ground, l’unique autorité World et les budgets. Les anciennes limites restent
 ouvertes ; aucune case close par le regroupement. Compteur128/222,11 tickets actifs.
 [Commandes et propriétaires](gradle_build.md). Aucun job vivant après qualification.

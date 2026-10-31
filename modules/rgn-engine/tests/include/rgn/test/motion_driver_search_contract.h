@@ -1,0 +1,214 @@
+#pragma once
+
+#include <rgn/motion/models/motion_driver_search.h>
+#include <rgn/motion/models/navigation_motion_model.h>
+
+#include <array>
+#include <cstddef>
+#include <iostream>
+#include <stdexcept>
+#include <vector>
+
+namespace rgn::test::control_search_contract {
+using namespace motion_detail;
+
+inline void require(bool value, const char* message) {
+    if (!value)
+        throw std::runtime_error(message);
+}
+inline auto values(const NavigationMotionControl& control) {
+    return std::array{control.throttle,
+                      control.brake,
+                      control.steering,
+                      control.pitch,
+                      control.yaw,
+                      control.roll,
+                      control.lift};
+}
+constexpr std::array fields{&NavigationMotionControl::throttle,
+                            &NavigationMotionControl::brake,
+                            &NavigationMotionControl::steering,
+                            &NavigationMotionControl::pitch,
+                            &NavigationMotionControl::yaw,
+                            &NavigationMotionControl::roll,
+                            &NavigationMotionControl::lift};
+
+struct QuadraticScore {
+    NavigationMotionControl target;
+    float coefficient;
+    std::vector<NavigationMotionControl> trace;
+    MotionControlScore operator()(const NavigationMotionControl& control) {
+        require(control.valid(), "search samples stay in the normalized actuator domain");
+        trace.push_back(control);
+        double cost{};
+        for (auto field : fields) {
+            const double error = double(control.*field) - double(target.*field);
+            cost += double(coefficient) * error * error;
+        }
+        return {cost, true, 0};
+    }
+};
+static_assert(MotionControlEvaluator<QuadraticScore>);
+struct WrongScore {
+    int operator()(const NavigationMotionControl&) const;
+};
+static_assert(!MotionControlEvaluator<WrongScore>);
+
+inline void substitutionCase(float coefficient,
+                             float NavigationMotionControl::* field,
+                             float sign,
+                             int sweeps) {
+    NavigationMotionControl target;
+    target.*field = sign * .25F * coefficient;
+    QuadraticScore first{target, coefficient, {}};
+    const auto selected = selectMotionControl(first, {}, sweeps, false);
+    std::vector<NavigationMotionControl> trace;
+    const auto independent = [&](const NavigationMotionControl& control) {
+        require(control.valid(), "independent evaluator receives valid controls");
+        trace.push_back(control);
+        const auto source = values(control), destination = values(target);
+        double cost{};
+        for (std::size_t i = 0; i < source.size(); ++i) {
+            const double error = double(source[i]) - double(destination[i]);
+            cost += double(coefficient) * error * error;
+        }
+        return MotionControlScore{cost, true, 0};
+    };
+    const auto replay = selectMotionControl(independent, {}, sweeps, false);
+    require(values(selected.control) == values(target) && selected.score.cost == 0
+                && selected.score.admissible && selected.score.violation == 0
+                && values(replay.control) == values(selected.control)
+                && replay.score.cost == selected.score.cost,
+            "two evaluator implementations select the same exact quadratic optimum");
+    require(trace.size() == first.trace.size()
+                && trace.size() <= std::size_t{2} + static_cast<std::size_t>(sweeps) * 7U * 9U,
+            "substitution preserves the bounded callback count");
+    for (std::size_t i = 0; i < trace.size(); ++i)
+        require(values(trace[i]) == values(first.trace[i]),
+                "substitution preserves every callback argument and order");
+}
+inline std::size_t substitution() {
+    std::size_t cases{};
+    for (float coefficient : {.5F, 1.F, 2.F})
+        for (auto field : fields)
+            for (float sign : {-1.F, 1.F})
+                for (int sweeps : {1, 2, 4}) {
+                    substitutionCase(coefficient, field, sign, sweeps);
+                    ++cases;
+                }
+    return cases;
+}
+inline std::size_t admissionPriority() {
+    std::size_t cases{};
+    for (float amplitude : {.125F, .25F, .5F})
+        for (int sweeps : {1, 2, 4}) {
+            NavigationMotionControl previous;
+            previous.throttle = amplitude;
+            const auto evaluator = [](const NavigationMotionControl& control) {
+                const double violation = double(control.throttle) * double(control.throttle);
+                return MotionControlScore{violation == 0 ? 100. : 0., violation == 0, violation};
+            };
+            const auto selected = selectMotionControl(evaluator, previous, sweeps, true);
+            require(values(selected.control) == values(NavigationMotionControl{})
+                        && selected.score.cost == 100 && selected.score.admissible
+                        && selected.score.violation == 0,
+                    "cheap infeasible probes never replace a feasible high-cost selection");
+            ++cases;
+        }
+    return cases;
+}
+inline std::size_t tiePolicy() {
+    std::size_t cases{};
+    for (float amplitude : {.125F, .25F, .5F})
+        for (int sweeps : {1, 2, 4}) {
+            NavigationMotionControl previous;
+            previous.brake = amplitude;
+            const auto evaluator = [](const NavigationMotionControl&) {
+                return MotionControlScore{1, true, 0};
+            };
+            const auto standalone = selectMotionControl(evaluator, previous, sweeps, false);
+            const auto constrained = selectMotionControl(evaluator, previous, sweeps, true);
+            require(values(standalone.control) == values(previous)
+                        && values(constrained.control) == values(NavigationMotionControl{}),
+                    "standalone tie retains its control; constrained tie minimizes actuation");
+            ++cases;
+        }
+    return cases;
+}
+class ProbeFailure final : public std::runtime_error {
+public:
+    explicit ProbeFailure(std::size_t index)
+        : std::runtime_error("fixture probe failure"), at(index) {}
+    const std::size_t at;
+};
+inline std::size_t exceptionPropagation() {
+    std::size_t cases{};
+    for (int sweeps : {1, 2, 3, 4})
+        for (std::size_t throwAt : {1U, 2U, 17U}) {
+            std::size_t calls{};
+            const auto evaluator = [&](const NavigationMotionControl&) {
+                if (++calls == throwAt)
+                    throw ProbeFailure{throwAt};
+                return MotionControlScore{1, true, 0};
+            };
+            bool caught{};
+            try {
+                static_cast<void>(selectMotionControl(evaluator, {}, sweeps, false));
+            } catch (const ProbeFailure& failure) {
+                caught = failure.at == throwAt;
+            }
+            require(
+                caught && calls == throwAt,
+                "original callback exception propagates without another call or partial result");
+            ++cases;
+        }
+    return cases;
+}
+inline std::size_t boundedWork() {
+    std::size_t cases{};
+    for (int sweeps : {1, 2, 3, 4}) {
+        for (std::size_t budget : {0U, 1U, 2U, 13U, 30U}) {
+            std::size_t used{}, attempted{};
+            const auto evaluator = [&](const NavigationMotionControl&) {
+                ++attempted;
+                if (used == budget)
+                    throw ProbeFailure{used};
+                ++used;
+                return MotionControlScore{1, true, 0};
+            };
+            bool refused{};
+            try {
+                static_cast<void>(selectMotionControl(evaluator, {}, sweeps, false));
+            } catch (const ProbeFailure& failure) {
+                refused = failure.at == budget;
+            }
+            require(refused && used == budget && attempted == budget + 1,
+                    "caller-owned credits remain consumed after quota refusal");
+            ++cases;
+        }
+        std::size_t calls{};
+        // Documented conservative constrained bound, not a particular stencil trace:
+        // 2+B=14 and R*(4+3*B)+9*(1+B)=317 for R=5, B=12, D=7.
+        const auto maximumCalls = std::size_t{14} + static_cast<std::size_t>(sweeps) * 7U * 317U;
+        const auto evaluator = [&](const NavigationMotionControl&) {
+            if (++calls > maximumCalls)
+                throw ProbeFailure{calls};
+            return MotionControlScore{0, false, 1};
+        };
+        const auto incomplete = selectMotionControl(evaluator, {}, sweeps, true);
+        require(!incomplete.score.admissible && incomplete.score.violation == 1 && calls > 0
+                    && calls <= maximumCalls,
+                "exhausted stencil returns its uncertified assessment without an implicit retry");
+        ++cases;
+    }
+    return cases;
+}
+inline void run() {
+    const auto substituted = substitution(), admitted = admissionPriority(), tied = tiePolicy();
+    const auto exceptions = exceptionPropagation(), bounded = boundedWork();
+    require(substituted == 126 && admitted == 9 && tied == 9 && exceptions == 12 && bounded == 24,
+            "five control-search contract categories executed");
+    std::cout << "control_search substitution=" << substituted << " admission=" << admitted
+              << " ties=" << tied << " exceptions=" << exceptions << " bounded=" << bounded << '\n';
+}
+} // namespace rgn::test::control_search_contract

@@ -84,8 +84,13 @@ passent par OS,24 CSV plats identiques au parent ; anciens modes7/8 chacun12/12
 allers-retours par OS. Suite : frontière partagée d’admissibilité/sélection et
 achèvement physique, puis perturbations, composition dense et raccord service/ports.
 Aucune récupération arbitraire d’exception ou capacité publique qualifiée.
-Contact/parking publics restent ouverts ; recherche cognitive héritée 60→58 suivie
-sous ARCH-001/LINT-002. Le probe de layout garde sa
+Contact/parking publics restent ouverts. Le [noyau de contrôles](test/benchmarks/reports/motion-control-search-20261031/README.md) est désormais séparé de son évaluateur : contrat statique,
+état local et phases bornées partagés ; ancien chemin inline supprimé. Trois seuls
+contrats directs avant/après par OS, cinq catégories126/9/9/12/24 et36 traces
+historiques par OS préservées ; CSV modèle identiques. Les quatre unités finales
+passent strict/cognitif au seuil25 inchangé : le constat local58 est corrigé.
+Aucun algorithme, mode, défaut ou budget changé ; les parcours physiques restent
+incomplets et ne deviennent pas une preuve d’infaisabilité globale. Le probe de layout garde sa
 complexité cognitive héritée29 sous ARCH-001/LINT-002.
 Coût multidomaine qualifié : borne pure partagée, sans cache ni allocation ;
 2 352 variantes par OS, 17 contrats puis quatre finaux et FFM/publication,

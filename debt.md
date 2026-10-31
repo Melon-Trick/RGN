@@ -527,7 +527,8 @@ L’[extraction du driver](test/benchmarks/reports/motion-driver-rollout-2026103
 son adaptateur stateless sur pile. Objectif/recherche conservés, travail avant
 chaque intégration, exceptions/refus sans reset. Deux seuls CTests avant/après
 par OS puis seul modèle final, 13 tests Python exacts, 36 traces et CSV identiques.
-Deux unités strictes ; recherche cognitive héritée 60→58, nouveaux helpers propres.
+Deux unités strictes dans ce lot parent ; le constat58 est désormais corrigé par
+le [noyau partagé](test/benchmarks/reports/motion-control-search-20261031/README.md), sans changer l’algorithme.
 Huit triplets contrôlés par OS : variation interne médiane −1,0 %/+1,4 %, références
 stables et limites inchangées. Ni gain CPU ni qualification des 21 benchmarks.
 La [préparation physique commune](test/benchmarks/reports/lab-step-context-20261031/README.md) est qualifiée : source et temps explicites,
@@ -1719,12 +1720,13 @@ zones superposées/restrictions. Ajouter un enum ou renommer ne ferme pas ce tic
 <a id="lint-002"></a>
 ## LINT-002 — Constats de l’analyse statique courante
 
-La [recherche d’actuateurs](test/benchmarks/reports/motion-driver-rollout-20261031/README.md) conserve le constat
-cognitif `driveMotionTarget` 60→58, seuil 25 inchangé. Les deux unités finales
-passent strict, la fixture et les nouveaux adaptateurs passent cognitif.
-Le calcul des coûts et la recherche sont conservés ; extraire leurs phases
-dans un lot distinct sous ARCH-001/LINT-002/KIN-001, sans modifier l’algorithme
-ni présenter la réduction locale comme une qualification globale.
+Le [noyau de contrôles](test/benchmarks/reports/motion-control-search-20261031/README.md) est désormais séparé de son évaluateur : contrat statique,
+état local et phases bornées partagés ; ancien chemin inline supprimé. Trois seuls
+contrats directs avant/après par OS, cinq catégories126/9/9/12/24 et36 traces
+historiques par OS préservées ; CSV modèle identiques. Les quatre unités finales
+passent strict/cognitif au seuil25 inchangé : le constat local58 est corrigé.
+Aucun algorithme, mode, défaut ou budget changé ; les parcours physiques restent
+incomplets et ne deviennent pas une preuve d’infaisabilité globale.
 
 La [provenance du pas piloté](test/benchmarks/reports/driven-step-stamp-20261030/README.md) passe en strict sur
 six unités ; cinq unités de production et nouveaux helpers sous25. La fixture
