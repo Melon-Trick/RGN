@@ -110,6 +110,12 @@
       "java": false,
       "python": false
     },
+    "driven-intent-selection": {
+      "targets": ["rgn.driven-motion", "rgn.driven-motion-api", "rgn.movement-controller", "rgn.lab-physics-branch"],
+      "tests": ["driven-motion", "driven-motion-api", "movement-controller", "lab-physics-branch"],
+      "java": false,
+      "python": false
+    },
     "driven-provenance": {
       "targets": ["rgn.engine-driven", "rgn.engine-driven-interruption", "rgn.engine-composite-traffic"],
       "tests": ["engine-driven", "engine-driven-interruption", "engine-composite-traffic"],

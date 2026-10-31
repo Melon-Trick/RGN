@@ -631,6 +631,11 @@ Les48 situations par OS gardent réussites/refus, updates et octets déclarés ;
 les11 allers-retours ont exactement les mêmes observations physiques par frame.
 6 880/7 192 crédits économisés Windows/Linux, sans gain CPU annoncé. L’export
 conserve l’observation réelle au choix de stratégie, sans faux candidat de fit.
+Le [scope de feedback du port](test/benchmarks/reports/driven-intent-feedback-20261031/README.md)
+`driven-intent-selection` sélectionne ses quatre seuls consommateurs, sans
+Java/Python implicite ;15 tests du seul module de sélection par OS passent.
+Les autres entrées de politique restent identiques ; aucun nouveau rejeu natif
+ou passage global déduit de ce lot de tooling.
 Suite : isoler les causes non terminales depuis la même capture : faisabilité
 couplée du fitter, sept refus de support et deux retours plafonnés ; aucune
 projection, hausse de budget ou relance implicite. Perturbations, dense et ports restent ouverts. Aucune récupération arbitraire d’exception ou capacité publique qualifiée. Pas

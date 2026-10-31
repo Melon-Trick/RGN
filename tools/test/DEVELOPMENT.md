@@ -50,6 +50,14 @@ Un passage ciblé ne qualifie que les contrats effectivement exécutés.
 
 `lab-physics-branch` construit et exécute uniquement `rgn.lab-physics-branch` :
 capture possédée, replay isolé, quotas et refus.
+Il couvre aussi le sélecteur privé d’intention :15 variantes/cinq catégories
+(corps, différé, exception, capacité indisponible, requête invalide). Si
+`driven_step.h` ou `navigation_driven_motion.cpp` est modifié, utiliser
+`--scope driven-intent-selection` : seulement `driven-motion`, `driven-motion-api`,
+`movement-controller` et `lab-physics-branch`, sans Java/Python implicite.
+Le différé précède le fit et doit restaurer le suivi sans modèle ni origine.
+Pour modifier cette sélection, ajouter uniquement `--scope tools --python-test
+test_development_scopes.py` ; ne pas relancer les contrats natifs pour ce seul JSON.
 Il inclut les parcours Ground privés : deux allers-retours, un ancien refus,
 24 refus d’horizon sur source mobile,12 arrivées déjà au repos et24 arrêts
 physiques avec52/72 pas disponibles. Les64 pas neutres explicites sont le

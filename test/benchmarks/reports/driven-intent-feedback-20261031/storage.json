@@ -1,0 +1,15 @@
+{
+  "logical_files": 46,
+  "logical_bytes": 660193,
+  "archive_bytes": 48200,
+  "windows_retired": true,
+  "linux": {
+    "path": "/tmp/rgn-driven-intent-feedback-20261031",
+    "verified_files": [],
+    "present": false,
+    "scope": "Final scratch verification only; completed phase copied earlier. Absence is not proof of full historical tmp retention."
+  },
+  "policy": "Exact owned scratch only; no configured build/reference removed",
+  "windows_verified_files": 46,
+  "windows_retired_bytes": 660193
+}

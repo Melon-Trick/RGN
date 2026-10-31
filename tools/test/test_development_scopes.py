@@ -22,6 +22,13 @@ class ScopeCompositionTests(unittest.TestCase):
         _, selected = compose_scopes(self.policy, ["lab-physics-branch"], [])
         self.assertEqual(selected, {"targets": ["rgn.lab-physics-branch"], "tests": ["lab-physics-branch"], "java": False, "python": False})
 
+    def test_driven_intent_scope_keeps_only_direct_consumers(self):
+        _, selected = compose_scopes(self.policy, ["driven-intent-selection"], [])
+        self.assertEqual(selected["targets"], ["rgn.driven-motion", "rgn.driven-motion-api", "rgn.movement-controller", "rgn.lab-physics-branch"])
+        self.assertEqual(selected["tests"], ["driven-motion", "driven-motion-api", "movement-controller", "lab-physics-branch"])
+        self.assertFalse(selected["java"])
+        self.assertFalse(selected["python"])
+
     def test_motion_driver_evaluation_keeps_only_model_and_driven_contracts(self):
         _, model = compose_scopes(self.policy, ["motion-model-api"], [])
         self.assertEqual(model, {"targets": ["rgn.motion-model-api"], "tests": ["motion-model-api"], "java": False, "python": False})

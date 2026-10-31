@@ -1,0 +1,161 @@
+{
+  "parent": "3a70d398",
+  "policy_preservation": {
+    "parent": "3a70d398",
+    "all_existing_entries_identical": true,
+    "existing_scopes": 153,
+    "new_scope": {
+      "targets": [
+        "rgn.driven-motion",
+        "rgn.driven-motion-api",
+        "rgn.movement-controller",
+        "rgn.lab-physics-branch"
+      ],
+      "tests": [
+        "driven-motion",
+        "driven-motion-api",
+        "movement-controller",
+        "lab-physics-branch"
+      ],
+      "java": false,
+      "python": false
+    }
+  },
+  "results": [
+    {
+      "platform": "windows",
+      "python_tests": 15,
+      "command": {
+        "command": [
+          "C:\\Users\\riege\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "-B",
+          "-X",
+          "utf8",
+          "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\tools\\test\\development.py",
+          "--build",
+          "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor",
+          "--scope",
+          "tools",
+          "--python-test",
+          "test_development_scopes.py",
+          "--output",
+          "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\driven-intent-feedback-20261031\\qualified-windows\\development",
+          "--path",
+          "tools/test/development.json",
+          "--path",
+          "tools/test/test_development_scopes.py",
+          "--path",
+          "tools/test/DEVELOPMENT.md"
+        ],
+        "returncode": 0,
+        "temporary_owner": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\driven-intent-feedback-20261031\\qualified-windows\\temp"
+      },
+      "plan": {
+        "kind": "development-feedback",
+        "scope": "driven-intent-selection",
+        "scopes": [
+          "driven-intent-selection"
+        ],
+        "requested_scope": "driven-intent-selection",
+        "changed_files": [],
+        "policy_sha256": "e4f6aa26507a784b403d326cb8cbffb6ddcf11d81cc24a2b4dd3326ef88871ea",
+        "selection": {
+          "targets": [
+            "rgn.driven-motion",
+            "rgn.driven-motion-api",
+            "rgn.movement-controller",
+            "rgn.lab-physics-branch"
+          ],
+          "tests": [
+            "driven-motion",
+            "driven-motion-api",
+            "movement-controller",
+            "lab-physics-branch"
+          ],
+          "java": false,
+          "python": false
+        },
+        "change_inventory": "declared-paths",
+        "declared_paths": [
+          "modules/rgn-engine/internal/rgn/motion/control/driven_step.h"
+        ],
+        "performance_gate": false,
+        "publication": false,
+        "python_tests": null
+      },
+      "source_lf_sha256": {
+        "tools/test/development.json": "7d7a7e8352bcf5d61119cf5b2f2ea2d3341f45acf3612659252446a36c168fc1",
+        "tools/test/test_development_scopes.py": "bad0fae6ac90417827234c99b00957a85fa0e3d3b7b258d097eb5822a253c837",
+        "tools/test/DEVELOPMENT.md": "a9594cd1ecc9de7533791d9907365e13fe3dd09dd791d53ec77589e24c48df7f"
+      }
+    },
+    {
+      "platform": "linux",
+      "python_tests": 15,
+      "command": {
+        "command": [
+          "/usr/bin/python3",
+          "-B",
+          "-X",
+          "utf8",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/tools/test/development.py",
+          "--build",
+          "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless",
+          "--scope",
+          "tools",
+          "--python-test",
+          "test_development_scopes.py",
+          "--output",
+          "/tmp/rgn-driven-intent-feedback-20261031/qualified-linux/development",
+          "--path",
+          "tools/test/development.json",
+          "--path",
+          "tools/test/test_development_scopes.py",
+          "--path",
+          "tools/test/DEVELOPMENT.md"
+        ],
+        "returncode": 0,
+        "temporary_owner": "/tmp/rgn-driven-intent-feedback-20261031/qualified-linux/temp"
+      },
+      "plan": {
+        "kind": "development-feedback",
+        "scope": "driven-intent-selection",
+        "scopes": [
+          "driven-intent-selection"
+        ],
+        "requested_scope": "driven-intent-selection",
+        "changed_files": [],
+        "policy_sha256": "e4f6aa26507a784b403d326cb8cbffb6ddcf11d81cc24a2b4dd3326ef88871ea",
+        "selection": {
+          "targets": [
+            "rgn.driven-motion",
+            "rgn.driven-motion-api",
+            "rgn.movement-controller",
+            "rgn.lab-physics-branch"
+          ],
+          "tests": [
+            "driven-motion",
+            "driven-motion-api",
+            "movement-controller",
+            "lab-physics-branch"
+          ],
+          "java": false,
+          "python": false
+        },
+        "change_inventory": "declared-paths",
+        "declared_paths": [
+          "modules/rgn-engine/internal/rgn/motion/control/driven_step.h"
+        ],
+        "performance_gate": false,
+        "publication": false,
+        "python_tests": null
+      },
+      "source_lf_sha256": {
+        "tools/test/development.json": "7d7a7e8352bcf5d61119cf5b2f2ea2d3341f45acf3612659252446a36c168fc1",
+        "tools/test/test_development_scopes.py": "bad0fae6ac90417827234c99b00957a85fa0e3d3b7b258d097eb5822a253c837",
+        "tools/test/DEVELOPMENT.md": "a9594cd1ecc9de7533791d9907365e13fe3dd09dd791d53ec77589e24c48df7f"
+      }
+    }
+  ],
+  "scope": "One Python module only; plans select four Native consumers but do not execute them; no new behavior/performance/global qualification"
+}
