@@ -55,6 +55,7 @@ public:
                                                float simulationTime);
     [[nodiscard]] PhysicsBranchFailure restart();
     [[nodiscard]] PhysicsBranchStep step(Vec3 desiredVelocity, float deltaTime);
+    [[nodiscard]] std::optional<PhysicsLinearBranchSource> linearSource() const;
     [[nodiscard]] PhysicsBranchPhase phase() const noexcept {
         return phase_;
     }
@@ -101,6 +102,7 @@ private:
     std::optional<InitializedPhysicsInputs> inputs_;
     JPH::PhysicsSettings settings_;
     PhysicsState sourceState_;
+    Vec3 sourceGravity_;
     std::size_t snapshotBytes_{};
     float sourceTime_{};
     float time_{};

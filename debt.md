@@ -546,8 +546,10 @@ cinq seuls CTests et 14 tests Python de sélection. Observations périmées, sto
 travail, clock, poison et reçu physique en échec gardent leurs refus. Le quota
 mémoire couvre métadonnées/payload seulement ; worker Jolt, géométrie et RSS restent
 hors portée. Travail cumulatif en opérations, sans remboursement à destruction,
-distinct des crédits modèle/solveur/CPU. Suite : adaptateur privé de driver et
-admission de tentative avec provenance/fraîcheur, puis parcours composés ; pas
+distinct des crédits modèle/solveur/CPU. Le [raccord privé au vrai ajusteur](test/benchmarks/reports/lab-driver-branch-20261031/README.md) utilise maintenant la branche possédée : 90 variantes et 15 fits physiques par OS.
+Source/gravité fermées liées exactement ; refus et reçus réels conservés.
+Objectif/recherche/stateless inchangés.
+Suite : admission/fraîcheur et ressources de tentative, puis parcours composés avant exposition. Pas
 de parking/contact SDK livré. API/ABI/défauts/budgets publics conservés.
 Les capacités physiques restent à raccorder ; aucun nouveau mode de navigation.
 Le probe de layout garde son `main` cognitif29 hérité, reproduit à la référence ;

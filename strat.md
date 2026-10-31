@@ -36,8 +36,8 @@ Le [contrat privé d’évaluation](test/benchmarks/reports/motion-driver-rollou
 extrait dans l’ajusteur, avec adaptateur stateless et recherche conservés.
 Deux contrats directs puis un seul modèle final par OS, cinq catégories
 de substitution et contrôles de coût ciblés passent. Aucun nouveau port
-public ou backend de contact livré ; son contexte doit encore posséder
-historique, horloge et ressources. La [préparation physique commune](test/benchmarks/reports/lab-step-context-20261031/README.md)
+public de contact livré ; le contexte Lab possède désormais
+historique et horloge, avec admission globale de tentative encore ouverte. La [préparation physique commune](test/benchmarks/reports/lab-step-context-20261031/README.md)
 retire le bloc d’admission couplé au World : contrat statique, source/temps
 explicites et application unique conservée, quatre seuls CTests par OS et
 sorties physiques identiques. Le [propriétaire de contexte](test/benchmarks/reports/lab-context-owner-20261031/README.md) sépare maintenant
@@ -46,8 +46,8 @@ et pas unique, quatre contrats par OS. La [capture physique privée](test/benchm
 source/solveur/temps fermés, worker explicitement fourni et recorder fixe. Replay
 commun sans Jolt, refus/phases et opérations cumulatives ; réservation partagée
 des seuls métadonnées/payload, sans prétendre borner worker/géométrie/RSS/CPU.
-Priorité suivante : composition privée avec le driver, provenance/validité et
-admission des ressources de tentative, puis parcours avant exposition. Aucun
+Le [raccord privé au driver](test/benchmarks/reports/lab-driver-branch-20261031/README.md) est qualifié : 90 variantes horizon/immédiat et 15 fits physiques par OS ; contrôles choisis appliqués une fois, recherche inchangée.
+Suite : admission/fraîcheur et ressources de tentative, puis parcours composés avant exposition. Aucun
 World vivant restauré ou modèle stateless chargé d'un World ; recherche58 distincte.
 Le [raccord de façade](test/benchmarks/reports/engine-driven-origin-20261030/README.md)
 transmet désormais ce même reçu après attente/replanification/publication.

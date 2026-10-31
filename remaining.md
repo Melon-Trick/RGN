@@ -37,8 +37,8 @@ livré. L’[évaluation immédiate/horizon](test/benchmarks/reports/motion-driv
 extraite dans le propriétaire existant, avec adaptateur stateless commun :
 36 traces et CSV conservés par OS, cinq catégories de contrat, deux seuls
 CTest avant/après puis un seul final et 13 tests de scopes par OS. Contrôles
-de coût ciblés passants ; complexité héritée 58 ouverte. Préparer ensuite
-les ressources et la validité du contexte de contact. La [préparation physique commune](test/benchmarks/reports/lab-step-context-20261031/README.md)
+de coût ciblés passants ; complexité héritée 58 ouverte. Terminer ensuite
+l’admission et la validité de tentative du contexte de contact. La [préparation physique commune](test/benchmarks/reports/lab-step-context-20261031/README.md)
 isole maintenant source/temps/commande et admission Jolt : quatre seuls CTests
 par OS, cinq catégories, douze CSV et 149 fichiers JSON/NDJSON conservés par OS.
 Le [propriétaire de contexte](test/benchmarks/reports/lab-context-owner-20261031/README.md) est maintenant privé et réutilisable : façade inchangée,
@@ -47,9 +47,8 @@ par OS et 24 blocs conservés. La [branche physique privée](test/benchmarks/rep
 fermée solveur/faits/horloge et worker fourni, sans mutation du World vivant.
 Cinq catégories, 90 variantes/540 pas source/1 620 prévisions par OS ; cinq seuls
 CTests et 14 tests Python de sélection. Mémoire payload/métadonnées et opérations
-bornées séparément ; worker/géométrie/CPU hors de ces quotas. Raccorder ensuite
-au driver privé avec provenance/validité et admission des ressources de tentative,
-puis qualifier les parcours composés. Aucune capacité SDK de contact/parking livrée.
+bornées séparément ; worker/géométrie/CPU hors de ces quotas. Composer ensuite
+l’admission/fraîcheur et les ressources de tentative. Le [driver privé](test/benchmarks/reports/lab-driver-branch-20261031/README.md) est raccordé : 90 variantes et 15 fits physiques par OS, contrôles choisis appliqués une fois. Qualifier ensuite les parcours composés avant exposition. Aucune capacité SDK de contact/parking livrée.
 Compteur128/222 inchangé ; aucune case composite close.
 
 | Périmètre | État et suite |

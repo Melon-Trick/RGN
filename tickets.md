@@ -53,7 +53,8 @@ qualifie maintenant source/solveur/horloge fermés et rejeu sur worker fourni :
 90 variantes, 540 pas réels/1 620 prévus ou détachés par OS, cinq seuls CTests
 et 14 tests Python de sélection. Payload/métadonnées bornés, travail cumulatif
 distinct du solveur/CPU ; ressources du worker préadmis exclues de ce quota.
-Suite : raccord privé au driver avec provenance et admission de tentative.
+Le [raccord privé au driver](test/benchmarks/reports/lab-driver-branch-20261031/README.md) est qualifié : 90 variantes horizon/immédiat et 15 fits physiques par OS ; contrôles choisis appliqués une fois, recherche inchangée.
+Suite : admission/fraîcheur et ressources de tentative, puis parcours composés avant exposition.
 Contact/parking publics restent ouverts ; recherche cognitive héritée 60→58 suivie
 sous ARCH-001/LINT-002. Le probe de layout garde sa
 complexité cognitive héritée29 sous ARCH-001/LINT-002.

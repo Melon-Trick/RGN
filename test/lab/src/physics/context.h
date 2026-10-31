@@ -79,6 +79,15 @@ struct PhysicsBranchStep {
     float simulationTime;
 };
 
+// Optional linear-servo capability of a closed source: identity body orientation,
+// translation-only DOFs and no angular/engine state. Gravity is the captured
+// backend value, not a reread of configuration. No live-source freshness grant.
+struct PhysicsLinearBranchSource {
+    PhysicsState observation;
+    Vec3 gravity;
+    float simulationTime;
+};
+
 // Private synchronous context contract for World lifecycle and step orchestration.
 // The context alone owns backend bodies, retained inputs, jobs and observations.
 // Its serialized owner permits no reentry/mutation during a call. prepare builds
@@ -172,10 +181,40 @@ struct PhysicsBranchReplayResult {
     PhysicsBranchFailure failure;
     bool succeeded;
 };
-// Common orchestration, not a physics algorithm. For N controls, O(N) time plus
-// backend restart/steps, O(1) auxiliary storage and N caller-owned output slots.
+// Common orchestration, not a physics algorithm. For N controls, O(N) local
+// time/O(1) auxiliary storage, excluding backend, input/output callbacks and
+// their allocation/diagnostic/reclamation costs. The span overload needs N
+// caller-owned slots; a held-control receiver may retain only its last receipt.
 // No own allocation/publication. Stop at the first failure and retain every
 // returned receipt, including a completed failed update; no work/time refund.
+// Synchronous indexed input/output adapters permit both stored sequences and
+// held controls without an extra O(N) array. controlAt precedes each step;
+// receive follows its actual receipt, including failed physics. Exceptions
+// propagate after their actual effects; neither adapter may reenter the branch.
+template <PhysicsBranchReplay Branch, class ControlAt, class Receive>
+[[nodiscard]] PhysicsBranchReplayResult replayPhysicsBranch(Branch& branch,
+                                                            std::size_t count,
+                                                            float interval,
+                                                            const ControlAt& controlAt,
+                                                            const Receive& receive) {
+    const auto restart = branch.restart();
+    if (restart != PhysicsBranchFailure::none)
+        return {0, restart, false};
+    std::size_t written{};
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto control = controlAt(i);
+        const auto value = branch.step(control, interval);
+        if (value.failure != PhysicsBranchFailure::none)
+            return {written, value.failure, false};
+        // Nonempty on successful branch admission is part of the producer contract.
+        const auto& physics = value.physics.value();
+        receive(written, physics);
+        ++written;
+        if (!physics.succeeded())
+            return {written, PhysicsBranchFailure::none, false};
+    }
+    return {written, PhysicsBranchFailure::none, true};
+}
 template <PhysicsBranchReplay Branch>
 [[nodiscard]] PhysicsBranchReplayResult replayPhysicsBranch(Branch& branch,
                                                             std::span<const Vec3> controls,
@@ -183,20 +222,11 @@ template <PhysicsBranchReplay Branch>
                                                             std::span<PhysicsStepResult> output) {
     if (output.size() < controls.size())
         return {0, PhysicsBranchFailure::insufficientOutput, false};
-    const auto restart = branch.restart();
-    if (restart != PhysicsBranchFailure::none)
-        return {0, restart, false};
-    std::size_t written{};
-    for (const auto control : controls) {
-        const auto value = branch.step(control, interval);
-        if (value.failure != PhysicsBranchFailure::none)
-            return {written, value.failure, false};
-        // Nonempty on successful branch admission is part of the producer contract.
-        const auto& physics = value.physics.value();
-        output[written++] = physics;
-        if (!physics.succeeded())
-            return {written, PhysicsBranchFailure::none, false};
-    }
-    return {written, PhysicsBranchFailure::none, true};
+    return replayPhysicsBranch(
+        branch,
+        controls.size(),
+        interval,
+        [&](std::size_t i) { return controls[i]; },
+        [&](std::size_t i, const PhysicsStepResult& receipt) { output[i] = receipt; });
 }
 } // namespace rgn::test_lab::physics_detail

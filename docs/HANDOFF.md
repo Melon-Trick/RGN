@@ -105,9 +105,10 @@ CTests et 14 tests Python par OS ; cinq catégories, 90 variantes/540 pas source
 1 620 pas de branche identiques, source inchangée et détruite avant dernier replay.
 Les quatre sorties historiques et 161 artefacts par OS sont conservés hors deux
 CPU ; huit revues strictes/cognitives passent. Métadonnées −96 octets, sans gain
-CPU/RSS promis. Suite : raccord à `IMotionDriverRollout` privé avec provenance
-source/observation/temps et admission des ressources/travail de tentative, puis
-parcours composés avant exposition. Les plafonds manuels World restent hérités.
+CPU/RSS promis. Le [raccord privé au vrai ajusteur](../test/benchmarks/reports/lab-driver-branch-20261031/README.md) utilise maintenant la branche possédée : 90 variantes et 15 fits physiques par OS.
+Source/gravité fermées liées exactement ; refus et reçus réels conservés.
+Objectif/recherche/stateless inchangés.
+Suite : admission/fraîcheur et ressources de tentative, puis parcours composés avant exposition. Les plafonds manuels World restent hérités.
 Ne plus extraire de façade ; ne pas restaurer le World vivant, cacher un World
 dans le modèle stateless ou réinjecter une vitesse prévue dans un second servo.
 Recherche58 : lot distinct. Aucun nouveau port SDK ou parking qualifié.

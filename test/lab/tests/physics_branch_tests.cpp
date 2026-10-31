@@ -1,4 +1,8 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/motion/models/motion_driver_rollout.h>
+#include <rgn/motion/models/motion_driver_target.h>
+#include <rgn/motion/models/navigation_motion_driver.h>
+#include <rgn/motion/models/navigation_motion_model.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/test_lab/physics/step.h>
 #include <rgn/test_lab/scenario.h>
@@ -21,6 +25,7 @@
 #include "../src/physics/context.h"
 #include "../src/physics/jolt_branch.h"
 #include "../src/physics/jolt_context.h"
+#include "../src/physics/motion_driver_rollout.h"
 #include "support/world_inputs_contract.h"
 
 // Jolt's prelude precedes its narrower headers.
@@ -140,6 +145,43 @@ float warmup(JoltPhysicsContext& source, Category category, float dt, Counts& co
         ++count.contacts;
     return time;
 }
+VelocityControlMap controlMap(float speed) {
+    return {{{Vec3{speed, 0, 0}, {}, Vec3{0, speed, 0}, {}, {}, {}, Vec3{0, 0, speed}}}};
+}
+NavigationMotionDriverSettings driverSettings(float dt) {
+    NavigationMotionDriverSettings settings;
+    settings.predictionSteps = 3;
+    settings.horizon = 3 * dt;
+    settings.sweeps = 1;
+    settings.orientationWeight = 0;
+    settings.angularVelocityWeight = 0;
+    return settings;
+}
+void driverBranchContract(JoltPhysicsBranch& branch, float scale, float dt) {
+    const auto map = controlMap(scale);
+    const PhysicsMotionDriverRollout rollout{branch, map};
+    NavigationMotionEnvironment environment;
+    environment.gravity = branch.linearSource()->gravity;
+    const auto settings = driverSettings(dt);
+    const motion_detail::MotionDriverRolloutInput input{
+        settings, environment, rollout.sourceState(), dt};
+    const NavigationMotionControl control{.throttle = .125F, .steering = -.25F};
+    std::size_t work{};
+    const auto predicted = rollout.evaluate(input, control, work);
+    const auto immediate = rollout.immediate(input, control, work);
+    const std::array held{map.request(control), map.request(control), map.request(control)};
+    std::array<PhysicsStepResult, 3> actual;
+    requireInputs(replayPhysicsBranch(branch, held, dt, actual).succeeded && work == 5,
+                  "driver horizon and independent immediate charge actual integration attempts");
+    requireInputs(predicted.horizon.transform.translation == actual.back().observation.position
+                      && predicted.horizon.linearVelocity == actual.back().observation.velocity
+                      && predicted.immediate.state.transform == immediate.state.transform
+                      && predicted.immediate.state.linearVelocity == immediate.state.linearVelocity
+                      && immediate.state.transform.translation
+                             == actual.front().observation.position
+                      && immediate.state.linearVelocity == actual.front().observation.velocity,
+                  "driver forecasts preserve closed source clock and independent immediate branch");
+}
 void replayCase(Category category, float scale, float halfHeight, float dt, Counts& count) {
     RetainedMemoryBudget memory{sizeof(JoltPhysicsBranch) + payloadCapacity};
     PhysicsBranchWork work{64};
@@ -168,6 +210,7 @@ void replayCase(Category category, float scale, float halfHeight, float dt, Coun
                       "bounded complete source capture");
         count.minimumBytes = std::min(count.minimumBytes, branch->snapshotBytes());
         count.maximumBytes = std::max(count.maximumBytes, branch->snapshotBytes());
+        driverBranchContract(*branch, scale, dt);
         for (std::size_t repeat = 0; repeat < 2; ++repeat) {
             std::array<PhysicsStepResult, controls.size()> repeated{};
             auto& output = repeat == 0 ? predicted : repeated;
@@ -199,10 +242,10 @@ void replayCase(Category category, float scale, float halfHeight, float dt, Coun
         requireInputs(sameReceipt(predicted[i], detached[i]),
                       "detached source replays complete owned state");
     count.detachedSteps += replay.written;
-    requireInputs(work.used() == 22 && memory.used() == sizeof(JoltPhysicsBranch) + payloadCapacity,
+    requireInputs(work.used() == 34 && memory.used() == sizeof(JoltPhysicsBranch) + payloadCapacity,
                   "restart never resets work or grows fixed capture storage");
     branch.reset();
-    requireInputs(work.used() == 22 && memory.used() == 0,
+    requireInputs(work.used() == 34 && memory.used() == 0,
                   "storage release refunds memory only, never work");
     ++count.cases;
 }
@@ -235,6 +278,123 @@ struct ReplayProbe {
         return {PhysicsBranchFailure::none, result, 0};
     }
 };
+struct LinearReplayProbe : ReplayProbe {
+    std::optional<PhysicsLinearBranchSource> linearSource() const {
+        return PhysicsLinearBranchSource{};
+    }
+};
+void driverTerminalCase(ReplayMode mode, const motion_detail::MotionDriverRolloutInput& input) {
+    LinearReplayProbe probe{{mode}};
+    const PhysicsMotionDriverRollout rollout{probe, controlMap(1)};
+    std::size_t work{};
+    bool refused{};
+    try {
+        (void)rollout.evaluate(input, {}, work);
+    } catch (const PhysicsRolloutError& failure) {
+        refused = true;
+        requireInputs(failure.cause
+                          == (mode == ReplayMode::physicsRefusal ? PhysicsBranchFailure::none
+                                                                 : PhysicsBranchFailure::workLimit),
+                      "original branch refusal preserved");
+        if (mode == ReplayMode::physicsRefusal)
+            requireInputs(failure.receipt && failure.receipt->completed()
+                              && failure.receipt->failure == PhysicsStepFailure::backendUpdate,
+                          "completed failing receipt survives driver exception");
+    } catch (const std::runtime_error&) {
+        refused = true;
+        requireInputs(mode == ReplayMode::throws, "original backend exception propagated");
+    }
+    const auto expected = mode == ReplayMode::ready            ? 4U
+                          : mode == ReplayMode::restartRefusal ? 0U
+                                                               : 2U;
+    requireInputs(work == expected && probe.steps == expected
+                      && refused == (mode != ReplayMode::ready),
+                  "failed driver attempt has no retry or integration refund");
+}
+void driverRefusals() {
+    auto settings = driverSettings(1.F / 64);
+    NavigationMotionEnvironment environment;
+    environment.gravity = {};
+    NavigationMotionState state;
+    const motion_detail::MotionDriverRolloutInput input{settings, environment, state, 1.F / 64};
+    for (auto mode : {ReplayMode::ready,
+                      ReplayMode::restartRefusal,
+                      ReplayMode::stepRefusal,
+                      ReplayMode::physicsRefusal,
+                      ReplayMode::throws}) {
+        driverTerminalCase(mode, input);
+    }
+    LinearReplayProbe probe{{ReplayMode::ready}};
+    const PhysicsMotionDriverRollout rollout{probe, controlMap(1)};
+    for (int axis = 0; axis < 4; ++axis) {
+        auto invalid = state;
+        auto wrongEnvironment = environment;
+        if (axis == 0)
+            invalid.transform.translation.x = 1;
+        if (axis == 1)
+            invalid.gear = 1;
+        if (axis == 2)
+            invalid.angularVelocity.x = 1;
+        if (axis == 3)
+            wrongEnvironment.gravity.z = 1;
+        std::size_t work{};
+        bool refused{};
+        try {
+            (void)rollout.immediate(
+                {settings, wrongEnvironment, invalid, input.deltaTime}, {}, work);
+        } catch (const std::invalid_argument&) {
+            refused = true;
+        }
+        requireInputs(refused && work == 0 && probe.steps == 0 && probe.restarts == 0,
+                      "source binding mismatch refuses before backend work");
+    }
+    std::cout << "driver_refusals terminal_paths=5 binding_refusals=4\n";
+}
+void linearCapabilityContracts() {
+    const auto scenario = scenarioFor(Category::free, 1, .5F, 1.F / 64);
+    const Terrain terrain{scenario};
+    for (bool rotated : {false, true}) {
+        JoltPhysicsContext source;
+        requireInputs(source.prepare(terrain, scenario, {0, 0, 3}), "capability source prepared");
+        // Actual backend gravity may differ from the retained initialized input.
+        source.physics.SetGravity({1, -2, 3});
+        if (rotated)
+            source.physics.GetBodyInterface().SetRotation(
+                source.agentBody,
+                JPH::Quat::sRotation(JPH::Vec3::sAxisY(), .25F),
+                JPH::EActivation::DontActivate);
+        RetainedMemoryBudget memory{sizeof(JoltPhysicsBranch) + payloadCapacity};
+        PhysicsBranchWork work{8};
+        JoltPhysicsBranch branch{worker(terrain, scenario), payloadCapacity, memory, work};
+        requireInputs(branch.capture(source, 0) == PhysicsBranchFailure::none,
+                      "general branch still captures compatible rotated body");
+        if (rotated) {
+            requireInputs(!branch.linearSource(),
+                          "linear adapter capability refuses rotated source");
+            bool refused{};
+            try {
+                const PhysicsMotionDriverRollout unsupported{branch, controlMap(1)};
+            } catch (const PhysicsRolloutError& error) {
+                refused = error.cause == PhysicsBranchFailure::unsupportedSource;
+            }
+            requireInputs(refused && work.used() == 1, "unsupported adapter never restarts worker");
+            continue;
+        }
+        const PhysicsMotionDriverRollout rollout{branch, controlMap(1)};
+        NavigationMotionEnvironment environment;
+        environment.gravity = {1, 3, -2};
+        const auto settings = driverSettings(scenario.timeStep);
+        std::size_t steps{};
+        const auto prediction = rollout.immediate(
+            {settings, environment, rollout.sourceState(), scenario.timeStep}, {}, steps);
+        const auto actual = stepPhysicsContext(source, {}, 0, scenario.timeStep);
+        requireInputs(actual.succeeded() && steps == 1
+                          && actual.observation.velocity == prediction.state.linearVelocity
+                          && actual.observation.position == prediction.state.transform.translation,
+                      "captured actual backend gravity survives source input mismatch and restore");
+    }
+    std::cout << "driver_capability rotated_refusals=1 actual_gravity=1\n";
+}
 static_assert(PhysicsBranchReplay<JoltPhysicsBranch> && PhysicsBranchReplay<ReplayProbe>);
 void replayContracts() {
     const std::array controls{Vec3{}, Vec3{1, 0, 0}, Vec3{}};
@@ -405,14 +565,62 @@ void sourceContracts() {
     requireInputs(memory.used() == 0, "source validity checks retain no hidden storage");
     std::cout << "branch_source alias_refusals=1 stale_refusals=1 refreshed=1\n";
 }
+void driverFitCase(Category category, float scale, std::size_t& fits, std::size_t& wrongServo) {
+    const auto dt = 1.F / 64;
+    const auto scenario = scenarioFor(category, scale, .5F, dt);
+    const Terrain terrain{scenario};
+    JoltPhysicsContext source;
+    const auto height = category == Category::free ? 3 * scale
+                                                   : terrain.height(0, 0) + scenario.agent.radius
+                                                         + scenario.agent.halfHeight + .25F * scale;
+    requireInputs(source.prepare(terrain, scenario, {0, 0, height}), "driver fit source prepared");
+    Counts counts;
+    const auto time = warmup(source, category, dt, counts);
+    const auto before = solverState(source);
+    const auto observed = source.state;
+    RetainedMemoryBudget memory{sizeof(JoltPhysicsBranch) + payloadCapacity};
+    PhysicsBranchWork work{20000};
+    JoltPhysicsBranch branch{worker(terrain, scenario), payloadCapacity, memory, work};
+    requireInputs(branch.capture(source, time) == PhysicsBranchFailure::none,
+                  "fit source captured");
+    const auto map = controlMap(scale);
+    const PhysicsMotionDriverRollout rollout{branch, map};
+    auto settings = driverSettings(dt);
+    settings.predictionSteps = 1;
+    settings.horizon = dt;
+    NavigationMotionEnvironment environment;
+    environment.gravity = scenario.gravity;
+    const motion_detail::MotionDriverTarget target{
+        Vec3{.25F, -.125F, 0} * scale, rollout.sourceState().transform.forward, {}};
+    const auto fit = motion_detail::driveMotionTarget(
+        rollout, settings, environment, rollout.sourceState(), {}, target, dt);
+    requireInputs(
+        fit.admissible && work.used() == 2 * fit.result.modelSteps + 1
+            && solverState(source) == before && sameInputState(source.state, observed),
+        "actual driver uses one captured branch and leaves source untouched while fitting");
+    const auto applied = stepPhysicsContext(source, map.request(fit.result.control), time, dt);
+    requireInputs(applied.succeeded()
+                      && applied.observation.position
+                             == fit.result.motion.state.transform.translation
+                      && applied.observation.velocity == fit.result.motion.state.linearVelocity,
+                  "selected controls applied once equal driver's complete physical response");
+    requireInputs(branch.restart() == PhysicsBranchFailure::none, "explicit diagnostic restart");
+    const auto doubled = branch.step(fit.result.motion.state.linearVelocity, dt);
+    if (doubled.physics && doubled.physics->observation.velocity != applied.observation.velocity)
+        ++wrongServo;
+    ++fits;
+}
 } // namespace
 
 int main() {
     try {
         replayContracts();
+        driverRefusals();
+        linearCapabilityContracts();
         resourceContracts();
         sourceContracts();
         maximumMassContract();
+        std::size_t fits{}, wrongServo{};
         for (auto category : categories) {
             Counts count;
             for (float scale : {.5F, 1.F, 2.F})
@@ -429,7 +637,14 @@ int main() {
             requireInputs(count.cases == 18 && count.sourceSteps == 108
                               && count.predictedSteps == 216 && count.detachedSteps == 108,
                           "complete five-category physical campaign executed");
+            for (float scale : {.5F, 1.F, 2.F})
+                driverFitCase(category, scale, fits, wrongServo);
         }
+        requireInputs(fits == 15 && wrongServo > 0,
+                      "physical driver fit and double-servo counterexamples");
+        std::cout << "driver_physics variants=90 fits=" << fits << " double_servo=" << wrongServo
+                  << '\n';
+        std::cout << "driver_layout branch_bytes=" << sizeof(JoltPhysicsBranch) << '\n';
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

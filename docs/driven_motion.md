@@ -97,9 +97,10 @@ bornent métadonnées/payload seulement ; worker, géométrie et allocations Jol
 ont leurs admissions propres. Travail parent cumulatif en opérations, distinct
 des crédits modèle/solveur/CPU. Payload mesuré334–544 octets dans les nouvelles
 fixtures, sans borne RSS ou certificat de contact/parking/fraîcheur future.
-Le driver compose encore son adapter stateless. Le prochain raccord privé doit
-lier source/observation/temps et ressources de tentative, prévoir la réponse aux
-contrôles choisis puis appliquer ces contrôles une seule fois. Ne pas transmettre
+Le [raccord privé au vrai ajusteur](../test/benchmarks/reports/lab-driver-branch-20261031/README.md) utilise maintenant la branche possédée : 90 variantes et 15 fits physiques par OS.
+Source/gravité fermées liées exactement ; refus et reçus réels conservés.
+Objectif/recherche/stateless inchangés.
+Suite : admission/fraîcheur et ressources de tentative, puis parcours composés avant exposition. Ne pas transmettre
 la vitesse prévue à un second servo. Aucun port SDK nouveau ; parcours composés
 à qualifier avant exposition.
 

@@ -213,8 +213,10 @@ restent distincts des ressources du worker/géométrie/solveur/CPU. Source lue
 seulement, refus typés et phases explicites, aucun certificat de fraîcheur future.
 Le scope `lab-physics-branch` sélectionne son seul contrat ; les quatre contrats
 Lab directs sont ajoutés seulement si leur contexte backend est modifié.
-Suite : composition privée au driver avec provenance et admission de tentative,
-puis parcours composés. Aucun mode SDK/C/Java/Studio de contact n'est livré.
+Le [raccord privé au vrai ajusteur](../test/benchmarks/reports/lab-driver-branch-20261031/README.md) utilise maintenant la branche possédée : 90 variantes et 15 fits physiques par OS.
+Source/gravité fermées liées exactement ; refus et reçus réels conservés.
+Objectif/recherche/stateless inchangés.
+Suite : admission/fraîcheur et ressources de tentative, puis parcours composés avant exposition. Aucun mode SDK/C/Java/Studio de contact n'est livré.
 Le scope `java-driven-receipt`
 sélectionne trois seuls gardes Java/ABI ; le main Gradle ciblé est
 `JavaDrivenReceiptTest`. Le scope C distinct `driven-receipt-abi` garde ses

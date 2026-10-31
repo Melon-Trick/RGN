@@ -8,6 +8,7 @@
 #include <atomic>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <limits>
 #include <memory>
@@ -23,6 +24,7 @@
 // clang-format off
 #include <Jolt/Jolt.h> // IWYU pragma: keep
 // clang-format on
+#include <Jolt/Physics/Body/AllowedDOFs.h>
 #include <Jolt/Physics/Body/Body.h>
 #include <Jolt/Physics/Body/BodyID.h>
 #include <Jolt/Physics/Body/BodyInterface.h>
@@ -183,6 +185,13 @@ PhysicsBranchFailure JoltPhysicsBranch::capture(const JoltPhysicsContext& source
         }
         snapshotBytes_ = recorder.position();
         sourceState_ = source.state;
+        // Reuse the backend owner's actual actuator observation/conversion.
+        const auto actuator = source.actuationObservation();
+        if (!actuator) {
+            phase_ = PhysicsBranchPhase::poisoned;
+            return PhysicsBranchFailure::invalidSource;
+        }
+        sourceGravity_ = actuator->worldGravity;
         sourceTime_ = simulationTime;
         time_ = simulationTime;
         phase_ = PhysicsBranchPhase::captured;
@@ -191,6 +200,22 @@ PhysicsBranchFailure JoltPhysicsBranch::capture(const JoltPhysicsContext& source
         phase_ = PhysicsBranchPhase::poisoned;
         throw;
     }
+}
+
+std::optional<PhysicsLinearBranchSource> JoltPhysicsBranch::linearSource() const {
+    if (phase_ == PhysicsBranchPhase::empty || phase_ == PhysicsBranchPhase::poisoned)
+        return std::nullopt;
+    const auto& agent = bodies_[1].settings; // Structural World agent role.
+    // Compare underlying mask bits without invoking the vendor enum conversion
+    // operator: these three named DOFs define the existing linear World contract.
+    constexpr auto translation = static_cast<std::uint8_t>(JPH::EAllowedDOFs::TranslationX)
+                                 | static_cast<std::uint8_t>(JPH::EAllowedDOFs::TranslationY)
+                                 | static_cast<std::uint8_t>(JPH::EAllowedDOFs::TranslationZ);
+    if (static_cast<std::uint8_t>(agent.mAllowedDOFs) != translation
+        || agent.mRotation != JPH::Quat::sIdentity() || agent.mAngularVelocity != JPH::Vec3::sZero()
+        || !sourceGravity_.finite())
+        return std::nullopt;
+    return PhysicsLinearBranchSource{sourceState_, sourceGravity_, sourceTime_};
 }
 
 bool JoltPhysicsBranch::createBody(const BodySource& source, JPH::BodyID& published) {

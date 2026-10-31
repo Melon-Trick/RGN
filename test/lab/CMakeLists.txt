@@ -47,6 +47,8 @@ set_tests_properties(rgn.lab-agent-body PROPERTIES LABELS "lab;physics;body;regr
 # Private branch-state contract;the SDK-like agent/body target stays Jolt-free.
 add_executable(rgn.lab-physics-branch tests/physics_branch_tests.cpp)
 target_link_libraries(rgn.lab-physics-branch PRIVATE rgn_lab_world Jolt rgn_jolt_runtime)
+target_include_directories(rgn.lab-physics-branch PRIVATE
+    ${PROJECT_SOURCE_DIR}/modules/rgn-engine/internal)
 target_include_directories(rgn.lab-physics-branch SYSTEM PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../integrations/jolt)
 rgn_enable_clang_tidy(rgn.lab-physics-branch)
