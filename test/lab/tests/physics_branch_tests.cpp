@@ -48,6 +48,7 @@
 #include "support/world_inputs_contract.h"
 
 #if defined(RGN_HAS_GROUND)
+    #include "support/driver_selection_observation_contract.h"
     #include "support/ground_attempt_journey.h"
     #include "support/ground_continuation_contract.h"
     #include "support/ground_goal_contract.h"
@@ -919,6 +920,7 @@ int main(int argc, char** argv) {
         std::cout << "driver_layout branch_bytes=" << sizeof(JoltPhysicsBranch) << '\n';
 #if defined(RGN_HAS_GROUND)
         test::ground::resolvedGoalContracts<test::ground::AttemptJourney>();
+        test::ground::driverSelectionObservationContracts();
         test::ground::groundContinuationContracts();
         test::ground::groundTerminalContracts();
         test::ground::groundTerminalJourneyContracts();

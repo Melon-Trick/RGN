@@ -211,10 +211,18 @@ Deux seuls CTests Lab finaux, quatorze revues ciblées et format de sept headers
 six variantes/cinq catégories,432 vrais updates supplémentaires par OS, erreurs,
 quota et durée de vie vérifiés. Choix160 octets contre152 pour la constante,
 événement440, sans allocation propre ou borne globale de pile/RSS annoncée.
-Natural9 et les autres refus restent conservés. Suite : séparer les limites de
-capture/dérivées/support et de certificat terminal, sans famille par fixture.
-Preuves compactées, scratch borné ; profil Jolt précédent toujours inconclusif,
-aucun gain CPU ni capacité physique publique généralisée annoncé.
+Natural9 et les autres refus restent conservés. Le [témoin du driver](test/benchmarks/reports/ground-refusal-contract-20261101/README.md)
+possède maintenant source/accélération, contrôle, réponse et limites du premier
+minimum natif strict :128 octets, aucun rollout/appel/crédit supplémentaire.
+Les49 configurations ciblées gardent CSV, résultats, mesures et anciens stdout
+exacts ;18/19 refus natifs, quatre de support et un terminal par OS restent ouverts.
+Douze variantes/cinq catégories par OS, seul CTest Lab et quatre revues ciblées
+passent. Le petit score peut cacher un jerk1127,69 pour1024 ; aucune tolérance
+relâchée. Suite : prouver une réponse admissible depuis la capture et l’actionneur
+avant de changer la recherche ; pas de famille par fixture ni infaisabilité supposée.
+Preuves compactées, scratch borné ; gprofng ne démarre pas son timer CPU, tables
+vides malgré ses commandes d’affichage réussies. Aucun profil CPU ou gain annoncé,
+ni capacité physique publique généralisée.
 Les18/19 refus natifs restent bornés sans preuve d’infaisabilité. Pas de phase de
 recherche supplémentaire sans contre-exemple faisable. Source fermée, aucune
 projection, hausse de budget ou relance implicite. Perturbations, dense et ports
