@@ -415,6 +415,13 @@ pas les modifications hors de cette liste. Cette option ne sélectionne aucun
 test : les scopes et leurs gardes restent obligatoires. Sans `--path`, l'inventaire
 global reste inchangé ; `auto` exige cet inventaire global. Le timeout s'applique
 aussi aux commandes Git préparatoires, sans retry ni cache persistant ajouté.
+L’inventaire et le contrôle de whitespace utilisent `diff.autoRefreshIndex=false`
+pour chaque commande : un écart de stat ne déclenche plus un rafraîchissement
+écrivant l’index et lisant les archives hors périmètre. La comparaison réelle
+des fichiers sélectionnés reste active, y compris suppression, rename et
+whitespace ; aucune configuration Git du dépôt/utilisateur n’est modifiée.
+La lecture de l’index et les métadonnées Git restent nécessaires : une portée
+déclarée ne promet pas un temps total proportionnel à ses seuls fichiers.
 
 Depuis la racine, avec Python et JDK 25, réutiliser un arbre CMake déjà configuré :
 

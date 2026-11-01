@@ -2,6 +2,7 @@
 from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -43,6 +44,7 @@ class InventoryContracts(unittest.TestCase):
             git("init")
             for name in ("old.h", "deleted.h", "unrelated.h", "[x].h", "x.h"):
                 (root / name).write_text("original\n", encoding="utf-8")
+            (root / "binary.bin").write_bytes(b"\0original\n")
             git("add", ".")
             git("-c", "user.name=Regression", "-c", "user.email=regression@example.invalid",
                 "-c", "commit.gpgsign=false", "commit", "-m", "fixture")
@@ -50,9 +52,11 @@ class InventoryContracts(unittest.TestCase):
             (root / "deleted.h").unlink()
             for name in ("[x].h", "x.h", "unrelated.h", "new file.py", "other.py"):
                 (root / name).write_text("changed\n", encoding="utf-8")
-            paths = declared_paths(["old.h", "new.h", "deleted.h", "[x].h", "new file.py"], ["docs"])
+            (root / "binary.bin").write_bytes(b"\0changed\n")
+            paths = declared_paths(["old.h", "new.h", "deleted.h", "[x].h", "new file.py",
+                                    "binary.bin"], ["docs"])
             self.assertEqual(changed_files("HEAD", root, paths, 30),
-                             ["[x].h", "deleted.h", "new file.py", "new.h", "old.h"])
+                             ["[x].h", "binary.bin", "deleted.h", "new file.py", "new.h", "old.h"])
             self.assertEqual(changed_files("HEAD", root, ["[x].h"], 30), ["[x].h"])
             self.assertIn("unrelated.h", changed_files("HEAD", root, timeout=30))
             git("config", "core.whitespace", "trailing-space")
@@ -61,6 +65,13 @@ class InventoryContracts(unittest.TestCase):
                 result = subprocess.run(diff_command("HEAD", root, paths), capture_output=True)
                 self.assertEqual(result.returncode, expected, result.stdout)
 
+    def test_numstat_paths_preserve_tabs_and_newlines(self):
+        # Legal Git path payloads, independent of local filesystem restrictions.
+        with patch("development_inventory.subprocess.check_output",
+                   side_effect=[b"1\t2\ttab\tname.h\0-\t-\tline\nname.bin\0", b""]):
+            self.assertEqual(changed_files("HEAD", paths=["src"], timeout=7),
+                             ["line\nname.bin", "tab\tname.h"])
+
     def test_discovery_timeout_propagates_without_retry(self):
         with patch("development_inventory.subprocess.check_output",
                    side_effect=subprocess.TimeoutExpired("git", 7)) as run:
@@ -68,6 +79,39 @@ class InventoryContracts(unittest.TestCase):
                 changed_files("HEAD", paths=["a.h"], timeout=7)
         run.assert_called_once()
         self.assertEqual(run.call_args.kwargs["timeout"], 7)
+
+    def test_read_only_diff_keeps_index_even_when_unrelated_stats_are_stale(self):
+        for paths in (["owned.h"], None):
+            with self.subTest(paths=paths), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+
+                def git(*args):
+                    return subprocess.run(["git", "-C", str(root), *args],
+                                          check=True, capture_output=True)
+
+                git("init")
+                for name in ("owned.h", "unrelated.h"):
+                    (root / name).write_text("original\n", encoding="utf-8")
+                git("add", ".")
+                git("-c", "user.name=Regression", "-c", "user.email=regression@example.invalid",
+                    "-c", "commit.gpgsign=false", "commit", "-m", "fixture")
+                for name in ("owned.h", "unrelated.h"):
+                    entry = root / name
+                    stamp = entry.stat()
+                    os.utime(entry, ns=(stamp.st_atime_ns, stamp.st_mtime_ns + 2_000_000_000))
+                index = root / ".git/index"
+                before = index.read_bytes()
+                self.assertEqual(changed_files("HEAD", root, paths, 30), [])
+                self.assertEqual(index.read_bytes(), before,
+                                 "read-only discovery must not refresh unrelated index entries")
+                (root / "owned.h").write_text("changed \n", encoding="utf-8")
+                self.assertEqual(changed_files("HEAD", root, paths, 30), ["owned.h"])
+                self.assertEqual(index.read_bytes(), before)
+                git("config", "core.whitespace", "trailing-space")
+                diff = subprocess.run(diff_command("HEAD", root, paths), capture_output=True)
+                self.assertEqual(diff.returncode, 2, diff.stdout)
+                self.assertEqual(index.read_bytes(), before,
+                                 "whitespace checking must preserve the caller's index too")
 
     def test_cli_records_subset_and_checks_the_same_diff_without_native_work(self):
         with tempfile.TemporaryDirectory() as directory:

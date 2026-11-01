@@ -549,11 +549,19 @@ sans nouvel indice. Retour court : scope `action-composition`, chemins du test
 et du header partagé ; aucune campagne Java/Studio/benchmark pour ce seul test.
 Pour le retour court, fournir les `--path` du composant et ses scopes explicites ;
 ces chemins ne sélectionnent aucun test. Pour Python, répéter `--python-test` :
-[37 cas ciblés par OS](../test/benchmarks/reports/scoped-python-tests-20261029/README.md),
+[37 cas ciblés par OS au29octobre](../test/benchmarks/reports/scoped-python-tests-20261029/README.md),
 modules exacts, scopes refusés avant Git et absence de découverte de packages étrangers.
+Le [Git de lecture sans refresh](../test/benchmarks/reports/scoped-git-readonly-20261101/README.md)
+conserve maintenant l’index, même après écarts de stat entre OS. `numstat`
+distingue les vrais changements sans rafraîchissement global : huit tests
+d’inventaire et22 du runner par OS, deux seuls fichiers Python sélectionnés.
+Les deux sondes réelles gardent l’index ;239,1s de préparation initiale observées,
+sans mesure contrôlée de gain CPU. Le garde CMake possède sa [qualification
+distincte du29octobre](../test/benchmarks/reports/cmake-include-directories-20261029/README.md).
 Les autres scopes demandés gardent leurs contrôles ; suite globale seulement si demandée.
-Suite concrète : mesurer les phases/sondes du garde CMake des includes, qui a conservé
-479,3s en configuration Linux ; aucun gain CMake ou global acquis par ce lot.
+Suite concrète Native : extraire le producteur de candidat de l’admission réservée,
+puis le composer dans Engine avant tout port physique public. Les deux contrats
+de référence passent sur les deux OS ; les sources C++ restent inchangées.
 Les [knots privés confondus](../test/benchmarks/reports/trajectory-knot-continuity-20261026/README.md)
 sont corrigés dans le propriétaire du fitting : source/callback/quota brut conservés,
 proposition stationnaire refusée. 864 variantes et six contrats ciblés par OS,
