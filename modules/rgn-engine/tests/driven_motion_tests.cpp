@@ -15,6 +15,7 @@
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/test/counted_motion_model.h>
+#include <rgn/test/driven_preview_contract.h>
 #include <rgn/test/driven_support_contract.h>
 #include <rgn/test/motion_plan_fixture.h>
 #include <rgn/world/geometry/triangle_soup.h>
@@ -441,6 +442,8 @@ int main(int argc, char** argv) {
         rejectionAndWait(engine);
         parkingIsHostCapture(engine);
         composedStepContracts(engine);
+        test::driven_preview_contract::run(
+            [&](Vec3 start, Vec3 goal) { return route(engine, start, goal); });
         for (bool flight : {false, true})
             for (bool reverse : {false, true})
                 replay(engine, flight, reverse);

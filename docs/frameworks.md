@@ -258,8 +258,14 @@ contrats de replay/rollout, read-set World initial conservé. Aucun buffer ou
 worker supplémentaire, aucun restore au retrait ; root et reentry refusés
 pendant la portée, crédits cumulés non remboursés.90 variantes/cinq catégories
 et48 parcours exacts par OS ; metadata/buffer inchangés. L’anticipation physique
-reste à raccorder au propriétaire commun de prévision. Aucun contact public
-généralisé. Le [noyau de sélection partagé](../test/benchmarks/reports/motion-control-search-20261031/README.md)
+reste à raccorder au [propriétaire commun de prévision pilotée](../test/benchmarks/reports/driven-prefix-owner-20261101/README.md),
+`motion/control/prediction/driven_preview.h`. Ses deux ports statiques préparent
+le préfixe et la commande depuis la source initiale : limite du contrôleur,
+retrait des mutations de prévision, travail vérifié puis publication locale du
+suivi/origine. Quatre faits de sortie, pas de pose future publiée ou de World
+retenu ; erreurs/refus sans retry ou remboursement. La boucle inline stateless
+est supprimée, sans nouveau mode/ABI ; quatre seuls consommateurs et60 requêtes
+Recast par OS exacts. Aucun contact public généralisé. Le [noyau de sélection partagé](../test/benchmarks/reports/motion-control-search-20261031/README.md)
 `motion/models/motion_driver_search.h` consomme `MotionControlEvaluator` et rend
 `MotionControlSelection` : état local, faisabilité/sondage/acceptation bornés,
   [modèle couplé local](../test/benchmarks/reports/control-coupling-20261031/README.md)

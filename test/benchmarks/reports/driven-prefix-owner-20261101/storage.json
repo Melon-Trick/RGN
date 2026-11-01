@@ -1,0 +1,16 @@
+{
+  "scratch": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\driven-prefix-owner-20261101",
+  "logical_files": 132,
+  "logical_bytes": 1026180,
+  "canonical_files": 89,
+  "archive_bytes": 189568,
+  "windows_retired": true,
+  "linux": {
+    "path": "/tmp/rgn-driven-prefix-owner-20261101",
+    "verified_files": [],
+    "present": false,
+    "scope": "Final scratch absent; completed phases copied earlier. No assertion of complete historical /tmp retention from this final check."
+  },
+  "policy": "Verify every owned workspace file against the archive, then retire only this exact scratch. Configured builds and active references retained. No SDK/worktree or binary copy.",
+  "free_bytes_after": 166722887680
+}

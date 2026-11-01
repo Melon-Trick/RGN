@@ -6,6 +6,7 @@
 #include <rgn/motion/control/movement_prediction_mode.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
 #include <rgn/motion/control/navigation_driven_step_receipt.h>
+#include <rgn/motion/control/prediction/driven_preview.h>
 #include <rgn/motion/control/velocity_intent.h>
 #include <rgn/motion/models/motion_driver_rollout.h>
 #include <rgn/motion/models/motion_driver_target.h>
@@ -281,33 +282,28 @@ NavigationDrivenMovement driveMovement(MovementController& controller,
         return unsupported;
     }
     const motion_detail::StatelessMotionDriverRollout rollout{model};
-    bool anticipate{};
-    std::size_t work{};
-    if (controller.valid() && model.valid() && settings.valid() && observed.valid()
-        && std::isfinite(deltaTime) && deltaTime > 0
-        && motion_detail::ControllerIntentAccess::predict(
-            controller, observed.movementState(), deltaTime)) {
-        motion_detail::ControllerStepTransaction preview(controller);
-        auto state = observed;
-        for (std::size_t i = 0;
-             i < motion_detail::ControllerIntentAccess::predictionSteps(controller);
-             ++i) {
-            const auto step = motion_detail::driveMovementStep(
-                controller, rollout, settings, state, deltaTime, false, nullptr);
-            work += step.modelSteps;
-            if (!step.movement.valid) {
-                anticipate = true;
-                break;
-            }
-            state = step.next;
-            if (step.status == NavigationDrivenStatus::parked)
-                break;
-        }
-    }
-    auto result = motion_detail::driveMovementStep(
-        controller, rollout, settings, observed, deltaTime, anticipate, &origin);
-    result.modelSteps += work;
-    return result;
+    return motion_detail::preparePredictedDrivenMovement(
+               controller,
+               observed,
+               motion_detail::requiresDrivenPreview(
+                   controller, rollout, settings, observed, deltaTime),
+               [&](MovementController& owner, const NavigationDrivenState& state) {
+                   return motion_detail::DrivenStepPreparation{
+                       motion_detail::driveMovementStep(
+                           owner, rollout, settings, state, deltaTime, false, nullptr),
+                       std::nullopt};
+               },
+               [&](MovementController& owner,
+                   const NavigationDrivenState& state,
+                   bool anticipate,
+                   std::optional<NavigationDrivenStepOrigin>* selected) {
+                   return motion_detail::DrivenStepPreparation{
+                       motion_detail::driveMovementStep(
+                           owner, rollout, settings, state, deltaTime, anticipate, selected),
+                       std::nullopt};
+               },
+               &origin)
+        .movement;
 }
 NavigationDrivenMovement driveMovement(MovementController& controller,
                                        const INavigationMotionModel& model,

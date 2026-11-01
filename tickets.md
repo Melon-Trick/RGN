@@ -239,9 +239,17 @@ catégories après destruction du producteur ; vrai driver immédiat/horizon et
 source initiale restent exacts. Par OS,1350 pas privés/2520 crédits ajoutés ;
 35→63 crédits sous le plafond64, metadata1376/buffer16384 inchangés. Seul
 CTest Lab, huit revues ciblées et48 parcours entièrement exacts par OS. Aucun
-raccord de l’anticipation ou refus supplémentaire clos. Suite : extraire la boucle
-d’anticipation pilotée existante, puis composer ces sources pour la physique ;
-les six refus de support, le natif et le terminal restent ouverts.
+raccord physique de l’anticipation ou refus supplémentaire clos. Le
+[propriétaire commun du préfixe piloté](test/benchmarks/reports/driven-prefix-owner-20261101/README.md) remplace maintenant la boucle
+inline publique : contrats statiques des deux préparateurs, limite configurée,
+suivi restauré après prévision, commande finale depuis la source initiale. Le
+travail cumulé doit rester représentable avant publication du suivi/origine ;
+refus, report, parking et erreurs gardent leurs faits et leurs débits. Six variantes,
+cinq catégories/deux producteurs, quatre seuls contrats directs par OS et huit
+revues ciblées ; anciens stdout et60 requêtes Recast par OS exacts. Suite :
+composer le fournisseur physique avec `withCurrentSource` derrière ce propriétaire,
+puis vérifier les parcours affectés ; les six refus de support, le natif et le
+terminal restent ouverts. Aucun nouveau mode/ABI ou plafond augmenté.
 Preuves compactées, scratch borné ; gprofng ne démarre pas son timer CPU, tables
 vides malgré ses commandes d’affichage réussies. Aucun profil CPU ou gain annoncé,
 ni capacité physique publique généralisée.
