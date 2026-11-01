@@ -358,9 +358,14 @@ séparent désormais repos physique et arrivée dans le même adaptateur privé 
 contrôles de pas partagés,règles pures substituables,aucune autorité ajoutée.
 Douze variantes/cinq catégories et douze replays World supplémentaires par OS,
 trois seuls CTests par OS,huit revues strictes/cognitives passent ;96 anciens
-CSV/métriques/prédictions restent exacts. Suite : préparer et certifier l’arrêt
-depuis des sources antérieures,avec propriétaires/quotas actuels ; la prévision32
-systématique reste écartée. Cette extraction ne corrige pas le refus de masse.
+CSV/métriques/prédictions restent exacts. Le [diagnostic d’arrêt avant refus](../test/benchmarks/reports/ground-stop-window-20261101/README.md)
+trouve encore des séquences physiques certifiées au pas389,puis aucune dans
+les trois familles essayées au pas390. Les24 relevés sont exacts entre OS ;
+391 lignes source sont conservées hors crédits réellement dépensés par les
+sondes,sans application. Suite : partager préparation/exécution derrière ces
+portées typées,puis conserver l’arrêt avant admission du suivi. Propriétaires,
+quotas et refus restent intacts ; la prévision32 systématique reste écartée.
+Le diagnostic ne corrige pas le refus de masse et ne prouve pas l’infaisabilité.
 Matrice/wiring conservés non intégrés dans le working tree pour cette suite,
 sans recréer d’arbre ni recopier le SDK à chaque essai. Dense,actions et mutations
 restent ouverts ; compteur128/222,11 tickets inchangés.
