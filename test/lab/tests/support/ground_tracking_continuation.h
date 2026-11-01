@@ -199,7 +199,7 @@ public:
         const bool arrived =
             journey.applyTracking(attempt, map, candidate, source, time, resolvedGoal);
         if (journey.executeTerminal)
-            acknowledge(journey.world.state());
+            acknowledge(journey.world.state(), attempt.acknowledgedSource());
         return {arrived ? GroundTrackingAdvance::arrived : GroundTrackingAdvance::continued,
                 candidate.movement.reachedPathEnd};
     }
@@ -214,6 +214,8 @@ public:
                                       std::size_t resting) {
         using Candidate =
             decltype(journey.terminalCandidate(cursor, attempt, map, goal, acceleration, resting));
+        if (!acceptsSource(attempt))
+            return std::optional<Candidate>{};
         if (resting > std::numeric_limits<std::size_t>::max() - journey.terminalApproachSteps)
             throw std::overflow_error("arrival continuation step extent");
         const auto count = journey.terminalApproachSteps + resting;
@@ -258,6 +260,11 @@ public:
                                                     std::size_t leg,
                                                     std::size_t tick,
                                                     std::size_t remaining) {
+        if (!acceptsSource(attempt))
+            return {GroundTrackingChoice::refused,
+                    {},
+                    physics_detail::PhysicsBranchFailure::staleSource,
+                    std::nullopt};
         if (execution_)
             return {GroundTrackingChoice::stopping, {}, {}, std::nullopt};
         pending_.reset();
@@ -307,11 +314,13 @@ public:
         return result;
     }
 
-    void acknowledge(const PhysicsState& actual) {
+    void acknowledge(const PhysicsState& actual,
+                     std::optional<physics_detail::PhysicsSourceStamp> source) {
         if (!pending_ || !pending_->certificate.first
-            || !sameInputState(actual, pending_->certificate.first->observation))
+            || !sameInputState(actual, pending_->certificate.first->observation) || !source)
             throw std::runtime_error("tracking continuation acknowledgement mismatch");
         backup_ = pending_->sequence.tail;
+        acknowledgedSource_ = std::move(source);
         pending_.reset();
     }
 
@@ -323,6 +332,8 @@ public:
                                std::size_t remaining,
                                std::size_t leg,
                                std::size_t tick) {
+        if (!acceptsSource(attempt))
+            return false;
         const auto& plan = *cursor.motionPlan();
         const auto acceleration =
             (source.velocity - journey.previousVelocity) / journey.scenario.timeStep;
@@ -362,8 +373,11 @@ public:
                       << " z=" << p.z << " vx=" << v.x << " vy=" << v.y << " vz=" << v.z
                       << " work=" << journey.work.used() << '\n';
         }
-        if (!result.succeeded())
+        if (!result.succeeded()) {
+            invalidated_ = true;
             return false;
+        }
+        acknowledgedSource_ = attempt.acknowledgedSource();
         if (execution_->phase() == GroundTerminalPhase::completed) {
             std::cout << "ground_tracking_rest_observed leg=" << leg << " tick=" << tick << '\n';
             journey.control = {};
@@ -374,6 +388,19 @@ public:
     }
 
 private:
+    // O(1) comparison of already captured identity/version values. No live read,
+    // replay, callback, allocation or new work grant. Identity pins no backend.
+    // An unrelated World mutation terminates this owner, even at an identical
+    // pose. A later fresh capture cannot silently renew its old Intent/source.
+    [[nodiscard]] bool acceptsSource(const physics_detail::PhysicsWorldAttempt& attempt) {
+        if (invalidated_)
+            return false;
+        if (acknowledgedSource_ && !attempt.continuesSource(*acknowledgedSource_)) {
+            invalidated_ = true;
+            return false;
+        }
+        return true;
+    }
     template <GroundContinuationJourney Journey>
     [[nodiscard]] bool prepareTail(Journey& journey,
                                    const MovementController& cursor,
@@ -426,5 +453,7 @@ private:
     [[no_unique_address]] const Family family_;
     std::optional<Sequence> backup_;
     std::optional<GroundTerminalExecution<Sequence, GroundRestRule>> execution_;
+    std::optional<physics_detail::PhysicsSourceStamp> acknowledgedSource_;
+    bool invalidated_{};
 };
 } // namespace rgn::test_lab::test::ground

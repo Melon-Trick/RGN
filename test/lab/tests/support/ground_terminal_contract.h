@@ -105,6 +105,12 @@ struct TerminalFaultAttempt {
     auto& preview() {
         return attempt.preview();
     }
+    [[nodiscard]] bool continuesSource(const PhysicsSourceStamp& stamp) const noexcept {
+        return attempt.continuesSource(stamp);
+    }
+    [[nodiscard]] auto acknowledgedSource() const noexcept {
+        return attempt.acknowledgedSource();
+    }
     PhysicsWorldApplication apply(PhysicsWorld& world,
                                   Vec3 request,
                                   float time,

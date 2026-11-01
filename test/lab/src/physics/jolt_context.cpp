@@ -72,7 +72,7 @@ void JoltPhysicsContext::invalidateSource() noexcept {
     if (sourceRevision_ != std::numeric_limits<std::uint64_t>::max())
         ++sourceRevision_;
 }
-PhysicsSourceStamp JoltPhysicsContext::sourceStamp() const {
+PhysicsSourceStamp JoltPhysicsContext::sourceStamp() const noexcept {
     return {sourceIdentity_, sourceRevision_};
 }
 bool JoltPhysicsContext::currentSource(const PhysicsSourceStamp& captured) const noexcept {

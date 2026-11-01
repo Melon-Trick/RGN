@@ -26,12 +26,17 @@ concept GroundTerminalAttempt = requires(Attempt& attempt,
                                          Vec3 request,
                                          float time,
                                          float interval,
-                                         physics_detail::PhysicsApplicationPermission permission) {
+                                         physics_detail::PhysicsApplicationPermission permission,
+                                         const physics_detail::PhysicsSourceStamp& stamp) {
     requires physics_detail::LinearPhysicsBranch<
         std::remove_reference_t<decltype(attempt.preview())>>;
     {
         attempt.apply(world, request, time, interval, permission)
     } -> std::same_as<physics_detail::PhysicsWorldApplication>;
+    { attempt.continuesSource(stamp) } -> std::same_as<bool>;
+    {
+        attempt.acknowledgedSource()
+    } -> std::same_as<std::optional<physics_detail::PhysicsSourceStamp>>;
 };
 enum class GroundTerminalPhase {
     ready,
@@ -77,6 +82,11 @@ struct GroundTerminalStepResult {
 // repeated step() does no work and cannot implicitly recapture or retry. Raw
 // physics/application and replay failures remain available separately. A complete
 // actual receipt must equal the predicted first receipt before advancing.
+// Retain the successful apply's opaque identity/version, never a World/backend.
+// The next charged capture must continue THAT source, not merely the same pose.
+// O(1) fact comparisons/copies, no new work operation, callback or allocation.
+// A change terminates the sequence before replay; the caller must observe and
+// authorize a new composition explicitly, never renew this execution in place.
 // For H commands and a sequence value of V bytes: O(H^2) replay orchestration,
 // O(V) owned command storage plus fixed certificate/state values. Default V=O(D)
 // for D=7 actuators, without own allocation/World/worker borrow. Sequence access,
@@ -124,6 +134,12 @@ public:
         }
         phase_ = GroundTerminalPhase::refused;
         initial_ = GroundTerminalStepStatus::unavailable;
+        if (acknowledgedSource_ && !attempt.continuesSource(*acknowledgedSource_)) {
+            result.certificate.failure = physics_detail::PhysicsContinuationFailure::replay;
+            result.certificate.replay.failure = physics_detail::PhysicsBranchFailure::staleSource;
+            result.status = GroundTerminalStepStatus::certificateRejected;
+            return result;
+        }
         const auto captured = attempt.preview().linearSource();
         if (!captured) {
             result.certificate.failure = physics_detail::PhysicsContinuationFailure::replay;
@@ -162,6 +178,13 @@ public:
             result.status = GroundTerminalStepStatus::responseMismatch;
             return result;
         }
+        acknowledgedSource_ = attempt.acknowledgedSource();
+        if (!acknowledgedSource_) {
+            result.certificate.failure = physics_detail::PhysicsContinuationFailure::replay;
+            result.certificate.replay.failure = physics_detail::PhysicsBranchFailure::invalidSource;
+            result.status = GroundTerminalStepStatus::certificateRejected;
+            return result;
+        }
         phase_ = consumed_ == sequence_.size() ? GroundTerminalPhase::completed
                                                : GroundTerminalPhase::ready;
         result.status = phase_ == GroundTerminalPhase::completed
@@ -176,5 +199,6 @@ private:
     GroundTerminalPhase phase_{GroundTerminalPhase::refused};
     GroundTerminalStepStatus initial_{GroundTerminalStepStatus::unavailable};
     std::optional<physics_detail::PhysicsContinuationCertificate> initialCertificate_;
+    std::optional<physics_detail::PhysicsSourceStamp> acknowledgedSource_;
 };
 } // namespace rgn::test_lab::test::ground

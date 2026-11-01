@@ -121,6 +121,12 @@ public:
         return std::invoke(std::forward<Consumer>(consume), source);
     }
     [[nodiscard]] std::optional<PhysicsLinearBranchSource> linearSource() const;
+    // Closed capture facts only. No live World read, refresh, replay or work
+    // credit; the eventual application still owns independent live validation.
+    [[nodiscard]] bool continuesSource(const PhysicsSourceStamp& expected) const noexcept {
+        return expected.identity && sourceStamp_.identity == expected.identity
+               && sourceStamp_.revision == expected.revision;
+    }
     [[nodiscard]] PhysicsBranchPhase phase() const noexcept {
         return phase_;
     }

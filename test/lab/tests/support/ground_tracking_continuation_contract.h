@@ -17,18 +17,23 @@
 #include <iostream>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <sstream>
 #include <stdexcept>
+#include <utility>
 
 #include "../../src/physics/context.h"
 #include "../../src/physics/velocity_control_map.h"
 #include "../../src/physics/world_attempt.h"
 #include "ground_attempt_journey.h"
 #include "ground_goal_contract.h"
+#include "ground_terminal_candidate.h"
 #include "ground_terminal_clamped_sequence.h"
+#include "ground_terminal_execution.h"
 #include "ground_terminal_sequence.h"
 #include "ground_tracking_continuation.h"
 #include "ground_world_fixture.h"
+#include "world_inputs_contract.h"
 
 namespace rgn::test_lab::test::ground {
 using ContractContinuation = GroundTrackingContinuation<GroundClampedStoppingFamily>;
@@ -142,7 +147,7 @@ inline void trackingSequenceContracts() {
     ContractContinuation owner{GroundClampedStoppingFamily{}};
     bool refused{};
     try {
-        owner.acknowledge({});
+        owner.acknowledge({}, std::nullopt);
     } catch (const std::runtime_error&) {
         refused = true;
     }
@@ -255,7 +260,268 @@ inline void retainedStoppingWorkCase(float scale, bool reverse) {
         });
 }
 
+enum class ContinuationMutation {
+    sleepPermission,
+    moveBack,
+    replacement,
+    externalStep,
+    latePermission
+};
+inline void continuationSourceCase(float scale, bool active, ContinuationMutation mutation) {
+    withFixture(
+        scale,
+        active,
+        !active,
+        false,
+        SmoothingMode::linear,
+        [&](const Scenario& scenario,
+            const NavigationAgentSettings& settings,
+            NavigationEngine& engine,
+            NavigationEngineAgentHandle agent,
+            PhysicsWorld& world,
+            Vec3 offset) {
+            const auto setup = restingSource(world, scenario);
+            std::ostringstream trace;
+            AttemptJourney journey{
+                scenario,
+                settings,
+                engine,
+                agent,
+                world,
+                offset,
+                trace,
+                physics_detail::PhysicsBranchWork{2 * scenario.maximumSteps * 20000},
+                64,
+                8,
+                true};
+            journey.elapsed = setup.ticks;
+            journey.previousVelocity = setup.previous;
+            auto cursor = journey.controller(scenario.agent.goal);
+            const auto goal = cursor.motionPlan()->path().points.back().position;
+            const auto required =
+                physics_detail::PhysicsWorldAttempt::requirements(world, 16384, 0);
+            auto memory = std::make_shared<RetainedMemoryBudget>(required.totalBytes);
+            PhysicsWorkerBudget workers{memory, 1, 0};
+            const auto speed = scenario.agent.maximumSpeed;
+            const physics_detail::VelocityControlMap map{
+                {{Vec3{speed, 0, 0}, {}, Vec3{0, speed, 0}, {}, {}, {}, Vec3{0, 0, speed}}}};
+            ContractContinuation continuation{GroundClampedStoppingFamily{}};
+            {
+                const auto source = world.state();
+                const float time = float(journey.elapsed) * scenario.timeStep;
+                physics_detail::PhysicsWorldAttempt attempt{
+                    world, workers, *memory, journey.work, 16384, 0, time};
+                motion_detail::ControllerStepTransaction publication{cursor};
+                const auto first = continuation.step(journey,
+                                                     cursor,
+                                                     attempt,
+                                                     map,
+                                                     source,
+                                                     scenario.agent.goal,
+                                                     goal,
+                                                     time,
+                                                     0,
+                                                     0,
+                                                     scenario.maximumSteps);
+                require(first.status == GroundTrackingAdvance::continued
+                            && attempt.applicationConsumed(),
+                        "real first receipt retains a source-bound stopping proposal");
+                publication.commit();
+            }
+            auto invalid = scenario;
+            invalid.agent.radius = -1;
+            const Terrain terrain{scenario};
+            const auto unchanged = world.state();
+            require(!world.initialize(terrain, invalid, unchanged.position)
+                        && sameInputState(world.state(), unchanged) && world.actuationObservation(),
+                    "refused initialization and read-only observation preserve the live source");
+            if (active) {
+                const float time = float(journey.elapsed) * scenario.timeStep;
+                physics_detail::PhysicsWorldAttempt attempt{
+                    world, workers, *memory, journey.work, 16384, 0, time};
+                require(continuation.advance(
+                            journey, cursor, attempt, world.state(), scenario.maximumSteps, 0, 1),
+                        "unchanged source continues after read-only queries and refused "
+                        "initialization");
+            }
+            const auto mutate = [&] {
+                switch (mutation) {
+                    case ContinuationMutation::sleepPermission:
+                    case ContinuationMutation::latePermission:
+                        require(world.allowSleeping(true),
+                                "explicit serialized sleep permission update");
+                        break;
+                    case ContinuationMutation::moveBack: {
+                        PhysicsWorld moved{std::move(world)};
+                        world = std::move(moved);
+                        break;
+                    }
+                    case ContinuationMutation::replacement:
+                        require(world.initialize(terrain, scenario, world.state().position),
+                                "explicit replacement authority at the same position");
+                        break;
+                    case ContinuationMutation::externalStep:
+                        require(world
+                                    .stepWithReceipt({},
+                                                     float(journey.elapsed) * scenario.timeStep,
+                                                     scenario.timeStep)
+                                    .succeeded(),
+                                "explicit host step outside this retained sequence");
+                        break;
+                }
+            };
+            if (mutation != ContinuationMutation::latePermission)
+                mutate();
+            const float time = float(journey.elapsed) * scenario.timeStep;
+            physics_detail::PhysicsWorldAttempt attempt{
+                world, workers, *memory, journey.work, 16384, 0, time};
+            if (mutation == ContinuationMutation::latePermission)
+                mutate();
+            const auto before = world.state();
+            const auto elapsed = journey.elapsed;
+            const bool accepted =
+                continuation.advance(journey, cursor, attempt, before, scenario.maximumSteps, 0, 2);
+            require(!accepted && sameInputState(world.state(), before)
+                        && journey.elapsed == elapsed,
+                    "authorized host mutation never renews the old continuation or advances the "
+                    "replacement body");
+            const auto used = journey.work.used();
+            require(
+                !continuation.advance(journey, cursor, attempt, before, scenario.maximumSteps, 0, 3)
+                    && journey.work.used() == used && sameInputState(world.state(), before),
+                "invalidated continuation remains terminal without implicit recapture or retry");
+        });
+}
+
+inline void continuationSourceContracts() {
+    for (float scale : {.5F, 1.F, 2.F})
+        for (bool active : {false, true})
+            for (auto mutation : {ContinuationMutation::sleepPermission,
+                                  ContinuationMutation::moveBack,
+                                  ContinuationMutation::replacement,
+                                  ContinuationMutation::externalStep,
+                                  ContinuationMutation::latePermission})
+                continuationSourceCase(scale, active, mutation);
+    std::cout << "continuation_source_contract variants=30 categories=5\n";
+}
+
+inline void arrivalSourceCase(float scale, bool reverse) {
+    withFixture(
+        scale,
+        false,
+        reverse,
+        false,
+        SmoothingMode::linear,
+        [&](const Scenario& scenario,
+            const NavigationAgentSettings& settings,
+            NavigationEngine& engine,
+            NavigationEngineAgentHandle agent,
+            PhysicsWorld& world,
+            Vec3 offset) {
+            const auto setup = restingSource(world, scenario);
+            const auto source = world.state();
+            std::ostringstream trace;
+            AttemptJourney journey{
+                scenario,
+                settings,
+                engine,
+                agent,
+                world,
+                offset,
+                trace,
+                physics_detail::PhysicsBranchWork{2 * scenario.maximumSteps * 20000}};
+            auto cursor = journey.controller(source.position - offset + Vec3{.1F * scale, 0, 0});
+            const auto& plan = *cursor.motionPlan();
+            const auto goal = plan.path().points.back().position;
+            const auto required =
+                physics_detail::PhysicsWorldAttempt::requirements(world, 16384, 0);
+            auto memory = std::make_shared<RetainedMemoryBudget>(required.totalBytes);
+            PhysicsWorkerBudget workers{memory, 1, 0};
+            physics_detail::PhysicsBranchWork work{20000};
+            std::optional<GroundTerminalExecution<PhysicsVelocitySequence>> execution;
+            const auto policy = [&] {
+                return GroundContinuationPolicy{cursor.agent(),
+                                                *plan.constraint(),
+                                                plan.clearanceRadius(),
+                                                offset,
+                                                goal,
+                                                settings.tracking.arrivalTolerance};
+            };
+            {
+                physics_detail::PhysicsWorldAttempt attempt{world,
+                                                            workers,
+                                                            *memory,
+                                                            work,
+                                                            16384,
+                                                            0,
+                                                            float(setup.ticks) * scenario.timeStep};
+                const PhysicsVelocitySequence prototype{{}, {}, {}, 8, 64, scenario.timeStep};
+                const auto prepared = prepareGroundTerminal(attempt.preview(),
+                                                            {cursor.agent(),
+                                                             *plan.constraint(),
+                                                             plan.clearanceRadius(),
+                                                             offset,
+                                                             goal,
+                                                             settings.tracking.arrivalTolerance,
+                                                             {},
+                                                             1},
+                                                            prototype);
+                require(prepared.certificate.accepted(),
+                        "real neutral arrival sequence is fully certified");
+                execution.emplace(prepared, prepared.sequence.size());
+                const auto first =
+                    execution->step(attempt,
+                                    world,
+                                    policy(),
+                                    {},
+                                    physics_detail::PhysicsApplicationPermission::permitted);
+                require(first.succeeded() && first.physics() && first.physics()->succeeded()
+                            && execution->consumed() == 1,
+                        "one actual arrival update establishes its acknowledged source identity");
+            }
+            require(world.allowSleeping(true),
+                    "authorized no-op permission update after first arrival command");
+            const auto before = world.state();
+            physics_detail::PhysicsWorldAttempt attempt{world,
+                                                        workers,
+                                                        *memory,
+                                                        work,
+                                                        16384,
+                                                        0,
+                                                        float(setup.ticks + 1) * scenario.timeStep};
+            const auto used = work.used();
+            const auto rejected =
+                execution->step(attempt,
+                                world,
+                                policy(),
+                                {},
+                                physics_detail::PhysicsApplicationPermission::permitted);
+            require(
+                rejected.status == GroundTerminalStepStatus::certificateRejected
+                    && rejected.certificate.replay.failure
+                           == physics_detail::PhysicsBranchFailure::staleSource
+                    && !rejected.application && work.used() == used
+                    && !attempt.applicationConsumed() && execution->consumed() == 1
+                    && sameInputState(world.state(), before),
+                "arrival executor rejects changed lineage before replay or physical publication");
+            const auto again =
+                execution->step(attempt,
+                                world,
+                                policy(),
+                                {},
+                                physics_detail::PhysicsApplicationPermission::permitted);
+            require(!again.application && work.used() == used
+                        && sameInputState(world.state(), before),
+                    "arrival lineage rejection is terminal without a fresh grant");
+        });
+}
+
 inline void trackingContinuationContracts() {
+    continuationSourceContracts();
+    for (float scale : {.5F, 1.F, 2.F})
+        for (bool reverse : {false, true})
+            arrivalSourceCase(scale, reverse);
+    std::cout << "arrival_source_contract variants=6 stale_publications=0\n";
     trackingWorkContracts();
     trackingSequenceContracts();
     for (float scale : {.5F, 1.F, 2.F})

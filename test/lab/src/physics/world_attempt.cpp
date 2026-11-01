@@ -116,6 +116,12 @@ PhysicsWorldApplication PhysicsWorldAttempt::apply(PhysicsWorld& target,
     const auto source = validateSource(target, sourceTime);
     if (source != PhysicsBranchFailure::none)
         return source;
-    return target.stepWithReceipt(desiredVelocity, sourceTime, interval);
+    const auto result = target.stepWithReceipt(desiredVelocity, sourceTime, interval);
+    if (result.succeeded()) {
+        const auto stamp = target.implementation_->sourceStamp();
+        if (target.implementation_->currentSource(stamp))
+            acknowledgedSource_ = stamp;
+    }
+    return result;
 }
 } // namespace rgn::test_lab::physics_detail

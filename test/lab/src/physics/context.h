@@ -8,6 +8,7 @@
 #include <cmath>
 #include <concepts>
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -20,6 +21,13 @@
 #include "step_preparation.h"
 
 namespace rgn::test_lab::physics_detail {
+struct PhysicsSourceIdentity;
+// Owned identity/version facts, not a backend borrow or application grant.
+// Retaining the token prevents address-reuse aliasing after source destruction.
+struct PhysicsSourceStamp {
+    std::shared_ptr<const PhysicsSourceIdentity> identity;
+    std::uint64_t revision{};
+};
 
 // Attempt-owned ledger, deliberately independent of storage lifetime. Each API
 // attempt (owner setup/application,worker preparation/capture/source validation/restart/step),

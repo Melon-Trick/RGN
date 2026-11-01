@@ -7,6 +7,7 @@
 
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <variant>
 
 #include "context.h"
@@ -82,6 +83,19 @@ public:
     [[nodiscard]] bool applicationConsumed() const noexcept {
         return applicationConsumed_;
     }
+    // Compare the already charged capture with a prior acknowledged identity/
+    // version. This checks lineage, not current live validity or permission.
+    [[nodiscard]] bool continuesSource(const PhysicsSourceStamp& expected) const noexcept {
+        return branch_.continuesSource(expected);
+    }
+    // Facts captured inside this attempt's successful serialized World apply.
+    // Owned identity only; no backend pin, allocation or second observation.
+    // Absence on refusal/failure never asserts rollback. No later refresh.
+    // O(1) value work/retained metadata, within the existing apply operation;
+    // allocator/backend/query costs and capture/worker quotas stay separate.
+    [[nodiscard]] std::optional<PhysicsSourceStamp> acknowledgedSource() const noexcept {
+        return acknowledgedSource_;
+    }
 
 private:
     [[nodiscard]] static std::size_t captureExtent(std::size_t maximumSnapshotBytes);
@@ -109,6 +123,7 @@ private:
     // branch resources,allocations,callbacks/reclamation keep separate costs.
     JoltPhysicsBranch branch_;
     PhysicsBranchWork& work_;
+    std::optional<PhysicsSourceStamp> acknowledgedSource_;
     bool applicationConsumed_{};
 };
 } // namespace rgn::test_lab::physics_detail

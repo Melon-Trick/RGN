@@ -16,6 +16,7 @@
 #include <stdexcept>
 #include <string>
 
+#include "context.h"
 #include "step_preparation.h"
 
 // Jolt's prelude precedes every narrower Jolt header.
@@ -102,13 +103,6 @@ struct InitializedPhysicsInputs {
 class PhysicsBranchWork;
 class JoltPhysicsBranch;
 struct JoltPhysicsContextTestAccess;
-struct PhysicsSourceIdentity;
-// Pins only an identity, never the context/backend. A replacement at a reused
-// address cannot match this stamp. Revision is owned by the serialized context.
-struct PhysicsSourceStamp {
-    std::shared_ptr<const PhysicsSourceIdentity> identity;
-    std::uint64_t revision{};
-};
 struct JoltPhysicsContext;
 enum class PhysicsWorkerPreparationFailure {
     workLimit,
@@ -225,13 +219,15 @@ public:
                         const JPH::ContactManifold&,
                         JPH::ContactSettings&) override;
 
-private:
-    // O(1) own work/storage; no serialization, allocation or callbacks. Saturate
-    // instead of wrapping: exhausted versions never certify a fresh source.
-    // No source mutation is permitted between validation and host publication.
-    void invalidateSource() noexcept;
-    [[nodiscard]] PhysicsSourceStamp sourceStamp() const;
+    // O(1) owned read-set facts, no backend borrow, allocation or callbacks.
+    // Querying a stamp never grants publication or refreshes an older stamp.
+    [[nodiscard]] PhysicsSourceStamp sourceStamp() const noexcept;
     [[nodiscard]] bool currentSource(const PhysicsSourceStamp&) const noexcept;
+
+private:
+    // Saturate instead of wrapping: exhausted versions never certify a fresh
+    // source. No mutation is permitted between validation and host publication.
+    void invalidateSource() noexcept;
     explicit JoltPhysicsContext(PhysicsWorkerLease);
     void initializeBackend(const ResourceProfile&, int workerThreads);
     friend class JoltPhysicsBranch;
