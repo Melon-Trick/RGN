@@ -46,6 +46,7 @@
 #include "support/current_source_contract.h"
 #include "support/jolt_context_access.h"
 #include "support/physical_control_proposal_contract.h"
+#include "support/physical_prediction_contract.h"
 #include "support/source_readset_contract.h"
 #include "support/worker_admission_contract.h"
 #include "support/world_inputs_contract.h"
@@ -903,6 +904,7 @@ int main(int argc, char** argv) {
         test::worker_admission::run();
         test::source_readset::run(solverState);
         test::physical_proposal::run();
+        test::physical_prediction::run();
         replayContracts();
         driverRefusals();
         linearCapabilityContracts();

@@ -66,7 +66,8 @@ inline void reportTerminalWitness(const AttemptJourney& journey) {
     std::cout.precision(precision);
 }
 // Explicit fixture entry points own their files/formatting. No runtime writer or
-// new navigation mode; the historical entries keep their exact execution policy.
+// new navigation mode. All entries compose the same configured physical prefix;
+// the terminal entries additionally select their explicit resting sequence.
 inline int runAttemptJourney(int argc, char** argv) {
     const bool inspect = argc > 1 && std::string(argv[1]) == "--ground-progress-journey";
     const bool execute =
@@ -103,53 +104,55 @@ inline int runAttemptJourney(int argc, char** argv) {
     trace << "leg,tick,elapsed,px,py,pz,vx,vy,vz,status,valid,reached,work,contacts,distance\n";
     if (inspect)
         std::cout << std::setprecision(std::numeric_limits<float>::max_digits10);
-    const bool complete =
-        withFixture(scale,
-                    turn,
-                    reverse,
-                    barrier != 0,
-                    static_cast<SmoothingMode>(mode),
-                    [&](const Scenario& scenario,
-                        const NavigationAgentSettings& settings,
-                        NavigationEngine& engine,
-                        NavigationEngineAgentHandle agent,
-                        PhysicsWorld& world,
-                        Vec3 offset) {
-                        // One cumulative episode ledger across both legs and all captures.
-                        // The explicit episode ceiling quotes 20,000 operations per step slot
-                        // across both 2,048-step legs. It is not a fresh per-attempt grant:
-                        // teardown releases bytes, never work credits.
-                        AttemptJourney journey{scenario,
-                                               settings,
-                                               engine,
-                                               agent,
-                                               world,
-                                               offset,
-                                               trace,
-                                               PhysicsBranchWork{2 * scenario.maximumSteps * 20000},
-                                               neutralSteps,
-                                               approachSteps,
-                                               execute};
-                        journey.observeProgress = inspect;
-                        require(neutralSteps <= scenario.maximumSteps,
-                                "neutral preview stays within fixture horizon");
-                        require(approachSteps == 0
-                                    || (neutralSteps != 0
-                                        && approachSteps <= scenario.maximumSteps - neutralSteps),
-                                "explicit terminal sequence stays within fixture horizon");
-                        require(!execute || (neutralSteps != 0 && approachSteps != 0),
-                                "terminal execution requires an explicit positive sequence");
-                        const bool outward = journey.travel(scenario.agent.goal, 0);
-                        const bool returning = outward && journey.travel(scenario.agent.start, 1);
-                        reportTerminalWitness(journey);
-                        std::cout << "ground_attempt_result case=" << index << " smoothing=" << mode
-                                  << " barrier=" << barrier << " outward=" << outward
-                                  << " returning=" << returning << " updates=" << journey.elapsed
-                                  << " work=" << journey.work.used() << " declared_bytes="
-                                  << PhysicsWorldAttempt::requirements(world, 16384, 0).totalBytes
-                                  << '\n';
-                        return returning;
-                    });
+    const bool complete = withFixture(
+        scale,
+        turn,
+        reverse,
+        barrier != 0,
+        static_cast<SmoothingMode>(mode),
+        [&](const Scenario& scenario,
+            const NavigationAgentSettings& settings,
+            NavigationEngine& engine,
+            NavigationEngineAgentHandle agent,
+            PhysicsWorld& world,
+            Vec3 offset) {
+            // One cumulative episode ledger across both legs and all captures.
+            // The explicit episode ceiling quotes 20,000 operations per step slot
+            // across both 2,048-step legs. It is not a fresh per-attempt grant:
+            // teardown releases bytes, never work credits.
+            AttemptJourney journey{scenario,
+                                   settings,
+                                   engine,
+                                   agent,
+                                   world,
+                                   offset,
+                                   trace,
+                                   PhysicsBranchWork{2 * scenario.maximumSteps * 20000},
+                                   neutralSteps,
+                                   approachSteps,
+                                   execute};
+            journey.observeProgress = inspect;
+            require(neutralSteps <= scenario.maximumSteps,
+                    "neutral preview stays within fixture horizon");
+            require(
+                approachSteps == 0
+                    || (neutralSteps != 0 && approachSteps <= scenario.maximumSteps - neutralSteps),
+                "explicit terminal sequence stays within fixture horizon");
+            require(!execute || (neutralSteps != 0 && approachSteps != 0),
+                    "terminal execution requires an explicit positive sequence");
+            const bool outward = journey.travel(scenario.agent.goal, 0);
+            const bool returning = outward && journey.travel(scenario.agent.start, 1);
+            reportTerminalWitness(journey);
+            std::cout << "ground_attempt_prediction requested=" << journey.predictionRequests
+                      << " steps=" << journey.predictionSteps
+                      << " anticipated=" << journey.anticipations << '\n';
+            std::cout << "ground_attempt_result case=" << index << " smoothing=" << mode
+                      << " barrier=" << barrier << " outward=" << outward
+                      << " returning=" << returning << " updates=" << journey.elapsed
+                      << " work=" << journey.work.used() << " declared_bytes="
+                      << PhysicsWorldAttempt::requirements(world, 16384, 0).totalBytes << '\n';
+            return returning;
+        });
     trace.flush();
     require(bool(trace), "journey trace write completed");
     return complete ? 0 : 1; // Incomplete/refused journeys cannot report a pass.

@@ -34,6 +34,7 @@
 #include "../../src/physics/command_sequence_choice.h"
 #include "../../src/physics/context.h"
 #include "../../src/physics/continuation.h"
+#include "../../src/physics/driven_prediction.h"
 #include "../../src/physics/motion_driver_rollout.h"
 #include "../../src/physics/velocity_control_map.h"
 #include "../../src/physics/world_attempt.h"
@@ -89,6 +90,7 @@ struct AttemptJourney {
     std::optional<GroundTerminalStepResult> terminalFailure{std::nullopt};
 
     bool observeProgress{};
+    std::size_t predictionRequests{}, predictionSteps{}, anticipations{};
 
     NavigationDrivenSettings dynamics() const {
         NavigationDrivenSettings result;
@@ -185,18 +187,24 @@ struct AttemptJourney {
             rollout, cursor.agent(), observed.observedAcceleration};
         std::optional<NavigationDrivenStepOrigin> origin;
         const TerminalIntentSelection selection;
-        const auto preparation =
-            motion_detail::prepareDrivenStep(cursor,
-                                             observedRollout,
-                                             dynamics(),
-                                             observed,
-                                             scenario.timeStep,
-                                             false,
-                                             &origin,
-                                             executeTerminal ? &selection : nullptr);
+        const auto computed =
+            preparePhysicalDrivenMovement(cursor,
+                                          attempt.preview(),
+                                          {observedRollout,
+                                           dynamics(),
+                                           observed,
+                                           map,
+                                           offset,
+                                           scenario.timeStep,
+                                           executeTerminal ? &selection : nullptr},
+                                          &origin);
+        predictionRequests += computed.requested ? 1U : 0U;
+        predictionSteps += computed.previewSteps;
+        anticipations += computed.anticipated ? 1U : 0U;
+        const auto& preparation = computed.step;
         require(sameInputState(world.state(), source), "candidate leaves the real source intact");
         if (preparation.deferredIntent) {
-            require(!origin && preparation.movement.modelSteps == 0,
+            require(!origin && !observedRollout.witness(),
                     "terminal selection precedes ordinary body preparation");
             return preparation;
         }

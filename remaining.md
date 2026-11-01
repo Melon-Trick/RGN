@@ -211,22 +211,30 @@ admis, sans clone, allocation propre ou restauration implicite.90 variantes/cinq
 catégories après destruction du producteur ; vrai driver immédiat/horizon et
 source initiale restent exacts. Par OS,1350 pas privés/2520 crédits ajoutés ;
 35→63 crédits sous le plafond64, metadata1376/buffer16384 inchangés. Seul
-CTest Lab, huit revues ciblées et48 parcours entièrement exacts par OS. Aucun
-raccord physique de l’anticipation ou refus supplémentaire clos. Le
+CTest Lab, huit revues ciblées et48 parcours entièrement exacts par OS. Le
+raccord physique de l’anticipation est qualifié ci-dessous. Le
 [propriétaire commun du préfixe piloté](test/benchmarks/reports/driven-prefix-owner-20261101/README.md) remplace maintenant la boucle
 inline publique : contrats statiques des deux préparateurs, limite configurée,
 suivi restauré après prévision, commande finale depuis la source initiale. Le
 travail cumulé doit rester représentable avant publication du suivi/origine ;
 refus, report, parking et erreurs gardent leurs faits et leurs débits. Six variantes,
 cinq catégories/deux producteurs, quatre seuls contrats directs par OS et huit
-revues ciblées ; anciens stdout et60 requêtes Recast par OS exacts. Suite :
-composer le fournisseur physique avec `withCurrentSource` derrière ce propriétaire,
-puis vérifier les parcours affectés ; les six refus de support, le natif et le
-terminal restent ouverts. Aucun nouveau mode/ABI ou plafond augmenté.
+revues ciblées ; anciens stdout et60 requêtes Recast par OS exacts. Le
+[raccord physique du préfixe](test/benchmarks/reports/physical-driven-preview-20261101/README.md) compose désormais ce propriétaire avec
+`withCurrentSource` : source intermédiaire pour la prévision, observation initiale
+pour la commande finale, aucun worker/capacité supplémentaire. Seul contrat Lab
+par OS,30 variantes/cinq catégories et12 reports conservant le coût du préfixe ;
+dix revues ciblées passent. Les48 parcours par OS conservent les40 anciennes
+réussites :41 allers-retours et44 allers,44 CSV entièrement exacts. Quatre traces
+changent ; trois ne changent que le travail, une termine désormais réellement.
+Cinq refus de support, un natif et un terminal restent ouverts. Le déclencheur
+natif exclut encore les plans discrets ; suite : isoler cette cause commune et
+son contrat de freinage, sans changer le suivi cinématique historique.
+Aucun nouveau mode/ABI, défaut ou plafond augmenté.
 Preuves compactées, scratch borné ; gprofng ne démarre pas son timer CPU, tables
 vides malgré ses commandes d’affichage réussies. Aucun profil CPU ou gain annoncé,
 ni capacité physique publique généralisée.
-Les huit refus restants par OS ne prouvent aucune infaisabilité. Source fermée,
+Les sept refus restants par OS ne prouvent aucune infaisabilité. Source fermée,
 aucune projection, hausse de budget ou relance implicite. Perturbations, dense et ports
 restent ouverts ; compteur128/222 inchangé.
 Le [noyau de contrôles](test/benchmarks/reports/motion-control-search-20261031/README.md) est désormais séparé de son évaluateur : contrat statique,
