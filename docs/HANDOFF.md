@@ -404,10 +404,14 @@ injecté](../test/benchmarks/reports/engine-preparation-context-20261101/README.
 producteur/réglages/observation ; la composition choisit le modèle après les
 gardes existantes,les étapes d’exécution ne le consultent plus directement.
 Cinq seuls CTests avant/après par OS,six revues,111 lignes de valeurs exactes ;
-aucun état par agent ou crédit ajouté. Suite concrète : qualifier le producteur
-de capture Lab derrière l’admission réservée commune,avant tout port physique
-public. Dense,actions et autres perturbations restent ouverts ;
-compteur128/222,11 tickets inchangés.
+aucun état par agent ou crédit ajouté. Le [producteur physique capturé](../test/benchmarks/reports/physical-preparation-port-20261101/README.md)
+passe maintenant par cette même admission réservée privée : trente variantes,
+cinq catégories et six applications réelles par OS, trois seuls CTests avant/après
+et six revues ciblées ; anciennes sorties et deux CSV de parcours exacts par OS.
+La capture garde son ledger et son acquittement World, sans modèle stateless fictif.
+Suite concrète : qualifier un parcours physique réservé complet avec cette
+composition avant tout port public. Dense,actions et autres perturbations restent
+ouverts ; compteur128/222,11 tickets inchangés.
 La [configuration de fixture avant propriétaires](../test/benchmarks/reports/ground-fixture-setup-20261101/README.md)
 est qualifiée séparément : setup const sous concept,Scenario validé avant
 Terrain/Engine/World,wrapper historique identité et exceptions sans retry.
@@ -576,8 +580,11 @@ Engine injecté](../test/benchmarks/reports/engine-preparation-context-20261101/
 remplace maintenant ce raccord direct dans les étapes d’exécution : vue privée
 empruntée,modèle choisi au point de composition après les mêmes gardes.
 Cinq CTests avant/après par OS,six revues et111 anciennes lignes exactes.
-Suite concrète : qualifier le producteur de capture Lab avec l’admission réservée
-commune. Le choix public reste le modèle,aucune capacité physique nouvelle livrée.
+Le [raccord physique privé](../test/benchmarks/reports/physical-preparation-port-20261101/README.md)
+qualifie désormais cette admission avec une capture Lab : trente variantes/cinq
+catégories, six applications réelles par OS et deux anciens CSV exacts.
+Suite : parcours réservé physique complet, avant toute exposition du port.
+Le choix public reste le modèle,aucune capacité physique nouvelle livrée.
 Les [knots privés confondus](../test/benchmarks/reports/trajectory-knot-continuity-20261026/README.md)
 sont corrigés dans le propriétaire du fitting : source/callback/quota brut conservés,
 proposition stationnaire refusée. 864 variantes et six contrats ciblés par OS,

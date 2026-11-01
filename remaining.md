@@ -323,10 +323,14 @@ injecté](test/benchmarks/reports/engine-preparation-context-20261101/README.md)
 producteur/réglages/observation ; la composition choisit le modèle après les
 gardes existantes,les étapes d’exécution ne le consultent plus directement.
 Cinq seuls CTests avant/après par OS,six revues,111 lignes de valeurs exactes ;
-aucun état par agent ou crédit ajouté. Suite concrète : qualifier le producteur
-de capture Lab derrière l’admission réservée commune,avant tout port physique
-public. Dense,actions et autres perturbations restent ouverts ;
-compteur128/222,11 tickets inchangés.
+aucun état par agent ou crédit ajouté. Le [producteur physique capturé](test/benchmarks/reports/physical-preparation-port-20261101/README.md)
+passe maintenant par cette même admission réservée privée : trente variantes,
+cinq catégories et six applications réelles par OS, trois seuls CTests avant/après
+et six revues ciblées ; anciennes sorties et deux CSV de parcours exacts par OS.
+La capture garde son ledger et son acquittement World, sans modèle stateless fictif.
+Suite concrète : qualifier un parcours physique réservé complet avec cette
+composition avant tout port public. Dense,actions et autres perturbations restent
+ouverts ; compteur128/222,11 tickets inchangés.
 La [configuration de fixture avant propriétaires](test/benchmarks/reports/ground-fixture-setup-20261101/README.md)
 est qualifiée séparément : setup const sous concept,Scenario validé avant
 Terrain/Engine/World,wrapper historique identité et exceptions sans retry.

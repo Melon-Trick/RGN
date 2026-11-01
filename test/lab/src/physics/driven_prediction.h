@@ -1,5 +1,6 @@
 #pragma once
 
+#include <rgn/motion/control/driven_preparation.h>
 #include <rgn/motion/control/driven_step.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
@@ -11,6 +12,7 @@
 #include <concepts>
 #include <cstddef>
 #include <optional>
+#include <stdexcept>
 
 #include "context.h"
 #include "motion_driver_rollout.h"
@@ -106,4 +108,53 @@ preparePhysicalDrivenMovement(MovementController& controller,
         origin);
     return result;
 }
+
+// Complete ordinary-body producer for the SAME closed capture, behind Motion's
+// shared admission port. The caller owns branch/workspace/work, original rollout
+// and immutable map through this noncopyable adapter. All must outlive it; map,
+// offset and original rollout must describe that branch's source. No World is
+// borrowed or changed. Settings/observation/origin are borrowed for prepare only.
+// Intent alternatives remain in their owning composition: this port selects no
+// deferral strategy and never turns an absent body into a fallback or permission.
+// Native limits/support/prefix rollback and raw failures stay with the existing
+// preparation. Admission and live source/permission/application acknowledgement
+// stay with the caller. No source recapture, credit reset or authority transfer.
+// O(1) own binding/stack and retained references; existing O(N) prefix bookkeeping
+// for N configured steps, fitting, restore/capture, geometry/backend/callback,
+// allocation/reclamation costs remain separate. No extra evaluation or CPU gain.
+template <ContinuingPhysicsBranch Branch>
+class PhysicsDrivenMovementPreparation final : public motion_detail::IDrivenMovementPreparation {
+public:
+    PhysicsDrivenMovementPreparation(Branch& branch,
+                                     const motion_detail::IMotionDriverRollout& original,
+                                     const VelocityControlMap& control,
+                                     Vec3 anchorOffset) noexcept
+        : branch_(branch), original_(original), control_(control), anchorOffset_(anchorOffset) {}
+    [[nodiscard]] bool valid() const noexcept override {
+        return original_.valid();
+    }
+    [[nodiscard]] NavigationDrivenMovement
+    prepare(MovementController& controller,
+            const NavigationDrivenSettings& settings,
+            const NavigationDrivenState& observed,
+            float interval,
+            std::optional<NavigationDrivenStepOrigin>& origin) const override {
+        auto result = preparePhysicalDrivenMovement(
+            controller,
+            branch_,
+            {original_, settings, observed, control_, anchorOffset_, interval, nullptr},
+            &origin);
+        if (result.step.deferredIntent) {
+            origin.reset();
+            throw std::logic_error("ordinary physical producer deferred body preparation");
+        }
+        return result.step.movement;
+    }
+
+private:
+    Branch& branch_;
+    const motion_detail::IMotionDriverRollout& original_;
+    const VelocityControlMap& control_;
+    Vec3 anchorOffset_;
+};
 } // namespace rgn::test_lab::physics_detail
