@@ -390,6 +390,15 @@ inline void continuationSourceCase(float scale, bool active, ContinuationMutatio
                 !continuation.advance(journey, cursor, attempt, before, scenario.maximumSteps, 0, 3)
                     && journey.work.used() == used && sameInputState(world.state(), before),
                 "invalidated continuation remains terminal without implicit recapture or retry");
+            std::optional<GroundTerminalExecution<AttemptJourney::TerminalSequence>> execution;
+            const auto arrival = journey.prepareArrival(
+                cursor, attempt, map, continuation, execution, before, goal, 0, 3);
+            require(arrival == GroundArrivalStage::refused && journey.terminalFailure
+                        && journey.terminalFailure->certificate.replay.failure
+                               == physics_detail::PhysicsBranchFailure::staleSource
+                        && !execution && journey.work.used() == used
+                        && sameInputState(world.state(), before),
+                    "arrival consumer preserves source refusal without reporting exhausted work");
         });
 }
 
@@ -421,15 +430,17 @@ inline void arrivalSourceCase(float scale, bool reverse) {
             const auto setup = restingSource(world, scenario);
             const auto source = world.state();
             std::ostringstream trace;
-            AttemptJourney journey{
-                scenario,
-                settings,
-                engine,
-                agent,
-                world,
-                offset,
-                trace,
-                physics_detail::PhysicsBranchWork{2 * scenario.maximumSteps * 20000}};
+            AttemptJourney journey{scenario,
+                                   settings,
+                                   engine,
+                                   agent,
+                                   world,
+                                   offset,
+                                   trace,
+                                   physics_detail::PhysicsBranchWork{20000},
+                                   64,
+                                   8,
+                                   true};
             auto cursor = journey.controller(source.position - offset + Vec3{.1F * scale, 0, 0});
             const auto& plan = *cursor.motionPlan();
             const auto goal = plan.path().points.back().position;
@@ -437,7 +448,7 @@ inline void arrivalSourceCase(float scale, bool reverse) {
                 physics_detail::PhysicsWorldAttempt::requirements(world, 16384, 0);
             auto memory = std::make_shared<RetainedMemoryBudget>(required.totalBytes);
             PhysicsWorkerBudget workers{memory, 1, 0};
-            physics_detail::PhysicsBranchWork work{20000};
+            auto& work = journey.work;
             std::optional<GroundTerminalExecution<PhysicsVelocitySequence>> execution;
             const auto policy = [&] {
                 return GroundContinuationPolicy{cursor.agent(),
@@ -455,6 +466,19 @@ inline void arrivalSourceCase(float scale, bool reverse) {
                                                             16384,
                                                             0,
                                                             float(setup.ticks) * scenario.timeStep};
+                ContractContinuation withheld{GroundClampedStoppingFamily{}};
+                std::optional<GroundTerminalExecution<AttemptJourney::TerminalSequence>> none;
+                const auto used = work.used();
+                const auto refused = work.withReserved(work.remaining(), [&] {
+                    return journey.prepareArrival(
+                        cursor, attempt, {}, withheld, none, source, goal, 0, 0);
+                });
+                require(refused == GroundArrivalStage::refused && journey.terminalFailure
+                            && journey.terminalFailure->certificate.replay.failure
+                                   == physics_detail::PhysicsBranchFailure::workLimit
+                            && !none && !attempt.applicationConsumed() && work.used() == used
+                            && sameInputState(world.state(), source),
+                        "unavailable arrival work retains its own cause without source renewal");
                 const PhysicsVelocitySequence prototype{{}, {}, {}, 8, 64, scenario.timeStep};
                 const auto prepared = prepareGroundTerminal(attempt.preview(),
                                                             {cursor.agent(),

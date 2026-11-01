@@ -368,7 +368,7 @@ struct AttemptJourney {
         // O(1) own time/space; search/replay/callback costs retain their
         // contracts. A shorter forecast can still be refused physically.
         const auto restingSteps = std::min(neutralPreviewSteps, remaining - terminalApproachSteps);
-        const auto prepared =
+        const auto preparation =
             continuation.prepareArrival(*this,
                                         cursor,
                                         attempt,
@@ -376,6 +376,7 @@ struct AttemptJourney {
                                         goal,
                                         (source.velocity - previousVelocity) / scenario.timeStep,
                                         restingSteps);
+        const auto* prepared = std::get_if<GroundTerminalCandidate<TerminalSequence>>(&preparation);
         if (!prepared || !prepared->certificate.accepted()) {
             terminalFailure.emplace();
             terminalFailure->status = GroundTerminalStepStatus::certificateRejected;
@@ -383,7 +384,8 @@ struct AttemptJourney {
                 terminalFailure->certificate = prepared->certificate;
             else {
                 terminalFailure->certificate.failure = PhysicsContinuationFailure::replay;
-                terminalFailure->certificate.replay.failure = PhysicsBranchFailure::workLimit;
+                terminalFailure->certificate.replay.failure =
+                    std::get<PhysicsBranchFailure>(preparation);
             }
             if (!continuation.advance(*this, cursor, attempt, source, remaining, leg, tick))
                 return GroundArrivalStage::refused;

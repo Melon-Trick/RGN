@@ -17,6 +17,7 @@
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
+#include <variant>
 
 #include "../../src/physics/command_sequence.h"
 #include "../../src/physics/context.h"
@@ -214,8 +215,11 @@ public:
                                       std::size_t resting) {
         using Candidate =
             decltype(journey.terminalCandidate(cursor, attempt, map, goal, acceleration, resting));
+        using Preparation = std::variant<Candidate, physics_detail::PhysicsBranchFailure>;
+        // Preserve the reason when no candidate exists. A stale source is not
+        // a work shortage, and neither result grants a new execution attempt.
         if (!acceptsSource(attempt))
-            return std::optional<Candidate>{};
+            return Preparation{physics_detail::PhysicsBranchFailure::staleSource};
         if (resting > std::numeric_limits<std::size_t>::max() - journey.terminalApproachSteps)
             throw std::overflow_error("arrival continuation step extent");
         const auto count = journey.terminalApproachSteps + resting;
@@ -223,14 +227,14 @@ public:
         if (hold > std::numeric_limits<std::size_t>::max() - 2)
             throw std::overflow_error("arrival continuation work extent");
         try {
-            return std::optional<Candidate>{journey.work.withReserved(hold + 2, [&] {
+            return Preparation{journey.work.withReserved(hold + 2, [&] {
                 return journey.terminalCandidate(cursor, attempt, map, goal, acceleration, resting);
             })};
         } catch (const physics_detail::PhysicsRolloutError& error) {
             if (error.cause != physics_detail::PhysicsBranchFailure::workLimit)
                 throw;
             std::cout << "ground_arrival_preparation_refused cause=" << int(error.cause) << '\n';
-            return std::optional<Candidate>{};
+            return Preparation{error.cause};
         }
     }
     // N complete stop applications: sum_{i=1..N}(i+6) operations, plus N+1
