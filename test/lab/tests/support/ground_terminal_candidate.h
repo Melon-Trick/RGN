@@ -14,6 +14,7 @@
 #include <stdexcept>
 #include <utility>
 
+#include "../../src/physics/command_sequence.h"
 #include "../../src/physics/context.h"
 #include "../../src/physics/continuation.h"
 #include "../../src/physics/motion_driver_rollout.h"
@@ -31,29 +32,11 @@ struct GroundTerminalInput {
     Vec3 goal;
     float tolerance;
     Vec3 acceleration;
-    physics_detail::VelocityControlMap map;
-    Vec3 restingRequest;
-    std::size_t approachSteps;
-    std::size_t restingSteps;
-    float interval;
     int sweeps;
 };
-struct PhysicsVelocitySequence {
-    physics_detail::VelocityControlMap map;
-    NavigationMotionControl approach;
-    Vec3 restingRequest;
-    std::size_t approachSteps;
-    std::size_t restingSteps;
-    float interval;
-    [[nodiscard]] std::size_t size() const noexcept {
-        return approachSteps + restingSteps;
-    }
-    [[nodiscard]] Vec3 at(std::size_t index) const noexcept {
-        return index < approachSteps ? map.request(approach) : restingRequest;
-    }
-};
+template <physics_detail::PhysicsCommandSequence Sequence>
 struct GroundTerminalCandidate {
-    PhysicsVelocitySequence sequence;
+    Sequence sequence;
     physics_detail::PhysicsContinuationCertificate certificate;
     std::size_t evaluations;
 };
@@ -68,39 +51,35 @@ struct GroundTerminalCandidate {
 // Every evaluation restarts the same closed branch and spends its parent credits.
 // Re-evaluate the selected sequence before returning its factual certificate.
 //
-// N=approach+rest steps, E=existing search's bounded evaluator count (documented
-// in motion_driver_search.h). O(E*N) replay orchestration plus that kernel's
-// O(S*D^2*(R+1)*(B+1)) scalar work; O(D) local/returned values, no own allocation.
-// Backend integration/restore, support callbacks, allocation/reclamation and
-// diagnostics retain their costs. No optimization or CPU gain claimed.
-template <physics_detail::LinearPhysicsBranch Branch>
-[[nodiscard]] GroundTerminalCandidate prepareGroundTerminal(Branch& branch,
-                                                            const GroundTerminalInput& input,
-                                                            NavigationMotionControl previous) {
+// The prototype binds immutable family settings and its initial normalized
+// control. Each withControl result owns its commands; no prototype/factory or
+// evaluator reference escapes into the candidate. Count/interval stay fixed.
+// N=sequence steps, E=existing search's bounded evaluator count (documented
+// in motion_driver_search.h), V=owned sequence value size. O(E*N) replay
+// orchestration plus that kernel's O(S*D^2*(R+1)*(B+1)) scalar work;
+// O(V+D) local/returned values. Default V=O(D), without own allocation.
+// Sequence validation/construction/access, backend integration/restore, support
+// callbacks, allocation/reclamation and diagnostics retain their declared costs.
+// No optimization or CPU gain claimed; original default sample order preserved.
+template <physics_detail::LinearPhysicsBranch Branch,
+          physics_detail::PhysicsControlSequence Sequence>
+[[nodiscard]] GroundTerminalCandidate<Sequence>
+prepareGroundTerminal(Branch& branch, const GroundTerminalInput& input, const Sequence& prototype) {
     const auto source = branch.linearSource();
     if (!source)
         throw physics_detail::PhysicsRolloutError{
             physics_detail::PhysicsBranchFailure::unsupportedSource, std::nullopt};
-    if (!input.agent.valid() || !input.map.valid() || !input.goal.finite() || !input.offset.finite()
-        || !input.restingRequest.finite() || !input.acceleration.finite() || !previous.valid()
-        || !std::isfinite(input.tolerance) || input.tolerance <= 0 || !std::isfinite(input.interval)
-        || input.interval <= 0 || input.sweeps <= 0 || input.approachSteps == 0
-        || input.restingSteps == 0
-        || input.approachSteps > std::numeric_limits<std::size_t>::max() - input.restingSteps)
+    if (!input.agent.valid() || !input.goal.finite() || !input.offset.finite()
+        || !input.acceleration.finite() || !prototype.valid() || !std::isfinite(input.tolerance)
+        || input.tolerance <= 0 || input.sweeps <= 0)
         throw std::invalid_argument("invalid explicit terminal continuation settings");
-    PhysicsVelocitySequence sequence{input.map,
-                                     previous,
-                                     input.restingRequest,
-                                     input.approachSteps,
-                                     input.restingSteps,
-                                     input.interval};
+    const auto previous = prototype.control();
     std::size_t evaluations{};
     const auto evaluate = [&](NavigationMotionControl control) {
         if (evaluations == std::numeric_limits<std::size_t>::max())
             throw std::overflow_error("terminal evaluation count exhausted");
         ++evaluations;
-        auto commands = sequence;
-        commands.approach = control;
+        const auto commands = prototype.withControl(control);
         GroundContinuationPolicy policy{
             input.agent, input.support, input.clearance, input.offset, input.goal, input.tolerance};
         auto certificate = physics_detail::certifyPhysicsContinuation(
@@ -108,7 +87,7 @@ template <physics_detail::LinearPhysicsBranch Branch>
             source->observation,
             input.acceleration,
             commands.size(),
-            commands.interval,
+            commands.interval(),
             [&](std::size_t i) { return commands.at(i); },
             policy);
         if (!certificate.replay.succeeded)
@@ -131,7 +110,7 @@ template <physics_detail::LinearPhysicsBranch Branch>
     };
     auto score = [&](NavigationMotionControl control) { return evaluate(control).first; };
     const auto selected = motion_detail::selectMotionControl(score, previous, input.sweeps, true);
-    sequence.approach = selected.control;
+    auto sequence = prototype.withControl(selected.control);
     auto final = evaluate(selected.control);
     return {sequence, final.second, evaluations};
 }

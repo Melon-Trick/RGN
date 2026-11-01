@@ -15,14 +15,14 @@
 
 #include <cstddef>
 #include <exception>
-#include <iomanip>
 #include <iostream>
-#include <limits>
 #include <memory>
 #include <optional>
 #include <sstream>
+#include <stdexcept>
 #include <variant>
 
+#include "../../src/physics/command_sequence.h"
 #include "../../src/physics/context.h"
 #include "../../src/physics/continuation.h"
 #include "../../src/physics/motion_driver_rollout.h"
@@ -32,6 +32,8 @@
 #include "ground_goal_contract.h"
 #include "ground_terminal_candidate.h"
 #include "ground_terminal_execution.h"
+#include "ground_terminal_sequence.h"
+#include "ground_terminal_sequence_fixture.h"
 #include "ground_world_fixture.h"
 #include "world_inputs_contract.h"
 
@@ -52,73 +54,11 @@ enum class TerminalCase {
 // speculative World rollback or permission after the actual receipt. With H
 // controls it uses O(H^2) preview steps and O(1) retained values (backend costs
 // excluded); no performance improvement or production execution mode claimed.
-inline void applyTerminalSequence(PhysicsWorld& world,
-                                  const Scenario& scenario,
-                                  const MovementController& cursor,
-                                  Vec3 offset,
-                                  Vec3 endpoint,
-                                  float tolerance,
-                                  std::size_t elapsed,
-                                  const GroundTerminalCandidate& candidate,
-                                  const IPhysicsWorkerAdmission& workers,
-                                  const RetainedMemoryBudget& memory,
-                                  PhysicsBranchWork& work) {
-    Vec3 acceleration{};
-    const auto& sequence = candidate.sequence;
-    GroundTerminalExecution execution{candidate, scenario.maximumSteps};
-    require(sequence.size() <= scenario.maximumSteps, "explicit physical journey horizon");
-    const auto origin = world.state().position - offset;
-    const auto precision = std::cout.precision();
-    std::cout << std::setprecision(std::numeric_limits<float>::max_digits10)
-              << "ground_terminal_apply_source x=" << origin.x << " y=" << origin.y
-              << " z=" << origin.z << " ex=" << endpoint.x << " ey=" << endpoint.y
-              << " ez=" << endpoint.z << " tolerance=" << tolerance
-              << " interval=" << sequence.interval << " count=" << sequence.size()
-              << " maximum_speed=" << cursor.agent().maximumSpeed << '\n';
-    for (std::size_t i = 0; i < sequence.size(); ++i) {
-        const auto source = world.state();
-        const float time = float(elapsed + i) * scenario.timeStep;
-        PhysicsWorldAttempt attempt{world, workers, memory, work, 16384, 0, time};
-        GroundContinuationPolicy policy{cursor.agent(),
-                                        *cursor.motionPlan()->constraint(),
-                                        cursor.motionPlan()->clearanceRadius(),
-                                        offset,
-                                        endpoint,
-                                        tolerance};
-        const auto result = execution.step(
-            attempt, world, policy, acceleration, PhysicsApplicationPermission::permitted);
-        const auto* actual = result.physics();
-        require(result.succeeded() && actual && actual->succeeded(),
-                "one actual acknowledged application equals its first closed prediction");
-        acceleration = (actual->observation.velocity - source.velocity) / sequence.interval;
-        const auto anchor = actual->observation.position - offset;
-        const auto velocity = actual->observation.velocity;
-        std::cout << "ground_terminal_applied index=" << i << " x=" << anchor.x << " y=" << anchor.y
-                  << " z=" << anchor.z << " vx=" << velocity.x << " vy=" << velocity.y
-                  << " vz=" << velocity.z << " work=" << work.used() << '\n';
-        if (execution.phase() == GroundTerminalPhase::completed) {
-            const auto used = work.used();
-            const auto repeated = execution.step(
-                attempt, world, policy, acceleration, PhysicsApplicationPermission::permitted);
-            require(!repeated.succeeded() && !repeated.application && work.used() == used,
-                    "completed sequence cannot apply another frame");
-        }
-    }
-    require(world.state().velocity == Vec3{} && acceleration == Vec3{}
-                && distance(world.state().position - offset, endpoint) <= tolerance,
-            "real final body rests inside the unchanged resolved arrival region");
-    require(execution.phase() == GroundTerminalPhase::completed
-                && execution.consumed() == sequence.size(),
-            "all actual steps acknowledged before completion");
-    std::cout.precision(precision);
-}
-
-// Admission faults are separate from command selection. Neither a successful
-// certificate nor its stored first receipt supplies permission/source renewal.
+template <physics_detail::PhysicsCommandSequence Sequence>
 inline bool refuseTerminalPublication(TerminalCase mode,
                                       PhysicsWorldAttempt& attempt,
                                       PhysicsWorld& world,
-                                      const GroundTerminalCandidate& candidate,
+                                      const GroundTerminalCandidate<Sequence>& candidate,
                                       GroundContinuationPolicy policy,
                                       PhysicsBranchWork& work) {
     if (mode != TerminalCase::denied && mode != TerminalCase::stale)
@@ -182,10 +122,11 @@ struct TerminalFaultAttempt {
         return result;
     }
 };
+template <physics_detail::PhysicsCommandSequence Sequence>
 inline bool terminalAcknowledgementFault(TerminalCase mode,
                                          PhysicsWorldAttempt& attempt,
                                          PhysicsWorld& world,
-                                         const GroundTerminalCandidate& candidate,
+                                         const GroundTerminalCandidate<Sequence>& candidate,
                                          GroundContinuationPolicy policy,
                                          PhysicsBranchWork& work) {
     if (mode != TerminalCase::failedReceipt && mode != TerminalCase::postUpdateThrow
@@ -230,8 +171,9 @@ inline bool terminalAcknowledgementFault(TerminalCase mode,
 
 // Independent resource probe, not a retry of the successful execution below.
 // Its own exhausted test grant cannot finance a frame or renew this sequence.
+template <physics_detail::PhysicsCommandSequence Sequence>
 inline void terminalExecutionWorkLimit(PhysicsWorld& world,
-                                       const GroundTerminalCandidate& candidate,
+                                       const GroundTerminalCandidate<Sequence>& candidate,
                                        GroundContinuationPolicy policy,
                                        const IPhysicsWorkerAdmission& workers,
                                        const RetainedMemoryBudget& memory,
@@ -298,7 +240,7 @@ inline void terminalCase(float scale, bool turn, bool reverse, TerminalCase mode
             const float speed = scenario.agent.maximumSpeed;
             const VelocityControlMap map{
                 {{Vec3{speed, 0, 0}, {}, Vec3{0, speed, 0}, {}, {}, {}, Vec3{0, 0, speed}}}};
-            std::optional<GroundTerminalCandidate> candidate;
+            std::optional<GroundTerminalCandidate<PhysicsVelocitySequence>> candidate;
             {
                 PhysicsWorldAttempt attempt{world, workers, *memory, work, 16384, 0, time};
                 const GroundTerminalInput input{cursor.agent(),
@@ -308,14 +250,12 @@ inline void terminalCase(float scale, bool turn, bool reverse, TerminalCase mode
                                                 endpoint,
                                                 settings.tracking.arrivalTolerance,
                                                 {},
-                                                map,
-                                                {},
-                                                8,
-                                                64,
-                                                scenario.timeStep,
                                                 1};
                 try {
-                    candidate = prepareGroundTerminal(attempt.preview(), input, {});
+                    candidate = prepareGroundTerminal(
+                        attempt.preview(),
+                        input,
+                        PhysicsVelocitySequence{map, {}, {}, 8, 64, scenario.timeStep});
                 } catch (const PhysicsRolloutError& error) {
                     require(mode == TerminalCase::quota
                                 && error.cause == PhysicsBranchFailure::workLimit && !error.receipt
@@ -394,6 +334,167 @@ inline void terminalCase(float scale, bool turn, bool reverse, TerminalCase mode
                     "the original short route also observes its ordered terminal region");
         });
 }
+inline void terminalSequenceSubstitution(float scale, bool reverse) {
+    withFixture(
+        scale,
+        false,
+        reverse,
+        false,
+        SmoothingMode::linear,
+        [&](const Scenario& scenario,
+            const NavigationAgentSettings& settings,
+            NavigationEngine& engine,
+            NavigationEngineAgentHandle agent,
+            PhysicsWorld& world,
+            Vec3 offset) {
+            const auto setup = restingSource(world, scenario);
+            const auto source = world.state();
+            const auto goal = source.position - offset + Vec3{reverse ? -.1F : .1F, 0, 0} * scale;
+            std::ostringstream trace;
+            AttemptJourney journey{scenario,
+                                   settings,
+                                   engine,
+                                   agent,
+                                   world,
+                                   offset,
+                                   trace,
+                                   PhysicsBranchWork{2 * scenario.maximumSteps * 20000}};
+            auto cursor = journey.controller(goal);
+            const auto& plan = *cursor.motionPlan();
+            const auto endpoint = plan.path().points.back().position;
+            const auto requirement = PhysicsWorldAttempt::requirements(world, 16384, 0);
+            auto memory = std::make_shared<RetainedMemoryBudget>(requirement.totalBytes);
+            PhysicsWorkerBudget workers{memory, 1, 0};
+            PhysicsBranchWork work{2 * scenario.maximumSteps * 20000};
+            const auto time = float(setup.ticks) * scenario.timeStep;
+            const auto speed = scenario.agent.maximumSpeed;
+            const VelocityControlMap map{
+                {{Vec3{speed, 0, 0}, {}, Vec3{0, speed, 0}, {}, {}, {}, Vec3{0, 0, speed}}}};
+            const PhysicsVelocitySequence sequence{map, {}, {}, 8, 64, scenario.timeStep};
+            const GroundTerminalInput input{cursor.agent(),
+                                            *plan.constraint(),
+                                            plan.clearanceRadius(),
+                                            offset,
+                                            endpoint,
+                                            settings.tracking.arrivalTolerance,
+                                            {},
+                                            1};
+            auto probe = std::make_shared<SequenceFixtureProbe>();
+            std::optional<GroundTerminalCandidate<ReadOnlyTerminalSequence>> retained;
+            {
+                PhysicsWorldAttempt attempt{world, workers, *memory, work, 16384, 0, time};
+                const auto before = work.used();
+                const auto baseline = prepareGroundTerminal(attempt.preview(), input, sequence);
+                const auto baselineWork = work.used() - before;
+                {
+                    auto temporary = sequence;
+                    const OpaqueTerminalSequence prototype{
+                        temporary, probe, SequenceFixtureFault::none};
+                    const auto start = work.used();
+                    const auto substituted =
+                        prepareGroundTerminal(attempt.preview(), input, prototype);
+                    require(
+                        baseline.certificate.accepted() && substituted.certificate.accepted()
+                            && baseline.evaluations == substituted.evaluations
+                            && work.used() - start == baselineWork,
+                        "opaque preparation preserves accepted results and charged backend work");
+                    retained.emplace(GroundTerminalCandidate<ReadOnlyTerminalSequence>{
+                        ReadOnlyTerminalSequence{substituted.sequence},
+                        substituted.certificate,
+                        substituted.evaluations});
+                    temporary.approachSteps = 0;
+                }
+                require(retained->sequence.size() == sequence.size()
+                            && retained->sequence.interval() == sequence.interval(),
+                        "owned sequence survives its settings and producing prototype");
+                for (std::size_t i = 0; i < sequence.size(); ++i)
+                    require(retained->sequence.at(i) == baseline.sequence.at(i),
+                            "substitution keeps every actual command, not just its certificate");
+                const auto failure = [&]<class Error>(const auto& operation,
+                                                      std::size_t expectedWork) {
+                    const auto start = work.used();
+                    bool caught{};
+                    try {
+                        static_cast<void>(operation());
+                    } catch (const Error&) {
+                        caught = true;
+                    }
+                    require(
+                        caught && work.used() - start == expectedWork
+                            && sameInputState(world.state(), source)
+                            && !attempt.applicationConsumed(),
+                        "sequence refusal/exception preserves original type, work and live source");
+                };
+                const auto preparation = [&](SequenceFixtureFault fault) {
+                    return [&, fault] {
+                        return prepareGroundTerminal(
+                            attempt.preview(),
+                            input,
+                            OpaqueTerminalSequence{sequence, probe, fault});
+                    };
+                };
+                failure.template operator()<std::invalid_argument>(
+                    preparation(SequenceFixtureFault::invalid), 0);
+                failure.template operator()<SequenceFixtureFailure>(
+                    preparation(SequenceFixtureFault::construction), 0);
+                failure.template operator()<SequenceFixtureFailure>(
+                    preparation(SequenceFixtureFault::request), 1);
+                GroundTerminalExecution truncated{*retained, retained->sequence.size() - 1};
+                GroundContinuationPolicy policy{cursor.agent(),
+                                                *plan.constraint(),
+                                                plan.clearanceRadius(),
+                                                offset,
+                                                endpoint,
+                                                settings.tracking.arrivalTolerance};
+                const GroundTerminalCandidate<ReadOnlyTerminalSequence> failing{
+                    ReadOnlyTerminalSequence{OpaqueTerminalSequence{
+                        baseline.sequence, probe, SequenceFixtureFault::request}},
+                    baseline.certificate,
+                    baseline.evaluations};
+                GroundTerminalExecution failed{failing, failing.sequence.size()};
+                failure.template operator()<SequenceFixtureFailure>(
+                    [&] {
+                        return failed.step(
+                            attempt, world, policy, {}, PhysicsApplicationPermission::permitted);
+                    },
+                    1);
+                const auto failedWork = work.used(), failedRequests = probe->requests;
+                const auto repeated = failed.step(
+                    attempt, world, policy, {}, PhysicsApplicationPermission::permitted);
+                require(
+                    failed.phase() == GroundTerminalPhase::refused
+                        && repeated.status == GroundTerminalStepStatus::unavailable
+                        && !repeated.application && work.used() == failedWork
+                        && probe->requests == failedRequests,
+                    "command exception permanently refuses execution before any live application");
+                const auto horizonWork = work.used(), horizonRequests = probe->requests;
+                for (int i = 0; i < 2; ++i) {
+                    const auto result = truncated.step(
+                        attempt, world, policy, {}, PhysicsApplicationPermission::permitted);
+                    require(
+                        result.status == GroundTerminalStepStatus::horizonRejected
+                            && !result.application && work.used() == horizonWork
+                            && probe->requests == horizonRequests,
+                        "refused generic execution never reads commands, recaptures or retries");
+                }
+            }
+            require(sameInputState(world.state(), source),
+                    "preparation and faults never advance the live World");
+            applyTerminalSequence(world,
+                                  scenario,
+                                  cursor,
+                                  offset,
+                                  endpoint,
+                                  settings.tracking.arrivalTolerance,
+                                  setup.ticks,
+                                  *retained,
+                                  workers,
+                                  *memory,
+                                  work);
+            require(world.state().velocity == Vec3{} && probe->requests > 0,
+                    "read-only sequence executes after its prototype and producing attempt die");
+        });
+}
 inline void groundTerminalContracts() {
     std::cout << "ground_terminal_contract_begin\n";
     for (float scale : {.5F, 1.F, 2.F})
@@ -409,5 +510,11 @@ inline void groundTerminalContracts() {
                                   TerminalCase::mismatchedReceipt})
                     terminalCase(scale, turn, reverse, mode);
     std::cout << "ground_terminal_contract variants=96 applied_steps=864 fault_updates=36\n";
+    std::cout << "ground_terminal_sequence_begin\n";
+    for (float scale : {.5F, 1.F, 2.F})
+        for (bool reverse : {false, true})
+            terminalSequenceSubstitution(scale, reverse);
+    std::cout << "ground_terminal_sequence variants=6 substitutions=6 invalid=6 factory_errors=6 "
+                 "command_errors=6 execution_errors=6 horizons=6\n";
 }
 } // namespace rgn::test_lab::test::ground

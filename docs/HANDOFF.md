@@ -239,10 +239,22 @@ seul CTest Lab par OS.
 CSV exacts, champs de travail seuls augmentés pendant observation, puis sorties
 et compteurs entièrement exacts après restauration/rebuild réels. Le header
 temporaire est retiré, patch/preuves conservés ; aucun algorithme intégré.
-Constat ARCH-001/KIN-001 : préparation/candidat/exécution restent couplés au type
-concret PhysicsVelocitySequence. Suite : extraire leur contrat de séquence/fabrique
-possédée et vérifier la substitution avec l’implémentation constante actuelle,
-avant de comparer une autre forme d’approche sous les mêmes horizons/plafonds.
+Le [contrat de séquence possédée](../test/benchmarks/reports/terminal-sequence-contract-20261101/README.md)
+corrige ce couplage privé : préparation/candidat/exécution sont génériques ;
+construction/validation et lecture seule ont des contrats statiques distincts.
+La famille constante est extraite et choisie au point de composition existant,
+sans nouvelle stratégie ni valeur de défaut. Le loop hôte des tests est partagé,
+pas recopié. Six variantes/trois échelles/deux sens par OS qualifient cinq
+catégories :36 vérifications nommées, durée de vie, exceptions sans application
+ni retry,432 vrais updates acquittés supplémentaires. Le seul CTest Lab par OS
+conserve tout son ancien stdout après retrait du nouveau bloc ; trois seuls
+CLI par OS gardent stdout, CSV, résultats et compteurs exacts. Quatorze revues
+strictes/cognitives et format des sept headers passent, seuils inchangés.
+Ce contrat ne qualifie pas toutes les implémentations futures ni la physique
+globale ; aucune mémoire/CPU universelle déduite. Le constat local est corrigé,
+ARCH-001/KIN-001 restent ouverts. Suite : comparer une autre forme d’approche
+derrière ce contrat sous les mêmes horizons/plafonds, et obtenir une séquence
+entière admissible avant toute intégration fonctionnelle.
 Les18/19 refus natifs restent bornés sans preuve d’infaisabilité. Pas de phase de
 recherche supplémentaire sans contre-exemple faisable. Source fermée, aucune
 projection, hausse de budget ou relance implicite. Perturbations, dense et ports

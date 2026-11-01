@@ -39,6 +39,7 @@
 #include "ground_journey_observation.h"
 #include "ground_terminal_candidate.h"
 #include "ground_terminal_execution.h"
+#include "ground_terminal_sequence.h"
 #include "ground_world_fixture.h"
 #include "world_inputs_contract.h"
 
@@ -61,6 +62,8 @@ public:
 // application retain their owners. No pose/velocity reset, inferred parking,
 // support projection, retry, quota renewal or final arrival is synthesized.
 struct AttemptJourney {
+    // Fixture composition selects the family; preparation/execution use contracts.
+    using TerminalSequence = PhysicsVelocitySequence;
     const Scenario& scenario;
     const NavigationAgentSettings& settings;
     NavigationEngine& engine;
@@ -245,32 +248,29 @@ struct AttemptJourney {
                && distance(applied->observation.position - offset, goal)
                       <= settings.tracking.arrivalTolerance;
     }
-    GroundTerminalCandidate terminalCandidate(const MovementController& cursor,
-                                              PhysicsWorldAttempt& attempt,
-                                              const VelocityControlMap& map,
-                                              Vec3 goal,
-                                              Vec3 acceleration,
-                                              std::size_t restingSteps) const {
+    GroundTerminalCandidate<TerminalSequence> terminalCandidate(const MovementController& cursor,
+                                                                PhysicsWorldAttempt& attempt,
+                                                                const VelocityControlMap& map,
+                                                                Vec3 goal,
+                                                                Vec3 acceleration,
+                                                                std::size_t restingSteps) const {
         const auto& plan = *cursor.motionPlan();
-        return prepareGroundTerminal(attempt.preview(),
-                                     {cursor.agent(),
-                                      *plan.constraint(),
-                                      plan.clearanceRadius(),
-                                      offset,
-                                      goal,
-                                      settings.tracking.arrivalTolerance,
-                                      acceleration,
-                                      map,
-                                      {},
-                                      terminalApproachSteps,
-                                      restingSteps,
-                                      scenario.timeStep,
-                                      dynamics().driver.sweeps},
-                                     control);
+        return prepareGroundTerminal(
+            attempt.preview(),
+            {cursor.agent(),
+             *plan.constraint(),
+             plan.clearanceRadius(),
+             offset,
+             goal,
+             settings.tracking.arrivalTolerance,
+             acceleration,
+             dynamics().driver.sweeps},
+            TerminalSequence{
+                map, control, {}, terminalApproachSteps, restingSteps, scenario.timeStep});
     }
     std::optional<bool> terminalStep(MovementController& cursor,
                                      PhysicsWorldAttempt& attempt,
-                                     GroundTerminalExecution& execution,
+                                     GroundTerminalExecution<TerminalSequence>& execution,
                                      Vec3 goal,
                                      Vec3 acceleration,
                                      std::size_t leg,
@@ -373,7 +373,7 @@ struct AttemptJourney {
         const VelocityControlMap map{
             {{Vec3{speed, 0, 0}, {}, Vec3{0, speed, 0}, {}, {}, {}, Vec3{0, 0, speed}}}};
         bool terminalReached{};
-        std::optional<GroundTerminalExecution> execution;
+        std::optional<GroundTerminalExecution<TerminalSequence>> execution;
         for (std::size_t tick = 0; tick < scenario.maximumSteps; ++tick) {
             const auto source = world.state();
             if (observedArrival(cursor, source, resolvedGoal, leg, tick))

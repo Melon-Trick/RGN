@@ -10,6 +10,7 @@
 #include <type_traits>
 #include <variant>
 
+#include "../../src/physics/command_sequence.h"
 #include "../../src/physics/context.h"
 #include "../../src/physics/continuation.h"
 #include "../../src/physics/motion_driver_rollout.h"
@@ -76,12 +77,16 @@ struct GroundTerminalStepResult {
 // repeated step() does no work and cannot implicitly recapture or retry. Raw
 // physics/application and replay failures remain available separately. A complete
 // actual receipt must equal the predicted first receipt before advancing.
-// For H commands: O(H^2) replay orchestration, O(D) owned values (D=7 actuators),
-// no own allocation/World/worker borrow. Backend/callback/allocation/reclamation
-// costs retain their owners. Conservative test protocol, no optimization claimed.
+// For H commands and a sequence value of V bytes: O(H^2) replay orchestration,
+// O(V) owned command storage plus fixed certificate/state values. Default V=O(D)
+// for D=7 actuators, without own allocation/World/worker borrow. Sequence access,
+// copy, backend/callback/allocation/reclamation costs retain their owners.
+// Conservative test protocol; no optimization or CPU gain claimed.
+template <physics_detail::PhysicsCommandSequence Sequence>
 class GroundTerminalExecution final {
 public:
-    GroundTerminalExecution(const GroundTerminalCandidate& candidate, std::size_t remainingFrames)
+    GroundTerminalExecution(const GroundTerminalCandidate<Sequence>& candidate,
+                            std::size_t remainingFrames)
         : sequence_(candidate.sequence) {
         if (!candidate.certificate.accepted()) {
             initial_ = GroundTerminalStepStatus::certificateRejected;
@@ -133,15 +138,18 @@ public:
             source.observation,
             acceleration,
             sequence_.size() - consumed_,
-            sequence_.interval,
+            sequence_.interval(),
             [&](std::size_t i) { return sequence_.at(consumed_ + i); },
             policy);
         if (!result.certificate.accepted()) {
             result.status = GroundTerminalStepStatus::certificateRejected;
             return result;
         }
-        result.application = attempt.apply(
-            world, sequence_.at(consumed_), source.simulationTime, sequence_.interval, permission);
+        result.application = attempt.apply(world,
+                                           sequence_.at(consumed_),
+                                           source.simulationTime,
+                                           sequence_.interval(),
+                                           permission);
         const auto* actual = result.physics();
         if (actual && actual->completed())
             ++consumed_;
@@ -162,7 +170,7 @@ public:
     }
 
 private:
-    PhysicsVelocitySequence sequence_;
+    Sequence sequence_;
     std::size_t consumed_{};
     GroundTerminalPhase phase_{GroundTerminalPhase::refused};
     GroundTerminalStepStatus initial_{GroundTerminalStepStatus::unavailable};
