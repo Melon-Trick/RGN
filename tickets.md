@@ -173,12 +173,26 @@ nouveaux refus dès le pas prévu0 : jerk4659/4847 pour un plafond4096 ; le seco
 dépasse aussi l’accélération64. Le refus Linux distinct dépasse l’accélération32.
 Ce sont des échecs dynamiques de la séquence choisie, pas une preuve globale
 d’infaisabilité. Aucun refus ni succès physique changé, budgets inchangés.
-Suite : vérifier un pas immédiat admissible depuis ces captures, puis la commande
-d’approche/repos et la continuation avant les frontières de support. Les18/19
-refus natifs restent bornés sans preuve d’infaisabilité. Pas de phase de recherche
-supplémentaire sans contre-exemple faisable. Source fermée, aucune projection,
-hausse de budget ou relance implicite. Perturbations, dense et ports restent
-ouverts ; compteur128/222 inchangé. Aucune récupération arbitraire d’exception ou capacité publique qualifiée.
+Le [diagnostic des séquences terminales](test/benchmarks/reports/terminal-feasibility-20261101/README.md)
+confirme maintenant des premiers pas admissibles déjà échantillonnés :190/940
+pour natural8,2/951 pour natural9 sur les deux OS,175/935 pour natural4 Linux.
+Cinq témoins rejoués indépendamment, deux opérations chacun dans le même ledger ;
+aucune séquence72 pas entièrement admissible parmi ces échantillons. Meilleurs
+préfixes8/4/8 ; les deux préfixes8 refusent à la transition approche/repos.
+Cela ne prouve ni infaisabilité globale ni autorisation d’appliquer un premier
+pas sans continuation. Douze rejeux CLI au total, six par OS ; deux passages du
+seul CTest Lab par OS.
+CSV exacts, champs de travail seuls augmentés pendant observation, puis sorties
+et compteurs entièrement exacts après restauration/rebuild réels. Le header
+temporaire est retiré, patch/preuves conservés ; aucun algorithme intégré.
+Constat ARCH-001/KIN-001 : préparation/candidat/exécution restent couplés au type
+concret PhysicsVelocitySequence. Suite : extraire leur contrat de séquence/fabrique
+possédée et vérifier la substitution avec l’implémentation constante actuelle,
+avant de comparer une autre forme d’approche sous les mêmes horizons/plafonds.
+Les18/19 refus natifs restent bornés sans preuve d’infaisabilité. Pas de phase de
+recherche supplémentaire sans contre-exemple faisable. Source fermée, aucune
+projection, hausse de budget ou relance implicite. Perturbations, dense et ports
+restent ouverts ; compteur128/222 inchangé. Aucune récupération arbitraire d’exception ou capacité publique qualifiée.
 Contact/parking publics restent ouverts. Le [noyau de contrôles](test/benchmarks/reports/motion-control-search-20261031/README.md) est désormais séparé de son évaluateur : contrat statique,
 état local et phases bornées partagés ; ancien chemin inline supprimé. Trois seuls
 contrats directs avant/après par OS, cinq catégories126/9/9/12/24 et36 traces

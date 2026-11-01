@@ -1,0 +1,1460 @@
+{
+  "parent": "c6c2b4c73a62789a84a102137fdd501c18327b16",
+  "platforms": {
+    "windows": {
+      "cohorts": {
+        "observed": {
+          "ctests": [
+            "rgn.lab-physics-branch"
+          ],
+          "source_lf_sha256": "19e2f814d495fb7527c0e439fa91695e41b3568f031794a4e403e72ff412a473",
+          "actual_rebuild_verified": true
+        },
+        "restored": {
+          "ctests": [
+            "rgn.lab-physics-branch"
+          ],
+          "source_lf_sha256": "ecdc9f0644b4f42236979eb3a4b81685d57f938895e9337bac220cef4646519e",
+          "actual_rebuild_verified": true,
+          "legacy_stdout_exact": true
+        }
+      },
+      "observed": [
+        {
+          "case": "barrier-natural-4",
+          "command": [
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\rgn.lab-physics-branch.exe",
+            "--ground-terminal-journey",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\terminal-feasibility-20261101\\observed-journeys-windows\\barrier-natural-4",
+            "8",
+            "4",
+            "1",
+            "64",
+            "8"
+          ],
+          "returncode": 0,
+          "elapsed_seconds": 1.062999999994645,
+          "metrics": {
+            "case": "4",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "714",
+            "work": "191964",
+            "declared_bytes": "16805121"
+          },
+          "extra_diagnostic_work": 0,
+          "audits": [],
+          "samples": [],
+          "old_stdout_changes": [],
+          "csv_sha256": "aedcf13b4738bbe4345d3e20e2df47ccc82dd88ea06fbe72d712015d8d3d584e",
+          "csv_bytes": 61327,
+          "csv_reference": {
+            "report": "test/benchmarks/reports/corner-aperture-20261031",
+            "key": "physical-windows/barrier-natural-4/journey.csv",
+            "sha256": "aedcf13b4738bbe4345d3e20e2df47ccc82dd88ea06fbe72d712015d8d3d584e",
+            "bytes": 61327
+          },
+          "csv_exact": true
+        },
+        {
+          "case": "barrier-natural-8",
+          "command": [
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\rgn.lab-physics-branch.exe",
+            "--ground-terminal-journey",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\terminal-feasibility-20261101\\observed-journeys-windows\\barrier-natural-8",
+            "8",
+            "8",
+            "1",
+            "64",
+            "8"
+          ],
+          "returncode": 1,
+          "elapsed_seconds": 0.75,
+          "metrics": {
+            "case": "8",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "299",
+            "work": "143818",
+            "declared_bytes": "16805121"
+          },
+          "extra_diagnostic_work": 2,
+          "audits": [
+            {
+              "evaluations": "940",
+              "native_first": "190",
+              "supported_first": "940",
+              "allowed_first": "190",
+              "full_prefix": "0",
+              "accepted": "0",
+              "verified": "1",
+              "total_steps": "72",
+              "source_x": "7.6864204406738281",
+              "source_y": "0.20328685641288757",
+              "source_z": "1.508304238319397"
+            }
+          ],
+          "samples": [
+            {
+              "label": "first",
+              "throttle": "0.25049123167991638",
+              "brake": "0",
+              "steering": "-0.16477172076702118",
+              "pitch": "0",
+              "yaw": "0",
+              "roll": "0",
+              "lift": "1",
+              "prefix": "8",
+              "violation": "0.18374659730046564",
+              "supported": "72",
+              "failure": "3",
+              "x": "7.703557014465332",
+              "y": "0.19212660193443298",
+              "z": "1.5298329591751099",
+              "vx": "1.0967521667480469",
+              "vy": "-0.71425580978393555",
+              "vz": "1.3778406381607056"
+            },
+            {
+              "label": "longest",
+              "throttle": "0.25049123167991638",
+              "brake": "0",
+              "steering": "-0.16477172076702118",
+              "pitch": "0",
+              "yaw": "0",
+              "roll": "0",
+              "lift": "1",
+              "prefix": "8",
+              "violation": "0.18374659730046564",
+              "supported": "72",
+              "failure": "3",
+              "x": "7.703557014465332",
+              "y": "0.19212660193443298",
+              "z": "1.5298329591751099",
+              "vx": "1.0967521667480469",
+              "vy": "-0.71425580978393555",
+              "vz": "1.3778406381607056"
+            },
+            {
+              "label": "selected",
+              "throttle": "0.29273590445518494",
+              "brake": "0",
+              "steering": "-0.25",
+              "pitch": "0",
+              "yaw": "0",
+              "roll": "0",
+              "lift": "0.14700102806091309",
+              "prefix": "0",
+              "violation": "0.01952630461543994",
+              "supported": "72",
+              "failure": "3",
+              "x": "7.7047162055969238",
+              "y": "0.18766185641288757",
+              "z": "1.5127167701721191",
+              "vx": "1.1709436178207397",
+              "vy": "-1",
+              "vz": "0.28239959478378296"
+            }
+          ],
+          "old_stdout_changes": [
+            {
+              "before": "ground_journey_terminal_prepared leg=0 tick=299 accepted=0 samples=940 steps=72 remaining=1749 work=143816",
+              "after": "ground_journey_terminal_prepared leg=0 tick=299 accepted=0 samples=940 steps=72 remaining=1749 work=143818"
+            },
+            {
+              "before": "ground_attempt_result case=8 smoothing=8 barrier=1 outward=0 returning=0 updates=299 work=143816 declared_bytes=16805121",
+              "after": "ground_attempt_result case=8 smoothing=8 barrier=1 outward=0 returning=0 updates=299 work=143818 declared_bytes=16805121"
+            }
+          ],
+          "csv_sha256": "429cd8b6ab99fcb73d6d17aab913a4bf4101d48519c06259faba3dd298a3e927",
+          "csv_bytes": 29534,
+          "csv_reference": {
+            "report": "test/benchmarks/reports/control-objective-20261101",
+            "key": "qualified-windows/barrier-natural-8/journey.csv",
+            "sha256": "429cd8b6ab99fcb73d6d17aab913a4bf4101d48519c06259faba3dd298a3e927",
+            "bytes": 29534
+          },
+          "csv_exact": true
+        },
+        {
+          "case": "barrier-natural-9",
+          "command": [
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\rgn.lab-physics-branch.exe",
+            "--ground-terminal-journey",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\terminal-feasibility-20261101\\observed-journeys-windows\\barrier-natural-9",
+            "8",
+            "9",
+            "1",
+            "64",
+            "8"
+          ],
+          "returncode": 1,
+          "elapsed_seconds": 0.75,
+          "metrics": {
+            "case": "9",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "297",
+            "work": "144243",
+            "declared_bytes": "16805121"
+          },
+          "extra_diagnostic_work": 2,
+          "audits": [
+            {
+              "evaluations": "951",
+              "native_first": "2",
+              "supported_first": "951",
+              "allowed_first": "2",
+              "full_prefix": "0",
+              "accepted": "0",
+              "verified": "1",
+              "total_steps": "72",
+              "source_x": "-7.6943421363830566",
+              "source_y": "0.23498570919036865",
+              "source_z": "1.5954110622406006"
+            }
+          ],
+          "samples": [
+            {
+              "label": "first",
+              "throttle": "-0.1455683559179306",
+              "brake": "0",
+              "steering": "-1",
+              "pitch": "0",
+              "yaw": "0",
+              "roll": "0",
+              "lift": "0.46094238758087158",
+              "prefix": "2",
+              "violation": "1",
+              "supported": "4",
+              "failure": "3",
+              "x": "-7.7140450477600098",
+              "y": "0.1943972110748291",
+              "z": "1.6128441095352173",
+              "vx": "-1.2609976530075073",
+              "vy": "-2.5976636409759521",
+              "vz": "1.1157151460647583"
+            },
+            {
+              "label": "longest",
+              "throttle": "1",
+              "brake": "0",
+              "steering": "-1",
+              "pitch": "0",
+              "yaw": "0",
+              "roll": "0",
+              "lift": "1",
+              "prefix": "4",
+              "violation": "13.866419465643283",
+              "supported": "5",
+              "failure": "3",
+              "x": "-7.7074742317199707",
+              "y": "0.20268931984901428",
+              "z": "1.6153267621994019",
+              "vx": "-0.84045016765594482",
+              "vy": "-2.0669689178466797",
+              "vz": "1.2746022939682007"
+            },
+            {
+              "label": "selected",
+              "throttle": "1",
+              "brake": "0",
+              "steering": "-0.25",
+              "pitch": "0",
+              "yaw": "0",
+              "roll": "0",
+              "lift": "0.125",
+              "prefix": "0",
+              "violation": "0.040421996050117356",
+              "supported": "72",
+              "failure": "3",
+              "x": "-7.7052478790283203",
+              "y": "0.20990568399429321",
+              "z": "1.6069833040237427",
+              "vx": "-0.69795387983322144",
+              "vy": "-1.6051220893859863",
+              "vz": "0.74062627553939819"
+            }
+          ],
+          "old_stdout_changes": [
+            {
+              "before": "ground_journey_terminal_prepared leg=0 tick=297 accepted=0 samples=951 steps=72 remaining=1751 work=144241",
+              "after": "ground_journey_terminal_prepared leg=0 tick=297 accepted=0 samples=951 steps=72 remaining=1751 work=144243"
+            },
+            {
+              "before": "ground_attempt_result case=9 smoothing=8 barrier=1 outward=0 returning=0 updates=297 work=144241 declared_bytes=16805121",
+              "after": "ground_attempt_result case=9 smoothing=8 barrier=1 outward=0 returning=0 updates=297 work=144243 declared_bytes=16805121"
+            }
+          ],
+          "csv_sha256": "657d3dd23e3363cd277e676b94e71342c3b29c57dd31930e3412e6d15355d5c9",
+          "csv_bytes": 29640,
+          "csv_reference": {
+            "report": "test/benchmarks/reports/control-objective-20261101",
+            "key": "qualified-windows/barrier-natural-9/journey.csv",
+            "sha256": "657d3dd23e3363cd277e676b94e71342c3b29c57dd31930e3412e6d15355d5c9",
+            "bytes": 29640
+          },
+          "csv_exact": true
+        }
+      ],
+      "restored": [
+        {
+          "case": "barrier-natural-4",
+          "command": [
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\rgn.lab-physics-branch.exe",
+            "--ground-terminal-journey",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\terminal-feasibility-20261101\\restored-journeys-windows\\barrier-natural-4",
+            "8",
+            "4",
+            "1",
+            "64",
+            "8"
+          ],
+          "returncode": 0,
+          "elapsed_seconds": 1.0940000000118744,
+          "metrics": {
+            "case": "4",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "1",
+            "updates": "714",
+            "work": "191964",
+            "declared_bytes": "16805121"
+          },
+          "extra_diagnostic_work": 0,
+          "audits": [],
+          "samples": [],
+          "old_stdout_changes": [],
+          "csv_sha256": "aedcf13b4738bbe4345d3e20e2df47ccc82dd88ea06fbe72d712015d8d3d584e",
+          "csv_bytes": 61327,
+          "csv_reference": {
+            "report": "test/benchmarks/reports/corner-aperture-20261031",
+            "key": "physical-windows/barrier-natural-4/journey.csv",
+            "sha256": "aedcf13b4738bbe4345d3e20e2df47ccc82dd88ea06fbe72d712015d8d3d584e",
+            "bytes": 61327
+          },
+          "csv_exact": true
+        },
+        {
+          "case": "barrier-natural-8",
+          "command": [
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\rgn.lab-physics-branch.exe",
+            "--ground-terminal-journey",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\terminal-feasibility-20261101\\restored-journeys-windows\\barrier-natural-8",
+            "8",
+            "8",
+            "1",
+            "64",
+            "8"
+          ],
+          "returncode": 1,
+          "elapsed_seconds": 0.7649999999994179,
+          "metrics": {
+            "case": "8",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "299",
+            "work": "143816",
+            "declared_bytes": "16805121"
+          },
+          "extra_diagnostic_work": 0,
+          "audits": [],
+          "samples": [],
+          "old_stdout_changes": [],
+          "csv_sha256": "429cd8b6ab99fcb73d6d17aab913a4bf4101d48519c06259faba3dd298a3e927",
+          "csv_bytes": 29534,
+          "csv_reference": {
+            "report": "test/benchmarks/reports/control-objective-20261101",
+            "key": "qualified-windows/barrier-natural-8/journey.csv",
+            "sha256": "429cd8b6ab99fcb73d6d17aab913a4bf4101d48519c06259faba3dd298a3e927",
+            "bytes": 29534
+          },
+          "csv_exact": true
+        },
+        {
+          "case": "barrier-natural-9",
+          "command": [
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\rgn.lab-physics-branch.exe",
+            "--ground-terminal-journey",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\terminal-feasibility-20261101\\restored-journeys-windows\\barrier-natural-9",
+            "8",
+            "9",
+            "1",
+            "64",
+            "8"
+          ],
+          "returncode": 1,
+          "elapsed_seconds": 0.7660000000032596,
+          "metrics": {
+            "case": "9",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "297",
+            "work": "144241",
+            "declared_bytes": "16805121"
+          },
+          "extra_diagnostic_work": 0,
+          "audits": [],
+          "samples": [],
+          "old_stdout_changes": [],
+          "csv_sha256": "657d3dd23e3363cd277e676b94e71342c3b29c57dd31930e3412e6d15355d5c9",
+          "csv_bytes": 29640,
+          "csv_reference": {
+            "report": "test/benchmarks/reports/control-objective-20261101",
+            "key": "qualified-windows/barrier-natural-9/journey.csv",
+            "sha256": "657d3dd23e3363cd277e676b94e71342c3b29c57dd31930e3412e6d15355d5c9",
+            "bytes": 29640
+          },
+          "csv_exact": true
+        }
+      ],
+      "witnesses": [
+        {
+          "case": "barrier-natural-8",
+          "facts": {
+            "evaluations": "940",
+            "native_first": "190",
+            "supported_first": "940",
+            "allowed_first": "190",
+            "full_prefix": "0",
+            "accepted": "0",
+            "verified": "1",
+            "total_steps": "72",
+            "source_x": "7.6864204406738281",
+            "source_y": "0.20328685641288757",
+            "source_z": "1.508304238319397"
+          },
+          "samples": {
+            "first": {
+              "label": "first",
+              "throttle": "0.25049123167991638",
+              "brake": "0",
+              "steering": "-0.16477172076702118",
+              "pitch": "0",
+              "yaw": "0",
+              "roll": "0",
+              "lift": "1",
+              "prefix": "8",
+              "violation": "0.18374659730046564",
+              "supported": "72",
+              "failure": "3",
+              "x": "7.703557014465332",
+              "y": "0.19212660193443298",
+              "z": "1.5298329591751099",
+              "vx": "1.0967521667480469",
+              "vy": "-0.71425580978393555",
+              "vz": "1.3778406381607056"
+            },
+            "longest": {
+              "label": "longest",
+              "throttle": "0.25049123167991638",
+              "brake": "0",
+              "steering": "-0.16477172076702118",
+              "pitch": "0",
+              "yaw": "0",
+              "roll": "0",
+              "lift": "1",
+              "prefix": "8",
+              "violation": "0.18374659730046564",
+              "supported": "72",
+              "failure": "3",
+              "x": "7.703557014465332",
+              "y": "0.19212660193443298",
+              "z": "1.5298329591751099",
+              "vx": "1.0967521667480469",
+              "vy": "-0.71425580978393555",
+              "vz": "1.3778406381607056"
+            },
+            "selected": {
+              "label": "selected",
+              "throttle": "0.29273590445518494",
+              "brake": "0",
+              "steering": "-0.25",
+              "pitch": "0",
+              "yaw": "0",
+              "roll": "0",
+              "lift": "0.14700102806091309",
+              "prefix": "0",
+              "violation": "0.01952630461543994",
+              "supported": "72",
+              "failure": "3",
+              "x": "7.7047162055969238",
+              "y": "0.18766185641288757",
+              "z": "1.5127167701721191",
+              "vx": "1.1709436178207397",
+              "vy": "-1",
+              "vz": "0.28239959478378296"
+            }
+          }
+        },
+        {
+          "case": "barrier-natural-9",
+          "facts": {
+            "evaluations": "951",
+            "native_first": "2",
+            "supported_first": "951",
+            "allowed_first": "2",
+            "full_prefix": "0",
+            "accepted": "0",
+            "verified": "1",
+            "total_steps": "72",
+            "source_x": "-7.6943421363830566",
+            "source_y": "0.23498570919036865",
+            "source_z": "1.5954110622406006"
+          },
+          "samples": {
+            "first": {
+              "label": "first",
+              "throttle": "-0.1455683559179306",
+              "brake": "0",
+              "steering": "-1",
+              "pitch": "0",
+              "yaw": "0",
+              "roll": "0",
+              "lift": "0.46094238758087158",
+              "prefix": "2",
+              "violation": "1",
+              "supported": "4",
+              "failure": "3",
+              "x": "-7.7140450477600098",
+              "y": "0.1943972110748291",
+              "z": "1.6128441095352173",
+              "vx": "-1.2609976530075073",
+              "vy": "-2.5976636409759521",
+              "vz": "1.1157151460647583"
+            },
+            "longest": {
+              "label": "longest",
+              "throttle": "1",
+              "brake": "0",
+              "steering": "-1",
+              "pitch": "0",
+              "yaw": "0",
+              "roll": "0",
+              "lift": "1",
+              "prefix": "4",
+              "violation": "13.866419465643283",
+              "supported": "5",
+              "failure": "3",
+              "x": "-7.7074742317199707",
+              "y": "0.20268931984901428",
+              "z": "1.6153267621994019",
+              "vx": "-0.84045016765594482",
+              "vy": "-2.0669689178466797",
+              "vz": "1.2746022939682007"
+            },
+            "selected": {
+              "label": "selected",
+              "throttle": "1",
+              "brake": "0",
+              "steering": "-0.25",
+              "pitch": "0",
+              "yaw": "0",
+              "roll": "0",
+              "lift": "0.125",
+              "prefix": "0",
+              "violation": "0.040421996050117356",
+              "supported": "72",
+              "failure": "3",
+              "x": "-7.7052478790283203",
+              "y": "0.20990568399429321",
+              "z": "1.6069833040237427",
+              "vx": "-0.69795387983322144",
+              "vy": "-1.6051220893859863",
+              "vz": "0.74062627553939819"
+            }
+          }
+        }
+      ]
+    },
+    "linux": {
+      "cohorts": {
+        "observed": {
+          "ctests": [
+            "rgn.lab-physics-branch"
+          ],
+          "source_lf_sha256": "19e2f814d495fb7527c0e439fa91695e41b3568f031794a4e403e72ff412a473",
+          "actual_rebuild_verified": true
+        },
+        "restored": {
+          "ctests": [
+            "rgn.lab-physics-branch"
+          ],
+          "source_lf_sha256": "ecdc9f0644b4f42236979eb3a4b81685d57f938895e9337bac220cef4646519e",
+          "actual_rebuild_verified": true,
+          "legacy_stdout_exact": true
+        }
+      },
+      "observed": [
+        {
+          "case": "barrier-natural-4",
+          "command": [
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless/test/lab/rgn.lab-physics-branch",
+            "--ground-terminal-journey",
+            "/tmp/rgn-terminal-feasibility-20261101/observed-journeys-linux/barrier-natural-4",
+            "8",
+            "4",
+            "1",
+            "64",
+            "8"
+          ],
+          "returncode": 1,
+          "elapsed_seconds": 1.3121107090000237,
+          "metrics": {
+            "case": "4",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "665",
+            "work": "224852",
+            "declared_bytes": "16805281"
+          },
+          "extra_diagnostic_work": 2,
+          "audits": [
+            {
+              "evaluations": "935",
+              "native_first": "175",
+              "supported_first": "935",
+              "allowed_first": "175",
+              "full_prefix": "0",
+              "accepted": "0",
+              "verified": "1",
+              "total_steps": "72",
+              "source_x": "-3.8259222507476807",
+              "source_y": "0.089902415871620178",
+              "source_z": "0.76012015342712402"
+            }
+          ],
+          "samples": [
+            {
+              "label": "first",
+              "throttle": "0.23889461159706116",
+              "brake": "0",
+              "steering": "-0.014671968296170235",
+              "pitch": "0",
+              "yaw": "0",
+              "roll": "0",
+              "lift": "0.5",
+              "prefix": "8",
+              "violation": "0.038614268595362204",
+              "supported": "72",
+              "failure": "3",
+              "x": "-3.8233942985534668",
+              "y": "0.08811662346124649",
+              "z": "0.76935404539108276",
+              "vx": "0.16178244352340698",
+              "vy": "-0.11429052799940109",
+              "vz": "0.59096735715866089"
+            },
+            {
+              "label": "longest",
+              "throttle": "0.23889461159706116",
+              "brake": "0",
+              "steering": "-0.014671968296170235",
+              "pitch": "0",
+              "yaw": "0",
+              "roll": "0",
+              "lift": "0.5",
+              "prefix": "8",
+              "violation": "0.038614268595362204",
+              "supported": "72",
+              "failure": "3",
+              "x": "-3.8233942985534668",
+              "y": "0.08811662346124649",
+              "z": "0.76935404539108276",
+              "vx": "0.16178244352340698",
+              "vy": "-0.11429052799940109",
+              "vz": "0.59096735715866089"
+            },
+            {
+              "label": "selected",
+              "throttle": "1",
+              "brake": "0",
+              "steering": "0.125",
+              "pitch": "0",
+              "yaw": "0",
+              "roll": "0",
+              "lift": "0.0625",
+              "prefix": "0",
+              "violation": "0.0017773966918082007",
+              "supported": "72",
+              "failure": "3",
+              "x": "-3.821765661239624",
+              "y": "0.088112287223339081",
+              "z": "0.76349180936813354",
+              "vx": "0.26602476835250854",
+              "vy": "-0.11456804722547531",
+              "vz": "0.21578709781169891"
+            }
+          ],
+          "old_stdout_changes": [
+            {
+              "before": "ground_journey_terminal_prepared leg=1 tick=294 accepted=0 samples=935 steps=72 remaining=1754 work=224850",
+              "after": "ground_journey_terminal_prepared leg=1 tick=294 accepted=0 samples=935 steps=72 remaining=1754 work=224852"
+            },
+            {
+              "before": "ground_attempt_result case=4 smoothing=8 barrier=1 outward=1 returning=0 updates=665 work=224850 declared_bytes=16805281",
+              "after": "ground_attempt_result case=4 smoothing=8 barrier=1 outward=1 returning=0 updates=665 work=224852 declared_bytes=16805281"
+            }
+          ],
+          "csv_sha256": "74cb01c5f89cb9a721989a0d7c7fd5fe6e23a81eefbfa172cc7e47a004443ad5",
+          "csv_bytes": 60839,
+          "csv_reference": {
+            "report": "test/benchmarks/reports/corner-aperture-20261031",
+            "key": "physical-linux/barrier-natural-4/journey.csv",
+            "sha256": "74cb01c5f89cb9a721989a0d7c7fd5fe6e23a81eefbfa172cc7e47a004443ad5",
+            "bytes": 60839
+          },
+          "csv_exact": true
+        },
+        {
+          "case": "barrier-natural-8",
+          "command": [
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless/test/lab/rgn.lab-physics-branch",
+            "--ground-terminal-journey",
+            "/tmp/rgn-terminal-feasibility-20261101/observed-journeys-linux/barrier-natural-8",
+            "8",
+            "8",
+            "1",
+            "64",
+            "8"
+          ],
+          "returncode": 1,
+          "elapsed_seconds": 0.7920295879999912,
+          "metrics": {
+            "case": "8",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "299",
+            "work": "143818",
+            "declared_bytes": "16805281"
+          },
+          "extra_diagnostic_work": 2,
+          "audits": [
+            {
+              "evaluations": "940",
+              "native_first": "190",
+              "supported_first": "940",
+              "allowed_first": "190",
+              "full_prefix": "0",
+              "accepted": "0",
+              "verified": "1",
+              "total_steps": "72",
+              "source_x": "7.6864204406738281",
+              "source_y": "0.20328685641288757",
+              "source_z": "1.508304238319397"
+            }
+          ],
+          "samples": [
+            {
+              "label": "first",
+              "throttle": "0.25049123167991638",
+              "brake": "0",
+              "steering": "-0.16477172076702118",
+              "pitch": "0",
+              "yaw": "0",
+              "roll": "0",
+              "lift": "1",
+              "prefix": "8",
+              "violation": "0.18374659730046564",
+              "supported": "72",
+              "failure": "3",
+              "x": "7.703557014465332",
+              "y": "0.19212660193443298",
+              "z": "1.5298329591751099",
+              "vx": "1.0967521667480469",
+              "vy": "-0.71425580978393555",
+              "vz": "1.3778406381607056"
+            },
+            {
+              "label": "longest",
+              "throttle": "0.25049123167991638",
+              "brake": "0",
+              "steering": "-0.16477172076702118",
+              "pitch": "0",
+              "yaw": "0",
+              "roll": "0",
+              "lift": "1",
+              "prefix": "8",
+              "violation": "0.18374659730046564",
+              "supported": "72",
+              "failure": "3",
+              "x": "7.703557014465332",
+              "y": "0.19212660193443298",
+              "z": "1.5298329591751099",
+              "vx": "1.0967521667480469",
+              "vy": "-0.71425580978393555",
+              "vz": "1.3778406381607056"
+            },
+            {
+              "label": "selected",
+              "throttle": "0.29273590445518494",
+              "brake": "0",
+              "steering": "-0.25",
+              "pitch": "0",
+              "yaw": "0",
+              "roll": "0",
+              "lift": "0.14700102806091309",
+              "prefix": "0",
+              "violation": "0.01952630461543994",
+              "supported": "72",
+              "failure": "3",
+              "x": "7.7047162055969238",
+              "y": "0.18766185641288757",
+              "z": "1.5127167701721191",
+              "vx": "1.1709436178207397",
+              "vy": "-1",
+              "vz": "0.28239959478378296"
+            }
+          ],
+          "old_stdout_changes": [
+            {
+              "before": "ground_journey_terminal_prepared leg=0 tick=299 accepted=0 samples=940 steps=72 remaining=1749 work=143816",
+              "after": "ground_journey_terminal_prepared leg=0 tick=299 accepted=0 samples=940 steps=72 remaining=1749 work=143818"
+            },
+            {
+              "before": "ground_attempt_result case=8 smoothing=8 barrier=1 outward=0 returning=0 updates=299 work=143816 declared_bytes=16805281",
+              "after": "ground_attempt_result case=8 smoothing=8 barrier=1 outward=0 returning=0 updates=299 work=143818 declared_bytes=16805281"
+            }
+          ],
+          "csv_sha256": "326cf181adfb9f1e7dc81f14f6b100bf7221e394d5b52ea79ab903cf1fceaeb6",
+          "csv_bytes": 29234,
+          "csv_reference": {
+            "report": "test/benchmarks/reports/control-objective-20261101",
+            "key": "qualified-linux/barrier-natural-8/journey.csv",
+            "sha256": "326cf181adfb9f1e7dc81f14f6b100bf7221e394d5b52ea79ab903cf1fceaeb6",
+            "bytes": 29234
+          },
+          "csv_exact": true
+        },
+        {
+          "case": "barrier-natural-9",
+          "command": [
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless/test/lab/rgn.lab-physics-branch",
+            "--ground-terminal-journey",
+            "/tmp/rgn-terminal-feasibility-20261101/observed-journeys-linux/barrier-natural-9",
+            "8",
+            "9",
+            "1",
+            "64",
+            "8"
+          ],
+          "returncode": 1,
+          "elapsed_seconds": 0.8008826859999942,
+          "metrics": {
+            "case": "9",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "297",
+            "work": "144243",
+            "declared_bytes": "16805281"
+          },
+          "extra_diagnostic_work": 2,
+          "audits": [
+            {
+              "evaluations": "951",
+              "native_first": "2",
+              "supported_first": "951",
+              "allowed_first": "2",
+              "full_prefix": "0",
+              "accepted": "0",
+              "verified": "1",
+              "total_steps": "72",
+              "source_x": "-7.6943421363830566",
+              "source_y": "0.23498570919036865",
+              "source_z": "1.5954110622406006"
+            }
+          ],
+          "samples": [
+            {
+              "label": "first",
+              "throttle": "-0.1455683559179306",
+              "brake": "0",
+              "steering": "-1",
+              "pitch": "0",
+              "yaw": "0",
+              "roll": "0",
+              "lift": "0.46094238758087158",
+              "prefix": "2",
+              "violation": "1",
+              "supported": "4",
+              "failure": "3",
+              "x": "-7.7140450477600098",
+              "y": "0.1943972110748291",
+              "z": "1.6128441095352173",
+              "vx": "-1.2609976530075073",
+              "vy": "-2.5976636409759521",
+              "vz": "1.1157151460647583"
+            },
+            {
+              "label": "longest",
+              "throttle": "1",
+              "brake": "0",
+              "steering": "-1",
+              "pitch": "0",
+              "yaw": "0",
+              "roll": "0",
+              "lift": "1",
+              "prefix": "4",
+              "violation": "13.866419465643283",
+              "supported": "5",
+              "failure": "3",
+              "x": "-7.7074742317199707",
+              "y": "0.20268931984901428",
+              "z": "1.6153267621994019",
+              "vx": "-0.84045016765594482",
+              "vy": "-2.0669689178466797",
+              "vz": "1.2746022939682007"
+            },
+            {
+              "label": "selected",
+              "throttle": "1",
+              "brake": "0",
+              "steering": "-0.25",
+              "pitch": "0",
+              "yaw": "0",
+              "roll": "0",
+              "lift": "0.125",
+              "prefix": "0",
+              "violation": "0.040421996050117356",
+              "supported": "72",
+              "failure": "3",
+              "x": "-7.7052478790283203",
+              "y": "0.20990568399429321",
+              "z": "1.6069833040237427",
+              "vx": "-0.69795387983322144",
+              "vy": "-1.6051220893859863",
+              "vz": "0.74062627553939819"
+            }
+          ],
+          "old_stdout_changes": [
+            {
+              "before": "ground_journey_terminal_prepared leg=0 tick=297 accepted=0 samples=951 steps=72 remaining=1751 work=144241",
+              "after": "ground_journey_terminal_prepared leg=0 tick=297 accepted=0 samples=951 steps=72 remaining=1751 work=144243"
+            },
+            {
+              "before": "ground_attempt_result case=9 smoothing=8 barrier=1 outward=0 returning=0 updates=297 work=144241 declared_bytes=16805281",
+              "after": "ground_attempt_result case=9 smoothing=8 barrier=1 outward=0 returning=0 updates=297 work=144243 declared_bytes=16805281"
+            }
+          ],
+          "csv_sha256": "da1bf57733fe7cb4ee6da43bf3d5e451948376217b909772d33adf3295e70b2c",
+          "csv_bytes": 29342,
+          "csv_reference": {
+            "report": "test/benchmarks/reports/control-objective-20261101",
+            "key": "qualified-linux/barrier-natural-9/journey.csv",
+            "sha256": "da1bf57733fe7cb4ee6da43bf3d5e451948376217b909772d33adf3295e70b2c",
+            "bytes": 29342
+          },
+          "csv_exact": true
+        }
+      ],
+      "restored": [
+        {
+          "case": "barrier-natural-4",
+          "command": [
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless/test/lab/rgn.lab-physics-branch",
+            "--ground-terminal-journey",
+            "/tmp/rgn-terminal-feasibility-20261101/restored-journeys-linux/barrier-natural-4",
+            "8",
+            "4",
+            "1",
+            "64",
+            "8"
+          ],
+          "returncode": 1,
+          "elapsed_seconds": 1.259123093000028,
+          "metrics": {
+            "case": "4",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "1",
+            "returning": "0",
+            "updates": "665",
+            "work": "224850",
+            "declared_bytes": "16805281"
+          },
+          "extra_diagnostic_work": 0,
+          "audits": [],
+          "samples": [],
+          "old_stdout_changes": [],
+          "csv_sha256": "74cb01c5f89cb9a721989a0d7c7fd5fe6e23a81eefbfa172cc7e47a004443ad5",
+          "csv_bytes": 60839,
+          "csv_reference": {
+            "report": "test/benchmarks/reports/corner-aperture-20261031",
+            "key": "physical-linux/barrier-natural-4/journey.csv",
+            "sha256": "74cb01c5f89cb9a721989a0d7c7fd5fe6e23a81eefbfa172cc7e47a004443ad5",
+            "bytes": 60839
+          },
+          "csv_exact": true
+        },
+        {
+          "case": "barrier-natural-8",
+          "command": [
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless/test/lab/rgn.lab-physics-branch",
+            "--ground-terminal-journey",
+            "/tmp/rgn-terminal-feasibility-20261101/restored-journeys-linux/barrier-natural-8",
+            "8",
+            "8",
+            "1",
+            "64",
+            "8"
+          ],
+          "returncode": 1,
+          "elapsed_seconds": 0.7957715059999941,
+          "metrics": {
+            "case": "8",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "299",
+            "work": "143816",
+            "declared_bytes": "16805281"
+          },
+          "extra_diagnostic_work": 0,
+          "audits": [],
+          "samples": [],
+          "old_stdout_changes": [],
+          "csv_sha256": "326cf181adfb9f1e7dc81f14f6b100bf7221e394d5b52ea79ab903cf1fceaeb6",
+          "csv_bytes": 29234,
+          "csv_reference": {
+            "report": "test/benchmarks/reports/control-objective-20261101",
+            "key": "qualified-linux/barrier-natural-8/journey.csv",
+            "sha256": "326cf181adfb9f1e7dc81f14f6b100bf7221e394d5b52ea79ab903cf1fceaeb6",
+            "bytes": 29234
+          },
+          "csv_exact": true
+        },
+        {
+          "case": "barrier-natural-9",
+          "command": [
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless/test/lab/rgn.lab-physics-branch",
+            "--ground-terminal-journey",
+            "/tmp/rgn-terminal-feasibility-20261101/restored-journeys-linux/barrier-natural-9",
+            "8",
+            "9",
+            "1",
+            "64",
+            "8"
+          ],
+          "returncode": 1,
+          "elapsed_seconds": 0.8078282619999868,
+          "metrics": {
+            "case": "9",
+            "smoothing": "8",
+            "barrier": "1",
+            "outward": "0",
+            "returning": "0",
+            "updates": "297",
+            "work": "144241",
+            "declared_bytes": "16805281"
+          },
+          "extra_diagnostic_work": 0,
+          "audits": [],
+          "samples": [],
+          "old_stdout_changes": [],
+          "csv_sha256": "da1bf57733fe7cb4ee6da43bf3d5e451948376217b909772d33adf3295e70b2c",
+          "csv_bytes": 29342,
+          "csv_reference": {
+            "report": "test/benchmarks/reports/control-objective-20261101",
+            "key": "qualified-linux/barrier-natural-9/journey.csv",
+            "sha256": "da1bf57733fe7cb4ee6da43bf3d5e451948376217b909772d33adf3295e70b2c",
+            "bytes": 29342
+          },
+          "csv_exact": true
+        }
+      ],
+      "witnesses": [
+        {
+          "case": "barrier-natural-4",
+          "facts": {
+            "evaluations": "935",
+            "native_first": "175",
+            "supported_first": "935",
+            "allowed_first": "175",
+            "full_prefix": "0",
+            "accepted": "0",
+            "verified": "1",
+            "total_steps": "72",
+            "source_x": "-3.8259222507476807",
+            "source_y": "0.089902415871620178",
+            "source_z": "0.76012015342712402"
+          },
+          "samples": {
+            "first": {
+              "label": "first",
+              "throttle": "0.23889461159706116",
+              "brake": "0",
+              "steering": "-0.014671968296170235",
+              "pitch": "0",
+              "yaw": "0",
+              "roll": "0",
+              "lift": "0.5",
+              "prefix": "8",
+              "violation": "0.038614268595362204",
+              "supported": "72",
+              "failure": "3",
+              "x": "-3.8233942985534668",
+              "y": "0.08811662346124649",
+              "z": "0.76935404539108276",
+              "vx": "0.16178244352340698",
+              "vy": "-0.11429052799940109",
+              "vz": "0.59096735715866089"
+            },
+            "longest": {
+              "label": "longest",
+              "throttle": "0.23889461159706116",
+              "brake": "0",
+              "steering": "-0.014671968296170235",
+              "pitch": "0",
+              "yaw": "0",
+              "roll": "0",
+              "lift": "0.5",
+              "prefix": "8",
+              "violation": "0.038614268595362204",
+              "supported": "72",
+              "failure": "3",
+              "x": "-3.8233942985534668",
+              "y": "0.08811662346124649",
+              "z": "0.76935404539108276",
+              "vx": "0.16178244352340698",
+              "vy": "-0.11429052799940109",
+              "vz": "0.59096735715866089"
+            },
+            "selected": {
+              "label": "selected",
+              "throttle": "1",
+              "brake": "0",
+              "steering": "0.125",
+              "pitch": "0",
+              "yaw": "0",
+              "roll": "0",
+              "lift": "0.0625",
+              "prefix": "0",
+              "violation": "0.0017773966918082007",
+              "supported": "72",
+              "failure": "3",
+              "x": "-3.821765661239624",
+              "y": "0.088112287223339081",
+              "z": "0.76349180936813354",
+              "vx": "0.26602476835250854",
+              "vy": "-0.11456804722547531",
+              "vz": "0.21578709781169891"
+            }
+          }
+        },
+        {
+          "case": "barrier-natural-8",
+          "facts": {
+            "evaluations": "940",
+            "native_first": "190",
+            "supported_first": "940",
+            "allowed_first": "190",
+            "full_prefix": "0",
+            "accepted": "0",
+            "verified": "1",
+            "total_steps": "72",
+            "source_x": "7.6864204406738281",
+            "source_y": "0.20328685641288757",
+            "source_z": "1.508304238319397"
+          },
+          "samples": {
+            "first": {
+              "label": "first",
+              "throttle": "0.25049123167991638",
+              "brake": "0",
+              "steering": "-0.16477172076702118",
+              "pitch": "0",
+              "yaw": "0",
+              "roll": "0",
+              "lift": "1",
+              "prefix": "8",
+              "violation": "0.18374659730046564",
+              "supported": "72",
+              "failure": "3",
+              "x": "7.703557014465332",
+              "y": "0.19212660193443298",
+              "z": "1.5298329591751099",
+              "vx": "1.0967521667480469",
+              "vy": "-0.71425580978393555",
+              "vz": "1.3778406381607056"
+            },
+            "longest": {
+              "label": "longest",
+              "throttle": "0.25049123167991638",
+              "brake": "0",
+              "steering": "-0.16477172076702118",
+              "pitch": "0",
+              "yaw": "0",
+              "roll": "0",
+              "lift": "1",
+              "prefix": "8",
+              "violation": "0.18374659730046564",
+              "supported": "72",
+              "failure": "3",
+              "x": "7.703557014465332",
+              "y": "0.19212660193443298",
+              "z": "1.5298329591751099",
+              "vx": "1.0967521667480469",
+              "vy": "-0.71425580978393555",
+              "vz": "1.3778406381607056"
+            },
+            "selected": {
+              "label": "selected",
+              "throttle": "0.29273590445518494",
+              "brake": "0",
+              "steering": "-0.25",
+              "pitch": "0",
+              "yaw": "0",
+              "roll": "0",
+              "lift": "0.14700102806091309",
+              "prefix": "0",
+              "violation": "0.01952630461543994",
+              "supported": "72",
+              "failure": "3",
+              "x": "7.7047162055969238",
+              "y": "0.18766185641288757",
+              "z": "1.5127167701721191",
+              "vx": "1.1709436178207397",
+              "vy": "-1",
+              "vz": "0.28239959478378296"
+            }
+          }
+        },
+        {
+          "case": "barrier-natural-9",
+          "facts": {
+            "evaluations": "951",
+            "native_first": "2",
+            "supported_first": "951",
+            "allowed_first": "2",
+            "full_prefix": "0",
+            "accepted": "0",
+            "verified": "1",
+            "total_steps": "72",
+            "source_x": "-7.6943421363830566",
+            "source_y": "0.23498570919036865",
+            "source_z": "1.5954110622406006"
+          },
+          "samples": {
+            "first": {
+              "label": "first",
+              "throttle": "-0.1455683559179306",
+              "brake": "0",
+              "steering": "-1",
+              "pitch": "0",
+              "yaw": "0",
+              "roll": "0",
+              "lift": "0.46094238758087158",
+              "prefix": "2",
+              "violation": "1",
+              "supported": "4",
+              "failure": "3",
+              "x": "-7.7140450477600098",
+              "y": "0.1943972110748291",
+              "z": "1.6128441095352173",
+              "vx": "-1.2609976530075073",
+              "vy": "-2.5976636409759521",
+              "vz": "1.1157151460647583"
+            },
+            "longest": {
+              "label": "longest",
+              "throttle": "1",
+              "brake": "0",
+              "steering": "-1",
+              "pitch": "0",
+              "yaw": "0",
+              "roll": "0",
+              "lift": "1",
+              "prefix": "4",
+              "violation": "13.866419465643283",
+              "supported": "5",
+              "failure": "3",
+              "x": "-7.7074742317199707",
+              "y": "0.20268931984901428",
+              "z": "1.6153267621994019",
+              "vx": "-0.84045016765594482",
+              "vy": "-2.0669689178466797",
+              "vz": "1.2746022939682007"
+            },
+            "selected": {
+              "label": "selected",
+              "throttle": "1",
+              "brake": "0",
+              "steering": "-0.25",
+              "pitch": "0",
+              "yaw": "0",
+              "roll": "0",
+              "lift": "0.125",
+              "prefix": "0",
+              "violation": "0.040421996050117356",
+              "supported": "72",
+              "failure": "3",
+              "x": "-7.7052478790283203",
+              "y": "0.20990568399429321",
+              "z": "1.6069833040237427",
+              "vx": "-0.69795387983322144",
+              "vy": "-1.6051220893859863",
+              "vz": "0.74062627553939819"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "source": "test/lab/tests/support/ground_terminal_candidate.h",
+  "restored_lf_sha256": "ecdc9f0644b4f42236979eb3a4b81685d57f938895e9337bac220cef4646519e",
+  "diagnostic_lf_sha256": "19e2f814d495fb7527c0e439fa91695e41b3568f031794a4e403e72ff412a473",
+  "review": [
+    {
+      "source": "test/lab/tests/support/ground_terminal_candidate.h",
+      "version": "diagnostic",
+      "mode": "strict",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/tests/support/ground_terminal_candidate.h",
+        "--config-file",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/.clang-tidy",
+        "--warnings-as-errors=*",
+        "--",
+        "-DJPH_CROSS_PLATFORM_DETERMINISTIC",
+        "-DJPH_OBJECT_STREAM",
+        "-DJPH_USE_AVX",
+        "-DJPH_USE_AVX2",
+        "-DJPH_USE_F16C",
+        "-DJPH_USE_LZCNT",
+        "-DJPH_USE_SSE4_1",
+        "-DJPH_USE_SSE4_2",
+        "-DJPH_USE_TZCNT",
+        "-DNDEBUG",
+        "-DRGN_HAS_AVOIDANCE=1",
+        "-DRGN_HAS_GROUND=1",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/integrations/jolt/Build/..",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/runtime/jolt/include",
+        "-isystem",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/../integrations/jolt",
+        "-O3",
+        "-DNDEBUG",
+        "-std=gnu++20",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Wundef",
+        "-Wsign-conversion",
+        "-Wnon-virtual-dtor",
+        "-Woverloaded-virtual",
+        "-Wold-style-cast",
+        "-Wnull-dereference",
+        "-Wdouble-promotion",
+        "-mavx2",
+        "-mbmi",
+        "-mpopcnt",
+        "-mlzcnt",
+        "-mf16c",
+        "-mfpmath=sse",
+        "-pthread",
+        "-Werror",
+        "-x",
+        "c++",
+        "-Wno-pragma-once-outside-header"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 3.6649288980000003,
+      "log": "diagnostic-ground_terminal_candidate-h-strict.log"
+    },
+    {
+      "source": "test/lab/tests/support/ground_terminal_candidate.h",
+      "version": "diagnostic",
+      "mode": "cognitive",
+      "command": [
+        "clang-tidy-22",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/tests/support/ground_terminal_candidate.h",
+        "--config-file",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/.clang-tidy",
+        "--warnings-as-errors=*",
+        "--checks=-*,readability-function-cognitive-complexity",
+        "--",
+        "-DJPH_CROSS_PLATFORM_DETERMINISTIC",
+        "-DJPH_OBJECT_STREAM",
+        "-DJPH_USE_AVX",
+        "-DJPH_USE_AVX2",
+        "-DJPH_USE_F16C",
+        "-DJPH_USE_LZCNT",
+        "-DJPH_USE_SSE4_1",
+        "-DJPH_USE_SSE4_2",
+        "-DJPH_USE_TZCNT",
+        "-DNDEBUG",
+        "-DRGN_HAS_AVOIDANCE=1",
+        "-DRGN_HAS_GROUND=1",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/internal",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/modules/rgn-engine/include",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/integrations/jolt/Build/..",
+        "-I/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/runtime/jolt/include",
+        "-isystem",
+        "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/lab/../integrations/jolt",
+        "-O3",
+        "-DNDEBUG",
+        "-std=gnu++20",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wconversion",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Wundef",
+        "-Wsign-conversion",
+        "-Wnon-virtual-dtor",
+        "-Woverloaded-virtual",
+        "-Wold-style-cast",
+        "-Wnull-dereference",
+        "-Wdouble-promotion",
+        "-mavx2",
+        "-mbmi",
+        "-mpopcnt",
+        "-mlzcnt",
+        "-mf16c",
+        "-mfpmath=sse",
+        "-pthread",
+        "-Werror",
+        "-x",
+        "c++",
+        "-Wno-pragma-once-outside-header"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 2.137767084,
+      "log": "diagnostic-ground_terminal_candidate-h-cognitive.log"
+    }
+  ],
+  "restored_format": [
+    {
+      "source": "test/lab/tests/support/ground_terminal_candidate.h",
+      "lf_sha256": "ecdc9f0644b4f42236979eb3a4b81685d57f938895e9337bac220cef4646519e",
+      "passed": true
+    }
+  ],
+  "limits": "Sampled sequences only; no proof of global infeasibility, no immediate witness used as stopping/arrival permission, no production change",
+  "excluded_review": "Initial inherited diagnostic policy shadowed the base method; replaced by composition before any campaign, then reviewed without suppressions"
+}
