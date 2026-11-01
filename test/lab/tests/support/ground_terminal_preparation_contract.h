@@ -13,8 +13,10 @@
 #include <rgn/test_lab/scenario.h>
 
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <sstream>
@@ -30,6 +32,7 @@
 #include "ground_continuation.h"
 #include "ground_goal_contract.h"
 #include "ground_terminal_candidate.h"
+#include "ground_terminal_clamped_sequence.h"
 #include "ground_terminal_execution.h"
 #include "ground_terminal_linear_contract.h"
 #include "ground_terminal_preparation.h"
@@ -323,9 +326,87 @@ inline void terminalSampleSelection(float scale, float sign) {
         work, 4, [&] { return prepareGroundTerminal(throwing, input, prototype); });
 }
 
+inline Vec3 clampedReference(const ClampedVelocitySequence& sequence, std::size_t index) {
+    if (index >= sequence.value.approachSteps)
+        return sequence.value.restingRequest;
+    const double s = double(index + 1) / double(sequence.value.approachSteps);
+    const double s2 = s * s;
+    const double s3 = s2 * s;
+    const double duration = double(sequence.value.approachSteps) * double(sequence.interval());
+    const auto interior = sequence.value.map.request(sequence.control());
+    Vec3 result;
+    for (auto field : {&Vec3::x, &Vec3::y, &Vec3::z})
+        result.*field =
+            float(double(sequence.sourceVelocity.*field) * (2 * s3 - 3 * s2 + 1)
+                  + double(sequence.sourceAcceleration.*field) * (s3 - 2 * s2 + s) * duration
+                  + double(sequence.value.restingRequest.*field) * (-2 * s3 + 3 * s2)
+                  + double(interior.*field) * 16 * s2 * (1 - s) * (1 - s));
+    return result;
+}
+
+inline void clampedValueCase(float scale, float sign, std::size_t approach) {
+    const physics_detail::VelocityControlMap map{
+        {{Vec3{scale, 0, 0}, {}, Vec3{0, scale, 0}, {}, {}, {}, Vec3{0, 0, scale}}}};
+    NavigationMotionControl control;
+    control.throttle = .25F * sign;
+    control.steering = -.125F;
+    control.lift = .5F;
+    const ClampedVelocitySequence sequence{
+        {map, control, Vec3{.125F, -.25F, .0625F} * scale, approach, 4, 1.F / 64},
+        Vec3{.5F * sign, -.25F, .125F} * scale,
+        Vec3{2 * sign, -4, 1} * scale};
+    require(sequence.valid(), "explicit source-clamped command value is valid");
+    for (std::size_t i = 0; i < sequence.size(); ++i)
+        require(sequence.at(i) == clampedReference(sequence, i),
+                "dyadic fixtures equal independently expanded Hermite and interior basis");
+    const auto rotate = [](Vec3 value) { return Vec3{-value.y, value.x, value.z}; };
+    auto rotated = sequence;
+    for (auto& coefficient : rotated.value.map.coefficients)
+        coefficient = rotate(coefficient);
+    rotated.value.restingRequest = rotate(sequence.value.restingRequest);
+    rotated.sourceVelocity = rotate(sequence.sourceVelocity);
+    rotated.sourceAcceleration = rotate(sequence.sourceAcceleration);
+    for (std::size_t i = 0; i < sequence.size(); ++i)
+        require(rotated.at(i) == rotate(sequence.at(i)),
+                "profile is covariant under a rigid rotation of the velocity frame");
+    control.throttle = -.5F * sign;
+    const auto changed = sequence.withControl(control);
+    require(changed.valid() && changed.size() == sequence.size()
+                && changed.interval() == sequence.interval()
+                && changed.sourceVelocity == sequence.sourceVelocity
+                && changed.sourceAcceleration == sequence.sourceAcceleration
+                && sequence.control().throttle == .25F * sign,
+            "substitution owns its control and keeps the source and explicit grid");
+    require(changed.at(approach - 1) == sequence.value.restingRequest
+                && changed.at(changed.size() - 1) == sequence.value.restingRequest,
+            "control adjustment cannot change the exact terminal approach/rest requests");
+    if (approach > 1)
+        require(changed.at(0) != sequence.at(0), "interior control retains a real adjustment");
+    auto invalid = sequence;
+    invalid.sourceVelocity.x = std::numeric_limits<float>::infinity();
+    require(!invalid.valid(), "nonfinite observed source refuses");
+    invalid = sequence;
+    invalid.sourceAcceleration.z = std::numeric_limits<float>::quiet_NaN();
+    require(!invalid.valid(), "nonfinite observed derivative refuses");
+    invalid = sequence;
+    invalid.value.approachSteps = 0;
+    require(!invalid.valid(), "empty approach refuses before command sampling");
+    invalid = sequence;
+    invalid.value.stepInterval = 0;
+    require(!invalid.valid(), "empty interval refuses without a hidden duration");
+    invalid.value.approachSteps = 2;
+    invalid.value.stepInterval = std::numeric_limits<float>::max();
+    require(!invalid.valid(), "unrepresentable profile duration refuses");
+}
+
 inline void terminalFamilyContracts() {
     std::cout << "ground_terminal_preparation_begin\n";
     linearSequenceContracts();
+    for (float scale : {.5F, 1.F, 2.F})
+        for (float sign : {-1.F, 1.F})
+            for (std::size_t approach : {1U, 2U, 8U})
+                clampedValueCase(scale, sign, approach);
+    std::cout << "clamped_sequence_contract variants=18 categories=5\n";
     for (float scale : {.5F, 1.F, 2.F})
         for (bool reverse : {false, true}) {
             terminalSampleSelection(scale, reverse ? -1.F : 1.F);

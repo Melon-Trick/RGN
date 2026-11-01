@@ -22,6 +22,13 @@ class ScopeCompositionTests(unittest.TestCase):
         _, selected = compose_scopes(self.policy, ["lab-physics-branch"], [])
         self.assertEqual(selected, {"targets": ["rgn.lab-physics-branch"], "tests": ["lab-physics-branch"], "java": False, "python": False})
 
+    def test_terminal_profile_scope_keeps_only_original_physical_refusals(self):
+        _, selected = compose_scopes(self.policy, ["lab-terminal-profile"], [])
+        self.assertEqual(selected, {"targets": ["rgn.lab-physics-branch"], "tests": ["lab-terminal-linear", "lab-terminal-natural"], "java": False, "python": False})
+        _, combined = compose_scopes(self.policy, ["lab-terminal-profile", "lab-physics-branch"], [])
+        self.assertEqual(combined["targets"], ["rgn.lab-physics-branch"])
+        self.assertEqual(combined["tests"], ["lab-terminal-linear", "lab-terminal-natural", "lab-physics-branch"])
+
     def test_driven_intent_scope_keeps_only_direct_consumers(self):
         _, selected = compose_scopes(self.policy, ["driven-intent-selection"], [])
         self.assertEqual(selected["targets"], ["rgn.driven-motion", "rgn.driven-motion-api", "rgn.movement-controller", "rgn.lab-physics-branch"])

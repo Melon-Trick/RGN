@@ -20,6 +20,7 @@ namespace rgn::test_lab::test::ground {
 // callbacks, allocation/reclamation and diagnostics keep their costs. No CPU gain.
 class LinearVelocitySequence final {
 public:
+    explicit LinearVelocitySequence(PhysicsVelocitySequence value) : value_(value) {}
     LinearVelocitySequence(physics_detail::VelocityControlMap map,
                            NavigationMotionControl approach,
                            Vec3 restingRequest,

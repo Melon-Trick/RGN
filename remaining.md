@@ -230,30 +230,36 @@ contrat `preferredRoom` existant, rayon de réponse inchangé et lookahead confi
 sans nouvelle géométrie/réglage. Suivi cinématique historique conservé. Douze
 variantes/cinq catégories enrichies, quatre seuls CTests directs par OS, six
 revues et60 requêtes Recast par OS passent ; anciens stdout exacts.
-Les48 parcours par OS conservent les42 réussites du parent :46 allers-retours
-et47 allers. Quatre anciens refus terminent ;15/17 CSV Windows/Linux restent
-entièrement exacts,27/25 autres ne changent que le travail, six aussi hors travail.
-La prévision systématique est rejetée après régression d’une ancienne réussite ;
-les deux prototypes Lab sont retirés. Maximum8 150 380 crédits physiques sous
-81 920 000, avec coût accru explicitement conservé, sans gain CPU revendiqué.
-L’[audit des traces conservées](test/benchmarks/reports/ground-terminal-classification-20261101/README.md) corrige le diagnostic :
-les deux refus restants surviennent en préparation terminale, aucun au pas piloté.
-Suite : examiner la réponse physique des commandes de repos, sans relever les
-plafonds ou affaiblir le certificat final ; bilan46/48 inchangé. La [sélection
-terminale](test/benchmarks/reports/ground-terminal-selection-20261101/README.md)
-conserve maintenant un échantillon entièrement certifié si le choix par distance
-n’a pas de repos final, avec nouveau replay indépendant sous le même ledger.
-Six variantes/cinq catégories, un seul CTest et quatre parcours directs par OS ;
-anciennes sorties et quatre traces exactes, les deux refus restent inchangés.
-La commande de repos compensée essayée seule régresse et est retirée. Suite :
-qualifier la préparation de l’arrêt depuis ces sources, sans retry d’exécution
-ou nouvelle famille publique ; aucune clôture de ticket déduite.
-Aucun nouveau mode/ABI, défaut ou plafond augmenté.
-Preuves compactées, scratch borné. Le GDB final collecte33 piles du thread
-principal sur le parcours nouvellement complet ; CSV/stdout physiques exacts.
-Jolt/fitter/replay restent visibles, sans pourcentage CPU/gain déduit, profil CPU
-de tous les threads ou capacité physique publique généralisée. L’ancien gprofng
-reste inconclusif. Les deux refus restants par OS ne prouvent aucune infaisabilité.
+Le [profil terminal raccordé à la source](test/benchmarks/reports/ground-terminal-profile-20261101/README.md) qualifie
+maintenant **48/48 allers-retours physiques privés par OS**, avec repos réel
+aux deux arrivées. Les46 anciennes réussites gardent exactement CSV, mesures
+et crédits. Les deux refus de préparation terminale sont corrigés sans changer
+les8+64 pas explicites, les limites natives ou le support :1171 updates pour
+`barrier-linear-2`,708 Windows/707 Linux pour `barrier-natural-9`.
+Troisième valeur de commande derrière le même concept, après les deux familles
+historiques ; vitesse/accélération initiales capturées, endpoint de commande
+et dérivée terminale raccordés. Le profil n’est jamais un certificat physique.
+Sélection, continuation, source/read-set, admission et unique application World
+gardent leurs propriétaires ; aucun retry d’exécution ou renouvellement.
+Dix-huit variantes/cinq catégories, un CTest Lab et deux régressions physiques
+permanentes par OS,16 tests Python de sélection par OS et dix revues ciblées
+passent ; anciennes sorties exactes hors taille privée du choix160→184 octets
+sur pile. Les métadonnées de branche1376 et payload16384 restent inchangés.
+Maximum8 150 380/81 920 000 crédits physiques, inchangé ; aucun gain CPU promis.
+Deux rendus natifs inspectés ;8 piles GDB du nouveau parcours naturel,
+CSV/stdout exacts, sans pourcentage CPU ou profil de tous les threads.
+Préparateur de trajet598 lignes, réglages communs construits une fois et faits
+rapportés par leur propriétaire. Les essais temporaires sont retirés ;
+scratch borné archivé/vérifié puis retiré, builds réutilisés. Suite : varier
+corps et perturbations sur ce protocole avant toute généralisation publique.
+Dense, contacts/actions et parités physiques publiques restent ouverts ;
+aucune clôture de ticket ni nouvelle case globale déduite de ces48 parcours. La [réparation
+native séparée](test/benchmarks/reports/controller-validation-owner-20261101/README.md)
+regroupe les trois validations inchangées dans le cycle de vie : contrôleur
+602→582 lignes, reconfiguration restaurée sans relever la limite600. Quatre
+contrats directs par OS et quatre revues qualifient ce lot distinct ; les48
+parcours sont ensuite rejoués sur les binaires finaux, tous exacts face à la
+première qualification du profil. Le garde de taille reste à la configuration.
 Source fermée,
 aucune projection, hausse de budget ou relance implicite. Perturbations, dense et ports
 restent ouverts ; compteur128/222 inchangé.

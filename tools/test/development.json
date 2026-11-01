@@ -176,6 +176,12 @@
       "java": false,
       "python": false
     },
+    "lab-terminal-profile": {
+      "targets": ["rgn.lab-physics-branch"],
+      "tests": ["lab-terminal-linear", "lab-terminal-natural"],
+      "java": false,
+      "python": false
+    },
     "lab-agent-body": {
       "targets": ["rgn.lab-agent-body"],
       "tests": ["lab-agent-body"],

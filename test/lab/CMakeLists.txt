@@ -58,6 +58,19 @@ rgn_enable_owned_warnings(rgn.lab-physics-branch)
 add_test(NAME rgn.lab-physics-branch COMMAND rgn.lab-physics-branch)
 set_tests_properties(rgn.lab-physics-branch PROPERTIES LABELS "lab;physics;branch;regression" TIMEOUT 120)
 
+if(RGN_NATIVE_ENABLE_GROUND)
+    # Original terminal refusals: same CLI, source settings, horizons and budgets.
+    # Reuse the executable; each explicit test owns one overwritten trace path.
+    add_test(NAME rgn.lab-terminal-linear COMMAND rgn.lab-physics-branch
+        --ground-terminal-journey "${RGN_LAB_TEST_OUTPUT_ROOT}/terminal-profile/linear"
+        0 2 1 64 8)
+    add_test(NAME rgn.lab-terminal-natural COMMAND rgn.lab-physics-branch
+        --ground-terminal-journey "${RGN_LAB_TEST_OUTPUT_ROOT}/terminal-profile/natural"
+        8 9 1 64 8)
+    set_tests_properties(rgn.lab-terminal-linear rgn.lab-terminal-natural PROPERTIES
+        LABELS "lab;physics;terminal;regression" TIMEOUT 120)
+endif()
+
 # Test-only fault delivery after the real Jolt update; the Lab and SDK keep their
 # ordinary linkage. GNU/Itanium symbol wrapping is unavailable on MSVC/Apple ld.
 get_target_property(rgn_lab_jolt_kind Jolt TYPE)

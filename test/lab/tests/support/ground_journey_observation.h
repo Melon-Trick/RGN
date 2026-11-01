@@ -25,10 +25,25 @@
 #include "../../src/physics/motion_driver_rollout.h"
 #include "../../src/physics/velocity_control_map.h"
 #include "../../src/physics/world_attempt.h"
+#include "ground_terminal_preparation.h"
 #include "ground_world_fixture.h"
 #include "world_inputs_contract.h"
 
 namespace rgn::test_lab::test::ground {
+// Same synchronous family facts as preparation; report only, never an admission
+// or a retained source. The composing caller owns the stream through delivery.
+// Preserve stream/error behavior and observer ordering; no branch/World access.
+struct GroundTerminalFamilyReporter {
+    std::ostream& output;
+    void operator()(const GroundTerminalFamilyAssessment& event) const {
+        output << "ground_journey_terminal_family index=" << event.familyIndex
+               << " accepted=" << event.certificate.accepted()
+               << " cause=" << static_cast<int>(event.certificate.failure)
+               << " samples=" << event.evaluations
+               << " total_samples=" << event.cumulativeEvaluations << '\n';
+    }
+};
+
 // Explicit private diagnostic, never a recovery/stop/actuation permission.
 // All resources and settings are supplied by the serialized fixture owner.
 // No mutation/reentry of World, route or stream during this synchronous call.

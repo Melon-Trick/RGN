@@ -50,6 +50,14 @@ Un passage ciblé ne qualifie que les contrats effectivement exécutés.
 
 `lab-physics-branch` construit et exécute uniquement `rgn.lab-physics-branch` :
 capture possédée, replay isolé, quotas et refus.
+`lab-terminal-profile` ajoute séparément les deux anciens refus physiques :
+`lab-terminal-linear` et `lab-terminal-natural`, même exécutable et CLI,
+8 pas d’approche/64 de repos, budgets inchangés. Ground doit être activé.
+Les sorties explicitement choisies sont écrasées à leur emplacement de test,
+sans créer un historique à chaque passage. Composer les deux scopes pour
+changer le préparateur ; le scope terminal seul couvre ses deux régressions.
+Pour changer cette sélection, ajouter seulement `--scope tools --python-test
+test_development_scopes.py` ; aucune campagne Studio/Java ou autre backend.
 Il couvre aussi le sélecteur privé d’intention :15 variantes/cinq catégories
 (corps, différé, exception, capacité indisponible, requête invalide). Si
 `driven_step.h` ou `navigation_driven_motion.cpp` est modifié, utiliser
