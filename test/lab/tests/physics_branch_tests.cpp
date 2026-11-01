@@ -41,8 +41,10 @@
 #include "../src/physics/jolt_branch.h"
 #include "../src/physics/jolt_context.h"
 #include "../src/physics/motion_driver_rollout.h"
+#include "../src/physics/velocity_control_map.h"
 #include "../src/physics/world_attempt.h"
 #include "support/jolt_context_access.h"
+#include "support/physical_control_proposal_contract.h"
 #include "support/source_readset_contract.h"
 #include "support/worker_admission_contract.h"
 #include "support/world_inputs_contract.h"
@@ -245,6 +247,7 @@ void replayCase(Category category, float scale, float halfHeight, float dt, Coun
     RetainedMemoryBudget memory{sizeof(JoltPhysicsBranch) + payloadCapacity};
     PhysicsBranchWork work{64};
     std::unique_ptr<JoltPhysicsBranch> branch;
+    std::optional<PhysicsActuationObservation> capturedActuator;
     const std::array controls{
         Vec3{}, Vec3{scale, 0, 0}, Vec3{scale, 0, 0}, Vec3{0, -scale, 0}, Vec3{}, Vec3{}};
     std::array<PhysicsStepResult, controls.size()> predicted{};
@@ -268,6 +271,9 @@ void replayCase(Category category, float scale, float halfHeight, float dt, Coun
             worker(source, resources, work), payloadCapacity, memory, work);
         requireInputs(branch->capture(source, captureTime) == PhysicsBranchFailure::none,
                       "bounded complete source capture");
+        capturedActuator = source.actuationObservation();
+        requireInputs(bool(capturedActuator), "real source actuator observed");
+        test::physical_proposal::sameActuator(*capturedActuator, branch->linearSource());
         count.minimumBytes = std::min(count.minimumBytes, branch->snapshotBytes());
         count.maximumBytes = std::max(count.maximumBytes, branch->snapshotBytes());
         driverBranchContract(*branch, scale, dt);
@@ -295,6 +301,7 @@ void replayCase(Category category, float scale, float halfHeight, float dt, Coun
         }
     }
     std::array<PhysicsStepResult, controls.size()> detached{};
+    test::physical_proposal::sameActuator(*capturedActuator, branch->linearSource());
     const auto replay = replayPhysicsBranch(*branch, controls, dt, detached);
     requireInputs(replay.succeeded && replay.written == controls.size(),
                   "snapshot survives source bodies/terrain/scenario destruction");
@@ -886,6 +893,7 @@ int main(int argc, char** argv) {
 #endif
         test::worker_admission::run();
         test::source_readset::run(solverState);
+        test::physical_proposal::run();
         replayContracts();
         driverRefusals();
         linearCapabilityContracts();

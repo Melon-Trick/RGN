@@ -212,6 +212,7 @@ PhysicsBranchFailure JoltPhysicsBranch::capture(const JoltPhysicsContext& source
             return PhysicsBranchFailure::invalidSource;
         }
         sourceGravity_ = actuator->worldGravity;
+        sourceForce_ = actuator->accumulatedForce;
         sourceTime_ = simulationTime;
         time_ = simulationTime;
         phase_ = PhysicsBranchPhase::captured;
@@ -255,7 +256,8 @@ PhysicsBranchFailure JoltPhysicsBranch::validateSource(const JoltPhysicsContext&
 std::optional<PhysicsLinearBranchSource> JoltPhysicsBranch::linearSource() const {
     if (phase_ == PhysicsBranchPhase::empty || phase_ == PhysicsBranchPhase::poisoned)
         return std::nullopt;
-    const auto& agent = bodies_[1].settings; // Structural World agent role.
+    const auto& body = bodies_[1]; // Structural World agent role.
+    const auto& agent = body.settings;
     // Compare underlying mask bits without invoking the vendor enum conversion
     // operator: these three named DOFs define the existing linear World contract.
     constexpr auto translation = static_cast<std::uint8_t>(JPH::EAllowedDOFs::TranslationX)
@@ -265,7 +267,18 @@ std::optional<PhysicsLinearBranchSource> JoltPhysicsBranch::linearSource() const
         || agent.mRotation != JPH::Quat::sIdentity() || agent.mAngularVelocity != JPH::Vec3::sZero()
         || !sourceGravity_.finite())
         return std::nullopt;
-    return PhysicsLinearBranchSource{sourceState_, sourceGravity_, sourceTime_};
+    // Reuse already owned capture records; only sourceForce_ adds retained data.
+    // O(1) value assembly, no backend query/allocation or live-source read.
+    const PhysicsActuationObservation actuator{sourceState_.velocity,
+                                               sourceGravity_,
+                                               agent.mGravityFactor,
+                                               agent.mLinearDamping,
+                                               body.inverseMass,
+                                               agent.mMaxLinearVelocity,
+                                               inputs_->agent.mass,
+                                               inputs_->agent.maximumAcceleration,
+                                               sourceForce_};
+    return PhysicsLinearBranchSource{sourceState_, sourceGravity_, sourceTime_, actuator};
 }
 
 bool JoltPhysicsBranch::createBody(const BodySource& source, JPH::BodyID& published) {

@@ -187,8 +187,8 @@ quota et durée de vie vérifiés. Choix160 octets contre152 pour la constante,
 Natural9 et les autres refus restent conservés. Le [témoin du driver](test/benchmarks/reports/ground-refusal-contract-20261101/README.md)
 possède maintenant source/accélération, contrôle, réponse et limites du premier
 minimum natif strict :128 octets, aucun rollout/appel/crédit supplémentaire.
-Les49 configurations ciblées gardent CSV, résultats, mesures et anciens stdout
-exacts ;18/19 refus natifs, quatre de support et un terminal par OS restent ouverts.
+Les49 configurations de ce diagnostic conservaient CSV, résultats, mesures et anciens
+stdout exacts ; leurs18/19 refus natifs ont motivé le raccord ci-dessous.
 Douze variantes/cinq catégories par OS, seul CTest Lab et quatre revues ciblées
 passent. Le petit score peut cacher un jerk1127,69 pour1024 ; aucune tolérance
 relâchée. Le [port facultatif du driver](test/benchmarks/reports/motion-driver-proposal-20261101/README.md) est désormais raccordé :
@@ -196,14 +196,22 @@ une seule proposition depuis la source fermée après refus, évaluée sous les
 portes originales et finalisée indépendamment. Aucun fit déjà accepté ne le
 sollicite ; stateless reste sans capacité, sans changement public. Quatre seuls
 contrats natifs par OS et huit revues ciblées passent ; anciennes sorties exactes.
-Suite : intégrer séparément l’implémentation physique possédée et qualifier les
-parcours affectés sur les deux OS ; aucun succès physique déduit de ce port.
+Le [raccord physique possédé](test/benchmarks/reports/actuator-hold-witness-20261101/README.md) est qualifié séparément :
+40/48 allers-retours et43 allers par OS, contre25/24 et30 au parent. Toutes
+les anciennes réussites gardent exactement CSV/travail ; six refus de support,
+un refus natif et un certificat terminal par OS restent conservés. Faits d’actionnement fermés,
+inverse libre puis vrai replay sous les portes communes ; aucun réglage relevé.
+Douze variantes/cinq catégories physiques,90 captures, cinq seuls contrats directs
+par OS puis seul Lab final,44 revues sur22 fichiers. Cinq rejeux ciblés finaux et
+60 requêtes Recast par OS gardent leurs sorties ; métadonnées+16 octets admis
+sous les mêmes plafonds. Prototype de diagnostic retiré des sources. Suite :
+expliquer les six refus de support depuis la source et le contrat de segment,
+puis le refus natif et le certificat terminal restants ; aucun mode physique SDK généralisé.
 Preuves compactées, scratch borné ; gprofng ne démarre pas son timer CPU, tables
 vides malgré ses commandes d’affichage réussies. Aucun profil CPU ou gain annoncé,
 ni capacité physique publique généralisée.
-Les18/19 refus natifs restent bornés sans preuve d’infaisabilité. Pas de phase de
-recherche supplémentaire sans contre-exemple faisable. Source fermée, aucune
-projection, hausse de budget ou relance implicite. Perturbations, dense et ports
+Les huit refus restants par OS ne prouvent aucune infaisabilité. Source fermée,
+aucune projection, hausse de budget ou relance implicite. Perturbations, dense et ports
 restent ouverts ; compteur128/222 inchangé.
 Le [noyau de contrôles](test/benchmarks/reports/motion-control-search-20261031/README.md) est désormais séparé de son évaluateur : contrat statique,
 état local et phases bornées partagés ; ancien chemin inline supprimé. Trois seuls

@@ -9,7 +9,7 @@
 #include <iostream>
 #include <limits>
 
-#include "../../src/physics/motion_driver_rollout.h"
+#include "../../src/physics/velocity_control_map.h"
 #include "ground_terminal_linear_sequence.h"
 #include "ground_world_fixture.h"
 

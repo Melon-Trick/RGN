@@ -101,6 +101,10 @@ public:
         ++finalizations_;
         return source_.immediate(input, control, work);
     }
+    [[nodiscard]] motion_detail::MotionDriverControlProposal
+    proposeControl(const motion_detail::MotionDriverRolloutInput& input) const override {
+        return source_.proposeControl(input);
+    }
     [[nodiscard]] std::optional<DriverSelectionWitness> witness() const noexcept {
         return witness_;
     }

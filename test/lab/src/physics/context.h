@@ -98,6 +98,9 @@ struct PhysicsLinearBranchSource {
     PhysicsState observation;
     Vec3 gravity;
     float simulationTime;
+    // Optional owned actuation facts from this exact capture. Legacy/scripted
+    // sources can omit them explicitly; absence grants no inverse capability.
+    std::optional<PhysicsActuationObservation> actuator{std::nullopt};
 };
 
 // Private synchronous context contract for World lifecycle and step orchestration.

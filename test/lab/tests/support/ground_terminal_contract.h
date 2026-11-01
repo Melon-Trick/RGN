@@ -25,7 +25,7 @@
 #include "../../src/physics/command_sequence.h"
 #include "../../src/physics/context.h"
 #include "../../src/physics/continuation.h"
-#include "../../src/physics/motion_driver_rollout.h"
+#include "../../src/physics/velocity_control_map.h"
 #include "../../src/physics/world_attempt.h"
 #include "ground_attempt_journey.h"
 #include "ground_continuation.h"

@@ -23,6 +23,7 @@
 
 #include "../../src/physics/context.h"
 #include "../../src/physics/motion_driver_rollout.h"
+#include "../../src/physics/velocity_control_map.h"
 #include "../../src/physics/world_attempt.h"
 #include "ground_world_fixture.h"
 #include "world_inputs_contract.h"

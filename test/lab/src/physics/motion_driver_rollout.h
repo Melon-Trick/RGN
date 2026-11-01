@@ -4,45 +4,20 @@
 #include <rgn/motion/models/motion_model_validation.h>
 #include <rgn/motion/models/navigation_motion_model.h>
 #include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/test_lab/physics/step.h>
 
-#include <array>
 #include <cmath>
 #include <concepts>
 #include <cstddef>
 #include <limits>
 #include <optional>
 #include <stdexcept>
-#include <utility>
 
 #include "context.h"
+#include "velocity_control_map.h"
+#include "velocity_servo_proposal.h"
 
 namespace rgn::test_lab::physics_detail {
-
-// Pure caller-owned linear map of the seven normalized driver actuators, in
-// their declared order. Required coefficients: no hidden speeds/defaults or
-// vehicle/brake semantics. Zero coefficients explicitly disable an actuator.
-struct VelocityControlMap {
-    std::array<Vec3, 7> coefficients;
-    [[nodiscard]] bool valid() const noexcept {
-        for (const auto value : coefficients)
-            if (!value.finite())
-                return false;
-        return true;
-    }
-    [[nodiscard]] Vec3 request(const NavigationMotionControl& control) const noexcept {
-        const std::array values{control.throttle,
-                                control.brake,
-                                control.steering,
-                                control.pitch,
-                                control.yaw,
-                                control.roll,
-                                control.lift};
-        Vec3 result;
-        for (std::size_t i = 0; i < values.size(); ++i)
-            result += coefficients[i] * values[i];
-        return result;
-    }
-};
 
 template <class Branch>
 concept LinearPhysicsBranch = PhysicsBranchReplay<Branch> && requires(const Branch& branch) {
@@ -93,6 +68,22 @@ public:
     }
     [[nodiscard]] float sourceTime() const noexcept {
         return source_->simulationTime;
+    }
+    [[nodiscard]] motion_detail::MotionDriverControlProposal
+    proposeControl(const motion_detail::MotionDriverRolloutInput& input) const override {
+        // The zero value is used only for the common request/source validation;
+        // no prediction or actuation is performed by this calculation boundary.
+        validate(input, {});
+        if (!source_->actuator)
+            return {motion_detail::MotionDriverProposalStatus::unsupported, {}};
+        const auto request = proposeServoSourceVelocity(*source_->actuator, input.deltaTime);
+        const auto control = request ? control_.controlFor(*request) : std::nullopt;
+        return control ? motion_detail::
+                             MotionDriverControlProposal{motion_detail::MotionDriverProposalStatus::
+                                                             available,
+                                                         *control}
+                       : motion_detail::MotionDriverControlProposal{
+                             motion_detail::MotionDriverProposalStatus::unavailable, {}};
     }
     [[nodiscard]] motion_detail::MotionDriverPrediction
     evaluate(const motion_detail::MotionDriverRolloutInput& input,

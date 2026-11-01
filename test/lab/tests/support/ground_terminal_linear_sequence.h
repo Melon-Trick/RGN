@@ -6,7 +6,7 @@
 #include <cstddef>
 
 #include "../../src/physics/command_sequence.h"
-#include "../../src/physics/motion_driver_rollout.h"
+#include "../../src/physics/velocity_control_map.h"
 #include "ground_terminal_sequence.h"
 
 namespace rgn::test_lab::test::ground {

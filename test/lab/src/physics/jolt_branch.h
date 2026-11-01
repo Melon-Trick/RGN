@@ -3,6 +3,7 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/test_lab/physics/step.h>
+#include <rgn/test_runtime/jolt_runtime.h>
 
 #include <array>
 #include <cstddef>
@@ -129,6 +130,9 @@ private:
     PhysicsState sourceState_;
     PhysicsSourceStamp sourceStamp_;
     Vec3 sourceGravity_;
+    // Other actuator fields already live in the owned body/input records.
+    // Only pending force needs this additional captured value; no World borrow.
+    Vec3 sourceForce_;
     float sourceTime_{};
     float time_{};
     PhysicsBranchPhase phase_{PhysicsBranchPhase::empty};

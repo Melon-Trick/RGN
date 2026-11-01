@@ -29,6 +29,8 @@ public:
     mutable std::size_t evaluations{}, finalizations{};
     mutable NavigationMotionControl lastControl;
     mutable float lastInterval{};
+    mutable std::size_t proposals{};
+    motion_detail::MotionDriverControlProposal offer;
     [[nodiscard]] bool valid() const noexcept override {
         return available;
     }
@@ -59,6 +61,11 @@ public:
         if (failImmediate)
             throw DriverObservationFailure{};
         return response(input);
+    }
+    motion_detail::MotionDriverControlProposal
+    proposeControl(const motion_detail::MotionDriverRolloutInput&) const override {
+        ++proposals;
+        return offer;
     }
 
 private:
@@ -143,6 +150,13 @@ inline void driverWitnessCase(float scale, float sign, float interval) {
         requireInputs(!observed.valid(), "validity delegates without synthesizing a capability");
         source.available = true;
         requireInputs(observed.valid(), "available capability is forwarded");
+        source.offer = {motion_detail::MotionDriverProposalStatus::available, control};
+        const auto offer = observed.proposeControl(input);
+        requireInputs(
+            offer.status == motion_detail::MotionDriverProposalStatus::available
+                && sameObservedControl(offer.control, control) && source.proposals == 1
+                && work == 0,
+            "transparent observer forwards optional control capability without model work");
         driverWitnessFailure(observed, source, input, control, work, false);
         const auto prediction = observed.evaluate(input, control, work);
         const auto first = observed.witness();
