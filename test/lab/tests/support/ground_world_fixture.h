@@ -13,9 +13,11 @@
 #include <rgn/test_lab/terrain.h>
 
 #include <cmath>
+#include <concepts>
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace rgn::test_lab::test::ground {
 inline void require(bool value, const char* message) {
@@ -23,17 +25,28 @@ inline void require(bool value, const char* message) {
         throw std::runtime_error(message);
 }
 
+// Fixture-only configuration of fresh inputs, BEFORE terrain/Engine/World exist.
+// The caller owns setup through this synchronous call. It may change the local
+// Scenario but must not retain its references or mutate external navigation.
+// Failure propagates before any consumer/physical application, without retry.
+// No callback/Scenario view is retained; setup costs belong to its implementation.
+template <class Setup>
+concept GroundFixtureSetup = requires(const Setup& setup, Scenario& scenario) {
+    { setup(scenario) } -> std::same_as<void>;
+};
+
 // Shared physical Ground fixture. All owners outlive the synchronous callback;
 // its result must not borrow them.
 // This is test-only composition; it changes no public configuration/default.
 // The original host scenario, route settings and sleeping permission are preserved.
-template <class Consumer>
-auto withFixture(float scale,
-                 bool turn,
-                 bool reverse,
-                 bool barrier,
-                 SmoothingMode smoothing,
-                 Consumer&& consume) {
+template <GroundFixtureSetup Setup, class Consumer>
+auto withConfiguredFixture(float scale,
+                           bool turn,
+                           bool reverse,
+                           bool barrier,
+                           SmoothingMode smoothing,
+                           const Setup& setup,
+                           Consumer&& consume) {
     const auto point = [&](float x, float y, float z) {
         return Vec3{turn ? y : x, turn ? x : y, z} * scale;
     };
@@ -56,6 +69,8 @@ auto withFixture(float scale,
     scenario.obstacle.travelDistance = 0;
     if (barrier)
         scenario.terrain.staticBoxes.push_back({point(0, 0, 1), Vec3{1, 1, 1} * scale, {}});
+    setup(scenario);
+    require(scenario.valid(), "explicit configured Ground fixture inputs");
     const Terrain terrain{scenario};
     require(terrain.valid(), "physical source terrain");
     GroundBuildSettings ground;
@@ -99,5 +114,24 @@ auto withFixture(float scale,
             "sleep permission does not immediately stop an active body");
     require(world.allowSleeping(true), "host explicitly permits solver-owned rest");
     return consume(scenario, settings, engine, *agent, world, centerOffset);
+}
+
+// Historical composition keeps its inputs/order and selects the identity setup.
+// One static no-op callback, no additional owner, runtime setting or allocation.
+template <class Consumer>
+auto withFixture(float scale,
+                 bool turn,
+                 bool reverse,
+                 bool barrier,
+                 SmoothingMode smoothing,
+                 Consumer&& consume) {
+    return withConfiguredFixture(
+        scale,
+        turn,
+        reverse,
+        barrier,
+        smoothing,
+        [](Scenario&) noexcept {},
+        std::forward<Consumer>(consume));
 }
 } // namespace rgn::test_lab::test::ground

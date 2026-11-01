@@ -1,0 +1,32 @@
+{
+  "reference_report": "test\\benchmarks\\reports\\ground-terminal-profile-20261101",
+  "rows": [
+    {
+      "platform": "windows",
+      "journeys": 48,
+      "exact_metrics_prediction_csv": 48,
+      "direct_ctests": 3,
+      "original_stdout_exact": 3,
+      "new_contract_categories": 5,
+      "new_contract_cases": 18,
+      "binary": {
+        "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\test\\lab\\rgn.lab-physics-branch.exe",
+        "sha256": "833c0fad75a9de53f82f7ce4c558363a3489d4cd2ca81248ea9d84eca4d5fc1c"
+      }
+    },
+    {
+      "platform": "linux",
+      "journeys": 48,
+      "exact_metrics_prediction_csv": 48,
+      "direct_ctests": 3,
+      "original_stdout_exact": 3,
+      "new_contract_categories": 5,
+      "new_contract_cases": 18,
+      "binary": {
+        "path": "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/Linux/editor-headless/test/lab/rgn.lab-physics-branch",
+        "sha256": "ab56e06c084405a372e380ea14aecb2c0eaf1087b47ae06c839b695a3a6a74e9"
+      }
+    }
+  ],
+  "scope": "Fixture boundary qualification only. The separate extended body matrix retains two original refusals; no new runtime capability inferred."
+}

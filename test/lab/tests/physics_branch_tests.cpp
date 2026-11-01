@@ -59,6 +59,7 @@
     #include "support/ground_journey_cli.h"
     #include "support/ground_terminal_contract.h"
     #include "support/ground_terminal_journey_contract.h"
+    #include "support/ground_world_fixture_contract.h"
 #endif
 
 // Jolt's prelude precedes its narrower headers.
@@ -941,6 +942,7 @@ int main(int argc, char** argv) {
                      " storage_refusals=1 unavailable_refusals=2 quota_refusals=1 "
                      "unsupported_refusals=1\n";
 #if defined(RGN_HAS_GROUND)
+        test::ground::groundWorldFixtureContracts();
         test::ground::resolvedGoalContracts<test::ground::AttemptJourney>();
         test::ground::driverSelectionObservationContracts();
         test::ground::groundContinuationContracts();

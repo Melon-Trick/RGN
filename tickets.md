@@ -293,6 +293,14 @@ affaiblie. Suite prioritaire : contrat de continuation physique avant publicatio
 déclenchement et freinage anticipé sous les mêmes crédits ; puis anciens48 cas.
 Dense,actions et mutations après publication restent ouverts. Compteur128/222,
 11 tickets inchangés ; aucune qualification globale déduite.
+La [configuration de fixture avant propriétaires](test/benchmarks/reports/ground-fixture-setup-20261101/README.md)
+est qualifiée séparément : setup const sous concept,Scenario validé avant
+Terrain/Engine/World,wrapper historique identité et exceptions sans retry.
+Dix-huit cas/cinq catégories par OS,trois seuls CTests par OS,huit revues
+strictes/cognitives passent ;96 CSV/métriques/prédictions historiques exacts.
+Raccord du point d’entrée limité à un include/un appel ; aucune nouvelle
+capacité physique publique ni correction des deux refus corporels déduite.
+
 
 Dense, contacts/actions et parités physiques publiques restent ouverts ;
 aucune clôture de ticket ni nouvelle case globale déduite de ces48 parcours. La [réparation
