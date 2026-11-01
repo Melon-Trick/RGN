@@ -9,13 +9,18 @@
 #include <cmath>
 
 namespace rgn {
-bool MovementController::anticipationRequired(const MovementState& state, float deltaTime) const {
+bool MovementController::anticipationRequired(const MovementState& state,
+                                              float deltaTime,
+                                              bool allowDiscrete) const {
     if (!settings_.maximumPredictionSteps || !motionPlan_ || !motionPlan_->constraint()
-        || !hasTrajectory() || braking_ || !valid() || !state.valid() || !std::isfinite(deltaTime)
-        || deltaTime <= 0)
+        || (!allowDiscrete && !hasTrajectory()) || braking_ || !valid() || !state.valid()
+        || !std::isfinite(deltaTime) || deltaTime <= 0)
         return false;
     // Curvature anticipation does not certify the filtered response against support.
-    // Every fitted mode needs the same bounded physical preview when coasting is unsafe.
+    // Driven composition can preview discrete plans and selects the existing
+    // transient support-brake intent on refusal. Kinematic recovery preserves
+    // its curve-only anticipation: repeating its discrete tracking command would
+    // not change the failed motion. Both reuse this same coast calculation.
     // Avoid a rollout when coasting stays supported throughout the braking/jerk response
     // horizon. This is a broad-phase trigger, not a stopping-distance certificate.
     const float responseDistance = state.velocity.lengthSquared() / (2 * agent_.maximumDeceleration)

@@ -195,8 +195,17 @@ motion_detail::prepareDrivenStep(MovementController& controller,
     }
     motion_detail::ControllerStepTransaction transaction(controller);
     const auto state = observed.movementState();
+    // A discrete follower has no curvature-anticipation command. After a
+    // factual prefix refusal, reuse the controller's transient support brake
+    // instead of fitting the same failed tracking request again. The model,
+    // native dynamic limits, support and final receipt still own acceptance;
+    // neither caller braking mode nor ordered route/arrival is changed here.
+    const bool supportBrake = anticipate && !controller.hasTrajectory() && !controller.isBraking();
     const auto intent =
-        motion_detail::ControllerIntentAccess::follow(controller, state, deltaTime, anticipate);
+        supportBrake
+            ? motion_detail::ControllerIntentAccess::supportBrake(controller, state, deltaTime)
+            : motion_detail::ControllerIntentAccess::follow(
+                  controller, state, deltaTime, anticipate);
     auto command = intent;
     if (!command.valid) {
         result.status = NavigationDrivenStatus::commandRejected;
@@ -221,7 +230,7 @@ motion_detail::prepareDrivenStep(MovementController& controller,
                                         settings,
                                         observed,
                                         command,
-                                        controller.isBraking(),
+                                        controller.isBraking() || supportBrake,
                                         deltaTime,
                                         support);
     result.modelSteps = body.modelSteps;

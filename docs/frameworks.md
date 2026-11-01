@@ -269,9 +269,15 @@ Recast par OS exacts. Le [raccord physique](../test/benchmarks/reports/physical-
 `test/lab/src/physics/driven_prediction.h` compose ce contrat avec le concept
 `ContinuingPhysicsBranch` : une reprise initiale puis une source scoped par pas,
 commande finale sur le rollout initial. Travail cumulatif, report/erreurs sans
-application ; aucune allocation propre ni worker supplémentaire.41/48 parcours
-privés par OS, les40 réussites antérieures conservées ; le déclencheur discret
-et sept refus restent ouverts. Aucun contact public généralisé. Le [noyau de sélection partagé](../test/benchmarks/reports/motion-control-search-20261031/README.md)
+application ; aucune allocation propre ni worker supplémentaire. Le
+[contrat discret piloté](../test/benchmarks/reports/driven-discrete-preview-20261101/README.md)
+partage désormais le déclencheur natif et réutilise la phase `supportBrake` du
+contrôleur après refus de préfixe, via `ControllerIntentAccess::supportBrake`.
+Fitting/support/reçu gardent leurs portes, mode persistant et suivi cinématique
+historique inchangés.42/48 parcours par OS, les41 réussites du parent conservées ;
+quatre seuls CTests directs,12 variantes/cinq catégories et60 requêtes Recast
+par OS. Six refus restent ouverts.108 piles GDB du thread principal, CSV/stdout
+exacts ; pas de pourcentage CPU ou gain déduit. Aucun contact public généralisé. Le [noyau de sélection partagé](../test/benchmarks/reports/motion-control-search-20261031/README.md)
 `motion/models/motion_driver_search.h` consomme `MotionControlEvaluator` et rend
 `MotionControlSelection` : état local, faisabilité/sondage/acceptation bornés,
   [modèle couplé local](../test/benchmarks/reports/control-coupling-20261031/README.md)

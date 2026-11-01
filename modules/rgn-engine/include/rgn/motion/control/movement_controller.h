@@ -9,7 +9,10 @@
 #include <rgn/motion/trajectory/navigation_trajectory.h>
 #include <rgn/motion/trajectory/navigation_trajectory_tracker.h>
 #include <rgn/navigation/configuration/navigation_defaults.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 
+#include <cstddef>
 #include <optional>
 
 namespace rgn {
@@ -159,14 +162,15 @@ public:
     /// braking recovery. The coasting chord alone does not bound the tracker through later turns.
     /// Fitted and discrete plans share this finite preview. Curvature anticipation applies only
     /// to fitted plans; a refused discrete prefix proceeds to certified braking recovery.
-    /// Zero prediction and caller-selected braking keep reactive behavior; the horizon is unchanged.
-    /// Horizon exhaustion is not a complete stopping certificate or a guarantee of future progress.
-    /// The preview does not simulate host avoidance, contacts or traversal actions, nor refund
-    /// cooperative checks or host callback effects. Arrival still requires ordered arc progress.
-    /// If tracking cannot produce a physical step, try certified braking without consuming
-    /// rejected tracking state or declaring arrival. A missing visible target cannot suppress
-    /// braking/holding inside retained support. The progress monitor stays active; unsafe
-    /// braking/holding is still refused and the caller's persistent braking mode is preserved.
+    /// Zero prediction and caller-selected braking keep reactive behavior; the horizon is
+    /// unchanged. Horizon exhaustion is not a complete stopping certificate or a guarantee of
+    /// future progress. The preview does not simulate host avoidance, contacts or traversal
+    /// actions, nor refund cooperative checks or host callback effects. Arrival still requires
+    /// ordered arc progress. If tracking cannot produce a physical step, try certified braking
+    /// without consuming rejected tracking state or declaring arrival. A missing visible target
+    /// cannot suppress braking/holding inside retained support. The progress monitor stays active;
+    /// unsafe braking/holding is still refused and the caller's persistent braking mode is
+    /// preserved.
     [[nodiscard]] MovementCommand update(const MovementState& state, float deltaTime);
     /// Brake to rest under the ordinary acceleration/jerk and retained terrain constraints.
     /// Keeps route cursors and never reports destination arrival. Resuming retains the route;
@@ -196,10 +200,12 @@ private:
     };
     [[nodiscard]] MovementCommand
     followIntent(const MovementState&, float deltaTime, bool anticipate);
+    [[nodiscard]] MovementCommand supportBrakingIntent(const MovementState&, float deltaTime);
     [[nodiscard]] motion_detail::ControllerIntent
     makeIntent(const MovementState&, float deltaTime, bool anticipate, StepIntent);
     void recordIntent(const MovementState&, const MovementCommand&, float deltaTime);
-    [[nodiscard]] bool anticipationRequired(const MovementState&, float deltaTime) const;
+    [[nodiscard]] bool
+    anticipationRequired(const MovementState&, float deltaTime, bool allowDiscrete = false) const;
     [[nodiscard]] bool permitsPrediction(const MovementState&,
                                          const MovementCommand&,
                                          float deltaTime,

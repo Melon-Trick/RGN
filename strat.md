@@ -240,21 +240,27 @@ travail cumulé doit rester représentable avant publication du suivi/origine ;
 refus, report, parking et erreurs gardent leurs faits et leurs débits. Six variantes,
 cinq catégories/deux producteurs, quatre seuls contrats directs par OS et huit
 revues ciblées ; anciens stdout et60 requêtes Recast par OS exacts. Le
-[raccord physique du préfixe](test/benchmarks/reports/physical-driven-preview-20261101/README.md) compose désormais ce propriétaire avec
+[raccord physique du préfixe](test/benchmarks/reports/physical-driven-preview-20261101/README.md) compose ce propriétaire avec
 `withCurrentSource` : source intermédiaire pour la prévision, observation initiale
-pour la commande finale, aucun worker/capacité supplémentaire. Seul contrat Lab
-par OS,30 variantes/cinq catégories et12 reports conservant le coût du préfixe ;
-dix revues ciblées passent. Les48 parcours par OS conservent les40 anciennes
-réussites :41 allers-retours et44 allers,44 CSV entièrement exacts. Quatre traces
-changent ; trois ne changent que le travail, une termine désormais réellement.
-Cinq refus de support, un natif et un terminal restent ouverts. Le déclencheur
-natif exclut encore les plans discrets ; suite : isoler cette cause commune et
-son contrat de freinage, sans changer le suivi cinématique historique.
+pour la commande finale, aucun worker/capacité supplémentaire. Le
+[contrat discret piloté](test/benchmarks/reports/driven-discrete-preview-20261101/README.md) est maintenant corrigé dans le noyau : même
+déclencheur de coasting, intention transitoire `supportBrake` existante après
+refus, fitter/support/reçu indépendants et suivi cinématique historique conservés.
+Douze variantes/cinq catégories, quatre seuls CTests directs par OS,12 revues
+ciblées et60 requêtes Recast par OS passent ; anciens stdout exacts hors ligne
+de contrat. Les48 parcours par OS conservent les41 réussites du parent :
+42 allers-retours et45 allers,36 CSV plats/courbes entièrement exacts. Sur12 CSV
+linéaires avec obstacle modifiés, sept ne changent que le travail. Quatre refus
+de support, un natif et un terminal restent ouverts. Le coasting directionnel
+n’est pas un certificat d’arrêt ; suite : qualifier les captures avant contact
+et examiner les chemins Jolt d’application/replay avant toute optimisation.
 Aucun nouveau mode/ABI, défaut ou plafond augmenté.
-Preuves compactées, scratch borné ; gprofng ne démarre pas son timer CPU, tables
-vides malgré ses commandes d’affichage réussies. Aucun profil CPU ou gain annoncé,
-ni capacité physique publique généralisée.
-Les sept refus restants par OS ne prouvent aucune infaisabilité. Source fermée,
+Preuves compactées, scratch borné. Le GDB final collecte108 piles du thread
+principal sans rebuild ; CSV/stdout physiques restent exacts. Les piles montrent
+notamment Jolt et ses synchronisations ; aucun pourcentage CPU/gain déduit, ni
+profil CPU de tous les threads ou capacité physique publique généralisée.
+L’ancien gprofng reste inconclusif. Les six refus restants par OS ne prouvent
+aucune infaisabilité. Source fermée,
 aucune projection, hausse de budget ou relance implicite. Perturbations, dense et ports
 restent ouverts ; compteur128/222 inchangé. Aucune récupération arbitraire d’exception ou capacité publique qualifiée. Aucun
 World vivant restauré ou modèle stateless chargé d'un World.

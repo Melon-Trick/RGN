@@ -134,7 +134,10 @@ IntentDirection prepareIntentDirection(const NavigationAgentProfile& agent,
 /// no allocation, retained state, callbacks or publication. Later filtering,
 /// prediction, oracle/allocation and reclamation costs remain separate. This
 /// corrects preparation ownership; no asymptotic or CPU improvement is claimed.
-Vec3 representableIntentVelocity(Vec3 position, Vec3 requested, float maximumSpeed, float step) noexcept {
+Vec3 representableIntentVelocity(Vec3 position,
+                                 Vec3 requested,
+                                 float maximumSpeed,
+                                 float step) noexcept {
     return integrateKinematicPosition(position, requested, step) == position
                ? representableProgressVelocity(position, requested, maximumSpeed, step)
                : requested;
@@ -371,6 +374,10 @@ bool MovementController::valid() const noexcept {
 MovementCommand
 MovementController::followIntent(const MovementState& state, float deltaTime, bool anticipate) {
     return makeIntent(state, deltaTime, anticipate, StepIntent::tracking).motion;
+}
+MovementCommand MovementController::supportBrakingIntent(const MovementState& state,
+                                                         float deltaTime) {
+    return makeIntent(state, deltaTime, false, StepIntent::supportBrake).motion;
 }
 motion_detail::ControllerIntent MovementController::makeIntent(const MovementState& state,
                                                                float deltaTime,

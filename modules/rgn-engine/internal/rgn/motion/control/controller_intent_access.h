@@ -1,5 +1,8 @@
 #pragma once
 #include <rgn/motion/control/movement_controller.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+
+#include <cstddef>
 namespace rgn::motion_detail {
 /// Shared geometric tracking. Consumers certify their own physical step before recording progress.
 class ControllerIntentAccess final {
@@ -27,6 +30,11 @@ public:
     follow(MovementController& c, const MovementState& s, float dt, bool anticipate) {
         return c.followIntent(s, dt, anticipate);
     }
+    // Transient geometric stop only. The consumer must fit/certify its physical
+    // response; this does not change the caller's braking mode or declare arrival.
+    static MovementCommand supportBrake(MovementController& c, const MovementState& s, float dt) {
+        return c.supportBrakingIntent(s, dt);
+    }
     /// One certified physical step on a private snapshot, without recursive prediction.
     /// The caller accounts for this step in its own forecast budget.
     static MovementCommand step(MovementController& c, const MovementState& s, float dt) {
@@ -37,7 +45,7 @@ public:
         c.recordIntent(s, intent, dt);
     }
     static bool predict(const MovementController& c, const MovementState& s, float dt) {
-        return c.anticipationRequired(s, dt);
+        return c.anticipationRequired(s, dt, true);
     }
     static std::size_t predictionSteps(const MovementController& c) {
         return c.settings_.maximumPredictionSteps;

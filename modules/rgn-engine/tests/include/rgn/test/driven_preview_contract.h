@@ -10,16 +10,24 @@
 #include <rgn/motion/control/prediction/driven_preview.h>
 #include <rgn/motion/models/motion_driver_rollout.h>
 #include <rgn/motion/models/navigation_motion_model.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/motion/trajectory/smoothing_mode.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/test/counted_motion_model.h>
 #include <rgn/test/motion_plan_fixture.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
+#include <rgn/world/geometry/trajectory_segment_query.h>
 
 #include <array>
 #include <cstddef>
 #include <iostream>
 #include <limits>
+#include <memory>
 #include <optional>
 #include <stdexcept>
+#include <string_view>
 
 namespace rgn::test::driven_preview_contract {
 using namespace motion_detail;
@@ -307,6 +315,128 @@ inline void preflight(const MovementController& route, NavigationDrivenState sta
                 && counted.calls() == 0,
             "invalid observation/preflight never invokes the model");
 }
+class DiscreteSupport final : public TrajectoryConstraint {
+public:
+    Vec3 direction;
+    float scale;
+    DiscreteSupport(Vec3 axis, float size) : direction(axis), scale(size) {}
+    TrajectoryConstraintStamp stamp() const override {
+        return {navigation_domains::volume, 1, 1};
+    }
+    bool contains(Vec3 point) const override {
+        return permitsSegment(point, point, 0);
+    }
+    bool permitsSegment(Vec3 a, Vec3 b, float radius) const override {
+        const auto inside = [&](Vec3 p) {
+            const float along = dot(p, direction);
+            return along + radius <= .05F * scale && along - radius >= -2 * scale;
+        };
+        return validTrajectorySegmentInput(a, b, radius) && inside(a) && inside(b);
+    }
+};
+class PassiveModel final : public INavigationMotionModel {
+public:
+    Vec3 escape;
+    explicit PassiveModel(Vec3 displacement = {}) : escape(displacement) {}
+    std::string_view name() const noexcept override {
+        return "passive-preview-fixture";
+    }
+    bool valid() const noexcept override {
+        return true;
+    }
+    NavigationMotionStep step(const NavigationMotionState& state,
+                              const NavigationMotionControl&,
+                              const NavigationMotionEnvironment&,
+                              float dt) const override {
+        NavigationMotionStep result;
+        result.state = state;
+        result.state.transform.translation += state.linearVelocity * dt + escape;
+        return result;
+    }
+};
+class DeferredBrake final : public IDrivenIntentSelection {
+public:
+    mutable std::optional<MovementCommand> intent;
+    DrivenIntentSelection select(const MovementCommand& command) const override {
+        intent = command;
+        return DrivenIntentSelection::deferBody;
+    }
+};
+inline void discrete(float scale, float sign, bool turn) {
+    const Vec3 axis = turn ? Vec3{0, sign, 0} : Vec3{sign, 0, 0};
+    NavigationAgentProfile profile;
+    profile.radius = .001F * scale;
+    profile.height = .002F * scale;
+    profile.maximumSpeed = 2 * scale;
+    profile.maximumAcceleration = profile.maximumDeceleration = 8 * scale;
+    profile.maximumJerk = 64 * scale;
+    static_cast<void>(profile.domains.allow(navigation_domains::volume));
+    MovementControllerSettings tracking;
+    tracking.predictionSteps(3);
+    tracking.waypointTolerance = tracking.arrivalTolerance = .01F * scale;
+    tracking.lookAheadDistance = tracking.slowdownDistance = .25F * scale;
+    MovementController cursor{profile, tracking};
+    Path path;
+    path.points = {PathPoint{{}}, PathPoint{-axis * scale}};
+    for (auto& p : path.points) {
+        p.direction = p.facingDirection = -axis;
+        p.recommendedSpeed = scale;
+        p.clearance = scale;
+    }
+    MotionPlanSettings planSettings;
+    planSettings.smoothing.mode = SmoothingMode::linear;
+    require(cursor.setMotionPlan(MotionPlan::buildConstrained(
+                path, std::make_shared<DiscreteSupport>(axis, scale), profile.radius, planSettings))
+                && !cursor.hasTrajectory(),
+            "fixture keeps the explicitly discrete retained plan");
+    const auto before = snapshotMotionController(cursor);
+    require(before.has_value(), "discrete controller checkpoint admitted");
+    NavigationDrivenState state;
+    state.motion.state.transform.forward = -axis;
+    state.motion.state.linearVelocity = axis * (.5F * scale);
+    const PassiveModel model;
+    CountedMotionModel counted{model};
+    const StatelessMotionDriverRollout rollout{counted};
+    const auto settings = dynamics();
+    require(requiresDrivenPreview(cursor, rollout, settings, state, interval),
+            "unsafe discrete coast must request the configured driven prefix");
+    DeferredBrake selection;
+    std::optional<NavigationDrivenStepOrigin> origin{NavigationDrivenStepOrigin::hostParking};
+    const auto deferred =
+        prepareDrivenStep(cursor, rollout, settings, state, interval, true, &origin, &selection);
+    require(deferred.deferredIntent && selection.intent && !origin && counted.calls() == 0
+                && selection.intent->desiredVelocity == Vec3{} && !selection.intent->reachedPathEnd
+                && selection.intent->remainingDistance > 0,
+            "forecast refusal selects a transient stop intent before fitting, never arrival");
+    unchanged(cursor, *before);
+    const auto candidate =
+        prepareDrivenStep(cursor, rollout, settings, state, interval, true, &origin, nullptr);
+    require(candidate.movement.movement.valid && origin == NavigationDrivenStepOrigin::model
+                && candidate.movement.next.motion.state.linearVelocity
+                       == state.motion.state.linearVelocity
+                && !candidate.movement.movement.reachedPathEnd && !cursor.isBraking()
+                && candidate.movement.modelSteps == counted.calls(),
+            "unresponsive physics remains moving; transient intent cannot park or change mode");
+    const auto accepted = snapshotMotionController(cursor);
+    const PassiveModel escaping{axis * scale};
+    CountedMotionModel escapeCount{escaping};
+    const StatelessMotionDriverRollout rejected{escapeCount};
+    origin = NavigationDrivenStepOrigin::hostParking;
+    const auto refusal =
+        prepareDrivenStep(cursor, rejected, settings, state, interval, true, &origin, nullptr);
+    require(!refusal.movement.movement.valid && !origin && escapeCount.calls() > 0
+                && refusal.movement.status == NavigationDrivenStatus::supportRejected && accepted,
+            "transient braking still passes the independent swept-support and native gates");
+    unchanged(cursor, *accepted);
+    auto safe = state;
+    safe.motion.state.transform.translation = -axis * scale;
+    const auto disabled = owner(cursor, 0);
+    require(!requiresDrivenPreview(cursor, rollout, settings, safe, interval)
+                && !requiresDrivenPreview(disabled, rollout, settings, state, interval)
+                && !requiresDrivenPreview(cursor, rollout, settings, state, 0)
+                && state.motion.state.transform.translation == Vec3{},
+            "safe/disabled/invalid preview retains the original scope and immutable observation");
+}
 template <class MakeController>
 void run(MakeController&& make) {
     for (float scale : {.5F, 1.F, 2.F})
@@ -324,5 +454,10 @@ void run(MakeController&& make) {
             preflight(route, state);
         }
     std::cout << "driven_preview variants=6 categories=5 producers=2\n";
+    for (float scale : {.5F, 1.F, 2.F})
+        for (float sign : {-1.F, 1.F})
+            for (bool turn : {false, true})
+                discrete(scale, sign, turn);
+    std::cout << "driven_discrete variants=12 categories=5\n";
 }
 } // namespace rgn::test::driven_preview_contract
