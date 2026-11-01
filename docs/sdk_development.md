@@ -255,8 +255,17 @@ sa sérialisation jusqu’au retour. Cela ne fournit ni prédicteur d’action,
 validation vivante, enveloppe continue, permission d’application ou acquittement.
 Les propositions d’action restent chez leur propriétaire existant ; les effets
 externes ne sont pas une transaction de publication interne.
-Suite : qualifier la capture Lab sur cette entrée, les parcours perturbés/denses
-et les ports avant exposition. Aucun mode SDK/C/Java/Studio de contact livré.
+La [capture Lab via Service](../test/benchmarks/reports/lab-service-capture-20261101/README.md)
+qualifie maintenant le producteur capturé réel sur cette entrée : trente variantes,
+cinq catégories et six applications World par OS. La fixture fournit son terrain,
+ses réglages et ses bornes sous une vue immuable ; le Service utilise son propre
+provider/curseur, et le contrôleur de référence le même leaf. Mêmes contrôles,
+états, intégrations/crédits et provenance ; revalidation et acquittement restent
+chez WorldAttempt. Un stamp terrain/origine reste un fait logique : la mutation
+de World après préparation peut toujours refuser l’application sans effet physique.
+Suite : séparer préparation/application des séquences terminales, puis composer
+le parcours Service complet. Perturbé/dense, enveloppe continue et ports restent
+ouverts avant exposition. Aucun mode SDK/C/Java/Studio de contact livré.
 Le scope `java-driven-receipt`
 sélectionne trois seuls gardes Java/ABI ; le main Gradle ciblé est
 `JavaDrivenReceiptTest`. Le scope C distinct `driven-receipt-abi` garde ses

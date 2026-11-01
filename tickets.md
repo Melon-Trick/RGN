@@ -367,10 +367,15 @@ le modèle public y passe par son adaptateur, sans nouvelle méthode publique.
 Trente substitutions/cinq catégories, six comparaisons publiques et six refus
 sans producteur par OS ; cinq seuls CTests avant/après, neuf revues propres, `composedReplay`55 hérité inchangé sous LINT-002 et
 111 anciennes lignes exactes. Includes directs Service réparés ; aucune allocation
-ou rétention par agent ajoutée. Suite : qualifier la capture Lab sur cette entrée
-Service, avec source/application/acquittement distincts, avant tout port public.
-Dense,actions, enveloppe continue et parités restent ouverts ;
-compteur128/222,11 tickets inchangés.
+ou rétention par agent ajoutée. La [capture Lab via Service](test/benchmarks/reports/lab-service-capture-20261101/README.md)
+qualifie maintenant trente variantes/cinq catégories et six applications réelles
+par OS : même terrain/configuration de fixture, même référence physique et mêmes
+crédits, origine et stamp terrain. Publication logique et acquittement World
+restent séparés ; mutation tardive = refus brut sans application. Trois seuls
+CTests avant/après, huit revues propres et deux CSV historiques exacts par OS.
+Suite : séparer préparation/application des séquences terminales pour composer
+le parcours Service complet, avant tout port public. Dense,actions, enveloppe
+continue et parités restent ouverts ; compteur128/222,11 tickets inchangés.
 La [configuration de fixture avant propriétaires](test/benchmarks/reports/ground-fixture-setup-20261101/README.md)
 est qualifiée séparément : setup const sous concept,Scenario validé avant
 Terrain/Engine/World,wrapper historique identité et exceptions sans retry.

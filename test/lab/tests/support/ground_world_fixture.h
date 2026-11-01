@@ -2,6 +2,7 @@
 
 #include <rgn/engine/navigation_engine.h>
 #include <rgn/engine/navigation_engine_settings.h>
+#include <rgn/engine/navigation_engine_types.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/motion/trajectory/smoothing_mode.h>
@@ -35,18 +36,27 @@ concept GroundFixtureSetup = requires(const Setup& setup, Scenario& scenario) {
     { setup(scenario) } -> std::same_as<void>;
 };
 
+// Borrowed immutable build inputs of THIS fixture, not a second configuration.
+// The consumer may build/register its own service provider synchronously. These
+// references never outlive the callback; they carry no World or body authority.
+struct GroundFixtureSource {
+    const Terrain& terrain;
+    const GroundBuildSettings& settings;
+    Aabb bounds;
+};
+
 // Shared physical Ground fixture. All owners outlive the synchronous callback;
 // its result must not borrow them.
 // This is test-only composition; it changes no public configuration/default.
 // The original host scenario, route settings and sleeping permission are preserved.
 template <GroundFixtureSetup Setup, class Consumer>
-auto withConfiguredFixture(float scale,
-                           bool turn,
-                           bool reverse,
-                           bool barrier,
-                           SmoothingMode smoothing,
-                           const Setup& setup,
-                           Consumer&& consume) {
+auto withConfiguredSourceFixture(float scale,
+                                 bool turn,
+                                 bool reverse,
+                                 bool barrier,
+                                 SmoothingMode smoothing,
+                                 const Setup& setup,
+                                 Consumer&& consume) {
     const auto point = [&](float x, float y, float z) {
         return Vec3{turn ? y : x, turn ? x : y, z} * scale;
     };
@@ -81,8 +91,8 @@ auto withConfiguredFixture(float scale,
     ground.minimumRegionSize = 1;
     ground.mergedRegionSize = 4;
     NavigationEngine engine;
-    const auto region =
-        engine.buildGround(terrain.geometry(), {point(-8, -8, -2), point(8, 8, 4)}, ground);
+    const Aabb bounds{point(-8, -8, -2), point(8, 8, 4)};
+    const auto region = engine.buildGround(terrain.geometry(), bounds, ground);
     require(bool(region), "native Ground source built from the physical triangles");
     NavigationAgentSettings settings;
     settings.body = {scenario.agent.radius, ground.agentHeight};
@@ -113,7 +123,58 @@ auto withConfiguredFixture(float scale,
     require(world.allowSleeping(false) && world.state().active,
             "sleep permission does not immediately stop an active body");
     require(world.allowSleeping(true), "host explicitly permits solver-owned rest");
-    return consume(scenario, settings, engine, *agent, world, centerOffset);
+    return consume(GroundFixtureSource{terrain, ground, bounds},
+                   scenario,
+                   settings,
+                   engine,
+                   *agent,
+                   world,
+                   centerOffset);
+}
+
+// Historical consumers keep their six arguments. This static adapter only
+// drops the source view; SAME owner/setup/order, no copied defaults, World,
+// terrain generation, callback retention or additional validation. O(1) own
+// forwarding/stack; consumer/backend/allocation/reclamation costs stay separate.
+template <GroundFixtureSetup Setup, class Consumer>
+auto withConfiguredFixture(float scale,
+                           bool turn,
+                           bool reverse,
+                           bool barrier,
+                           SmoothingMode smoothing,
+                           const Setup& setup,
+                           Consumer&& consume) {
+    return withConfiguredSourceFixture(
+        scale,
+        turn,
+        reverse,
+        barrier,
+        smoothing,
+        setup,
+        [&](const GroundFixtureSource&,
+            const Scenario& scenario,
+            const NavigationAgentSettings& settings,
+            NavigationEngine& engine,
+            NavigationEngineAgentHandle agent,
+            PhysicsWorld& world,
+            Vec3 offset) { return consume(scenario, settings, engine, agent, world, offset); });
+}
+
+template <class Consumer>
+auto withSourceFixture(float scale,
+                       bool turn,
+                       bool reverse,
+                       bool barrier,
+                       SmoothingMode smoothing,
+                       Consumer&& consume) {
+    return withConfiguredSourceFixture(
+        scale,
+        turn,
+        reverse,
+        barrier,
+        smoothing,
+        [](Scenario&) noexcept {},
+        std::forward<Consumer>(consume));
 }
 
 // Historical composition keeps its inputs/order and selects the identity setup.

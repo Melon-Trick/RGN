@@ -117,12 +117,12 @@ inline NavigationDrivenMovement reference(Fixture& fixture) {
     return result.step.movement;
 }
 
-inline bool apply(Fixture& f, const NavigationReservedDrivenMovement& candidate, Outcome outcome) {
+inline bool apply(Fixture& f, const NavigationDrivenMovement& candidate, Outcome outcome) {
     if (outcome == Outcome::staleApplication)
         require(f.journey.world.allowSleeping(true), "explicit host mutation before application");
     const auto before = f.journey.world.state();
     const auto result = f.attempt.apply(f.journey.world,
-                                        f.input.control.request(candidate.driven.next.control),
+                                        f.input.control.request(candidate.next.control),
                                         f.time,
                                         f.input.interval,
                                         PhysicsApplicationPermission::permitted);
@@ -137,19 +137,15 @@ inline bool apply(Fixture& f, const NavigationReservedDrivenMovement& candidate,
     const auto* receipt = std::get_if<PhysicsStepResult>(&result);
     require(receipt && receipt->succeeded() && f.attempt.acknowledgedSource()
                 && receipt->observation.position - f.input.anchorOffset
-                       == candidate.driven.next.motion.state.transform.translation
-                && receipt->observation.velocity
-                       == candidate.driven.next.motion.state.linearVelocity
+                       == candidate.next.motion.state.transform.translation
+                && receipt->observation.velocity == candidate.next.motion.state.linearVelocity
                 && (receipt->observation.velocity - before.velocity) / f.input.interval
-                       == candidate.driven.next.observedAcceleration,
+                       == candidate.next.observedAcceleration,
             "one real application exactly acknowledges the captured candidate and derivative");
     return true;
 }
 
-inline bool admitted(Fixture& f, Outcome outcome) {
-    PhysicsDrivenMovementPreparation captured{
-        f.attempt.preview(), f.input.original, f.input.control, f.input.anchorOffset};
-    CountedPreparation producer{captured};
+inline NavigationReservationExecution reservation(Fixture& f, Outcome outcome) {
     auto table = std::make_shared<NavigationReservations>();
     require(table->advance(1, double(f.time)) == ReservationStatus::success,
             "reservation clock matches capture");
@@ -163,8 +159,15 @@ inline bool admitted(Fixture& f, Outcome outcome) {
     const auto radius = f.journey.scenario.agent.radius + f.journey.scenario.agent.halfHeight;
     require(table->reserve(1, 1, radius, points).status == ReservationStatus::success,
             "explicit exact one-step physical reservation");
-    const auto execution = NavigationReservationExecution{}.source(table).owner(1, 1).body(
-        radius, f.input.anchorOffset);
+    return NavigationReservationExecution{}.source(table).owner(1, 1).body(radius,
+                                                                           f.input.anchorOffset);
+}
+
+inline bool admitted(Fixture& f, Outcome outcome) {
+    PhysicsDrivenMovementPreparation captured{
+        f.attempt.preview(), f.input.original, f.input.control, f.input.anchorOffset};
+    CountedPreparation producer{captured};
+    const auto execution = reservation(f, outcome);
     auto settings = f.input.settings;
     if (outcome == Outcome::sourceMismatch)
         settings.environment.gravity += Vec3{f.scale, 0, 0};
@@ -195,7 +198,7 @@ inline bool admitted(Fixture& f, Outcome outcome) {
                 && candidate.driven.movement.valid && origin == NavigationDrivenStepOrigin::model
                 && bodyValues(candidate.driven.next) == bodyValues(f.reference.next),
             "alternative captured producer retains the exact body and control through admission");
-        return apply(f, candidate, outcome);
+        return apply(f, candidate.driven, outcome);
     } catch (const PhysicsRolloutError& error) {
         require(outcome == Outcome::quota && error.cause == PhysicsBranchFailure::workLimit
                     && !origin && producer.calls == 1 && f.journey.work.used() == used,
