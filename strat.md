@@ -192,15 +192,22 @@ strictes/cognitives et format des sept headers passent, seuils inchangés.
 Ce contrat ne qualifie pas toutes les implémentations futures ni la physique
 globale ; aucune mémoire/CPU universelle déduite. Le constat local est corrigé,
 ARCH-001/KIN-001 restent ouverts. L’[essai de rampe seule](test/benchmarks/reports/terminal-linear-trial-20261101/README.md)
-obtient des séquences complètes, dont natural8 sur les deux OS, mais perd quatre
-anciens succès par OS : remplacement global rejeté, famille constante restaurée.
-Deux matrices48 cas par OS, préfixes exacts ; après rebuild réel,48 CSV/stdout/
-mesures exacts par OS. Un seul CTest Lab avant/après par OS ; neuf variantes
-algébriques/cinq catégories et huit revues finales ciblées. Profil physique
-Callgrind inconclusif (instruction Jolt non reconnue), aucun gain CPU annoncé.
-Sources d’essai retirées, preuves compactées et scratch borné. Suite : préparation
-ordonnée et explicite de candidats certifiés avant admission, même capture/ledger,
-sans retry d’exécution ni perte des anciens succès ; cette composition reste ouverte.
+ayant perdu quatre anciens succès par OS, la [préparation ordonnée](test/benchmarks/reports/terminal-family-preparation-20261101/README.md)
+compose maintenant constante puis rampe avant une seule admission : même capture,
+grille et ledger, premier certificat complet, refus/erreurs et événements possédés.
+L’exécuteur partagé reste inchangé, sans retry ni renouvellement de permission.
+Les48 parcours finaux par OS passent de24 à25 allers-retours Windows,22 à24 Linux,
+29 à30 allers par OS. Natural8 termine sur les deux OS ; natural4 Linux aussi.
+Tous les anciens succès gardent commandes/CSV/mesures exacts, stdout hors seuls
+nouveaux faits ; aucun ancien succès perdu ni hausse de défaut/horizon/budget.
+Deux seuls CTests Lab finaux, quatorze revues ciblées et format de sept headers ;
+six variantes/cinq catégories,432 vrais updates supplémentaires par OS, erreurs,
+quota et durée de vie vérifiés. Choix160 octets contre152 pour la constante,
+événement440, sans allocation propre ou borne globale de pile/RSS annoncée.
+Natural9 et les autres refus restent conservés. Suite : séparer les limites de
+capture/dérivées/support et de certificat terminal, sans famille par fixture.
+Preuves compactées, scratch borné ; profil Jolt précédent toujours inconclusif,
+aucun gain CPU ni capacité physique publique généralisée annoncé.
 Les18/19 refus natifs restent bornés sans preuve d’infaisabilité. Pas de phase de
 recherche supplémentaire sans contre-exemple faisable. Source fermée, aucune
 projection, hausse de budget ou relance implicite. Perturbations, dense et ports

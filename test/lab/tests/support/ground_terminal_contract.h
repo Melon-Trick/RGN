@@ -32,6 +32,7 @@
 #include "ground_goal_contract.h"
 #include "ground_terminal_candidate.h"
 #include "ground_terminal_execution.h"
+#include "ground_terminal_preparation_contract.h"
 #include "ground_terminal_sequence.h"
 #include "ground_terminal_sequence_fixture.h"
 #include "ground_world_fixture.h"
@@ -496,6 +497,7 @@ inline void terminalSequenceSubstitution(float scale, bool reverse) {
         });
 }
 inline void groundTerminalContracts() {
+    terminalFamilyContracts();
     std::cout << "ground_terminal_contract_begin\n";
     for (float scale : {.5F, 1.F, 2.F})
         for (bool turn : {false, true})

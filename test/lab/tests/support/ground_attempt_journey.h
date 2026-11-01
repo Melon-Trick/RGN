@@ -28,8 +28,10 @@
 #include <memory>
 #include <optional>
 #include <ostream>
+#include <tuple>
 #include <variant>
 
+#include "../../src/physics/command_sequence_choice.h"
 #include "../../src/physics/context.h"
 #include "../../src/physics/continuation.h"
 #include "../../src/physics/motion_driver_rollout.h"
@@ -39,6 +41,8 @@
 #include "ground_journey_observation.h"
 #include "ground_terminal_candidate.h"
 #include "ground_terminal_execution.h"
+#include "ground_terminal_linear_sequence.h"
+#include "ground_terminal_preparation.h"
 #include "ground_terminal_sequence.h"
 #include "ground_world_fixture.h"
 #include "world_inputs_contract.h"
@@ -63,7 +67,7 @@ public:
 // support projection, retry, quota renewal or final arrival is synthesized.
 struct AttemptJourney {
     // Fixture composition selects the family; preparation/execution use contracts.
-    using TerminalSequence = PhysicsVelocitySequence;
+    using TerminalSequence = PhysicsSequenceChoice<PhysicsVelocitySequence, LinearVelocitySequence>;
     const Scenario& scenario;
     const NavigationAgentSettings& settings;
     NavigationEngine& engine;
@@ -255,7 +259,7 @@ struct AttemptJourney {
                                                                 Vec3 acceleration,
                                                                 std::size_t restingSteps) const {
         const auto& plan = *cursor.motionPlan();
-        return prepareGroundTerminal(
+        return prepareFirstCertifiedGroundTerminal(
             attempt.preview(),
             {cursor.agent(),
              *plan.constraint(),
@@ -265,8 +269,18 @@ struct AttemptJourney {
              settings.tracking.arrivalTolerance,
              acceleration,
              dynamics().driver.sweeps},
-            TerminalSequence{
-                map, control, {}, terminalApproachSteps, restingSteps, scenario.timeStep});
+            std::tuple{
+                PhysicsVelocitySequence{
+                    map, control, {}, terminalApproachSteps, restingSteps, scenario.timeStep},
+                LinearVelocitySequence{
+                    map, control, {}, terminalApproachSteps, restingSteps, scenario.timeStep}},
+            [](const GroundTerminalFamilyAssessment& event) {
+                std::cout << "ground_journey_terminal_family index=" << event.familyIndex
+                          << " accepted=" << event.certificate.accepted()
+                          << " cause=" << static_cast<int>(event.certificate.failure)
+                          << " samples=" << event.evaluations
+                          << " total_samples=" << event.cumulativeEvaluations << '\n';
+            });
     }
     std::optional<bool> terminalStep(MovementController& cursor,
                                      PhysicsWorldAttempt& attempt,
