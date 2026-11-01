@@ -548,6 +548,36 @@ inline void plateauContracts() {
               << " quotas=" << quotas << '\n';
 }
 
+inline void objectiveContracts() {
+    std::size_t count{};
+    for (const auto field : fields)
+        for (double target : {-.83, .37})
+            for (int sweeps : {1, 2, 4}) {
+                const auto evaluate = [&](const NavigationMotionControl& control) {
+                    require(control.valid(), "objective proposals remain normalized");
+                    const double error = double(control.*field) - target;
+                    const bool admitted = std::abs(error) <= .0001;
+                    const double refusal =
+                        target < 0 ? std::numeric_limits<double>::infinity() : 1.;
+                    return MotionControlScore{error * error - 1, admitted, admitted ? 0. : refusal};
+                };
+                NavigationMotionControl witness;
+                witness.*field = float(target);
+                require(evaluate(witness).admissible, "independent non-grid objective witness");
+                const auto selection = selectMotionControl(evaluate, {}, sweeps, true);
+                require(selection.score.admissible && evaluate(selection.control).admissible,
+                        "a smooth objective can locate an island hidden by flat refusal scores");
+                ++count;
+            }
+    constexpr std::size_t proposals = std::size_t{5} * (2U * 7U + 21U + 1U) + 56U + 43U + 336U;
+    const auto exceptions = coupledFailure(false, proposals),
+               quotas = coupledFailure(true, proposals);
+    require(count == 42 && exceptions == 3 && quotas == 3,
+            "objective preparation categories execute");
+    std::cout << "control_search_objective feasible=" << count << " exceptions=" << exceptions
+              << " quotas=" << quotas << '\n';
+}
+
 inline void run() {
     const auto substituted = substitution(), admitted = admissionPriority(), tied = tiePolicy();
     const auto exceptions = exceptionPropagation(), bounded = boundedWork();
@@ -559,5 +589,6 @@ inline void run() {
     coupledContracts();
     domainContracts();
     plateauContracts();
+    objectiveContracts();
 }
 } // namespace rgn::test::control_search_contract

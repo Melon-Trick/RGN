@@ -53,6 +53,9 @@ concept MotionControlEvaluator =
 // Failed fits also cover the outer domain and build one bounded-domain model:
 // <=56+43+336 further calls for D=7, still within that bound; O(D^3) scalar work
 // and O(D^2) stack, with no retained dynamic allocation.
+// Failed fits finally propose controls from the objective using the same local
+// stencil: <=2+D*S*(4R+9) further evaluations, O(S*D^2*(R+1)) scalar work/O(D)
+// stack. Combined finite failed S=1 prefix <=1025, below the existing bound2233.
 // No retained dynamic allocation. D/R/B are fixed here, hence O(S).
 // Evaluator integration/query/locking/allocation/reclamation and diagnostic costs
 // remain excluded and owned by composition. No asymptotic/CPU gain is claimed.
@@ -192,7 +195,7 @@ public:
         for (int sweep = 0; sweep < sweeps; ++sweep)
             for (const auto field : fields) {
                 if (constrained_ && score_.violation > 0)
-                    refineFeasibility(field);
+                    refineMetric(field, [](MotionControlScore value) { return value.violation; });
                 probeAxis(field);
             }
         if (constrained_ && score_.violation > 0 && std::isfinite(score_.violation)) {
@@ -204,7 +207,20 @@ public:
             if (score_.violation > 0)
                 probeCoupledDomain();
         }
+        if (constrained_ && score_.violation > 0)
+            proposeObjective(sweeps);
         return {best_, MotionControlScore{score_.cost, score_.violation == 0, score_.violation}};
+    }
+    // Advisory objective domain only. The supplied evaluator owns this metric;
+    // it does not expose a physical selection or admission to its caller.
+    // Precondition: its objective projection admits every normalized input.
+    void runObjective(int sweeps) {
+        accept({}, evaluator_({}));
+        for (int sweep = 0; sweep < sweeps; ++sweep)
+            for (const auto field : fields) {
+                refineMetric(field, [](MotionControlScore value) { return value.cost; });
+                probeAxis(field);
+            }
     }
 
 private:
@@ -246,7 +262,8 @@ private:
             score_ = candidateScore;
         }
     }
-    void refineFeasibility(float NavigationMotionControl::* field) {
+    template <class Metric>
+    void refineMetric(float NavigationMotionControl::* field, Metric measure) {
         for (float radius : feasibilityRadii) {
             const auto local = best_;
             auto left = local, right = local;
@@ -255,7 +272,7 @@ private:
             const auto lhs = evaluator_(left), rhs = evaluator_(right), mid = evaluator_(local);
             accept(left, lhs);
             accept(right, rhs);
-            const double curvature = lhs.violation + rhs.violation - 2 * mid.violation;
+            const double curvature = measure(lhs) + measure(rhs) - 2 * measure(mid);
             // Refusal may be +infinity. Such values are comparable for selection,
             // but do not define a parabola; inf/inf would produce a NaN actuator.
             // Keep the already assessed probes and their work, skip only this
@@ -266,12 +283,35 @@ private:
                 auto optimum = local;
                 optimum.*field = std::clamp(
                     local.*field
-                        + float(.5 * double(radius) * (lhs.violation - rhs.violation) / curvature),
+                        + float(.5 * double(radius) * (measure(lhs) - measure(rhs)) / curvature),
                     -1.F,
                     1.F);
                 accept(optimum, evaluator_(optimum));
             }
         }
+    }
+
+    void proposeObjective(int sweeps) {
+        // Flat/infinite feasibility scores can hide an isolated admissible
+        // island even when the finite objective describes useful nearby controls.
+        // Reuse the original local stencil with objective merit, after ALL
+        // earlier phases failed. Every actual query still uses the original
+        // evaluator and credits. Only its real assessments enter this selection;
+        // the inner cost-only assessment cannot authorize a body/publication.
+        // After a feasible sample, skip unsafe accepts instead of backtracking:
+        // this keeps <=2+DS*(4R+9) calls (205 for S=1), O(SD^2(R+1)) scalar
+        // work/O(D) stack, no own allocation/retained state. Provider, callback,
+        // integration/allocation/reclamation costs excluded; no CPU gain claimed.
+        // Refused S=1 total <=820+205=1025 <2233 existing reservation. Exceptions
+        // propagate and work is never refunded. No new tolerance/radius or grant.
+        // Evidence/limits: test/benchmarks/reports/control-objective-20261101.
+        auto objective = [&](const NavigationMotionControl& control) {
+            const auto actual = evaluator_(control);
+            if (score_.violation > 0 || actual.admissible)
+                accept(control, actual);
+            return MotionControlScore{actual.cost, true, 0};
+        };
+        ControlSearch<decltype(objective)>{objective, best_, false}.runObjective(sweeps);
     }
     void probeAxis(float NavigationMotionControl::* field) {
         const auto centre = best_;
