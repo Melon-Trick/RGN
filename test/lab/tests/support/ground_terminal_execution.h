@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <optional>
 #include <type_traits>
+#include <utility>
 #include <variant>
 
 #include "../../src/physics/command_sequence.h"
@@ -42,7 +43,8 @@ concept GroundTerminalAttempt = requires(Attempt& attempt,
 enum class GroundTerminalPhase {
     ready,
     completed,
-    refused
+    refused,
+    prepared
 };
 enum class GroundTerminalStepStatus {
     advanced,
@@ -52,7 +54,8 @@ enum class GroundTerminalStepStatus {
     applicationRejected,
     responseMismatch,
     unavailable,
-    admissionRejected
+    admissionRejected,
+    prepared
 };
 struct GroundTerminalStepResult {
     GroundTerminalStepStatus status{GroundTerminalStepStatus::unavailable};
@@ -66,6 +69,14 @@ struct GroundTerminalStepResult {
         return status == GroundTerminalStepStatus::advanced
                || status == GroundTerminalStepStatus::completed;
     }
+};
+
+// Owned command facts from the first step of a complete certified replay.
+// No source borrow, publication authority or permission; interval is the SAME
+// immutable sequence interval, never a default. Presence requires full replay.
+struct GroundPreparedTerminalCommand {
+    Vec3 velocity;
+    float interval;
 };
 
 // Private synchronous protocol for one already prepared command sequence, not a
@@ -120,6 +131,91 @@ public:
     [[nodiscard]] std::size_t consumed() const noexcept {
         return consumed_;
     }
+    // Synchronous noncopyable lease: executor and attempt MUST outlive it.
+    // Owned forecast/source/command facts may be inspected without applying.
+    // Abandonment or a second preparation terminates this executor, without
+    // work refund or World effect. No pointers escape to an agent or callback.
+    // apply consumes the lease BEFORE admission/backend callbacks; repeat calls
+    // return unavailable without a receipt or another operation. Raw failures,
+    // completed failed intervals and post-effect exceptions keep old semantics.
+    // O(1) own stack/value metadata, no allocation; replay, sequence access,
+    // callbacks, backend/allocation/reclamation retain their separate costs.
+    template <GroundTerminalAttempt Attempt>
+    class PreparedStep final {
+    public:
+        ~PreparedStep() {
+            if (active_ && result_.status == GroundTerminalStepStatus::prepared
+                && owner_.phase_ == GroundTerminalPhase::prepared)
+                owner_.phase_ = GroundTerminalPhase::refused;
+        }
+        PreparedStep(const PreparedStep&) = delete;
+        PreparedStep& operator=(const PreparedStep&) = delete;
+        PreparedStep(PreparedStep&&) = delete;
+        PreparedStep& operator=(PreparedStep&&) = delete;
+        [[nodiscard]] bool prepared() const noexcept {
+            return active_ && result_.status == GroundTerminalStepStatus::prepared
+                   && owner_.phase_ == GroundTerminalPhase::prepared;
+        }
+        [[nodiscard]] const GroundTerminalStepResult& result() const noexcept {
+            return result_;
+        }
+        [[nodiscard]] const std::optional<physics_detail::PhysicsLinearBranchSource>&
+        source() const noexcept {
+            return source_;
+        }
+        [[nodiscard]] const std::optional<GroundPreparedTerminalCommand>& command() const noexcept {
+            return command_;
+        }
+        [[nodiscard]] GroundTerminalStepResult
+        apply(PhysicsWorld& world,
+              physics_detail::PhysicsApplicationPermission permission,
+              const IGroundStepAdmission* admission = nullptr) {
+            if (!active_)
+                return {};
+            active_ = false;
+            if (result_.status != GroundTerminalStepStatus::prepared)
+                return result_;
+            if (owner_.phase_ != GroundTerminalPhase::prepared)
+                return {};
+            owner_.phase_ = GroundTerminalPhase::refused;
+            if (!admitGroundStep(admission,
+                                 {source_->observation,
+                                  result_.certificate.first.value().observation.position,
+                                  source_->simulationTime,
+                                  owner_.sequence_.interval(),
+                                  GroundStepKind::sequence})) {
+                result_.status = GroundTerminalStepStatus::admissionRejected;
+                return result_;
+            }
+            result_ =
+                owner_.applyPrepared(attempt_, world, *source_, permission, std::move(result_));
+            return result_;
+        }
+
+    private:
+        friend class GroundTerminalExecution<Sequence, Rule>;
+        PreparedStep(GroundTerminalExecution& owner,
+                     Attempt& attempt,
+                     GroundPhysicalContinuation<Rule>& policy,
+                     Vec3 acceleration)
+            : owner_(owner), attempt_(attempt) {
+            result_ = owner_.prepareStep(attempt_, policy, acceleration, source_, command_);
+        }
+        GroundTerminalExecution& owner_;
+        Attempt& attempt_;
+        GroundTerminalStepResult result_;
+        std::optional<physics_detail::PhysicsLinearBranchSource> source_;
+        std::optional<GroundPreparedTerminalCommand> command_;
+        bool active_{true};
+    };
+
+    template <GroundTerminalAttempt Attempt>
+    [[nodiscard]] PreparedStep<Attempt>
+    prepare(Attempt& attempt, GroundPhysicalContinuation<Rule> policy, Vec3 acceleration) {
+        return PreparedStep<Attempt>{*this, attempt, policy, acceleration};
+    }
+    // Original compatibility composition: one policy value, identical replay,
+    // admission, final command access and actual apply order. No second path.
     template <GroundTerminalAttempt Attempt>
     [[nodiscard]] GroundTerminalStepResult
     step(Attempt& attempt,
@@ -128,8 +224,22 @@ public:
          Vec3 acceleration,
          physics_detail::PhysicsApplicationPermission permission,
          const IGroundStepAdmission* admission = nullptr) {
+        PreparedStep<Attempt> prepared{*this, attempt, policy, acceleration};
+        return prepared.apply(world, permission, admission);
+    }
+
+private:
+    template <GroundTerminalAttempt Attempt>
+    [[nodiscard]] GroundTerminalStepResult
+    prepareStep(Attempt& attempt,
+                GroundPhysicalContinuation<Rule>& policy,
+                Vec3 acceleration,
+                std::optional<physics_detail::PhysicsLinearBranchSource>& captured,
+                std::optional<GroundPreparedTerminalCommand>& command) {
         GroundTerminalStepResult result;
         if (phase_ != GroundTerminalPhase::ready) {
+            if (phase_ == GroundTerminalPhase::prepared)
+                phase_ = GroundTerminalPhase::refused;
             result.status = initial_;
             if (initialCertificate_)
                 result.certificate = *initialCertificate_;
@@ -143,7 +253,7 @@ public:
             result.status = GroundTerminalStepStatus::certificateRejected;
             return result;
         }
-        const auto captured = attempt.preview().linearSource();
+        captured = attempt.preview().linearSource();
         if (!captured) {
             result.certificate.failure = physics_detail::PhysicsContinuationFailure::replay;
             result.certificate.replay.failure =
@@ -153,27 +263,36 @@ public:
         }
         const auto& source = *captured;
         result.sourceVelocity = source.observation.velocity;
+        const auto interval = sequence_.interval();
         result.certificate = physics_detail::certifyPhysicsContinuation(
             attempt.preview(),
             source.observation,
             acceleration,
             sequence_.size() - consumed_,
-            sequence_.interval(),
-            [&](std::size_t i) { return sequence_.at(consumed_ + i); },
+            interval,
+            [&](std::size_t i) {
+                const auto request = sequence_.at(consumed_ + i);
+                if (i == 0)
+                    command = GroundPreparedTerminalCommand{request, interval};
+                return request;
+            },
             policy);
         if (!result.certificate.accepted()) {
+            command.reset();
             result.status = GroundTerminalStepStatus::certificateRejected;
             return result;
         }
-        if (!admitGroundStep(admission,
-                             {source.observation,
-                              result.certificate.first.value().observation.position,
-                              source.simulationTime,
-                              sequence_.interval(),
-                              GroundStepKind::sequence})) {
-            result.status = GroundTerminalStepStatus::admissionRejected;
-            return result;
-        }
+        phase_ = GroundTerminalPhase::prepared;
+        result.status = GroundTerminalStepStatus::prepared;
+        return result;
+    }
+    template <GroundTerminalAttempt Attempt>
+    [[nodiscard]] GroundTerminalStepResult
+    applyPrepared(Attempt& attempt,
+                  PhysicsWorld& world,
+                  const physics_detail::PhysicsLinearBranchSource& source,
+                  physics_detail::PhysicsApplicationPermission permission,
+                  GroundTerminalStepResult result) {
         result.application = attempt.apply(world,
                                            sequence_.at(consumed_),
                                            source.simulationTime,
@@ -205,7 +324,6 @@ public:
         return result;
     }
 
-private:
     Sequence sequence_;
     std::size_t consumed_{};
     GroundTerminalPhase phase_{GroundTerminalPhase::refused};

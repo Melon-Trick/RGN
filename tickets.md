@@ -373,8 +373,14 @@ par OS : même terrain/configuration de fixture, même référence physique et m
 crédits, origine et stamp terrain. Publication logique et acquittement World
 restent séparés ; mutation tardive = refus brut sans application. Trois seuls
 CTests avant/après, huit revues propres et deux CSV historiques exacts par OS.
-Suite : séparer préparation/application des séquences terminales pour composer
-le parcours Service complet, avant tout port public. Dense,actions, enveloppe
+La [préparation terminale séparée](test/benchmarks/reports/terminal-prepared-step-20261101/README.md)
+expose maintenant certificat/source/commande sous un objet non copiable lié à
+l’exécuteur et à sa tentative, sans application World. `step()` compose les mêmes
+phases ; abandon, double préparation et refus/exception restent terminaux.
+Trente-six cas/cinq catégories, six séquences complètes/432 pas réels par OS,
+trois seuls CTests avant/après et six revues propres ; sorties/CSV historiques
+exacts. Suite : raccorder ces candidats de séquence au producteur Service puis
+rejouer le parcours complet, avant tout port public. Dense,actions, enveloppe
 continue et parités restent ouverts ; compteur128/222,11 tickets inchangés.
 La [configuration de fixture avant propriétaires](test/benchmarks/reports/ground-fixture-setup-20261101/README.md)
 est qualifiée séparément : setup const sous concept,Scenario validé avant

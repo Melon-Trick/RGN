@@ -63,6 +63,7 @@
     #include "support/physical_preparation_contract.h"
     #include "support/reserved_physical_journey_contract.h"
     #include "support/service_capture_contract.h"
+    #include "support/terminal_prepared_contract.h"
 #endif
 
 // Jolt's prelude precedes its narrower headers.
@@ -955,6 +956,7 @@ int main(int argc, char** argv) {
         test::physical_preparation::run();
         test::reserved_journey::run();
         test::service_capture::run();
+        test::terminal_prepared::run();
 #endif
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

@@ -263,9 +263,19 @@ provider/curseur, et le contrôleur de référence le même leaf. Mêmes contrô
 états, intégrations/crédits et provenance ; revalidation et acquittement restent
 chez WorldAttempt. Un stamp terrain/origine reste un fait logique : la mutation
 de World après préparation peut toujours refuser l’application sans effet physique.
-Suite : séparer préparation/application des séquences terminales, puis composer
-le parcours Service complet. Perturbé/dense, enveloppe continue et ports restent
-ouverts avant exposition. Aucun mode SDK/C/Java/Studio de contact livré.
+La [séparation terminale](../test/benchmarks/reports/terminal-prepared-step-20261101/README.md)
+permet maintenant `GroundTerminalExecution::prepare` sans argument World, puis
+`PreparedStep::apply` sur la même tentative. Le certificat couvre toujours tout
+le suffixe ; la première commande est copiée du callback de rejeu existant, sans
+nouvelle évaluation. L’objet est non copiable/non déplaçable ; exécuteur et
+capture restent vivants jusqu’à son retour/destruction. Présence de commande ou
+certificat ne vaut pas permission : `prepared()` ne signifie pas `succeeded()`.
+Abandon ou double préparation rendent l’owner terminal ; répétition d’apply
+ne renvoie aucun nouveau reçu et ne consomme rien. Le point `step()` existant
+compose ce même chemin, sans garde ou implémentation d’application concurrente.
+Suite : raccorder ces candidats au producteur Service et composer le parcours
+complet. Perturbé/dense, enveloppe continue et ports restent ouverts avant
+exposition. Aucun mode SDK/C/Java/Studio de contact livré.
 Le scope `java-driven-receipt`
 sélectionne trois seuls gardes Java/ABI ; le main Gradle ciblé est
 `JavaDrivenReceiptTest`. Le scope C distinct `driven-receipt-abi` garde ses
