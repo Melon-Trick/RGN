@@ -63,6 +63,7 @@
     #include "support/physical_preparation_contract.h"
     #include "support/reserved_physical_journey_contract.h"
     #include "support/service_capture_contract.h"
+    #include "support/service_terminal_contract.h"
     #include "support/terminal_prepared_contract.h"
 #endif
 
@@ -957,6 +958,7 @@ int main(int argc, char** argv) {
         test::reserved_journey::run();
         test::service_capture::run();
         test::terminal_prepared::run();
+        test::service_terminal::run();
 #endif
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

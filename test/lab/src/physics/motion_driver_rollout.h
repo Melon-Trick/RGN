@@ -24,6 +24,53 @@ concept LinearPhysicsBranch = PhysicsBranchReplay<Branch> && requires(const Bran
     { branch.linearSource() } -> std::same_as<std::optional<PhysicsLinearBranchSource>>;
 };
 
+// Pure translation-capability conversion shared by rollout and already
+// certified sequence responses. Source is one closed identity-oriented linear
+// body capture; the explicit finite offset changes only its reference frame.
+// No integration, contact inference, live-source validation or work debit.
+// All input/output values are owned facts, never an application permission.
+// Each helper uses O(1) own arithmetic/value storage and no allocation;
+// validity checks and exception diagnostics retain their separate costs.
+[[nodiscard]] inline NavigationMotionState
+linearMotionState(const PhysicsLinearBranchSource& source, Vec3 anchorOffset) {
+    NavigationMotionState state;
+    state.transform.translation = source.observation.position - anchorOffset;
+    state.linearVelocity = source.observation.velocity;
+    return state;
+}
+[[nodiscard]] inline bool validLinearMotionSource(const PhysicsLinearBranchSource& source,
+                                                  const NavigationMotionState& state) noexcept {
+    return state.valid() && source.gravity.finite() && std::isfinite(source.simulationTime);
+}
+inline void validateLinearMotionRequest(const PhysicsLinearBranchSource& source,
+                                        const NavigationMotionState& expected,
+                                        const motion_detail::MotionDriverRolloutInput& input,
+                                        const NavigationMotionControl& control) {
+    const auto& state = input.state;
+    if (!input.settings.valid() || !validLinearMotionSource(source, expected)
+        || !motion_detail::validMotionRequest(state, control, input.environment, input.deltaTime)
+        || state.transform != expected.transform || state.linearVelocity != expected.linearVelocity
+        || state.angularVelocity != Vec3{} || state.engineSpeedRadians != 0 || state.gear != 0
+        || input.environment.gravity != source.gravity)
+        throw std::invalid_argument("physical driver input differs from its closed source");
+}
+// Caller supplies a successful receipt of this SAME linear source, the actual
+// preceding velocity and positive finite interval, already admitted by replay.
+// This conversion does not certify provenance/support or integrate again.
+[[nodiscard]] inline NavigationMotionStep linearMotionResponse(const NavigationMotionState& source,
+                                                               Vec3 anchorOffset,
+                                                               const PhysicsStepResult& receipt,
+                                                               Vec3 previous,
+                                                               float interval) {
+    NavigationMotionStep response;
+    response.state = source;
+    response.state.transform.translation = receipt.observation.position - anchorOffset;
+    response.state.linearVelocity = receipt.observation.velocity;
+    response.linearAcceleration = (response.state.linearVelocity - previous) / interval;
+    motion_detail::requireValidMotionStep(response);
+    return response;
+}
+
 // Private synchronous driver adapter. Borrow one already captured/admitted
 // branch and parent operation ledger; both outlive this noncopyable adapter.
 // No live World borrow, body authority, model callback or persistent allocation.
@@ -51,8 +98,7 @@ public:
             throw PhysicsRolloutError{PhysicsBranchFailure::unsupportedSource, std::nullopt};
         if (!control_.valid() || !anchorOffset_.finite())
             throw std::invalid_argument("non-finite physical actuator map");
-        state_.transform.translation = source_->observation.position - anchorOffset_;
-        state_.linearVelocity = source_->observation.velocity;
+        state_ = linearMotionState(*source_, anchorOffset_);
     }
     PhysicsMotionDriverRollout(const PhysicsMotionDriverRollout&) = delete;
     PhysicsMotionDriverRollout& operator=(const PhysicsMotionDriverRollout&) = delete;
@@ -60,8 +106,7 @@ public:
     PhysicsMotionDriverRollout& operator=(PhysicsMotionDriverRollout&&) = delete;
     ~PhysicsMotionDriverRollout() override = default;
     [[nodiscard]] bool valid() const noexcept override {
-        return state_.valid() && source_->gravity.finite()
-               && std::isfinite(source_->simulationTime);
+        return validLinearMotionSource(*source_, state_);
     }
     [[nodiscard]] const NavigationMotionState& sourceState() const noexcept {
         return state_;
@@ -107,14 +152,7 @@ public:
 private:
     void validate(const motion_detail::MotionDriverRolloutInput& input,
                   const NavigationMotionControl& control) const {
-        const auto& state = input.state;
-        if (!input.settings.valid() || !valid()
-            || !motion_detail::validMotionRequest(
-                state, control, input.environment, input.deltaTime)
-            || state.transform != state_.transform || state.linearVelocity != state_.linearVelocity
-            || state.angularVelocity != Vec3{} || state.engineSpeedRadians != 0 || state.gear != 0
-            || input.environment.gravity != source_->gravity)
-            throw std::invalid_argument("physical driver input differs from its closed source");
+        validateLinearMotionRequest(*source_, state_, input, control);
     }
     [[nodiscard]] NavigationMotionStep predict(const NavigationMotionControl& control,
                                                float interval,
@@ -140,12 +178,8 @@ private:
                 actual = receipt;
                 if (!receipt.succeeded())
                     return;
-                last.state = state_;
-                last.state.transform.translation = receipt.observation.position - anchorOffset_;
-                last.state.linearVelocity = receipt.observation.velocity;
-                last.linearAcceleration = (last.state.linearVelocity - previous) / interval;
+                last = linearMotionResponse(state_, anchorOffset_, receipt, previous, interval);
                 previous = last.state.linearVelocity;
-                motion_detail::requireValidMotionStep(last);
             });
         if (!replay.succeeded)
             throw PhysicsRolloutError{replay.failure, actual};

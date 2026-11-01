@@ -273,9 +273,16 @@ certificat ne vaut pas permission : `prepared()` ne signifie pas `succeeded()`.
 Abandon ou double préparation rendent l’owner terminal ; répétition d’apply
 ne renvoie aucun nouveau reçu et ne consomme rien. Le point `step()` existant
 compose ce même chemin, sans garde ou implémentation d’application concurrente.
-Suite : raccorder ces candidats au producteur Service et composer le parcours
-complet. Perturbé/dense, enveloppe continue et ports restent ouverts avant
-exposition. Aucun mode SDK/C/Java/Studio de contact livré.
+Le [producteur terminal privé](../test/benchmarks/reports/service-terminal-candidate-20261101/README.md)
+réutilise maintenant la réponse linéaire et la finalisation Motion natives :
+aucun nouveau fit/replay dans Service. Carte exactement représentable,
+accélération source et intervalle restent liés à la lease. Soixante-six cas par
+OS, dont six séquences complètes et trente refus après début réel de mouvement,
+traversent le même grant fixé avant exécution. Le dernier repos physique reste
+advanced sans promesse hôte de parking ; il ne termine pas logiquement Service.
+Suite : composer suivi et choix de continuation sous le même Service, puis
+qualifier son parcours complet et l’autorité finale. Dense, enveloppe continue
+et ports restent ouverts ; aucun mode SDK/C/Java/Studio de contact livré.
 Le scope `java-driven-receipt`
 sélectionne trois seuls gardes Java/ABI ; le main Gradle ciblé est
 `JavaDrivenReceiptTest`. Le scope C distinct `driven-receipt-abi` garde ses

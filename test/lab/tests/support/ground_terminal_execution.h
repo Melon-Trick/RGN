@@ -73,10 +73,13 @@ struct GroundTerminalStepResult {
 
 // Owned command facts from the first step of a complete certified replay.
 // No source borrow, publication authority or permission; interval is the SAME
-// immutable sequence interval, never a default. Presence requires full replay.
+// immutable sequence interval, never a default. Source acceleration is the
+// exact backward observation used by the full replay, not a fitted estimate.
+// Presence requires full replay.
 struct GroundPreparedTerminalCommand {
     Vec3 velocity;
     float interval;
+    Vec3 sourceAcceleration;
 };
 
 // Private synchronous protocol for one already prepared command sequence, not a
@@ -273,7 +276,7 @@ private:
             [&](std::size_t i) {
                 const auto request = sequence_.at(consumed_ + i);
                 if (i == 0)
-                    command = GroundPreparedTerminalCommand{request, interval};
+                    command = GroundPreparedTerminalCommand{request, interval, acceleration};
                 return request;
             },
             policy);

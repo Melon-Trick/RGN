@@ -384,9 +384,18 @@ possède maintenant le contrôle final de support, la commande physique et
 l’enregistrement du suivi ; le corps ordinaire réutilise ce même noyau, sous
 la transaction existante. Trente variantes/cinq catégories, six seuls CTests
 avant/après par OS et six revues ciblées ; anciennes sorties exactes. Aucune
-nouvelle intégration, admission hôte ou garantie physique ajoutée. Suite :
-raccorder les candidats terminaux à cette finalisation puis au producteur
-Service, et rejouer le parcours complet avant tout port public. Dense,actions, enveloppe
+nouvelle intégration, admission hôte ou garantie physique ajoutée. Le
+[raccord terminal au Service](test/benchmarks/reports/service-terminal-candidate-20261101/README.md)
+compose maintenant la réponse certifiée, sa commande exactement représentable,
+la finalisation Motion et l’admission réservée natives ; la même lease garde
+l’application/acquittement World. Soixante-six cas/cinq catégories par OS,
+six séquences complètes/432 pas et trente préfixes mobiles avant refus,462 pas
+réels au total. Trois seuls CTests avant/après, huit revues et deux CSV anciens
+exacts par OS. Réservation entière fixée avant exécution ; refus initiaux et
+après mouvement conservent leur cause et l’élan observé. Le dernier repos reste
+advanced, sans promesse de parking ni arrivée logique synthétique. Suite :
+composer suivi, choix d’arrêt/arrivée et application sous le même Service,
+puis qualifier le parcours complet avant tout port public. Dense,actions, enveloppe
 continue et parités restent ouverts ; compteur128/222,11 tickets inchangés.
 La [configuration de fixture avant propriétaires](test/benchmarks/reports/ground-fixture-setup-20261101/README.md)
 est qualifiée séparément : setup const sous concept,Scenario validé avant
