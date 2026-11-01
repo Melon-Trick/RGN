@@ -1,4 +1,5 @@
 #include <rgn/motion/control/controller_step_transaction.h>
+#include <rgn/motion/control/driven_preparation.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
 #include <rgn/motion/control/navigation_driven_step_receipt.h>
@@ -12,19 +13,20 @@
 
 namespace rgn {
 NavigationReservedDrivenMovement
-executeReservedDrivenMovement(MovementController& controller,
-                              const INavigationMotionModel& model,
-                              const NavigationDrivenSettings& dynamics,
-                              const NavigationDrivenState& observed,
-                              const NavigationReservationExecution& execution,
-                              float deltaTime,
-                              std::optional<NavigationDrivenStepOrigin>& origin) {
+motion_detail::executeReservedDrivenPreparation(MovementController& controller,
+                                                const IDrivenMovementPreparation& preparation,
+                                                const NavigationDrivenSettings& dynamics,
+                                                const NavigationDrivenState& observed,
+                                                const NavigationReservationExecution& execution,
+                                                float deltaTime,
+                                                std::optional<NavigationDrivenStepOrigin>& origin) {
     origin.reset();
     NavigationReservedDrivenMovement result;
     const auto* plan = controller.motionPlan();
     if (!execution.valid() || !controller.valid() || execution.radius < controller.agent().radius
-        || !observed.valid() || !dynamics.valid() || !model.valid() || !std::isfinite(deltaTime)
-        || deltaTime <= 0 || !plan || plan->segmentCount() != 1 || plan->departure(0))
+        || !observed.valid() || !dynamics.valid() || !preparation.valid()
+        || !std::isfinite(deltaTime) || deltaTime <= 0 || !plan || plan->segmentCount() != 1
+        || plan->departure(0))
         return result;
     const auto state = observed.movementState();
     const double seconds = execution.table->info().seconds;
@@ -49,7 +51,7 @@ executeReservedDrivenMovement(MovementController& controller,
             probe.commit();
         }
     } else {
-        proposal = driveMovement(controller, model, dynamics, observed, deltaTime, proposalOrigin);
+        proposal = preparation.prepare(controller, dynamics, observed, deltaTime, proposalOrigin);
     }
     // Rejected candidates still spent this model work; rollback cannot refund it.
     // O(1) time and space: copy the measured count, without another model call,
@@ -78,6 +80,18 @@ executeReservedDrivenMovement(MovementController& controller,
     origin = proposalOrigin;
     transaction.commit();
     return result;
+}
+NavigationReservedDrivenMovement
+executeReservedDrivenMovement(MovementController& controller,
+                              const INavigationMotionModel& model,
+                              const NavigationDrivenSettings& dynamics,
+                              const NavigationDrivenState& observed,
+                              const NavigationReservationExecution& execution,
+                              float deltaTime,
+                              std::optional<NavigationDrivenStepOrigin>& origin) {
+    const motion_detail::ModelDrivenMovementPreparation preparation{model};
+    return motion_detail::executeReservedDrivenPreparation(
+        controller, preparation, dynamics, observed, execution, deltaTime, origin);
 }
 NavigationReservedDrivenMovement
 executeReservedDrivenMovement(MovementController& controller,

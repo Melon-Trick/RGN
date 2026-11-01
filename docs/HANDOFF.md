@@ -395,8 +395,13 @@ et six revues passent,anciens parcours/CSV directs conservés. Les
 maintenant aller-retour après observation,refus terminal de l’ancien propriétaire et
 nouvelle autorisation explicite. Trois seuls CTests par OS,quatre revues ;
 compteur de travail conservé,échéances observées,anciens CSV directs exacts.
-Suite concrète : raccorder la préparation Engine au contrat de rollout capturé
-existant,avant toute capacité physique publique. Dense,actions et autres
+La [préparation réservée découplée](../test/benchmarks/reports/driven-preparation-owner-20261101/README.md) possède
+maintenant son producteur emprunté : adaptateur par modèle inchangé et port
+alternatif vérifié,admission/rollback/réservation conservés. Deux seuls CTests
+par OS avant/après,30 variantes/cinq catégories et huit revues finales ;
+36 lignes de valeurs historiques identiques par OS. Suite concrète : injecter
+ce contrat dans le contexte d’exécution Engine,qui choisit encore directement
+le modèle,bien avant tout port physique public. Dense,actions et autres
 perturbations restent ouverts ;
 compteur128/222,11 tickets inchangés.
 La [configuration de fixture avant propriétaires](../test/benchmarks/reports/ground-fixture-setup-20261101/README.md)
@@ -559,9 +564,12 @@ Les deux sondes réelles gardent l’index ;239,1s de préparation initiale obse
 sans mesure contrôlée de gain CPU. Le garde CMake possède sa [qualification
 distincte du29octobre](../test/benchmarks/reports/cmake-include-directories-20261029/README.md).
 Les autres scopes demandés gardent leurs contrôles ; suite globale seulement si demandée.
-Suite concrète Native : extraire le producteur de candidat de l’admission réservée,
-puis le composer dans Engine avant tout port physique public. Les deux contrats
-de référence passent sur les deux OS ; les sources C++ restent inchangées.
+L’[admission réservée Native](../test/benchmarks/reports/driven-preparation-owner-20261101/README.md)
+consomme désormais le producteur de candidat emprunté,avec adaptateur modèle
+par défaut. Deux CTests par OS avant/après,30 variantes/cinq catégories et huit
+revues qualifient ce périmètre ; sorties historiques exactes. Suite concrète :
+injecter ce contrat dans le contexte d’exécution Engine avant tout port physique
+public. Le raccord direct à `NavigationDrivenForecast.model` reste à remplacer.
 Les [knots privés confondus](../test/benchmarks/reports/trajectory-knot-continuity-20261026/README.md)
 sont corrigés dans le propriétaire du fitting : source/callback/quota brut conservés,
 proposition stationnaire refusée. 864 variantes et six contrats ciblés par OS,

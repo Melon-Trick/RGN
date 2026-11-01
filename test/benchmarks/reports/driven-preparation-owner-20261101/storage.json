@@ -1,0 +1,17 @@
+{
+  "scratch": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\driven-preparation-owner-20261101",
+  "logical_files": 136,
+  "logical_bytes": 611427,
+  "canonical_files": 91,
+  "archive_bytes": 44792,
+  "windows_retired": true,
+  "linux": {
+    "path": "/tmp/rgn-driven-preparation-owner-20261101",
+    "verified_files": [],
+    "present": false,
+    "scope": "Final scratch absent; completed phases copied earlier. No assertion of complete historical /tmp retention from this final check."
+  },
+  "policy": "Verify every owned workspace file against the archive, then retire only this exact scratch. Configured builds and active references retained. No SDK/worktree or binary copy.",
+  "free_bytes_after": 159419269120,
+  "comparison_reference": "Native before sources/results retained in verified evidence archive; no active source/SDK copy remains."
+}

@@ -334,8 +334,13 @@ et six revues passent,anciens parcours/CSV directs conservés. Les
 maintenant aller-retour après observation,refus terminal de l’ancien propriétaire et
 nouvelle autorisation explicite. Trois seuls CTests par OS,quatre revues ;
 compteur de travail conservé,échéances observées,anciens CSV directs exacts.
-Suite concrète : raccorder la préparation Engine au contrat de rollout capturé
-existant,avant toute capacité physique publique. Dense,actions et autres
+La [préparation réservée découplée](test/benchmarks/reports/driven-preparation-owner-20261101/README.md) possède
+maintenant son producteur emprunté : adaptateur par modèle inchangé et port
+alternatif vérifié,admission/rollback/réservation conservés. Deux seuls CTests
+par OS avant/après,30 variantes/cinq catégories et huit revues finales ;
+36 lignes de valeurs historiques identiques par OS. Suite concrète : injecter
+ce contrat dans le contexte d’exécution Engine,qui choisit encore directement
+le modèle,bien avant tout port physique public. Dense,actions et autres
 perturbations restent ouverts ;
 compteur128/222,11 tickets inchangés.
 La [configuration de fixture avant propriétaires](test/benchmarks/reports/ground-fixture-setup-20261101/README.md)
