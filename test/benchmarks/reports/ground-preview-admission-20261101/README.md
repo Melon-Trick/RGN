@@ -7,12 +7,14 @@
 | Allers-retours réellement terminés | 42 | 46 |
 | Allers réellement terminés | 45 | 47 |
 | Anciennes réussites conservées | 42 | 42 |
-| Refus support / natif / terminal | 4 / 1 / 1 | 1 / 0 / 1 |
+| Refus du pas piloté / préparation terminale | 5 / 1 | 0 / 2 |
 | CSV entièrement identiques, travail compris, Windows / Linux | — | 15 / 17 |
 
 Les anciens refus `barrier-linear-0/3/6` et `barrier-spline-6` terminent maintenant
-leurs deux jambes. Il reste le refus de support au retour de `barrier-linear-2`
-(1107 updates) et le certificat terminal de `barrier-natural-9` (297 updates).
+leurs deux jambes. Il reste deux refus de préparation terminale : au retour de
+`barrier-linear-2` (1107 updates) et à l’aller de `barrier-natural-9`
+(297 updates). L’[audit des traces](../ground-terminal-classification-20261101/README.md)
+distingue cette étape des causes factuelles propres à chaque famille candidate.
 Les deux gardent leurs diagnostics ; aucune preuve générale d’infaisabilité
 n’est déduite de ces essais finis. Les42 anciennes réussites restent des réussites.
 

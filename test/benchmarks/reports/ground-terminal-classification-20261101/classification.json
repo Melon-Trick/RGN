@@ -1,0 +1,208 @@
+[
+  {
+    "report": "driven-discrete-preview-20261101",
+    "platform": "windows",
+    "round_trips": 42,
+    "failures": [
+      {
+        "case": "barrier-linear-0",
+        "stage": "drivenMovement",
+        "source": null,
+        "refusal": "ground_attempt_refusal leg=1 tick=337 status=5 contains=1 stationary=1",
+        "families": [],
+        "report": "test/benchmarks/reports/driven-discrete-preview-20261101",
+        "key": "verified-journeys-windows/barrier-linear-0.log",
+        "log_sha256": "4d99baa14584d59d0f8802fcb8481a3cbcbf7a8ce41c3e2d04662e0e4c4b0aea"
+      },
+      {
+        "case": "barrier-linear-2",
+        "stage": "drivenMovement",
+        "source": null,
+        "refusal": "ground_attempt_refusal leg=1 tick=225 status=4 contains=1 stationary=1",
+        "families": [],
+        "report": "test/benchmarks/reports/driven-discrete-preview-20261101",
+        "key": "verified-journeys-windows/barrier-linear-2.log",
+        "log_sha256": "d51168c82092914e8f2643dd2b7355038a1cadb757de643da087e8183c1c23bb"
+      },
+      {
+        "case": "barrier-linear-3",
+        "stage": "drivenMovement",
+        "source": null,
+        "refusal": "ground_attempt_refusal leg=0 tick=237 status=4 contains=1 stationary=1",
+        "families": [],
+        "report": "test/benchmarks/reports/driven-discrete-preview-20261101",
+        "key": "verified-journeys-windows/barrier-linear-3.log",
+        "log_sha256": "4309ae1b36a2f934171c93564452f93de1dccbf3af5681728e2b501e4391d687"
+      },
+      {
+        "case": "barrier-linear-6",
+        "stage": "drivenMovement",
+        "source": null,
+        "refusal": "ground_attempt_refusal leg=0 tick=327 status=5 contains=1 stationary=1",
+        "families": [],
+        "report": "test/benchmarks/reports/driven-discrete-preview-20261101",
+        "key": "verified-journeys-windows/barrier-linear-6.log",
+        "log_sha256": "d641c629beaa79f6833f10d3b74e1ac2f9b1171079e528daa867d0034a0b4012"
+      },
+      {
+        "case": "barrier-spline-6",
+        "stage": "drivenMovement",
+        "source": null,
+        "refusal": "ground_attempt_refusal leg=1 tick=101 status=5 contains=1 stationary=1",
+        "families": [],
+        "report": "test/benchmarks/reports/driven-discrete-preview-20261101",
+        "key": "verified-journeys-windows/barrier-spline-6.log",
+        "log_sha256": "cc357fba8922cb01e570561e66cf430e4bcf902859c4b76cf230782dd1279239"
+      },
+      {
+        "case": "barrier-natural-9",
+        "stage": "terminalPreparation",
+        "source": "ground_journey_terminal_source leg=0 tick=297 elapsed=297 x=-7.69434214 y=0.234985709 z=0.0954110622 vx=-1.68541873 vy=-1.73706281 vz=1.16406858",
+        "refusal": "ground_journey_terminal_refusal leg=0 tick=297 status=3 certificate=3 replay=0",
+        "families": [
+          "ground_journey_terminal_family index=0 accepted=0 cause=3 samples=951 total_samples=951",
+          "ground_journey_terminal_family index=1 accepted=0 cause=5 samples=132 total_samples=1083"
+        ],
+        "report": "test/benchmarks/reports/driven-discrete-preview-20261101",
+        "key": "verified-journeys-windows/barrier-natural-9.log",
+        "log_sha256": "569c26e224aab731e9284237d824cab5643a57dbe5b99082aee23d9d210fad0d"
+      }
+    ]
+  },
+  {
+    "report": "driven-discrete-preview-20261101",
+    "platform": "linux",
+    "round_trips": 42,
+    "failures": [
+      {
+        "case": "barrier-linear-0",
+        "stage": "drivenMovement",
+        "source": null,
+        "refusal": "ground_attempt_refusal leg=1 tick=337 status=5 contains=1 stationary=1",
+        "families": [],
+        "report": "test/benchmarks/reports/driven-discrete-preview-20261101",
+        "key": "verified-journeys-linux/barrier-linear-0.log",
+        "log_sha256": "6b9bc8f72e1e003f7b9fae5cc6c12368dac8f9bdc049e797f2c1a9ffa5b8c19f"
+      },
+      {
+        "case": "barrier-linear-2",
+        "stage": "drivenMovement",
+        "source": null,
+        "refusal": "ground_attempt_refusal leg=1 tick=225 status=4 contains=1 stationary=1",
+        "families": [],
+        "report": "test/benchmarks/reports/driven-discrete-preview-20261101",
+        "key": "verified-journeys-linux/barrier-linear-2.log",
+        "log_sha256": "f4b71f07b6cf9efc0094268963fd05e22341d27ecc67594a6b3d3a233ef9b1e3"
+      },
+      {
+        "case": "barrier-linear-3",
+        "stage": "drivenMovement",
+        "source": null,
+        "refusal": "ground_attempt_refusal leg=0 tick=237 status=4 contains=1 stationary=1",
+        "families": [],
+        "report": "test/benchmarks/reports/driven-discrete-preview-20261101",
+        "key": "verified-journeys-linux/barrier-linear-3.log",
+        "log_sha256": "ff73afbd8ae73798e911430b853cd15fe3bd94d3bc8d14991286ecc1e6c8f792"
+      },
+      {
+        "case": "barrier-linear-6",
+        "stage": "drivenMovement",
+        "source": null,
+        "refusal": "ground_attempt_refusal leg=0 tick=327 status=5 contains=1 stationary=1",
+        "families": [],
+        "report": "test/benchmarks/reports/driven-discrete-preview-20261101",
+        "key": "verified-journeys-linux/barrier-linear-6.log",
+        "log_sha256": "9b4508d620e5b5e1b7596826083bd17ad9b1af6a1fcdb4e481321111ea52b196"
+      },
+      {
+        "case": "barrier-spline-6",
+        "stage": "drivenMovement",
+        "source": null,
+        "refusal": "ground_attempt_refusal leg=1 tick=101 status=5 contains=1 stationary=1",
+        "families": [],
+        "report": "test/benchmarks/reports/driven-discrete-preview-20261101",
+        "key": "verified-journeys-linux/barrier-spline-6.log",
+        "log_sha256": "d548d47021512fb59f647d3caccb16e464dfb14f8f03f2edc86f0ba95b6684f4"
+      },
+      {
+        "case": "barrier-natural-9",
+        "stage": "terminalPreparation",
+        "source": "ground_journey_terminal_source leg=0 tick=297 elapsed=297 x=-7.69434214 y=0.234985709 z=0.0954110622 vx=-1.68541873 vy=-1.73706281 vz=1.16406858",
+        "refusal": "ground_journey_terminal_refusal leg=0 tick=297 status=3 certificate=3 replay=0",
+        "families": [
+          "ground_journey_terminal_family index=0 accepted=0 cause=3 samples=951 total_samples=951",
+          "ground_journey_terminal_family index=1 accepted=0 cause=5 samples=132 total_samples=1083"
+        ],
+        "report": "test/benchmarks/reports/driven-discrete-preview-20261101",
+        "key": "verified-journeys-linux/barrier-natural-9.log",
+        "log_sha256": "bc4656832e2444f8a07b6fbe608b1c9ada966fbef19bf8f11faee633c72b0c42"
+      }
+    ]
+  },
+  {
+    "report": "ground-preview-admission-20261101",
+    "platform": "windows",
+    "round_trips": 46,
+    "failures": [
+      {
+        "case": "barrier-linear-2",
+        "stage": "terminalPreparation",
+        "source": "ground_journey_terminal_source leg=1 tick=490 elapsed=1107 x=-0.036306601 y=-1.91212785 z=0.0407509506 vx=0.395344883 vy=-0.396306813 vz=0.257085085",
+        "refusal": "ground_journey_terminal_refusal leg=1 tick=490 status=3 certificate=3 replay=0",
+        "families": [
+          "ground_journey_terminal_family index=0 accepted=0 cause=3 samples=945 total_samples=945",
+          "ground_journey_terminal_family index=1 accepted=0 cause=5 samples=457 total_samples=1402"
+        ],
+        "report": "test/benchmarks/reports/ground-preview-admission-20261101",
+        "key": "verified-journeys-windows/barrier-linear-2.log",
+        "log_sha256": "7a8c60b8530de6efd6a9202b1c2811af8d3f9397c7a5bfcfc9640bd72dc5d158"
+      },
+      {
+        "case": "barrier-natural-9",
+        "stage": "terminalPreparation",
+        "source": "ground_journey_terminal_source leg=0 tick=297 elapsed=297 x=-7.69434214 y=0.234985709 z=0.0954110622 vx=-1.68541873 vy=-1.73706281 vz=1.16406858",
+        "refusal": "ground_journey_terminal_refusal leg=0 tick=297 status=3 certificate=3 replay=0",
+        "families": [
+          "ground_journey_terminal_family index=0 accepted=0 cause=3 samples=951 total_samples=951",
+          "ground_journey_terminal_family index=1 accepted=0 cause=5 samples=132 total_samples=1083"
+        ],
+        "report": "test/benchmarks/reports/ground-preview-admission-20261101",
+        "key": "verified-journeys-windows/barrier-natural-9.log",
+        "log_sha256": "4b7e28a8752b54e56c24a588aac367a8e4d693380d6c93d44034ed410398093a"
+      }
+    ]
+  },
+  {
+    "report": "ground-preview-admission-20261101",
+    "platform": "linux",
+    "round_trips": 46,
+    "failures": [
+      {
+        "case": "barrier-linear-2",
+        "stage": "terminalPreparation",
+        "source": "ground_journey_terminal_source leg=1 tick=490 elapsed=1107 x=-0.036306601 y=-1.91212785 z=0.0407509506 vx=0.395344883 vy=-0.396306813 vz=0.257085085",
+        "refusal": "ground_journey_terminal_refusal leg=1 tick=490 status=3 certificate=3 replay=0",
+        "families": [
+          "ground_journey_terminal_family index=0 accepted=0 cause=3 samples=945 total_samples=945",
+          "ground_journey_terminal_family index=1 accepted=0 cause=5 samples=457 total_samples=1402"
+        ],
+        "report": "test/benchmarks/reports/ground-preview-admission-20261101",
+        "key": "verified-journeys-linux/barrier-linear-2.log",
+        "log_sha256": "6e54c67cbf14715c3b8347b4225760a1b2fc343443d0fe7f4b0a109eb15c24b3"
+      },
+      {
+        "case": "barrier-natural-9",
+        "stage": "terminalPreparation",
+        "source": "ground_journey_terminal_source leg=0 tick=297 elapsed=297 x=-7.69434214 y=0.234985709 z=0.0954110622 vx=-1.68541873 vy=-1.73706281 vz=1.16406858",
+        "refusal": "ground_journey_terminal_refusal leg=0 tick=297 status=3 certificate=3 replay=0",
+        "families": [
+          "ground_journey_terminal_family index=0 accepted=0 cause=3 samples=951 total_samples=951",
+          "ground_journey_terminal_family index=1 accepted=0 cause=5 samples=132 total_samples=1083"
+        ],
+        "report": "test/benchmarks/reports/ground-preview-admission-20261101",
+        "key": "verified-journeys-linux/barrier-natural-9.log",
+        "log_sha256": "345119e5df097387dfad24288b3f6d701d8bd00325cc1753c61a86b0b307b46b"
+      }
+    ]
+  }
+]

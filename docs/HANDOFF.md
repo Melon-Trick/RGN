@@ -317,8 +317,10 @@ entièrement exacts,27/25 autres ne changent que le travail, six aussi hors trav
 La prévision systématique est rejetée après régression d’une ancienne réussite ;
 les deux prototypes Lab sont retirés. Maximum8 150 380 crédits physiques sous
 81 920 000, avec coût accru explicitement conservé, sans gain CPU revendiqué.
-Il reste un refus de support au retour et un terminal ; suite : analyser leurs
-captures finales, sans relever les plafonds ou imposer une autre heuristique.
+L’[audit des traces conservées](../test/benchmarks/reports/ground-terminal-classification-20261101/README.md) corrige le diagnostic :
+les deux refus restants surviennent en préparation terminale, aucun au pas piloté.
+Suite : examiner la réponse physique des commandes de repos, sans relever les
+plafonds ou affaiblir le certificat final ; bilan46/48 inchangé.
 Aucun nouveau mode/ABI, défaut ou plafond augmenté.
 Preuves compactées, scratch borné. Le GDB final collecte33 piles du thread
 principal sur le parcours nouvellement complet ; CSV/stdout physiques exacts.
