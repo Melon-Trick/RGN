@@ -399,10 +399,14 @@ La [préparation réservée découplée](../test/benchmarks/reports/driven-prepa
 maintenant son producteur emprunté : adaptateur par modèle inchangé et port
 alternatif vérifié,admission/rollback/réservation conservés. Deux seuls CTests
 par OS avant/après,30 variantes/cinq catégories et huit revues finales ;
-36 lignes de valeurs historiques identiques par OS. Suite concrète : injecter
-ce contrat dans le contexte d’exécution Engine,qui choisit encore directement
-le modèle,bien avant tout port physique public. Dense,actions et autres
-perturbations restent ouverts ;
+36 lignes de valeurs historiques identiques par OS. Le [contexte Engine
+injecté](../test/benchmarks/reports/engine-preparation-context-20261101/README.md) reçoit désormais une vue empruntée
+producteur/réglages/observation ; la composition choisit le modèle après les
+gardes existantes,les étapes d’exécution ne le consultent plus directement.
+Cinq seuls CTests avant/après par OS,six revues,111 lignes de valeurs exactes ;
+aucun état par agent ou crédit ajouté. Suite concrète : qualifier le producteur
+de capture Lab derrière l’admission réservée commune,avant tout port physique
+public. Dense,actions et autres perturbations restent ouverts ;
 compteur128/222,11 tickets inchangés.
 La [configuration de fixture avant propriétaires](../test/benchmarks/reports/ground-fixture-setup-20261101/README.md)
 est qualifiée séparément : setup const sous concept,Scenario validé avant
@@ -567,9 +571,13 @@ Les autres scopes demandés gardent leurs contrôles ; suite globale seulement s
 L’[admission réservée Native](../test/benchmarks/reports/driven-preparation-owner-20261101/README.md)
 consomme désormais le producteur de candidat emprunté,avec adaptateur modèle
 par défaut. Deux CTests par OS avant/après,30 variantes/cinq catégories et huit
-revues qualifient ce périmètre ; sorties historiques exactes. Suite concrète :
-injecter ce contrat dans le contexte d’exécution Engine avant tout port physique
-public. Le raccord direct à `NavigationDrivenForecast.model` reste à remplacer.
+revues qualifient ce périmètre ; sorties historiques exactes. Le [contexte
+Engine injecté](../test/benchmarks/reports/engine-preparation-context-20261101/README.md)
+remplace maintenant ce raccord direct dans les étapes d’exécution : vue privée
+empruntée,modèle choisi au point de composition après les mêmes gardes.
+Cinq CTests avant/après par OS,six revues et111 anciennes lignes exactes.
+Suite concrète : qualifier le producteur de capture Lab avec l’admission réservée
+commune. Le choix public reste le modèle,aucune capacité physique nouvelle livrée.
 Les [knots privés confondus](../test/benchmarks/reports/trajectory-knot-continuity-20261026/README.md)
 sont corrigés dans le propriétaire du fitting : source/callback/quota brut conservés,
 proposition stationnaire refusée. 864 variantes et six contrats ciblés par OS,

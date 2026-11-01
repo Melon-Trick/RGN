@@ -1,4 +1,5 @@
 #include <rgn/engine/session/execution/movement_step.h>
+#include <rgn/motion/control/driven_preparation.h>
 #include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/motion/control/navigation_reservation_execution.h>
 
@@ -23,22 +24,22 @@ MovementCommand NavigationService::Implementation::MovementStep::computeMovement
         const auto preparedStamp = preparedPlan ? preparedPlan->constraintStamp() : std::nullopt;
         std::optional<NavigationDrivenStepOrigin> origin;
         if (step.target.reservationExecution) {
-            auto reserved = executeReservedDrivenMovement(step.target.controller,
-                                                          *step.dynamics->model,
-                                                          step.dynamics->settings,
-                                                          step.dynamics->observed,
-                                                          *step.target.reservationExecution,
-                                                          step.deltaTime,
-                                                          origin);
+            auto reserved =
+                motion_detail::executeReservedDrivenPreparation(step.target.controller,
+                                                                step.dynamics->preparation,
+                                                                step.dynamics->settings,
+                                                                step.dynamics->observed,
+                                                                *step.target.reservationExecution,
+                                                                step.deltaTime,
+                                                                origin);
             step.target.reservationResult = reserved.reservation;
             step.driven = std::move(reserved.driven);
         } else {
-            step.driven = driveMovement(step.target.controller,
-                                        *step.dynamics->model,
-                                        step.dynamics->settings,
-                                        step.dynamics->observed,
-                                        step.deltaTime,
-                                        origin);
+            step.driven = step.dynamics->preparation.prepare(step.target.controller,
+                                                             step.dynamics->settings,
+                                                             step.dynamics->observed,
+                                                             step.deltaTime,
+                                                             origin);
         }
         movement = step.driven->movement;
         if (step.driven->status != NavigationDrivenStatus::parked)

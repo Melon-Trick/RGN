@@ -338,10 +338,14 @@ La [préparation réservée découplée](test/benchmarks/reports/driven-preparat
 maintenant son producteur emprunté : adaptateur par modèle inchangé et port
 alternatif vérifié,admission/rollback/réservation conservés. Deux seuls CTests
 par OS avant/après,30 variantes/cinq catégories et huit revues finales ;
-36 lignes de valeurs historiques identiques par OS. Suite concrète : injecter
-ce contrat dans le contexte d’exécution Engine,qui choisit encore directement
-le modèle,bien avant tout port physique public. Dense,actions et autres
-perturbations restent ouverts ;
+36 lignes de valeurs historiques identiques par OS. Le [contexte Engine
+injecté](test/benchmarks/reports/engine-preparation-context-20261101/README.md) reçoit désormais une vue empruntée
+producteur/réglages/observation ; la composition choisit le modèle après les
+gardes existantes,les étapes d’exécution ne le consultent plus directement.
+Cinq seuls CTests avant/après par OS,six revues,111 lignes de valeurs exactes ;
+aucun état par agent ou crédit ajouté. Suite concrète : qualifier le producteur
+de capture Lab derrière l’admission réservée commune,avant tout port physique
+public. Dense,actions et autres perturbations restent ouverts ;
 compteur128/222,11 tickets inchangés.
 La [configuration de fixture avant propriétaires](test/benchmarks/reports/ground-fixture-setup-20261101/README.md)
 est qualifiée séparément : setup const sous concept,Scenario validé avant

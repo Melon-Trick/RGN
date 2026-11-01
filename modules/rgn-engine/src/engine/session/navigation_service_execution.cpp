@@ -6,6 +6,7 @@
 #include <rgn/framework/memory/budget_allocator.h>
 #include <rgn/motion/actions/navigation_action_system.h>
 #include <rgn/motion/agent/agent_profile.h>
+#include <rgn/motion/control/driven_preparation.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
 #include <rgn/motion/control/navigation_driven_step_receipt.h>
@@ -206,8 +207,26 @@ NavigationService::updateImpl(NavigationAgentHandle agent,
                               "physical action routes require a full-state predictor");
         return implementation_->output(agent, selected);
     }
-    Implementation::StepContext context{
-        *implementation_, *selected, agent, state, deltaTime, dynamics, {}, drivenReceipt};
+    // Composition selects the historical producer once, AFTER the same input
+    // and action-capability gates. The execution stages see its contract only.
+    // O(1) own stack/binding work, no allocation, model call or retained state;
+    // existing preparation/admission/callback/reclamation costs stay separate.
+    // Declare the producer first so the borrowed view dies before its provider.
+    std::optional<motion_detail::ModelDrivenMovementPreparation> preparation;
+    std::optional<Implementation::StepContext::DrivenInput> drivenInput;
+    if (dynamics) {
+        preparation.emplace(*dynamics->model);
+        drivenInput.emplace(Implementation::StepContext::DrivenInput{
+            *preparation, dynamics->settings, dynamics->observed});
+    }
+    Implementation::StepContext context{*implementation_,
+                                        *selected,
+                                        agent,
+                                        state,
+                                        deltaTime,
+                                        drivenInput ? &*drivenInput : nullptr,
+                                        {},
+                                        drivenReceipt};
     if (selected->state == NavigationServiceState::executingTransition) {
         Implementation::ActionStep step{context, actionProposal};
         if (auto result = step.advance())
