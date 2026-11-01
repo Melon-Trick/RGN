@@ -4,14 +4,12 @@
 #include <rgn/motion/control/controller_intent.h>
 #include <rgn/motion/control/kinematic_position.h>
 #include <rgn/motion/control/movement_controller.h>
-#include <rgn/motion/control/movement_prediction_mode.h>
 #include <rgn/motion/control/velocity_envelope.h>
 #include <rgn/motion/control/velocity_intent.h>
 #include <rgn/motion/following/navigation_path_follower.h>
 #include <rgn/motion/following/navigation_progress_monitor.h>
 #include <rgn/motion/following/tracking_intent.h>
 #include <rgn/motion/following/trajectory_tracking.h>
-#include <rgn/motion/models/navigation_support_state.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/motion/trajectory/navigation_trajectory.h>
 #include <rgn/motion/trajectory/smoothing_mode.h>
@@ -352,24 +350,6 @@ bool certifyRoundedStep(const MotionPlan& plan,
 }
 
 } // namespace
-
-bool MovementControllerSettings::valid() const noexcept {
-    return std::isfinite(waypointTolerance) && waypointTolerance >= 0.0F
-           && std::isfinite(lookAheadDistance) && lookAheadDistance >= waypointTolerance
-           && std::isfinite(slowdownDistance) && slowdownDistance > 0.0F && progress.valid()
-           && motionPlan.valid() && validMovementPredictionMode(predictionMode)
-           && std::isfinite(arrivalTolerance) && arrivalTolerance >= 0.F;
-}
-
-bool MovementState::valid() const noexcept {
-    return validSupportState(support) && position.finite() && velocity.finite()
-           && acceleration.finite() && forward.finite() && up.finite()
-           && forward.lengthSquared() > 1.0e-8F && up.lengthSquared() > 1.0e-8F;
-}
-
-bool MovementController::valid() const noexcept {
-    return agent_.valid() && settings_.valid();
-}
 
 MovementCommand
 MovementController::followIntent(const MovementState& state, float deltaTime, bool anticipate) {

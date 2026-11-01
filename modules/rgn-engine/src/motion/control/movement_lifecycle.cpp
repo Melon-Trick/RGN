@@ -1,14 +1,35 @@
 #include <rgn/motion/agent/agent_profile.h>
 #include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/movement_prediction_mode.h>
+#include <rgn/motion/models/navigation_support_state.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/motion/trajectory/navigation_trajectory.h>
 #include <rgn/motion/trajectory/navigation_trajectory_tracker.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 
+#include <cmath>
 #include <utility>
 
 namespace rgn {
+bool MovementControllerSettings::valid() const noexcept {
+    return std::isfinite(waypointTolerance) && waypointTolerance >= 0.0F
+           && std::isfinite(lookAheadDistance) && lookAheadDistance >= waypointTolerance
+           && std::isfinite(slowdownDistance) && slowdownDistance > 0.0F && progress.valid()
+           && motionPlan.valid() && validMovementPredictionMode(predictionMode)
+           && std::isfinite(arrivalTolerance) && arrivalTolerance >= 0.F;
+}
+
+bool MovementState::valid() const noexcept {
+    return validSupportState(support) && position.finite() && velocity.finite()
+           && acceleration.finite() && forward.finite() && up.finite()
+           && forward.lengthSquared() > 1.0e-8F && up.lengthSquared() > 1.0e-8F;
+}
+
+bool MovementController::valid() const noexcept {
+    return agent_.valid() && settings_.valid();
+}
+
 MovementController::MovementController(NavigationAgentProfile agent,
                                        const MovementControllerSettings& settings)
     : agent_(std::move(agent)), settings_(settings), follower_({settings.waypointTolerance,
