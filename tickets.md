@@ -355,9 +355,15 @@ passe maintenant par cette même admission réservée privée : trente variantes
 cinq catégories et six applications réelles par OS, trois seuls CTests avant/après
 et six revues ciblées ; anciennes sorties et deux CSV de parcours exacts par OS.
 La capture garde son ledger et son acquittement World, sans modèle stateless fictif.
-Suite concrète : qualifier un parcours physique réservé complet avec cette
-composition avant tout port public. Dense,actions et autres perturbations restent
-ouverts ; compteur128/222,11 tickets inchangés.
+Le [parcours privé réservé](test/benchmarks/reports/reserved-physical-journey-20261101/README.md)
+compose maintenant la même porte empruntée avant les applications de suivi et
+les séquences certifiées : trois allers-retours individuels et deux invalidations
+sur corps en mouvement par OS. Réservation entière fixée avant rejeu, mêmes
+observations/crédits ; trois seuls CTests avant/après et douze revues ciblées.
+Le tube contrôle les segments sphériques proposés, sans qualifier une enveloppe
+physique continue entre observations. Suite : expliciter cette limite et les
+capacités du port capturé avant son exposition Engine. Dense,actions et parités
+restent ouverts ; compteur128/222,11 tickets inchangés.
 La [configuration de fixture avant propriétaires](test/benchmarks/reports/ground-fixture-setup-20261101/README.md)
 est qualifiée séparément : setup const sous concept,Scenario validé avant
 Terrain/Engine/World,wrapper historique identité et exceptions sans retry.

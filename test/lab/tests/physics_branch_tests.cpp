@@ -61,6 +61,7 @@
     #include "support/ground_terminal_journey_contract.h"
     #include "support/ground_world_fixture_contract.h"
     #include "support/physical_preparation_contract.h"
+    #include "support/reserved_physical_journey_contract.h"
 #endif
 
 // Jolt's prelude precedes its narrower headers.
@@ -951,6 +952,7 @@ int main(int argc, char** argv) {
         test::ground::groundTerminalJourneyContracts();
         test::ground::groundJourneyObservationContracts();
         test::physical_preparation::run();
+        test::reserved_journey::run();
 #endif
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

@@ -409,9 +409,15 @@ passe maintenant par cette même admission réservée privée : trente variantes
 cinq catégories et six applications réelles par OS, trois seuls CTests avant/après
 et six revues ciblées ; anciennes sorties et deux CSV de parcours exacts par OS.
 La capture garde son ledger et son acquittement World, sans modèle stateless fictif.
-Suite concrète : qualifier un parcours physique réservé complet avec cette
-composition avant tout port public. Dense,actions et autres perturbations restent
-ouverts ; compteur128/222,11 tickets inchangés.
+Le [parcours privé réservé](../test/benchmarks/reports/reserved-physical-journey-20261101/README.md)
+compose maintenant la même porte empruntée avant les applications de suivi et
+les séquences certifiées : trois allers-retours individuels et deux invalidations
+sur corps en mouvement par OS. Réservation entière fixée avant rejeu, mêmes
+observations/crédits ; trois seuls CTests avant/après et douze revues ciblées.
+Le tube contrôle les segments sphériques proposés, sans qualifier une enveloppe
+physique continue entre observations. Suite : expliciter cette limite et les
+capacités du port capturé avant son exposition Engine. Dense,actions et parités
+restent ouverts ; compteur128/222,11 tickets inchangés.
 La [configuration de fixture avant propriétaires](../test/benchmarks/reports/ground-fixture-setup-20261101/README.md)
 est qualifiée séparément : setup const sous concept,Scenario validé avant
 Terrain/Engine/World,wrapper historique identité et exceptions sans retry.
@@ -583,7 +589,12 @@ Cinq CTests avant/après par OS,six revues et111 anciennes lignes exactes.
 Le [raccord physique privé](../test/benchmarks/reports/physical-preparation-port-20261101/README.md)
 qualifie désormais cette admission avec une capture Lab : trente variantes/cinq
 catégories, six applications réelles par OS et deux anciens CSV exacts.
-Suite : parcours réservé physique complet, avant toute exposition du port.
+Le [parcours physique réservé](../test/benchmarks/reports/reserved-physical-journey-20261101/README.md)
+qualifie trois allers-retours individuels et deux invalidations sur corps en
+mouvement par OS, avec les mêmes observations et crédits. Porte empruntée
+partagée par suivi et séquences, causes réservées conservées ; aucune application
+sur refus. Suite : contrat d’enveloppe/capacités du port capturé avant exposition
+Engine ; les sweeps sphériques proposés ne prouvent pas la physique continue.
 Le choix public reste le modèle,aucune capacité physique nouvelle livrée.
 Les [knots privés confondus](../test/benchmarks/reports/trajectory-knot-continuity-20261026/README.md)
 sont corrigés dans le propriétaire du fitting : source/callback/quota brut conservés,

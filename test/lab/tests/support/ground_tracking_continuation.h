@@ -25,6 +25,7 @@
 #include "../../src/physics/velocity_control_map.h"
 #include "../../src/physics/world_attempt.h"
 #include "ground_continuation.h"
+#include "ground_step_admission.h"
 #include "ground_terminal_candidate.h"
 #include "ground_terminal_execution.h"
 #include "ground_terminal_sequence.h"
@@ -105,6 +106,14 @@ concept GroundStoppingFamily =
                prototype, velocity, acceleration))>;
        };
 
+// Refused publication did not apply physics; it is distinct from an applied
+// frame that has not arrived. The caller must not acknowledge a refused frame.
+enum class GroundTrackingApplication {
+    refused,
+    continued,
+    arrived
+};
+
 // Consumer-sized synchronous host port. The host retains authority, source and
 // configuration lifetimes; only acknowledged receipt facts update its progress.
 template <class Journey>
@@ -120,7 +129,9 @@ concept GroundContinuationJourney = requires(Journey& journey,
     {
         journey.prepareTracking(cursor, attempt, map, source, goal, index, index)
     } -> std::same_as<motion_detail::DrivenStepPreparation>;
-    { journey.applyTracking(attempt, map, movement, source, time, goal) } -> std::same_as<bool>;
+    {
+        journey.applyTracking(attempt, map, movement, source, time, goal)
+    } -> std::same_as<GroundTrackingApplication>;
     {
         journey.terminalCandidate(cursor, attempt, map, goal, goal, index)
     } -> std::same_as<GroundTerminalCandidate<typename Journey::TerminalSequence>>;
@@ -132,6 +143,7 @@ concept GroundContinuationJourney = requires(Journey& journey,
     { journey.elapsed } -> std::same_as<std::size_t&>;
     { journey.scenario.timeStep } -> std::convertible_to<float>;
     { journey.offset } -> std::convertible_to<Vec3>;
+    { journey.stepAdmission } -> std::convertible_to<const IGroundStepAdmission*>;
     { journey.executeTerminal } -> std::convertible_to<bool>;
     { journey.terminalApproachSteps } -> std::convertible_to<std::size_t>;
     { journey.neutralPreviewSteps } -> std::convertible_to<std::size_t>;
@@ -197,8 +209,14 @@ public:
         const auto& candidate = selected.step.movement;
         if (selected.choice == GroundTrackingChoice::refused || !candidate.movement.valid)
             return {GroundTrackingAdvance::refused, false};
-        const bool arrived =
+        const auto application =
             journey.applyTracking(attempt, map, candidate, source, time, resolvedGoal);
+        if (application == GroundTrackingApplication::refused) {
+            invalidated_ = true;
+            pending_.reset();
+            return {GroundTrackingAdvance::refused, false};
+        }
+        const bool arrived = application == GroundTrackingApplication::arrived;
         if (journey.executeTerminal)
             acknowledge(journey.world.state(), attempt.acknowledgedSource());
         return {arrived ? GroundTrackingAdvance::arrived : GroundTrackingAdvance::continued,
@@ -365,7 +383,8 @@ public:
                              journey.world,
                              policy,
                              acceleration,
-                             physics_detail::PhysicsApplicationPermission::permitted);
+                             physics_detail::PhysicsApplicationPermission::permitted,
+                             journey.stepAdmission);
         const auto* actual = result.physics();
         if (actual && actual->completed()) {
             journey.previousVelocity = result.sourceVelocity;

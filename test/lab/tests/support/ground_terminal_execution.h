@@ -16,6 +16,7 @@
 #include "../../src/physics/motion_driver_rollout.h"
 #include "../../src/physics/world_attempt.h"
 #include "ground_continuation.h"
+#include "ground_step_admission.h"
 #include "ground_terminal_candidate.h"
 #include "world_inputs_contract.h"
 
@@ -50,7 +51,8 @@ enum class GroundTerminalStepStatus {
     certificateRejected,
     applicationRejected,
     responseMismatch,
-    unavailable
+    unavailable,
+    admissionRejected
 };
 struct GroundTerminalStepResult {
     GroundTerminalStepStatus status{GroundTerminalStepStatus::unavailable};
@@ -124,7 +126,8 @@ public:
          PhysicsWorld& world,
          GroundPhysicalContinuation<Rule> policy,
          Vec3 acceleration,
-         physics_detail::PhysicsApplicationPermission permission) {
+         physics_detail::PhysicsApplicationPermission permission,
+         const IGroundStepAdmission* admission = nullptr) {
         GroundTerminalStepResult result;
         if (phase_ != GroundTerminalPhase::ready) {
             result.status = initial_;
@@ -160,6 +163,15 @@ public:
             policy);
         if (!result.certificate.accepted()) {
             result.status = GroundTerminalStepStatus::certificateRejected;
+            return result;
+        }
+        if (!admitGroundStep(admission,
+                             {source.observation,
+                              result.certificate.first.value().observation.position,
+                              source.simulationTime,
+                              sequence_.interval(),
+                              GroundStepKind::sequence})) {
+            result.status = GroundTerminalStepStatus::admissionRejected;
             return result;
         }
         result.application = attempt.apply(world,

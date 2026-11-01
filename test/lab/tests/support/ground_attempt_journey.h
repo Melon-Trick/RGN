@@ -40,6 +40,7 @@
 #include "driver_selection_observation.h"
 #include "ground_continuation.h"
 #include "ground_journey_observation.h"
+#include "ground_step_admission.h"
 #include "ground_terminal_candidate.h"
 #include "ground_terminal_clamped_sequence.h"
 #include "ground_terminal_execution.h"
@@ -84,6 +85,10 @@ struct AttemptJourney {
 
     bool observeProgress{};
     std::size_t predictionRequests{}, predictionSteps{}, anticipations{};
+    // Optional extra coordination check, never a physics permission. Composition
+    // owns this synchronous borrowed gate through the whole journey; captures,
+    // sequences and acknowledgements retain no pointer to it after their call.
+    const IGroundStepAdmission* stepAdmission{nullptr};
 
     NavigationDrivenSettings dynamics() const {
         NavigationDrivenSettings result;
@@ -183,12 +188,19 @@ struct AttemptJourney {
         }
         return preparation;
     }
-    bool applyTracking(PhysicsWorldAttempt& attempt,
-                       const VelocityControlMap& map,
-                       const NavigationDrivenMovement& candidate,
-                       const PhysicsState& source,
-                       float time,
-                       Vec3 goal) {
+    GroundTrackingApplication applyTracking(PhysicsWorldAttempt& attempt,
+                                            const VelocityControlMap& map,
+                                            const NavigationDrivenMovement& candidate,
+                                            const PhysicsState& source,
+                                            float time,
+                                            Vec3 goal) {
+        if (!admitGroundStep(stepAdmission,
+                             {source,
+                              candidate.next.motion.state.transform.translation + offset,
+                              time,
+                              scenario.timeStep,
+                              GroundStepKind::tracking}))
+            return GroundTrackingApplication::refused;
         const auto application = attempt.apply(world,
                                                map.request(candidate.next.control),
                                                time,
@@ -207,10 +219,12 @@ struct AttemptJourney {
         previousVelocity = source.velocity;
         control = candidate.next.control;
         ++elapsed;
-        return candidate.movement.reachedPathEnd && applied.observation.velocity == Vec3{}
-               && candidate.next.observedAcceleration == Vec3{}
-               && distance(applied.observation.position - offset, goal)
-                      <= settings.tracking.arrivalTolerance;
+        const bool arrived = candidate.movement.reachedPathEnd
+                             && applied.observation.velocity == Vec3{}
+                             && candidate.next.observedAcceleration == Vec3{}
+                             && distance(applied.observation.position - offset, goal)
+                                    <= settings.tracking.arrivalTolerance;
+        return arrived ? GroundTrackingApplication::arrived : GroundTrackingApplication::continued;
     }
     GroundTerminalCandidate<TerminalSequence> terminalCandidate(const MovementController& cursor,
                                                                 PhysicsWorldAttempt& attempt,
@@ -257,7 +271,8 @@ struct AttemptJourney {
                                             goal,
                                             settings.tracking.arrivalTolerance},
                                            acceleration,
-                                           PhysicsApplicationPermission::permitted);
+                                           PhysicsApplicationPermission::permitted,
+                                           stepAdmission);
         const auto* actual = result.physics();
         if (actual && actual->completed()) {
             previousVelocity = result.sourceVelocity;
