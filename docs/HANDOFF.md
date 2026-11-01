@@ -252,9 +252,16 @@ CLI par OS gardent stdout, CSV, résultats et compteurs exacts. Quatorze revues
 strictes/cognitives et format des sept headers passent, seuils inchangés.
 Ce contrat ne qualifie pas toutes les implémentations futures ni la physique
 globale ; aucune mémoire/CPU universelle déduite. Le constat local est corrigé,
-ARCH-001/KIN-001 restent ouverts. Suite : comparer une autre forme d’approche
-derrière ce contrat sous les mêmes horizons/plafonds, et obtenir une séquence
-entière admissible avant toute intégration fonctionnelle.
+ARCH-001/KIN-001 restent ouverts. L’[essai de rampe seule](../test/benchmarks/reports/terminal-linear-trial-20261101/README.md)
+obtient des séquences complètes, dont natural8 sur les deux OS, mais perd quatre
+anciens succès par OS : remplacement global rejeté, famille constante restaurée.
+Deux matrices48 cas par OS, préfixes exacts ; après rebuild réel,48 CSV/stdout/
+mesures exacts par OS. Un seul CTest Lab avant/après par OS ; neuf variantes
+algébriques/cinq catégories et huit revues finales ciblées. Profil physique
+Callgrind inconclusif (instruction Jolt non reconnue), aucun gain CPU annoncé.
+Sources d’essai retirées, preuves compactées et scratch borné. Suite : préparation
+ordonnée et explicite de candidats certifiés avant admission, même capture/ledger,
+sans retry d’exécution ni perte des anciens succès ; cette composition reste ouverte.
 Les18/19 refus natifs restent bornés sans preuve d’infaisabilité. Pas de phase de
 recherche supplémentaire sans contre-exemple faisable. Source fermée, aucune
 projection, hausse de budget ou relance implicite. Perturbations, dense et ports
