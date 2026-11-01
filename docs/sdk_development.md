@@ -280,8 +280,16 @@ accélération source et intervalle restent liés à la lease. Soixante-six cas 
 OS, dont six séquences complètes et trente refus après début réel de mouvement,
 traversent le même grant fixé avant exécution. Le dernier repos physique reste
 advanced sans promesse hôte de parking ; il ne termine pas logiquement Service.
-Suite : composer suivi et choix de continuation sous le même Service, puis
-qualifier son parcours complet et l’autorité finale. Dense, enveloppe continue
+La [préparation interne au callback Service](../test/benchmarks/reports/service-owned-terminal-20261101/README.md)
+emploie maintenant le contrôleur actif pour le certificat du suffixe, puis
+matérialise la même lease dans un emplacement fourni par la frame. Ni World,
+policy ni contrôleur ne sont conservés par cet emplacement ; seul l’owner et
+la tentative capturée doivent rester vivants jusqu’à l’application/destruction.
+Les deux placements réutilisent le même parcours de test, vérifient chaque réponse
+à sa commande certifiée et conservent exactement coûts/nombres de pas ; slot occupé,
+exception et quota ne réarment rien. Suite : séparer
+sélection et application dans GroundTrackingContinuation, puis composer le
+parcours Service complet et qualifier l’autorité finale. Dense, enveloppe continue
 et ports restent ouverts ; aucun mode SDK/C/Java/Studio de contact livré.
 Le scope `java-driven-receipt`
 sélectionne trois seuls gardes Java/ABI ; le main Gradle ciblé est

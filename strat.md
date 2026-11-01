@@ -386,9 +386,18 @@ six séquences complètes/432 pas et trente préfixes mobiles avant refus,462 pa
 réels au total. Trois seuls CTests avant/après, huit revues et deux CSV anciens
 exacts par OS. Réservation entière fixée avant exécution ; refus initiaux et
 après mouvement conservent leur cause et l’élan observé. Le dernier repos reste
-advanced, sans promesse de parking ni arrivée logique synthétique. Suite :
-composer suivi, choix d’arrêt/arrivée et application sous le même Service,
-puis qualifier le parcours complet avant tout port public. Dense,actions, enveloppe
+advanced, sans promesse de parking ni arrivée logique synthétique. La
+[préparation sous le contrôleur Service réel](test/benchmarks/reports/service-owned-terminal-20261101/README.md)
+construit désormais cette même lease dans un emplacement vide de l’appelant,
+avant de la restituer pour application hôte ; aucune vue du contrôleur/policy
+ne survit au callback. Le même parcours de fixture compare les deux placements :
+66 cas/cinq catégories et462 pas par OS, commandes vérifiées et coûts/pas exacts ;
+24 contrôles de slot/exception/quota, trois seuls CTests avant/après puis seul
+contrat modifié final, dix revues propres. Emplacement occupé jamais écrasé,
+owner étranger préservé, refus et crédits cumulatifs conservés ; aucune allocation
+propre ou nouvelle autorité. Suite : séparer sélection/application dans
+GroundTrackingContinuation puis composer le parcours Service complet sous
+ce même contrat de frame, avant tout port public. Dense,actions, enveloppe
 continue et parités restent ouverts ; compteur128/222,11 tickets inchangés.
 La [configuration de fixture avant propriétaires](test/benchmarks/reports/ground-fixture-setup-20261101/README.md)
 est qualifiée séparément : setup const sous concept,Scenario validé avant

@@ -22,6 +22,21 @@
 #include "ground_terminal_execution.h"
 
 namespace rgn::test_lab::test::ground {
+// Same intrinsic single-plan capability gate for captured and Service-prepared
+// terminal producers. No controller mutation, source read or backend operation.
+[[nodiscard]] inline NavigationDrivenStatus
+terminalDrivenRequestStatus(const MovementController& controller,
+                            const NavigationDrivenSettings& settings,
+                            const NavigationDrivenState& observed,
+                            float interval) {
+    const auto* plan = controller.motionPlan();
+    if (!movementPredictionSupportsDriven(controller.predictionMode()) || !controller.valid()
+        || !plan || plan->segmentCount() != 1 || plan->departure(0) || !plan->constraint())
+        return NavigationDrivenStatus::unsupportedPlan;
+    return settings.valid() && observed.valid() && std::isfinite(interval) && interval > 0
+               ? NavigationDrivenStatus::advanced
+               : NavigationDrivenStatus::invalidRequest;
+}
 template <class Step>
 concept PreparedGroundTerminalStep = requires(const Step& step) {
     { step.prepared() } -> std::same_as<bool>;
@@ -76,7 +91,7 @@ public:
             return result;
         used_ = true;
         result.modelSteps = step_.result().certificate.replay.written;
-        result.status = requestStatus(controller, settings, observed, interval);
+        result.status = terminalDrivenRequestStatus(controller, settings, observed, interval);
         if (result.status != NavigationDrivenStatus::advanced)
             return result;
         const auto next = body(settings, observed, interval);
@@ -110,18 +125,6 @@ public:
     }
 
 private:
-    static NavigationDrivenStatus requestStatus(const MovementController& controller,
-                                                const NavigationDrivenSettings& settings,
-                                                const NavigationDrivenState& observed,
-                                                float interval) {
-        const auto* plan = controller.motionPlan();
-        if (!movementPredictionSupportsDriven(controller.predictionMode()) || !controller.valid()
-            || !plan || plan->segmentCount() != 1 || plan->departure(0) || !plan->constraint())
-            return NavigationDrivenStatus::unsupportedPlan;
-        return settings.valid() && observed.valid() && std::isfinite(interval) && interval > 0
-                   ? NavigationDrivenStatus::advanced
-                   : NavigationDrivenStatus::invalidRequest;
-    }
     std::optional<NavigationDrivenState> body(const NavigationDrivenSettings& settings,
                                               const NavigationDrivenState& observed,
                                               float interval) const {

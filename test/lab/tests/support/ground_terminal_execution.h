@@ -7,6 +7,7 @@
 #include <concepts>
 #include <cstddef>
 #include <optional>
+#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -145,7 +146,22 @@ public:
     // callbacks, backend/allocation/reclamation retain their separate costs.
     template <GroundTerminalAttempt Attempt>
     class PreparedStep final {
+        // C++20 non-aggregate passkey; only this execution owner can create it.
+        // The public forwarding constructor lets std::optional construct in
+        // caller-owned storage without exposing a general construction grant.
+        struct ConstructionKey {
+        private:
+            ConstructionKey() = default;
+            friend class GroundTerminalExecution<Sequence, Rule>;
+        };
+
     public:
+        PreparedStep(ConstructionKey,
+                     GroundTerminalExecution& owner,
+                     Attempt& attempt,
+                     GroundPhysicalContinuation<Rule>& policy,
+                     Vec3 acceleration)
+            : PreparedStep(owner, attempt, policy, acceleration) {}
         ~PreparedStep() {
             if (active_ && result_.status == GroundTerminalStepStatus::prepared
                 && owner_.phase_ == GroundTerminalPhase::prepared)
@@ -217,6 +233,34 @@ public:
     prepare(Attempt& attempt, GroundPhysicalContinuation<Rule> policy, Vec3 acceleration) {
         return PreparedStep<Attempt>{*this, attempt, policy, acceleration};
     }
+    // Materialize this SAME nonmovable lease in an EMPTY caller-owned slot.
+    // Owner and attempt outlive the slot; no policy/controller view is retained.
+    // This permits preparation inside a synchronous Service callback and later
+    // host application, after that callback returns. No heap, move, new source,
+    // replay path or authority is added. Empty-slot construction exceptions leave
+    // it empty; existing preparation failures/work keep their original semantics.
+    // Occupied storage is never destroyed/rebound. This execution's pending
+    // authority becomes terminal, while a foreign lease/owner stays untouched.
+    // Clearing a slot is explicit abandonment, never a work refund or renewal.
+    // O(1) own storage/checks in addition to existing preparation and sequence/
+    // policy/backend/callback/allocation/reclamation costs. No CPU gain claimed.
+    template <GroundTerminalAttempt Attempt>
+    void prepareInto(std::optional<PreparedStep<Attempt>>& destination,
+                     Attempt& attempt,
+                     GroundPhysicalContinuation<Rule> policy,
+                     Vec3 acceleration) {
+        if (destination) {
+            if (phase_ == GroundTerminalPhase::ready || phase_ == GroundTerminalPhase::prepared)
+                phase_ = GroundTerminalPhase::refused;
+            throw std::logic_error("terminal preparation requires an empty owned slot");
+        }
+        destination.emplace(typename PreparedStep<Attempt>::ConstructionKey{},
+                            *this,
+                            attempt,
+                            policy,
+                            acceleration);
+    }
+
     // Original compatibility composition: one policy value, identical replay,
     // admission, final command access and actual apply order. No second path.
     template <GroundTerminalAttempt Attempt>

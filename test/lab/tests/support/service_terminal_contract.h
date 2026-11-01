@@ -19,12 +19,14 @@
 #include <rgn/test_lab/physics_world.h>
 #include <rgn/test_lab/scenario.h>
 
+#include <concepts>
 #include <cstddef>
 #include <iostream>
 #include <memory>
 #include <optional>
 #include <sstream>
 #include <stdexcept>
+#include <string_view>
 #include <variant>
 #include <vector>
 
@@ -291,10 +293,26 @@ frame(Context& f, Execution& execution, Outcome outcome, bool wrongInterval, std
 
 // Perturb only after an observed moving frame, without a scene/tick selector.
 // The existing finite sequence bounds this fixture prefix; no retry or replan.
-inline std::size_t movingPrefix(Context& f, Execution& execution) {
+// One synchronous test-host frame protocol for both preparation placements.
+// It owns Native publication then actual application/ack and returns whether a
+// frame was consumed successfully. No borrow escapes this serialized call.
+// The shared finite journey owns the grant, moving-prefix predicate and terminal
+// criteria, so changing preparation cannot silently select another journey.
+template <class Frame>
+concept TerminalPhysicalFrame = requires(const Frame& apply,
+                                         Context& f,
+                                         Execution& execution,
+                                         Outcome outcome,
+                                         bool wrongInterval,
+                                         std::size_t index) {
+    { apply(f, execution, outcome, wrongInterval, index) } -> std::same_as<bool>;
+};
+
+template <TerminalPhysicalFrame Frame>
+inline std::size_t movingPrefixWith(Context& f, Execution& execution, const Frame& apply) {
     std::size_t frames{};
     while (frames < f.candidate.sequence.size() && f.journey.world.state().velocity == Vec3{}) {
-        require(frame(f, execution, Outcome::complete, false, frames),
+        require(apply(f, execution, Outcome::complete, false, frames),
                 "acknowledged Service prefix precedes the host perturbation");
         ++frames;
     }
@@ -304,7 +322,9 @@ inline std::size_t movingPrefix(Context& f, Execution& execution) {
     return frames;
 }
 
-inline std::size_t execute(Context& f, Outcome outcome, bool wrongInterval) {
+template <TerminalPhysicalFrame Frame>
+inline std::size_t
+executeWith(Context& f, Outcome outcome, bool wrongInterval, const Frame& apply) {
     const auto radius = f.journey.scenario.agent.radius + f.journey.scenario.agent.halfHeight;
     require(f.session.service.setReservationExecution(f.session.agent,
                                                       NavigationReservationExecution{}
@@ -316,12 +336,12 @@ inline std::size_t execute(Context& f, Outcome outcome, bool wrongInterval) {
     std::size_t applied{};
     if (outcome == Outcome::complete) {
         for (std::size_t i = 0; i < f.candidate.sequence.size(); ++i)
-            applied += frame(f, execution, outcome, wrongInterval, i) ? 1U : 0U;
+            applied += apply(f, execution, outcome, wrongInterval, i) ? 1U : 0U;
     } else {
         if (f.late)
-            applied = movingPrefix(f, execution);
+            applied = movingPrefixWith(f, execution, apply);
         const auto source = f.journey.world.state();
-        require(!frame(f, execution, outcome, wrongInterval, applied)
+        require(!apply(f, execution, outcome, wrongInterval, applied)
                     && sameInputState(source, f.journey.world.state()),
                 "refused frame cannot erase momentum or update the actual body");
         require((applied > 0) == f.late,
@@ -345,8 +365,20 @@ inline std::size_t execute(Context& f, Outcome outcome, bool wrongInterval) {
     return applied;
 }
 
-inline std::size_t
-exercise(float scale, bool turn, Outcome outcome, bool wrongInterval, bool late) {
+inline std::size_t execute(Context& f, Outcome outcome, bool wrongInterval) {
+    return executeWith(f, outcome, wrongInterval, service_terminal::frame);
+}
+
+// Synchronous fixture composition; the executor owns its protocol and keeps
+// every Context/World borrow inside this callback. No source setup is copied.
+template <class Consumer>
+inline std::size_t withContext(float scale,
+                               bool turn,
+                               Outcome outcome,
+                               bool wrongInterval,
+                               bool late,
+                               std::string_view label,
+                               const Consumer& consume) {
     return withSourceFixture(
         scale,
         turn,
@@ -417,13 +449,17 @@ exercise(float scale, bool turn, Outcome outcome, bool wrongInterval, bool late)
                       {},
                       scale,
                       late};
-            const auto frames = execute(f, outcome, wrongInterval);
-            std::cout << "service_terminal_case scale=" << scale << " turn=" << turn
+            const auto frames = consume(f, outcome, wrongInterval);
+            std::cout << label << " scale=" << scale << " turn=" << turn
                       << " category=" << int(outcome) << " wrong_interval=" << wrongInterval
                       << " late=" << late << " frames=" << frames << " work=" << journey.work.used()
                       << '\n';
             return frames;
         });
+}
+inline std::size_t
+exercise(float scale, bool turn, Outcome outcome, bool wrongInterval, bool late) {
+    return withContext(scale, turn, outcome, wrongInterval, late, "service_terminal_case", execute);
 }
 inline void run() {
     std::cout << "service_terminal_contract_begin\n";
