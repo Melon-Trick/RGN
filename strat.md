@@ -301,9 +301,14 @@ CSV/métriques/prédictions restent exacts. Le [diagnostic d’arrêt avant refu
 trouve encore des séquences physiques certifiées au pas389,puis aucune dans
 les trois familles essayées au pas390. Les24 relevés sont exacts entre OS ;
 391 lignes source sont conservées hors crédits réellement dépensés par les
-sondes,sans application. Suite : partager préparation/exécution derrière ces
-portées typées,puis conserver l’arrêt avant admission du suivi. Propriétaires,
-quotas et refus restent intacts ; la prévision32 systématique reste écartée.
+sondes,sans application. La [préparation commune typée](test/benchmarks/reports/ground-sequence-purpose-20261101/README.md)
+partage maintenant recherche/replay/rétention entre arrêt et arrivée ; un
+candidat d’arrêt ne construit pas l’exécuteur d’arrivée. Six variantes/cinq
+catégories et432 applications physiques d’arrêt hors but par OS ; trois seuls
+CTests par OS,six revues finales passent. Les96 anciens CSV/métriques restent
+exacts. Suite : candidature composée suivi+arrêt,suffixe possédé après reçu
+exact et quota préservé pour sa revalidation/application avant nouveau suivi.
+Propriétaires et refus restent intacts ; prévision32 systématique écartée.
 Le diagnostic ne corrige pas le refus de masse et ne prouve pas l’infaisabilité.
 Matrice/wiring conservés non intégrés dans le working tree pour cette suite,
 sans recréer d’arbre ni recopier le SDK à chaque essai. Dense,actions et mutations

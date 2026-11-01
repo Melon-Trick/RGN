@@ -82,10 +82,11 @@ struct GroundTerminalStepResult {
 // for D=7 actuators, without own allocation/World/worker borrow. Sequence access,
 // copy, backend/callback/allocation/reclamation costs retain their owners.
 // Conservative test protocol; no optimization or CPU gain claimed.
-template <physics_detail::PhysicsCommandSequence Sequence>
+template <physics_detail::PhysicsCommandSequence Sequence,
+          GroundTerminalRule Rule = GroundArrivalRule>
 class GroundTerminalExecution final {
 public:
-    GroundTerminalExecution(const GroundTerminalCandidate<Sequence>& candidate,
+    GroundTerminalExecution(const GroundSequenceCandidate<Sequence, Rule>& candidate,
                             std::size_t remainingFrames)
         : sequence_(candidate.sequence) {
         if (!candidate.certificate.accepted()) {
@@ -111,7 +112,7 @@ public:
     [[nodiscard]] GroundTerminalStepResult
     step(Attempt& attempt,
          PhysicsWorld& world,
-         GroundContinuationPolicy policy,
+         GroundPhysicalContinuation<Rule> policy,
          Vec3 acceleration,
          physics_detail::PhysicsApplicationPermission permission) {
         GroundTerminalStepResult result;

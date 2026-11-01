@@ -14,6 +14,7 @@
 
 #include <array>
 #include <cmath>
+#include <concepts>
 #include <cstddef>
 #include <iostream>
 #include <limits>
@@ -26,6 +27,7 @@
 #include "../../src/physics/command_sequence.h"
 #include "../../src/physics/command_sequence_choice.h"
 #include "../../src/physics/context.h"
+#include "../../src/physics/continuation.h"
 #include "../../src/physics/velocity_control_map.h"
 #include "../../src/physics/world_attempt.h"
 #include "ground_attempt_journey.h"
@@ -399,6 +401,141 @@ inline void clampedValueCase(float scale, float sign, std::size_t approach) {
     require(!invalid.valid(), "unrepresentable profile duration refuses");
 }
 
+static_assert(!std::constructible_from<GroundTerminalExecution<PhysicsVelocitySequence>,
+                                       GroundStoppingCandidate<PhysicsVelocitySequence>,
+                                       std::size_t>);
+
+inline void stoppingPurposeCase(float scale, bool reverse) {
+    withFixture(
+        scale,
+        false,
+        reverse,
+        false,
+        SmoothingMode::linear,
+        [&](const Scenario& scenario,
+            const NavigationAgentSettings& settings,
+            NavigationEngine& engine,
+            NavigationEngineAgentHandle agent,
+            PhysicsWorld& world,
+            Vec3 offset) {
+            auto setup = restingSource(world, scenario);
+            setup.previous = world.state().velocity;
+            const Vec3 request{(reverse ? -1.F : 1.F) * scale / 32, 0, 0};
+            require(world
+                        .stepWithReceipt(
+                            request, float(setup.ticks) * scenario.timeStep, scenario.timeStep)
+                        .succeeded(),
+                    "real moving stopping setup");
+            ++setup.ticks;
+            const auto source = world.state();
+            require(source.velocity != Vec3{}, "stopping preparation starts from actual motion");
+            std::ostringstream trace;
+            AttemptJourney journey{scenario,
+                                   settings,
+                                   engine,
+                                   agent,
+                                   world,
+                                   offset,
+                                   trace,
+                                   physics_detail::PhysicsBranchWork{20000}};
+            auto cursor = journey.controller(scenario.agent.goal);
+            const auto& plan = *cursor.motionPlan();
+            const auto endpoint = plan.path().points.back().position;
+            const auto requirement =
+                physics_detail::PhysicsWorldAttempt::requirements(world, 16384, 0);
+            auto memory = std::make_shared<RetainedMemoryBudget>(requirement.totalBytes);
+            PhysicsWorkerBudget workers{memory, 1, 0};
+            physics_detail::PhysicsBranchWork work{2 * scenario.maximumSteps * 20000};
+            const auto acceleration = (source.velocity - setup.previous) / scenario.timeStep;
+            const float speed = scenario.agent.maximumSpeed;
+            const physics_detail::VelocityControlMap map{
+                {{Vec3{speed, 0, 0}, {}, Vec3{0, speed, 0}, {}, {}, {}, Vec3{0, 0, speed}}}};
+            std::optional<GroundStoppingCandidate<PhysicsVelocitySequence>> retained;
+            {
+                physics_detail::PhysicsWorldAttempt attempt{world,
+                                                            workers,
+                                                            *memory,
+                                                            work,
+                                                            16384,
+                                                            0,
+                                                            float(setup.ticks) * scenario.timeStep};
+                const GroundSequenceInput input{cursor.agent(),
+                                                *plan.constraint(),
+                                                plan.clearanceRadius(),
+                                                offset,
+                                                acceleration,
+                                                1};
+                const PhysicsVelocitySequence prototype{map, {}, {}, 8, 64, scenario.timeStep};
+                const auto before = work.used();
+                retained.emplace(prepareGroundStopping(attempt.preview(), input, prototype));
+                require(
+                    retained->certificate.accepted() && retained->certificate.last
+                        && retained->certificate.last->observation.velocity == Vec3{}
+                        && retained->certificate.finalAcceleration == Vec3{}
+                        && work.used() - before == retained->evaluations * (prototype.size() + 1)
+                        && sameInputState(world.state(), source) && !attempt.applicationConsumed(),
+                    "rest purpose uses whole physical search with exact work and no application");
+                GroundContinuationPolicy arrival{cursor.agent(),
+                                                 *plan.constraint(),
+                                                 plan.clearanceRadius(),
+                                                 offset,
+                                                 endpoint,
+                                                 settings.tracking.arrivalTolerance};
+                const auto notArrival = physics_detail::certifyPhysicsContinuation(
+                    attempt.preview(),
+                    source,
+                    acceleration,
+                    retained->sequence.size(),
+                    retained->sequence.interval(),
+                    [&](std::size_t i) { return retained->sequence.at(i); },
+                    arrival);
+                require(!notArrival.accepted()
+                            && notArrival.failure
+                                   == physics_detail::PhysicsContinuationFailure::terminal
+                            && sameInputState(notArrival.last->observation,
+                                              retained->certificate.last->observation),
+                        "same exact supported stopping response outside the goal is never arrival");
+                auto invalid = input;
+                invalid.sweeps = 0;
+                requireFamilyError<std::invalid_argument>(work, 0, [&] {
+                    return prepareGroundStopping(attempt.preview(), invalid, prototype);
+                });
+            }
+            GroundTerminalExecution execution{*retained, retained->sequence.size()};
+            auto previous = setup.previous;
+            for (std::size_t i = 0; i < retained->sequence.size(); ++i) {
+                const auto before = world.state();
+                physics_detail::PhysicsWorldAttempt attempt{world,
+                                                            workers,
+                                                            *memory,
+                                                            work,
+                                                            16384,
+                                                            0,
+                                                            float(setup.ticks + i)
+                                                                * scenario.timeStep};
+                GroundStoppingPolicy policy{
+                    {cursor.agent(), *plan.constraint(), plan.clearanceRadius(), offset},
+                    GroundRestRule{}};
+                const auto result =
+                    execution.step(attempt,
+                                   world,
+                                   policy,
+                                   (before.velocity - previous) / scenario.timeStep,
+                                   physics_detail::PhysicsApplicationPermission::permitted);
+                require(result.succeeded() && result.physics() && result.physics()->succeeded()
+                            && result.certificate.accepted() && attempt.applicationConsumed(),
+                        "owned stopping sequence rechecks its whole suffix before each sole real "
+                        "update");
+                previous = before.velocity;
+            }
+            require(execution.phase() == GroundTerminalPhase::completed
+                        && world.state().velocity == Vec3{} && previous == Vec3{}
+                        && distance(world.state().position - offset, endpoint)
+                               > settings.tracking.arrivalTolerance,
+                    "72 actual acknowledgements reach physical rest away from the destination");
+        });
+}
+
 inline void terminalFamilyContracts() {
     std::cout << "ground_terminal_preparation_begin\n";
     linearSequenceContracts();
@@ -413,6 +550,10 @@ inline void terminalFamilyContracts() {
             terminalFamilyCase(scale, reverse);
         }
     std::cout << "terminal_sample_selection variants=6 categories=5\n";
+    for (float scale : {.5F, 1.F, 2.F})
+        for (bool reverse : {false, true})
+            stoppingPurposeCase(scale, reverse);
+    std::cout << "ground_stopping_purpose variants=6 categories=5 applied_steps=432\n";
     std::cout << "ground_terminal_preparation variants=6 categories=5 applied_steps=432"
               << " choice_bytes=" << sizeof(AttemptJourney::TerminalSequence)
               << " constant_bytes=" << sizeof(PhysicsVelocitySequence)

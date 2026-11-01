@@ -1,0 +1,16 @@
+{
+  "scratch": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-sequence-purpose-20261101",
+  "logical_files": 254,
+  "logical_bytes": 6666268,
+  "canonical_files": 199,
+  "archive_bytes": 789280,
+  "windows_retired": true,
+  "linux": {
+    "path": "/tmp/rgn-ground-sequence-purpose-20261101",
+    "verified_files": [],
+    "present": false,
+    "scope": "Final scratch absent; completed phases copied earlier. No assertion of complete historical /tmp retention from this final check."
+  },
+  "policy": "Verify every owned workspace file against the archive, then retire only this exact scratch. Configured builds and active references retained. No SDK/worktree or binary copy.",
+  "free_bytes_after": 161471479808
+}
