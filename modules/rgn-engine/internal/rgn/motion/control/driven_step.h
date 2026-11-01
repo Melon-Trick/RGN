@@ -47,20 +47,21 @@ prepareDrivenStep(MovementController&,
                   const NavigationDrivenSettings&,
                   const NavigationDrivenState&,
                   float deltaTime,
-                  bool anticipate,
+                  bool prefixRefused,
                   std::optional<NavigationDrivenStepOrigin>* origin,
                   const IDrivenIntentSelection* selection);
 
 // One synchronous driven step through the existing tracking/support transaction.
 // Composition supplies a rollout bound to this observed source. This primitive
 // never performs recursive controller anticipation: its caller owns that preview
-// and supplies anticipate explicitly. Unsupported controller policies refuse
-// before invoking the backend. Public driveMovement retains its stateless loop.
-// On refusal/exception tracking rolls back; model work belongs to the caller's
-// attempt and cannot be refunded by that rollback. origin is cleared before work
-// and assigned only for a complete accepted proposal. No input view escapes.
-// Successful return commits tracking only. A caller with further scene/source/
-// reservation admission must wrap this call in ControllerStepTransaction and
+// and supplies the factual prefix-refusal decision explicitly. A refusal
+// requests transient support braking for either retained representation; ordinary
+// curve anticipation remains with geometric tracking, not this failure flag. Unsupported controller
+// policies refuse before invoking the backend. Public driveMovement retains its stateless loop. On
+// refusal/exception tracking rolls back; model work belongs to the caller's attempt and cannot be
+// refunded by that rollback. origin is cleared before work and assigned only for a complete
+// accepted proposal. No input view escapes. Successful return commits tracking only. A caller with
+// further scene/source/ reservation admission must wrap this call in ControllerStepTransaction and
 // commit that outer scope only after all admission succeeds. Serialize calls;
 // never clear/replace/move the controller or its plan during these transactions.
 // This internal publication is not an external physics transaction or a route,
@@ -75,6 +76,6 @@ driveMovementStep(MovementController& controller,
                   const NavigationDrivenSettings& settings,
                   const NavigationDrivenState& observed,
                   float deltaTime,
-                  bool anticipate,
+                  bool prefixRefused,
                   std::optional<NavigationDrivenStepOrigin>* origin);
 } // namespace rgn::motion_detail

@@ -174,7 +174,7 @@ motion_detail::prepareDrivenStep(MovementController& controller,
                                  const NavigationDrivenSettings& settings,
                                  const NavigationDrivenState& observed,
                                  float deltaTime,
-                                 bool anticipate,
+                                 bool prefixRefused,
                                  std::optional<NavigationDrivenStepOrigin>* origin,
                                  const IDrivenIntentSelection* selection) {
     if (origin)
@@ -195,17 +195,19 @@ motion_detail::prepareDrivenStep(MovementController& controller,
     }
     motion_detail::ControllerStepTransaction transaction(controller);
     const auto state = observed.movementState();
-    // A discrete follower has no curvature-anticipation command. After a
-    // factual prefix refusal, reuse the controller's transient support brake
-    // instead of fitting the same failed tracking request again. The model,
-    // native dynamic limits, support and final receipt still own acceptance;
-    // neither caller braking mode nor ordered route/arrival is changed here.
-    const bool supportBrake = anticipate && !controller.hasTrajectory() && !controller.isBraking();
+    // A factual physical-prefix refusal requests braking regardless of the
+    // retained path representation. Curve anticipation shapes a tracking target;
+    // it does not express a stop after the model has already rejected that
+    // continuation. Reuse the existing transient support-brake intent for both
+    // discrete and fitted plans. The SAME model, native limits, swept support
+    // and independent final response still decide acceptance; this is no
+    // stopping/continuation certificate or permission to apply. It neither
+    // changes caller braking mode nor synthesizes ordered progress/arrival.
+    const bool supportBrake = prefixRefused && !controller.isBraking();
     const auto intent =
         supportBrake
             ? motion_detail::ControllerIntentAccess::supportBrake(controller, state, deltaTime)
-            : motion_detail::ControllerIntentAccess::follow(
-                  controller, state, deltaTime, anticipate);
+            : motion_detail::ControllerIntentAccess::follow(controller, state, deltaTime, false);
     auto command = intent;
     if (!command.valid) {
         result.status = NavigationDrivenStatus::commandRejected;
@@ -272,10 +274,10 @@ motion_detail::driveMovementStep(MovementController& controller,
                                  const NavigationDrivenSettings& settings,
                                  const NavigationDrivenState& observed,
                                  float deltaTime,
-                                 bool anticipate,
+                                 bool prefixRefused,
                                  std::optional<NavigationDrivenStepOrigin>* origin) {
     return prepareDrivenStep(
-               controller, rollout, settings, observed, deltaTime, anticipate, origin, nullptr)
+               controller, rollout, settings, observed, deltaTime, prefixRefused, origin, nullptr)
         .movement;
 }
 NavigationDrivenMovement driveMovement(MovementController& controller,
@@ -304,11 +306,11 @@ NavigationDrivenMovement driveMovement(MovementController& controller,
                },
                [&](MovementController& owner,
                    const NavigationDrivenState& state,
-                   bool anticipate,
+                   bool prefixRefused,
                    std::optional<NavigationDrivenStepOrigin>* selected) {
                    return motion_detail::DrivenStepPreparation{
                        motion_detail::driveMovementStep(
-                           owner, rollout, settings, state, deltaTime, anticipate, selected),
+                           owner, rollout, settings, state, deltaTime, prefixRefused, selected),
                        std::nullopt};
                },
                &origin)

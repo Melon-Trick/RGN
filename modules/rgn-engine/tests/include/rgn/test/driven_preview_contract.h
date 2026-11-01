@@ -315,14 +315,14 @@ inline void preflight(const MovementController& route, NavigationDrivenState sta
                 && counted.calls() == 0,
             "invalid observation/preflight never invokes the model");
 }
-class DiscreteSupport final : public TrajectoryConstraint {
+class PrefixSupport final : public TrajectoryConstraint {
 public:
     Vec3 direction;
     float scale;
     std::optional<float> room;
     bool failRoom{};
     mutable std::size_t roomQueries{};
-    DiscreteSupport(Vec3 axis, float size) : direction(axis), scale(size) {}
+    PrefixSupport(Vec3 axis, float size) : direction(axis), scale(size) {}
     TrajectoryConstraintStamp stamp() const override {
         return {navigation_domains::volume, 1, 1};
     }
@@ -375,7 +375,7 @@ inline void lateralPreflight(MovementController& cursor,
                              const IMotionDriverRollout& rollout,
                              const NavigationDrivenSettings& settings,
                              NavigationDrivenState state,
-                             DiscreteSupport& support,
+                             PrefixSupport& support,
                              Vec3 axis,
                              float scale) {
     const auto side = cross(Vec3{0, 0, 1}, axis);
@@ -422,7 +422,7 @@ inline void lateralPreflight(MovementController& cursor,
     support.room.reset();
     unchanged(cursor, *before);
 }
-inline void discrete(float scale, float sign, bool turn) {
+inline void refusedPrefix(float scale, float sign, bool turn, SmoothingMode mode, bool fitted) {
     const Vec3 axis = turn ? Vec3{0, sign, 0} : Vec3{sign, 0, 0};
     NavigationAgentProfile profile;
     profile.radius = .001F * scale;
@@ -444,14 +444,14 @@ inline void discrete(float scale, float sign, bool turn) {
         p.clearance = scale;
     }
     MotionPlanSettings planSettings;
-    planSettings.smoothing.mode = SmoothingMode::linear;
-    const auto support = std::make_shared<DiscreteSupport>(axis, scale);
+    planSettings.smoothing.mode = mode;
+    const auto support = std::make_shared<PrefixSupport>(axis, scale);
     require(cursor.setMotionPlan(
                 MotionPlan::buildConstrained(path, support, profile.radius, planSettings))
-                && !cursor.hasTrajectory(),
-            "fixture keeps the explicitly discrete retained plan");
+                && cursor.hasTrajectory() == fitted,
+            "fixture retains the explicitly selected discrete or fitted representation");
     const auto before = snapshotMotionController(cursor);
-    require(before.has_value(), "discrete controller checkpoint admitted");
+    require(before.has_value(), "retained controller checkpoint admitted");
     NavigationDrivenState state;
     state.motion.state.transform.forward = -axis;
     state.motion.state.linearVelocity = axis * (.5F * scale);
@@ -460,7 +460,7 @@ inline void discrete(float scale, float sign, bool turn) {
     const StatelessMotionDriverRollout rollout{counted};
     const auto settings = dynamics();
     require(requiresDrivenPreview(cursor, rollout, settings, state, interval),
-            "unsafe discrete coast must request the configured driven prefix");
+            "unsafe coast requests the configured driven prefix for either representation");
     DeferredBrake selection;
     std::optional<NavigationDrivenStepOrigin> origin{NavigationDrivenStepOrigin::hostParking};
     const auto deferred =
@@ -521,7 +521,16 @@ void run(MakeController&& make) {
     for (float scale : {.5F, 1.F, 2.F})
         for (float sign : {-1.F, 1.F})
             for (bool turn : {false, true})
-                discrete(scale, sign, turn);
+                refusedPrefix(scale, sign, turn, SmoothingMode::linear, false);
     std::cout << "driven_discrete variants=12 categories=5\n";
+    for (auto mode : {SmoothingMode::cubicHermite,
+                      SmoothingMode::coordinateSearchPolyline,
+                      SmoothingMode::gradientDescentPolyline,
+                      SmoothingMode::gradientDescentNaturalSpline})
+        for (float scale : {.5F, 1.F, 2.F})
+            for (float sign : {-1.F, 1.F})
+                for (bool turn : {false, true})
+                    refusedPrefix(scale, sign, turn, mode, true);
+    std::cout << "driven_retained_prefix variants=48 categories=5\n";
 }
 } // namespace rgn::test::driven_preview_contract

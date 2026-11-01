@@ -336,17 +336,23 @@ Préparateur de trajet598 lignes, réglages communs construits une fois et faits
 rapportés par leur propriétaire. Les essais temporaires sont retirés ;
 scratch borné archivé/vérifié puis retiré, builds réutilisés. Suite : varier
 corps et perturbations sur ce protocole avant toute généralisation publique.
-La [matrice corporelle étendue](../test/benchmarks/reports/ground-body-matrix-20261101/README.md)
-reste non qualifiée :14/15 allers-retours Windows,13/15 Linux,avec les vrais
-modes0/1/11. Masse3/sans amortissement : refus dynamique commun au pas390 ;
-gravité oblique mode11 : refus spatial Linux au retour107. Recentrer la
-recherche ne trouve pas de témoin ; prévision32 systématique écartée
-(timeouts Windows,plafonds/régression de progression Linux). Entrées/assertions
-et traces conservées dans un patch d’investigation non intégré ; aucune porte
-affaiblie. Suite prioritaire : contrat de continuation physique avant publication,
-déclenchement et freinage anticipé sous les mêmes crédits ; puis anciens48 cas.
-Dense,actions et mutations après publication restent ouverts. Compteur128/222,
-11 tickets inchangés ; aucune qualification globale déduite.
+Le [freinage commun après refus prédit](../test/benchmarks/reports/ground-prefix-braking-20261101/README.md)
+corrige le retour naturel11 sous gravité oblique :750 updates réelles ; matrice
+corporelle désormais14/15 sur chaque OS,sans ancienne réussite perdue. Le refus
+de masse3/sans amortissement reste identique au pas390. Le propriétaire choisit
+une intention transitoire de freinage quelle que soit la représentation retenue,
+y compris les polylines optimisées ; source,limites,support et admission restent
+indépendants. Six contrats directs par OS passent ; le groupe de masse reste
+en échec dans la matrice non intégrée,dont les assertions restent intactes.
+Soixante variantes natives/cinq catégories,60 requêtes Recast par OS et96 anciens
+parcours passent.46 anciens replays par OS sont exacts ; les deux autres restent
+achevés avec15/6 updates de plus,écarts de trajectoire et crédits explicitement
+examinés. Aucune nouvelle qualification publique,hausse de budget ou mesure CPU.
+Suite : continuation physique certifiée avant le refus dynamique,avec les
+propriétaires/quotas actuels ; la prévision32 systématique reste écartée.
+Matrice/wiring conservés non intégrés dans le working tree pour cette suite,
+sans recréer d’arbre ni recopier le SDK à chaque essai. Dense,actions et mutations
+restent ouverts ; compteur128/222,11 tickets inchangés.
 La [configuration de fixture avant propriétaires](../test/benchmarks/reports/ground-fixture-setup-20261101/README.md)
 est qualifiée séparément : setup const sous concept,Scenario validé avant
 Terrain/Engine/World,wrapper historique identité et exceptions sans retry.

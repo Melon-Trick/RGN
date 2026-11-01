@@ -1,0 +1,18 @@
+{
+  "source_date": "2026-11-01",
+  "sources": [
+    {
+      "url": "https://publications.ri.cmu.edu/storage/publications/pub_files/pub1/fox_dieter_1997_1/fox_dieter_1997_1.pdf",
+      "title": "The Dynamic Window Approach to Collision Avoidance",
+      "scope": "Primary paper, synchro-drive robot model; velocity admissibility includes ability to stop safely along the considered trajectory. This is not a certificate for arbitrary Jolt contacts or changing observations."
+    },
+    {
+      "url": "https://underactuated.mit.edu/trajopt.html",
+      "title": "Underactuated Robotics, Trajectory Optimization / Model-Predictive Control",
+      "scope": "Primary course notes, finite-dimensional trajectory optimization and recursive feasibility. Terminal conditions need their modeled assumptions; a finite accepted tracking prefix alone does not establish arbitrary future feasibility."
+    }
+  ],
+  "local_observation": "prepareDrivenStep receives a factual prefix-refusal flag, but curved plans still choose curve tracking/anticipation; discrete plans choose the explicit transient support brake. Test representation-independent refusal semantics first.",
+  "hypothesis_not_a_guarantee": "Selecting the existing brake intent for both representations may correct the curve refusal. Braking remains a model-fitted candidate checked by native dynamics, swept support and final response; it is not by itself a recursively feasible stopping certificate.",
+  "independent_remaining_issue": "The low-mass linear case did not trigger a physical preview. Always previewing regressed progress in the retained previous experiment. Do not treat geometry-only hints or an unsuccessful finite fit as a proof of safe stopping or impossibility."
+}
