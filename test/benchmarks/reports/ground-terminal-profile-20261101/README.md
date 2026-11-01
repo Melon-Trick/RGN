@@ -17,6 +17,11 @@ sur chaque OS. Dans les deux dernières captures, aucune séquence constante/lin
 Les refus initiaux restent conservés ; leur disparition ne repose ni sur un
 élargissement de rayon/durée/budget, ni sur un arrêt physique synthétique.
 
+L’[audit des identités](../ground-mode-identities-20261101/README.md) précise
+que les IDs0/7/8 exécutés ici sont des polylines, avec optimisateurs distincts.
+Les libellés de fixtures « spline/natural » restent historiques ; ces48 cas
+ne qualifient pas l’exécution physique des courbes cubiques du catalogue.
+
 ## Préparer une commande depuis les conditions observées
 
 La vitesse initiale et sa dérivée sont des conditions aux limites du profil.
@@ -97,7 +102,7 @@ aucune trajectoire interpolée pour combler une observation manquante. Violet :
 échelle0,5 ; jaune :2. Barres : les48 cas Windows, vert aller-retour, orange
 aller seul, gris aucun aller. Les48 résultats Linux sont vérifiés séparément.
 
-![Piles mesurées du parcours naturel désormais complet](stacks.png)
+![Piles mesurées du parcours polyline optimisé désormais complet](stacks.png)
 
 8 piles GDB du thread principal, intervalle demandé200ms, plafonds128 piles/45s,
 même binaire Release final :8 contiennent Jolt,3 le fitter/replay privé et3

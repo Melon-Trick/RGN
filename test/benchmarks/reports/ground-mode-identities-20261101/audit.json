@@ -1,0 +1,43 @@
+{
+  "source": "modules/rgn-engine/include/rgn/motion/trajectory/smoothing_mode.h",
+  "source_lf_sha256": "40e83b0bdc9409a42b84c2b804386678df8a3afad8e98624a02ac3289aee22a4",
+  "identical_to_parent_5743554fb": true,
+  "identities": [
+    {
+      "id": 0,
+      "name": "linear",
+      "curve": "polyline"
+    },
+    {
+      "id": 7,
+      "name": "coordinateSearchPolyline",
+      "curve": "polyline"
+    },
+    {
+      "id": 8,
+      "name": "gradientDescentPolyline",
+      "curve": "polyline"
+    }
+  ],
+  "matrices": [
+    {
+      "platform": "windows",
+      "counts_by_actual_mode_id": {
+        "0": 24,
+        "7": 12,
+        "8": 12
+      },
+      "result_sha256": "070c41d12e12937a992bba02f90c74dbb6d063e230ed2f4ab0e1d798d889fe4d"
+    },
+    {
+      "platform": "linux",
+      "counts_by_actual_mode_id": {
+        "0": 24,
+        "7": 12,
+        "8": 12
+      },
+      "result_sha256": "7739700c90731c7291a52735719a4c25141d2abeed98a07360a4be18f54a0acd"
+    }
+  ],
+  "scope": "Read-only correction of legacy fixture labels; no navigation/test inputs changed or curve qualification inferred."
+}

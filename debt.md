@@ -755,7 +755,10 @@ variantes/cinq catégories enrichies, quatre seuls CTests directs par OS, six
 revues et60 requêtes Recast par OS passent ; anciens stdout exacts.
 Le [profil terminal raccordé à la source](test/benchmarks/reports/ground-terminal-profile-20261101/README.md) qualifie
 maintenant **48/48 allers-retours physiques privés par OS**, avec repos réel
-aux deux arrivées. Les46 anciennes réussites gardent exactement CSV, mesures
+aux deux arrivées. L’[audit du catalogue](test/benchmarks/reports/ground-mode-identities-20261101/README.md) précise
+que les IDs0/7/8 de ce corpus sont des polylines, avec optimisateurs distincts ;
+les libellés historiques « spline/natural » ne qualifient pas les modes cubiques.
+Les46 anciennes réussites gardent exactement CSV, mesures
 et crédits. Les deux refus de préparation terminale sont corrigés sans changer
 les8+64 pas explicites, les limites natives ou le support :1171 updates pour
 `barrier-linear-2`,708 Windows/707 Linux pour `barrier-natural-9`.
