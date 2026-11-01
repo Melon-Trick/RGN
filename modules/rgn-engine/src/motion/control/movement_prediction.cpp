@@ -28,8 +28,27 @@ bool MovementController::anticipationRequired(const MovementState& state,
                                          * (agent_.maximumAcceleration + agent_.maximumDeceleration)
                                          / agent_.maximumJerk;
     const auto coast = state.position + state.velocity.normalized(0) * responseDistance;
-    return !motionPlan_->constraint()->permitsSegment(
+    const bool unsafe = !motionPlan_->constraint()->permitsSegment(
         state.position, coast, motionPlan_->clearanceRadius());
+    if (unsafe || !allowDiscrete)
+        return unsafe;
+    // The driven caller can change heading while fitting later physical steps.
+    // A safe chord along current velocity misses a nearby lateral boundary.
+    // Reuse the provider's room hint (lateral on a surface), never inflate a
+    // surface's vertical tube error or invent another geometry implementation.
+    // Probe past the decision radius using configured tracking lookahead:
+    // the default bounded room estimator underestimates its query horizon.
+    // A short/non-finite hint only REQUESTS the existing bounded forecast; it
+    // certifies neither future motion nor stopping. At rest finite zero room
+    // cannot force endless speculative braking. Kinematic recovery is unchanged.
+    // O(1) own scalar/stack work, at most one extra provider callback, no own
+    // allocation/history. Its geometry/query budget, callbacks, allocations and
+    // reclamation keep their costs. This is a trigger fix, not a CPU speedup.
+    const float room =
+        motionPlan_->constraint()->preferredRoom(state.position,
+                                                 motionPlan_->clearanceRadius(),
+                                                 responseDistance + settings_.lookAheadDistance);
+    return !std::isfinite(room) || room < responseDistance;
 }
 bool MovementController::permitsPrediction(const MovementState& state,
                                            const MovementCommand& candidate,

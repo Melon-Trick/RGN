@@ -274,10 +274,13 @@ application ; aucune allocation propre ni worker supplémentaire. Le
 partage désormais le déclencheur natif et réutilise la phase `supportBrake` du
 contrôleur après refus de préfixe, via `ControllerIntentAccess::supportBrake`.
 Fitting/support/reçu gardent leurs portes, mode persistant et suivi cinématique
-historique inchangés.42/48 parcours par OS, les41 réussites du parent conservées ;
-quatre seuls CTests directs,12 variantes/cinq catégories et60 requêtes Recast
-par OS. Six refus restent ouverts.108 piles GDB du thread principal, CSV/stdout
-exacts ; pas de pourcentage CPU ou gain déduit. Aucun contact public généralisé. Le [noyau de sélection partagé](../test/benchmarks/reports/motion-control-search-20261031/README.md)
+historique inchangés. Le [déclenchement latéral](../test/benchmarks/reports/ground-preview-admission-20261101/README.md)
+réutilise le contrat de marge du provider : rayon de réponse et lookahead
+configurés, requête de prévision seulement, jamais certificat/admission.
+46/48 parcours par OS, les42 réussites du parent conservées ; quatre seuls CTests
+directs,12 variantes/cinq catégories enrichies et60 requêtes Recast par OS.
+Deux refus restent ouverts.33 piles GDB du thread principal, CSV/stdout exacts ;
+coût physique accru conservé, pas de gain CPU déduit. Aucun contact public généralisé. Le [noyau de sélection partagé](../test/benchmarks/reports/motion-control-search-20261031/README.md)
 `motion/models/motion_driver_search.h` consomme `MotionControlEvaluator` et rend
 `MotionControlSelection` : état local, faisabilité/sondage/acceptation bornés,
   [modèle couplé local](../test/benchmarks/reports/control-coupling-20261031/README.md)

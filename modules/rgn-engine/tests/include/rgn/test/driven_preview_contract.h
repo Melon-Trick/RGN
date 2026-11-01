@@ -319,6 +319,9 @@ class DiscreteSupport final : public TrajectoryConstraint {
 public:
     Vec3 direction;
     float scale;
+    std::optional<float> room;
+    bool failRoom{};
+    mutable std::size_t roomQueries{};
     DiscreteSupport(Vec3 axis, float size) : direction(axis), scale(size) {}
     TrajectoryConstraintStamp stamp() const override {
         return {navigation_domains::volume, 1, 1};
@@ -332,6 +335,12 @@ public:
             return along + radius <= .05F * scale && along - radius >= -2 * scale;
         };
         return validTrajectorySegmentInput(a, b, radius) && inside(a) && inside(b);
+    }
+    float preferredRoom(Vec3 point, float radius, float horizon) const override {
+        ++roomQueries;
+        if (failRoom)
+            throw Failure{};
+        return room ? *room : TrajectoryConstraint::preferredRoom(point, radius, horizon);
     }
 };
 class PassiveModel final : public INavigationMotionModel {
@@ -362,6 +371,57 @@ public:
         return DrivenIntentSelection::deferBody;
     }
 };
+inline void lateralPreflight(MovementController& cursor,
+                             const IMotionDriverRollout& rollout,
+                             const NavigationDrivenSettings& settings,
+                             NavigationDrivenState state,
+                             DiscreteSupport& support,
+                             Vec3 axis,
+                             float scale) {
+    const auto side = cross(Vec3{0, 0, 1}, axis);
+    state.motion.state.linearVelocity = side * (.5F * scale);
+    require(requiredMotionPlan(cursor).constraint()->permitsSegment(
+                state.motion.state.transform.translation,
+                state.motion.state.transform.translation + side * scale,
+                requiredMotionPlan(cursor).clearanceRadius()),
+            "tangential coast is safe beside the retained boundary");
+    require(requiresDrivenPreview(cursor, rollout, settings, state, interval),
+            "lateral room must request a forecast before a later heading change");
+    const auto before = snapshotMotionController(cursor);
+    require(before.has_value(), "hint preflight owns its unchanged tracking witness");
+    for (float hint : {0.F,
+                       -scale,
+                       std::numeric_limits<float>::quiet_NaN(),
+                       std::numeric_limits<float>::infinity()}) {
+        support.room = hint;
+        require(requiresDrivenPreview(cursor, rollout, settings, state, interval),
+                "short or invalid hints request prediction, never grant unsafe motion");
+    }
+    support.room = 2 * scale;
+    require(!requiresDrivenPreview(cursor, rollout, settings, state, interval),
+            "ample room retains the cheap safe-coast shortcut");
+    support.room = 0;
+    auto resting = state;
+    resting.motion.state.linearVelocity = {};
+    require(!requiresDrivenPreview(cursor, rollout, settings, resting, interval),
+            "zero room at rest cannot force a permanent speculative brake loop");
+    support.failRoom = true;
+    bool threw{};
+    try {
+        static_cast<void>(requiresDrivenPreview(cursor, rollout, settings, state, interval));
+    } catch (const Failure&) {
+        threw = true;
+    }
+    const auto queries = support.roomQueries;
+    const auto disabled = owner(cursor, 0);
+    require(threw && !requiresDrivenPreview(disabled, rollout, settings, state, interval)
+                && !requiresDrivenPreview(cursor, rollout, settings, state, 0)
+                && support.roomQueries == queries,
+            "hint exceptions propagate; disabled/invalid preflight cannot query the provider");
+    support.failRoom = false;
+    support.room.reset();
+    unchanged(cursor, *before);
+}
 inline void discrete(float scale, float sign, bool turn) {
     const Vec3 axis = turn ? Vec3{0, sign, 0} : Vec3{sign, 0, 0};
     NavigationAgentProfile profile;
@@ -385,8 +445,9 @@ inline void discrete(float scale, float sign, bool turn) {
     }
     MotionPlanSettings planSettings;
     planSettings.smoothing.mode = SmoothingMode::linear;
-    require(cursor.setMotionPlan(MotionPlan::buildConstrained(
-                path, std::make_shared<DiscreteSupport>(axis, scale), profile.radius, planSettings))
+    const auto support = std::make_shared<DiscreteSupport>(axis, scale);
+    require(cursor.setMotionPlan(
+                MotionPlan::buildConstrained(path, support, profile.radius, planSettings))
                 && !cursor.hasTrajectory(),
             "fixture keeps the explicitly discrete retained plan");
     const auto before = snapshotMotionController(cursor);
@@ -436,6 +497,9 @@ inline void discrete(float scale, float sign, bool turn) {
                 && !requiresDrivenPreview(cursor, rollout, settings, state, 0)
                 && state.motion.state.transform.translation == Vec3{},
             "safe/disabled/invalid preview retains the original scope and immutable observation");
+    const auto modelWork = counted.calls();
+    lateralPreflight(cursor, rollout, settings, state, *support, axis, scale);
+    require(counted.calls() == modelWork, "room hints never integrate a model");
 }
 template <class MakeController>
 void run(MakeController&& make) {

@@ -1,0 +1,103 @@
+{
+  "samples": 33,
+  "sampled_thread_ids": [
+    "1"
+  ],
+  "inclusive_stack_counts": {
+    "jolt": 29,
+    "private_rollout": 27,
+    "actual_application": 5,
+    "native_driver": 27
+  },
+  "leaf_counts": [
+    [
+      "futex_wake",
+      3
+    ],
+    [
+      "__futex_abstimed_wait_common64",
+      2
+    ],
+    [
+      "JPH::CollideConvexVsTriangles::Collide(JPH::Vec3, JPH::Vec3, JPH::Vec3, unsigned char, JPH::SubShapeID const&)",
+      2
+    ],
+    [
+      "__pthread_rwlock_wrunlock",
+      2
+    ],
+    [
+      "JPH::QuadTree::FindCollidingPairs(JPH::Array<JPH::Body*, JPH::STLAllocator<JPH::Body*> > const&, JPH::BodyID const*, int, float, JPH::CollisionCollector<JPH::BodyPair, JPH::CollisionCollectorTraitsCollideShape>&, JPH::ObjectLayerPairFilter const&) const",
+      2
+    ],
+    [
+      "__memset_avx2_unaligned_erms",
+      2
+    ],
+    [
+      "JPH::ContactConstraintManager::ManifoldCache::ContactPointRemovedCallbacks(JPH::ContactListener*)",
+      2
+    ],
+    [
+      "JPH::PhysicsSystem::Update(float, int, JPH::TempAllocator*, JPH::JobSystem*)",
+      2
+    ],
+    [
+      "JPH::JobSystemWithBarrier::BarrierImpl::Wait()",
+      2
+    ],
+    [
+      "JPH::JobSystemThreadPool::CreateJob(char const*, JPH::Color, std::function<void ()> const&, unsigned int)",
+      2
+    ],
+    [
+      "rgn::test_lab::physics_detail::JoltPhysicsContext::prepareStep(rgn::test_lab::PhysicsActuationObservation const&, rgn::Vec3, float, float) const",
+      2
+    ],
+    [
+      "lll_mutex_unlock_optimized",
+      1
+    ],
+    [
+      "rgn::Vec3::normalized(float) const",
+      1
+    ],
+    [
+      "__memcpy_avx_unaligned_erms",
+      1
+    ],
+    [
+      "JPH::JobSystemThreadPool::FreeJob(JPH::JobSystem::Job*)",
+      1
+    ],
+    [
+      "rgn::test_lab::physics_detail::JoltPhysicsBranch::restart()",
+      1
+    ],
+    [
+      "JPH::MotionProperties::RestoreState(JPH::StateRecorder&)",
+      1
+    ],
+    [
+      "__pthread_rwlock_rdlock_full64",
+      1
+    ],
+    [
+      "rgn::test_lab::physics_detail::(anonymous namespace)::BoundedRecorder::ReadBytes(void*, unsigned long)",
+      1
+    ],
+    [
+      "JPH::BroadPhaseQuadTree::FrameSync()",
+      1
+    ],
+    [
+      "JPH::BodyLockInterfaceLocking::LockRead(JPH::BodyID const&) const",
+      1
+    ]
+  ],
+  "native_csv_exact": true,
+  "native_stdout_exact": true,
+  "binary_sha256": "d3831535bea3082058b8a3763edc53a812f220c4e68e1fd4549bff133a547b51",
+  "collector_sha256": "61dfca8533c372810f265a9b3387def28cc0565c3add7676ab282112d1d40496",
+  "limits": "Main-thread all-stop GDB stack occurrences, not all-thread CPU time. Unwind/interrupt/scheduling bias, optimized-out inlines and missing source lines prohibit speedup or CPU-share claims. No runtime instrumentation or binary rebuild."
+}

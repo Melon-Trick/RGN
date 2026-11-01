@@ -243,24 +243,28 @@ revues ciblées ; anciens stdout et60 requêtes Recast par OS exacts. Le
 [raccord physique du préfixe](test/benchmarks/reports/physical-driven-preview-20261101/README.md) compose ce propriétaire avec
 `withCurrentSource` : source intermédiaire pour la prévision, observation initiale
 pour la commande finale, aucun worker/capacité supplémentaire. Le
-[contrat discret piloté](test/benchmarks/reports/driven-discrete-preview-20261101/README.md) est maintenant corrigé dans le noyau : même
-déclencheur de coasting, intention transitoire `supportBrake` existante après
-refus, fitter/support/reçu indépendants et suivi cinématique historique conservés.
-Douze variantes/cinq catégories, quatre seuls CTests directs par OS,12 revues
-ciblées et60 requêtes Recast par OS passent ; anciens stdout exacts hors ligne
-de contrat. Les48 parcours par OS conservent les41 réussites du parent :
-42 allers-retours et45 allers,36 CSV plats/courbes entièrement exacts. Sur12 CSV
-linéaires avec obstacle modifiés, sept ne changent que le travail. Quatre refus
-de support, un natif et un terminal restent ouverts. Le coasting directionnel
-n’est pas un certificat d’arrêt ; suite : qualifier les captures avant contact
-et examiner les chemins Jolt d’application/replay avant toute optimisation.
+[contrat discret piloté](test/benchmarks/reports/driven-discrete-preview-20261101/README.md) conserve l’intention transitoire `supportBrake`
+et ses portes indépendantes. Le [déclenchement par la marge du provider](test/benchmarks/reports/ground-preview-admission-20261101/README.md)
+corrige maintenant le chord tangent qui masquait un futur changement de direction :
+contrat `preferredRoom` existant, rayon de réponse inchangé et lookahead configuré,
+sans nouvelle géométrie/réglage. Suivi cinématique historique conservé. Douze
+variantes/cinq catégories enrichies, quatre seuls CTests directs par OS, six
+revues et60 requêtes Recast par OS passent ; anciens stdout exacts.
+Les48 parcours par OS conservent les42 réussites du parent :46 allers-retours
+et47 allers. Quatre anciens refus terminent ;15/17 CSV Windows/Linux restent
+entièrement exacts,27/25 autres ne changent que le travail, six aussi hors travail.
+La prévision systématique est rejetée après régression d’une ancienne réussite ;
+les deux prototypes Lab sont retirés. Maximum8 150 380 crédits physiques sous
+81 920 000, avec coût accru explicitement conservé, sans gain CPU revendiqué.
+Il reste un refus de support au retour et un terminal ; suite : analyser leurs
+captures finales, sans relever les plafonds ou imposer une autre heuristique.
 Aucun nouveau mode/ABI, défaut ou plafond augmenté.
-Preuves compactées, scratch borné. Le GDB final collecte108 piles du thread
-principal sans rebuild ; CSV/stdout physiques restent exacts. Les piles montrent
-notamment Jolt et ses synchronisations ; aucun pourcentage CPU/gain déduit, ni
-profil CPU de tous les threads ou capacité physique publique généralisée.
-L’ancien gprofng reste inconclusif. Les six refus restants par OS ne prouvent
-aucune infaisabilité. Source fermée,
+Preuves compactées, scratch borné. Le GDB final collecte33 piles du thread
+principal sur le parcours nouvellement complet ; CSV/stdout physiques exacts.
+Jolt/fitter/replay restent visibles, sans pourcentage CPU/gain déduit, profil CPU
+de tous les threads ou capacité physique publique généralisée. L’ancien gprofng
+reste inconclusif. Les deux refus restants par OS ne prouvent aucune infaisabilité.
+Source fermée,
 aucune projection, hausse de budget ou relance implicite. Perturbations, dense et ports
 restent ouverts ; compteur128/222 inchangé. Aucune récupération arbitraire d’exception ou capacité publique qualifiée. Aucun
 World vivant restauré ou modèle stateless chargé d'un World.
