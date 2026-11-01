@@ -294,8 +294,14 @@ Soixante variantes natives/cinq catégories,60 requêtes Recast par OS et96 anci
 parcours passent.46 anciens replays par OS sont exacts ; les deux autres restent
 achevés avec15/6 updates de plus,écarts de trajectoire et crédits explicitement
 examinés. Aucune nouvelle qualification publique,hausse de budget ou mesure CPU.
-Suite : continuation physique certifiée avant le refus dynamique,avec les
-propriétaires/quotas actuels ; la prévision32 systématique reste écartée.
+Le [diagnostic du domaine d’actionnement](test/benchmarks/reports/ground-actuator-domain-20261101/README.md)
+écarte l’élargissement du span comme solution à cette capture : le domaine
+initial couvre les forces disponibles,mais le contact dépasse encore le jerk
+même sans force servo ajoutée. Quatre exécutions ciblées conservent leurs refus
+sur les deux OS,sans application ni changement des limites. Ce relevé fini ne
+prouve pas l’infaisabilité globale. Suite : distinguer repos et arrivée dans
+le certificat commun,puis vérifier l’arrêt depuis des sources antérieures,
+avec propriétaires/quotas actuels ; la prévision32 systématique reste écartée.
 Matrice/wiring conservés non intégrés dans le working tree pour cette suite,
 sans recréer d’arbre ni recopier le SDK à chaque essai. Dense,actions et mutations
 restent ouverts ; compteur128/222,11 tickets inchangés.
