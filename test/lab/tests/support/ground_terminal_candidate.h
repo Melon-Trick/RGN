@@ -45,11 +45,16 @@ struct GroundTerminalCandidate {
 // Immediate feasibility is insufficient: certify actual derivatives/support over
 // approach AND rest. Search minimizes final squared distance divided by the user's
 // positive radius squared. Rest/inside-goal are final certificates, not relaxed
-// search feasibility: an accepted sample may still yield a terminal refusal.
+// search feasibility. If distance selection lacks a complete certificate, retain
+// the best fully certified sampled control instead. An endpoint closer to the
+// goal cannot displace an already observed full stop inside the goal region.
 // A missing sampled solution is NOT global infeasibility. Backend/work failures
 // terminate through their original typed error; no retry, grants or live writes.
 // Every evaluation restarts the same closed branch and spends its parent credits.
-// Re-evaluate the selected sequence before returning its factual certificate.
+// Re-evaluate every returned selection; cached facts never authorize execution.
+// Keep the original choice/work when its independent certificate is complete.
+// Otherwise assess the remembered control once, on the SAME capture/ledger. Any
+// refusal/exception there remains final; do not return an older certificate.
 //
 // The prototype binds immutable family settings and its initial normalized
 // control. Each withControl result owns its commands; no prototype/factory or
@@ -57,7 +62,9 @@ struct GroundTerminalCandidate {
 // N=sequence steps, E=existing search's bounded evaluator count (documented
 // in motion_driver_search.h), V=owned sequence value size. O(E*N) replay
 // orchestration plus that kernel's O(S*D^2*(R+1)*(B+1)) scalar work;
-// O(V+D) local/returned values. Default V=O(D), without own allocation.
+// at most two final whole-sequence assessments, both counted/charged. Remembering
+// one complete control costs O(D) per accepted improvement and O(D) stack, no
+// trajectory/history allocation. O(V+D) local/returned values. Default V=O(D).
 // Sequence validation/construction/access, backend integration/restore, support
 // callbacks, allocation/reclamation and diagnostics retain their declared costs.
 // No optimization or CPU gain claimed; original default sample order preserved.
@@ -75,6 +82,7 @@ prepareGroundTerminal(Branch& branch, const GroundTerminalInput& input, const Se
         throw std::invalid_argument("invalid explicit terminal continuation settings");
     const auto previous = prototype.control();
     std::size_t evaluations{};
+    std::optional<std::pair<double, NavigationMotionControl>> certified;
     const auto evaluate = [&](NavigationMotionControl control) {
         if (evaluations == std::numeric_limits<std::size_t>::max())
             throw std::overflow_error("terminal evaluation count exhausted");
@@ -105,13 +113,20 @@ prepareGroundTerminal(Branch& branch, const GroundTerminalInput& input, const Se
         // sampled controls have zero of BOTH before comparing endpoint cost.
         const double violation =
             std::max(policy.maximumViolation, policy.supported == commands.size() ? 0. : 1.);
+        if (certificate.accepted() && (!certified || cost < certified->first))
+            certified = std::pair{cost, control};
         return std::pair{motion_detail::MotionControlScore{cost, violation == 0, violation},
                          certificate};
     };
     auto score = [&](NavigationMotionControl control) { return evaluate(control).first; };
     const auto selected = motion_detail::selectMotionControl(score, previous, input.sweeps, true);
-    auto sequence = prototype.withControl(selected.control);
-    auto final = evaluate(selected.control);
+    const auto sequence = prototype.withControl(selected.control);
+    const auto final = evaluate(selected.control);
+    if (!final.second.accepted() && certified) {
+        const auto completeSequence = prototype.withControl(certified->second);
+        const auto complete = evaluate(certified->second);
+        return {completeSequence, complete.second, evaluations};
+    }
     return {sequence, final.second, evaluations};
 }
 } // namespace rgn::test_lab::test::ground

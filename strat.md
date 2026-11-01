@@ -259,7 +259,15 @@ les deux prototypes Lab sont retirés. Maximum8 150 380 crédits physiques sous
 L’[audit des traces conservées](test/benchmarks/reports/ground-terminal-classification-20261101/README.md) corrige le diagnostic :
 les deux refus restants surviennent en préparation terminale, aucun au pas piloté.
 Suite : examiner la réponse physique des commandes de repos, sans relever les
-plafonds ou affaiblir le certificat final ; bilan46/48 inchangé.
+plafonds ou affaiblir le certificat final ; bilan46/48 inchangé. La [sélection
+terminale](test/benchmarks/reports/ground-terminal-selection-20261101/README.md)
+conserve maintenant un échantillon entièrement certifié si le choix par distance
+n’a pas de repos final, avec nouveau replay indépendant sous le même ledger.
+Six variantes/cinq catégories, un seul CTest et quatre parcours directs par OS ;
+anciennes sorties et quatre traces exactes, les deux refus restent inchangés.
+La commande de repos compensée essayée seule régresse et est retirée. Suite :
+qualifier la préparation de l’arrêt depuis ces sources, sans retry d’exécution
+ou nouvelle famille publique ; aucune clôture de ticket déduite.
 Aucun nouveau mode/ABI, défaut ou plafond augmenté.
 Preuves compactées, scratch borné. Le GDB final collecte33 piles du thread
 principal sur le parcours nouvellement complet ; CSV/stdout physiques exacts.

@@ -4,6 +4,8 @@
 #include <rgn/engine/navigation_engine_settings.h>
 #include <rgn/engine/navigation_engine_types.h>
 #include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/motion/agent/agent_profile.h>
+#include <rgn/motion/models/navigation_motion_model.h>
 #include <rgn/motion/trajectory/smoothing_mode.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/test_lab/physics/worker_resources.h>
@@ -279,12 +281,57 @@ inline void terminalFamilyCase(float scale, bool reverse) {
         });
 }
 
+inline void terminalSampleSelection(float scale, float sign) {
+    NavigationAgentProfile agent;
+    const TerminalSelectionSupport support;
+    const GroundTerminalInput input{agent, support, 0, {}, {}, scale, {}, 1};
+    const physics_detail::VelocityControlMap map{{{Vec3{sign * scale, 0, 0}}}};
+    NavigationMotionControl previous;
+    previous.throttle = .5F;
+    const PhysicsVelocitySequence prototype{map, previous, {}, 1, 1, 1};
+    for (auto kind : {TerminalSelectionCase::mixed,
+                      TerminalSelectionCase::allRest,
+                      TerminalSelectionCase::noRest}) {
+        physics_detail::PhysicsBranchWork work{20000};
+        TerminalSelectionBranch branch{work, scale, sign, kind};
+        const auto result = prepareGroundTerminal(branch, input, prototype);
+        require(result.certificate.accepted() == (kind != TerminalSelectionCase::noRest),
+                "a sampled full certificate survives a closer moving endpoint");
+        require(branch.restarts == result.evaluations && branch.steps == 2 * result.evaluations
+                    && work.used() == 3 * result.evaluations
+                    && branch.firstRequest == result.sequence.at(0)
+                    && branch.stopped == result.certificate.accepted(),
+                "returned selection is independently replayed with cumulative exact work");
+        require(kind != TerminalSelectionCase::allRest || result.sequence.control().throttle == 0,
+                "an already certified distance selection keeps its original tie choice");
+    }
+    physics_detail::PhysicsBranchWork immutableWork{20000};
+    TerminalSelectionBranch immutable{immutableWork, scale, sign, TerminalSelectionCase::mixed};
+    const OpaqueTerminalSequence nonassignable{
+        prototype, std::make_shared<SequenceFixtureProbe>(), SequenceFixtureFault::none};
+    const auto substituted = prepareGroundTerminal(immutable, input, nonassignable);
+    require(substituted.certificate.accepted()
+                && immutable.firstRequest == substituted.sequence.at(0),
+            "certificate preference preserves copy-only sequence substitutability");
+    physics_detail::PhysicsBranchWork limited{3};
+    TerminalSelectionBranch exhausted{limited, scale, sign, TerminalSelectionCase::mixed};
+    requireFamilyError<physics_detail::PhysicsRolloutError>(
+        limited, 3, [&] { return prepareGroundTerminal(exhausted, input, prototype); });
+    physics_detail::PhysicsBranchWork work{20000};
+    TerminalSelectionBranch throwing{work, scale, sign, TerminalSelectionCase::throwing};
+    requireFamilyError<SequenceFixtureFailure>(
+        work, 4, [&] { return prepareGroundTerminal(throwing, input, prototype); });
+}
+
 inline void terminalFamilyContracts() {
     std::cout << "ground_terminal_preparation_begin\n";
     linearSequenceContracts();
     for (float scale : {.5F, 1.F, 2.F})
-        for (bool reverse : {false, true})
+        for (bool reverse : {false, true}) {
+            terminalSampleSelection(scale, reverse ? -1.F : 1.F);
             terminalFamilyCase(scale, reverse);
+        }
+    std::cout << "terminal_sample_selection variants=6 categories=5\n";
     std::cout << "ground_terminal_preparation variants=6 categories=5 applied_steps=432"
               << " choice_bytes=" << sizeof(AttemptJourney::TerminalSequence)
               << " constant_bytes=" << sizeof(PhysicsVelocitySequence)

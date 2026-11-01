@@ -9,12 +9,15 @@
 #include <rgn/test_lab/physics/worker_resources.h>
 #include <rgn/test_lab/physics_world.h>
 #include <rgn/test_lab/scenario.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <cstddef>
 #include <iomanip>
 #include <iostream>
 #include <limits>
 #include <memory>
+#include <optional>
+#include <type_traits>
 #include <utility>
 
 #include "../../src/physics/command_sequence.h"
@@ -74,7 +77,7 @@ public:
     }
 
 private:
-    PhysicsVelocitySequence value_;
+    const PhysicsVelocitySequence value_;
     std::shared_ptr<SequenceFixtureProbe> probe_;
     SequenceFixtureFault fault_;
 };
@@ -98,6 +101,7 @@ private:
     OpaqueTerminalSequence value_;
 };
 static_assert(physics_detail::PhysicsControlSequence<OpaqueTerminalSequence>);
+static_assert(!std::is_copy_assignable_v<OpaqueTerminalSequence>);
 static_assert(physics_detail::PhysicsCommandSequence<ReadOnlyTerminalSequence>);
 static_assert(!physics_detail::PhysicsControlSequence<ReadOnlyTerminalSequence>);
 template <physics_detail::PhysicsCommandSequence Sequence>
@@ -171,4 +175,67 @@ inline void applyTerminalSequence(PhysicsWorld& world,
 
 // Admission faults are separate from command selection. Neither a successful
 // certificate nor its stored first receipt supplies permission/source renewal.
+
+// Scripted replay substitute for selection contracts, not a physical model or
+// an arrival claim. A stopped endpoint is slightly farther than a moving one.
+// This isolates whole-certificate preference from Jolt's solver/sleep rounding.
+enum class TerminalSelectionCase {
+    mixed,
+    allRest,
+    noRest,
+    throwing
+};
+struct TerminalSelectionBranch {
+    physics_detail::PhysicsBranchWork& work;
+    float scale;
+    float sign;
+    TerminalSelectionCase kind;
+    std::size_t restarts{}, steps{}, index{};
+    bool stopped{};
+    Vec3 firstRequest{};
+    [[nodiscard]] std::optional<physics_detail::PhysicsLinearBranchSource> linearSource() const {
+        return physics_detail::PhysicsLinearBranchSource{};
+    }
+    [[nodiscard]] physics_detail::PhysicsBranchFailure restart() {
+        if (!work.admit())
+            return physics_detail::PhysicsBranchFailure::workLimit;
+        ++restarts;
+        if (kind == TerminalSelectionCase::throwing && restarts == 2)
+            throw SequenceFixtureFailure{};
+        index = 0;
+        return physics_detail::PhysicsBranchFailure::none;
+    }
+    [[nodiscard]] physics_detail::PhysicsBranchStep step(Vec3 request, float interval) {
+        if (!work.admit())
+            return {physics_detail::PhysicsBranchFailure::workLimit, std::nullopt, 0};
+        ++steps;
+        if (index == 0) {
+            firstRequest = request;
+            stopped = kind == TerminalSelectionCase::allRest
+                      || (kind != TerminalSelectionCase::noRest && request.x * sign > 0);
+        }
+        ++index;
+        PhysicsState observation;
+        observation.position.x = stopped ? .1F * sign * scale : 0;
+        observation.velocity.x = stopped ? 0 : .001F * sign * scale;
+        return {physics_detail::PhysicsBranchFailure::none,
+                PhysicsStepResult{PhysicsStepPhase::completed,
+                                  PhysicsStepFailure::none,
+                                  observation,
+                                  double(interval),
+                                  0},
+                float(index) * interval};
+    }
+};
+struct TerminalSelectionSupport final : TrajectoryConstraint {
+    [[nodiscard]] TrajectoryConstraintStamp stamp() const override {
+        return {};
+    }
+    [[nodiscard]] bool contains(Vec3 point) const override {
+        return point.finite();
+    }
+    [[nodiscard]] bool permitsSegment(Vec3 start, Vec3 end, float radius) const override {
+        return start.finite() && end.finite() && radius >= 0;
+    }
+};
 } // namespace rgn::test_lab::test::ground
