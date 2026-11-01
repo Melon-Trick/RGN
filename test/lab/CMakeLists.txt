@@ -69,6 +69,24 @@ if(RGN_NATIVE_ENABLE_GROUND)
         8 9 1 64 8)
     set_tests_properties(rgn.lab-terminal-linear rgn.lab-terminal-natural PROPERTIES
         LABELS "lab;physics;terminal;regression" TIMEOUT 120)
+
+    add_executable(rgn.lab-ground-body-contracts tests/ground_body_contract_tests.cpp)
+    target_link_libraries(rgn.lab-ground-body-contracts PRIVATE rgn_lab_world Jolt rgn_jolt_runtime)
+    target_include_directories(rgn.lab-ground-body-contracts PRIVATE
+        ${PROJECT_SOURCE_DIR}/modules/rgn-engine/internal)
+    target_include_directories(rgn.lab-ground-body-contracts SYSTEM PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/../integrations/jolt)
+    rgn_enable_clang_tidy(rgn.lab-ground-body-contracts)
+    rgn_enable_owned_warnings(rgn.lab-ground-body-contracts)
+    set(body_category 0)
+    foreach(body_kind IN ITEMS sphere slender wide mass-drag oblique-gravity)
+        add_test(NAME rgn.lab-ground-body-${body_kind}
+            COMMAND rgn.lab-ground-body-contracts
+                "${RGN_LAB_TEST_OUTPUT_ROOT}/ground-body-contracts/${body_kind}" ${body_category})
+        set_tests_properties(rgn.lab-ground-body-${body_kind} PROPERTIES
+            LABELS "lab;physics;ground;body;regression" TIMEOUT 120)
+        math(EXPR body_category "${body_category} + 1")
+    endforeach()
 endif()
 
 # Test-only fault delivery after the real Jolt update; the Lab and SDK keep their

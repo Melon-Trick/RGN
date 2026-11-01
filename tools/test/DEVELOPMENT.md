@@ -50,6 +50,14 @@ Un passage ciblé ne qualifie que les contrats effectivement exécutés.
 
 `lab-physics-branch` construit et exécute uniquement `rgn.lab-physics-branch` :
 capture possédée, replay isolé, quotas et refus.
+`lab-ground-body` construit son seul consommateur privé et sélectionne cinq
+CTests : sphère, capsule fine, capsule large, masse/amortissement et gravité
+oblique constante. Chaque catégorie décline trois échelles, avec les vrais
+modes typés linear/cubicHermite/gradientDescentNaturalSpline. Les configurations
+sont choisies avant création du World ; aucune mutation après publication
+n’est qualifiée par cette matrice. Les fichiers de trace sont écrasés dans
+leur emplacement de test explicite. Modifier la fixture partagée demande aussi
+`lab-physics-branch` et `lab-terminal-profile`, sans autre backend/Studio/Java.
 `lab-terminal-profile` ajoute séparément les deux anciens refus physiques :
 `lab-terminal-linear` et `lab-terminal-natural`, même exécutable et CLI,
 8 pas d’approche/64 de repos, budgets inchangés. Ground doit être activé.

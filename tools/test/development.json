@@ -182,6 +182,12 @@
       "java": false,
       "python": false
     },
+    "lab-ground-body": {
+      "targets": ["rgn.lab-ground-body-contracts"],
+      "tests": ["lab-ground-body-sphere", "lab-ground-body-slender", "lab-ground-body-wide", "lab-ground-body-mass-drag", "lab-ground-body-oblique-gravity"],
+      "java": false,
+      "python": false
+    },
     "lab-agent-body": {
       "targets": ["rgn.lab-agent-body"],
       "tests": ["lab-agent-body"],

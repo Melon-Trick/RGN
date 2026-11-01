@@ -325,9 +325,13 @@ pas et coûts changent,comparaison conservée sans gain CPU annoncé. Quatorze
 revues finales ; famille sélectionnée par contrat à la composition. Suite :
 qualification des perturbations/actions/dense et raccord des ports publics,
 sans généraliser la qualification de ce World fixe. ARCH-001/KIN-001 ouverts.
-Matrice/wiring conservés non intégrés dans le working tree pour cette suite,
-sans recréer d’arbre ni recopier le SDK à chaque essai. Dense,actions et mutations
-restent ouverts ; compteur128/222,11 tickets inchangés.
+La [matrice corporelle permanente](test/benchmarks/reports/ground-body-qualification-20261101/README.md)
+est intégrée avec son scope explicite : cinq seuls CTests/quinze cas et17 tests
+Python exacts par OS,deux revues C++ passent. Configurations choisies avant
+création des propriétaires ; même arbre réutilisé,aucun SDK recopié. Suite
+concrète : qualifier l’invalidation d’un arrêt retenu lors d’une modification
+autorisée du World,avant une nouvelle application. Dense,actions et ports
+publics restent ouverts ; compteur128/222,11 tickets inchangés.
 La [configuration de fixture avant propriétaires](test/benchmarks/reports/ground-fixture-setup-20261101/README.md)
 est qualifiée séparément : setup const sous concept,Scenario validé avant
 Terrain/Engine/World,wrapper historique identité et exceptions sans retry.

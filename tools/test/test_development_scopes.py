@@ -22,6 +22,10 @@ class ScopeCompositionTests(unittest.TestCase):
         _, selected = compose_scopes(self.policy, ["lab-physics-branch"], [])
         self.assertEqual(selected, {"targets": ["rgn.lab-physics-branch"], "tests": ["lab-physics-branch"], "java": False, "python": False})
 
+    def test_ground_body_scope_is_five_private_physical_categories(self):
+        _, selected = compose_scopes(self.policy, ["lab-ground-body"], [])
+        self.assertEqual(selected, {"targets": ["rgn.lab-ground-body-contracts"], "tests": ["lab-ground-body-sphere", "lab-ground-body-slender", "lab-ground-body-wide", "lab-ground-body-mass-drag", "lab-ground-body-oblique-gravity"], "java": False, "python": False})
+
     def test_terminal_profile_scope_keeps_only_original_physical_refusals(self):
         _, selected = compose_scopes(self.policy, ["lab-terminal-profile"], [])
         self.assertEqual(selected, {"targets": ["rgn.lab-physics-branch"], "tests": ["lab-terminal-linear", "lab-terminal-natural"], "java": False, "python": False})
