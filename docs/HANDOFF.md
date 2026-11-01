@@ -272,14 +272,13 @@ Les49 configurations ciblées gardent CSV, résultats, mesures et anciens stdout
 exacts ;18/19 refus natifs, quatre de support et un terminal par OS restent ouverts.
 Douze variantes/cinq catégories par OS, seul CTest Lab et quatre revues ciblées
 passent. Le petit score peut cacher un jerk1127,69 pour1024 ; aucune tolérance
-relâchée. Suite : prouver une réponse admissible depuis la capture et l’actionneur
-avant de changer la recherche ; pas de famille par fixture ni infaisabilité supposée.
-Prochain essai concret : depuis le même `PhysicsWorldAttempt`, lire les faits
-`PhysicsWorld::actuationObservation()` et la map explicite ; proposer une réponse
-en mouvement libre compensant gravité/amortissement, puis la rejouer sous les
-portes natives/support et le même ledger, sans application. La branche linéaire
-actuelle ne publie que sa gravité de monde ; ne pas lui inventer les autres
-propriétés de l’actionneur ou une garantie de contact.
+relâchée. Le [port facultatif du driver](../test/benchmarks/reports/motion-driver-proposal-20261101/README.md) est désormais raccordé :
+une seule proposition depuis la source fermée après refus, évaluée sous les
+portes originales et finalisée indépendamment. Aucun fit déjà accepté ne le
+sollicite ; stateless reste sans capacité, sans changement public. Quatre seuls
+contrats natifs par OS et huit revues ciblées passent ; anciennes sorties exactes.
+Suite : intégrer séparément l’implémentation physique possédée et qualifier les
+parcours affectés sur les deux OS ; aucun succès physique déduit de ce port.
 Preuves compactées, scratch borné ; gprofng ne démarre pas son timer CPU, tables
 vides malgré ses commandes d’affichage réussies. Aucun profil CPU ou gain annoncé,
 ni capacité physique publique généralisée.

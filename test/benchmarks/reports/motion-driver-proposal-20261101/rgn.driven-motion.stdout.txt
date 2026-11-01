@@ -1,0 +1,20 @@
+reserved_work kind=0 origin_y=0 actual=6110 reported=6110 preserved=1
+reserved_work kind=1 origin_y=0 actual=3100 reported=3100 preserved=1
+reserved_work kind=2 origin_y=0 actual=551 reported=551 preserved=1
+reserved_work kind=3 origin_y=0 actual=0 reported=0 preserved=1
+reserved_work kind=4 origin_y=0 actual=0 reported=0 preserved=1
+reserved_work kind=5 origin_y=0 actual=551 reported=551 preserved=1
+reserved_work kind=0 origin_y=3 actual=6110 reported=6110 preserved=1
+reserved_work kind=1 origin_y=3 actual=3100 reported=3100 preserved=1
+reserved_work kind=2 origin_y=3 actual=551 reported=551 preserved=1
+reserved_work kind=3 origin_y=3 actual=0 reported=0 preserved=1
+reserved_work kind=4 origin_y=3 actual=0 reported=0 preserved=1
+reserved_work kind=5 origin_y=3 actual=551 reported=551 preserved=1
+composed_step accepted=6 outer_rollbacks=6
+flight=0 reverse=0 status=0 steps=300 model_calls=161228
+flight=0 reverse=1 status=0 steps=300 model_calls=161228
+flight=1 reverse=0 status=0 steps=301 model_calls=158929
+flight=1 reverse=1 status=0 steps=301 model_calls=158929
+driven_support_contract_begin
+driven_support_contract feasible=12 support=12 dynamics=12 exception=12 final=12
+driven_support_contract_end

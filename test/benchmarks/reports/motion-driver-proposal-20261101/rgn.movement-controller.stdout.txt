@@ -1,0 +1,8 @@
+curved_crossing_variants=36
+terminal_state_journeys=216
+braking_lattice_variants=216
+ordered_loop_start_variants=512
+ordered_loop_journeys=100
+ordered_crossed_journeys=256
+precise_arrival_slow_s=0.416667
+shared_motion_source_bytes=800000

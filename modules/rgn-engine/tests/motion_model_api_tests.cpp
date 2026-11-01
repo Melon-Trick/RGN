@@ -4,6 +4,7 @@
 #include <rgn/motion/models/navigation_motion_model.h>
 #include <rgn/native_api.h>
 #include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/test/motion_driver_proposal_contract.h>
 #include <rgn/test/motion_driver_rollout_contract.h>
 #include <rgn/test/motion_driver_search_contract.h>
 #include <rgn/test/motion_driver_trace.h>
@@ -404,6 +405,7 @@ int main(int argc, char** argv) {
         driverParity();
         test::motionDriverTraceContracts();
         test::rollout_contract::run();
+        test::driver_proposal_contract::run();
         test::control_search_contract::run();
         builtinParity(csv);
         settingsOwnership();

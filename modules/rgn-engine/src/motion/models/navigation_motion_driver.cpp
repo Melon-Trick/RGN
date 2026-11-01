@@ -131,7 +131,29 @@ MotionDriverFit fitMotionTarget(const IMotionDriverRollout& rollout,
             checkedViolation(constraint.violation(state, prediction.immediate, deltaTime));
         return MotionControlScore{cost, violation == 0, violation};
     };
-    const auto selection = selectMotionControl(score, previous, settings.sweeps, constrained);
+    auto selection = selectMotionControl(score, previous, settings.sweeps, constrained);
+    // Preserve every originally accepted fit. A provider may know a source-
+    // consistent inverse that a finite black-box stencil misses; its single
+    // offer is assessed by the SAME objective/native/additional gates. It never
+    // authorizes a body. At most one pure proposal callback and one extra
+    // evaluate; the existing final immediate remains independently requested.
+    // O(1) own values/work beyond the existing search, no allocation or retry;
+    // provider arithmetic, integrations, callbacks and reclamation keep their
+    // declared costs and original cumulative ledger. No sweep/limit raised.
+    if (constrained && !selection.score.admissible) {
+        const auto proposal = rollout.proposeControl(input);
+        if (proposal.status != MotionDriverProposalStatus::unsupported
+            && proposal.status != MotionDriverProposalStatus::unavailable
+            && proposal.status != MotionDriverProposalStatus::available)
+            throw std::invalid_argument("unknown motion driver proposal status");
+        if (proposal.status == MotionDriverProposalStatus::available) {
+            if (!proposal.control.valid())
+                throw std::invalid_argument("invalid normalized motion driver proposal");
+            const auto assessment = score(proposal.control);
+            if (assessment.admissible)
+                selection = {proposal.control, assessment};
+        }
+    }
     if (!std::isfinite(selection.score.cost) || selection.score.violation > 0)
         return {result, false};
     result.control = selection.control;

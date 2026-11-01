@@ -21,6 +21,16 @@ struct MotionDriverPrediction {
     NavigationMotionStep immediate;
 };
 
+enum class MotionDriverProposalStatus {
+    unsupported,
+    unavailable,
+    available
+};
+struct MotionDriverControlProposal {
+    MotionDriverProposalStatus status{MotionDriverProposalStatus::unsupported};
+    NavigationMotionControl control;
+};
+
 // Calculation boundary owned by Motion's actuator driver, never body authority.
 // evaluate starts both branches from input.state: the held-control horizon first,
 // then the independent immediate interval. immediate starts from the same source
@@ -44,6 +54,19 @@ public:
     [[nodiscard]] virtual NavigationMotionStep immediate(const MotionDriverRolloutInput& input,
                                                          const NavigationMotionControl& control,
                                                          std::size_t& work) const = 0;
+    // Optional bounded calculation from the SAME immutable source, not another
+    // fit/rollout or application. No input/work borrow escapes. Unsupported means
+    // this provider offers no such capability; unavailable means no representable
+    // normalized offer for this source. Available controls are only proposals:
+    // the driver must evaluate them through its original native/additional gates.
+    // Called at most once after a constrained search refuses, before admission.
+    // Exceptions abort with their original type; no retry, credit renewal or
+    // implicit movement. Provider declares its own arithmetic/allocation costs;
+    // no model integration work is hidden in this calculation boundary.
+    [[nodiscard]] virtual MotionDriverControlProposal
+    proposeControl(const MotionDriverRolloutInput&) const {
+        return {MotionDriverProposalStatus::unsupported, {}};
+    }
 };
 
 // Existing stateless model adapter; stack-only borrowed model, no retained branch

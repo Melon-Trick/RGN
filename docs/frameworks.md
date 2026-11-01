@@ -241,7 +241,11 @@ Les modèles véhicule et six degrés de liberté ont maintenant leurs fichiers
 et validation de données commune. Leur ajusteur compose désormais le
 [contrat privé de rollout](../test/benchmarks/reports/motion-driver-rollout-20261031/README.md) :
 `motion/models/motion_driver_rollout.h`, adaptateur stateless sur pile dans
-`navigation_motion_driver.cpp`. Le [noyau de sélection partagé](../test/benchmarks/reports/motion-control-search-20261031/README.md)
+`navigation_motion_driver.cpp`. Le [port facultatif de proposition](../test/benchmarks/reports/motion-driver-proposal-20261101/README.md)
+appartient au même fournisseur : calcul borné depuis sa source fermée après refus,
+puis évaluation par les portes natives/additionnelles existantes. Aucun fit déjà
+accepté ne le sollicite ; stateless conserve unsupported. Aucune autorité physique
+ou ABI public ajouté. Le [noyau de sélection partagé](../test/benchmarks/reports/motion-control-search-20261031/README.md)
 `motion/models/motion_driver_search.h` consomme `MotionControlEvaluator` et rend
 `MotionControlSelection` : état local, faisabilité/sondage/acceptation bornés,
   [modèle couplé local](../test/benchmarks/reports/control-coupling-20261031/README.md)
