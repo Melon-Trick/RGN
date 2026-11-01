@@ -8,6 +8,7 @@
 #include <cmath>
 #include <concepts>
 #include <cstddef>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <span>
@@ -26,14 +27,14 @@ namespace rgn::test_lab::physics_detail {
 // shared borrowers. This quota counts operations, not solver iterations, modelSteps or CPU time.
 class PhysicsBranchWork final {
 public:
-    explicit PhysicsBranchWork(std::size_t maximum) : maximum_(maximum) {}
+    explicit PhysicsBranchWork(std::size_t maximum) : maximum_(maximum), ceiling_(maximum) {}
     ~PhysicsBranchWork() = default;
     PhysicsBranchWork(const PhysicsBranchWork&) = delete;
     PhysicsBranchWork& operator=(const PhysicsBranchWork&) = delete;
     PhysicsBranchWork(PhysicsBranchWork&&) = delete;
     PhysicsBranchWork& operator=(PhysicsBranchWork&&) = delete;
     [[nodiscard]] bool admit() noexcept {
-        if (used_ >= maximum_)
+        if (used_ >= maximum_ || used_ >= ceiling_)
             return false;
         ++used_;
         return true;
@@ -41,10 +42,46 @@ public:
     [[nodiscard]] std::size_t used() const noexcept {
         return used_;
     }
+    [[nodiscard]] std::size_t remaining() const noexcept {
+        return ceiling_ - used_;
+    }
+    // Synchronous, serialized LIFO allowance, not new credits or an execution
+    // permission. Keep up to reserved unspent operations unavailable to this
+    // callback and every borrower of THIS ledger. Nested scopes can only reduce
+    // the current allowance. Restore the outer ceiling on return/throw; used
+    // work is never restored/refunded. Callers explicitly choose what may spend
+    // the withheld allowance afterwards; no navigation retry is implied.
+    // O(1) own time/stack per scope/admission; no allocation, callback retention
+    // or source borrow. Callback/backend/reclamation costs remain separate.
+    template <class Operation>
+    decltype(auto) withReserved(std::size_t reserved, Operation&& operation) {
+        const Allowance allowance{*this, reserved};
+        return std::invoke(std::forward<Operation>(operation));
+    }
 
 private:
+    class Allowance final {
+    public:
+        Allowance(PhysicsBranchWork& owner, std::size_t reserved)
+            : owner_(owner), previous_(owner.ceiling_) {
+            const auto available = owner.remaining();
+            owner.ceiling_ = owner.used_ + (available > reserved ? available - reserved : 0);
+        }
+        ~Allowance() {
+            owner_.ceiling_ = previous_;
+        }
+        Allowance(const Allowance&) = delete;
+        Allowance& operator=(const Allowance&) = delete;
+        Allowance(Allowance&&) = delete;
+        Allowance& operator=(Allowance&&) = delete;
+
+    private:
+        PhysicsBranchWork& owner_;
+        const std::size_t previous_;
+    };
     const std::size_t maximum_;
     std::size_t used_{};
+    std::size_t ceiling_;
 };
 
 enum class PhysicsBranchFailure {

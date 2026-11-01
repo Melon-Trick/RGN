@@ -1,11 +1,14 @@
 #pragma once
 
 #include <rgn/motion/agent/agent_profile.h>
+#include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_driven_motion.h>
 #include <rgn/motion/models/motion_driver_rollout.h>
 #include <rgn/motion/models/motion_driver_target.h>
 #include <rgn/motion/models/navigation_motion_model.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <iomanip>
@@ -155,4 +158,54 @@ private:
     mutable Vec3 firstVelocity_{};
     mutable std::optional<DriverSelectionWitness> witness_;
 };
+// Explicit finite refusal probe, separately requested by the owning fixture.
+// Reuses its rollout/configuration/credits; never publishes a sampled control.
+// For G supplied grid samples, O(G) calls and O(1) auxiliary state; backend and
+// stream/allocation/reclamation costs retain their owners. Original order/data
+// preserved; extraction only, not a new solver or optimization.
+inline void reportDriverRefusal(const MovementController& cursor,
+                                const motion_detail::IMotionDriverRollout& rollout,
+                                const NavigationDrivenState& observed,
+                                const NavigationDrivenSettings& config,
+                                float deltaTime) {
+    const motion_detail::MotionDriverRolloutInput input{
+        config.driver, config.environment, observed.motion.state, deltaTime};
+    double minimum = std::numeric_limits<double>::infinity();
+    std::size_t evaluations{}, feasible{}, supported{};
+    const auto evaluate = [&](const NavigationMotionControl& command) {
+        const auto step = rollout.immediate(input, command, evaluations);
+        const auto violation =
+            motion_detail::drivenVelocityViolation(cursor.agent(),
+                                                   observed.motion.state.linearVelocity,
+                                                   observed.observedAcceleration,
+                                                   step.state.linearVelocity,
+                                                   deltaTime);
+        minimum = std::min(minimum, violation);
+        if (violation != 0)
+            return;
+        ++feasible;
+        const auto* plan = cursor.motionPlan();
+        if (plan->constraint()->permitsSegment(observed.motion.state.transform.translation,
+                                               step.state.transform.translation,
+                                               plan->clearanceRadius()))
+            ++supported;
+    };
+    evaluate(observed.control);
+    const auto previousViolation = minimum;
+    // Finite diagnostic grid only: a witness proves existence for this source;
+    // no witness proves neither infeasibility nor universal solver completeness.
+    // Never applied or substituted for the rejected production candidate.
+    for (float x : {-1.F, -.5F, -.25F, -.125F, 0.F, .125F, .25F, .5F, 1.F})
+        for (float y : {-1.F, -.5F, -.25F, -.125F, 0.F, .125F, .25F, .5F, 1.F})
+            for (float z : {-1.F, -.5F, -.25F, -.125F, 0.F, .125F, .25F, .5F, 1.F}) {
+                NavigationMotionControl command;
+                command.throttle = x;
+                command.steering = y;
+                command.lift = z;
+                evaluate(command);
+            }
+    std::cout << "ground_attempt_witness samples=" << evaluations
+              << " previous_violation=" << previousViolation << " minimum_violation=" << minimum
+              << " feasible=" << feasible << " supported=" << supported << '\n';
+}
 } // namespace rgn::test_lab::test::ground

@@ -59,4 +59,12 @@ struct ClampedVelocitySequence {
     }
 };
 static_assert(physics_detail::PhysicsControlSequence<ClampedVelocitySequence>);
+// Pure factory selected by the composing host. No source/settings borrow or
+// physics claim: the sequence remains a proposal until whole-replay admission.
+struct GroundClampedStoppingFamily {
+    [[nodiscard]] ClampedVelocitySequence
+    operator()(PhysicsVelocitySequence prototype, Vec3 velocity, Vec3 acceleration) const noexcept {
+        return {prototype, velocity, acceleration};
+    }
+};
 } // namespace rgn::test_lab::test::ground

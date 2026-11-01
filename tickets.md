@@ -313,10 +313,18 @@ partage maintenant recherche/replay/rétention entre arrêt et arrivée ; un
 candidat d’arrêt ne construit pas l’exécuteur d’arrivée. Six variantes/cinq
 catégories et432 applications physiques d’arrêt hors but par OS ; trois seuls
 CTests par OS,six revues finales passent. Les96 anciens CSV/métriques restent
-exacts. Suite : candidature composée suivi+arrêt,suffixe possédé après reçu
-exact et quota préservé pour sa revalidation/application avant nouveau suivi.
-Propriétaires et refus restent intacts ; prévision32 systématique écartée.
-Le diagnostic ne corrige pas le refus de masse et ne prouve pas l’infaisabilité.
+exacts dans ce lot précédent. Le [suivi avec continuation d’arrêt](test/benchmarks/reports/ground-tracking-stop-20261101/README.md)
+termine maintenant15/15 variantes corporelles par OS : l’ancien refus masse3
+au pas390 arrive et revient en1551 updates. Candidature composée depuis une
+capture,suffixe retenu après acquittement exact,puis revalidation entière avant
+chaque application ; même World et ledger,aucun reset/grant implicite.
+Réserve dérivée3133 opérations pour72 pas : six variantes réellement mobiles
+par OS continuent l’arrêt après refus de quota,432 applications par OS.
+Huit seuls CTests par OS et96 anciens parcours terminent ; plusieurs trajectoires,
+pas et coûts changent,comparaison conservée sans gain CPU annoncé. Quatorze
+revues finales ; famille sélectionnée par contrat à la composition. Suite :
+qualification des perturbations/actions/dense et raccord des ports publics,
+sans généraliser la qualification de ce World fixe. ARCH-001/KIN-001 ouverts.
 Matrice/wiring conservés non intégrés dans le working tree pour cette suite,
 sans recréer d’arbre ni recopier le SDK à chaque essai. Dense,actions et mutations
 restent ouverts ; compteur128/222,11 tickets inchangés.

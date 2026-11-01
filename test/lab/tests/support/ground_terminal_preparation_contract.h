@@ -40,6 +40,7 @@
 #include "ground_terminal_preparation.h"
 #include "ground_terminal_sequence.h"
 #include "ground_terminal_sequence_fixture.h"
+#include "ground_tracking_continuation_contract.h"
 #include "ground_world_fixture.h"
 #include "world_inputs_contract.h"
 
@@ -537,6 +538,7 @@ inline void stoppingPurposeCase(float scale, bool reverse) {
 }
 
 inline void terminalFamilyContracts() {
+    trackingContinuationContracts();
     std::cout << "ground_terminal_preparation_begin\n";
     linearSequenceContracts();
     for (float scale : {.5F, 1.F, 2.F})

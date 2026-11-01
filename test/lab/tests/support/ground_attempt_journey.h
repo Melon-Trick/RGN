@@ -10,8 +10,6 @@
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
 #include <rgn/motion/control/navigation_driven_step_receipt.h>
-#include <rgn/motion/models/motion_driver_rollout.h>
-#include <rgn/motion/models/motion_driver_target.h>
 #include <rgn/motion/models/navigation_motion_model.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/test_lab/physics/step.h>
@@ -28,6 +26,7 @@
 #include <memory>
 #include <optional>
 #include <ostream>
+#include <stdexcept>
 #include <tuple>
 #include <variant>
 
@@ -47,22 +46,12 @@
 #include "ground_terminal_linear_sequence.h"
 #include "ground_terminal_preparation.h"
 #include "ground_terminal_sequence.h"
+#include "ground_tracking_continuation.h"
 #include "ground_world_fixture.h"
 #include "world_inputs_contract.h"
 
 namespace rgn::test_lab::test::ground {
 using namespace physics_detail;
-
-// The existing explicit terminal protocol owns complete stopping sequences.
-// Select it from native ordered intent, never as a retry after a refused fit.
-class TerminalIntentSelection final : public motion_detail::IDrivenIntentSelection {
-public:
-    [[nodiscard]] motion_detail::DrivenIntentSelection
-    select(const MovementCommand& intent) const override {
-        return intent.reachedPathEnd ? motion_detail::DrivenIntentSelection::deferBody
-                                     : motion_detail::DrivenIntentSelection::prepareBody;
-    }
-};
 
 // Explicit diagnostic journey, not a new SDK/Engine execution mode. The route
 // comes from the existing Engine; its leaf, controller, driver and physical
@@ -73,6 +62,7 @@ struct AttemptJourney {
     using TerminalSequence = PhysicsSequenceChoice<PhysicsVelocitySequence,
                                                    LinearVelocitySequence,
                                                    ClampedVelocitySequence>;
+    using TrackingContinuation = GroundTrackingContinuation<GroundClampedStoppingFamily>;
     const Scenario& scenario;
     const NavigationAgentSettings& settings;
     NavigationEngine& engine;
@@ -130,50 +120,6 @@ struct AttemptJourney {
         }
         return result;
     }
-    void refusalWitness(const MovementController& cursor,
-                        const motion_detail::IMotionDriverRollout& rollout,
-                        const NavigationDrivenState& observed) {
-        const auto config = dynamics();
-        const motion_detail::MotionDriverRolloutInput input{
-            config.driver, config.environment, observed.motion.state, scenario.timeStep};
-        double minimum = std::numeric_limits<double>::infinity();
-        std::size_t evaluations{}, feasible{}, supported{};
-        const auto evaluate = [&](const NavigationMotionControl& command) {
-            const auto step = rollout.immediate(input, command, evaluations);
-            const auto violation =
-                motion_detail::drivenVelocityViolation(cursor.agent(),
-                                                       observed.motion.state.linearVelocity,
-                                                       observed.observedAcceleration,
-                                                       step.state.linearVelocity,
-                                                       scenario.timeStep);
-            minimum = std::min(minimum, violation);
-            if (violation != 0)
-                return;
-            ++feasible;
-            const auto* plan = cursor.motionPlan();
-            if (plan->constraint()->permitsSegment(observed.motion.state.transform.translation,
-                                                   step.state.transform.translation,
-                                                   plan->clearanceRadius()))
-                ++supported;
-        };
-        evaluate(observed.control);
-        const auto previousViolation = minimum;
-        // Finite diagnostic grid only: a witness proves existence for this source;
-        // no witness proves neither infeasibility nor universal solver completeness.
-        // Never applied or substituted for the rejected production candidate.
-        for (float x : {-1.F, -.5F, -.25F, -.125F, 0.F, .125F, .25F, .5F, 1.F})
-            for (float y : {-1.F, -.5F, -.25F, -.125F, 0.F, .125F, .25F, .5F, 1.F})
-                for (float z : {-1.F, -.5F, -.25F, -.125F, 0.F, .125F, .25F, .5F, 1.F}) {
-                    NavigationMotionControl command;
-                    command.throttle = x;
-                    command.steering = y;
-                    command.lift = z;
-                    evaluate(command);
-                }
-        std::cout << "ground_attempt_witness samples=" << evaluations
-                  << " previous_violation=" << previousViolation << " minimum_violation=" << minimum
-                  << " feasible=" << feasible << " supported=" << supported << '\n';
-    }
     motion_detail::DrivenStepPreparation prepareTracking(MovementController& cursor,
                                                          PhysicsWorldAttempt& attempt,
                                                          const VelocityControlMap& map,
@@ -228,7 +174,7 @@ struct AttemptJourney {
                       << cursor.motionPlan()->constraint()->permitsSegment(
                              anchor, anchor, cursor.motionPlan()->clearanceRadius())
                       << '\n';
-            refusalWitness(cursor, rollout, observed);
+            reportDriverRefusal(cursor, rollout, observed, dynamics(), scenario.timeStep);
             require(sameInputState(world.state(), source),
                     "diagnostic witnesses never apply a rejected command");
         } else {
@@ -248,20 +194,22 @@ struct AttemptJourney {
                                                time,
                                                scenario.timeStep,
                                                PhysicsApplicationPermission::permitted);
-        const auto* applied = std::get_if<PhysicsStepResult>(&application);
-        require(applied && applied->succeeded(), "physical application acknowledged once");
-        require(applied->observation.position - offset
+        if (!std::holds_alternative<PhysicsStepResult>(application))
+            throw std::runtime_error("physical application acknowledged once");
+        const auto& applied = std::get<PhysicsStepResult>(application);
+        require(applied.succeeded(), "physical application acknowledged once");
+        require(applied.observation.position - offset
                         == candidate.next.motion.state.transform.translation
-                    && applied->observation.velocity == candidate.next.motion.state.linearVelocity
-                    && (applied->observation.velocity - source.velocity) / scenario.timeStep
+                    && applied.observation.velocity == candidate.next.motion.state.linearVelocity
+                    && (applied.observation.velocity - source.velocity) / scenario.timeStep
                            == candidate.next.observedAcceleration,
                 "closed prediction and actual response/derivative remain exactly equal");
         previousVelocity = source.velocity;
         control = candidate.next.control;
         ++elapsed;
-        return candidate.movement.reachedPathEnd && applied->observation.velocity == Vec3{}
+        return candidate.movement.reachedPathEnd && applied.observation.velocity == Vec3{}
                && candidate.next.observedAcceleration == Vec3{}
-               && distance(applied->observation.position - offset, goal)
+               && distance(applied.observation.position - offset, goal)
                       <= settings.tracking.arrivalTolerance;
     }
     GroundTerminalCandidate<TerminalSequence> terminalCandidate(const MovementController& cursor,
@@ -384,6 +332,71 @@ struct AttemptJourney {
         std::cout << "ground_attempt_arrival leg=" << leg << " tick=" << tick << " observed=1\n";
         return true;
     }
+    GroundArrivalStage
+    prepareArrival(MovementController& cursor,
+                   PhysicsWorldAttempt& attempt,
+                   const VelocityControlMap& map,
+                   TrackingContinuation& continuation,
+                   std::optional<GroundTerminalExecution<TerminalSequence>>& execution,
+                   const PhysicsState& source,
+                   Vec3 goal,
+                   std::size_t leg,
+                   std::size_t tick) {
+        // Actual observation at the strategy boundary, not a fitted or
+        // predicted body. Keep the frame even though no ordinary fit ran.
+        const auto anchor = source.position - offset;
+        const auto precision = std::cout.precision();
+        std::cout << std::setprecision(std::numeric_limits<float>::max_digits10)
+                  << "ground_journey_terminal_source leg=" << leg << " tick=" << tick
+                  << " elapsed=" << elapsed << " x=" << anchor.x << " y=" << anchor.y
+                  << " z=" << anchor.z << " vx=" << source.velocity.x << " vy=" << source.velocity.y
+                  << " vz=" << source.velocity.z << '\n';
+        std::cout.precision(precision);
+        const auto remaining = scenario.maximumSteps - tick;
+        if (remaining <= terminalApproachSteps) {
+            terminalFailure.emplace();
+            terminalFailure->status = GroundTerminalStepStatus::horizonRejected;
+            std::cout << "ground_journey_terminal_horizon leg=" << leg << " tick=" << tick
+                      << " remaining=" << remaining << '\n';
+            return GroundArrivalStage::refused;
+        }
+        // Keep the configured approach and cap only its resting forecast
+        // by the actual leg deadline. This is NOT a shortened certificate:
+        // prepare/revalidate the whole selected sequence with the SAME
+        // final rest, derivatives, support and goal predicates. No retry,
+        // borrowed leg quota, new duration default or speculative stop.
+        // O(1) own time/space; search/replay/callback costs retain their
+        // contracts. A shorter forecast can still be refused physically.
+        const auto restingSteps = std::min(neutralPreviewSteps, remaining - terminalApproachSteps);
+        const auto prepared =
+            continuation.prepareArrival(*this,
+                                        cursor,
+                                        attempt,
+                                        map,
+                                        goal,
+                                        (source.velocity - previousVelocity) / scenario.timeStep,
+                                        restingSteps);
+        if (!prepared || !prepared->certificate.accepted()) {
+            terminalFailure.emplace();
+            terminalFailure->status = GroundTerminalStepStatus::certificateRejected;
+            if (prepared)
+                terminalFailure->certificate = prepared->certificate;
+            else {
+                terminalFailure->certificate.failure = PhysicsContinuationFailure::replay;
+                terminalFailure->certificate.replay.failure = PhysicsBranchFailure::workLimit;
+            }
+            if (!continuation.advance(*this, cursor, attempt, source, remaining, leg, tick))
+                return GroundArrivalStage::refused;
+            return GroundArrivalStage::continued;
+        }
+        const auto& terminal = *prepared;
+        execution.emplace(terminal, remaining);
+        std::cout << "ground_journey_terminal_prepared leg=" << leg << " tick=" << tick
+                  << " accepted=" << terminal.certificate.accepted()
+                  << " samples=" << terminal.evaluations << " steps=" << terminal.sequence.size()
+                  << " remaining=" << remaining << " work=" << work.used() << '\n';
+        return GroundArrivalStage::prepared;
+    }
     bool travel(Vec3 goal, std::size_t leg) {
         terminalFailure.reset();
         auto cursor = controller(goal);
@@ -398,6 +411,7 @@ struct AttemptJourney {
             {{Vec3{speed, 0, 0}, {}, Vec3{0, speed, 0}, {}, {}, {}, Vec3{0, 0, speed}}}};
         bool terminalReached{};
         std::optional<GroundTerminalExecution<TerminalSequence>> execution;
+        TrackingContinuation continuation{GroundClampedStoppingFamily{}};
         for (std::size_t tick = 0; tick < scenario.maximumSteps; ++tick) {
             const auto source = world.state();
             if (observedArrival(cursor, source, resolvedGoal, leg, tick))
@@ -406,17 +420,23 @@ struct AttemptJourney {
             PhysicsWorldAttempt attempt{world, workers, *memory, work, 16384, 0, time};
             motion_detail::ControllerStepTransaction admission{cursor};
             if (!execution) {
-                const auto preparation =
-                    prepareTracking(cursor, attempt, map, source, goal, leg, tick);
-                if (!preparation.deferredIntent) {
-                    const auto& candidate = preparation.movement;
-                    if (!candidate.movement.valid)
-                        return false;
-                    terminalReached = candidate.movement.reachedPathEnd;
-                    const bool arrived =
-                        applyTracking(attempt, map, candidate, source, time, resolvedGoal);
+                const auto tracked = continuation.step(*this,
+                                                       cursor,
+                                                       attempt,
+                                                       map,
+                                                       source,
+                                                       goal,
+                                                       resolvedGoal,
+                                                       time,
+                                                       leg,
+                                                       tick,
+                                                       scenario.maximumSteps - tick);
+                if (tracked.status == GroundTrackingAdvance::refused)
+                    return false;
+                if (tracked.status != GroundTrackingAdvance::deferred) {
+                    terminalReached = tracked.reached;
                     admission.commit();
-                    if (arrived) {
+                    if (tracked.status == GroundTrackingAdvance::arrived) {
                         std::cout << "ground_attempt_arrival leg=" << leg << " tick=" << tick
                                   << '\n';
                         return true;
@@ -424,46 +444,17 @@ struct AttemptJourney {
                     continue;
                 }
                 terminalReached = true;
-                // Actual observation at the strategy boundary, not a fitted or
-                // predicted body. Keep the frame even though no ordinary fit ran.
-                const auto anchor = source.position - offset;
-                const auto precision = std::cout.precision();
-                std::cout << std::setprecision(std::numeric_limits<float>::max_digits10)
-                          << "ground_journey_terminal_source leg=" << leg << " tick=" << tick
-                          << " elapsed=" << elapsed << " x=" << anchor.x << " y=" << anchor.y
-                          << " z=" << anchor.z << " vx=" << source.velocity.x
-                          << " vy=" << source.velocity.y << " vz=" << source.velocity.z << '\n';
-                std::cout.precision(precision);
-                const auto remaining = scenario.maximumSteps - tick;
-                if (remaining <= terminalApproachSteps) {
-                    terminalFailure.emplace();
-                    terminalFailure->status = GroundTerminalStepStatus::horizonRejected;
-                    std::cout << "ground_journey_terminal_horizon leg=" << leg << " tick=" << tick
-                              << " remaining=" << remaining << '\n';
-                    return false;
+                const auto arrival = prepareArrival(
+                    cursor, attempt, map, continuation, execution, source, resolvedGoal, leg, tick);
+                switch (arrival) {
+                    case GroundArrivalStage::refused:
+                        return false;
+                    case GroundArrivalStage::continued:
+                        admission.commit();
+                        continue;
+                    case GroundArrivalStage::prepared:
+                        break;
                 }
-                // Keep the configured approach and cap only its resting forecast
-                // by the actual leg deadline. This is NOT a shortened certificate:
-                // prepare/revalidate the whole selected sequence with the SAME
-                // final rest, derivatives, support and goal predicates. No retry,
-                // borrowed leg quota, new duration default or speculative stop.
-                // O(1) own time/space; search/replay/callback costs retain their
-                // contracts. A shorter forecast can still be refused physically.
-                const auto restingSteps =
-                    std::min(neutralPreviewSteps, remaining - terminalApproachSteps);
-                const auto terminal =
-                    terminalCandidate(cursor,
-                                      attempt,
-                                      map,
-                                      resolvedGoal,
-                                      (source.velocity - previousVelocity) / scenario.timeStep,
-                                      restingSteps);
-                execution.emplace(terminal, remaining);
-                std::cout << "ground_journey_terminal_prepared leg=" << leg << " tick=" << tick
-                          << " accepted=" << terminal.certificate.accepted()
-                          << " samples=" << terminal.evaluations
-                          << " steps=" << terminal.sequence.size() << " remaining=" << remaining
-                          << " work=" << work.used() << '\n';
             }
             const auto ended =
                 terminalStep(cursor,
