@@ -133,12 +133,25 @@ Le [scope de feedback du port](test/benchmarks/reports/driven-intent-feedback-20
 Java/Python implicite ;15 tests du seul module de sélection par OS passent.
 Les autres entrées de politique restent identiques ; aucun nouveau rejeu natif
 ou passage global déduit de ce lot de tooling.
-Suite : capturer les deux nouveaux refus de certificat terminal et le refus
-de support à son nouvel état, puis examiner la continuation physique avant les
-frontières. Les18/19 refus natifs sans témoin soutenu restent bornés, sans preuve
-d’infaisabilité. Pas de nouvelle phase de recherche sans contre-exemple faisable.
-Source fermée, aucune projection, hausse de budget ou relance implicite.
-Perturbations, dense et ports restent ouverts.
+La [provenance du premier pas refusé](test/benchmarks/reports/continuation-witness-20261101/README.md)
+est maintenant possédée par le certificat privé de continuation : index relatif,
+état/accélération précédents et reçu exact, sans nouvelle prévision ou crédit.
+Un seul CTest Lab par OS et cinq seuls parcours directs par OS passent ; les dix
+CSV, mesures et anciens stdout restent exacts hors résumé/ligne de witness.
+Les12 variantes réelles/quatre cas de protocole renforcent cinq catégories ;
+deux copies survivent à leur branche. Six revues strictes/cognitives et format
+passent. Certificat416 octets en valeur par OS, sans allocation propre ; aucune
+borne de pile/RSS ou performance générale déduite. Les captures situent les deux
+nouveaux refus dès le pas prévu0 : jerk4659/4847 pour un plafond4096 ; le second
+dépasse aussi l’accélération64. Le refus Linux distinct dépasse l’accélération32.
+Ce sont des échecs dynamiques de la séquence choisie, pas une preuve globale
+d’infaisabilité. Aucun refus ni succès physique changé, budgets inchangés.
+Suite : vérifier un pas immédiat admissible depuis ces captures, puis la commande
+d’approche/repos et la continuation avant les frontières de support. Les18/19
+refus natifs restent bornés sans preuve d’infaisabilité. Pas de phase de recherche
+supplémentaire sans contre-exemple faisable. Source fermée, aucune projection,
+hausse de budget ou relance implicite. Perturbations, dense et ports restent
+ouverts ; compteur128/222 inchangé.
 Le [noyau de contrôles](test/benchmarks/reports/motion-control-search-20261031/README.md) est désormais séparé de son évaluateur : contrat statique,
 état local et phases bornées partagés ; ancien chemin inline supprimé. Trois seuls
 contrats directs avant/après par OS, cinq catégories126/9/9/12/24 et36 traces

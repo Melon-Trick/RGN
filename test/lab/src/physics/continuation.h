@@ -36,6 +36,16 @@ concept PhysicsContinuationPolicy = requires(Policy& policy,
     { policy.terminal(after, acceleration) } -> std::same_as<PhysicsContinuationFailure>;
 };
 
+// Owned facts for the first refused observed step, indexed from zero within THIS
+// replay. The preceding state/acceleration and exact receipt survive later steps
+// and branch destruction. This does not certify the witness or grant an apply.
+struct PhysicsContinuationStepFailure {
+    std::size_t index;
+    PhysicsState before;
+    Vec3 acceleration;
+    PhysicsStepResult receipt;
+};
+
 // Closed-source forecast facts, NEVER an application or live-source permission.
 // Caller binds source/clock to its captured attempt, retains command inputs and
 // resources, and revalidates that attempt before any separately authorized apply.
@@ -47,8 +57,22 @@ struct PhysicsContinuationCertificate {
     std::optional<PhysicsStepResult> first;
     std::optional<PhysicsStepResult> last;
     Vec3 finalAcceleration{};
+    // Terminal-only checks use last/finalAcceleration. Invalid input, restart or
+    // work refusal without a failed receipt has no invented observed-step witness.
+    std::optional<PhysicsContinuationStepFailure> refusedStep;
     [[nodiscard]] bool accepted() const noexcept {
         return replay.succeeded && failure == PhysicsContinuationFailure::none;
+    }
+    void rejectStep(PhysicsContinuationFailure cause,
+                    std::size_t index,
+                    const PhysicsState& before,
+                    Vec3 acceleration,
+                    const PhysicsStepResult& receipt) noexcept {
+        if (failure != PhysicsContinuationFailure::none
+            || cause == PhysicsContinuationFailure::none)
+            return;
+        failure = cause;
+        refusedStep = PhysicsContinuationStepFailure{index, before, acceleration, receipt};
     }
 };
 
@@ -59,6 +83,8 @@ struct PhysicsContinuationCertificate {
 // a backend/work refusal stops through the existing replay and remains separately
 // available. No terminal check on partial/failed physics or a rejected prefix.
 // Exceptions propagate with their actual charged work; no retry/reset/refund.
+// The first step rejection copies O(1) owned facts once; no second replay, callback
+// or work credit is spent to reconstruct its origin. No CPU improvement claimed.
 // For N controls: O(N) orchestration, O(1) auxiliary/retained value storage; no own
 // allocation. Backend restart/step, command/policy callbacks, allocations, diagnostics
 // and reclamation keep their own costs. Extraction only, no speedup claimed.
@@ -78,18 +104,21 @@ template <PhysicsBranchReplay Branch, class ControlAt, PhysicsContinuationPolicy
     auto previous = source;
     auto acceleration = sourceAcceleration;
     result.replay = replayPhysicsBranch(
-        branch, count, interval, controlAt, [&](std::size_t, const PhysicsStepResult& receipt) {
+        branch,
+        count,
+        interval,
+        controlAt,
+        [&](std::size_t index, const PhysicsStepResult& receipt) {
             if (!result.first)
                 result.first = receipt;
             result.last = receipt;
             if (!receipt.succeeded() || !receipt.observation.finite()) {
-                if (result.failure == PhysicsContinuationFailure::none)
-                    result.failure = PhysicsContinuationFailure::replay;
+                result.rejectStep(
+                    PhysicsContinuationFailure::replay, index, previous, acceleration, receipt);
                 return;
             }
             const auto checked = policy.step(previous, acceleration, receipt.observation, interval);
-            if (result.failure == PhysicsContinuationFailure::none)
-                result.failure = checked;
+            result.rejectStep(checked, index, previous, acceleration, receipt);
             acceleration = (receipt.observation.velocity - previous.velocity) / interval;
             previous = receipt.observation;
         });

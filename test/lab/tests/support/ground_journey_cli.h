@@ -3,11 +3,13 @@
 #include <rgn/engine/navigation_engine.h>
 #include <rgn/engine/navigation_engine_settings.h>
 #include <rgn/engine/navigation_engine_types.h>
+#include <rgn/motion/models/motion_driver_target.h>
 #include <rgn/motion/trajectory/smoothing_mode.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/test_lab/physics_world.h>
 #include <rgn/test_lab/scenario.h>
 
+#include <cmath>
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
@@ -22,6 +24,47 @@
 #include "ground_world_fixture.h"
 
 namespace rgn::test_lab::test::ground {
+// Explicit CLI diagnostics consume certificate facts; never replay, renew, fit
+// or apply a body to explain a refusal. O(1) scalar/value work and storage;
+// stream formatting/allocation/IO excluded. No runtime SDK writer is introduced.
+inline void reportTerminalWitness(const AttemptJourney& journey) {
+    if (!journey.terminalFailure || !journey.terminalFailure->certificate.refusedStep)
+        return;
+    const auto& certificate = journey.terminalFailure->certificate;
+    const auto& witness = *certificate.refusedStep;
+    const auto& after = witness.receipt.observation;
+    const auto dt = journey.scenario.timeStep;
+    const auto acceleration = (after.velocity - witness.before.velocity) / dt;
+    const auto jerk = (acceleration - witness.acceleration) / dt;
+    const auto magnitude = [](Vec3 value) {
+        return std::hypot(double(value.x), double(value.y), double(value.z));
+    };
+    const auto& limits = journey.settings.motion;
+    const auto precision = std::cout.precision();
+    std::cout << std::setprecision(std::numeric_limits<double>::max_digits10)
+              << "ground_terminal_witness relative_step=" << witness.index
+              << " failure=" << int(certificate.failure) << " sx=" << witness.before.position.x
+              << " sy=" << witness.before.position.y << " sz=" << witness.before.position.z
+              << " nx=" << after.position.x << " ny=" << after.position.y
+              << " nz=" << after.position.z << " svx=" << witness.before.velocity.x
+              << " svy=" << witness.before.velocity.y << " svz=" << witness.before.velocity.z
+              << " nvx=" << after.velocity.x << " nvy=" << after.velocity.y
+              << " nvz=" << after.velocity.z << " sax=" << witness.acceleration.x
+              << " say=" << witness.acceleration.y << " saz=" << witness.acceleration.z
+              << " speed=" << magnitude(after.velocity)
+              << " acceleration=" << magnitude(acceleration) << " jerk=" << magnitude(jerk)
+              << " maximum_speed=" << limits.maximumSpeed
+              << " maximum_acceleration=" << limits.maximumAcceleration
+              << " maximum_deceleration=" << limits.maximumDeceleration
+              << " maximum_jerk=" << limits.maximumJerk << " violation="
+              << motion_detail::drivenVelocityViolation(journey.settings.profile(),
+                                                        witness.before.velocity,
+                                                        witness.acceleration,
+                                                        after.velocity,
+                                                        dt)
+              << '\n';
+    std::cout.precision(precision);
+}
 // Explicit fixture entry points own their files/formatting. No runtime writer or
 // new navigation mode; the historical entries keep their exact execution policy.
 inline int runAttemptJourney(int argc, char** argv) {
@@ -98,6 +141,7 @@ inline int runAttemptJourney(int argc, char** argv) {
                                 "terminal execution requires an explicit positive sequence");
                         const bool outward = journey.travel(scenario.agent.goal, 0);
                         const bool returning = outward && journey.travel(scenario.agent.start, 1);
+                        reportTerminalWitness(journey);
                         std::cout << "ground_attempt_result case=" << index << " smoothing=" << mode
                                   << " barrier=" << barrier << " outward=" << outward
                                   << " returning=" << returning << " updates=" << journey.elapsed

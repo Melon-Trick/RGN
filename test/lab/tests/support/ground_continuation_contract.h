@@ -68,7 +68,8 @@ inline void continuationCase(float scale, bool turn, bool reverse) {
                 attempt.preview(), source, {}, 64, scenario.timeStep, neutral, policy);
             require(accepted.accepted() && accepted.first && accepted.last
                         && accepted.replay.written == 64 && policy.supported == 64
-                        && accepted.finalAcceleration == Vec3{} && work.used() - before == 65,
+                        && accepted.finalAcceleration == Vec3{} && work.used() - before == 65
+                        && !accepted.refusedStep,
                     "whole real neutral continuation certifies rest without refund");
 
             GroundContinuationPolicy outside{cursor.agent(),
@@ -80,7 +81,8 @@ inline void continuationCase(float scale, bool turn, bool reverse) {
             const auto rejected = certifyPhysicsContinuation(
                 attempt.preview(), source, {}, 64, scenario.timeStep, neutral, outside);
             require(!rejected.accepted() && rejected.replay.succeeded
-                        && rejected.failure == PhysicsContinuationFailure::terminal,
+                        && rejected.failure == PhysicsContinuationFailure::terminal
+                        && !rejected.refusedStep,
                     "complete supported replay does not imply arrival in another goal");
 
             GroundContinuationPolicy unsupported{cursor.agent(),
@@ -95,6 +97,12 @@ inline void continuationCase(float scale, bool turn, bool reverse) {
                         && spatial.failure == PhysicsContinuationFailure::support
                         && unsupported.supported == 0,
                     "an incompatible body-anchor frame cannot certify swept support");
+            require(spatial.refusedStep && spatial.refusedStep->index == 0
+                        && sameInputState(spatial.refusedStep->before, source)
+                        && spatial.refusedStep->acceleration == Vec3{}
+                        && sameInputState(spatial.refusedStep->receipt.observation,
+                                          spatial.first->observation),
+                    "first unsupported real step survives the remaining 63 observations");
 
             // Invalid input must not restart the backend, consume work or call policy.
             const auto invalidBefore = work.used();
@@ -102,7 +110,7 @@ inline void continuationCase(float scale, bool turn, bool reverse) {
                 attempt.preview(), source, {}, 0, scenario.timeStep, neutral, policy);
             require(!invalid.accepted() && !invalid.first
                         && invalid.failure == PhysicsContinuationFailure::invalidInput
-                        && work.used() == invalidBefore,
+                        && !invalid.refusedStep && work.used() == invalidBefore,
                     "empty sequence has no physical stopping certificate");
             require(attempt.validateSource(world, time) == PhysicsBranchFailure::none
                         && sameInputState(world.state(), source) && !attempt.applicationConsumed(),
@@ -139,7 +147,14 @@ struct ContinuationFaultPolicy {
     std::size_t steps{}, terminals{};
     PhysicsContinuationFailure middle;
     PhysicsContinuationFailure step(const PhysicsState&, Vec3, const PhysicsState&, float) {
-        return ++steps == 2 ? middle : PhysicsContinuationFailure::none;
+        ++steps;
+        if (steps == 2)
+            return middle;
+        if (steps == 3 && middle != PhysicsContinuationFailure::none)
+            return middle == PhysicsContinuationFailure::dynamics
+                       ? PhysicsContinuationFailure::support
+                       : PhysicsContinuationFailure::dynamics;
+        return PhysicsContinuationFailure::none;
     }
     PhysicsContinuationFailure terminal(const PhysicsState&, Vec3) {
         ++terminals;
@@ -149,13 +164,26 @@ struct ContinuationFaultPolicy {
 inline void continuationFaults() {
     const auto neutral = [](std::size_t) { return Vec3{}; };
     for (auto cause : {PhysicsContinuationFailure::dynamics, PhysicsContinuationFailure::support}) {
-        PhysicsBranchWork work{20};
-        ContinuationFaultBranch branch{work, {}};
-        ContinuationFaultPolicy policy{0, 0, cause};
-        const auto result = certifyPhysicsContinuation(branch, {}, {}, 4, .1F, neutral, policy);
-        require(!result.accepted() && result.failure == cause && result.replay.written == 4
-                    && policy.steps == 4 && policy.terminals == 0 && result.first && result.last,
-                "successful suffix never erases the first refused intermediate step");
+        PhysicsContinuationCertificate retained;
+        const PhysicsState source{{1, 2, 3}, {4, 5, 6}};
+        {
+            PhysicsBranchWork work{20};
+            ContinuationFaultBranch branch{work, source};
+            ContinuationFaultPolicy policy{0, 0, cause};
+            retained =
+                certifyPhysicsContinuation(branch, source, {7, 8, 9}, 4, .1F, neutral, policy);
+            require(!retained.accepted() && retained.failure == cause
+                        && retained.replay.written == 4 && policy.steps == 4
+                        && policy.terminals == 0 && retained.first && retained.last
+                        && work.used() == 5,
+                    "later different refusal and successful suffix never erase the first cause");
+        }
+        require(retained.refusedStep && retained.refusedStep->index == 1
+                    && sameInputState(retained.refusedStep->before, source)
+                    && retained.refusedStep->acceleration == Vec3{}
+                    && sameInputState(retained.refusedStep->receipt.observation, source)
+                    && retained.refusedStep->receipt.elapsedSeconds == double(.1F),
+                "owned first-refusal facts outlive their branch and use preceding acceleration");
     }
     for (bool failedUpdate : {false, true}) {
         PhysicsBranchWork work{failedUpdate ? 20U : 3U};
@@ -169,6 +197,12 @@ inline void continuationFaults() {
         require(failedUpdate ? result.last->failure == PhysicsStepFailure::backendUpdate
                              : result.replay.failure == PhysicsBranchFailure::workLimit,
                 "physics error and work refusal preserve distinct causes");
+        require(
+            failedUpdate
+                ? result.refusedStep && result.refusedStep->index == 1
+                      && result.refusedStep->receipt.failure == PhysicsStepFailure::backendUpdate
+                : !result.refusedStep,
+            "a failed receipt has a witness; exhausted work before a receipt does not invent one");
     }
 }
 inline void groundContinuationContracts() {
@@ -179,5 +213,7 @@ inline void groundContinuationContracts() {
                 continuationCase(scale, turn, reverse);
     continuationFaults();
     std::cout << "ground_continuation_contract real_variants=12 physical_checks=48 protocol=4\n";
+    std::cout << "ground_continuation_witness real=12 protocol=4 copies=2 certificate_bytes="
+              << sizeof(PhysicsContinuationCertificate) << '\n';
 }
 } // namespace rgn::test_lab::test::ground
