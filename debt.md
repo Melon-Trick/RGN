@@ -832,9 +832,14 @@ pas et crédits sont identiques ; identité opaque existante partagée,sans
 seconde autorité ni renouvellement implicite. Le [refus de préparation
 d’arrivée](test/benchmarks/reports/ground-arrival-refusal-20261101/README.md) conserve aussi sa cause typée :
 30 sources périmées et six quotas indisponibles par OS ; trois seuls CTests
-et six revues passent,anciens parcours/CSV directs conservés. Suite concrète :
-qualifier la composition autorisée après refus de source,avec observation
-et nouveau candidat explicites. Dense,actions et ports publics restent ouverts ;
+et six revues passent,anciens parcours/CSV directs conservés. Les
+[cinq recompositions autorisées](test/benchmarks/reports/ground-recomposition-20261101/README.md) terminent
+maintenant aller-retour après observation,refus terminal de l’ancien propriétaire et
+nouvelle autorisation explicite. Trois seuls CTests par OS,quatre revues ;
+compteur de travail conservé,échéances observées,anciens CSV directs exacts.
+Suite concrète : raccorder la préparation Engine au contrat de rollout capturé
+existant,avant toute capacité physique publique. Dense,actions et autres
+perturbations restent ouverts ;
 compteur128/222,11 tickets inchangés.
 La [configuration de fixture avant propriétaires](test/benchmarks/reports/ground-fixture-setup-20261101/README.md)
 est qualifiée séparément : setup const sous concept,Scenario validé avant

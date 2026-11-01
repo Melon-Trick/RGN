@@ -34,6 +34,7 @@
 #include "ground_attempt_journey.h"
 #include "ground_goal_contract.h"
 #include "ground_journey_observation.h"
+#include "ground_recomposition_contract.h"
 #include "ground_terminal_execution.h"
 #include "ground_world_fixture.h"
 #include "world_inputs_contract.h"
@@ -330,6 +331,7 @@ inline void terminalJourneyObservation(float scale,
 }
 inline void groundTerminalJourneyContracts() {
     std::cout << "ground_terminal_journey_contract_begin\n";
+    groundRecompositionContracts();
     groundIntentSelectionContracts();
     // Same owners/limits: retain the original failure, then the explicit composed
     // execution. The transformed case exercises the same shared pipeline.
