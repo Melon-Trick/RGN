@@ -353,9 +353,14 @@ Le [diagnostic du domaine d’actionnement](../test/benchmarks/reports/ground-ac
 initial couvre les forces disponibles,mais le contact dépasse encore le jerk
 même sans force servo ajoutée. Quatre exécutions ciblées conservent leurs refus
 sur les deux OS,sans application ni changement des limites. Ce relevé fini ne
-prouve pas l’infaisabilité globale. Suite : distinguer repos et arrivée dans
-le certificat commun,puis vérifier l’arrêt depuis des sources antérieures,
-avec propriétaires/quotas actuels ; la prévision32 systématique reste écartée.
+prouve pas l’infaisabilité globale. Les [propriétés terminales composées](../test/benchmarks/reports/ground-continuation-properties-20261101/README.md)
+séparent désormais repos physique et arrivée dans le même adaptateur privé :
+contrôles de pas partagés,règles pures substituables,aucune autorité ajoutée.
+Douze variantes/cinq catégories et douze replays World supplémentaires par OS,
+trois seuls CTests par OS,huit revues strictes/cognitives passent ;96 anciens
+CSV/métriques/prédictions restent exacts. Suite : préparer et certifier l’arrêt
+depuis des sources antérieures,avec propriétaires/quotas actuels ; la prévision32
+systématique reste écartée. Cette extraction ne corrige pas le refus de masse.
 Matrice/wiring conservés non intégrés dans le working tree pour cette suite,
 sans recréer d’arbre ni recopier le SDK à chaque essai. Dense,actions et mutations
 restent ouverts ; compteur128/222,11 tickets inchangés.

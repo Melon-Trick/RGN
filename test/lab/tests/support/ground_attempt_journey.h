@@ -585,8 +585,9 @@ struct AttemptJourney {
                 "neutral preview preserves live source and cumulative credits");
         const auto& previous = certificate.last->observation;
         std::cout << "ground_neutral_preview steps=" << neutralPreviewSteps
-                  << " inactive=" << policy.inactive << " supported=" << policy.supported
-                  << " maximum_violation=" << policy.maximumViolation
+                  << " inactive=" << policy.steps.inactive
+                  << " supported=" << policy.steps.supported
+                  << " maximum_violation=" << policy.steps.maximumViolation
                   << " zero_velocity=" << (previous.velocity == Vec3{})
                   << " zero_acceleration=" << (certificate.finalAcceleration == Vec3{})
                   << " requested_distance=" << distance(previous.position - offset, requestedGoal)

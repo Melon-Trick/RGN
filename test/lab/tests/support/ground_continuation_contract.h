@@ -67,7 +67,7 @@ inline void continuationCase(float scale, bool turn, bool reverse) {
             const auto accepted = certifyPhysicsContinuation(
                 attempt.preview(), source, {}, 64, scenario.timeStep, neutral, policy);
             require(accepted.accepted() && accepted.first && accepted.last
-                        && accepted.replay.written == 64 && policy.supported == 64
+                        && accepted.replay.written == 64 && policy.steps.supported == 64
                         && accepted.finalAcceleration == Vec3{} && work.used() - before == 65
                         && !accepted.refusedStep,
                     "whole real neutral continuation certifies rest without refund");
@@ -95,7 +95,7 @@ inline void continuationCase(float scale, bool turn, bool reverse) {
                 attempt.preview(), source, {}, 64, scenario.timeStep, neutral, unsupported);
             require(!spatial.accepted() && spatial.replay.succeeded
                         && spatial.failure == PhysicsContinuationFailure::support
-                        && unsupported.supported == 0,
+                        && unsupported.steps.supported == 0,
                     "an incompatible body-anchor frame cannot certify swept support");
             require(spatial.refusedStep && spatial.refusedStep->index == 0
                         && sameInputState(spatial.refusedStep->before, source)
@@ -115,7 +115,66 @@ inline void continuationCase(float scale, bool turn, bool reverse) {
             require(attempt.validateSource(world, time) == PhysicsBranchFailure::none
                         && sameInputState(world.state(), source) && !attempt.applicationConsumed(),
                     "all certificates are closed forecasts, never live applications");
+            GroundStoppingPolicy stopping{
+                {cursor.agent(), *plan.constraint(), plan.clearanceRadius(), offset},
+                GroundRestRule{}};
+            const auto stopBefore = work.used();
+            const auto stopped = certifyPhysicsContinuation(
+                attempt.preview(), source, {}, 64, scenario.timeStep, neutral, stopping);
+            require(stopped.accepted() && stopped.first && stopped.last
+                        && stopped.replay.written == 64 && stopping.steps.supported == 64
+                        && stopped.finalAcceleration == Vec3{} && work.used() - stopBefore == 65
+                        && sameInputState(stopped.first->observation, accepted.first->observation)
+                        && sameInputState(stopped.last->observation, accepted.last->observation)
+                        && !stopped.refusedStep && !attempt.applicationConsumed()
+                        && sameInputState(world.state(), source),
+                    "rest-only and arrival adapters share actual step checks and charged replay; "
+                    "a stop certificate has no destination or application authority");
         });
+}
+
+struct WrongTerminalRule {
+    bool operator()(const PhysicsState&, Vec3, Vec3) const;
+};
+static_assert(!GroundTerminalRule<WrongTerminalRule>);
+
+inline void terminalPropertyContracts() {
+    for (float scale : {.5F, 1.F, 2.F})
+        for (bool turn : {false, true})
+            for (float sign : {-1.F, 1.F}) {
+                const Vec3 axis = turn ? Vec3{0, sign, 0} : Vec3{sign, 0, 0};
+                const Vec3 goal = Vec3{3, -2, .5F} * scale;
+                const Vec3 offset{0, 0, .75F * scale};
+                const float tolerance = .5F * scale;
+                const GroundRestRule stop;
+                const GroundArrivalRule arrival{goal, tolerance};
+                PhysicsState state;
+                state.position = goal + offset;
+                require(stop(state, {}, offset) == PhysicsContinuationFailure::none
+                            && arrival(state, {}, offset) == PhysicsContinuationFailure::none,
+                        "observed rest inside the selected goal satisfies both terminal scopes");
+                state.position += axis * (2 * tolerance);
+                require(stop(state, {}, offset) == PhysicsContinuationFailure::none
+                            && arrival(state, {}, offset) == PhysicsContinuationFailure::terminal,
+                        "physical rest away from the goal is never upgraded to arrival");
+                state.position = goal + offset;
+                state.velocity = axis * scale;
+                require(stop(state, {}, offset) == PhysicsContinuationFailure::terminal
+                            && arrival(state, {}, offset) == PhysicsContinuationFailure::terminal,
+                        "neither terminal scope can park a moving observation");
+                state.velocity = {};
+                require(stop(state, axis * scale, offset) == PhysicsContinuationFailure::terminal
+                            && arrival(state, axis * scale, offset)
+                                   == PhysicsContinuationFailure::terminal,
+                        "a single zero velocity cannot erase the preceding acceleration");
+                state.position += axis * tolerance;
+                require(stop(state, {}, offset) == PhysicsContinuationFailure::none
+                            && arrival(state, {}, offset) == PhysicsContinuationFailure::none,
+                        "inclusive owning radius and center/anchor frame remain unchanged");
+            }
+    std::cout << "ground_terminal_properties variants=12 categories=5 producers=2 goal_bytes="
+              << sizeof(GroundContinuationPolicy) << " stop_bytes=" << sizeof(GroundStoppingPolicy)
+              << '\n';
 }
 
 // Scripted branch only for protocol faults difficult to trigger in a real solver.
@@ -212,7 +271,8 @@ inline void groundContinuationContracts() {
             for (bool reverse : {false, true})
                 continuationCase(scale, turn, reverse);
     continuationFaults();
-    std::cout << "ground_continuation_contract real_variants=12 physical_checks=48 protocol=4\n";
+    terminalPropertyContracts();
+    std::cout << "ground_continuation_contract real_variants=12 physical_checks=60 protocol=4\n";
     std::cout << "ground_continuation_witness real=12 protocol=4 copies=2 certificate_bytes="
               << sizeof(PhysicsContinuationCertificate) << '\n';
 }

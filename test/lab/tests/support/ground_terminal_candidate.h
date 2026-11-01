@@ -111,8 +111,8 @@ prepareGroundTerminal(Branch& branch, const GroundTerminalInput& input, const Se
         // A binary support violation expresses a failed predicate, not a tunable
         // penalty. The native dynamic violation is already nonnegative; feasible
         // sampled controls have zero of BOTH before comparing endpoint cost.
-        const double violation =
-            std::max(policy.maximumViolation, policy.supported == commands.size() ? 0. : 1.);
+        const double violation = std::max(policy.steps.maximumViolation,
+                                          policy.steps.supported == commands.size() ? 0. : 1.);
         if (certificate.accepted() && (!certified || cost < certified->first))
             certified = std::pair{cost, control};
         return std::pair{motion_detail::MotionControlScore{cost, violation == 0, violation},
