@@ -5,6 +5,7 @@
 #include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/motion/models/motion_driver_rollout.h>
 
+#include <cstddef>
 #include <optional>
 
 namespace rgn::motion_detail {
@@ -50,6 +51,33 @@ prepareDrivenStep(MovementController&,
                   bool prefixRefused,
                   std::optional<NavigationDrivenStepOrigin>* origin,
                   const IDrivenIntentSelection* selection);
+
+// Finalize an already certified complete body response through the SAME native
+// swept-support gate and tracking recorder as ordinary driven preparation.
+// Caller has admitted the controller's supported single continuous plan, valid
+// observation/positive interval and an intent obtained from this SAME controller
+// and source under an active ControllerStepTransaction. Body preparation owns
+// its dynamic/capability/source certificates and actual work; this function does
+// not refit, integrate, assume contact/parking or grant live host permission.
+// next must retain that source's frame/control semantics. Intrinsically invalid
+// responses and failed swept support return no movement/origin, preserving the
+// measured modelSteps. Oracle exceptions propagate. The caller rolls back on
+// any refusal/exception and commits only after all later admission succeeds.
+// source records computational provenance, not completion: hostParking is parked
+// only with zero observed acceleration, preserving the existing rule. No value
+// or callback escapes. This mutates provisional tracking, never a live World.
+// O(1) own time/value storage, no allocation or extra backend evaluation;
+// existing oracle/recording/callback/allocation/reclamation costs are excluded.
+// Extraction only; no CPU improvement or public capability is claimed.
+[[nodiscard]] NavigationDrivenMovement
+completeDrivenStep(MovementController& controller,
+                   const NavigationDrivenState& observed,
+                   const MovementCommand& intent,
+                   const NavigationDrivenState& next,
+                   NavigationDrivenStepOrigin source,
+                   std::size_t modelSteps,
+                   float deltaTime,
+                   std::optional<NavigationDrivenStepOrigin>* origin);
 
 // One synchronous driven step through the existing tracking/support transaction.
 // Composition supplies a rollout bound to this observed source. This primitive

@@ -352,8 +352,14 @@ l’exécuteur et à sa tentative, sans application World. `step()` compose les 
 phases ; abandon, double préparation et refus/exception restent terminaux.
 Trente-six cas/cinq catégories, six séquences complètes/432 pas réels par OS,
 trois seuls CTests avant/après et six revues propres ; sorties/CSV historiques
-exacts. Suite : raccorder ces candidats de séquence au producteur Service puis
-rejouer le parcours complet, avant tout port public. Dense,actions, enveloppe
+exacts. La [finalisation Motion partagée](test/benchmarks/reports/driven-response-owner-20261101/README.md)
+possède maintenant le contrôle final de support, la commande physique et
+l’enregistrement du suivi ; le corps ordinaire réutilise ce même noyau, sous
+la transaction existante. Trente variantes/cinq catégories, six seuls CTests
+avant/après par OS et six revues ciblées ; anciennes sorties exactes. Aucune
+nouvelle intégration, admission hôte ou garantie physique ajoutée. Suite :
+raccorder les candidats terminaux à cette finalisation puis au producteur
+Service, et rejouer le parcours complet avant tout port public. Dense,actions, enveloppe
 continue et parités restent ouverts ; compteur128/222,11 tickets inchangés.
 La [configuration de fixture avant propriétaires](test/benchmarks/reports/ground-fixture-setup-20261101/README.md)
 est qualifiée séparément : setup const sous concept,Scenario validé avant

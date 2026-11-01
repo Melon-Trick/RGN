@@ -168,6 +168,48 @@ DrivenBodyPreparation prepareDrivenBody(const NavigationAgentProfile& agent,
 
 } // namespace
 
+NavigationDrivenMovement
+motion_detail::completeDrivenStep(MovementController& controller,
+                                  const NavigationDrivenState& observed,
+                                  const MovementCommand& intent,
+                                  const NavigationDrivenState& next,
+                                  NavigationDrivenStepOrigin source,
+                                  std::size_t modelSteps,
+                                  float deltaTime,
+                                  std::optional<NavigationDrivenStepOrigin>* origin) {
+    if (origin)
+        origin->reset();
+    NavigationDrivenMovement result;
+    result.modelSteps = modelSteps;
+    const auto* plan = controller.motionPlan();
+    const auto state = observed.movementState();
+    auto command = intent;
+    if (!next.valid())
+        return result;
+    if (!plan->constraint()->permitsSegment(
+            state.position, next.motion.state.transform.translation, plan->clearanceRadius())) {
+        result.status = NavigationDrivenStatus::supportRejected;
+        return result;
+    }
+    motion_detail::ControllerIntentAccess::record(controller, state, intent, deltaTime);
+    result.next = next;
+    command.desiredVelocity = next.motion.state.linearVelocity;
+    command.desiredAcceleration = next.observedAcceleration;
+    command.desiredJerk = (next.observedAcceleration - state.acceleration) / deltaTime;
+    command.desiredForward = next.motion.state.transform.forward;
+    command.desiredUp = next.motion.state.transform.up;
+    command.desiredSpeed = command.desiredVelocity.length();
+    command.desiredDirection = command.desiredVelocity.normalized(0);
+    result.movement = command;
+    result.status =
+        source == NavigationDrivenStepOrigin::hostParking && next.observedAcceleration == Vec3{}
+            ? NavigationDrivenStatus::parked
+            : NavigationDrivenStatus::advanced;
+    if (origin)
+        *origin = source;
+    return result;
+}
+
 motion_detail::DrivenStepPreparation
 motion_detail::prepareDrivenStep(MovementController& controller,
                                  const IMotionDriverRollout& rollout,
@@ -208,8 +250,7 @@ motion_detail::prepareDrivenStep(MovementController& controller,
         supportBrake
             ? motion_detail::ControllerIntentAccess::supportBrake(controller, state, deltaTime)
             : motion_detail::ControllerIntentAccess::follow(controller, state, deltaTime, false);
-    auto command = intent;
-    if (!command.valid) {
+    if (!intent.valid) {
         result.status = NavigationDrivenStatus::commandRejected;
         return preparation;
     }
@@ -231,7 +272,7 @@ motion_detail::prepareDrivenStep(MovementController& controller,
                                         rollout,
                                         settings,
                                         observed,
-                                        command,
+                                        intent,
                                         controller.isBraking() || supportBrake,
                                         deltaTime,
                                         support);
@@ -242,29 +283,10 @@ motion_detail::prepareDrivenStep(MovementController& controller,
     }
     const auto& candidate = *body.candidate;
     const auto& next = candidate.next;
-    if (!next.valid())
+    result = motion_detail::completeDrivenStep(
+        controller, observed, intent, next, candidate.source, result.modelSteps, deltaTime, origin);
+    if (!result.movement.valid)
         return preparation;
-    if (!plan->constraint()->permitsSegment(
-            state.position, next.motion.state.transform.translation, plan->clearanceRadius())) {
-        result.status = NavigationDrivenStatus::supportRejected;
-        return preparation;
-    }
-    motion_detail::ControllerIntentAccess::record(controller, state, intent, deltaTime);
-    result.next = next;
-    command.desiredVelocity = next.motion.state.linearVelocity;
-    command.desiredAcceleration = next.observedAcceleration;
-    command.desiredJerk = (next.observedAcceleration - state.acceleration) / deltaTime;
-    command.desiredForward = next.motion.state.transform.forward;
-    command.desiredUp = next.motion.state.transform.up;
-    command.desiredSpeed = command.desiredVelocity.length();
-    command.desiredDirection = command.desiredVelocity.normalized(0);
-    result.movement = command;
-    result.status = candidate.source == NavigationDrivenStepOrigin::hostParking
-                            && next.observedAcceleration == Vec3{}
-                        ? NavigationDrivenStatus::parked
-                        : NavigationDrivenStatus::advanced;
-    if (origin)
-        *origin = candidate.source;
     transaction.commit();
     return preparation;
 }
