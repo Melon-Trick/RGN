@@ -275,6 +275,18 @@ Préparateur de trajet598 lignes, réglages communs construits une fois et faits
 rapportés par leur propriétaire. Les essais temporaires sont retirés ;
 scratch borné archivé/vérifié puis retiré, builds réutilisés. Suite : varier
 corps et perturbations sur ce protocole avant toute généralisation publique.
+La [matrice corporelle étendue](test/benchmarks/reports/ground-body-matrix-20261101/README.md)
+reste non qualifiée :14/15 allers-retours Windows,13/15 Linux,avec les vrais
+modes0/1/11. Masse3/sans amortissement : refus dynamique commun au pas390 ;
+gravité oblique mode11 : refus spatial Linux au retour107. Recentrer la
+recherche ne trouve pas de témoin ; prévision32 systématique écartée
+(timeouts Windows,plafonds/régression de progression Linux). Entrées/assertions
+et traces conservées dans un patch d’investigation non intégré ; aucune porte
+affaiblie. Suite prioritaire : contrat de continuation physique avant publication,
+déclenchement et freinage anticipé sous les mêmes crédits ; puis anciens48 cas.
+Dense,actions et mutations après publication restent ouverts. Compteur128/222,
+11 tickets inchangés ; aucune qualification globale déduite.
+
 Dense, contacts/actions et parités physiques publiques restent ouverts ;
 aucune clôture de ticket ni nouvelle case globale déduite de ces48 parcours. La [réparation
 native séparée](test/benchmarks/reports/controller-validation-owner-20261101/README.md)

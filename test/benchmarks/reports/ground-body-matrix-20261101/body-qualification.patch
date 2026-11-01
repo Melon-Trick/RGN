@@ -1,0 +1,332 @@
+diff --git a/test/lab/CMakeLists.txt b/test/lab/CMakeLists.txt
+index cd71773ce..15caca142 100644
+--- a/test/lab/CMakeLists.txt
++++ b/test/lab/CMakeLists.txt
+@@ -69,6 +69,24 @@ if(RGN_NATIVE_ENABLE_GROUND)
+         8 9 1 64 8)
+     set_tests_properties(rgn.lab-terminal-linear rgn.lab-terminal-natural PROPERTIES
+         LABELS "lab;physics;terminal;regression" TIMEOUT 120)
++
++    add_executable(rgn.lab-ground-body-contracts tests/ground_body_contract_tests.cpp)
++    target_link_libraries(rgn.lab-ground-body-contracts PRIVATE rgn_lab_world Jolt rgn_jolt_runtime)
++    target_include_directories(rgn.lab-ground-body-contracts PRIVATE
++        ${PROJECT_SOURCE_DIR}/modules/rgn-engine/internal)
++    target_include_directories(rgn.lab-ground-body-contracts SYSTEM PRIVATE
++        ${CMAKE_CURRENT_SOURCE_DIR}/../integrations/jolt)
++    rgn_enable_clang_tidy(rgn.lab-ground-body-contracts)
++    rgn_enable_owned_warnings(rgn.lab-ground-body-contracts)
++    set(body_category 0)
++    foreach(body_kind IN ITEMS sphere slender wide mass-drag oblique-gravity)
++        add_test(NAME rgn.lab-ground-body-${body_kind}
++            COMMAND rgn.lab-ground-body-contracts
++                "${RGN_LAB_TEST_OUTPUT_ROOT}/ground-body-contracts/${body_kind}" ${body_category})
++        set_tests_properties(rgn.lab-ground-body-${body_kind} PROPERTIES
++            LABELS "lab;physics;ground;body;regression" TIMEOUT 120)
++        math(EXPR body_category "${body_category} + 1")
++    endforeach()
+ endif()
+ 
+ # Test-only fault delivery after the real Jolt update; the Lab and SDK keep their
+diff --git a/test/lab/tests/support/ground_world_fixture.h b/test/lab/tests/support/ground_world_fixture.h
+index 7efcf9bd5..579a15c2b 100644
+--- a/test/lab/tests/support/ground_world_fixture.h
++++ b/test/lab/tests/support/ground_world_fixture.h
+@@ -13,9 +13,11 @@
+ #include <rgn/test_lab/terrain.h>
+ 
+ #include <cmath>
++#include <concepts>
+ #include <iostream>
+ #include <stdexcept>
+ #include <string>
++#include <utility>
+ 
+ namespace rgn::test_lab::test::ground {
+ inline void require(bool value, const char* message) {
+@@ -23,17 +25,28 @@ inline void require(bool value, const char* message) {
+         throw std::runtime_error(message);
+ }
+ 
++// Fixture-only configuration of fresh inputs, BEFORE terrain/Engine/World exist.
++// The caller owns setup through this synchronous call. It may change the local
++// Scenario but must not retain its references or mutate external navigation.
++// Failure propagates before any consumer/physical application, without retry.
++// No callback/Scenario view is retained; setup costs belong to its implementation.
++template <class Setup>
++concept GroundFixtureSetup = requires(const Setup& setup, Scenario& scenario) {
++    { setup(scenario) } -> std::same_as<void>;
++};
++
+ // Shared physical Ground fixture. All owners outlive the synchronous callback;
+ // its result must not borrow them.
+ // This is test-only composition; it changes no public configuration/default.
+ // The original host scenario, route settings and sleeping permission are preserved.
+-template <class Consumer>
+-auto withFixture(float scale,
+-                 bool turn,
+-                 bool reverse,
+-                 bool barrier,
+-                 SmoothingMode smoothing,
+-                 Consumer&& consume) {
++template <GroundFixtureSetup Setup, class Consumer>
++auto withConfiguredFixture(float scale,
++                           bool turn,
++                           bool reverse,
++                           bool barrier,
++                           SmoothingMode smoothing,
++                           const Setup& setup,
++                           Consumer&& consume) {
+     const auto point = [&](float x, float y, float z) {
+         return Vec3{turn ? y : x, turn ? x : y, z} * scale;
+     };
+@@ -56,6 +69,8 @@ auto withFixture(float scale,
+     scenario.obstacle.travelDistance = 0;
+     if (barrier)
+         scenario.terrain.staticBoxes.push_back({point(0, 0, 1), Vec3{1, 1, 1} * scale, {}});
++    setup(scenario);
++    require(scenario.valid(), "explicit configured Ground fixture inputs");
+     const Terrain terrain{scenario};
+     require(terrain.valid(), "physical source terrain");
+     GroundBuildSettings ground;
+@@ -100,4 +115,23 @@ auto withFixture(float scale,
+     require(world.allowSleeping(true), "host explicitly permits solver-owned rest");
+     return consume(scenario, settings, engine, *agent, world, centerOffset);
+ }
++
++// Historical composition keeps its inputs/order and selects the identity setup.
++// One static no-op callback, no additional owner, runtime setting or allocation.
++template <class Consumer>
++auto withFixture(float scale,
++                 bool turn,
++                 bool reverse,
++                 bool barrier,
++                 SmoothingMode smoothing,
++                 Consumer&& consume) {
++    return withConfiguredFixture(
++        scale,
++        turn,
++        reverse,
++        barrier,
++        smoothing,
++        [](Scenario&) noexcept {},
++        std::forward<Consumer>(consume));
++}
+ } // namespace rgn::test_lab::test::ground
+diff --git a/tools/test/DEVELOPMENT.md b/tools/test/DEVELOPMENT.md
+index 5f9be4cf1..612fb9b5f 100644
+--- a/tools/test/DEVELOPMENT.md
++++ b/tools/test/DEVELOPMENT.md
+@@ -50,6 +50,14 @@ Un passage ciblé ne qualifie que les contrats effectivement exécutés.
+ 
+ `lab-physics-branch` construit et exécute uniquement `rgn.lab-physics-branch` :
+ capture possédée, replay isolé, quotas et refus.
++`lab-ground-body` construit son seul consommateur privé et sélectionne cinq
++CTests : sphère, capsule fine, capsule large, masse/amortissement et gravité
++oblique constante. Chaque catégorie décline trois échelles, avec les vrais
++modes typés linear/cubicHermite/gradientDescentNaturalSpline. Les configurations
++sont choisies avant création du World ; aucune mutation après publication
++n’est qualifiée par cette matrice. Les fichiers de trace sont écrasés dans
++leur emplacement de test explicite. Modifier la fixture partagée demande aussi
++`lab-physics-branch` et `lab-terminal-profile`, sans autre backend/Studio/Java.
+ `lab-terminal-profile` ajoute séparément les deux anciens refus physiques :
+ `lab-terminal-linear` et `lab-terminal-natural`, même exécutable et CLI,
+ 8 pas d’approche/64 de repos, budgets inchangés. Ground doit être activé.
+diff --git a/tools/test/development.json b/tools/test/development.json
+index a8d750484..cb44a5500 100644
+--- a/tools/test/development.json
++++ b/tools/test/development.json
+@@ -182,6 +182,12 @@
+       "java": false,
+       "python": false
+     },
++    "lab-ground-body": {
++      "targets": ["rgn.lab-ground-body-contracts"],
++      "tests": ["lab-ground-body-sphere", "lab-ground-body-slender", "lab-ground-body-wide", "lab-ground-body-mass-drag", "lab-ground-body-oblique-gravity"],
++      "java": false,
++      "python": false
++    },
+     "lab-agent-body": {
+       "targets": ["rgn.lab-agent-body"],
+       "tests": ["lab-agent-body"],
+diff --git a/tools/test/test_development_scopes.py b/tools/test/test_development_scopes.py
+index c791eb76d..04ec5981c 100644
+--- a/tools/test/test_development_scopes.py
++++ b/tools/test/test_development_scopes.py
+@@ -22,6 +22,10 @@ class ScopeCompositionTests(unittest.TestCase):
+         _, selected = compose_scopes(self.policy, ["lab-physics-branch"], [])
+         self.assertEqual(selected, {"targets": ["rgn.lab-physics-branch"], "tests": ["lab-physics-branch"], "java": False, "python": False})
+ 
++    def test_ground_body_scope_is_five_private_physical_categories(self):
++        _, selected = compose_scopes(self.policy, ["lab-ground-body"], [])
++        self.assertEqual(selected, {"targets": ["rgn.lab-ground-body-contracts"], "tests": ["lab-ground-body-sphere", "lab-ground-body-slender", "lab-ground-body-wide", "lab-ground-body-mass-drag", "lab-ground-body-oblique-gravity"], "java": False, "python": False})
++
+     def test_terminal_profile_scope_keeps_only_original_physical_refusals(self):
+         _, selected = compose_scopes(self.policy, ["lab-terminal-profile"], [])
+         self.assertEqual(selected, {"targets": ["rgn.lab-physics-branch"], "tests": ["lab-terminal-linear", "lab-terminal-natural"], "java": False, "python": False})
+diff --git a/test/lab/tests/ground_body_contract_tests.cpp b/test/lab/tests/ground_body_contract_tests.cpp
+new file mode 100644
+--- /dev/null
++++ b/test/lab/tests/ground_body_contract_tests.cpp
+@@ -0,0 +1,162 @@
++#include <rgn/engine/navigation_engine.h>
++#include <rgn/engine/navigation_engine_settings.h>
++#include <rgn/engine/navigation_engine_types.h>
++#include <rgn/motion/trajectory/smoothing_mode.h>
++#include <rgn/navigation/foundation/navigation_types.h>
++#include <rgn/test_lab/physics_world.h>
++#include <rgn/test_lab/scenario.h>
++
++#include <array>
++#include <cstddef>
++#include <exception>
++#include <filesystem>
++#include <fstream>
++#include <iomanip>
++#include <iostream>
++#include <limits>
++#include <optional>
++#include <stdexcept>
++#include <string>
++
++#include "../src/physics/context.h"
++#include "support/ground_attempt_journey.h"
++#include "support/ground_world_fixture.h"
++
++namespace {
++using namespace rgn;
++using namespace rgn::test_lab;
++using namespace rgn::test_lab::test::ground;
++
++// Explicit test inputs only. The existing World owns the actual shape factory,
++// mass, forces and integration; this setup never mutates a live/published body.
++struct BodySetup {
++    float radiusFactor{1};
++    float halfHeightFactor{1};
++    std::optional<float> mass;
++    std::optional<float> damping;
++    Vec3 gravityBias{};
++    void operator()(Scenario& scenario) const {
++        scenario.agent.radius *= radiusFactor;
++        scenario.agent.halfHeight *= halfHeightFactor;
++        if (mass)
++            scenario.agent.mass = *mass;
++        if (damping)
++            scenario.agent.linearDamping = *damping;
++        scenario.gravity += gravityBias;
++    }
++};
++static_assert(GroundFixtureSetup<BodySetup>);
++
++BodySetup setupFor(std::size_t category, std::size_t index, float scale, bool turn) {
++    BodySetup setup;
++    switch (category) {
++        case 0:
++            setup.halfHeightFactor = 0; // Existing checked factory converts to a sphere.
++            break;
++        case 1:
++            setup.radiusFactor = .5F;
++            setup.halfHeightFactor = 1.5F;
++            break;
++        case 2:
++            setup.radiusFactor = 1.5F;
++            setup.halfHeightFactor = .25F;
++            break;
++        case 3:
++            setup.mass = std::array{3.F, 37.F, 320.F}[index];
++            setup.damping = std::array{0.F, .125F, .5F}[index];
++            break;
++        case 4:
++            setup.gravityBias = Vec3{turn ? .5F : .25F, turn ? .25F : .5F, 0} * scale;
++            break;
++        default:
++            throw std::invalid_argument("unknown explicit body fixture category");
++    }
++    return setup;
++}
++
++bool bodyJourney(const std::filesystem::path& directory, std::size_t category, std::size_t index) {
++    constexpr std::array scales{.5F, 1.F, 2.F};
++    constexpr std::array modes{SmoothingMode::linear,
++                               SmoothingMode::cubicHermite,
++                               SmoothingMode::gradientDescentNaturalSpline};
++    const float scale = scales[index];
++    const bool turn = (category + index) % 2 != 0;
++    const auto setup = setupFor(category, index, scale, turn);
++    const auto name = std::to_string(category) + "-" + std::to_string(index);
++    std::ofstream trace{directory / (name + ".csv")};
++    require(bool(trace), "explicit body matrix trace owner");
++    trace << std::setprecision(std::numeric_limits<float>::max_digits10)
++          << "leg,tick,elapsed,px,py,pz,vx,vy,vz,status,valid,reached,work,contacts,distance\n";
++    return withConfiguredFixture(
++        scale,
++        turn,
++        category % 2 != 0,
++        true,
++        modes[index],
++        setup,
++        [&](const Scenario& scenario,
++            const NavigationAgentSettings& settings,
++            NavigationEngine& engine,
++            NavigationEngineAgentHandle agent,
++            PhysicsWorld& world,
++            Vec3 offset) {
++            const auto actuator = world.actuationObservation();
++            require(actuator && actuator->actuatorMass == scenario.agent.mass
++                        && actuator->linearDamping == scenario.agent.linearDamping
++                        && actuator->worldGravity == scenario.gravity,
++                    "body journey uses the real configured actuator packet");
++            std::cout << "ground_body_input category=" << category << " index=" << index
++                      << " scale=" << scale << " radius=" << scenario.agent.radius
++                      << " half_height=" << scenario.agent.halfHeight
++                      << " mass=" << actuator->actuatorMass
++                      << " damping=" << actuator->linearDamping
++                      << " gx=" << actuator->worldGravity.x << " gy=" << actuator->worldGravity.y
++                      << " gz=" << actuator->worldGravity.z << '\n';
++            // Same per-episode fixture ceiling as the historical terminal CLI;
++            // no reset between legs or after a refused candidate.
++            const auto ceiling = 2 * scenario.maximumSteps * 20000;
++            AttemptJourney journey{scenario,
++                                   settings,
++                                   engine,
++                                   agent,
++                                   world,
++                                   offset,
++                                   trace,
++                                   physics_detail::PhysicsBranchWork{ceiling},
++                                   64,
++                                   8,
++                                   true};
++            const bool outward = journey.travel(scenario.agent.goal, 0);
++            const bool returning = outward && journey.travel(scenario.agent.start, 1);
++            require(journey.elapsed <= 2 * scenario.maximumSteps && journey.work.used() <= ceiling,
++                    "body variants keep the original physical deadline and cumulative work");
++            require(bool(trace), "body matrix writer completed without hiding a disk error");
++            std::cout << "ground_body_result category=" << category << " index=" << index
++                      << " outward=" << outward << " returning=" << returning
++                      << " updates=" << journey.elapsed << " work=" << journey.work.used() << '\n';
++            return returning;
++        });
++}
++} // namespace
++
++int main(int argc, char** argv) {
++    try {
++        require(argc == 3, "usage: ground-body-contracts output-directory category-index");
++        std::size_t consumed{};
++        const std::string argument{argv[2]};
++        const auto category = std::stoul(argument, &consumed);
++        require(consumed == argument.size() && category < 5,
++                "five explicit body fixture categories");
++        const std::filesystem::path output{argv[1]};
++        std::filesystem::create_directories(output);
++        std::size_t completed{};
++        for (std::size_t index = 0; index < 3; ++index)
++            completed += bodyJourney(output, category, index) ? 1U : 0U;
++        std::cout << "ground_body_matrix category=" << category
++                  << " cases=3 completed=" << completed << '\n';
++        return completed == 3 ? 0 : 1;
++    } catch (const std::exception& error) {
++        std::cerr << error.what() << '\n';
++        return 1;
++    }
++}
