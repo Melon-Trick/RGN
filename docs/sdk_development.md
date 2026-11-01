@@ -237,9 +237,26 @@ original ou exception sans rejeu.48 tentatives natives migrées vers le vrai
 World, cinq catégories par OS dont12 erreurs et12 exceptions après vrai Update ;
 cinq seuls CTests puis replays directs,22 revues strictes/cognitives. Les
 déplacements de World invalident les anciennes préparations ; témoin négatif
-avec le seul ancien objet conservé comme preuve puis retiré. Suite : parcours
-physiques complets Ground/perturbés, composition dense et raccord service/ports
-avant exposition ; aucune récupération arbitraire d’exception qualifiée. Aucun mode SDK/C/Java/Studio de contact n'est livré.
+avec le seul ancien objet conservé comme preuve puis retiré.
+Le [parcours réservé privé](../test/benchmarks/reports/reserved-physical-journey-20261101/README.md)
+compose maintenant une porte empruntée avant les applications de suivi et de
+séquence : trois allers-retours individuels et deux invalidations sur corps en
+mouvement par OS. Son tube certifie les segments sphériques proposés, aucune
+enveloppe physique continue entre observations.
+L’[entrée Service privée](../test/benchmarks/reports/service-preparation-entry-20261101/README.md)
+réunit les mêmes gardes d’agent/formation/entrée/action et étapes d’exécution sous
+`ServiceUpdate`. La requête non admise `ServiceDrivenPreparation` emprunte le
+producteur, ses réglages et son observation ; sa présence avec producteur nul est
+invalide, son absence reste le mouvement ordinaire. Après validation seulement,
+`StepContext::DrivenInput` conserve sa référence nonnull. Le propriétaire public
+lie son adaptateur modèle sans nouvel appel de modèle ou allocation ; toute
+utilisation d’un producteur capturé doit lier la même source/horloge et garder
+sa sérialisation jusqu’au retour. Cela ne fournit ni prédicteur d’action,
+validation vivante, enveloppe continue, permission d’application ou acquittement.
+Les propositions d’action restent chez leur propriétaire existant ; les effets
+externes ne sont pas une transaction de publication interne.
+Suite : qualifier la capture Lab sur cette entrée, les parcours perturbés/denses
+et les ports avant exposition. Aucun mode SDK/C/Java/Studio de contact livré.
 Le scope `java-driven-receipt`
 sélectionne trois seuls gardes Java/ABI ; le main Gradle ciblé est
 `JavaDrivenReceiptTest`. Le scope C distinct `driven-receipt-abi` garde ses

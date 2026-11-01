@@ -15,6 +15,7 @@
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/core/navigation_domain_transition.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/test/service_preparation_contract.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
 #include <rgn/world/geometry/triangle_soup.h>
 #include <rgn/world/volume/volume.h>
@@ -806,6 +807,7 @@ int main() {
             for (bool reverse : {false, true})
                 composedReplay(reverse, flight);
         require(provenanceFailures == 0, "action certificate provenance variants failed");
+        rgn::test::service_preparation_contract::run(physics, samePreparedFrame);
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';
         return 1;

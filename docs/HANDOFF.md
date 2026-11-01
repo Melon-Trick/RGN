@@ -415,9 +415,16 @@ les séquences certifiées : trois allers-retours individuels et deux invalidati
 sur corps en mouvement par OS. Réservation entière fixée avant rejeu, mêmes
 observations/crédits ; trois seuls CTests avant/après et douze revues ciblées.
 Le tube contrôle les segments sphériques proposés, sans qualifier une enveloppe
-physique continue entre observations. Suite : expliciter cette limite et les
-capacités du port capturé avant son exposition Engine. Dense,actions et parités
-restent ouverts ; compteur128/222,11 tickets inchangés.
+physique continue entre observations. L’[entrée Service privée](../test/benchmarks/reports/service-preparation-entry-20261101/README.md)
+compose désormais le producteur emprunté avec les mêmes gardes et étapes natives ;
+le modèle public y passe par son adaptateur, sans nouvelle méthode publique.
+Trente substitutions/cinq catégories, six comparaisons publiques et six refus
+sans producteur par OS ; cinq seuls CTests avant/après, neuf revues propres, `composedReplay`55 hérité inchangé sous LINT-002 et
+111 anciennes lignes exactes. Includes directs Service réparés ; aucune allocation
+ou rétention par agent ajoutée. Suite : qualifier la capture Lab sur cette entrée
+Service, avec source/application/acquittement distincts, avant tout port public.
+Dense,actions, enveloppe continue et parités restent ouverts ;
+compteur128/222,11 tickets inchangés.
 La [configuration de fixture avant propriétaires](../test/benchmarks/reports/ground-fixture-setup-20261101/README.md)
 est qualifiée séparément : setup const sous concept,Scenario validé avant
 Terrain/Engine/World,wrapper historique identité et exceptions sans retry.
@@ -593,8 +600,12 @@ Le [parcours physique réservé](../test/benchmarks/reports/reserved-physical-jo
 qualifie trois allers-retours individuels et deux invalidations sur corps en
 mouvement par OS, avec les mêmes observations et crédits. Porte empruntée
 partagée par suivi et séquences, causes réservées conservées ; aucune application
-sur refus. Suite : contrat d’enveloppe/capacités du port capturé avant exposition
-Engine ; les sweeps sphériques proposés ne prouvent pas la physique continue.
+sur refus. Les sweeps sphériques proposés ne prouvent pas la physique continue.
+L’[entrée Service privée](../test/benchmarks/reports/service-preparation-entry-20261101/README.md)
+accepte maintenant le contrat de producteur sous les gardes existantes ; vue
+nonnull seulement après admission. Le chemin public conserve son adaptateur
+modèle, ses actions et ses reçus. Suite : capture Lab sur cette entrée avant
+exposition Engine ; source/application/acquittement et enveloppe restent distincts.
 Le choix public reste le modèle,aucune capacité physique nouvelle livrée.
 Les [knots privés confondus](../test/benchmarks/reports/trajectory-knot-continuity-20261026/README.md)
 sont corrigés dans le propriétaire du fitting : source/callback/quota brut conservés,

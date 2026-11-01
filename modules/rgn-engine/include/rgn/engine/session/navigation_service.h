@@ -1,22 +1,38 @@
 #pragma once
-
 #include <rgn/engine/agents/navigation_observation_settings.h>
-#include <rgn/engine/agents/navigation_reservation_execution.h>
 #include <rgn/engine/diagnostics/navigation_diagnostics.h>
-#include <rgn/engine/routing/agent_route_planner.h>
 #include <rgn/framework/registry/generational_handle.h>
+#include <rgn/motion/actions/navigation_action_prediction.h>
 #include <rgn/motion/actions/navigation_action_system.h>
+#include <rgn/motion/agent/agent_profile.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/motion/control/navigation_motion_schedule.h>
 #include <rgn/motion/control/navigation_moving_formation.h>
+#include <rgn/motion/control/navigation_reservation_execution.h>
 #include <rgn/motion/control/navigation_reservation_recovery.h>
 #include <rgn/motion/following/navigation_progress_monitor.h>
+#include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/navigation/configuration/navigation_defaults.h>
+#include <rgn/navigation/foundation/navigation_action.h>
+#include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/navigation/foundation/navigation_transform.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_domain_route.h>
+#include <rgn/planning/core/navigation_domain_transition.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
+#include <rgn/planning/incremental/navigation_domain_routes.h>
+#include <rgn/planning/multi_domain/multi_domain_planner.h>
 #include <rgn/planning/multi_domain/navigation_transition_generator.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <cstddef>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -29,6 +45,7 @@ class RetainedMemoryBudget;
 namespace engine_detail {
 struct ServicePlanning;
 struct RegionPublication;
+struct ServiceUpdate;
 } // namespace engine_detail
 
 struct NavigationServiceAgentTag;
@@ -283,6 +300,7 @@ private:
                std::optional<NavigationDrivenStepReceipt>* drivenReceipt = nullptr);
     friend struct engine_detail::ServicePlanning;
     friend struct engine_detail::RegionPublication;
+    friend struct engine_detail::ServiceUpdate;
     struct Implementation;
     std::unique_ptr<Implementation> implementation_;
 };

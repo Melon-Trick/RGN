@@ -1,6 +1,7 @@
 #include <rgn/engine/agents/navigation_observation_settings.h>
 #include <rgn/engine/session/execution/action_step.h>
 #include <rgn/engine/session/execution/movement_step.h>
+#include <rgn/engine/session/execution/service_update.h>
 #include <rgn/engine/session/navigation_service.h>
 #include <rgn/engine/session/navigation_service_state.h>
 #include <rgn/framework/memory/budget_allocator.h>
@@ -180,46 +181,65 @@ NavigationService::updateImpl(NavigationAgentHandle agent,
                               const NavigationDrivenForecast* dynamics,
                               const MovementState* actionProposal,
                               std::optional<NavigationDrivenStepReceipt>* drivenReceipt) {
+    // Stack-only public composition; constructing these borrows calls no model,
+    // validity callback or allocation. Null model remains an invalid REQUEST,
+    // evaluated after the same handle/formation gates in ServiceUpdate.
+    std::optional<motion_detail::ModelDrivenMovementPreparation> preparation;
+    std::optional<engine_detail::ServiceDrivenPreparation> input;
+    if (dynamics) {
+        if (dynamics->model)
+            preparation.emplace(*dynamics->model);
+        input.emplace(engine_detail::ServiceDrivenPreparation{
+            preparation ? &*preparation : nullptr, dynamics->settings, dynamics->observed});
+    }
+    return engine_detail::ServiceUpdate::update(
+        *this, agent, state, deltaTime, input ? &*input : nullptr, actionProposal, drivenReceipt);
+}
+
+NavigationServiceOutput
+engine_detail::ServiceUpdate::update(NavigationService& service,
+                                     NavigationAgentHandle agent,
+                                     const MovementState& state,
+                                     float deltaTime,
+                                     const ServiceDrivenPreparation* dynamics,
+                                     const MovementState* actionProposal,
+                                     std::optional<NavigationDrivenStepReceipt>* drivenReceipt) {
+    using Implementation = NavigationService::Implementation;
+    auto* implementation = service.implementation_.get();
     if (drivenReceipt)
         drivenReceipt->reset();
-    if (!implementation_)
+    if (!implementation)
         return {};
-    auto* selected = implementation_->resolve(agent);
+    auto* selected = implementation->resolve(agent);
     if (!selected)
-        return implementation_->output(agent, nullptr);
+        return implementation->output(agent, nullptr);
     if (selected->formationExecution) {
-        auto result = implementation_->output(agent, selected);
+        auto result = implementation->output(agent, selected);
         result.movement = {};
         result.message = "synchronized formation requires a complete group update";
         return result;
     }
     if ((dynamics && !dynamics->valid()) || !state.valid() || !std::isfinite(deltaTime)
         || deltaTime <= 0.0F) {
-        implementation_->fail(
+        implementation->fail(
             *selected, PathStatus::invalidRequest, "invalid navigation service update state");
-        return implementation_->output(agent, selected);
+        return implementation->output(agent, selected);
     }
 
     if (dynamics
         && (selected->observation.noLocomotion || (selected->actionExecution && !actionProposal))) {
-        implementation_->fail(*selected,
-                              PathStatus::invalidRequest,
-                              "physical action routes require a full-state predictor");
-        return implementation_->output(agent, selected);
+        implementation->fail(*selected,
+                             PathStatus::invalidRequest,
+                             "physical action routes require a full-state predictor");
+        return implementation->output(agent, selected);
     }
-    // Composition selects the historical producer once, AFTER the same input
-    // and action-capability gates. The execution stages see its contract only.
-    // O(1) own stack/binding work, no allocation, model call or retained state;
-    // existing preparation/admission/callback/reclamation costs stay separate.
-    // Declare the producer first so the borrowed view dies before its provider.
-    std::optional<motion_detail::ModelDrivenMovementPreparation> preparation;
+    // Build the existing nonnull stage view only AFTER admission. The request
+    // and its producer remain borrowed, with no model-specific dependency here.
     std::optional<Implementation::StepContext::DrivenInput> drivenInput;
-    if (dynamics) {
-        preparation.emplace(*dynamics->model);
+    if (dynamics)
         drivenInput.emplace(Implementation::StepContext::DrivenInput{
-            *preparation, dynamics->settings, dynamics->observed});
-    }
-    Implementation::StepContext context{*implementation_,
+            *dynamics->preparation, dynamics->settings, dynamics->observed});
+    Implementation::StepContext context{*implementation,
                                         *selected,
                                         agent,
                                         state,
