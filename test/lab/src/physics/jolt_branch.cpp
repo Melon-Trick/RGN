@@ -319,6 +319,14 @@ bool JoltPhysicsBranch::bindWorker() {
 }
 
 PhysicsBranchFailure JoltPhysicsBranch::restart() {
+    if (currentSourceActive_)
+        return work_.admit() ? PhysicsBranchFailure::requiresRestart
+                             : PhysicsBranchFailure::workLimit;
+    return restoreSnapshot({snapshot_.get(), snapshotBytes_}, sourceState_, sourceTime_);
+}
+PhysicsBranchFailure JoltPhysicsBranch::restoreSnapshot(std::span<const std::byte> snapshot,
+                                                        const PhysicsState& source,
+                                                        float sourceTime) {
     if (!work_.admit())
         return PhysicsBranchFailure::workLimit;
     if (phase_ == PhysicsBranchPhase::empty)
@@ -329,22 +337,30 @@ PhysicsBranchFailure JoltPhysicsBranch::restart() {
     phase_ = PhysicsBranchPhase::poisoned; // Exceptions can never publish a partly restored worker.
     if (!bound_ && !bindWorker())
         return PhysicsBranchFailure::bodyCreation;
-    BoundedRecorder recorder{std::span<const std::byte>{snapshot_.get(), snapshotBytes_}};
+    BoundedRecorder recorder{snapshot};
     if (!worker_->physics.RestoreState(recorder) || recorder.IsFailed()
-        || recorder.position() != snapshotBytes_)
+        || recorder.position() != snapshot.size())
         return PhysicsBranchFailure::restoreFailed;
-    worker_->state = sourceState_;
-    worker_->obstacleContacts.store(sourceState_.obstacleContacts, std::memory_order_relaxed);
-    worker_->terrainContacts.store(sourceState_.terrainContacts, std::memory_order_relaxed);
+    worker_->state = source;
+    worker_->obstacleContacts.store(source.obstacleContacts, std::memory_order_relaxed);
+    worker_->terrainContacts.store(source.terrainContacts, std::memory_order_relaxed);
     worker_->error.clear();
-    if (!sameObservation(worker_->readObservation(), sourceState_))
+    if (!sameObservation(worker_->readObservation(), source))
         return PhysicsBranchFailure::restoreFailed;
-    time_ = sourceTime_;
+    time_ = sourceTime;
     phase_ = PhysicsBranchPhase::ready;
     return PhysicsBranchFailure::none;
 }
 
 PhysicsBranchStep JoltPhysicsBranch::step(Vec3 desiredVelocity, float deltaTime) {
+    if (currentSourceActive_)
+        return {work_.admit() ? PhysicsBranchFailure::requiresRestart
+                              : PhysicsBranchFailure::workLimit,
+                std::nullopt,
+                time_};
+    return advanceWorker(desiredVelocity, deltaTime);
+}
+PhysicsBranchStep JoltPhysicsBranch::advanceWorker(Vec3 desiredVelocity, float deltaTime) {
     if (!work_.admit())
         return {PhysicsBranchFailure::workLimit, std::nullopt, time_};
     if (phase_ == PhysicsBranchPhase::poisoned)
@@ -364,5 +380,52 @@ PhysicsBranchStep JoltPhysicsBranch::step(Vec3 desiredVelocity, float deltaTime)
     if (result.succeeded())
         phase_ = PhysicsBranchPhase::ready;
     return {PhysicsBranchFailure::none, result, time_};
+}
+
+JoltPhysicsBranch::CurrentSource::CurrentSource(JoltPhysicsBranch& owner,
+                                                std::span<const std::byte> snapshot,
+                                                PhysicsLinearBranchSource source)
+    : owner_(owner), snapshot_(snapshot), source_(std::move(source)) {
+    owner_.currentSourceActive_ = true;
+}
+JoltPhysicsBranch::CurrentSource::~CurrentSource() {
+    owner_.currentSourceActive_ = false;
+}
+PhysicsBranchFailure JoltPhysicsBranch::CurrentSource::restart() {
+    return owner_.restoreSnapshot(snapshot_, source_.observation, source_.simulationTime);
+}
+PhysicsBranchStep JoltPhysicsBranch::CurrentSource::step(Vec3 desiredVelocity, float deltaTime) {
+    return owner_.advanceWorker(desiredVelocity, deltaTime);
+}
+JoltPhysicsBranch::CurrentSource JoltPhysicsBranch::captureCurrentSource() {
+    const auto reject = [](PhysicsBranchFailure cause) -> CurrentSource {
+        throw PhysicsRolloutError{cause, std::nullopt};
+    };
+    if (!work_.admit())
+        return reject(PhysicsBranchFailure::workLimit);
+    if (currentSourceActive_)
+        return reject(PhysicsBranchFailure::requiresRestart);
+    if (phase_ == PhysicsBranchPhase::poisoned)
+        return reject(PhysicsBranchFailure::poisoned);
+    if (phase_ == PhysicsBranchPhase::empty)
+        return reject(PhysicsBranchFailure::unavailableSnapshot);
+    if (phase_ != PhysicsBranchPhase::ready)
+        return reject(PhysicsBranchFailure::requiresRestart);
+    if (!linearSource())
+        return reject(PhysicsBranchFailure::unsupportedSource);
+    const auto actuator = worker_->actuationObservation();
+    if (!actuator || !worker_->state.finite()
+        || !sameObservation(worker_->state, worker_->readObservation()))
+        return reject(PhysicsBranchFailure::staleObservation);
+    // Root and current snapshot share one capacity, with disjoint byte ranges.
+    // SaveState is read-only; overflow cannot poison/overwrite the root prefix.
+    BoundedRecorder recorder{
+        std::span<std::byte>{snapshot_.get() + snapshotBytes_, capacity_ - snapshotBytes_}};
+    worker_->physics.SaveState(recorder, JPH::EStateRecorderState::All);
+    if (recorder.IsFailed())
+        return reject(PhysicsBranchFailure::storageLimit);
+    return CurrentSource{*this,
+                         {snapshot_.get() + snapshotBytes_, recorder.position()},
+                         {worker_->state, actuator->worldGravity, time_, actuator}};
 }
 } // namespace rgn::test_lab::physics_detail

@@ -204,9 +204,17 @@ inverse libre puis vrai replay sous les portes communes ; aucun réglage relevé
 Douze variantes/cinq catégories physiques,90 captures, cinq seuls contrats directs
 par OS puis seul Lab final,44 revues sur22 fichiers. Cinq rejeux ciblés finaux et
 60 requêtes Recast par OS gardent leurs sorties ; métadonnées+16 octets admis
-sous les mêmes plafonds. Prototype de diagnostic retiré des sources. Suite :
-expliquer les six refus de support depuis la source et le contrat de segment,
-puis le refus natif et le certificat terminal restants ; aucun mode physique SDK généralisé.
+sous les mêmes plafonds. Prototype de diagnostic retiré des sources. La
+[source physique intermédiaire](test/benchmarks/reports/physical-source-scope-20261101/README.md) est désormais qualifiée :
+une portée synchronisée réutilise le même worker et la partie libre du buffer
+admis, sans clone, allocation propre ou restauration implicite.90 variantes/cinq
+catégories après destruction du producteur ; vrai driver immédiat/horizon et
+source initiale restent exacts. Par OS,1350 pas privés/2520 crédits ajoutés ;
+35→63 crédits sous le plafond64, metadata1376/buffer16384 inchangés. Seul
+CTest Lab, huit revues ciblées et48 parcours entièrement exacts par OS. Aucun
+raccord de l’anticipation ou refus supplémentaire clos. Suite : extraire la boucle
+d’anticipation pilotée existante, puis composer ces sources pour la physique ;
+les six refus de support, le natif et le terminal restent ouverts.
 Preuves compactées, scratch borné ; gprofng ne démarre pas son timer CPU, tables
 vides malgré ses commandes d’affichage réussies. Aucun profil CPU ou gain annoncé,
 ni capacité physique publique généralisée.

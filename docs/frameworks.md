@@ -251,7 +251,15 @@ compose les helpers purs `test/lab/src/physics/velocity_servo_proposal.h` et
 réel sous les portes communes. La map et ses huit consommateurs dépendent de ce
 propriétaire de calcul, sans exiger le driver pour une séquence pure. Capture+16
 octets admis sous le même budget ;40/48 parcours privés par OS, huit refus
-conservés. Aucun contact public généralisé. Le [noyau de sélection partagé](../test/benchmarks/reports/motion-control-search-20261031/README.md)
+conservés. La [source intermédiaire de replay](../test/benchmarks/reports/physical-source-scope-20261101/README.md)
+est possédée par `JoltPhysicsBranch::withCurrentSource` : portée non copiable,
+même worker, snapshot courant dans la partie libre du buffer admis ; mêmes
+contrats de replay/rollout, read-set World initial conservé. Aucun buffer ou
+worker supplémentaire, aucun restore au retrait ; root et reentry refusés
+pendant la portée, crédits cumulés non remboursés.90 variantes/cinq catégories
+et48 parcours exacts par OS ; metadata/buffer inchangés. L’anticipation physique
+reste à raccorder au propriétaire commun de prévision. Aucun contact public
+généralisé. Le [noyau de sélection partagé](../test/benchmarks/reports/motion-control-search-20261031/README.md)
 `motion/models/motion_driver_search.h` consomme `MotionControlEvaluator` et rend
 `MotionControlSelection` : état local, faisabilité/sondage/acceptation bornés,
   [modèle couplé local](../test/benchmarks/reports/control-coupling-20261031/README.md)

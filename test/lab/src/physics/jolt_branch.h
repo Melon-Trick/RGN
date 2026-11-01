@@ -7,8 +7,12 @@
 
 #include <array>
 #include <cstddef>
+#include <functional>
 #include <memory>
 #include <optional>
+#include <span>
+#include <type_traits>
+#include <utility>
 
 #include "context.h"
 #include "jolt_context.h"
@@ -39,6 +43,31 @@ namespace rgn::test_lab::physics_detail {
 // explicit restart. No implicit retry, clock renewal, parking or host authority.
 class JoltPhysicsBranch final {
 public:
+    // Synchronous linear replay source captured from this private worker, never
+    // a World/application grant. Cannot escape withCurrentSource or be copied.
+    class CurrentSource final {
+    public:
+        CurrentSource(const CurrentSource&) = delete;
+        CurrentSource& operator=(const CurrentSource&) = delete;
+        CurrentSource(CurrentSource&&) = delete;
+        CurrentSource& operator=(CurrentSource&&) = delete;
+        ~CurrentSource();
+        [[nodiscard]] PhysicsBranchFailure restart();
+        [[nodiscard]] PhysicsBranchStep step(Vec3 desiredVelocity, float deltaTime);
+        [[nodiscard]] std::optional<PhysicsLinearBranchSource> linearSource() const {
+            return source_;
+        }
+        [[nodiscard]] std::size_t snapshotBytes() const noexcept {
+            return snapshot_.size();
+        }
+
+    private:
+        friend class JoltPhysicsBranch;
+        CurrentSource(JoltPhysicsBranch&, std::span<const std::byte>, PhysicsLinearBranchSource);
+        JoltPhysicsBranch& owner_;
+        std::span<const std::byte> snapshot_;
+        PhysicsLinearBranchSource source_;
+    };
     // Reserve sizeof(branch)+payload capacity in the shared capture-storage
     // ledger before allocation. Worker/Jolt internals and pinned geometry have
     // separate pre-admitted owners; this is not a total RSS/workspace limit.
@@ -72,6 +101,25 @@ public:
                                                       float simulationTime);
     [[nodiscard]] PhysicsBranchFailure restart();
     [[nodiscard]] PhysicsBranchStep step(Vec3 desiredVelocity, float deltaTime);
+    // Capture the worker's current successful state into the UNUSED tail of the
+    // already admitted payload. Root bytes/read-set remain intact; no second
+    // worker, allocation, capacity increase or work refund. One scoped source
+    // at a time; root mutation/nested capture refuses while the callback runs.
+    // The branch outlives the callback. It may return owned facts only: no view,
+    // pointers/references/closures borrowing this source may escape. Exceptions
+    // propagate; scope destruction only releases access, never restores physics.
+    // Subsequent prediction can capture the last successful worker state again.
+    // Root replay still requires its explicit restart. For S serialized bytes:
+    // O(S) bounded copies, O(1) stack metadata, zero extra retained bytes beyond
+    // the existing payload capacity. Backend traversal/locks/allocations and
+    // callback costs remain separate. Storage/work failures retain their causes.
+    template <class Consumer>
+    decltype(auto) withCurrentSource(Consumer&& consume) {
+        using Result = std::invoke_result_t<Consumer, CurrentSource&>;
+        static_assert(!std::is_reference_v<Result>, "scoped replay borrows cannot escape");
+        auto source = captureCurrentSource();
+        return std::invoke(std::forward<Consumer>(consume), source);
+    }
     [[nodiscard]] std::optional<PhysicsLinearBranchSource> linearSource() const;
     [[nodiscard]] PhysicsBranchPhase phase() const noexcept {
         return phase_;
@@ -87,6 +135,10 @@ public:
     }
 
 private:
+    [[nodiscard]] CurrentSource captureCurrentSource();
+    [[nodiscard]] PhysicsBranchFailure
+    restoreSnapshot(std::span<const std::byte>, const PhysicsState&, float sourceTime);
+    [[nodiscard]] PhysicsBranchStep advanceWorker(Vec3 desiredVelocity, float deltaTime);
     void validateCaptureStorage() const;
     void allocateSnapshot();
     // Alignment-only layout: B role records retain O(B) metadata, with O(1)
@@ -137,5 +189,6 @@ private:
     float time_{};
     PhysicsBranchPhase phase_{PhysicsBranchPhase::empty};
     bool bound_{};
+    bool currentSourceActive_{};
 };
 } // namespace rgn::test_lab::physics_detail

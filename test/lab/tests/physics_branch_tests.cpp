@@ -43,6 +43,7 @@
 #include "../src/physics/motion_driver_rollout.h"
 #include "../src/physics/velocity_control_map.h"
 #include "../src/physics/world_attempt.h"
+#include "support/current_source_contract.h"
 #include "support/jolt_context_access.h"
 #include "support/physical_control_proposal_contract.h"
 #include "support/source_readset_contract.h"
@@ -311,8 +312,9 @@ void replayCase(Category category, float scale, float halfHeight, float dt, Coun
     count.detachedSteps += replay.written;
     requireInputs(work.used() == 35 && memory.used() == sizeof(JoltPhysicsBranch) + payloadCapacity,
                   "restart never resets work or grows fixed capture storage");
+    test::current_source::replay(*branch, controls, dt, predicted, work, sameReceipt);
     branch.reset();
-    requireInputs(work.used() == 35 && memory.used() == 0,
+    requireInputs(work.used() == 63 && memory.used() == 0,
                   "storage release refunds memory only, never work");
     ++count.cases;
 }
@@ -448,6 +450,10 @@ void linearCapabilityContracts() {
                 refused = error.cause == PhysicsBranchFailure::unsupportedSource;
             }
             requireInputs(refused && work.used() == 2, "unsupported adapter never restarts worker");
+            requireInputs(branch.restart() == PhysicsBranchFailure::none,
+                          "unsupported source bound");
+            test::current_source::unavailableOrUnsupported(branch,
+                                                           PhysicsBranchFailure::unsupportedSource);
             continue;
         }
         const PhysicsMotionDriverRollout rollout{branch, controlMap(1), Vec3{}};
@@ -528,6 +534,8 @@ void resourceContracts() {
                                                    : PhysicsBranchFailure::none)
                           && work.used() == used + 2 && solverState(source) == before,
                       "zero/below/exact byte cap refuses without truncation or source mutation");
+        if (capacity == bytes)
+            test::current_source::storage(branch);
         if (capacity < bytes) {
             const auto charged = work.used();
             requireInputs(branch.restart() == PhysicsBranchFailure::poisoned
@@ -537,6 +545,7 @@ void resourceContracts() {
                           "poisoned worker cannot masquerade as a restartable or captured source");
         }
     }
+    test::current_source::quota(source, resources, memory, payloadCapacity, worker);
     bool memoryRefused{};
     try {
         RetainedMemoryBudget denied{sizeof(JoltPhysicsBranch) - 1};
@@ -926,6 +935,9 @@ int main(int argc, char** argv) {
         std::cout << "driver_physics variants=90 fits=" << fits << " double_servo=" << wrongServo
                   << '\n';
         std::cout << "driver_layout branch_bytes=" << sizeof(JoltPhysicsBranch) << '\n';
+        std::cout << "current_source variants=90 categories=5 preview_steps=1350 added_work=2520"
+                     " storage_refusals=1 unavailable_refusals=2 quota_refusals=1 "
+                     "unsupported_refusals=1\n";
 #if defined(RGN_HAS_GROUND)
         test::ground::resolvedGoalContracts<test::ground::AttemptJourney>();
         test::ground::driverSelectionObservationContracts();
