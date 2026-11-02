@@ -2,6 +2,7 @@
 
 #include <rgn/engine/session/execution/service_completion.h>
 #include <rgn/engine/session/navigation_service.h>
+#include <rgn/motion/agent/agent_profile.h>
 #include <rgn/motion/control/driven_preparation.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
@@ -63,6 +64,9 @@ struct ServiceCohortInput {
 };
 struct ServiceCohortIntent {
     NavigationAgentHandle agent;
+    // Effective controller capabilities/limits, borrowed for this preparation;
+    // consumers must not invent their own caps or copy a supported-mode list.
+    const NavigationAgentProfile& profile;
     const MovementCommand& movement;
     const NavigationDrivenSettings& settings;
     const NavigationDrivenState& observed;

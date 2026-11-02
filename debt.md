@@ -1067,10 +1067,16 @@ réutilisation sans second follow.120 préparations/120 refus/120 exceptions
 et120 probes de liaison par OS ; dix-sept seuls CTests puis cinq scènes,
 huit revues et13 842 anciennes lignes exactes. Ancien input/producteur privé
 remplacé ; aucun mode public ou plafond augmenté.
-Suite : choisir les contrôles depuis ces intentions, répéter observation/
-admission/application puis acquittement jusqu’au repos, avec perturbations
-communes. Formations/actions/observation avec replan restent explicitement
-refusées dans ce batch privé ; parités publiques encore ouvertes.
+Les [parcours physiques privés](test/benchmarks/reports/service-joint-journeys-20261102/README.md)
+utilisent maintenant les intentions et le profil effectif emprunté :30 parcours/
+72 arrivées corporelles par OS, dont12 refus en mouvement puis continuations
+explicitement autorisées par l’hôte, à crédits cumulés.2 510 vrais Updates et
+6 180 reçus corporels par OS ; seize seuls CTests, dix revues et14 013 anciennes
+lignes exactes. Projection technique de préférence arrondie, garde natif inchangé.
+Suite : cadrer les capacités et contrats nécessaires au raccord des autres
+propriétaires et aux parités publiques, avant exposition ; formations/actions/
+observation avec replan restent explicitement refusées dans ce batch privé.
+Ces scènes utilisent Volume avec contacts Jolt, sans qualification Ground générale.
 L’instant déclaré reste fourni par l’hôte, sans preuve de son temps externe.
 Le [scope partagé direct](test/benchmarks/reports/shared-scene-scope-20261102/README.md)
 `lab-shared-scene` sélectionne seulement ses cinq situations ; composer avec

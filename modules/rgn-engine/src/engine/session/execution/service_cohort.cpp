@@ -314,6 +314,7 @@ struct engine_detail::ServiceUpdate::MovementBatch final : IServiceCohortPublica
                 return *result;
         for (const auto& item : items)
             intents.push_back({item.input->agent,
+                               item.target->controller.agent(),
                                item.intent->movement(),
                                item.input->settings,
                                item.input->observed});

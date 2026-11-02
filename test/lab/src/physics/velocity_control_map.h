@@ -5,8 +5,11 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
+#include <limits>
 #include <optional>
 
 namespace rgn::test_lab::physics_detail {
@@ -53,6 +56,48 @@ struct VelocityControlMap {
             control.*fields[i] = float(value);
         }
         return control.valid() ? std::optional<NavigationMotionControl>{control} : std::nullopt;
+    }
+
+    // Explicit speed-bounded preference, not an actual-response certificate.
+    // A binary32 direction multiplied by a binary32 speed can have a double
+    // norm above that declared speed. Keep the original offer when within the
+    // caller's finite bound; otherwise select the greatest binary32 scale in
+    // [0,1] whose rounded vector satisfies the SAME double-hypot comparison.
+    // Positive IEEE float encodings are ordered. Monotone component magnitudes
+    // make this a finite lattice search, with zero as its mathematical lower
+    // endpoint, not an emergency stop or a source/application permission.
+    // For D=3 components and U=bit_cast<uint32_t>(1.F)+1 possible scales:
+    // O(D log U) arithmetic (at most 30 iterations), O(D) stack, no allocation,
+    // callback, model evaluation or retained state. The existing inverse costs
+    // remain separate. No epsilon, user-setting override or CPU gain is claimed.
+    // A noninvertible/out-of-box/inexact map still refuses; this does not search
+    // a different actuator policy. The real integrated response is admitted later.
+    [[nodiscard]] std::optional<NavigationMotionControl>
+    controlForSpeedPreference(Vec3 velocity, float maximumSpeed) const {
+        static_assert(
+            std::numeric_limits<float>::is_iec559 && std::numeric_limits<float>::radix == 2
+            && std::numeric_limits<float>::digits == 24 && sizeof(float) == sizeof(std::uint32_t));
+        if (!velocity.finite() || !std::isfinite(maximumSpeed) || maximumSpeed < 0)
+            return std::nullopt;
+        const auto magnitude = [](Vec3 value) {
+            return std::hypot(double(value.x), double(value.y), double(value.z));
+        };
+        if (magnitude(velocity) > double(maximumSpeed)) {
+            std::uint32_t lower = 0, upper = std::bit_cast<std::uint32_t>(1.F);
+            while (lower < upper) {
+                const auto middle = lower + (upper - lower + 1) / 2;
+                if (magnitude(velocity * std::bit_cast<float>(middle)) <= double(maximumSpeed))
+                    lower = middle;
+                else
+                    upper = middle - 1;
+            }
+            velocity *= std::bit_cast<float>(lower);
+        }
+        const auto control = controlFor(velocity);
+        if (!control || request(*control) != velocity
+            || magnitude(request(*control)) > double(maximumSpeed))
+            return std::nullopt;
+        return control;
     }
 
 private:

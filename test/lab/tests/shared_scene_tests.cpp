@@ -25,6 +25,7 @@
 #include "support/jolt_cohort_observation_contract.h"
 #include "support/jolt_context_access.h"
 #include "support/shared_scene/capture.h"
+#include "support/shared_scene/journey.h"
 #include "support/shared_scene/native.h"
 #include "support/shared_scene/service.h"
 #include "support/world_inputs_contract.h"
@@ -239,6 +240,78 @@ public:
                                                 work);
         });
     }
+    void serviceJourney(int category, std::size_t variant) {
+        speedPreferenceContract(input_.scale, category, variant);
+        const JourneyInputs input{
+            input_.desired, input_.masses, input_.scenario.agent.maximumAcceleration};
+        SceneJourney warm{input, context_, ids_};
+        auto previous = capturedFrame(context_, ids_).velocities;
+        const std::size_t warmSteps = category == 0 ? 0 : ticks / 2;
+        for (std::size_t i = 0; i < warmSteps; ++i) {
+            previous = capturedFrame(context_, ids_).velocities;
+            warm.step(static_cast<float>(i) * interval);
+        }
+        const auto before = counter_.calls.load(std::memory_order_relaxed);
+        const bool turn = ((variant / 3) & 2U) != 0;
+        const bool reverse = ((variant / 3) & 4U) != 0;
+        const auto time = static_cast<float>(warmSteps) * interval;
+        JourneyResult result;
+        if (category == 0) {
+            ServiceJourney<1> journey{context_,
+                                      ids_,
+                                      input_.masses,
+                                      previous,
+                                      time,
+                                      input_.scale,
+                                      turned({0, 4, 0}, turn) * input_.scale,
+                                      JourneyFault::none,
+                                      reverse};
+            result = journey.run(category, variant);
+        } else if (category == 4) {
+            ServiceJourney<2> journey{context_,
+                                      ids_,
+                                      input_.masses,
+                                      previous,
+                                      time,
+                                      input_.scale,
+                                      turned({2, 0, 0}, turn) * input_.scale,
+                                      JourneyFault::none,
+                                      reverse};
+            result = journey.run(category, variant);
+        } else {
+            const auto fault = category == 2   ? JourneyFault::permission
+                               : category == 3 ? JourneyFault::source
+                                               : JourneyFault::none;
+            ServiceJourney<3> journey{context_,
+                                      ids_,
+                                      input_.masses,
+                                      previous,
+                                      time,
+                                      input_.scale,
+                                      Vec3{0, 0, 4} * input_.scale,
+                                      fault,
+                                      reverse};
+            result = journey.run(category, variant);
+            if (fault != JourneyFault::none) {
+                requireInputs(
+                    result.finish == JourneyFinish::physicalRefused && result.refusals == 1
+                        && result.refusalKind == (fault == JourneyFault::permission ? 1 : 2)
+                        && result.applied > 0 && result.speed > 0,
+                    "expected typed mid-journey refusal preserves moving bodies and requests");
+                const auto beforeWork = result.work;
+                journey.authorizeContinuation();
+                result = journey.run(category, variant);
+                requireInputs(result.continuations == 1 && result.work > beforeWork,
+                              "host continuation preserves cumulative work without renewal");
+            }
+        }
+        requireInputs(
+            result.finish == JourneyFinish::arrived && result.speed == 0,
+            "full native-intent journey must reach its real configured destination at rest");
+        requireInputs(counter_.calls.load(std::memory_order_relaxed) - before == result.applied
+                          && !counter_.invalid.load(std::memory_order_relaxed),
+                      "each published journey step has exactly one actual live solver Update");
+    }
     Result run(PhysicsBranchWork& work, std::unique_ptr<CapturedScene>* captured) {
         Result result;
         SceneJourney journey{
@@ -332,6 +405,12 @@ void serviceCase(int category, std::size_t variant) {
     scene.initialize(true);
     scene.serviceContract(category, variant);
 }
+void journeyCase(int category, std::size_t variant) {
+    const auto input = fixture(category, variant);
+    SharedScene scene{input};
+    scene.initialize(true);
+    scene.serviceJourney(category, variant);
+}
 } // namespace
 int main(int argc, char** argv) {
     try {
@@ -351,6 +430,8 @@ int main(int argc, char** argv) {
             observationCase(category, variant);
             nativeCase(category, variant);
             serviceCase(category, variant);
+            if (variant % 4 == 0)
+                journeyCase(category, variant);
         }
         std::cout << "shared_scene_summary category=" << category
                   << " pairs=24 bodies=3 updates=3072 unsupported_capture=1\n";
