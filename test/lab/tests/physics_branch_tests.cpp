@@ -977,6 +977,8 @@ int main(int argc, char** argv) {
         test::service_applied_source::run();
         test::applied_motion_observation::run();
 #endif
+        std::cout << "jolt_context_layout bytes=" << sizeof(JoltPhysicsContext)
+                  << " alignment=" << alignof(JoltPhysicsContext) << '\n';
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

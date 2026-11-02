@@ -497,8 +497,14 @@ derrière un contrat statique sans Jolt ; le Context conserve corps/solveur.
 45 cas de protocole/cinq catégories par OS, dix seuls CTests et huit revues ;
 13 704 anciennes lignes conservées hors deux métriques CPU de19 JSON. Quotes,
 crédits et les180 jambes/17 625 vrais pas des cohortes restent identiques.
-Suite : séparer état/ressources de scène et bindings/observations corporelles,
-puis qualifier contacts réellement partagés, perturbations actives et parités.
+Le [propriétaire embarqué de scène](test/benchmarks/reports/jolt-scene-owner-20261102/README.md)
+regroupe solveur/jobs/arène/filtres, lease/profil et identité/version/entrées,
+sans heap ou PIMPL supplémentaire. Rôles/observation/listener restent au Context.
+Dix seuls CTests par OS et dix revues ; layout conservé1408 octets Windows/1568
+Linux, alignement16, quotes/180 jambes/17 625 pas inchangés.13 752 lignes de
+référence avec probe exactes hors deux métriques CPU de19 JSON.
+Suite : isoler bindings/observations et paramètres corporels de l’environnement,
+puis qualifier contacts partagés, perturbations actives et parités publiques.
 Le [scope direct](test/benchmarks/reports/physical-cohort-scope-20261102/README.md)
 `lab-physical-cohort` sélectionne ses cinq catégories ; composer avec
 `lab-physics-branch` pour les propriétaires communs.20 tests Python exacts par OS,

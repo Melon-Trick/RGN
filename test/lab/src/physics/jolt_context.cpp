@@ -66,19 +66,39 @@
 namespace rgn::test_lab::physics_detail {
 struct PhysicsSourceIdentity {};
 
-JoltPhysicsContext::JoltPhysicsContext()
+JoltPhysicsContext::Scene::Scene()
     : sourceIdentity_(std::make_shared<const PhysicsSourceIdentity>()) {}
-void JoltPhysicsContext::invalidateSource() noexcept {
+JoltPhysicsContext::Scene::Scene(PhysicsWorkerLease lease)
+    : workerResources_(std::move(lease)),
+      sourceIdentity_(std::make_shared<const PhysicsSourceIdentity>()) {}
+void JoltPhysicsContext::Scene::invalidate() noexcept {
     if (sourceRevision_ != std::numeric_limits<std::uint64_t>::max())
         ++sourceRevision_;
 }
-PhysicsSourceStamp JoltPhysicsContext::sourceStamp() const noexcept {
+PhysicsSourceStamp JoltPhysicsContext::Scene::sourceStamp() const noexcept {
     return {sourceIdentity_, sourceRevision_};
 }
-bool JoltPhysicsContext::currentSource(const PhysicsSourceStamp& captured) const noexcept {
+bool JoltPhysicsContext::Scene::currentSource(const PhysicsSourceStamp& captured) const noexcept {
     return sourceRevision_ != std::numeric_limits<std::uint64_t>::max()
            && captured.identity == sourceIdentity_ && captured.revision == sourceRevision_;
 }
+JPH::EPhysicsUpdateError JoltPhysicsContext::Scene::advance(float interval) {
+    // Preserve the legacy Lab integration contract: one collision substep per
+    // admitted interval. No substepping policy/default is added by relocation.
+    constexpr int existingCollisionSteps = 1;
+    return physics.Update(interval, existingCollisionSteps, allocator.get(), jobs.get());
+}
+JoltPhysicsContext::JoltPhysicsContext() = default;
+void JoltPhysicsContext::invalidateSource() noexcept {
+    scene.invalidate();
+}
+PhysicsSourceStamp JoltPhysicsContext::sourceStamp() const noexcept {
+    return scene.sourceStamp();
+}
+bool JoltPhysicsContext::currentSource(const PhysicsSourceStamp& captured) const noexcept {
+    return scene.currentSource(captured);
+}
+
 namespace {
 [[nodiscard]] JPH::RVec3 toPhysics(Vec3 value) noexcept {
     return {value.x, value.z, value.y};
@@ -227,7 +247,7 @@ struct JoltStepAdmission {
 } // namespace
 
 PhysicsState JoltPhysicsContext::readObservation() const {
-    auto& bodies = physics.GetBodyInterface();
+    auto& bodies = scene.physics.GetBodyInterface();
     PhysicsState observed;
     observed.position = fromPhysics(bodies.GetPosition(agentBody));
     observed.velocity = fromPhysicsVector(bodies.GetLinearVelocity(agentBody));
@@ -243,7 +263,7 @@ void JoltPhysicsContext::observe() {
 }
 void JoltPhysicsContext::clearBodies() {
     invalidateSource();
-    auto& bodies = physics.GetBodyInterface();
+    auto& bodies = scene.physics.GetBodyInterface();
     for (auto* body : {&agentBody, &obstacleBody, &terrainBody}) {
         if (!body->IsInvalid()) {
             bodies.RemoveBody(*body);
@@ -276,17 +296,17 @@ void JoltPhysicsContext::OnContactAdded(const JPH::Body& first,
 bool JoltPhysicsContext::prepare(const Terrain& sourceTerrain,
                                  const Scenario& sourceScenario,
                                  Vec3 start) {
-    if (workerResources_) {
+    if (scene.workerResources_) {
         error = "an admitted worker cannot use legacy host initialization";
         return false;
     }
     invalidateSource();
     auto& implementation = *this;
-    inputs.emplace(InitializedPhysicsInputs{
+    scene.inputs.emplace(InitializedPhysicsInputs{
         sourceTerrain, sourceScenario.agent, sourceScenario.obstacle, sourceScenario.gravity});
-    const auto& terrain = inputs->terrain;
-    const auto& agent = inputs->agent;
-    const auto& obstacle = inputs->obstacle;
+    const auto& terrain = scene.inputs->terrain;
+    const auto& agent = scene.inputs->agent;
+    const auto& obstacle = scene.inputs->obstacle;
     // Lab's scalar contract permits every finite positive mass. Jolt's
     // translational MotionProperties stores 1 / mass in binary32, so finitude
     // of the input alone does not certify that backend representation. Reject
@@ -334,10 +354,10 @@ bool JoltPhysicsContext::prepare(const Terrain& sourceTerrain,
     // contract stay under ARCH-001/KIN-001;worker quotas do not change them.
     implementation.initializeBackend({std::size_t{16} * 1024U * 1024U, 1024, 2048, 2048},
                                      workerThreads);
-    implementation.physics.SetGravity(toPhysicsVector(inputs->gravity));
+    implementation.scene.physics.SetGravity(toPhysicsVector(scene.inputs->gravity));
     implementation.initialized = true;
 
-    auto& bodies = implementation.physics.GetBodyInterface();
+    auto& bodies = implementation.scene.physics.GetBodyInterface();
     JPH::TriangleList physicsTriangles;
     physicsTriangles.reserve(terrain.geometry().triangles().size());
     for (const auto& triangle : terrain.geometry().triangles()) {
@@ -408,15 +428,14 @@ bool JoltPhysicsContext::prepare(const Terrain& sourceTerrain,
         return false;
     }
 
-    implementation.physics.OptimizeBroadPhase();
+    implementation.scene.physics.OptimizeBroadPhase();
     implementation.observe();
     return true;
 }
 
-JoltPhysicsContext::JoltPhysicsContext(PhysicsWorkerLease lease)
-    : workerResources_(std::move(lease)),
-      sourceIdentity_(std::make_shared<const PhysicsSourceIdentity>()) {}
-void JoltPhysicsContext::initializeBackend(const ResourceProfile& profile, int workerThreads) {
+void JoltPhysicsContext::Scene::initialize(const ResourceProfile& profile,
+                                           int workerThreads,
+                                           JPH::ContactListener& listener) {
     allocator = std::make_unique<JPH::TempAllocatorImpl>(profile.arenaBytes);
     // Vendor bounds describe the job graph's supported pool/barrier capacity,
     // not another implicit user work budget. Zero body mutexes is Jolt's named
@@ -431,21 +450,27 @@ void JoltPhysicsContext::initializeBackend(const ResourceProfile& profile, int w
                  broadPhaseLayerMap,
                  objectBroadPhaseFilter,
                  objectPairFilter);
-    physics.SetContactListener(this);
+    physics.SetContactListener(&listener);
     resourceProfile_ = profile;
 }
+JoltPhysicsContext::JoltPhysicsContext(PhysicsWorkerLease lease) : scene(std::move(lease)) {}
+void JoltPhysicsContext::initializeBackend(const ResourceProfile& profile, int workerThreads) {
+    scene.initialize(profile, workerThreads, *this);
+}
+
 PhysicsWorkerRequirements joltWorkerRequirements(const JoltPhysicsContext& source,
                                                  std::size_t workerThreads) {
-    if (!source.initialized || !source.inputs || !source.allocator || !source.jobs)
+    if (!source.initialized || !source.scene.inputs || !source.scene.allocator
+        || !source.scene.jobs)
         throw PhysicsWorkerPreparationError{PhysicsWorkerPreparationFailure::invalidSource};
-    const auto concurrency = source.jobs->GetMaxConcurrency();
+    const auto concurrency = source.scene.jobs->GetMaxConcurrency();
     if (concurrency < 1 || workerThreads > static_cast<std::size_t>(concurrency - 1)
         || workerThreads >= static_cast<std::size_t>(std::numeric_limits<int>::max()))
         throw PhysicsWorkerPreparationError{
             PhysicsWorkerPreparationFailure::unsupportedParallelism};
     constexpr auto fixed = sizeof(JoltPhysicsContext) + sizeof(JPH::TempAllocatorImpl)
                            + sizeof(JPH::JobSystemThreadPool) + sizeof(PhysicsSourceIdentity);
-    const auto arena = source.allocator->GetSize();
+    const auto arena = source.scene.allocator->GetSize();
     if (arena > std::numeric_limits<std::size_t>::max() - fixed)
         throw std::overflow_error("physical worker extent is not representable");
     return {arena + fixed, workerThreads};
@@ -461,8 +486,8 @@ std::unique_ptr<JoltPhysicsContext> prepareJoltWorker(const JoltPhysicsContext& 
     if (!lease.valid() || lease.bytes() < required.bytes || lease.threads() < required.threads)
         throw PhysicsWorkerPreparationError{PhysicsWorkerPreparationFailure::invalidAdmission};
     auto result = std::unique_ptr<JoltPhysicsContext>{new JoltPhysicsContext(std::move(lease))};
-    auto profile = source.resourceProfile_;
-    profile.arenaBytes = source.allocator->GetSize();
+    auto profile = source.scene.resourceProfile_;
+    profile.arenaBytes = source.scene.allocator->GetSize();
     result->initializeBackend(profile, static_cast<int>(workerThreads));
     // Geometry part for T source triangles: O(1) copied immutable Terrain pin
     // avoids the old O(T) conversion plus backend BVH build discarded at bind.
@@ -470,9 +495,9 @@ std::unique_ptr<JoltPhysicsContext> prepareJoltWorker(const JoltPhysicsContext& 
     // fixed pools/arena allocation,thread startup,refcounts and reclamation keep
     // their separate costs;no CPU/RSS improvement is claimed by this bound.
     // Evidence:test/benchmarks/reports/lab-worker-admission-20261031.
-    result->inputs = source.inputs;
-    result->physics.SetGravity(source.physics.GetGravity());
-    result->physics.SetPhysicsSettings(source.physics.GetPhysicsSettings());
+    result->scene.inputs = source.scene.inputs;
+    result->scene.physics.SetGravity(source.scene.physics.GetGravity());
+    result->scene.physics.SetPhysicsSettings(source.scene.physics.GetPhysicsSettings());
     result->initialized = true;
     return result;
 }
@@ -483,7 +508,7 @@ bool JoltPhysicsContext::allowSleeping(bool allowed) {
         implementation.error = "sleep permission requires an initialized agent body";
         return false;
     }
-    const JPH::BodyLockWrite lock(implementation.physics.GetBodyLockInterface(),
+    const JPH::BodyLockWrite lock(implementation.scene.physics.GetBodyLockInterface(),
                                   implementation.agentBody);
     if (!lock.Succeeded()) {
         implementation.error = "cannot acquire the agent body for sleep permission";
@@ -499,9 +524,9 @@ PhysicsStepPreparation JoltPhysicsContext::prepareStep(const PhysicsActuationObs
                                                        float simulationTime,
                                                        float deltaTime) const {
     const physics_detail::PhysicsStepSource source{
-        observed, state.position, inputs->terrain, inputs->obstacle};
+        observed, state.position, scene.inputs->terrain, scene.inputs->obstacle};
     const physics_detail::PhysicsStepRequest request{desiredVelocity, simulationTime, deltaTime};
-    const JoltStepAdmission admission{physics.GetBodyInterface(), agentBody, obstacleBody};
+    const JoltStepAdmission admission{scene.physics.GetBodyInterface(), agentBody, obstacleBody};
     return physics_detail::preparePhysicsStep(source, request, admission);
 }
 
@@ -514,7 +539,7 @@ struct JoltPhysicsContext::SceneStepBackend {
         owner.invalidateSource();
     }
     void stage(const PreparedPhysicsStep& command) {
-        auto& bodies = owner.physics.GetBodyInterface();
+        auto& bodies = owner.scene.physics.GetBodyInterface();
         bodies.MoveKinematic(owner.obstacleBody,
                              toPhysics(command.obstaclePosition),
                              JPH::Quat::sIdentity(),
@@ -528,7 +553,7 @@ struct JoltPhysicsContext::SceneStepBackend {
                                          : JPH::EActivation::DontActivate);
     }
     JPH::EPhysicsUpdateError update(float interval) {
-        return owner.physics.Update(interval, 1, owner.allocator.get(), owner.jobs.get());
+        return owner.scene.advance(interval);
     }
     PhysicsStepResult complete(JPH::EPhysicsUpdateError updateError, float interval) {
         owner.observe();
@@ -558,19 +583,19 @@ std::optional<PhysicsActuationObservation> JoltPhysicsContext::actuationObservat
     if (!initialized || agentBody.IsInvalid())
         return std::nullopt;
     const auto& implementation = *this;
-    const JPH::BodyLockRead lock(implementation.physics.GetBodyLockInterface(),
+    const JPH::BodyLockRead lock(implementation.scene.physics.GetBodyLockInterface(),
                                  implementation.agentBody);
     if (!lock.Succeeded())
         return std::nullopt;
     const auto* motion = lock.GetBody().GetMotionProperties();
     return PhysicsActuationObservation{fromPhysicsVector(lock.GetBody().GetLinearVelocity()),
-                                       fromPhysicsVector(implementation.physics.GetGravity()),
+                                       fromPhysicsVector(implementation.scene.physics.GetGravity()),
                                        motion->GetGravityFactor(),
                                        motion->GetLinearDamping(),
                                        motion->GetInverseMass(),
                                        motion->GetMaxLinearVelocity(),
-                                       implementation.inputs->agent.mass,
-                                       implementation.inputs->agent.maximumAcceleration,
+                                       implementation.scene.inputs->agent.mass,
+                                       implementation.scene.inputs->agent.maximumAcceleration,
                                        fromPhysicsVector(motion->GetAccumulatedForce())};
 }
 
@@ -584,7 +609,7 @@ JoltPhysicsContext::terrainContact(const PhysicsTerrainContactQuery& query) cons
     const auto actuator = actuationObservation();
     if (!actuator)
         return {};
-    const auto& bodies = implementation.physics.GetBodyInterface();
+    const auto& bodies = implementation.scene.physics.GetBodyInterface();
     const auto agent = bodies.GetTransformedShape(implementation.agentBody);
     const auto terrain = bodies.GetTransformedShape(implementation.terrainBody);
     if (!agent.mShape || !terrain.mShape)
@@ -603,7 +628,7 @@ JoltPhysicsContext::terrainContact(const PhysicsTerrainContactQuery& query) cons
         0; // Zero separation margin; requested numerical tolerances still apply.
     settings.mBackFaceMode =
         JPH::EBackFaceMode::IgnoreBackFaces; // Same oriented terrain as rigid-body collision.
-    settings.mActiveEdgeMode = implementation.physics.GetPhysicsSettings().mCheckActiveEdges
+    settings.mActiveEdgeMode = implementation.scene.physics.GetPhysicsSettings().mCheckActiveEdges
                                    ? JPH::EActiveEdgeMode::CollideOnlyWithActive
                                    : JPH::EActiveEdgeMode::CollideWithAll;
     settings.mActiveEdgeMovementDirection = {

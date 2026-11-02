@@ -119,8 +119,9 @@ JoltPhysicsBranch::JoltPhysicsBranch(std::unique_ptr<JoltPhysicsContext> worker,
     allocateSnapshot();
 }
 void JoltPhysicsBranch::validateCaptureStorage() const {
-    if (!worker_ || !worker_->initialized || !worker_->inputs || !worker_->admittedWorker()
-        || worker_->physics.GetNumBodies() != 0 || !worker_->physics.GetConstraints().empty())
+    if (!worker_ || !worker_->initialized || !worker_->scene.inputs || !worker_->admittedWorker()
+        || worker_->scene.physics.GetNumBodies() != 0
+        || !worker_->scene.physics.GetConstraints().empty())
         throw std::invalid_argument("branch requires an admitted empty worker backend");
     if (capacity_ > std::numeric_limits<std::size_t>::max() - sizeof(*this))
         throw std::invalid_argument("branch capture storage extent is not representable");
@@ -135,10 +136,10 @@ bool JoltPhysicsBranch::captureBodies(const JoltPhysicsContext& source) {
     const std::array roles{
         JPH::EMotionType::Static, JPH::EMotionType::Dynamic, JPH::EMotionType::Kinematic};
     for (std::size_t i = 0; i < ids.size(); ++i) {
-        const JPH::BodyLockRead lock(source.physics.GetBodyLockInterface(), ids[i]);
+        const JPH::BodyLockRead lock(source.scene.physics.GetBodyLockInterface(), ids[i]);
         if (!lock.Succeeded() || !lock.GetBody().IsRigidBody()
             || lock.GetBody().GetMotionType() != roles[i]
-            || ids[i].GetIndex() >= worker_->physics.GetMaxBodies())
+            || ids[i].GetIndex() >= worker_->scene.physics.GetMaxBodies())
             return false;
         const auto& body = lock.GetBody();
         auto& captured = bodies_[i];
@@ -161,7 +162,7 @@ bool JoltPhysicsBranch::captureBodies(const JoltPhysicsContext& source) {
                 // then restore its actual stored inverse and inertia exactly.
                 // This preserves representable FLT_MAX inputs and changed body
                 // mass without a reciprocal-of-reciprocal rounding substitution.
-                captured.settings.mMassPropertiesOverride.mMass = source.inputs->agent.mass;
+                captured.settings.mMassPropertiesOverride.mMass = source.scene.inputs->agent.mass;
             }
         }
     }
@@ -180,11 +181,13 @@ PhysicsBranchFailure JoltPhysicsBranch::capture(const JoltPhysicsContext& source
         return PhysicsBranchFailure::sourceIsWorker;
     if (!std::isfinite(simulationTime))
         return PhysicsBranchFailure::invalidClock;
-    if (!source.initialized || !source.inputs || !source.state.finite())
+    if (!source.initialized || !source.scene.inputs || !source.state.finite())
         return PhysicsBranchFailure::invalidSource;
-    if (source.physics.GetNumBodies() != bodies_.size() || !source.physics.GetConstraints().empty()
-        || source.physics.GetCombineFriction() != worker_->physics.GetCombineFriction()
-        || source.physics.GetCombineRestitution() != worker_->physics.GetCombineRestitution())
+    if (source.scene.physics.GetNumBodies() != bodies_.size()
+        || !source.scene.physics.GetConstraints().empty()
+        || source.scene.physics.GetCombineFriction() != worker_->scene.physics.GetCombineFriction()
+        || source.scene.physics.GetCombineRestitution()
+               != worker_->scene.physics.GetCombineRestitution())
         return PhysicsBranchFailure::unsupportedSource;
     try {
         if (!captureBodies(source))
@@ -194,10 +197,10 @@ PhysicsBranchFailure JoltPhysicsBranch::capture(const JoltPhysicsContext& source
         const auto stamp = source.sourceStamp();
         if (!source.currentSource(stamp))
             return PhysicsBranchFailure::invalidSource;
-        inputs_ = source.inputs;
-        settings_ = source.physics.GetPhysicsSettings();
+        inputs_ = source.scene.inputs;
+        settings_ = source.scene.physics.GetPhysicsSettings();
         BoundedRecorder recorder{std::span<std::byte>{snapshot_.get(), capacity_}};
-        source.physics.SaveState(recorder, JPH::EStateRecorderState::All);
+        source.scene.physics.SaveState(recorder, JPH::EStateRecorderState::All);
         if (recorder.IsFailed()) {
             phase_ = PhysicsBranchPhase::poisoned;
             return PhysicsBranchFailure::storageLimit;
@@ -282,7 +285,7 @@ std::optional<PhysicsLinearBranchSource> JoltPhysicsBranch::linearSource() const
 }
 
 bool JoltPhysicsBranch::createBody(const BodySource& source, JPH::BodyID& published) {
-    auto& bodies = worker_->physics.GetBodyInterface();
+    auto& bodies = worker_->scene.physics.GetBodyInterface();
     auto* created = bodies.CreateBodyWithID(source.id, source.settings);
     if (!created)
         return false;
@@ -306,14 +309,14 @@ bool JoltPhysicsBranch::createBody(const BodySource& source, JPH::BodyID& publis
 
 bool JoltPhysicsBranch::bindWorker() {
     worker_->clearBodies();
-    worker_->inputs = inputs_;
-    worker_->physics.SetPhysicsSettings(settings_);
+    worker_->scene.inputs = inputs_;
+    worker_->scene.physics.SetPhysicsSettings(settings_);
     const std::array<JPH::BodyID*, 3> slots{
         &worker_->terrainBody, &worker_->agentBody, &worker_->obstacleBody};
     for (std::size_t i = 0; i < slots.size(); ++i)
         if (!createBody(bodies_[i], *slots[i]))
             return false;
-    worker_->physics.OptimizeBroadPhase();
+    worker_->scene.physics.OptimizeBroadPhase();
     bound_ = true;
     return true;
 }
@@ -338,7 +341,7 @@ PhysicsBranchFailure JoltPhysicsBranch::restoreSnapshot(std::span<const std::byt
     if (!bound_ && !bindWorker())
         return PhysicsBranchFailure::bodyCreation;
     BoundedRecorder recorder{snapshot};
-    if (!worker_->physics.RestoreState(recorder) || recorder.IsFailed()
+    if (!worker_->scene.physics.RestoreState(recorder) || recorder.IsFailed()
         || recorder.position() != snapshot.size())
         return PhysicsBranchFailure::restoreFailed;
     worker_->state = source;
@@ -421,7 +424,7 @@ JoltPhysicsBranch::CurrentSource JoltPhysicsBranch::captureCurrentSource() {
     // SaveState is read-only; overflow cannot poison/overwrite the root prefix.
     BoundedRecorder recorder{
         std::span<std::byte>{snapshot_.get() + snapshotBytes_, capacity_ - snapshotBytes_}};
-    worker_->physics.SaveState(recorder, JPH::EStateRecorderState::All);
+    worker_->scene.physics.SaveState(recorder, JPH::EStateRecorderState::All);
     if (recorder.IsFailed())
         return reject(PhysicsBranchFailure::storageLimit);
     return CurrentSource{*this,

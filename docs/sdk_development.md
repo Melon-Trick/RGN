@@ -382,7 +382,10 @@ Le [noyau privé du pas de scène](../test/benchmarks/reports/physics-scene-step
 compose désormais source invalidée, commandes stagées, un seul Update puis
 observation/résultat. Le backend conserve le sens des corps, erreurs et coûts ;
 aucun retour emprunté ou retry. Ce contrat sans Jolt est qualifié, mais le
-backend réel garde son Context mono-agent avant séparation scène/corps.
+backend réel garde son Context mono-agent. Ses [ressources/source de scène](../test/benchmarks/reports/jolt-scene-owner-20261102/README.md)
+sont désormais embarquées séparément des rôles/observations corporels : même
+layout/quotes et même registration du parent. Les paramètres corporels des
+entrées legacy restent à séparer de l’environnement avant un pas multi-corps.
 Le scope `lab-physical-cohort` sélectionne ses cinq catégories ; le composer
 avec `lab-physics-branch` si les propriétaires communs changent. [Sélection
 qualifiée séparément](../test/benchmarks/reports/physical-cohort-scope-20261102/README.md), sans nouveau passage natif.

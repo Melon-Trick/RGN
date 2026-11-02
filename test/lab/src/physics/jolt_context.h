@@ -29,6 +29,7 @@
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayer.h>
 #include <Jolt/Physics/Collision/ContactListener.h>
 #include <Jolt/Physics/Collision/ObjectLayer.h>
+#include <Jolt/Physics/EPhysicsUpdateError.h>
 #include <Jolt/Physics/PhysicsSystem.h>
 
 namespace rgn::test_lab {
@@ -157,25 +158,47 @@ struct JoltPhysicsContext final : JPH::ContactListener {
     // must all be destroyed before registration is eligible for teardown.
 private:
     test_runtime::JoltRuntimeLease runtime;
-    // Released only after bodies/physics/jobs/arena and their joins are complete;
-    // the runtime lease above outlives everything. Empty for legacy host sources.
-    std::optional<PhysicsWorkerLease> workerResources_;
     struct ResourceProfile {
         std::size_t arenaBytes;
         std::uint32_t maximumBodies, maximumBodyPairs, maximumContactConstraints;
     };
-    ResourceProfile resourceProfile_{};
-    std::shared_ptr<const PhysicsSourceIdentity> sourceIdentity_;
-    std::uint64_t sourceRevision_{};
-    // Backend/configuration/roles have no mutable consumer access. The branch
-    // is a composing owner; the test-only friend scopes deliberate mutations.
-    std::optional<InitializedPhysicsInputs> inputs;
-    BroadPhaseLayerMap broadPhaseLayerMap;
-    ObjectPairFilter objectPairFilter;
-    ObjectBroadPhaseFilter objectBroadPhaseFilter;
-    std::unique_ptr<JPH::TempAllocatorImpl> allocator;
-    std::unique_ptr<JPH::JobSystemThreadPool> jobs;
-    JPH::PhysicsSystem physics;
+    // Embedded scene-resource/source owner; no extra allocation or PIMPL.
+    // Runtime registration above outlives this owner. The Context still owns
+    // body roles, observations and contact listener; they may not outlive it.
+    // Retained initialized inputs describe the current legacy one-agent scene;
+    // no multi-body sharing or per-body configuration capability is introduced.
+    // Stable/nonmovable: filters, jobs, allocator and solver refer to each other.
+    struct Scene final {
+        Scene();
+        explicit Scene(PhysicsWorkerLease);
+        ~Scene() = default;
+        Scene(const Scene&) = delete;
+        Scene& operator=(const Scene&) = delete;
+        Scene(Scene&&) = delete;
+        Scene& operator=(Scene&&) = delete;
+        void initialize(const ResourceProfile&, int workerThreads, JPH::ContactListener&);
+        void invalidate() noexcept;
+        [[nodiscard]] PhysicsSourceStamp sourceStamp() const noexcept;
+        [[nodiscard]] bool currentSource(const PhysicsSourceStamp&) const noexcept;
+        [[nodiscard]] JPH::EPhysicsUpdateError advance(float interval);
+        [[nodiscard]] bool admittedWorker() const noexcept {
+            return workerResources_ && workerResources_->valid();
+        }
+        // Declared first/released last, after solver/jobs/arena destruction.
+        std::optional<PhysicsWorkerLease> workerResources_;
+        ResourceProfile resourceProfile_{};
+        std::shared_ptr<const PhysicsSourceIdentity> sourceIdentity_;
+        std::uint64_t sourceRevision_{};
+        // Backend/configuration/roles have no mutable consumer access. The branch
+        // is a composing owner; the test-only friend scopes deliberate mutations.
+        std::optional<InitializedPhysicsInputs> inputs;
+        BroadPhaseLayerMap broadPhaseLayerMap;
+        ObjectPairFilter objectPairFilter;
+        ObjectBroadPhaseFilter objectBroadPhaseFilter;
+        std::unique_ptr<JPH::TempAllocatorImpl> allocator;
+        std::unique_ptr<JPH::JobSystemThreadPool> jobs;
+        JPH::PhysicsSystem physics;
+    } scene;
     JPH::BodyID terrainBody;
     JPH::BodyID agentBody;
     JPH::BodyID obstacleBody;
@@ -198,7 +221,7 @@ public:
     JoltPhysicsContext(JoltPhysicsContext&&) = delete;
     JoltPhysicsContext& operator=(JoltPhysicsContext&&) = delete;
     [[nodiscard]] bool admittedWorker() const noexcept {
-        return workerResources_ && workerResources_->valid();
+        return scene.admittedWorker();
     }
 
     [[nodiscard]] bool prepare(const Terrain& terrain, const Scenario& scenario, Vec3 start);

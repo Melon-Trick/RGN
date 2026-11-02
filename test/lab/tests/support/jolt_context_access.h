@@ -14,34 +14,34 @@ namespace rgn::test_lab::physics_detail {
 // borrow may escape the callback. Invalidate before invocation, also on throw.
 struct JoltPhysicsContextTestAccess {
     static const JPH::PhysicsSystem& backend(const JoltPhysicsContext& context) {
-        return context.physics;
+        return context.scene.physics;
     }
     static const InitializedPhysicsInputs& inputs(const JoltPhysicsContext& context) {
-        return *context.inputs;
+        return *context.scene.inputs;
     }
     static JPH::BodyID agent(const JoltPhysicsContext& context) {
         return context.agentBody;
     }
     static std::size_t arena(const JoltPhysicsContext& context) {
-        return context.allocator->GetSize();
+        return context.scene.allocator->GetSize();
     }
     static int concurrency(const JoltPhysicsContext& context) {
-        return context.jobs->GetMaxConcurrency();
+        return context.scene.jobs->GetMaxConcurrency();
     }
     template <class Mutation>
     static void editBackend(JoltPhysicsContext& context, Mutation&& mutation) {
         static_assert(std::is_void_v<std::invoke_result_t<Mutation, JPH::PhysicsSystem&>>);
         context.invalidateSource();
-        std::forward<Mutation>(mutation)(context.physics);
+        std::forward<Mutation>(mutation)(context.scene.physics);
     }
     template <class Mutation>
     static void editInputs(JoltPhysicsContext& context, Mutation&& mutation) {
         static_assert(std::is_void_v<std::invoke_result_t<Mutation, InitializedPhysicsInputs&>>);
         context.invalidateSource();
-        std::forward<Mutation>(mutation)(*context.inputs);
+        std::forward<Mutation>(mutation)(*context.scene.inputs);
     }
     static void exhaustVersion(JoltPhysicsContext& context) {
-        context.sourceRevision_ = std::numeric_limits<std::uint64_t>::max();
+        context.scene.sourceRevision_ = std::numeric_limits<std::uint64_t>::max();
     }
 };
 } // namespace rgn::test_lab::physics_detail
