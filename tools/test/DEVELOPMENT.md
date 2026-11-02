@@ -67,6 +67,15 @@ qualifie le catalogue seulement, indépendamment des résultats natifs.
 
 `lab-physics-branch` construit et exécute uniquement `rgn.lab-physics-branch` :
 capture possédée, replay isolé, quotas et refus.
+`lab-physical-cohort` sélectionne seulement les cinq CTests `lab-physical-cohort-0`
+à `-4`, sur le même exécutable : succès, source périmée, quota de lecture,
+requête remplacée et claim dupliqué. Chaque catégorie décline six cohortes de
+trois Worlds indépendants, aller/retour physiques sous un Service commun.
+Composer avec `lab-physics-branch` si les propriétaires partagés du parcours
+changent ; le seul nouveau test de cohorte ne nécessite pas les autres contrats.
+Pour modifier ce catalogue, garder `--scope tools --python-test test_development_scopes.py`.
+Ces sélections ne qualifient pas les contacts dans un World partagé et ne
+lancent aucun Java/Studio/CBS/benchmark implicite.
 `lab-ground-body` construit son seul consommateur privé et sélectionne cinq
 CTests : sphère, capsule fine, capsule large, masse/amortissement et gravité
 oblique constante. Chaque catégorie décline trois échelles, avec les vrais

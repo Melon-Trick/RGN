@@ -378,6 +378,9 @@ sur refus de source. Les scopes de session possédés/empruntés partagent le m�
 parcours ;30 cohortes/cinq catégories et180 jambes par OS. Les trois Worlds ont
 des contacts, horloges et réservations indépendants : qualifier les pas/contacts
 partagés et les parités physiques publiques avant toute exposition générale.
+Le scope `lab-physical-cohort` sélectionne ses cinq catégories ; le composer
+avec `lab-physics-branch` si les propriétaires communs changent. [Sélection
+qualifiée séparément](../test/benchmarks/reports/physical-cohort-scope-20261102/README.md), sans nouveau passage natif.
 Le même clear préparé est [réutilisé par l’interruption Action](../test/benchmarks/reports/action-interruption-publication-20261102/README.md) :
 diagnostic best effort avant annulation, rétention jusqu’au résultat. Une faute
 de diagnostic ne peut plus faire sortir une exception après annulation partielle ;

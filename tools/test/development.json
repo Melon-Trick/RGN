@@ -1,6 +1,12 @@
 {
   "version": 1,
   "scopes": {
+    "lab-physical-cohort": {
+      "targets": ["rgn.lab-physics-branch"],
+      "tests": ["lab-physical-cohort-0", "lab-physical-cohort-1", "lab-physical-cohort-2", "lab-physical-cohort-3", "lab-physical-cohort-4"],
+      "java": false,
+      "python": false
+    },
     "service-destination": {
       "targets": ["rgn.navigation-service", "rgn.movement-controller", "rgn.engine-driven", "rgn.engine-driven-interruption", "rgn.lab-physics-branch"],
       "tests": ["navigation-service", "movement-controller", "engine-driven", "engine-driven-interruption", "lab-physics-branch"],

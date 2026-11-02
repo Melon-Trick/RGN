@@ -31,6 +31,17 @@ class ScopeCompositionTests(unittest.TestCase):
         _, selected = compose_scopes(self.policy, ["lab-physics-branch"], [])
         self.assertEqual(selected, {"targets": ["rgn.lab-physics-branch"], "tests": ["lab-physics-branch"], "java": False, "python": False})
 
+    def test_physical_cohort_selects_only_its_five_categories(self):
+        names = ["lab-physical-cohort-" + str(i) for i in range(5)]
+        _, selected = compose_scopes(self.policy, ["lab-physical-cohort"], [])
+        self.assertEqual(selected, {"targets": ["rgn.lab-physics-branch"], "tests": names,
+                                    "java": False, "python": False})
+        _, combined = compose_scopes(self.policy, ["lab-physical-cohort", "lab-physics-branch"], [])
+        self.assertEqual(combined["targets"], ["rgn.lab-physics-branch"])
+        self.assertEqual(combined["tests"], names + ["lab-physics-branch"])
+        self.assertFalse(combined["java"])
+        self.assertFalse(combined["python"])
+
     def test_ground_body_scope_is_five_private_physical_categories(self):
         _, selected = compose_scopes(self.policy, ["lab-ground-body"], [])
         self.assertEqual(selected, {"targets": ["rgn.lab-ground-body-contracts"], "tests": ["lab-ground-body-sphere", "lab-ground-body-slender", "lab-ground-body-wide", "lab-ground-body-mass-drag", "lab-ground-body-oblique-gravity"], "java": False, "python": False})

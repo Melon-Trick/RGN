@@ -493,6 +493,10 @@ de lecture consommés, sans retry ni application ajoutée. Six seuls CTests par 
 Trois Worlds indépendants, horloges/réservations propres : contacts couplés et
 réservations communes ne sont pas qualifiés. Suite : propriétaire de pas/contact
 partagé, perturbations sur corps actifs, actions et parités physiques publiques.
+Le [scope direct](test/benchmarks/reports/physical-cohort-scope-20261102/README.md)
+`lab-physical-cohort` sélectionne ses cinq catégories ; composer avec
+`lab-physics-branch` pour les propriétaires communs.20 tests Python exacts par OS,
+plans bornés et anciens scopes inchangés ; aucun nouveau rejeu natif dans ce lot.
 128/222,11 tickets inchangés.
 L’[interruption native sous pression mémoire](test/benchmarks/reports/action-interruption-publication-20261102/README.md)
 réutilise maintenant le clear préparé Motion et le diagnostic best effort :
