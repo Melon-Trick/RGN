@@ -26,7 +26,11 @@
 #include "../src/physics/jolt_branch.h"
 #include "../src/physics/jolt_context.h"
 #include "../src/physics/jolt_scene_capture.h"
+#include "../src/physics/observation/capture.h"
+#include "../src/physics/observation/cohort.h"
+#include "../src/physics/observation/jolt.h"
 #include "../src/physics/step_preparation.h"
+#include "support/cohort_capture_contract.h"
 #include "support/cohort_observation_contract.h"
 #include "support/jolt_cohort_observation_contract.h"
 #include "support/jolt_context_access.h"
@@ -322,7 +326,23 @@ private:
                        const std::array<JPH::BodyID, bodyCount>& agents,
                        JourneyInputs input,
                        float sourceTime) {
-        requireInputs(work_.admit(), "whole capture charged before backend reads");
+        std::array<JoltBodyObservationBinding, bodyCount> bindings;
+        for (std::size_t i = 0; i < bindings.size(); ++i)
+            bindings[i] = {agents[i], input.masses[i], input.maximumAcceleration};
+        test::cohort_observation::order(bindings);
+        std::array<PhysicsBodyObservation, bodyCount> staging;
+        const auto captured = preparePhysicsCohortCapture(
+            JoltCohortObservationSource{source, bindings}, sourceTime, staging, work_, [&] {
+                saveSource(source, agents, input, sourceTime);
+                return PhysicsBranchFailure::none;
+            });
+        requireInputs(captured.captured() && captured.bodies == agents.size(),
+                      "closed snapshot certified against one unchanged physical read-set");
+    }
+    void saveSource(const JoltPhysicsContext& source,
+                    const std::array<JPH::BodyID, bodyCount>& agents,
+                    JourneyInputs input,
+                    float sourceTime) {
         requireInputs(std::isfinite(sourceTime),
                       "source clock captured as an explicit finite fact");
         const auto& physics = JoltPhysicsContextTestAccess::backend(source);
@@ -449,6 +469,10 @@ public:
                       "real storage released without refund or hidden source retry");
     }
     void observationContract(int category, std::size_t variant) {
+        std::array<JoltBodyObservationBinding, bodyCount> bindings;
+        for (std::size_t i = 0; i < bindings.size(); ++i)
+            bindings[i] = {ids_[i], input_.masses[i], input_.scenario.agent.maximumAcceleration};
+        test::cohort_capture::realCase(context_, bindings, category, variant);
         test::cohort_observation::realCase(context_,
                                            ids_,
                                            input_.masses,
@@ -549,6 +573,7 @@ int main(int argc, char** argv) {
                       "shared-scene category must be between zero and four");
         const JoltPhysicsContext identity;
         test::cohort_observation::run(category, identity.sourceStamp());
+        test::cohort_capture::run(category, identity.sourceStamp());
         for (std::size_t variant = 0; variant < 24; ++variant) {
             pairedCase(category, variant);
             observationCase(category, variant);

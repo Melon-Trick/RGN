@@ -79,13 +79,13 @@ concept PhysicsCohortObservationSource =
 // For N bodies: O(N) local time, O(1) auxiliary state and N caller output slots;
 // locks, queries/callbacks, token refcounts and reclamation remain source costs.
 // No allocation, World Update, retry, budget refund or temporal renewal.
+// Internal substages of ONE already-admitted owner operation. Callers may
+// compose these only after consuming their operation credit, including failures
+// and exceptions; no new operation, refund or temporal grant is created here.
+namespace observation_detail {
 template <PhysicsCohortObservationSource Source>
-[[nodiscard]] PhysicsCohortObservation readPhysicsCohort(const Source& source,
-                                                         float time,
-                                                         std::span<PhysicsBodyObservation> output,
-                                                         PhysicsBranchWork& work) {
-    if (!work.admit())
-        return refusedPhysicsCohort(PhysicsBranchFailure::workLimit);
+[[nodiscard]] PhysicsCohortObservation
+readAfterAdmission(const Source& source, float time, std::span<PhysicsBodyObservation> output) {
     if (!std::isfinite(time))
         return refusedPhysicsCohort(PhysicsBranchFailure::invalidClock);
     const auto count = source.count();
@@ -118,13 +118,10 @@ template <PhysicsCohortObservationSource Source>
 // a capture. Same O(N)/O(1) local bounds and one cumulative credit as capture.
 template <PhysicsCohortObservationSource Source>
 [[nodiscard]] PhysicsBranchFailure
-validatePhysicsCohort(const Source& source,
-                      float time,
-                      const PhysicsCohortObservation& captured,
-                      std::span<const PhysicsBodyObservation> bodies,
-                      PhysicsBranchWork& work) {
-    if (!work.admit())
-        return PhysicsBranchFailure::workLimit;
+validateAfterAdmission(const Source& source,
+                       float time,
+                       const PhysicsCohortObservation& captured,
+                       std::span<const PhysicsBodyObservation> bodies) {
     if (!std::isfinite(time))
         return PhysicsBranchFailure::invalidClock;
     if (!captured.captured() || bodies.size() != captured.bodies)
@@ -144,5 +141,28 @@ validatePhysicsCohort(const Source& source,
     }
     return source.currentSource(captured.source) ? PhysicsBranchFailure::none
                                                  : PhysicsBranchFailure::staleSource;
+}
+} // namespace observation_detail
+
+// Standalone observation APIs retain their original one-credit admission.
+template <PhysicsCohortObservationSource Source>
+[[nodiscard]] PhysicsCohortObservation readPhysicsCohort(const Source& source,
+                                                         float time,
+                                                         std::span<PhysicsBodyObservation> output,
+                                                         PhysicsBranchWork& work) {
+    if (!work.admit())
+        return refusedPhysicsCohort(PhysicsBranchFailure::workLimit);
+    return observation_detail::readAfterAdmission(source, time, output);
+}
+template <PhysicsCohortObservationSource Source>
+[[nodiscard]] PhysicsBranchFailure
+validatePhysicsCohort(const Source& source,
+                      float time,
+                      const PhysicsCohortObservation& captured,
+                      std::span<const PhysicsBodyObservation> bodies,
+                      PhysicsBranchWork& work) {
+    if (!work.admit())
+        return PhysicsBranchFailure::workLimit;
+    return observation_detail::validateAfterAdmission(source, time, captured, bodies);
 }
 } // namespace rgn::test_lab::physics_detail

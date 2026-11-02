@@ -18,6 +18,9 @@
 #include "context.h"
 #include "jolt_context.h"
 #include "jolt_scene_capture.h"
+#include "observation/capture.h"
+#include "observation/cohort.h"
+#include "observation/jolt.h"
 
 // Jolt's prelude must precede narrower Jolt headers.
 // clang-format off
@@ -115,25 +118,33 @@ PhysicsBranchFailure JoltPhysicsBranch::capture(const JoltPhysicsContext& source
         const auto stamp = source.sourceStamp();
         if (!source.currentSource(stamp))
             return PhysicsBranchFailure::invalidSource;
-        inputs_ = source.snapshotInputs();
-        settings_ = source.scene.physics.GetPhysicsSettings();
-        const auto saved =
-            captureJoltSceneState(source.scene.physics, {snapshot_.get(), capacity_});
-        if (!saved) {
-            phase_ = PhysicsBranchPhase::poisoned;
-            return PhysicsBranchFailure::storageLimit;
+        const std::array bindings{
+            JoltBodyObservationBinding{source.body.agentBody,
+                                       source.body.settings.mass,
+                                       source.body.settings.maximumAcceleration}};
+        std::array<PhysicsBodyObservation, 1> observations;
+        bool snapshotAttempted{};
+        const auto captured = observation_detail::prepareCaptureAfterAdmission(
+            JoltCohortObservationSource{source, bindings}, simulationTime, observations, [&] {
+                snapshotAttempted = true;
+                inputs_ = source.snapshotInputs();
+                settings_ = source.scene.physics.GetPhysicsSettings();
+                const auto saved =
+                    captureJoltSceneState(source.scene.physics, {snapshot_.get(), capacity_});
+                if (!saved)
+                    return PhysicsBranchFailure::storageLimit;
+                snapshotBytes_ = *saved;
+                sourceState_ = source.state;
+                return PhysicsBranchFailure::none;
+            });
+        if (!captured.captured()) {
+            if (snapshotAttempted)
+                phase_ = PhysicsBranchPhase::poisoned;
+            return captured.failure;
         }
-        snapshotBytes_ = *saved;
-        sourceState_ = source.state;
-        sourceStamp_ = stamp;
-        // Reuse the backend owner's actual actuator observation/conversion.
-        const auto actuator = source.actuationObservation();
-        if (!actuator) {
-            phase_ = PhysicsBranchPhase::poisoned;
-            return PhysicsBranchFailure::invalidSource;
-        }
-        sourceGravity_ = actuator->worldGravity;
-        sourceForce_ = actuator->accumulatedForce;
+        sourceStamp_ = captured.source;
+        sourceGravity_ = observations[0].actuator.worldGravity;
+        sourceForce_ = observations[0].actuator.accumulatedForce;
         sourceTime_ = simulationTime;
         time_ = simulationTime;
         phase_ = PhysicsBranchPhase::captured;
