@@ -1,0 +1,25 @@
+{
+  "scratch": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\cohort-motion-driver-native-20261102",
+  "logical_files": 115,
+  "logical_bytes": 1258516,
+  "canonical_files": 80,
+  "archive_bytes": 527620,
+  "windows_retired": true,
+  "linux": {
+    "path": "/tmp/rgn-cohort-motion-driver-native-20261102",
+    "verified_files": [],
+    "present": false,
+    "free_bytes": 839019220992,
+    "configured_component_output": {
+      "path": "/tmp/rgn-lab-direct-rgn/lab-output",
+      "modified": false,
+      "policy": "No common output family produced or retired by this five-test unit"
+    },
+    "scope": "Final scratch absent; completed phases copied earlier. No assertion of complete historical /tmp retention from this final check."
+  },
+  "policy": "Verify every owned workspace file against the archive, then retire only this exact scratch. Configured builds and active references retained. No SDK/worktree or binary copy.",
+  "planned_scratch_bytes": 33554432,
+  "observed_bytes_before_archive": 1258303,
+  "overrun": false,
+  "free_bytes_after": 154370498560
+}

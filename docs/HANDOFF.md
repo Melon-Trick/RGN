@@ -650,20 +650,22 @@ phases/crédits/source/application conservés chez leurs propriétaires ; ancien
 bindWorker et boucle collective remplacés. Six seuls CTests avant/après par OS,
 23 171 anciennes lignes exactes,24 cas sous une même suite A/B/A pour les deux
 consommateurs, douze revues qualifiées. Aucun champ retenu ou plafond ajouté.
-La [branche collective native](../test/benchmarks/reports/jolt-cohort-branch-extraction-20261102/README.md)
-possède désormais phases, baux/worker, payload/read-set et application unique ;
-la fixture ne garde que l’historique attendu. Le contrat statique sépare dynamique
-Jolt et orchestration, avec frames/lecture/égalité natives communes. Le [port de
-scène](../test/benchmarks/reports/jolt-collective-scene-owner-20261102/README.md) reste propriétaire
-physique ; aucun nouveau mode/API/ABI public. Dix seuls contrats directs par OS,
-puis cinq seuls consommateurs après nettoyage des fixtures ; seize revues qualifiées.
-24 302 anciennes lignes et161 artefacts conservés hors deux valeurs CPU historiques,
-trente parcours Ground/soixante arrivées corporelles. Trente essais natifs à un
-acteur couvrent prédiction/application, A/B/A, quota, permission et source périmée ;
-même noyau pour les trois acteurs historiques. Métadonnées 6 912→6 912 octets,
-aucun budget/default relevé, crédits conservés après libération.
-Suite : raccorder la composition driver/calcul/admission de scène collective aux
-propriétaires natifs de navigation, puis qualifier capacités/parités publiques
+Le [driver collectif natif Lab](../test/benchmarks/reports/cohort-motion-driver-native-20261102/README.md)
+adapte désormais `IMotionDriverRollout` sous un contrat statique de branche,
+avec source/gravité/intervalle explicites et sans dépendance aux intentions Service
+ou aux fixtures. L’ancien `tests/support/shared_scene/driver.h` est retiré ; le
+consommateur compose le driver avec la branche native existante. Cache exact
+local au fit, travail cumulatif, revalidation collective et application unique
+conservés ; compteur saturé et frame après échec explicitement refusés.
+Cinq seuls CTests avant/après par OS, huit revues qualifiées et trente essais
+nouveaux/cinq catégories par OS. Les 10 890 anciennes lignes sont exactement
+conservées : trente arrivées Ground/soixante corps et trente Volume, travail
+maximal observé 1 276/963 ; métadonnées 6 912→6 912 octets. La
+[branche native](../test/benchmarks/reports/jolt-cohort-branch-extraction-20261102/README.md)
+conserve capture, baux/worker, read-set et application ; la fixture garde son historique.
+Aucun nouveau mode/API/ABI, défaut ou budget relevé, aucun gain CPU revendiqué.
+Suite : extraire la composition de préparation/réponse/admission collective encore
+possédée par le consommateur privé, puis qualifier capacités/parités publiques
 avant exposition. ARCH-001/KIN-001 restent ouverts.
 Autres capacités/parités, formations/actions et observation avec replan restent ouvertes.
 L’instant déclaré reste fourni par l’hôte, sans preuve de son temps externe.

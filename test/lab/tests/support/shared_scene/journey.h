@@ -31,11 +31,11 @@
 #include "../../../src/physics/application.h"
 #include "../../../src/physics/context.h"
 #include "../../../src/physics/jolt_context.h"
+#include "../../../src/physics/motion_cohort_driver_rollout.h"
 #include "../../../src/physics/velocity_control_map.h"
 #include "../jolt_context_access.h"
 #include "../world_inputs_contract.h"
 #include "capture.h"
-#include "driver.h"
 #include "providers.h"
 #include "service.h"
 
@@ -146,8 +146,10 @@ public:
                                                      predicted.velocities[body],
                                                      dt))
                 continue;
-            JointSceneDriverRollout rollout{
-                *capture_, input.desired, map_, intent, body, anchorOffset_};
+            const CohortMotionDriverSource driverSource{
+                intent.observed.motion, intent.settings.environment.gravity, dt};
+            PhysicsCohortMotionDriverRollout<bodyCount, NativeCohort> rollout{
+                capture_->nativeBranch(), input.desired, map_, driverSource, body, anchorOffset_};
             const motion_detail::MotionDriverTarget target{
                 intent.movement.desiredVelocity,
                 intent.observed.motion.state.transform.forward,
@@ -162,13 +164,13 @@ public:
                                                               intent.observed.control,
                                                               target,
                                                               dt);
-            requireInputs(fit.result.modelSteps == rollout.evaluations,
+            requireInputs(fit.result.modelSteps == rollout.evaluationCount(),
                           "native work reports every actual joint fitting integration");
-            predictions += rollout.evaluations;
-            reused += rollout.reused;
+            predictions += rollout.evaluationCount();
+            reused += rollout.reuseCount();
             controls[body] = fit.result.control;
             input.desired[body] = map_.request(fit.result.control);
-            predicted = rollout.frame;
+            predicted = rollout.lastFrame();
         }
         requireInputs(sameCapturedFrame(capturedFrame(context_, ids_), source_),
                       "joint prediction never writes the live scene");

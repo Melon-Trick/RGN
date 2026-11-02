@@ -106,6 +106,9 @@ using NativeCohort = JoltCohortBranch<JoltCohortDynamics<bodyCount>>;
 class CapturedScene final : private NativeCohort {
 public:
     using NativeCohort::applySource;
+    [[nodiscard]] NativeCohort& nativeBranch() noexcept {
+        return *this;
+    }
     using NativeCohort::evaluate;
     using NativeCohort::fittingAvailable;
     using NativeCohort::memoryBudget;

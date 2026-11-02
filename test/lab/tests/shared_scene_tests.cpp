@@ -1,4 +1,7 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/motion/models/motion_driver_rollout.h>
+#include <rgn/motion/models/navigation_motion_driver.h>
+#include <rgn/motion/models/navigation_motion_model.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/test_lab/physics/step.h>
 #include <rgn/test_lab/physics/worker_resources.h>
@@ -12,6 +15,7 @@
 #include <cstddef>
 #include <exception>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <span>
 #include <stdexcept>
@@ -27,8 +31,10 @@
 #include "../src/physics/jolt_cohort_dynamics.h"
 #include "../src/physics/jolt_context.h"
 #include "../src/physics/jolt_scene_capture.h"
+#include "../src/physics/motion_cohort_driver_rollout.h"
 #include "../src/physics/observation/cohort.h"
 #include "../src/physics/observation/jolt.h"
+#include "../src/physics/velocity_control_map.h"
 #include "support/closed_replay_contract.h"
 #include "support/cohort_capture_contract.h"
 #include "support/cohort_observation_contract.h"
@@ -128,6 +134,21 @@ class SingleCohortOwner final : public SingleNativeCohort {
                              work,
                              settings.maximumSnapshotBytes,
                              settings.interval) {}
+};
+struct ObservedCohortSource {
+    ObservedCohortSource() = default;
+    ObservedCohortSource(const ObservedCohortSource&) = delete;
+    ObservedCohortSource& operator=(const ObservedCohortSource&) = delete;
+    ObservedCohortSource(ObservedCohortSource&&) = delete;
+    ObservedCohortSource& operator=(ObservedCohortSource&&) = delete;
+    StepCounter counter;
+    JoltPhysicsContext source;
+    bool listening{};
+    ~ObservedCohortSource() {
+        if (listening)
+            JoltPhysicsContextTestAccess::editBackend(
+                source, [&](JPH::PhysicsSystem& physics) { physics.RemoveStepListener(&counter); });
+    }
 };
 class SharedScene final {
 public:
@@ -244,22 +265,7 @@ public:
                   << " cases=5 work=" << work.used() << " source_updates=0 worker_bodies=0\n";
     }
     void nativeBranchContract(int category, std::size_t variant) {
-        struct SourceScope {
-            SourceScope() = default;
-            SourceScope(const SourceScope&) = delete;
-            SourceScope& operator=(const SourceScope&) = delete;
-            SourceScope(SourceScope&&) = delete;
-            SourceScope& operator=(SourceScope&&) = delete;
-            StepCounter counter;
-            JoltPhysicsContext source;
-            bool listening{};
-            ~SourceScope() {
-                if (listening)
-                    JoltPhysicsContextTestAccess::editBackend(
-                        source,
-                        [&](JPH::PhysicsSystem& physics) { physics.RemoveStepListener(&counter); });
-            }
-        } scope;
+        ObservedCohortSource scope;
         auto& source = scope.source;
         auto& counter = scope.counter;
         requireInputs(source.prepare(terrain_, input_.scenario, input_.starts[0]),
@@ -334,6 +340,151 @@ public:
         std::cout << "native_cohort_branch category=" << category << " variant=" << variant
                   << " agents=1 work=" << work.used() << " source_updates=" << updates
                   << " released=1\n";
+    }
+    void nativeDriverContract(int category, std::size_t variant) {
+        ObservedCohortSource scope;
+        auto& source = scope.source;
+        requireInputs(source.prepare(terrain_, input_.scenario, input_.starts[0]),
+                      "native driver uses an actual single-body physical source");
+        JoltPhysicsContextTestAccess::editBackend(source, [&](JPH::PhysicsSystem& physics) {
+            scope.counter.expected = &physics;
+            physics.AddStepListener(&scope.counter);
+            scope.listening = true;
+        });
+        const std::array ids{source.sceneBodyRoles()[1]};
+        const auto original = source.sceneFrame(ids);
+        const auto stamp = source.sourceStamp();
+        PhysicsBranchWork parent{category == 4 ? 6U : 32U};
+        JoltCohortInputs<1> input{
+            {input_.desired[0]}, {input_.masses[0]}, input_.scenario.agent.maximumAcceleration};
+        auto branch = SingleNativeCohort::captureOwned<SingleCohortOwner>(
+            source, ids, input, 0, {16384, interval, 0}, parent);
+        const auto actuator = source.actuationObservation();
+        requireInputs(actuator.has_value(), "native driver gravity is an observed physical fact");
+        const Vec3 offset{0, 0, input_.scenario.agent.radius + input_.scenario.agent.halfHeight};
+        NavigationMotionStep sourceStep;
+        sourceStep.state.transform.translation = original.positions[0] - offset;
+        sourceStep.state.linearVelocity = original.velocities[0];
+        const CohortMotionDriverSource closed{sourceStep, actuator->worldGravity, interval};
+        NavigationMotionDriverSettings settings;
+        settings.predictionSteps = 1;
+        settings.horizon = interval;
+        NavigationMotionEnvironment environment;
+        environment.gravity = actuator->worldGravity;
+        const motion_detail::MotionDriverRolloutInput request{
+            settings, environment, sourceStep.state, interval};
+        const VelocityControlMap map{
+            {{input_.desired[0], input_.desired[0] * -1.F, {}, {}, {}, {}, {}}}};
+        NavigationMotionControl a, b;
+        a.throttle = 1;
+        b.brake = 1;
+        std::size_t modelWork{}, evaluations{}, reused{};
+        const auto rejects = [](auto&& operation) {
+            bool refused{};
+            try {
+                operation();
+            } catch (const std::runtime_error&) {
+                refused = true;
+            }
+            requireInputs(refused, "native driver refusal is explicit before reuse/publication");
+        };
+        {
+            PhysicsCohortMotionDriverRollout<1, SingleNativeCohort> rollout{
+                *branch, input.desired, map, closed, 0, offset};
+            requireInputs(rollout.valid(),
+                          "native driver binds the existing Motion rollout contract");
+            if (category == 2) {
+                auto bad = settings;
+                bad.horizon = 2 * interval;
+                rejects([&] {
+                    static_cast<void>(rollout.immediate(
+                        {bad, environment, sourceStep.state, interval}, a, modelWork));
+                });
+                auto changed = sourceStep.state;
+                changed.linearVelocity.x += input_.scale;
+                rejects([&] {
+                    static_cast<void>(rollout.immediate(
+                        {settings, environment, changed, interval}, a, modelWork));
+                });
+                auto gravity = environment;
+                gravity.gravity.x += input_.scale;
+                rejects([&] {
+                    static_cast<void>(rollout.immediate(
+                        {settings, gravity, sourceStep.state, interval}, a, modelWork));
+                });
+                auto exhausted = std::numeric_limits<std::size_t>::max();
+                rejects([&] { static_cast<void>(rollout.immediate(request, a, exhausted)); });
+                requireInputs(exhausted == std::numeric_limits<std::size_t>::max(),
+                              "integration credit overflow never wraps/refunds");
+                rejects([&] { static_cast<void>(rollout.lastFrame()); });
+            } else if (category == 3) {
+                static_cast<void>(rollout.immediate(request, a, modelWork));
+                const auto first = rollout.lastFrame();
+                static_cast<void>(rollout.immediate(request, b, modelWork));
+                const auto other = rollout.lastFrame();
+                static_cast<void>(rollout.immediate(request, a, modelWork));
+                requireInputs(samePhysicsCohortFrame(first, rollout.lastFrame())
+                                  && !samePhysicsCohortFrame(first, other),
+                              "native driver A/B/A uses the same frozen root");
+            } else if (category == 4) {
+                static_cast<void>(rollout.immediate(request, a, modelWork));
+                rejects([&] { static_cast<void>(rollout.immediate(request, b, modelWork)); });
+                rejects([&] { static_cast<void>(rollout.immediate(request, a, modelWork)); });
+                rejects([&] { static_cast<void>(rollout.lastFrame()); });
+                requireInputs(!rollout.valid(),
+                              "failed branch cannot reuse its older successful key");
+            } else {
+                const auto first = rollout.evaluate(request, a, modelWork);
+                auto same = a;
+                if (category == 1)
+                    same.yaw = .5F;
+                const auto immediate = rollout.immediate(request, same, modelWork);
+                const auto sameState = [](const NavigationMotionState& x,
+                                          const NavigationMotionState& y) {
+                    return x.transform == y.transform && x.linearVelocity == y.linearVelocity
+                           && x.angularVelocity == y.angularVelocity
+                           && x.engineSpeedRadians == y.engineSpeedRadians && x.gear == y.gear;
+                };
+                requireInputs(
+                    sameState(first.horizon, immediate.state)
+                        && sameState(first.immediate.state, immediate.state),
+                    "one-period horizon and identical decoded controls share the actual response");
+                if (category == 0) {
+                    const auto predicted = rollout.lastFrame();
+                    const auto result =
+                        branch->applySource(source, 0, PhysicsApplicationPermission::permitted);
+                    requireInputs(
+                        std::holds_alternative<PhysicsStepResult>(result)
+                            && std::get<PhysicsStepResult>(result).succeeded()
+                            && samePhysicsCohortFrame(source.sceneFrame(ids), predicted),
+                        "native driver candidate applies once through the original source gate");
+                }
+            }
+            evaluations = rollout.evaluationCount();
+            reused = rollout.reuseCount();
+        }
+        const std::array<std::size_t, 5> parents{7, 5, 3, 9, 6}, models{1, 1, 0, 3, 2},
+            counts{1, 1, 0, 3, 1}, reuse{1, 1, 0, 0, 0};
+        const auto group = static_cast<std::size_t>(category);
+        requireInputs(
+            parent.used() == parents[group] && modelWork == models[group]
+                && evaluations == counts[group] && reused == reuse[group],
+            "native driver reports successful evaluations, reuse and all spent attempts exactly");
+        const auto updates = scope.counter.calls.load(std::memory_order_relaxed);
+        requireInputs(updates == (category == 0 ? 1U : 0U),
+                      "native calculation/refusal never advances the source");
+        if (category != 0)
+            requireInputs(source.currentSource(stamp)
+                              && samePhysicsCohortFrame(source.sceneFrame(ids), original),
+                          "native driver keeps the captured source unchanged");
+        const auto memory = branch->memoryBudget();
+        branch.reset();
+        requireInputs(memory->used() == 0,
+                      "native driver leaves no branch storage after scope release");
+        std::cout << "native_cohort_driver category=" << category << " variant=" << variant
+                  << " model_work=" << modelWork << " parent_work=" << parent.used()
+                  << " evaluations=" << evaluations << " reused=" << reused
+                  << " source_updates=" << updates << " released=1\n";
     }
     void unsupportedCapture() {
         const auto quote = joltWorkerRequirements(context_, 0);
@@ -730,6 +881,7 @@ int main(int argc, char** argv) {
                 fitScene.initialize(true);
                 fitScene.captureOwnerContract(category, variant);
                 fitScene.nativeBranchContract(category, variant);
+                fitScene.nativeDriverContract(category, variant);
                 fitScene.fittingContract(category, variant);
             }
         }
