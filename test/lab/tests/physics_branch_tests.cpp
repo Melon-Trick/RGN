@@ -34,6 +34,7 @@
 #include <span>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <variant>
 
@@ -63,15 +64,15 @@
     #include "support/ground_world_fixture_contract.h"
     #include "support/physical_preparation_contract.h"
     #include "support/reserved_physical_journey_contract.h"
+    #include "support/service_applied_source_contract.h"
     #include "support/service_capture_contract.h"
+    #include "support/service_completion_contract.h"
+    #include "support/service_deferred_arrival_contract.h"
     #include "support/service_owned_terminal_contract.h"
     #include "support/service_terminal_contract.h"
+    #include "support/service_tracking_stop_contract.h"
     #include "support/terminal_prepared_contract.h"
     #include "support/tracking_prepared_stop_contract.h"
-    #include "support/service_tracking_stop_contract.h"
-    #include "support/service_deferred_arrival_contract.h"
-    #include "support/service_completion_contract.h"
-    #include "support/service_applied_source_contract.h"
 #endif
 
 // Jolt's prelude precedes its narrower headers.
@@ -909,6 +910,8 @@ void physicalAdmissionContracts() {
 int main(int argc, char** argv) {
     try {
 #if defined(RGN_HAS_GROUND)
+        if (argc == 3 && std::string_view{argv[1]} == "--physical-cohort-completion")
+            return test::service_applied_source::cohort::runCLI(argv[2]);
         if (argc > 1)
             return test::ground::runAttemptJourney(argc, argv);
 #else

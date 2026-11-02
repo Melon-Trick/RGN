@@ -19,6 +19,7 @@
 #include <rgn/test_lab/scenario.h>
 #include <rgn/test_lab/terrain.h>
 
+#include <concepts>
 #include <cstddef>
 #include <iostream>
 #include <memory>
@@ -47,34 +48,91 @@ using physical_preparation::Outcome;
 // No second World, copied configuration, alternate route algorithm or model
 // shim. The prototype controller below only prepares a reference under rollback;
 // Service owns logical execution, WorldAttempt alone applies the physical body.
+// Pure reference construction shared by owning and borrowed fixture sessions.
+inline MovementController referenceController(const NavigationService& service,
+                                              NavigationAgentHandle agent,
+                                              const NavigationAgentSettings& settings) {
+    MovementController result{settings.profile(), settings.tracking};
+    const auto plan = service.motionPlan(agent);
+    require(plan && plan->segmentCount() == 1 && plan->segment(0)
+                && result.setMotionPlan(*plan->segment(0)),
+            "direct reference uses the identical immutable Service leaf");
+    return result;
+}
+// Borrowed session contract: this stable Service and generational agent outlive
+// every synchronous use. No ownership, registration, authority or quota is
+// acquired by copying the view; the host serializes all participating owners.
+struct SessionView {
+    NavigationService& service;
+    NavigationAgentHandle agent;
+    MovementController referenceController(const NavigationAgentSettings& settings) const {
+        return service_capture::referenceController(service, agent, settings);
+    }
+};
+inline SessionView registerSession(NavigationService& service,
+                                   const ground::GroundFixtureSource& source,
+                                   const NavigationAgentSettings& settings,
+                                   Vec3 start,
+                                   Vec3 goal) {
+    auto provider = std::make_shared<GroundNavigationProvider>();
+    require(bool(provider->build(source.terrain.geometry(), source.bounds, source.settings))
+                && bool(service.registerProvider(provider)),
+            "service provider uses original terrain, bounds and build configuration");
+    const auto handle =
+        service.registerAgent(settings.profile(), settings.tracking, settings.observation);
+    require(bool(handle), "service owns the same configured physical profile");
+    require(bool(service.navigate(*handle, start, goal)), "service owns its ordered Ground route");
+    return {service, *handle};
+}
 struct Session {
     NavigationService service;
     NavigationAgentHandle agent;
-
     Session(const ground::GroundFixtureSource& source,
             const NavigationAgentSettings& settings,
             Vec3 start,
-            Vec3 goal) {
-        auto provider = std::make_shared<GroundNavigationProvider>();
-        require(bool(provider->build(source.terrain.geometry(), source.bounds, source.settings))
-                    && bool(service.registerProvider(provider)),
-                "service provider uses original terrain, bounds and build configuration");
-        const auto handle =
-            service.registerAgent(settings.profile(), settings.tracking, settings.observation);
-        require(bool(handle), "service owns the same configured physical profile");
-        agent = *handle;
-        require(bool(service.navigate(agent, start, goal)),
-                "service owns its ordered Ground route");
+            Vec3 goal)
+        : agent(registerSession(service, source, settings, start, goal).agent) {}
+    SessionView view() noexcept {
+        return {service, agent};
     }
     MovementController referenceController(const NavigationAgentSettings& settings) const {
-        MovementController result{settings.profile(), settings.tracking};
-        const auto plan = service.motionPlan(agent);
-        require(plan && plan->segmentCount() == 1 && plan->segment(0)
-                    && result.setMotionPlan(*plan->segment(0)),
-                "direct reference uses the identical immutable Service leaf");
-        return result;
+        return service_capture::referenceController(service, agent, settings);
     }
 };
+// Static scope port: configure the same native session and call the consumer
+// synchronously with its view. Owners outlive the callback; no borrowed result
+// may escape. Only composition selects own-Service versus shared-Service life.
+struct OwnedSessionScope {
+    template <class Operation>
+    decltype(auto) operator()(const ground::GroundFixtureSource& source,
+                              const NavigationAgentSettings& settings,
+                              Vec3 start,
+                              Vec3 goal,
+                              const Operation& operation) const {
+        Session session{source, settings, start, goal};
+        return operation(session.view());
+    }
+};
+struct BorrowedSessionScope {
+    NavigationService& service;
+    template <class Operation>
+    decltype(auto) operator()(const ground::GroundFixtureSource& source,
+                              const NavigationAgentSettings& settings,
+                              Vec3 start,
+                              Vec3 goal,
+                              const Operation& operation) const {
+        return operation(registerSession(service, source, settings, start, goal));
+    }
+};
+template <class Scope>
+concept SessionScope = requires(const Scope& scope,
+                                const ground::GroundFixtureSource& source,
+                                const NavigationAgentSettings& settings,
+                                Vec3 point,
+                                int (*consume)(SessionView)) {
+    { scope(source, settings, point, point, consume) } -> std::same_as<int>;
+};
+static_assert(SessionScope<OwnedSessionScope> && SessionScope<BorrowedSessionScope>);
 
 inline bool admitted(Session& session, Fixture& f, Outcome outcome) {
     require(session.service.setReservationExecution(session.agent,

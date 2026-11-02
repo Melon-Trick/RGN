@@ -444,10 +444,12 @@ Counts execute(service_tracking_stop::Context& f,
 }
 // One borrowed journey scope: the original World, work ledger, finite grant
 // and single-worker admission survive every explicitly authorized leg. The
-// callable must finish/dispose a leg's attempt before beginning the next one,
+// callable must finish/dispose a leg's attempt before beginning the next one
+// on the SAME journey; independent owners may coexist in the host's cohort.
 // and retain no borrowed owner after return. No resources/credits are reset.
-template <class Operation>
-decltype(auto) withContext(float scale, bool turn, const Operation& operation) {
+template <service_capture::SessionScope Scope, class Operation>
+decltype(auto)
+withScopedContext(float scale, bool turn, const Scope& scope, const Operation& operation) {
     using Result = std::invoke_result_t<const Operation&, service_tracking_stop::Context&>;
     static_assert(!std::is_reference_v<Result>, "journey scope cannot return an owner borrow");
     return withSourceFixture(
@@ -482,26 +484,41 @@ decltype(auto) withContext(float scale, bool turn, const Operation& operation) {
             const auto requestedGoal = start
                                        + (turn ? Vec3{0, -1, 0} : Vec3{1, 0, 0})
                                              * (2 * settings.tracking.arrivalTolerance);
-            service_capture::Session session{build, settings, start, requestedGoal};
-            const auto plan = session.service.motionPlan(session.agent);
-            const auto goal = plan->segment(0)->path().points.back().position;
-            const auto needed = PhysicsWorldAttempt::requirements(world, 16384, 0);
-            auto memory = std::make_shared<RetainedMemoryBudget>(needed.totalBytes);
-            PhysicsWorkerBudget workers{memory, 1, 0};
-            const auto speed = scenario.agent.maximumSpeed;
-            const VelocityControlMap map{
-                {{Vec3{speed, 0, 0}, {}, Vec3{0, speed, 0}, {}, {}, {}, Vec3{0, 0, speed}}}};
-            auto grant =
-                regionGrant(build, scenario, offset, float(journey.elapsed) * scenario.timeStep);
-            require(session.service.setReservationExecution(
-                        session.agent,
-                        NavigationReservationExecution{}.source(grant).owner(1, 1).body(
-                            scenario.agent.radius + scenario.agent.halfHeight, offset)),
-                    "one exclusive finite region grant bound before the approach");
-            service_tracking_stop::Context f{
-                journey, session, workers, *memory, map, grant, goal, scale};
-            return operation(f);
+            return scope(
+                build,
+                settings,
+                start,
+                requestedGoal,
+                [&](service_capture::SessionView session) -> Result {
+                    const auto plan = session.service.motionPlan(session.agent);
+                    const auto goal = plan->segment(0)->path().points.back().position;
+                    const auto needed = PhysicsWorldAttempt::requirements(world, 16384, 0);
+                    auto memory = std::make_shared<RetainedMemoryBudget>(needed.totalBytes);
+                    PhysicsWorkerBudget workers{memory, 1, 0};
+                    const auto speed = scenario.agent.maximumSpeed;
+                    const VelocityControlMap map{{{Vec3{speed, 0, 0},
+                                                   {},
+                                                   Vec3{0, speed, 0},
+                                                   {},
+                                                   {},
+                                                   {},
+                                                   Vec3{0, 0, speed}}}};
+                    auto grant = regionGrant(
+                        build, scenario, offset, float(journey.elapsed) * scenario.timeStep);
+                    require(session.service.setReservationExecution(
+                                session.agent,
+                                NavigationReservationExecution{}.source(grant).owner(1, 1).body(
+                                    scenario.agent.radius + scenario.agent.halfHeight, offset)),
+                            "one exclusive finite region grant bound before the approach");
+                    service_tracking_stop::Context f{
+                        journey, session, workers, *memory, map, grant, goal, scale};
+                    return operation(f);
+                });
         });
+}
+template <class Operation>
+decltype(auto) withContext(float scale, bool turn, const Operation& operation) {
+    return withScopedContext(scale, turn, service_capture::OwnedSessionScope{}, operation);
 }
 template <class Completed>
 Counts runCase(float scale, bool turn, Mode mode, bool searchLimited, const Completed& completed) {

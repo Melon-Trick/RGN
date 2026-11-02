@@ -371,8 +371,13 @@ survivent à tous les swaps ; aucune autorité physique ou validité future n’
 créée. Le budget Service existant admet O(N) metadata, sans nouvelle limite.
 30 cohortes/cinq catégories et10 sous-cohortes de1/2/3/4/6 membres par OS ;
 la référence individuelle conserve5 succès avant1 refus. L’API individuelle
-reste utile et n’est pas présentée comme atomique en groupe. Le raccord aux
-observations physiques collectives réelles reste à qualifier avant exposition.
+reste utile et n’est pas présentée comme atomique en groupe. Le [raccord privé
+aux observations physiques](../test/benchmarks/reports/physical-cohort-completion-20261102/README.md)
+lit maintenant chaque application réelle avant le batch, sans prendre de claim
+sur refus de source. Les scopes de session possédés/empruntés partagent le même
+parcours ;30 cohortes/cinq catégories et180 jambes par OS. Les trois Worlds ont
+des contacts, horloges et réservations indépendants : qualifier les pas/contacts
+partagés et les parités physiques publiques avant toute exposition générale.
 Le même clear préparé est [réutilisé par l’interruption Action](../test/benchmarks/reports/action-interruption-publication-20261102/README.md) :
 diagnostic best effort avant annulation, rétention jusqu’au résultat. Une faute
 de diagnostic ne peut plus faire sortir une exception après annulation partielle ;

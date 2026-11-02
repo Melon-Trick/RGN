@@ -986,17 +986,24 @@ O(N log N), publication O(N) sans allocation/query/réclamation.
 12 refus de forme/21 replays ; cinq seuls CTests directs par OS, puis seuls
 témoins modifiés, et14 revues passent.12 526 anciennes lignes exactes hors
 fins de ligne ; boucle individuelle témoin5 clôtures avant1 refus conservée.
-Suite : composer cette admission avec les observations physiques réelles de
-la cohorte, sources/crédits cumulés et sérialisation hôte. Le noyau privé de
-cycle de vie ne qualifie pas les contacts denses partagés ; autres perturbations/
-actions et parités physiques publiques restent ouvertes.128/222,11 tickets inchangés.
+Le [raccord physique collectif privé](test/benchmarks/reports/physical-cohort-completion-20261102/README.md)
+lit tous les Worlds avant le batch natif ; SessionView et les scopes possédés/
+empruntés réutilisent le même noyau de parcours.30 cohortes/cinq catégories par
+OS,180 jambes physiques/17 625 pas,108 clôtures/24 cohortes non publiées à l’aller ;
+chaque retour est explicitement autorisé, sous grants/ledgers originaux.174 crédits
+de lecture consommés, sans retry ni application ajoutée. Six seuls CTests par OS,
+12 revues et12 364 anciennes lignes exactes ; aucune nouvelle API publique.
+Trois Worlds indépendants, horloges/réservations propres : contacts couplés et
+réservations communes ne sont pas qualifiés. Suite : propriétaire de pas/contact
+partagé, perturbations sur corps actifs, actions et parités physiques publiques.
+128/222,11 tickets inchangés.
 L’[interruption native sous pression mémoire](test/benchmarks/reports/action-interruption-publication-20261102/README.md)
 réutilise maintenant le clear préparé Motion et le diagnostic best effort :
 plus d’exception de message après annulation partielle. Rouge/vert Windows/Linux,
 30 cas/cinq catégories par OS,24 annulations/six refus et18 fautes injectées ;
 trois seuls CTests directs, quatre revues et200 anciennes lignes exactes par OS.
 Aucun arrêt/contact physique externe déduit des observations fournies ; raccord
-collectif aux observations réelles et autres reset/annulations encore ouverts.
+des contacts partagés et autres reset/annulations encore ouverts.
 
 Revue ARCH-001/KIN-001/LINT-002 : prepareMovingFormation garde une complexité42
 héritée, sur un fichier identique à la référence. Son ownership lié, puis reset
@@ -1435,7 +1442,7 @@ plus d’exception de message après annulation partielle. Rouge/vert Windows/Li
 30 cas/cinq catégories par OS,24 annulations/six refus et18 fautes injectées ;
 trois seuls CTests directs, quatre revues et200 anciennes lignes exactes par OS.
 Aucun arrêt/contact physique externe déduit des observations fournies ; raccord
-collectif aux observations réelles et autres reset/annulations encore ouverts.
+des contacts partagés et autres reset/annulations encore ouverts.
 
 Le [contexte physique privé](test/benchmarks/reports/lab-context-owner-20261031/README.md) conserve les opérations
 et leurs ressources sous un contrat statique commun ; trois unités qualifiées,

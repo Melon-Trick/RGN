@@ -59,6 +59,13 @@ add_test(NAME rgn.lab-physics-branch COMMAND rgn.lab-physics-branch)
 set_tests_properties(rgn.lab-physics-branch PROPERTIES LABELS "lab;physics;branch;regression" TIMEOUT 120)
 
 if(RGN_NATIVE_ENABLE_GROUND)
+    # Independent source and logical admission categories, same physical journey kernel.
+    foreach(category RANGE 0 4)
+        add_test(NAME rgn.lab-physical-cohort-${category} COMMAND rgn.lab-physics-branch
+            --physical-cohort-completion ${category})
+        set_tests_properties(rgn.lab-physical-cohort-${category} PROPERTIES
+            LABELS "lab;physics;cohort;regression" TIMEOUT 120)
+    endforeach()
     # Original terminal refusals: same CLI, source settings, horizons and budgets.
     # Reuse the executable; each explicit test owns one overwritten trace path.
     add_test(NAME rgn.lab-terminal-linear COMMAND rgn.lab-physics-branch

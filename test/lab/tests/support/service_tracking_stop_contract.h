@@ -77,7 +77,7 @@ public:
 
 struct Context {
     AttemptJourney& journey;
-    service_capture::Session& session;
+    service_capture::SessionView session;
     const IPhysicsWorkerAdmission& workers;
     const RetainedMemoryBudget& memory;
     const VelocityControlMap& map;
@@ -415,7 +415,7 @@ inline std::size_t runCase(float scale, bool turn, Mode mode, bool late, bool co
             const auto speed = scenario.agent.maximumSpeed;
             const VelocityControlMap map{
                 {{Vec3{speed, 0, 0}, {}, Vec3{0, speed, 0}, {}, {}, {}, Vec3{0, 0, speed}}}};
-            Context f{journey, session, workers, *memory, map, nullptr, goal, scale};
+            Context f{journey, session.view(), workers, *memory, map, nullptr, goal, scale};
             f.reservation = reference(f, cursor, mode, late);
             require(session.service.setReservationExecution(
                         session.agent,
