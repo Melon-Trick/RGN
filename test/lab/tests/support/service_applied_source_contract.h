@@ -97,11 +97,11 @@ struct Observer {
         const auto invoke = [&] {
             return ground::acknowledgeGroundService({frame.f.session.service,
                                                      frame.completion,
-                                                     frame.attempt,
-                                                     frame.f.journey.world,
-                                                     frame.f.journey.offset,
-                                                     frame.f.journey.control,
-                                                     frame.interval});
+                                                     {frame.attempt,
+                                                      frame.f.journey.world,
+                                                      frame.f.journey.offset,
+                                                      frame.f.journey.control,
+                                                      frame.interval}});
         };
         const auto result =
             mutation == Mutation::quota

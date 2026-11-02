@@ -514,9 +514,19 @@ lignes natives exactes, garde Python identique hors durée ; dix revues propres.
 Cinématique exacte et oracle plat fourni, séparation balayée contrôlée ; aucun
 contact Jolt dense qualifié.10531 frames Windows/10532 Linux, sans promesse
 d’identité inter-OS ; traces candidat/final identiques dans chaque OS.
-Suite : composer l’admission dense avec les observations réelles World/Service,
-sans nouveau port public ni changement de modèle. Autres perturbations/actions,
-enveloppe continue et parités publiques restent ouvertes.128/222,11 tickets inchangés.
+La [lecture physique préparée](../test/benchmarks/reports/applied-motion-read-20261102/README.md)
+est maintenant indépendante de Service : entrée physique empruntée, résultat
+possédant identité/version et valeurs. Le composite existant lit puis acquitte ;
+son ancien corps de conversion est retiré, noyau de rollout fermé inchangé.
+30 paires/cinq catégories par OS :60 pas Jolt réels,18 observations/42 refus,
+ledger cumulé et leases libérées ; un seul CTest Lab par OS et huit revues passent.
+Ancienne sortie native exacte. Deux Worlds indépendants, aucun contact dense
+partagé qualifié ; cette observation historique ne donne aucun droit différé.
+Suite : séparer publication terminale/rétention de l’acquittement natif, puis
+préparer toutes les admissions avant publication collective dans l’autorité
+existante. Une boucle d’acquittements individuels n’est pas atomique. Autres
+perturbations/actions, enveloppe continue et parités publiques restent ouvertes.
+128/222,11 tickets inchangés.
 La [configuration de fixture avant propriétaires](../test/benchmarks/reports/ground-fixture-setup-20261101/README.md)
 est qualifiée séparément : setup const sous concept,Scenario validé avant
 Terrain/Engine/World,wrapper historique identité et exceptions sans retry.

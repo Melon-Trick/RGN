@@ -1,0 +1,20 @@
+{
+  "scratch": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\applied-motion-read-20261102",
+  "logical_files": 144,
+  "logical_bytes": 1294232,
+  "canonical_files": 90,
+  "archive_bytes": 526200,
+  "windows_retired": true,
+  "linux": {
+    "path": "/tmp/rgn-applied-motion-read-20261102",
+    "verified_files": [],
+    "present": false,
+    "scope": "Final scratch absent; completed phases copied earlier. No assertion of complete historical /tmp retention from this final check."
+  },
+  "policy": "Verify every owned workspace file against the archive, then retire only this exact scratch. Configured builds and active references retained. No SDK/worktree or binary copy.",
+  "planned_scratch_bytes": 16777216,
+  "observed_bytes_before_archive": 1294023,
+  "overrun": false,
+  "observed_storage_scope": "Closed workspace size only; not a complete transient peak, SDK footprint or Linux VHD allocation.",
+  "free_bytes_after": 157535535104
+}

@@ -343,8 +343,18 @@ synchrone, sans mutation des acteurs/tables ni référence échappée. Aucun nou
 champ, grant ou exécuteur ; échecs natifs/précoces/source conservent leur priorité.
 30 cas/cinq catégories par OS,36 arrivées denses et24 non-publications, cinq seuls
 CTests directs et dix revues passent. Oracle plat fourni/cinématique exacte ;
-les contacts physiques World/Service denses restent à composer. Aucune nouvelle
-capacité SDK/C/Java/Studio ni identité flottante inter-OS déduite.
+les contacts physiques World/Service denses restent à composer.
+La [lecture appliquée indépendante](../test/benchmarks/reports/applied-motion-read-20261102/README.md)
+sépare maintenant la provenance/observation physique de la clôture Service :
+`PhysicsAppliedMotionInput` ne contient aucun Service/reçu natif ;
+`PhysicsAppliedMotionObservation` possède stamp et valeurs, sans validité future.
+Le composite historique réutilise ce lecteur ; aucune conversion concurrente.
+30 paires/cinq catégories par OS,60 pas Jolt et anciennes sorties exactes ;
+deux Worlds indépendants, pas un contact partagé. L’admission collective doit
+encore préparer toutes les validations puis publier sous l’autorité existante,
+en isolant auparavant la rétention/publication terminale. Ne pas boucler les
+acquittements individuels en les présentant comme une transaction atomique.
+Aucune nouvelle capacité SDK/C/Java/Studio ni identité flottante inter-OS déduite.
 Le scope `java-driven-receipt`
 sélectionne trois seuls gardes Java/ABI ; le main Gradle ciblé est
 `JavaDrivenReceiptTest`. Le scope C distinct `driven-receipt-abi` garde ses

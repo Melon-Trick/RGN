@@ -52,6 +52,7 @@
 #include "support/world_inputs_contract.h"
 
 #if defined(RGN_HAS_GROUND)
+    #include "support/applied_motion_observation_contract.h"
     #include "support/driver_selection_observation_contract.h"
     #include "support/ground_attempt_journey.h"
     #include "support/ground_continuation_contract.h"
@@ -971,6 +972,7 @@ int main(int argc, char** argv) {
         test::service_deferred_arrival::run();
         test::service_completion::run();
         test::service_applied_source::run();
+        test::applied_motion_observation::run();
 #endif
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
