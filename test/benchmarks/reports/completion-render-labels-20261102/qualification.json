@@ -1,0 +1,37 @@
+{
+  "source": "tools/visualization/render_service_completion.py",
+  "lf_sha256": "935348aa1b9bfccba74e954ff48334af112a5f2e183b95d375975c51a351f130",
+  "reference": "../service-observed-completion-20261102",
+  "input_member": "qualification.json",
+  "input_sha256": "9506c443d53189763fc8e6147030c6ef21f93bff8cc295fb2cb56c0306211166",
+  "default_command": [
+    "/usr/bin/python3",
+    "-B",
+    "-X",
+    "utf8",
+    "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/tools/visualization/render_service_completion.py",
+    "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-observed-source-20261102/render-old-input.json",
+    "/tmp/rgn-ground-observed-source-20261102/rendered/default.png"
+  ],
+  "default_exact": true,
+  "default_png_sha256": "d6cd796c67e1cb44dadfbdcfdb2a82dc8c26d7425d82da77e622eb109110fe1b",
+  "invalid_labels_refused_before_writer": true,
+  "custom_command": [
+    "/usr/bin/python3",
+    "-B",
+    "-X",
+    "utf8",
+    "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/tools/visualization/render_service_completion.py",
+    "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/build/ground-observed-source-20261102/render-old-input.json",
+    "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/test/benchmarks/reports/completion-render-labels-20261102/custom.png",
+    "--labels",
+    "But",
+    "Obs.",
+    "Requ\u00eate",
+    "Agent",
+    "R\u00e9serve",
+    "--caption",
+    "Contrats natifs mesur\u00e9s : 30 parcours par OS.\nAffichage param\u00e9tr\u00e9 ; aucune donn\u00e9e de navigation modifi\u00e9e."
+  ],
+  "custom_png_sha256": "3c33b14bc1f1d6191bc4273afabec1dd8bed83f92575bfbe98a41d61fda9b700"
+}

@@ -10,9 +10,16 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 
-def render(qualification: Path, output: Path) -> None:
+def render(qualification: Path, output: Path, *, labels: list[str] | None = None,
+           caption: str | None = None) -> None:
     data = json.loads(qualification.read_text(encoding="utf-8"))
-    labels = ["Arrivée", "Observation", "Publication", "Agent", "Réservation"]
+    if labels is None:
+        labels = ["Arrivée", "Observation", "Publication", "Agent", "Réservation"]
+    if len(labels) != 5:
+        raise ValueError("Expected five labels matching the measured category identities")
+    if caption is None:
+        caption = ("30 parcours et 3245 pas physiques par OS · région réservée pour un seul agent\n"
+                   "Aucun mouvement réappliqué, parking promis ou renouvellement de réservation.")
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.4), sharey=True)
     fig.subplots_adjust(top=.77, bottom=.28, wspace=.12)
     for axis, platform in zip(axes, ("windows", "linux")):
@@ -35,9 +42,7 @@ def render(qualification: Path, output: Path) -> None:
     fig.suptitle("Arrivée observée puis clôture logique du Service", y=.97, fontsize=16)
     fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center",
                bbox_to_anchor=(.5, .9), ncol=2, frameon=False)
-    fig.text(.5, .08, "30 parcours et 3245 pas physiques par OS · région réservée pour un seul agent\n"
-             "Aucun mouvement réappliqué, parking promis ou renouvellement de réservation.",
-             ha="center", fontsize=9)
+    fig.text(.5, .08, caption, ha="center", fontsize=9)
     output.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output, dpi=150)
     plt.close(fig)
@@ -47,5 +52,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("qualification", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--labels", nargs=5)
+    parser.add_argument("--caption")
     arguments = parser.parse_args()
-    render(arguments.qualification, arguments.output)
+    render(arguments.qualification, arguments.output,
+           labels=arguments.labels, caption=arguments.caption)
