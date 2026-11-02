@@ -505,40 +505,53 @@ PhysicsStepPreparation JoltPhysicsContext::prepareStep(const PhysicsActuationObs
     return physics_detail::preparePhysicsStep(source, request, admission);
 }
 
-PhysicsStepResult JoltPhysicsContext::applyStep(const PreparedPhysicsStep& command) {
-    // Invalidate before the first physical mutation, including a later throw or
-    // completed error. Contact callbacks run under this same guarded Update;
-    // they do not write the serialized owner's revision from worker threads.
-    invalidateSource();
-    auto& bodies = physics.GetBodyInterface();
-    bodies.MoveKinematic(obstacleBody,
-                         toPhysics(command.obstaclePosition),
-                         JPH::Quat::sIdentity(),
-                         command.interval);
-    // A zero target still brakes an active body through the same bounded force.
-    // It must not reset Jolt's sleep timer on every servo tick, or a host that
-    // explicitly permits sleeping can never observe solver-owned rest. A nonzero
-    // target wakes the body; contacts retain Jolt's ordinary wake-up semantics.
-    // No velocity, acceleration or position is rounded or overwritten here.
-    bodies.AddForce(agentBody,
-                    toPhysicsVector(command.force),
-                    command.activate ? JPH::EActivation::Activate : JPH::EActivation::DontActivate);
-
-    const auto updateError = physics.Update(command.interval, 1, allocator.get(), jobs.get());
-    observe();
-    PhysicsStepResult result{PhysicsStepPhase::completed,
-                             PhysicsStepFailure::none,
-                             state,
-                             static_cast<double>(command.interval),
-                             static_cast<std::uint32_t>(updateError)};
-    if (updateError != JPH::EPhysicsUpdateError::None) {
-        error = "Jolt reported a physics update error";
-        result.failure = PhysicsStepFailure::backendUpdate;
-    } else if (!result.observation.finite()) {
-        error = "physics observation is not finite";
-        result.failure = PhysicsStepFailure::nonfiniteObservation;
+// Private backend view: owns no body, allocator, source or additional lease.
+// The Context remains the sole physical owner. Preserve command order, source
+// invalidations, collision-step count and error/observation semantics exactly.
+struct JoltPhysicsContext::SceneStepBackend {
+    JoltPhysicsContext& owner;
+    void invalidate() {
+        owner.invalidateSource();
     }
-    return result;
+    void stage(const PreparedPhysicsStep& command) {
+        auto& bodies = owner.physics.GetBodyInterface();
+        bodies.MoveKinematic(owner.obstacleBody,
+                             toPhysics(command.obstaclePosition),
+                             JPH::Quat::sIdentity(),
+                             command.interval);
+        // Zero target brakes without resetting the solver's sleep timer. A
+        // nonzero target wakes the body; contacts keep ordinary wake-up rules.
+        // No pose, velocity or acceleration is rounded or overwritten.
+        bodies.AddForce(owner.agentBody,
+                        toPhysicsVector(command.force),
+                        command.activate ? JPH::EActivation::Activate
+                                         : JPH::EActivation::DontActivate);
+    }
+    JPH::EPhysicsUpdateError update(float interval) {
+        return owner.physics.Update(interval, 1, owner.allocator.get(), owner.jobs.get());
+    }
+    PhysicsStepResult complete(JPH::EPhysicsUpdateError updateError, float interval) {
+        owner.observe();
+        PhysicsStepResult result{PhysicsStepPhase::completed,
+                                 PhysicsStepFailure::none,
+                                 owner.state,
+                                 static_cast<double>(interval),
+                                 static_cast<std::uint32_t>(updateError)};
+        if (updateError != JPH::EPhysicsUpdateError::None) {
+            owner.error = "Jolt reported a physics update error";
+            result.failure = PhysicsStepFailure::backendUpdate;
+        } else if (!result.observation.finite()) {
+            owner.error = "physics observation is not finite";
+            result.failure = PhysicsStepFailure::nonfiniteObservation;
+        }
+        return result;
+    }
+};
+PhysicsStepResult JoltPhysicsContext::applyStep(const PreparedPhysicsStep& command) {
+    // Invalidate before physical writes, including a later throw or completed
+    // error. Contact callbacks do not mutate this serialized source revision.
+    SceneStepBackend backend{*this};
+    return applyPhysicsSceneStep(backend, command);
 }
 
 std::optional<PhysicsActuationObservation> JoltPhysicsContext::actuationObservation() const {

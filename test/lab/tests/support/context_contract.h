@@ -15,6 +15,7 @@
 #include <string>
 
 #include "../../src/physics/context.h"
+#include "../../src/physics/step_preparation.h"
 #include "world_inputs_contract.h"
 
 namespace rgn::test_lab::test::context_contract {
@@ -281,7 +282,145 @@ void runAdapter(std::array<std::size_t, 5>& counts) {
             stepCase<Context>(scale, outcome, counts[4]);
     }
 }
+
+namespace scene {
+enum class Outcome {
+    ready,
+    backendFailure,
+    stageException,
+    updateException,
+    completionException
+};
+enum class Event {
+    invalidated,
+    staged,
+    updated,
+    completed
+};
+enum class Code {
+    success,
+    failed
+};
+struct Command {
+    float interval;
+    std::size_t bodies;
+};
+struct Facts {
+    Code code;
+    float interval;
+    std::size_t staged;
+};
+// Scripted sequencing adapter only: member writes are counters, not a physical
+// response/contact model. Real Jolt consumers replay the same extracted kernel.
+struct Backend {
+    Outcome outcome;
+    std::array<Event, 4> events{};
+    std::size_t count{}, revision{}, staged{}, updates{}, completions{};
+    float interval{};
+    void event(Event value) {
+        events.at(count++) = value;
+    }
+    void invalidate() {
+        ++revision;
+        event(Event::invalidated);
+    }
+    void stage(const Command& command) {
+        event(Event::staged);
+        for (std::size_t i = 0; i < command.bodies; ++i) {
+            ++staged;
+            if (outcome == Outcome::stageException && i == command.bodies / 2)
+                throw FixtureFailure{};
+        }
+    }
+    Code update(float requested) {
+        event(Event::updated);
+        ++updates;
+        interval = requested;
+        if (outcome == Outcome::updateException)
+            throw FixtureFailure{};
+        return outcome == Outcome::backendFailure ? Code::failed : Code::success;
+    }
+    Facts complete(Code code, float requested) {
+        event(Event::completed);
+        ++completions;
+        ++revision;
+        requireInputs(requested == interval, "completion keeps the original scene interval");
+        if (outcome == Outcome::completionException)
+            throw FixtureFailure{};
+        return {code, requested, staged};
+    }
+};
+static_assert(PhysicsSceneStepBackend<Backend, Command>);
+struct BorrowingBackend {
+    Backend backend{Outcome::ready};
+    Facts facts{};
+    void invalidate() {
+        backend.invalidate();
+    }
+    void stage(const Command& command) {
+        backend.stage(command);
+    }
+    Code update(float interval) {
+        return backend.update(interval);
+    }
+    Facts& complete(Code, float) {
+        return facts;
+    }
+};
+static_assert(!PhysicsSceneStepBackend<BorrowingBackend, Command>);
+inline void runCase(float scale, std::size_t bodies, Outcome outcome) {
+    Backend backend{outcome};
+    const Command command{scale / 128, bodies};
+    std::optional<Facts> facts;
+    bool threw{};
+    try {
+        facts = applyPhysicsSceneStep(backend, command);
+    } catch (const FixtureFailure&) {
+        threw = true;
+    }
+    const bool updated = outcome != Outcome::stageException;
+    const bool completed = updated && outcome != Outcome::updateException;
+    const bool returned = outcome == Outcome::ready || outcome == Outcome::backendFailure;
+    requireInputs(
+        threw != returned && bool(facts) == returned && backend.updates == std::size_t(updated)
+            && backend.completions == std::size_t(completed)
+            && backend.revision == 1 + std::size_t(completed),
+        "one invalidation before writes, one scene update, original exception without retry");
+    const std::array order{Event::invalidated, Event::staged, Event::updated, Event::completed};
+    requireInputs(backend.count == 2 + std::size_t(updated) + std::size_t(completed),
+                  "only reached scene stages emit their facts");
+    for (std::size_t i = 0; i < backend.count; ++i)
+        requireInputs(backend.events[i] == order[i],
+                      "staging precedes the one shared advance and completion");
+    requireInputs(
+        backend.staged == (updated ? bodies : bodies / 2 + 1),
+        "all members stage before advancement; thrown staging is not silently rolled back");
+    if (facts)
+        requireInputs(facts->staged == bodies && facts->interval == command.interval
+                          && (facts->code == Code::failed) == (outcome == Outcome::backendFailure),
+                      "owned result preserves backend refusal and exact command interval");
+    std::cout << "physics_scene_step_case scale=" << scale << " bodies=" << bodies
+              << " category=" << int(outcome) << " staged=" << backend.staged
+              << " updates=" << backend.updates << " completed=" << backend.completions
+              << " threw=" << threw << '\n';
+}
 inline void run() {
+    std::cout << "physics_scene_step_contract_begin\n";
+    for (float scale : {.5F, 1.F, 2.F})
+        for (std::size_t bodies : {1U, 2U, 3U})
+            for (auto outcome : {Outcome::ready,
+                                 Outcome::backendFailure,
+                                 Outcome::stageException,
+                                 Outcome::updateException,
+                                 Outcome::completionException})
+                runCase(scale, bodies, outcome);
+    std::cout << "physics_scene_step_contract cases=45 categories=5 updates=36 completions=27 "
+                 "exceptions=27\n";
+}
+} // namespace scene
+
+inline void run() {
+    scene::run();
     std::array<std::size_t, 5> counts{};
     runAdapter<LocalContext>(counts);
     runAdapter<WrappedContext>(counts);

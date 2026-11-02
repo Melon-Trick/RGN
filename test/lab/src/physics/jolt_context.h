@@ -230,6 +230,7 @@ private:
     void invalidateSource() noexcept;
     explicit JoltPhysicsContext(PhysicsWorkerLease);
     void initializeBackend(const ResourceProfile&, int workerThreads);
+    struct SceneStepBackend;
     friend class JoltPhysicsBranch;
     friend class ::rgn::test_lab::PhysicsWorld;
     friend struct JoltPhysicsContextTestAccess;

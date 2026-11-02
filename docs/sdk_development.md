@@ -378,6 +378,11 @@ sur refus de source. Les scopes de session possédés/empruntés partagent le m�
 parcours ;30 cohortes/cinq catégories et180 jambes par OS. Les trois Worlds ont
 des contacts, horloges et réservations indépendants : qualifier les pas/contacts
 partagés et les parités physiques publiques avant toute exposition générale.
+Le [noyau privé du pas de scène](../test/benchmarks/reports/physics-scene-step-kernel-20261102/README.md)
+compose désormais source invalidée, commandes stagées, un seul Update puis
+observation/résultat. Le backend conserve le sens des corps, erreurs et coûts ;
+aucun retour emprunté ou retry. Ce contrat sans Jolt est qualifié, mais le
+backend réel garde son Context mono-agent avant séparation scène/corps.
 Le scope `lab-physical-cohort` sélectionne ses cinq catégories ; le composer
 avec `lab-physics-branch` si les propriétaires communs changent. [Sélection
 qualifiée séparément](../test/benchmarks/reports/physical-cohort-scope-20261102/README.md), sans nouveau passage natif.

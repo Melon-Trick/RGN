@@ -471,8 +471,14 @@ chaque retour est explicitement autorisé, sous grants/ledgers originaux.174 cr�
 de lecture consommés, sans retry ni application ajoutée. Six seuls CTests par OS,
 12 revues et12 364 anciennes lignes exactes ; aucune nouvelle API publique.
 Trois Worlds indépendants, horloges/réservations propres : contacts couplés et
-réservations communes ne sont pas qualifiés. Suite : propriétaire de pas/contact
-partagé, perturbations sur corps actifs, actions et parités physiques publiques.
+réservations communes ne sont pas qualifiés. Le [noyau de pas de scène](test/benchmarks/reports/physics-scene-step-kernel-20261102/README.md)
+sépare maintenant invalidation, staging, unique Update et observation/résultat
+derrière un contrat statique sans Jolt ; le Context conserve corps/solveur.
+45 cas de protocole/cinq catégories par OS, dix seuls CTests et huit revues ;
+13 704 anciennes lignes conservées hors deux métriques CPU de19 JSON. Quotes,
+crédits et les180 jambes/17 625 vrais pas des cohortes restent identiques.
+Suite : séparer état/ressources de scène et bindings/observations corporelles,
+puis qualifier contacts réellement partagés, perturbations actives et parités.
 Le [scope direct](test/benchmarks/reports/physical-cohort-scope-20261102/README.md)
 `lab-physical-cohort` sélectionne ses cinq catégories ; composer avec
 `lab-physics-branch` pour les propriétaires communs.20 tests Python exacts par OS,

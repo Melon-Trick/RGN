@@ -15,6 +15,7 @@
 #include <span>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <variant>
 
@@ -172,6 +173,38 @@ concept PhysicsContext = requires(Context& context,
     { observed.prepareStep(actuator, value, time, time) } -> std::same_as<PhysicsStepPreparation>;
     { context.applyStep(command) } -> std::same_as<PhysicsStepResult>;
 };
+
+// Serialized scene-application contract, independent of body count/actuator.
+// The host admits a prepared command bound to this unchanged scene first. All
+// commands stage before ONE backend advance; completion observes that same
+// advance and returns owned facts, including backend errors. No owner/borrow
+// escapes. Exceptions propagate unchanged: no retry, rollback, clock or quota
+// renewal is invented, and an invoked backend can already have physical effects.
+// Staging never advances the solver; completion never stages or advances again.
+template <class Backend, class Command>
+concept PhysicsSceneStepBackend = requires(Backend& backend, const Command& command) {
+    { command.interval } -> std::same_as<const float&>;
+    { backend.invalidate() } -> std::same_as<void>;
+    { backend.stage(command) } -> std::same_as<void>;
+    { backend.update(command.interval) } -> std::copy_constructible;
+    backend.complete(backend.update(command.interval), command.interval);
+    requires(!std::is_reference_v<decltype(backend.complete(backend.update(command.interval),
+                                                            command.interval))>);
+    requires(!std::is_void_v<decltype(backend.complete(backend.update(command.interval),
+                                                       command.interval))>);
+};
+// O(1) own sequencing time and fixed stack storage, no allocation, body copy
+// or retained state. Command staging over B bodies, solver work/contact jobs,
+// observation, diagnostics, locks, callbacks and reclamation are backend costs.
+// This extracts ownership/order, not an asymptotic or measured CPU improvement.
+template <class Backend, class Command>
+    requires PhysicsSceneStepBackend<Backend, Command>
+auto applyPhysicsSceneStep(Backend& backend, const Command& command) {
+    backend.invalidate();
+    backend.stage(command);
+    const auto updated = backend.update(command.interval);
+    return backend.complete(updated, command.interval);
+}
 
 // Composition supplies one new independent context after public validation.
 // A refused/throwing prepare cannot replace the live owner; diagnostic transfer
