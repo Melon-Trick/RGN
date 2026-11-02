@@ -270,6 +270,7 @@ set(RGN_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/session/execution/movement_command.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/session/execution/movement_departure.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/session/execution/movement_acknowledgement.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/session/execution/service_cohort.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/session/execution/action_proposal.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/session/execution/action_completion.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/session/navigation_service_driven_actions.cpp"

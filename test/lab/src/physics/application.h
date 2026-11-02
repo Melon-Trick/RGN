@@ -15,8 +15,10 @@ enum class PhysicsApplicationPermission {
 };
 enum class PhysicsApplicationRefusal {
     permissionDenied,
-    alreadyAttempted
+    alreadyAttempted,
+    publicationRefused
 };
+using PhysicsApplicationAdmission = std::variant<PhysicsApplicationRefusal, PhysicsBranchFailure>;
 
 // Source/operation refusals have no backend receipt. An invoked application
 // preserves its complete owned receipt, even on completed failure. An exception
@@ -27,7 +29,8 @@ using PhysicsApplicationResult =
 
 template <class Validation>
 concept PhysicsApplicationValidation = requires(Validation& validation) {
-    { std::invoke(validation) } -> std::same_as<PhysicsBranchFailure>;
+    requires std::same_as<std::invoke_result_t<Validation&>, PhysicsBranchFailure>
+                 || std::same_as<std::invoke_result_t<Validation&>, PhysicsApplicationAdmission>;
 };
 template <class Apply>
 concept PhysicsApplicationOperation =
@@ -38,7 +41,9 @@ concept PhysicsApplicationOperation =
 // permission. The validation port owns its source-read credit; reaching that
 // port does not create new work or refresh the captured read-set. Serialize all
 // participating source/configuration/permission owners through application;
-// callbacks may not reenter, escape borrowed data or mutate during validation.
+// callbacks may not reenter or escape borrowed data. After source validation,
+// an owning admission may atomically publish prepared logical state; it must
+// report a typed publication refusal before any physical application if denied.
 // Validate the WHOLE admitted candidate before any application write. Apply is
 // invoked at most once, after consumption, including pre-update refusal/throw.
 // No navigation, publication, source restore, implicit retry or authority transfer.
@@ -60,7 +65,10 @@ template <PhysicsApplicationValidation Validation, PhysicsApplicationOperation A
         return PhysicsApplicationRefusal::alreadyAttempted;
     if (permission != PhysicsApplicationPermission::permitted)
         return PhysicsApplicationRefusal::permissionDenied;
-    const auto checked = std::invoke(validate);
+    const PhysicsApplicationAdmission admitted = std::invoke(validate);
+    if (const auto* refusal = std::get_if<PhysicsApplicationRefusal>(&admitted))
+        return *refusal;
+    const auto checked = std::get<PhysicsBranchFailure>(admitted);
     if (checked != PhysicsBranchFailure::none)
         return checked;
     return std::invoke(apply);

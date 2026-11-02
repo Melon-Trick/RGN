@@ -6,7 +6,9 @@
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
 #include <rgn/motion/control/navigation_driven_step_receipt.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
 
+#include <cstddef>
 #include <optional>
 #include <span>
 
@@ -26,6 +28,65 @@ struct ServiceDrivenPreparation {
         return preparation && preparation->valid() && settings.valid() && observed.valid();
     }
 };
+enum class ServiceCohortStatus {
+    published,
+    invalidRequest,
+    duplicateAgent,
+    resourceRefused,
+    memberRefused,
+    admissionRefused
+};
+enum class ServiceCohortMemberStatus {
+    accepted,
+    invalidAgent,
+    invalidInput,
+    unsupportedContext,
+    wrongOwner,
+    stalePublication,
+    staleRoute,
+    movementRejected,
+    unsupportedResponse
+};
+struct ServiceCohortResult {
+    ServiceCohortStatus status{ServiceCohortStatus::invalidRequest};
+    std::optional<std::size_t> member;
+    ServiceCohortMemberStatus cause{ServiceCohortMemberStatus::accepted};
+    std::optional<NavigationDrivenStatus> driven;
+    std::optional<NavigationReservationConflict> reservation;
+};
+struct ServiceCohortInput {
+    NavigationAgentHandle agent;
+    const ServiceDrivenPreparation& dynamics;
+    ServiceMovementCompletion& completion;
+};
+// Ephemeral synchronous commit port. One-shot, no domain/host query or physical
+// write; false means no publication. Never retain this borrow beyond admit().
+class IServiceCohortPublication {
+public:
+    IServiceCohortPublication() = default;
+    virtual ~IServiceCohortPublication() = default;
+    IServiceCohortPublication(const IServiceCohortPublication&) = delete;
+    IServiceCohortPublication& operator=(const IServiceCohortPublication&) = delete;
+    IServiceCohortPublication(IServiceCohortPublication&&) = delete;
+    IServiceCohortPublication& operator=(IServiceCohortPublication&&) = delete;
+    [[nodiscard]] virtual bool publish() noexcept = 0;
+};
+// Caller serializes Service/agents/providers/configuration AND its own sources.
+// Called once after every member prepares. Source/permission refusal must not
+// publish. Invoke publication before the sole authorized host application;
+// exceptions retain original effects (a committed group is never rolled back).
+// No Service mutation/reentry/controller replacement is allowed in this scope.
+// The caller keeps original typed host refusals/receipts in its owning context.
+class IServiceCohortAdmission {
+public:
+    IServiceCohortAdmission() = default;
+    virtual ~IServiceCohortAdmission() = default;
+    IServiceCohortAdmission(const IServiceCohortAdmission&) = delete;
+    IServiceCohortAdmission& operator=(const IServiceCohortAdmission&) = delete;
+    IServiceCohortAdmission(IServiceCohortAdmission&&) = delete;
+    IServiceCohortAdmission& operator=(IServiceCohortAdmission&&) = delete;
+    virtual void admit(IServiceCohortPublication&) = 0;
+};
 
 // Private composition entry for the existing synchronous Service update. Same
 // agent/formation/input/action gates and action/movement/finish owners as public
@@ -39,6 +100,21 @@ struct ServiceDrivenPreparation {
 // allocation/reclamation and all
 // existing stage costs remain separate. No CPU improvement claimed.
 struct ServiceUpdate {
+    // Private model-following batch, not a new public execution mode. Every
+    // active controller must be continuous, with no action/formation/observation
+    // owner requiring a different transaction. Unsupported contexts explicitly
+    // refuse before producers; public individual semantics remain unchanged.
+    // Preparation owns provisional tracking only. All output/receipt payloads
+    // stage before admission; publication is nonthrowing and retires old payloads
+    // until the entire host admission returns. No work refund or implicit retry.
+    // N <= agent-slot cardinality: O(N log N) own uniqueness/order plus O(N)
+    // budget-admitted metadata, excluding native/host callbacks, queries and
+    // allocation/reclamation. Exactly the existing Service owns every agent.
+    [[nodiscard]] static ServiceCohortResult updateAll(NavigationService&,
+                                                       std::span<const ServiceCohortInput>,
+                                                       float interval,
+                                                       std::span<NavigationServiceOutput>,
+                                                       IServiceCohortAdmission&);
     [[nodiscard]] static NavigationServiceOutput
     update(NavigationService& service,
            NavigationAgentHandle agent,
@@ -77,5 +153,6 @@ struct ServiceUpdate {
 
 private:
     struct CompletionBatch;
+    struct MovementBatch;
 };
 } // namespace rgn::engine_detail

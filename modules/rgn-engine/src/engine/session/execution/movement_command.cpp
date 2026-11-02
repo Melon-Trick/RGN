@@ -4,6 +4,7 @@
 #include <rgn/motion/control/navigation_reservation_execution.h>
 
 #include <optional>
+#include <type_traits>
 #include <utility>
 
 #include "rgn/engine/session/navigation_service.h"
@@ -12,8 +13,10 @@
 #include "rgn/planning/core/navigation_pathing_types.h"
 
 namespace rgn {
-MovementCommand NavigationService::Implementation::MovementStep::computeMovement() {
-    MovementCommand movement;
+NavigationService::Implementation::MovementStep::PreparedMovement
+NavigationService::Implementation::MovementStep::prepareMovement() {
+    PreparedMovement prepared;
+    auto& movement = prepared.movement;
     if (step.dynamics) {
         // Capture before any controller update can complete/replace this segment.
         // This copies an existing certificate value, with O(1) retained space;
@@ -32,24 +35,24 @@ MovementCommand NavigationService::Implementation::MovementStep::computeMovement
                                                                 *step.target.reservationExecution,
                                                                 step.deltaTime,
                                                                 origin);
-            step.target.reservationResult = reserved.reservation;
-            step.driven = std::move(reserved.driven);
+            prepared.reservation = reserved.reservation;
+            prepared.driven = std::move(reserved.driven);
         } else {
-            step.driven = step.dynamics->preparation.prepare(step.target.controller,
-                                                             step.dynamics->settings,
-                                                             step.dynamics->observed,
-                                                             step.deltaTime,
-                                                             origin);
+            prepared.driven = step.dynamics->preparation.prepare(step.target.controller,
+                                                                 step.dynamics->settings,
+                                                                 step.dynamics->observed,
+                                                                 step.deltaTime,
+                                                                 origin);
         }
-        movement = step.driven->movement;
-        if (step.driven->status != NavigationDrivenStatus::parked)
+        movement = prepared.driven->movement;
+        if (prepared.driven->status != NavigationDrivenStatus::parked)
             movement.reachedPathEnd = false;
-        step.driven->movement = movement;
+        prepared.driven->movement = movement;
         if (step.drivenReceipt && movement.valid && origin) {
             // Snapshot the actual prepared segment, including reserved holds and
             // host parking. Cursor completion below may clear this controller;
             // modelSteps is work accounting, never certificate provenance.
-            *step.drivenReceipt = NavigationDrivenStepReceipt{*origin, preparedStamp};
+            prepared.receipt = NavigationDrivenStepReceipt{*origin, preparedStamp};
         }
     } else if (step.target.reservationExecution) {
         const auto reserved = executeReservedMovement(
@@ -58,11 +61,27 @@ MovementCommand NavigationService::Implementation::MovementStep::computeMovement
             step.state,
             step.deltaTime,
             step.target.plan && step.target.plan->departure(step.target.segmentIndex));
-        step.target.reservationResult = reserved.reservation;
+        prepared.reservation = reserved.reservation;
         movement = reserved.movement;
     } else {
         movement = step.target.controller.update(step.state, step.deltaTime);
     }
+    return prepared;
+}
+void NavigationService::Implementation::MovementStep::publishMovement(
+    PreparedMovement&& prepared) noexcept {
+    static_assert(std::is_nothrow_move_assignable_v<decltype(step.driven)>);
+    static_assert(std::is_nothrow_move_assignable_v<std::optional<NavigationDrivenStepReceipt>>);
+    if (prepared.reservation)
+        step.target.reservationResult = prepared.reservation;
+    step.driven = std::move(prepared.driven);
+    if (step.drivenReceipt)
+        *step.drivenReceipt = std::move(prepared.receipt);
+}
+MovementCommand NavigationService::Implementation::MovementStep::computeMovement() {
+    auto prepared = prepareMovement();
+    const auto movement = prepared.movement;
+    publishMovement(std::move(prepared));
     return movement;
 }
 void NavigationService::Implementation::MovementStep::rejectMovement() {

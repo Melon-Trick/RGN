@@ -532,10 +532,16 @@ limites, intention, support et suivi.120 prévisions Jolt communes/360 réponses
 natives par OS ;24 groupes publient72 corps avant24 Updates,96 refus ne publient
 aucun préfixe. Onze seuls CTests par OS, seize revues qualifiées ; anciennes
 sorties,6912 octets de fixture et36 crédits exacts. Aucun mode public ajouté.
-Suite : rattacher requêtes, publications et acquittements collectifs Service à
-cette même source physique ; refus mono-agent conservé.
-Parcours collectifs complets, autres perturbations et parités publiques restent
-ouverts. L’instant déclaré reste fourni par l’hôte, sans preuve de son temps externe.
+La [publication Service commune](test/benchmarks/reports/service-joint-publication-20261102/README.md) est maintenant raccordée :
+préparation/publication partagées avec le mouvement individuel, staging sous
+budget Agent et admission hôte avant le seul Update.120 groupes/360 réponses
+par OS,24 publications/72 reçus puis claims non terminaux,96 refus sans préfixe.
+120 préflights refusent avant callbacks ; quinze seuls CTests par OS,
+dix-huit revues et anciennes sorties exactes. Aucun mode public ajouté.
+Suite : parcours Service collectifs complets, fin réellement au repos,
+perturbations communes puis autres contextes et parités. Formations/actions/
+observation avec replan refusent explicitement dans ce batch privé.
+L’instant déclaré reste fourni par l’hôte, sans preuve de son temps externe.
 Le [scope partagé direct](test/benchmarks/reports/shared-scene-scope-20261102/README.md)
 `lab-shared-scene` sélectionne seulement ses cinq situations ; composer avec
 `lab-physics-branch` pour la capture/le propriétaire commun.21 tests Python exacts

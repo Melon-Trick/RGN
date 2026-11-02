@@ -4,6 +4,7 @@
 #include <rgn/engine/session/navigation_service.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/motion/control/schedule/controller_preparation_access.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/core/navigation_domain_route.h>
@@ -35,8 +36,20 @@ struct NavigationService::Implementation::MovementStep {
         motion_detail::ControllerPreparationAccess::ClearPublication clear_;
         std::string message_;
     };
+    // Unpublished value facts. Controller tracking is provisional under the
+    // caller's outer transaction; no Agent result/receipt is written here.
+    struct PreparedMovement {
+        MovementCommand movement;
+        std::optional<NavigationDrivenMovement> driven;
+        std::optional<NavigationDrivenStepReceipt> receipt;
+        std::optional<NavigationReservationConflict> reservation;
+    };
     StepContext& step;
     [[nodiscard]] NavigationServiceOutput advance();
+    [[nodiscard]] PreparedMovement prepareMovement();
+    // Same owning publication for individual and cohort updates. Fixed value
+    // assignments only; no query, allocation, callback or physical application.
+    void publishMovement(PreparedMovement&&) noexcept;
     static void completeDestination(Agent& target);
     [[nodiscard]] static engine_detail::ServiceCompletionStatus
     admitCompletion(Implementation& service,

@@ -80,8 +80,7 @@ struct JointResponse {
     }
 };
 static_assert(motion_detail::DrivenResponsePreparation<JointResponse>);
-inline MovementController
-nativeController(Vec3 position, Vec3 desired, float scale, const AgentSettings& body) {
+inline NavigationAgentProfile nativeProfile(float scale, const AgentSettings& body) {
     NavigationAgentProfile profile;
     profile.domains = NavigationDomainSet{navigation_domains::volume};
     // Volume oracle uses a sphere enclosing the actual upright capsule.
@@ -90,6 +89,11 @@ nativeController(Vec3 position, Vec3 desired, float scale, const AgentSettings& 
     profile.maximumSpeed = 2 * scale;
     profile.maximumAcceleration = profile.maximumDeceleration = 32 * scale;
     profile.maximumJerk = 4096 * scale;
+    return profile;
+}
+inline MovementController
+nativeController(Vec3 position, Vec3 desired, float scale, const AgentSettings& body) {
+    const auto profile = nativeProfile(scale, body);
     MovementControllerSettings tracking;
     tracking.maximumPredictionSteps =
         0; // Explicit fixture policy; joint forecast is separately owned.
@@ -104,6 +108,31 @@ nativeController(Vec3 position, Vec3 desired, float scale, const AgentSettings& 
                                                               tracking.motionPlan)),
         "native tracker retains its independently checked support and configured limits");
     return controller;
+}
+inline JointResponse jointResponse(const CapturedFrame& initial,
+                                   const CapturedFrame& predicted,
+                                   const std::array<Vec3, bodyCount>& previous,
+                                   const JourneyInputs& input,
+                                   const VelocityControlMap& map,
+                                   Vec3 gravity,
+                                   std::size_t i) {
+    JointResponse response;
+    response.interval = interval;
+    response.gravity = gravity;
+    response.observed.motion.state.transform.translation = initial.positions[i];
+    response.observed.motion.state.linearVelocity = initial.velocities[i];
+    response.observed.observedAcceleration = (initial.velocities[i] - previous[i]) / interval;
+    const auto control = map.controlFor(input.desired[i]);
+    requireInputs(control && map.request(*control) == input.desired[i],
+                  "frozen joint controls remain exactly representable");
+    response.observed.control = *control;
+    response.next = response.observed;
+    response.next.motion.state.transform.translation = predicted.positions[i];
+    response.next.motion.state.linearVelocity = predicted.velocities[i];
+    response.next.observedAcceleration =
+        (predicted.velocities[i] - initial.velocities[i]) / interval;
+    response.next.motion.linearAcceleration = response.next.observedAcceleration;
+    return response;
 }
 inline bool sameProgress(const MovementController& a, const MovementController& b) {
     const auto x = a.progress(), y = b.progress();
@@ -144,22 +173,8 @@ inline NativeOutcome admitJoint(CapturedScene& capture,
         {{Vec3{4 * scale, 0, 0}, {}, Vec3{0, 4 * scale, 0}, {}, {}, {}, Vec3{0, 0, 4 * scale}}}};
     for (std::size_t i = 0; i < bodyCount; ++i) {
         transactions[i].emplace(controllers[i]);
-        JointResponse response;
-        response.interval = interval;
-        response.gravity = settings.environment.gravity;
-        response.observed.motion.state.transform.translation = initial.positions[i];
-        response.observed.motion.state.linearVelocity = initial.velocities[i];
-        response.observed.observedAcceleration = (initial.velocities[i] - previous[i]) / interval;
-        const auto control = map.controlFor(input.desired[i]);
-        requireInputs(control && map.request(*control) == input.desired[i],
-                      "frozen joint controls remain exactly representable");
-        response.observed.control = *control;
-        response.next = response.observed;
-        response.next.motion.state.transform.translation = predicted.positions[i];
-        response.next.motion.state.linearVelocity = predicted.velocities[i];
-        response.next.observedAcceleration =
-            (predicted.velocities[i] - initial.velocities[i]) / interval;
-        response.next.motion.linearAcceleration = response.next.observedAcceleration;
+        auto response = jointResponse(
+            initial, predicted, previous, input, map, settings.environment.gravity, i);
         // Deliberately corrupted last-member proposals test native admission;
         // they are never treated as the physically certified response or applied.
         if (i + 1 == bodyCount && category == 1)

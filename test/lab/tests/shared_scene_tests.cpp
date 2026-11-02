@@ -26,6 +26,7 @@
 #include "support/jolt_context_access.h"
 #include "support/shared_scene/capture.h"
 #include "support/shared_scene/native.h"
+#include "support/shared_scene/service.h"
 #include "support/world_inputs_contract.h"
 
 // Jolt requires its prelude before narrower headers.
@@ -195,7 +196,8 @@ public:
                                            category,
                                            variant);
     }
-    void nativeContract(int category, std::size_t variant) {
+    template <class Consumer>
+    void withCapture(Consumer&& consume) {
         const JourneyInputs input{
             input_.desired, input_.masses, input_.scenario.agent.maximumAcceleration};
         SceneJourney journey{input, context_, ids_};
@@ -207,8 +209,35 @@ public:
         const auto time = static_cast<float>(ticks) * interval / 2;
         PhysicsBranchWork work{8};
         auto capture = CapturedScene::capture(context_, ids_, input, time, work);
-        test::shared_scene::nativeContract(
-            *capture, context_, ids_, previous, input, time, input_.scale, category, variant);
+        consume(*capture, previous, input, time, work);
+    }
+    void nativeContract(int category, std::size_t variant) {
+        withCapture([&](CapturedScene& capture,
+                        const auto& previous,
+                        const JourneyInputs& input,
+                        float time,
+                        PhysicsBranchWork&) {
+            test::shared_scene::nativeContract(
+                capture, context_, ids_, previous, input, time, input_.scale, category, variant);
+        });
+    }
+    void serviceContract(int category, std::size_t variant) {
+        withCapture([&](CapturedScene& capture,
+                        const auto& previous,
+                        const JourneyInputs& input,
+                        float time,
+                        PhysicsBranchWork& work) {
+            test::shared_scene::serviceContract(capture,
+                                                context_,
+                                                ids_,
+                                                previous,
+                                                input,
+                                                time,
+                                                input_.scale,
+                                                category,
+                                                variant,
+                                                work);
+        });
     }
     Result run(PhysicsBranchWork& work, std::unique_ptr<CapturedScene>* captured) {
         Result result;
@@ -297,6 +326,12 @@ void nativeCase(int category, std::size_t variant) {
     scene.initialize(true);
     scene.nativeContract(category, variant);
 }
+void serviceCase(int category, std::size_t variant) {
+    const auto input = fixture(category, variant);
+    SharedScene scene{input};
+    scene.initialize(true);
+    scene.serviceContract(category, variant);
+}
 } // namespace
 int main(int argc, char** argv) {
     try {
@@ -315,6 +350,7 @@ int main(int argc, char** argv) {
             pairedCase(category, variant);
             observationCase(category, variant);
             nativeCase(category, variant);
+            serviceCase(category, variant);
         }
         std::cout << "shared_scene_summary category=" << category
                   << " pairs=24 bodies=3 updates=3072 unsupported_capture=1\n";

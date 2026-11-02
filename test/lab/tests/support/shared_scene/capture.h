@@ -9,6 +9,7 @@
 #include <array>
 #include <atomic>
 #include <cmath>
+#include <concepts>
 #include <cstddef>
 #include <functional>
 #include <limits>
@@ -252,17 +253,25 @@ public:
             applicationConsumed_,
             work_,
             permission,
-            [&] {
-                return validatePhysicsCohort(JoltCohortObservationSource{source, bindings_},
-                                             time,
-                                             captured_,
-                                             observations_,
-                                             work_);
+            [&]() -> PhysicsApplicationAdmission {
+                const auto checked =
+                    validatePhysicsCohort(JoltCohortObservationSource{source, bindings_},
+                                          time,
+                                          captured_,
+                                          observations_,
+                                          work_);
+                if (checked != PhysicsBranchFailure::none)
+                    return checked;
+                if constexpr (std::is_void_v<std::invoke_result_t<Publish&>>) {
+                    std::invoke(publish);
+                } else {
+                    static_assert(std::same_as<std::invoke_result_t<Publish&>, bool>);
+                    if (!std::invoke(publish))
+                        return PhysicsApplicationRefusal::publicationRefused;
+                }
+                return PhysicsBranchFailure::none;
             },
-            [&] {
-                std::invoke(publish);
-                return SceneJourney{input_, source, agents_}.step(time);
-            });
+            [&] { return SceneJourney{input_, source, agents_}.step(time); });
     }
 
 private:
