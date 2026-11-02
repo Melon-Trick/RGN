@@ -122,18 +122,26 @@ Fixture fixture(int category, std::size_t variant) {
 // No native collective candidate or contact certificate is fabricated here.
 using SingleNativeCohort = JoltCohortBranch<JoltCohortDynamics<1>>;
 struct ObservedCohortSource {
-    ObservedCohortSource() = default;
+    // One serialized initialization/registration owner for these native probes.
+    // Counter precedes the backend and therefore outlives it, including during
+    // constructor unwinding. Every completed object owns exactly one listener.
+    ObservedCohortSource(const Terrain& terrain, const Scenario& scenario, Vec3 start) {
+        requireInputs(source.prepare(terrain, scenario, start),
+                      "observed physical source prepared");
+        JoltPhysicsContextTestAccess::editBackend(source, [&](JPH::PhysicsSystem& physics) {
+            counter.expected = &physics;
+            physics.AddStepListener(&counter);
+        });
+    }
     ObservedCohortSource(const ObservedCohortSource&) = delete;
     ObservedCohortSource& operator=(const ObservedCohortSource&) = delete;
     ObservedCohortSource(ObservedCohortSource&&) = delete;
     ObservedCohortSource& operator=(ObservedCohortSource&&) = delete;
     StepCounter counter;
     JoltPhysicsContext source;
-    bool listening{};
     ~ObservedCohortSource() {
-        if (listening)
-            JoltPhysicsContextTestAccess::editBackend(
-                source, [&](JPH::PhysicsSystem& physics) { physics.RemoveStepListener(&counter); });
+        JoltPhysicsContextTestAccess::editBackend(
+            source, [&](JPH::PhysicsSystem& physics) { physics.RemoveStepListener(&counter); });
     }
 };
 class SharedScene final {
@@ -251,16 +259,9 @@ public:
                   << " cases=5 work=" << work.used() << " source_updates=0 worker_bodies=0\n";
     }
     void nativeBranchContract(int category, std::size_t variant) {
-        ObservedCohortSource scope;
+        ObservedCohortSource scope{terrain_, input_.scenario, input_.starts[0]};
         auto& source = scope.source;
         auto& counter = scope.counter;
-        requireInputs(source.prepare(terrain_, input_.scenario, input_.starts[0]),
-                      "one-body native cohort uses the existing shared terrain");
-        JoltPhysicsContextTestAccess::editBackend(source, [&](JPH::PhysicsSystem& physics) {
-            counter.expected = &physics;
-            physics.AddStepListener(&counter);
-            scope.listening = true;
-        });
         const std::array ids{source.sceneBodyRoles()[1]};
         const auto original = source.sceneFrame(ids);
         const auto stamp = source.sourceStamp();
@@ -328,15 +329,8 @@ public:
                   << " released=1\n";
     }
     void nativeDriverContract(int category, std::size_t variant) {
-        ObservedCohortSource scope;
+        ObservedCohortSource scope{terrain_, input_.scenario, input_.starts[0]};
         auto& source = scope.source;
-        requireInputs(source.prepare(terrain_, input_.scenario, input_.starts[0]),
-                      "native driver uses an actual single-body physical source");
-        JoltPhysicsContextTestAccess::editBackend(source, [&](JPH::PhysicsSystem& physics) {
-            scope.counter.expected = &physics;
-            physics.AddStepListener(&scope.counter);
-            scope.listening = true;
-        });
         const std::array ids{source.sceneBodyRoles()[1]};
         const auto original = source.sceneFrame(ids);
         const auto stamp = source.sourceStamp();
@@ -473,15 +467,13 @@ public:
                   << " source_updates=" << updates << " released=1\n";
     }
     void nativeServiceAttemptContract(int category, std::size_t variant) {
-        ObservedCohortSource scope;
-        requireInputs(scope.source.prepare(terrain_, input_.scenario, input_.starts[0]),
-                      "native service attempt uses the existing one-body terrain");
-        JoltPhysicsContextTestAccess::editBackend(scope.source, [&](JPH::PhysicsSystem& physics) {
-            scope.counter.expected = &physics;
-            physics.AddStepListener(&scope.counter);
-            scope.listening = true;
-        });
+        ObservedCohortSource scope{terrain_, input_.scenario, input_.starts[0]};
         serviceAttemptContract(
+            scope.source, scope.counter, input_.scenario.agent, input_.scale, category, variant);
+    }
+    void nativeServiceCapabilityContract(int category, std::size_t variant) {
+        ObservedCohortSource scope{terrain_, input_.scenario, input_.starts[0]};
+        serviceCapabilityContract(
             scope.source, scope.counter, input_.scenario.agent, input_.scale, category, variant);
     }
     void unsupportedCapture() {
@@ -882,6 +874,7 @@ int main(int argc, char** argv) {
                 fitScene.nativeDriverContract(category, variant);
                 fitScene.fittingContract(category, variant);
                 fitScene.nativeServiceAttemptContract(category, variant);
+                fitScene.nativeServiceCapabilityContract(category, variant);
             }
         }
         std::cout << "shared_scene_summary category=" << category

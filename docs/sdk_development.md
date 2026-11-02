@@ -343,15 +343,16 @@ synchrone, sans mutation des acteurs/tables ni référence échappée. Aucun nou
 champ, grant ou exécuteur ; échecs natifs/précoces/source conservent leur priorité.
 30 cas/cinq catégories par OS,36 arrivées denses et24 non-publications, cinq seuls
 CTests directs et dix revues passent. Oracle plat fourni/cinématique exacte ;
-les contacts physiques World/Service denses restent à composer.
+le raccord des contacts physiques au consommateur Studio reste à qualifier.
 La [lecture appliquée indépendante](../test/benchmarks/reports/applied-motion-read-20261102/README.md)
 sépare maintenant la provenance/observation physique de la clôture Service :
 `PhysicsAppliedMotionInput` ne contient aucun Service/reçu natif ;
 `PhysicsAppliedMotionObservation` possède stamp et valeurs, sans validité future.
 Le composite historique réutilise ce lecteur ; aucune conversion concurrente.
 30 paires/cinq catégories par OS,60 pas Jolt et anciennes sorties exactes ;
-deux Worlds indépendants, pas un contact partagé. L’admission collective doit
-encore préparer toutes les validations puis publier sous l’autorité existante,
+deux Worlds indépendants, pas un contact partagé. L’[admission collective Service](../test/benchmarks/reports/service-collective-admission-20261102/README.md)
+prépare désormais toutes les validations avant la publication sous l’autorité
+existante, sans promettre une transaction de physique externe.
 La [rétention/publication terminale](../test/benchmarks/reports/service-destination-publication-20261102/README.md)
 est maintenant extraite dans `MovementStep::DestinationCompletion`, partagé par
 les chemins ordinaire/modèle. Sa construction prépare le diagnostic optionnel ;
@@ -381,30 +382,41 @@ partagés et les parités physiques publiques avant toute exposition générale.
 Le [noyau privé du pas de scène](../test/benchmarks/reports/physics-scene-step-kernel-20261102/README.md)
 compose désormais source invalidée, commandes stagées, un seul Update puis
 observation/résultat. Le backend conserve le sens des corps, erreurs et coûts ;
-aucun retour emprunté ou retry. Ce contrat sans Jolt est qualifié, mais le
-backend réel garde son Context mono-agent. Ses [ressources/source de scène](../test/benchmarks/reports/jolt-scene-owner-20261102/README.md)
+aucun retour emprunté ou retry. Le contexte Jolt compose maintenant les commandes
+des bindings corporels sous ce contrat privé. Ses [ressources/source de scène](../test/benchmarks/reports/jolt-scene-owner-20261102/README.md)
 sont désormais embarquées séparément des rôles/observations corporels : même
 layout/quotes et même registration du parent. Les [bindings corporels privés](../test/benchmarks/reports/jolt-body-binding-20261102/README.md)
 possèdent maintenant réglages/IDs/faits de contact et lisent le backend emprunté ;
 l’environnement ne possède plus les réglages de l’agent. Le cache de sortie reste
 au Context ; les captures fermées gardent leur format compact possédé. Cette
-séparation conserve les contrats et le layout, sans livrer de scène multi-corps.
+séparation conserve les contrats et le layout, sans API publique de scène multi-corps.
 Le [témoin physique partagé](../test/benchmarks/reports/jolt-shared-scene-20261102/README.md)
 qualifie maintenant les contacts couplés entre trois agents : cinq situations,
 120 paires avec/sans collision et15 360 Updates par OS. Les commandes des corps
-supplémentaires appartiennent à la fixture ; cela ne livre pas d’admission native
-collective. La branche refuse toujours cette scène avec `unsupportedSource`.
+supplémentaires de ce premier témoin appartenaient à la fixture ; le raccord
+natif ci-dessous les possède maintenant. La branche individuelle
+`JoltPhysicsBranch` garde son refus `unsupportedSource` pour cette scène ; le
+propriétaire collectif distinct ne transforme pas ce refus en fallback.
 Les [mécanismes de capture communs](../test/benchmarks/reports/jolt-scene-capture-20261102/README.md)
 remplacent maintenant le recorder et la création corporelle privés de la branche.
 120 captures de cinq corps par OS conservent état initial, horloge et32 frames de
-rejeu exact après destruction source, sans remboursement de travail ; aucune
-admission native collective ajoutée. La [lecture cohérente de cohorte](../test/benchmarks/reports/cohort-physical-observation-20261102/README.md)
+rejeu exact après destruction source, sans remboursement de travail. La
+[lecture cohérente de cohorte](../test/benchmarks/reports/cohort-physical-observation-20261102/README.md)
 porte maintenant version/identité/instant communs et corps ordonnés ; le même
 noyau de champs sert le port individuel d’actuation et le port complet. Toute
 revalidation contrôle valeurs et entrées d’actionnement, même sans changement
 du backend. Aucun Update ou grant ; l’hôte fournit l’instant déclaré et possède
-le stockage privé. Composer ensuite le propriétaire de capture/bindings avec ce
-read-set avant admission native collective, parcours complets et parités.
+le stockage privé. La [tentative native Lab](../test/benchmarks/reports/jolt-service-cohort-owner-20261102/README.md)
+compose maintenant capture/bindings/read-set, fit et admission derrière les
+contrats Service existants. La fixture garde configuration et fautes ; contexte
+Jolt seul propriétaire de l’application réelle. Le propriétaire de capture passe
+de6 912 à2 304 octets sans l’historique attendu, worker/payload distincts.
+Les [portes de composition](../test/benchmarks/reports/service-cohort-capabilities-20261102/README.md)
+sont exercées avec ce producteur : trente cas à un membre par OS, six
+publications/Updates et24 refus avant préparation. Le garde natif reste unique ;
+aucune allowlist n’est recopiée dans Java ou Studio. Cohortes mixtes et frontières
+publiques C++/C/Java/Studio restent à qualifier avant exposition. Le CSV des
+capacités stationnaires décrit une autre composition, sans qualifier ce raccord.
 Le scope `lab-physical-cohort` sélectionne ses cinq catégories ; le composer
 avec `lab-physics-branch` si les propriétaires communs changent. [Sélection
 qualifiée séparément](../test/benchmarks/reports/physical-cohort-scope-20261102/README.md), sans nouveau passage natif.

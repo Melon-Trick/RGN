@@ -1,6 +1,6 @@
 # Diagnostics ouverts
 
-État du **2 novembre 2026**, avec les
+État du **3 novembre 2026**, avec les
 [résultats Studio limités](test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
 Ce document distingue défaut reproduit, limite contractuelle et validation
 manquante. Aucun ticket n'est clos par cette migration. Les anciennes
@@ -1106,9 +1106,16 @@ trente Volume ; maxima observés 1 276/963, travail et budgets inchangés. Permi
 source périmée, publication refusée et application consommée gardent leurs causes,
 sans préfixe, grant renouvelé ou retry. Le [driver natif](test/benchmarks/reports/cohort-motion-driver-native-20261102/README.md)
 et la branche partagée gardent leurs contrats ; aucune stratégie recopiée.
-Suite : qualifier les capacités composées exécutables et les frontières publiques
-C++/C/Java/Studio avant exposition. Cet adaptateur Lab utilise encore les ports
-privés Service ; autres contextes/actions/formations et parités restent ouverts.
+Les [portes natives de composition](test/benchmarks/reports/service-cohort-capabilities-20261102/README.md)
+sont exercées avec cet adaptateur : trente essais/cinq catégories par OS,
+six publications/Updates et24 refus avant préparation ; zéro crédit sur refus.
+Cinq seuls CTests finaux par OS, quatre revues propres et10 950 anciennes lignes
+exactes ; référence compilée précédente réutilisée après contrôle des sources.
+Le garde reste unique dans Service, sans allowlist recopiée dans les consommateurs.
+Ce nouveau témoin porte sur une cohorte à un membre ; les groupes historiques
+restent inchangés. Suite : qualifier les cohortes mixtes observation/action/formation
+et leurs refus, puis les frontières C++/C/Java/Studio avant exposition. Les ports
+Service restent privés ; aucune parité publique ou composition générale déduite.
 ARCH-001/KIN-001 restent ouverts, aucun mode/API/ABI ou défaut nouveau.
 Autres capacités/parités, formations/actions et observation avec replan restent ouvertes.
 L’instant déclaré reste fourni par l’hôte, sans preuve de son temps externe.

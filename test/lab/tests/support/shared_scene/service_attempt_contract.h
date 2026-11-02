@@ -1,11 +1,15 @@
 #pragma once
+#include <rgn/engine/agents/navigation_observation_settings.h>
+#include <rgn/engine/session/execution/service_completion.h>
 #include <rgn/engine/session/execution/service_update.h>
 #include <rgn/engine/session/navigation_service.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
 #include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/test_lab/physics/step.h>
 #include <rgn/test_lab/scenario.h>
+#include <rgn/world/volume/volume.h>
 
 #include <array>
 #include <atomic>
@@ -22,6 +26,7 @@
 #include "../world_inputs_contract.h"
 #include "capture.h"
 #include "native.h"
+#include "service.h"
 
 namespace rgn::test_lab::test::shared_scene {
 class AttemptPublication final : public engine_detail::IServiceCohortPublication {
@@ -139,5 +144,109 @@ inline void serviceAttemptContract(JoltPhysicsContext& context,
               << " publications=" << attempt.publications << " callbacks=" << publication.calls
               << " source_updates=" << updates << " native_capture_bytes=" << sizeof(NativeCohort)
               << " fixture_capture_bytes=" << sizeof(CapturedScene) << '\n';
+}
+// The production Service owns capability selection. These calls exercise its
+// real gates with a real physical producer; expected refusals are test inputs,
+// never a consumer allowlist or a declaration of SDK-wide support.
+inline void serviceCapabilityContract(JoltPhysicsContext& context,
+                                      StepCounter& counter,
+                                      const AgentSettings& body,
+                                      float scale,
+                                      int category,
+                                      std::size_t variant) {
+    requireInputs(context.allowSleeping(true), "capability source selected before preparation");
+    const std::array ids{context.sceneBodyRoles()[1]};
+    const std::array masses{body.mass};
+    const std::array<std::size_t, 1> order{0};
+    const auto original = context.sceneFrame(ids);
+    const auto stamp = context.sourceStamp();
+    const Vec3 offset{0, 0, body.radius + body.halfHeight};
+    NavigationDrivenState observed;
+    observed.motion.state.transform.translation = original.positions[0] - offset;
+    observed.motion.state.linearVelocity = original.velocities[0];
+    NavigationService service;
+    const auto volume = Volume::empty({Vec3{-32, -32, -32} * scale, Vec3{32, 32, 32} * scale});
+    requireInputs(volume && service.registerVolume(volume.volume), "capability provider retained");
+    MovementControllerSettings tracking;
+    tracking.maximumPredictionSteps = 0;
+    NavigationObservationSettings observation;
+    observation.noLocomotion = category == 1;
+    observation.replanOnDeviation = category == 2;
+    const auto agent = service.registerAgent(nativeProfile(scale, body), tracking, observation);
+    requireInputs(agent.has_value(), "capability agent owns its observation policy");
+    const std::array agents{*agent};
+    const auto start = observed.motion.state.transform.translation;
+    const Vec3 goal = start + Vec3{variant >= 12 ? -4 * scale : 4 * scale, 0, 0};
+    requireInputs(service.navigate(*agent, start, goal).has_value()
+                      && service.status(*agent).pathStatus == PathStatus::success,
+                  "capability test starts with an actual complete provider route");
+    if (category == 3)
+        requireInputs(service.cancel(*agent), "host cancels before cohort attempt");
+    NavigationDrivenSettings settings;
+    settings.driver.predictionSteps = category == 4 ? 0 : 1;
+    settings.driver.horizon = interval;
+    settings.environment.gravity = context.actuationObservation()->worldGravity;
+    PhysicsBranchWork work{32};
+    const VelocityControlMap map{
+        {{Vec3{4 * scale, 0, 0}, {}, Vec3{0, 4 * scale, 0}, {}, {}, {}, Vec3{0, 0, 4 * scale}}}};
+    navigation_detail::JoltServiceCohortAttempt<1, 1> attempt{
+        {context,
+         ids,
+         masses,
+         agents,
+         order,
+         original,
+         work,
+         0,
+         body.maximumAcceleration,
+         offset,
+         map,
+         {16384, interval, 0},
+         PhysicsApplicationPermission::permitted}};
+    engine_detail::ServiceMovementCompletion completion;
+    const std::array requests{
+        engine_detail::ServiceCohortInput{*agent, settings, observed, completion}};
+    std::array<NavigationServiceOutput, 1> outputs;
+    outputs[0].message = "unpublished capability";
+    const auto before = service.status(*agent);
+    const auto result = engine_detail::ServiceUpdate::updateAll(
+        service, requests, interval, outputs, attempt, attempt);
+    const bool accepted = category == 0;
+    requireInputs(result.status
+                      == (accepted ? engine_detail::ServiceCohortStatus::published
+                                   : engine_detail::ServiceCohortStatus::memberRefused),
+                  "real native capability gate keeps the exact stage result");
+    if (accepted) {
+        requireInputs(!result.member && attempt.preparations == 1 && attempt.predictions == 1
+                          && attempt.publications == 1 && completion && outputs[0].movement.valid
+                          && outputs[0].driven && attempt.result
+                          && std::get<PhysicsStepResult>(*attempt.result).succeeded()
+                          && samePhysicsCohortFrame(context.sceneFrame(ids), attempt.predicted)
+                          && work.used() == 7,
+                      "continuous capability reaches one actual prepared publication/application");
+    } else {
+        const auto expected = category == 4
+                                  ? engine_detail::ServiceCohortMemberStatus::invalidInput
+                                  : engine_detail::ServiceCohortMemberStatus::unsupportedContext;
+        requireInputs(
+            result.member == 0 && result.cause == expected
+                && (category == 4 ? result.driven == NavigationDrivenStatus::invalidRequest
+                                  : !result.driven)
+                && attempt.preparations == 0 && attempt.predictions == 0
+                && attempt.publications == 0 && !attempt.result && !completion
+                && !outputs[0].movement.valid && outputs[0].message == "unpublished capability"
+                && sameStatus(service.status(*agent), before) && context.currentSource(stamp)
+                && samePhysicsCohortFrame(context.sceneFrame(ids), original) && work.used() == 0,
+            "unsupported/invalid native context refuses before producer, physics or output prefix");
+    }
+    const auto updates = counter.calls.load(std::memory_order_relaxed);
+    requireInputs(updates == (accepted ? 1U : 0U),
+                  "capability refusal cannot advance live physics");
+    std::cout << "native_service_capability category=" << category << " variant=" << variant
+              << " status=" << static_cast<int>(result.status)
+              << " cause=" << static_cast<int>(result.cause)
+              << " preparations=" << attempt.preparations << " predictions=" << attempt.predictions
+              << " publications=" << attempt.publications << " work=" << work.used()
+              << " source_updates=" << updates << '\n';
 }
 } // namespace rgn::test_lab::test::shared_scene

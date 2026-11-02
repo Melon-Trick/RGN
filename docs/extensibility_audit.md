@@ -105,6 +105,16 @@ natives réelles et distingue les refus propres à la capture hôte. Ce périmè
 préparation stationnaire ne déclare pas qualifiées toutes les combinaisons du SDK
 et ne constitue pas une nouvelle allowlist de production.
 
+Le [raccord fermé Service/Lab](../test/benchmarks/reports/service-cohort-capabilities-20261102/README.md)
+exerce maintenant cinq portes natives avec le vrai producteur physique : trente
+cas à un membre par OS, six publications/Updates et24 refus avant préparation.
+Le garde unique `ServiceUpdate::MovementBatch::bind/prepareIntent` reste propriétaire
+des capacités ; aucun enum ou catalogue de consommateurs parallèle n'est ajouté.
+Les ports `IServiceCohortPreparation`/`IServiceCohortAdmission` restent privés.
+Les cohortes mixtes observation/action/formation et les frontières publiques
+C++/C/Java/Studio sont encore à qualifier ; cette preuve ne complète pas la
+matrice stationnaire ci-dessus et ne revendique aucun nouveau mode public.
+
 Première tranche : deux agents Ground aux routes croisées, CBS sur prévisions
 physiques puis exécution contrôlée. Garder les réglages et modes publics existants.
 
