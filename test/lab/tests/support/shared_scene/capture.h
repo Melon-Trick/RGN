@@ -227,6 +227,33 @@ public:
         SceneJourney{input_, *worker_, agents_}.step(sourceTime_);
         return capturedFrame(*worker_, agents_);
     }
+    // Explicit fitting session on this SAME closed root/worker/work ledger.
+    // Each evaluation restores all body/contact/force state, then integrates
+    // one complete joint command. It cannot follow single predict/replay or
+    // any application attempt; no implicit source recapture or quota renewal.
+    // The last successful evaluated commands are the sole applySource payload.
+    // For E evaluations and S serialized bytes: O(E*S) restore copying plus E
+    // solver Updates; O(1) added metadata, same admitted worker/payload. Jolt
+    // traversal/locking/allocations and callbacks retain their separate costs.
+    [[nodiscard]] CapturedFrame evaluate(std::array<Vec3, bodyCount> desired) {
+        requireInputs(fittingAvailable(),
+                      "fitting stays within its explicitly selected closed prediction session");
+        invoked_ = fitting_ = true;
+        failed_ = true; // A refused/throwing restore/step cannot expose an older candidate.
+        restoreRoot();
+        requireInputs(work_.admit(), "each joint fit integration charged before worker writes");
+        auto input = input_;
+        input.desired = desired;
+        SceneJourney{input, *worker_, agents_}.step(sourceTime_);
+        const auto frame = capturedFrame(*worker_, agents_);
+        input_.desired = desired;
+        failed_ = false;
+        return frame;
+    }
+    // Calculation-phase availability only, never a live-source or execution grant.
+    [[nodiscard]] bool fittingAvailable() const noexcept {
+        return !applicationConsumed_ && !failed_ && (!invoked_ || fitting_);
+    }
     [[nodiscard]] std::size_t snapshotBytes() const noexcept {
         return snapshotBytes_;
     }
@@ -254,6 +281,8 @@ public:
             work_,
             permission,
             [&]() -> PhysicsApplicationAdmission {
+                if (failed_)
+                    return PhysicsBranchFailure::poisoned;
                 const auto checked =
                     validatePhysicsCohort(JoltCohortObservationSource{source, bindings_},
                                           time,
@@ -278,15 +307,18 @@ private:
     void restoreRoot() {
         requireInputs(work_.admit(), "restore charged before worker writes");
         JoltPhysicsContextTestAccess::editBackend(*worker_, [&](JPH::PhysicsSystem& physics) {
-            for (std::size_t i = 0; i < bodies_.size(); ++i)
-                requireInputs(createCapturedJoltBody(physics, bodies_[i], created_[i]),
-                              "owned body settings/IDs restored into the admitted empty worker");
-            physics.OptimizeBroadPhase();
+            if (!listening_) {
+                for (std::size_t i = 0; i < bodies_.size(); ++i)
+                    requireInputs(
+                        createCapturedJoltBody(physics, bodies_[i], created_[i]),
+                        "owned body settings/IDs restored into the admitted empty worker");
+                physics.OptimizeBroadPhase();
+                counter_.expected = &physics;
+                physics.AddStepListener(&counter_);
+                listening_ = true;
+            }
             requireInputs(restoreJoltSceneState(physics, {snapshot_.get(), snapshotBytes_}),
                           "whole source solver/contact state restored from bounded bytes");
-            counter_.expected = &physics;
-            physics.AddStepListener(&counter_);
-            listening_ = true;
         });
         JoltPhysicsContextTestAccess::installCapturedRoles(*worker_, roles_, observation_);
         requireInputs(sameCapturedFrame(capturedFrame(*worker_, agents_), initial_),
@@ -366,7 +398,7 @@ private:
     JourneyInputs input_;
     float sourceTime_{};
     StepCounter counter_;
-    bool listening_{}, invoked_{}, applicationConsumed_{};
+    bool listening_{}, invoked_{}, applicationConsumed_{}, fitting_{}, failed_{};
 };
 
 } // namespace rgn::test_lab::test::shared_scene

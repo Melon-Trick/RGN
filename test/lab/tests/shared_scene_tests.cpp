@@ -13,9 +13,12 @@
 #include <exception>
 #include <iostream>
 #include <memory>
+#include <stdexcept>
 #include <string_view>
 #include <system_error>
+#include <variant>
 
+#include "../src/physics/application.h"
 #include "../src/physics/context.h"
 #include "../src/physics/jolt_branch.h"
 #include "../src/physics/jolt_context.h"
@@ -241,6 +244,81 @@ public:
                                                 work);
         });
     }
+    void fittingContract(int category, std::size_t variant) {
+        const auto source = capturedFrame(context_, ids_);
+        const auto beforeUpdates = counter_.calls.load(std::memory_order_relaxed);
+        const JourneyInputs input{
+            input_.desired, input_.masses, input_.scenario.agent.maximumAcceleration};
+        const std::size_t limit = category == 2 ? 4 : 32;
+        PhysicsBranchWork work{limit};
+        auto capture = CapturedScene::capture(context_, ids_, input, 0, work);
+        const auto rejects = [](auto&& operation) {
+            bool refused{};
+            try {
+                operation();
+            } catch (const std::runtime_error&) {
+                refused = true;
+            }
+            requireInputs(refused, "fitting phase/quota refusal is explicit");
+        };
+        std::size_t updates{};
+        if (category == 1) {
+            static_cast<void>(capture->predict());
+            const auto spent = work.used();
+            rejects([&] { static_cast<void>(capture->evaluate(input.desired)); });
+            requireInputs(work.used() == spent,
+                          "single prediction cannot silently become a fitting session");
+        } else if (category == 2) {
+            rejects([&] { static_cast<void>(capture->evaluate(input.desired)); });
+            requireInputs(work.used() == limit && !capture->fittingAvailable(),
+                          "failed fitting is closed without refunded or enlarged parent credits");
+        } else {
+            const auto first = capture->evaluate(input.desired);
+            const auto different = capture->evaluate({});
+            const auto restored = capture->evaluate(input.desired);
+            requireInputs(
+                sameCapturedFrame(first, restored) && !sameCapturedFrame(first, different)
+                    && sameCapturedFrame(capturedFrame(context_, ids_), source),
+                "A/B/A fitting restores all actual body/contact facts without live writes");
+            if (category == 4)
+                requireInputs(context_.allowSleeping(false), "explicit source mutation after fits");
+            const auto applied =
+                capture->applySource(context_,
+                                     0,
+                                     category == 3 ? PhysicsApplicationPermission::denied
+                                                   : PhysicsApplicationPermission::permitted);
+            if (category == 0) {
+                requireInputs(std::holds_alternative<PhysicsStepResult>(applied)
+                                  && std::get<PhysicsStepResult>(applied).succeeded()
+                                  && sameCapturedFrame(capturedFrame(context_, ids_), first),
+                              "only the final selected command is applied once after fitting");
+                updates = 1;
+            } else if (category == 3) {
+                requireInputs(std::get<PhysicsApplicationRefusal>(applied)
+                                  == PhysicsApplicationRefusal::permissionDenied,
+                              "fitting never grants source application permission");
+            } else {
+                requireInputs(std::get<PhysicsBranchFailure>(applied)
+                                  == PhysicsBranchFailure::staleSource,
+                              "fitting never renews an invalidated source");
+            }
+            const auto spent = work.used();
+            rejects([&] { static_cast<void>(capture->evaluate(input.desired)); });
+            requireInputs(work.used() == spent, "application attempt closes its fitting session");
+        }
+        requireInputs(counter_.calls.load(std::memory_order_relaxed) - beforeUpdates == updates,
+                      "fitting never introduces an unadmitted live Update");
+        if (!updates)
+            requireInputs(sameCapturedFrame(capturedFrame(context_, ids_), source),
+                          "refused or isolated fitting preserves all live physical facts");
+        const auto spent = work.used();
+        const auto memory = capture->memoryBudget();
+        capture.reset();
+        requireInputs(memory->used() == 0 && work.used() == spent,
+                      "fitting storage release does not refund operation credits");
+        std::cout << "shared_scene_fitting category=" << category << " variant=" << variant
+                  << " updates=" << updates << " work=" << spent << '\n';
+    }
     JourneyResult groundServiceJourney(const JourneyNavigation& navigation,
                                        const std::array<Vec3, bodyCount>& previous,
                                        float time,
@@ -268,19 +346,9 @@ public:
         const auto result = category == 0   ? run.template operator()<1>()
                             : category == 1 ? run.template operator()<3>()
                                             : run.template operator()<2>();
-        // Fixture regression matrix, not production policy. Keep the measured
-        // incomplete journeys visible until actuator response fitting is fixed;
-        // a green contract test does not turn these six refusals into arrivals.
-        constexpr auto arrived = JourneyFinish::arrived;
-        constexpr auto refused = JourneyFinish::nativeRefused;
-        constexpr std::array complete{arrived, arrived, arrived};
-        constexpr std::array expected{std::array{arrived, arrived, refused},
-                                      std::array{arrived, refused, refused},
-                                      complete,
-                                      complete,
-                                      complete};
-        requireInputs(result.finish == expected[static_cast<std::size_t>(category)][variant % 3],
-                      "Ground arrival/refusal matrix must retain its explicit measured outcomes");
+        requireInputs(
+            result.finish == JourneyFinish::arrived && result.speed == 0,
+            "same original Ground journeys must arrive at real rest after native fitting");
         return result;
     }
     void serviceJourney(int category, std::size_t variant, bool ground = false) {
@@ -479,6 +547,10 @@ int main(int argc, char** argv) {
                 SharedScene groundScene{groundInput};
                 groundScene.initialize(true);
                 groundScene.serviceJourney(category, variant, true);
+                const auto fitInput = fixture(category, variant);
+                SharedScene fitScene{fitInput};
+                fitScene.initialize(true);
+                fitScene.fittingContract(category, variant);
             }
         }
         std::cout << "shared_scene_summary category=" << category

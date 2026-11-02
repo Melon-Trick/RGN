@@ -1,6 +1,7 @@
 #pragma once
 
 #include <rgn/motion/agent/agent_profile.h>
+#include <rgn/motion/models/navigation_motion_driver.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/navigation/ground/ground_navigation_provider.h>
@@ -14,6 +15,7 @@
 #include <utility>
 
 #include "../world_inputs_contract.h"
+#include "capture.h"
 #include "native.h"
 
 namespace rgn::test_lab::test::shared_scene {
@@ -25,7 +27,18 @@ struct JourneyNavigation {
     std::shared_ptr<const INavigationProvider> provider;
     NavigationAgentProfile profile;
     Vec3 anchorOffset;
+    NavigationMotionDriverSettings driver;
 };
+inline NavigationMotionDriverSettings journeyDriverSettings() {
+    NavigationMotionDriverSettings result;
+    // Explicit fixture configuration: the joined candidate is one immediate
+    // physical interval, with one bounded native coordinate-search sweep.
+    // No production default or cumulative work ceiling is increased.
+    result.horizon = interval;
+    result.predictionSteps = 1;
+    result.sweeps = 1;
+    return result;
+}
 inline JourneyNavigation volumeJourneyNavigation(float scale, const AgentSettings& body) {
     const float cell = scale / 4;
     const Vec3 origin{-32 * scale - cell / 2,
@@ -35,7 +48,8 @@ inline JourneyNavigation volumeJourneyNavigation(float scale, const AgentSetting
     requireInputs(bool(volume), "original sparse Volume fixture source");
     return {std::make_shared<VolumeNavigationProvider>(std::move(volume)),
             nativeProfile(scale, body),
-            {}};
+            {},
+            journeyDriverSettings()};
 }
 inline JourneyNavigation
 groundJourneyNavigation(float scale, const AgentSettings& body, const Terrain& terrain) {
@@ -53,6 +67,9 @@ groundJourneyNavigation(float scale, const AgentSettings& body, const Terrain& t
     auto profile = nativeProfile(scale, body);
     profile.domains = NavigationDomainSet{navigation_domains::ground};
     profile.radius = body.radius;
-    return {std::move(provider), profile, {0, 0, body.radius + body.halfHeight}};
+    return {std::move(provider),
+            profile,
+            {0, 0, body.radius + body.halfHeight},
+            journeyDriverSettings()};
 }
 } // namespace rgn::test_lab::test::shared_scene

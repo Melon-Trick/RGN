@@ -6,6 +6,7 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/models/motion_driver_rollout.h>
 #include <rgn/motion/models/motion_driver_target.h>
 #include <rgn/motion/models/navigation_motion_model.h>
 #include <rgn/motion/trajectory/motion_plan.h>
@@ -34,6 +35,7 @@
 #include "../jolt_context_access.h"
 #include "../world_inputs_contract.h"
 #include "capture.h"
+#include "driver.h"
 #include "providers.h"
 #include "service.h"
 
@@ -109,6 +111,7 @@ public:
     std::array<NavigationMotionControl, bodyCount> controls;
     CapturedFrame predicted;
     std::size_t preparations{}, publications{};
+    std::size_t predictions{}, fits{}, reused{};
     std::array<double, N> velocityViolations{};
     std::optional<PhysicsApplicationResult<PhysicsStepResult>> result;
     bool prepare(std::span<const engine_detail::ServiceCohortIntent> intents,
@@ -132,7 +135,41 @@ public:
             controls[body] = *control;
         }
         capture_ = CapturedScene::capture(context_, ids_, input, time_, work_);
-        predicted = capture_->predict();
+        predicted = capture_->evaluate(input.desired);
+        ++predictions;
+        for (std::size_t i = 0; i < N; ++i) {
+            const auto body = order_[i];
+            const auto& intent = intents[i];
+            if (motion_detail::permitsDrivenVelocity(intent.profile,
+                                                     intent.observed.motion.state.linearVelocity,
+                                                     intent.observed.observedAcceleration,
+                                                     predicted.velocities[body],
+                                                     dt))
+                continue;
+            JointSceneDriverRollout rollout{
+                *capture_, input.desired, map_, intent, body, anchorOffset_};
+            const motion_detail::MotionDriverTarget target{
+                intent.movement.desiredVelocity,
+                intent.observed.motion.state.transform.forward,
+                {},
+                &intent.profile,
+                intent.observed.observedAcceleration};
+            ++fits;
+            const auto fit = motion_detail::driveMotionTarget(rollout,
+                                                              intent.settings.driver,
+                                                              intent.settings.environment,
+                                                              intent.observed.motion.state,
+                                                              intent.observed.control,
+                                                              target,
+                                                              dt);
+            requireInputs(fit.result.modelSteps == rollout.evaluations,
+                          "native work reports every actual joint fitting integration");
+            predictions += rollout.evaluations;
+            reused += rollout.reused;
+            controls[body] = fit.result.control;
+            input.desired[body] = map_.request(fit.result.control);
+            predicted = rollout.frame;
+        }
         requireInputs(sameCapturedFrame(capturedFrame(context_, ids_), source_),
                       "joint prediction never writes the live scene");
         for (std::size_t i = 0; i < N; ++i) {
@@ -150,7 +187,7 @@ public:
                 intents[i].observed.observedAcceleration,
                 next.motion.state.linearVelocity,
                 dt);
-            responses[i] = {next, 1};
+            responses[i] = {next, predictions};
         }
         return true;
     }
@@ -249,6 +286,7 @@ public:
                       "explicit host sleep policy before every attempt");
         requireInputs(work_.admit(), "initial physical source properties charged");
         settings_.environment.gravity = context_.actuationObservation()->worldGravity;
+        settings_.driver = navigation.driver;
         requireInputs(navigation.anchorOffset.finite() && navigation.provider
                           && navigation.provider->valid()
                           && service_.registerProvider(navigation.provider),
@@ -350,7 +388,12 @@ private:
                                   anchorOffset_};
         const auto update = engine_detail::ServiceUpdate::updateAll(
             service_, requests, interval, frame.outputs, attempt, attempt);
-        result_.predictions += attempt.preparations;
+        result_.predictions += attempt.predictions;
+        if (attempt.fits)
+            std::cout << "service_journey_fit category=" << category_ << " variant=" << variant_
+                      << " tick=" << result_.lastTick << " fits=" << attempt.fits
+                      << " predictions=" << attempt.predictions << " reused=" << attempt.reused
+                      << " work=" << work_.used() << '\n';
         if (update.status != engine_detail::ServiceCohortStatus::published) {
             refused(frame, attempt, update);
             return false;
