@@ -1,6 +1,12 @@
 {
   "version": 1,
   "scopes": {
+    "service-destination": {
+      "targets": ["rgn.navigation-service", "rgn.movement-controller", "rgn.engine-driven", "rgn.engine-driven-interruption", "rgn.lab-physics-branch"],
+      "tests": ["navigation-service", "movement-controller", "engine-driven", "engine-driven-interruption", "lab-physics-branch"],
+      "java": false,
+      "python": false
+    },
     "service-completion": {
       "targets": [
         "rgn.driven-motion",

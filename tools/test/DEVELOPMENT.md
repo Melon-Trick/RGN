@@ -48,6 +48,12 @@ le changement. `auto` et `full` restent disponibles pour les campagnes complète
 explicitement demandées ; ils ne sont pas le retour court de développement.
 Un passage ciblé ne qualifie que les contrats effectivement exécutés.
 
+`service-destination` sélectionne cinq seuls contrats : navigation-service,
+movement-controller, engine-driven, engine-driven-interruption et lab-physics-branch.
+Il couvre la publication terminale partagée ordinaire/pilotée et la rétention
+du contrôleur, sans campagne Java, Studio, CBS ou benchmarks. Les tests du
+catalogue se lancent séparément par `--scope tools --python-test test_development_scopes.py`.
+
 `service-completion` sélectionne huit seuls contrats directs : driven-motion,
 driven-motion-api, engine-driven, engine-driven-interruption,
 engine-composite-traffic, engine-moving-formation, engine-setup et

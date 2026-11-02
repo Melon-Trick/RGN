@@ -18,6 +18,15 @@ class ScopeCompositionTests(unittest.TestCase):
     def setUp(self):
         self.policy = development.load_policy(development.POLICY)
 
+    def test_service_destination_keeps_only_completion_owners(self):
+        _, selected = compose_scopes(self.policy, ["service-destination"], [])
+        self.assertEqual(selected["targets"], ["rgn.navigation-service", "rgn.movement-controller", "rgn.engine-driven", "rgn.engine-driven-interruption", "rgn.lab-physics-branch"])
+        self.assertEqual(selected["tests"], ["navigation-service", "movement-controller", "engine-driven", "engine-driven-interruption", "lab-physics-branch"])
+        self.assertFalse(selected["java"])
+        self.assertFalse(selected["python"])
+        _, combined = compose_scopes(self.policy, ["service-destination", "lab-physics-branch"], [])
+        self.assertEqual(combined, selected)
+
     def test_lab_branch_scope_is_private_and_component_only(self):
         _, selected = compose_scopes(self.policy, ["lab-physics-branch"], [])
         self.assertEqual(selected, {"targets": ["rgn.lab-physics-branch"], "tests": ["lab-physics-branch"], "java": False, "python": False})
