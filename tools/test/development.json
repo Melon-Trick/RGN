@@ -1,6 +1,30 @@
 {
   "version": 1,
   "scopes": {
+    "service-completion": {
+      "targets": [
+        "rgn.driven-motion",
+        "rgn.driven-motion-api",
+        "rgn.engine-driven",
+        "rgn.engine-driven-interruption",
+        "rgn.engine-composite-traffic",
+        "rgn.engine-moving-formation",
+        "rgn.engine-setup",
+        "rgn.lab-physics-branch"
+      ],
+      "tests": [
+        "driven-motion",
+        "driven-motion-api",
+        "engine-driven",
+        "engine-driven-interruption",
+        "engine-composite-traffic",
+        "engine-moving-formation",
+        "engine-setup",
+        "lab-physics-branch"
+      ],
+      "java": false,
+      "python": false
+    },
     "headless-retention": {
       "targets": ["rgn.editor-report"],
       "tests": ["editor-headless-launcher"],

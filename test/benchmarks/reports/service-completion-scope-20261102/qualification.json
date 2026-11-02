@@ -1,0 +1,116 @@
+{
+  "parent": "8f599735a",
+  "platforms": {
+    "windows": {
+      "stages": [
+        {
+          "name": "diff",
+          "command": [
+            "git",
+            "-c",
+            "diff.autoRefreshIndex=false",
+            "-C",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+            "diff",
+            "--check",
+            "HEAD",
+            "--",
+            ":(top,literal)tools/test/DEVELOPMENT.md",
+            ":(top,literal)tools/test/development.json",
+            ":(top,literal)tools/test/test_development_scopes.py"
+          ],
+          "passed": true,
+          "elapsed_ms": 88.20230000128504,
+          "exit_code": 0
+        },
+        {
+          "name": "revision",
+          "command": [
+            "git",
+            "-C",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars",
+            "rev-parse",
+            "HEAD"
+          ],
+          "passed": true,
+          "elapsed_ms": 55.06819999936852,
+          "exit_code": 0
+        },
+        {
+          "name": "python-test_development_scopes",
+          "command": [
+            "C:\\Users\\riege\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+            "-c",
+            "import sys, unittest; sys.path.insert(0, sys.argv.pop(1)); unittest.main(module=None)",
+            "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\tools\\test",
+            "test_development_scopes"
+          ],
+          "passed": true,
+          "elapsed_ms": 1060.6595000026573,
+          "exit_code": 0
+        }
+      ],
+      "tests": 18,
+      "log": "windows.log",
+      "sha256": "95958aa57fff855ecee6e744dc3edf35147437437f1c5b0826e7ad7f238df0d8"
+    },
+    "linux": {
+      "stages": [
+        {
+          "name": "diff",
+          "command": [
+            "git",
+            "-c",
+            "diff.autoRefreshIndex=false",
+            "-C",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars",
+            "diff",
+            "--check",
+            "HEAD",
+            "--",
+            ":(top,literal)tools/test/DEVELOPMENT.md",
+            ":(top,literal)tools/test/development.json",
+            ":(top,literal)tools/test/test_development_scopes.py"
+          ],
+          "passed": true,
+          "elapsed_ms": 167.260762000069,
+          "exit_code": 0
+        },
+        {
+          "name": "revision",
+          "command": [
+            "git",
+            "-C",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars",
+            "rev-parse",
+            "HEAD"
+          ],
+          "passed": true,
+          "elapsed_ms": 41.66233299997657,
+          "exit_code": 0
+        },
+        {
+          "name": "python-test_development_scopes",
+          "command": [
+            "/usr/bin/python3",
+            "-c",
+            "import sys, unittest; sys.path.insert(0, sys.argv.pop(1)); unittest.main(module=None)",
+            "/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/tools/test",
+            "test_development_scopes"
+          ],
+          "passed": true,
+          "elapsed_ms": 587.9778819999046,
+          "exit_code": 0
+        }
+      ],
+      "tests": 18,
+      "log": "linux.log",
+      "sha256": "c6597042542ba98f84ff2f1e03bc33f2a1209ed5b88a473a804d7c47b657e4e2"
+    }
+  },
+  "inputs": {
+    "tools/test/development.json": "fcecdc6c1558a919e5f90c9e2f9194b091c7fb23ac011fd110f7202a3edca8cb",
+    "tools/test/test_development_scopes.py": "fa59050efa9a42e0c1f4deb9406326a793ef9d111a11d9560ec5bf035c720fc2"
+  },
+  "native_tests_executed": 0
+}

@@ -48,6 +48,17 @@ le changement. `auto` et `full` restent disponibles pour les campagnes complète
 explicitement demandées ; ils ne sont pas le retour court de développement.
 Un passage ciblé ne qualifie que les contrats effectivement exécutés.
 
+`service-completion` sélectionne huit seuls contrats directs : driven-motion,
+driven-motion-api, engine-driven, engine-driven-interruption,
+engine-composite-traffic, engine-moving-formation, engine-setup et
+lab-physics-branch. Ce périmètre couvre le reçu privé de publication et son
+acquittement après observation physique, les invalidations de cycle de vie et
+les consommateurs directs du registre/Service. Aucun Java, Studio, benchmark
+ou Python implicite ; pour changer cette sélection, ajouter seulement
+`--scope tools --python-test test_development_scopes.py`.
+La [preuve de sélection](../../test/benchmarks/reports/service-completion-scope-20261102/README.md)
+qualifie le catalogue seulement, indépendamment des résultats natifs.
+
 `lab-physics-branch` construit et exécute uniquement `rgn.lab-physics-branch` :
 capture possédée, replay isolé, quotas et refus.
 `lab-ground-body` construit son seul consommateur privé et sélectionne cinq

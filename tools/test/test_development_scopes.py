@@ -40,6 +40,16 @@ class ScopeCompositionTests(unittest.TestCase):
         self.assertFalse(selected["java"])
         self.assertFalse(selected["python"])
 
+    def test_service_completion_scope_keeps_only_direct_owners(self):
+        _, selected = compose_scopes(self.policy, ["service-completion"], [])
+        names = ["driven-motion", "driven-motion-api", "engine-driven",
+                 "engine-driven-interruption", "engine-composite-traffic",
+                 "engine-moving-formation", "engine-setup", "lab-physics-branch"]
+        self.assertEqual(selected["targets"], ["rgn." + name for name in names])
+        self.assertEqual(selected["tests"], names)
+        self.assertFalse(selected["java"])
+        self.assertFalse(selected["python"])
+
     def test_motion_driver_evaluation_keeps_only_model_and_driven_contracts(self):
         _, model = compose_scopes(self.policy, ["motion-model-api"], [])
         self.assertEqual(model, {"targets": ["rgn.motion-model-api"], "tests": ["motion-model-api"], "java": False, "python": False})
