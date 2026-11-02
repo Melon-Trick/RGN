@@ -1548,6 +1548,32 @@ par le contexte et checkpoint lié à sa frame/fenêtre. Le principe retenu pour
 est de partager ces mécanismes en gardant propriétaire, contrat et durée de vie
 explicites. Le nom du dossier ne remplace pas cette séparation.
 
+La lecture locale du 2 novembre porte sur les déclarations de `jni_utf8.h`,
+`jni_callbacks.h`, `jni_io_strings.h`, `rfui_composition_checkpoint.h` et les
+implémentations UTF-8, chaînes et checkpoint. Elle fournit un exemple
+d'organisation, pas une qualification de RFUI ni du runtime RGN.
+
+| Exemple RFUI | Principe à reprendre | Propriétaire RGN |
+| --- | --- | --- |
+| `jni_utf8` | Conversion à une frontière, libération RAII de la ressource empruntée, erreur d'allocation explicite | `internal/rgn/ffi/framework/transport` et son implémentation dans `src/ffi/framework/transport` pour les mécanismes ABI ; conversions métier dans leur famille FFI |
+| `jni_callbacks` | Interop partagée sous un contrat d'appel identifié | `internal/rgn/ffi/framework/ownership/retained_host_callback.h` pour la rétention ; signature et sémantique du callback dans sa fonctionnalité |
+| `jni_io_strings` | Stockage possédé par le contexte receveur et libéré à sa fermeture ; défaut emprunté préservé | Propriétaire du handle ou de la session ; allocation sous les services de `internal/rgn/framework/memory` |
+| `rfui_composition_checkpoint` | Checkpoint valable seulement pour son contexte et son intervalle, avec refus explicite de restauration incompatible | Transaction du contrôleur pour le suivi ; capture/branche du backend Lab pour le solveur physique |
+
+Pour ranger une nouvelle aide C++, partir de son consommateur et de la ressource
+qu'elle possède. Un calcul de navigation reste dans le sous-package métier ; un
+adaptateur Jolt reste dans Lab ; une conversion de transport reste dans FFI.
+Extraire dans le framework transversal seulement un mécanisme indépendant de ces
+domaines, réutilisé sous le même contrat de validité, d'échec et de budget. Une
+aide propre à une fonctionnalité peut rester privée dans son sous-package ; elle
+ne nécessite ni module Gradle ni interface virtuelle supplémentaire.
+
+Les consommateurs incluent directement le contrat nécessaire. Le framework
+générique ne dépend ni d'Engine, ni du transport C, ni de Jolt ; le framework FFI
+ne dépend pas des handles métier. La composition de chaque fonctionnalité choisit
+ses adaptateurs. Conserver ces directions lors d'une extraction et retirer le
+chemin remplacé après validation ciblée.
+
 Dans RGN, `modules/rgn-engine/src/ffi/framework` possède le support du transport
 (frontière d’erreur et contrôle d’exécution), `internal/rgn/framework` les services
 génériques (mémoire, registres, ordonnancement), et chaque fonctionnalité ses aides
