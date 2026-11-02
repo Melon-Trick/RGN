@@ -9,6 +9,7 @@
 #include <rgn/test_lab/physics/step.h>
 
 #include <cstddef>
+#include <limits>
 #include <optional>
 #include <stdexcept>
 #include <tuple>
@@ -30,11 +31,15 @@ namespace rgn::test_lab::test::ground {
 // effect. The source-only view is copied with THIS call's actual dynamics;
 // observation/interval must match the captured source and preceding receipt.
 // Tracking retains the complete stop certificate and the preparer's own origin.
-// Deferred/stopping/refused choices stay typed in selected; they do not retry
-// another body through this producer, publish or acknowledge anything.
+// A typed stopping choice prepares its already owned suffix in the SAME call,
+// before native admission. Deferred/refused choices stay typed without another
+// strategy, publication or acknowledgement. No retry after native refusal.
 // O(1) own storage/dispatch plus the existing continuation/fit/replay costs;
 // no own heap, new algorithm, budget default or authority. Callback/backend,
 // support/allocation/reclamation costs retain their owners. One use per frame.
+template <GroundStoppingFamily Family>
+class GroundStoppingServicePreparation;
+
 template <GroundStoppingFamily Family>
 class GroundTrackingServicePreparation final : public motion_detail::IDrivenMovementPreparation {
 public:
@@ -47,12 +52,14 @@ public:
                                      std::size_t leg,
                                      std::size_t tick,
                                      std::size_t remaining,
-                                     GroundTrackingPreparation& selected)
+                                     GroundTrackingPreparation& selected,
+                                     typename GroundTrackingContinuation<Family>::StopSlot& slot,
+                                     GroundTrackingStopPreparation& prepared)
         : continuation_(continuation), source_(source), attempt_(attempt), map_(map),
           observed_(observed), goal_(goal), leg_(leg), tick_(tick), remaining_(remaining),
-          selected_(selected) {}
+          selected_(selected), slot_(slot), prepared_(prepared) {}
     [[nodiscard]] bool valid() const noexcept override {
-        return !used_ && map_.valid() && source_.offset.finite();
+        return !used_ && !slot_ && map_.valid() && source_.offset.finite();
     }
     [[nodiscard]] NavigationDrivenMovement
     prepare(MovementController& controller,
@@ -75,6 +82,8 @@ public:
         source.settings = settings;
         selected_ = continuation_.prepare(
             source, controller, attempt_, map_, observed_, goal_, leg_, tick_, remaining_);
+        if (selected_.choice == GroundTrackingChoice::stopping)
+            return stopping(controller, settings, observed, interval, origin);
         if (selected_.choice != GroundTrackingChoice::tracking) {
             auto refused = selected_.step.movement;
             refused.movement.valid = false;
@@ -86,6 +95,40 @@ public:
     }
 
 private:
+    // Complete an already selected continuation INSIDE this candidate callback,
+    // before the single enclosing native admission. The failed/unavailable
+    // ordinary body is not published or retried. Its typed cause and paid work
+    // remain in selected/the same cumulative ledger; only the existing stop
+    // owner prepares its independently certified suffix, once. Caller owns the
+    // returned lease through later host apply/rejection. No World or grant here.
+    // O(1) own dispatch/count arithmetic and value origin, no own allocation;
+    // existing O(H) stop replay for H commands, callbacks/backend/support and
+    // allocation/reclamation costs stay separate. This is composition, no CPU
+    // optimization. Overflow throws before origin publication/physical effects.
+    NavigationDrivenMovement stopping(MovementController& controller,
+                                      const NavigationDrivenSettings& settings,
+                                      const NavigationDrivenState& observed,
+                                      float interval,
+                                      std::optional<NavigationDrivenStepOrigin>& origin) const {
+        GroundStoppingServicePreparation<Family> producer{continuation_,
+                                                          attempt_,
+                                                          slot_,
+                                                          map_,
+                                                          observed_,
+                                                          observed.observedAcceleration,
+                                                          source_.offset,
+                                                          remaining_,
+                                                          prepared_};
+        std::optional<NavigationDrivenStepOrigin> selectedOrigin;
+        auto result = producer.prepare(controller, settings, observed, interval, selectedOrigin);
+        const auto spent = selected_.step.movement.modelSteps;
+        if (spent > std::numeric_limits<std::size_t>::max() - result.modelSteps)
+            throw std::overflow_error("selected stopping model-work count extent");
+        result.modelSteps += spent;
+        if (result.movement.valid)
+            origin = selectedOrigin;
+        return result;
+    }
     void validate(const NavigationDrivenSettings& settings,
                   const NavigationDrivenState& observed,
                   float interval) const {
@@ -121,6 +164,8 @@ private:
     Vec3 goal_;
     std::size_t leg_, tick_, remaining_;
     GroundTrackingPreparation& selected_;
+    typename GroundTrackingContinuation<Family>::StopSlot& slot_;
+    GroundTrackingStopPreparation& prepared_;
     mutable bool used_{};
 };
 

@@ -59,6 +59,12 @@ enum class Mode {
     gate,
     quota
 };
+enum class Step {
+    tracking,
+    retained,
+    selected,
+    continuing
+};
 
 class RejectGate final : public IGroundStepAdmission {
 public:
@@ -199,7 +205,45 @@ inline bool apply(Context& f,
     return advanced;
 }
 
-inline bool frame(Context& f, Continuation& continuation, bool tracking, Mode mode) {
+// Fixture-only quota scope, separate from source/host application and checks.
+// Invoke exactly once; all operations remain on the existing cumulative ledger.
+template <class Invoke>
+NavigationServiceOutput invokeFrame(Context& f, Step step, Mode mode, const Invoke& invoke) {
+    if (mode == Mode::quota)
+        return f.journey.work.withReserved(f.journey.work.remaining(), invoke);
+    if (step != Step::selected)
+        return invoke();
+    // Explicit fixture scope leaves exactly the existing future-stop hold
+    // available. Tracking spends none of that reserved work; its original
+    // typed refusal selects the acknowledged backup before Native admission.
+    // Releasing this scope refunds NO spent operation or published grant.
+    const auto count = f.journey.terminalApproachSteps + f.journey.neutralPreviewSteps;
+    const auto keep = Continuation::stoppingCredits(count) + 2;
+    require(f.journey.work.remaining() >= keep, "fixture has the original stop reserve");
+    return f.journey.work.withReserved(f.journey.work.remaining() - keep, invoke);
+}
+// Owned selection/publication facts, never an application permission or effect.
+inline void verifyChoice(Step step,
+                         Mode mode,
+                         const GroundTrackingPreparation& selected,
+                         const NavigationServiceOutput& output,
+                         bool hasReceipt) {
+    if (step == Step::selected) {
+        require(selected.choice == GroundTrackingChoice::stopping
+                    && selected.refusal == PhysicsBranchFailure::workLimit,
+                "original typed work refusal chooses the retained stop before publication");
+        if (mode == Mode::complete)
+            require(output.movement.valid && hasReceipt,
+                    "selected retained stop is admitted by the SAME Service callback");
+    }
+    if (step == Step::continuing)
+        require(selected.choice == GroundTrackingChoice::stopping,
+                "following frames keep the same execution without another tracking fit");
+}
+
+inline bool frame(Context& f, Continuation& continuation, Step step, Mode mode) {
+    const bool tracking = step == Step::tracking;
+    const bool select = step != Step::retained;
     const auto source = f.journey.world.state();
     const auto interval = f.journey.scenario.timeStep;
     const auto time = float(f.journey.elapsed) * interval;
@@ -224,7 +268,9 @@ inline bool frame(Context& f, Continuation& continuation, bool tracking, Mode mo
                                                       0,
                                                       f.journey.elapsed,
                                                       remaining,
-                                                      selected};
+                                                      selected,
+                                                      slot,
+                                                      prepared};
     GroundStoppingServicePreparation stopProducer{continuation,
                                                   attempt,
                                                   slot,
@@ -235,8 +281,8 @@ inline bool frame(Context& f, Continuation& continuation, bool tracking, Mode mo
                                                   remaining,
                                                   prepared};
     const motion_detail::IDrivenMovementPreparation& delegate =
-        tracking ? static_cast<const motion_detail::IDrivenMovementPreparation&>(trackingProducer)
-                 : static_cast<const motion_detail::IDrivenMovementPreparation&>(stopProducer);
+        select ? static_cast<const motion_detail::IDrivenMovementPreparation&>(trackingProducer)
+               : static_cast<const motion_detail::IDrivenMovementPreparation&>(stopProducer);
     physical_preparation::CountedPreparation producer{delegate};
     const auto dynamics = f.journey.dynamics();
     const engine_detail::ServiceDrivenPreparation input{&producer, dynamics, observed};
@@ -256,9 +302,8 @@ inline bool frame(Context& f, Continuation& continuation, bool tracking, Mode mo
                                                     &receipt);
     };
     const auto work = f.journey.work.used();
-    const auto output = mode == Mode::quota
-                            ? f.journey.work.withReserved(f.journey.work.remaining(), invoke)
-                            : invoke();
+    const auto output = invokeFrame(f, step, mode, invoke);
+    verifyChoice(step, mode, selected, output, bool(receipt));
     require(producer.calls == 1 && !delegate.valid() && !attempt.applicationConsumed()
                 && sameInputState(source, f.journey.world.state()),
             "one Service callback prepares without host application or a hidden retry");
@@ -298,24 +343,29 @@ inline bool frame(Context& f, Continuation& continuation, bool tracking, Mode mo
     return apply(f, continuation, attempt, slot, *output.driven, source, tracking, mode);
 }
 
-inline std::size_t execute(Context& f, Mode mode, bool late) {
+inline std::size_t execute(Context& f, Mode mode, bool late, bool composed) {
     Continuation continuation{GroundClampedStoppingFamily{}};
     std::size_t frames{};
     if (mode != Mode::complete && !late) {
-        require(!frame(f, continuation, true, mode), "initial refusal has no actual frame");
+        require(!frame(f, continuation, Step::tracking, mode),
+                "initial refusal has no actual frame");
         return frames;
     }
-    require(frame(f, continuation, true, Mode::complete)
+    require(frame(f, continuation, Step::tracking, Mode::complete)
                 && f.journey.world.state().velocity != Vec3{},
             "published tracking prefix really moves before explicit retained-stop selection");
     ++frames;
     const auto count = f.journey.terminalApproachSteps + f.journey.neutralPreviewSteps;
     if (mode != Mode::complete) {
-        require(!frame(f, continuation, false, mode), "late refusal preserves a moving source");
+        require(!frame(f, continuation, composed ? Step::selected : Step::retained, mode),
+                "late refusal preserves a moving source");
         return frames;
     }
     for (std::size_t i = 0; i < count; ++i) {
-        require(frame(f, continuation, false, Mode::complete),
+        require(frame(f,
+                      continuation,
+                      composed ? (i == 0 ? Step::selected : Step::continuing) : Step::retained,
+                      Mode::complete),
                 "every retained stop frame admitted");
         ++frames;
     }
@@ -326,7 +376,7 @@ inline std::size_t execute(Context& f, Mode mode, bool late) {
     return frames;
 }
 
-inline std::size_t runCase(float scale, bool turn, Mode mode, bool late) {
+inline std::size_t runCase(float scale, bool turn, Mode mode, bool late, bool composed) {
     return withSourceFixture(
         scale,
         turn,
@@ -374,10 +424,11 @@ inline std::size_t runCase(float scale, bool turn, Mode mode, bool late) {
                             .owner(1, 1)
                             .body(scenario.agent.radius + scenario.agent.halfHeight, offset)),
                     "one full immutable reference tube bound before every actual frame");
-            const auto frames = execute(f, mode, late);
-            std::cout << "service_tracking_stop_case scale=" << scale << " turn=" << turn
-                      << " category=" << int(mode) << " late=" << late << " frames=" << frames
-                      << " work=" << journey.work.used() << '\n';
+            const auto frames = execute(f, mode, late, composed);
+            std::cout << (composed ? "service_selected_stop_case scale="
+                                   : "service_tracking_stop_case scale=")
+                      << scale << " turn=" << turn << " category=" << int(mode) << " late=" << late
+                      << " frames=" << frames << " work=" << journey.work.used() << '\n';
             return frames;
         });
 }
@@ -386,13 +437,24 @@ inline void run() {
     std::size_t frames{};
     for (float scale : {.5F, 1.F, 2.F})
         for (bool turn : {false, true}) {
-            frames += runCase(scale, turn, Mode::complete, false);
+            frames += runCase(scale, turn, Mode::complete, false, false);
             for (bool late : {false, true})
                 for (auto mode : {Mode::reservation, Mode::stale, Mode::gate, Mode::quota})
-                    frames += runCase(scale, turn, mode, late);
+                    frames += runCase(scale, turn, mode, late, false);
         }
     require(frames == 6 * (1 + 8 + 64) + 24, "six complete prefixes/stops and24 moving refusals");
     std::cout << "service_tracking_stop_contract cases=54 categories=5 complete=6 frames=" << frames
               << '\n';
+    std::cout << "service_selected_stop_contract_begin\n";
+    std::size_t selectedFrames{};
+    for (float scale : {.5F, 1.F, 2.F})
+        for (bool turn : {false, true})
+            for (auto mode :
+                 {Mode::complete, Mode::reservation, Mode::stale, Mode::gate, Mode::quota})
+                selectedFrames += runCase(scale, turn, mode, true, true);
+    require(selectedFrames == 6 * (1 + 8 + 64) + 24,
+            "six selected full stops and24 refused frames on real moving prefixes");
+    std::cout << "service_selected_stop_contract cases=30 categories=5 complete=6 frames="
+              << selectedFrames << '\n';
 }
 } // namespace rgn::test_lab::test::service_tracking_stop

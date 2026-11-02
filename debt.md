@@ -910,10 +910,16 @@ du préparateur natif, même suffixe certifié et application/acquittement histo
 Un tube entier réservé avant publication, sans remplacement par frame ;54 cas/cinq
 catégories et462 pas réels par OS, six arrêts complets et24 refus après mouvement.
 Trois seuls CTests avant/après puis branche finale seule, dix revues propres ;
-anciennes sorties et deux CSV exacts. Ce témoin choisit explicitement l’arrêt
-retenu après son préfixe ; il ne qualifie pas encore une arrivée complète. Suite :
-composer sélection et alternative arrêt/arrivée dans un seul callback Service,
-puis qualifier le parcours complet et son autorité finale avant tout port public. Dense,actions, enveloppe
+anciennes sorties et deux CSV exacts dans ce lot daté. Le [choix d’arrêt dans le même callback](test/benchmarks/reports/service-selected-stop-20261102/README.md)
+qualifie maintenant la composition : décision typée de la continuation, même
+préparateur d’arrêt et lease, puis unique admission native avant application hôte.
+Témoin rouge Linux avec ancien corps de sélection, puis30 nouveaux cas/cinq
+catégories et462 pas réels par OS ; six arrêts complets et24 refus mobiles,
+sans changer tube, défauts ni crédits. Seul CTest de branche par OS, référence
+archivée vérifiée réutilisée, quatre revues finales propres ; anciennes sorties
+exactes. L’arrivée différée reste distincte et n’est pas maquillée en parking.
+Suite : extraire sa préparation source seule puis composer l’alternative d’arrivée
+dans le même callback, et qualifier le parcours complet/autorité avant tout port public. Dense,actions, enveloppe
 continue et parités restent ouverts ; compteur128/222,11 tickets inchangés.
 La [configuration de fixture avant propriétaires](test/benchmarks/reports/ground-fixture-setup-20261101/README.md)
 est qualifiée séparément : setup const sous concept,Scenario validé avant

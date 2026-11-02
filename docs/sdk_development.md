@@ -300,9 +300,15 @@ du Service : pas de World ou de faux port d’arrivée dans la préparation ; or
 `GroundStoppingServicePreparation` prépare le même suffixe retenu dans la lease
 de la frame. Un préfixe effectivement appliqué puis arrêt explicitement choisi,
 avec tube entier réservé avant publication, passe dans six parcours complets ;
-réservation/source/gate/quota refusent aussi avant/après mouvement. Suite :
-composer sélection et alternative arrêt/arrivée dans un seul callback Service,
-puis qualifier le parcours complet et l’autorité finale. Dense, enveloppe continue
+réservation/source/gate/quota refusent aussi avant/après mouvement. Le [choix d’arrêt composé](../test/benchmarks/reports/service-selected-stop-20261102/README.md)
+complète maintenant ce protocole dans un unique callback : `GroundTrackingChoice::stopping`
+appelle le préparateur existant avant toute admission native. La frame fournit
+son slot vide ; le résultat conserve la cause de choix, le travail payé et
+l’origine du seul corps complet. Un refus natif ne relance rien.30 nouveaux
+cas/cinq catégories par OS, dont six préfixes/arrêts complets, qualifient cette
+transition et ses refus mobiles. Suite : extraire la préparation d’arrivée sans
+World, composer son alternative dans ce même callback, puis qualifier le parcours
+complet et l’autorité finale ; repos observé et parking indéfini restent distincts. Dense, enveloppe continue
 et ports restent ouverts ; aucun mode SDK/C/Java/Studio de contact livré.
 Le scope `java-driven-receipt`
 sélectionne trois seuls gardes Java/ABI ; le main Gradle ciblé est
