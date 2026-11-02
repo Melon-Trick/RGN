@@ -525,10 +525,17 @@ survivent à la destruction source : état initial et32 frames/contacts exacts,
 Onze seuls CTests initiaux, puis six et cinq selon les fixtures modifiées ;
 seize revues qualifiées. Les anciennes données et tailles branche/Context restent
 identiques ; aucun défaut/budget ou mode public ajouté.
-Suite : composer le propriétaire de capture et les bindings/observations de
-cohorte sous les contrats existants ; `unsupportedSource` reste conservé dans
-la branche mono-agent. Admission native collective, perturbations actives et
-parités publiques restent ouvertes.
+La [lecture cohérente de cohorte](test/benchmarks/reports/cohort-physical-observation-20261102/README.md)
+partage maintenant la primitive d’actuation individuelle avec le port complet
+de corps : identité/version/instant communs, clés ordonnées et faits possédés.
+Revalidation de tous les corps et entrées d’actionnement, crédit par appel,
+aucune publication de préfixe valide ni Update.90 cas scriptés/deux adaptateurs
+et120 cas Jolt/cinq catégories par OS ; quinze seuls contrats directs et18 revues
+qualifiées, anciennes données conservées hors les deux mesures CPU.
+Suite : composer le propriétaire de capture et les bindings de cohorte avec ce
+read-set avant admission native collective ; le refus mono-agent reste conservé.
+Parcours collectifs complets, autres perturbations et parités publiques restent
+ouverts. L’instant déclaré reste fourni par l’hôte, sans preuve de son temps externe.
 Le [scope partagé direct](test/benchmarks/reports/shared-scene-scope-20261102/README.md)
 `lab-shared-scene` sélectionne seulement ses cinq situations ; composer avec
 `lab-physics-branch` pour la capture/le propriétaire commun.21 tests Python exacts

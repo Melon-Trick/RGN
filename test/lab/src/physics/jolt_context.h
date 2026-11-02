@@ -280,6 +280,7 @@ private:
     friend class JoltPhysicsBranch;
     friend class ::rgn::test_lab::PhysicsWorld;
     friend struct JoltPhysicsContextTestAccess;
+    friend struct JoltCohortObservationSource;
     friend PhysicsWorkerRequirements joltWorkerRequirements(const JoltPhysicsContext&, std::size_t);
     friend std::unique_ptr<JoltPhysicsContext> prepareJoltWorker(const JoltPhysicsContext&,
                                                                  const IPhysicsWorkerAdmission&,

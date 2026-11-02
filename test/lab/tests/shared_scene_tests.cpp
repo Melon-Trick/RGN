@@ -27,6 +27,8 @@
 #include "../src/physics/jolt_context.h"
 #include "../src/physics/jolt_scene_capture.h"
 #include "../src/physics/step_preparation.h"
+#include "support/cohort_observation_contract.h"
+#include "support/jolt_cohort_observation_contract.h"
 #include "support/jolt_context_access.h"
 #include "support/world_inputs_contract.h"
 
@@ -446,6 +448,14 @@ public:
         requireInputs(memory->used() == 0 && budget.usage().instances == 0 && work.used() == 2,
                       "real storage released without refund or hidden source retry");
     }
+    void observationContract(int category, std::size_t variant) {
+        test::cohort_observation::realCase(context_,
+                                           ids_,
+                                           input_.masses,
+                                           input_.scenario.agent.maximumAcceleration,
+                                           category,
+                                           variant);
+    }
     Result run(PhysicsBranchWork& work, std::unique_ptr<CapturedScene>* captured) {
         Result result;
         SceneJourney journey{
@@ -521,6 +531,12 @@ void pairedCase(int category, std::size_t variant) {
               << " work=" << work.used() << " metadata_bytes=" << sizeof(CapturedScene)
               << " detached=1 exact=1 initial_exact=1 clock_exercised=1\n";
 }
+void observationCase(int category, std::size_t variant) {
+    const auto input = fixture(category, variant);
+    SharedScene scene{input};
+    scene.initialize(true);
+    scene.observationContract(category, variant);
+}
 } // namespace
 int main(int argc, char** argv) {
     try {
@@ -531,8 +547,12 @@ int main(int argc, char** argv) {
         requireInputs(parsed.ec == std::errc{} && parsed.ptr == value.data() + value.size()
                           && category >= 0 && category < 5,
                       "shared-scene category must be between zero and four");
-        for (std::size_t variant = 0; variant < 24; ++variant)
+        const JoltPhysicsContext identity;
+        test::cohort_observation::run(category, identity.sourceStamp());
+        for (std::size_t variant = 0; variant < 24; ++variant) {
             pairedCase(category, variant);
+            observationCase(category, variant);
+        }
         std::cout << "shared_scene_summary category=" << category
                   << " pairs=24 bodies=3 updates=3072 unsupported_capture=1\n";
     } catch (const std::exception& error) {

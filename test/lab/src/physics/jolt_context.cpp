@@ -22,6 +22,8 @@
 #include <utility>
 
 #include "context.h"
+#include "jolt_coordinates.h"
+#include "observation/jolt.h"
 #include "step_preparation.h"
 
 // Jolt requires its prelude before every narrower Jolt header.
@@ -100,24 +102,6 @@ bool JoltPhysicsContext::currentSource(const PhysicsSourceStamp& captured) const
 }
 
 namespace {
-[[nodiscard]] JPH::RVec3 toPhysics(Vec3 value) noexcept {
-    return {value.x, value.z, value.y};
-}
-
-[[nodiscard]] JPH::Vec3 toPhysicsVector(Vec3 value) noexcept {
-    return {value.x, value.z, value.y};
-}
-
-[[nodiscard]] Vec3 fromPhysicsVector(JPH::Vec3Arg value) noexcept {
-    return {value.GetX(), value.GetZ(), value.GetY()};
-}
-
-[[nodiscard]] Vec3 fromPhysics(JPH::RVec3Arg value) noexcept {
-    return {static_cast<float>(value.GetX()),
-            static_cast<float>(value.GetZ()),
-            static_cast<float>(value.GetY())};
-}
-
 [[nodiscard]] bool finitePhysicsVector(JPH::Vec3Arg value) noexcept {
     return std::isfinite(value.GetX()) && std::isfinite(value.GetY())
            && std::isfinite(value.GetZ());
@@ -612,21 +596,8 @@ PhysicsStepResult JoltPhysicsContext::applyStep(const PreparedPhysicsStep& comma
 
 std::optional<PhysicsActuationObservation>
 JoltPhysicsContext::BodyBindings::actuation(const JPH::PhysicsSystem& physics) const {
-    if (agentBody.IsInvalid())
-        return std::nullopt;
-    const JPH::BodyLockRead lock(physics.GetBodyLockInterface(), agentBody);
-    if (!lock.Succeeded())
-        return std::nullopt;
-    const auto* motion = lock.GetBody().GetMotionProperties();
-    return PhysicsActuationObservation{fromPhysicsVector(lock.GetBody().GetLinearVelocity()),
-                                       fromPhysicsVector(physics.GetGravity()),
-                                       motion->GetGravityFactor(),
-                                       motion->GetLinearDamping(),
-                                       motion->GetInverseMass(),
-                                       motion->GetMaxLinearVelocity(),
-                                       settings.mass,
-                                       settings.maximumAcceleration,
-                                       fromPhysicsVector(motion->GetAccumulatedForce())};
+    return readJoltActuationObservation(physics,
+                                        {agentBody, settings.mass, settings.maximumAcceleration});
 }
 std::optional<PhysicsActuationObservation> JoltPhysicsContext::actuationObservation() const {
     return initialized ? body.actuation(scene.physics) : std::nullopt;

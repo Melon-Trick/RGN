@@ -398,9 +398,13 @@ Les [mécanismes de capture communs](../test/benchmarks/reports/jolt-scene-captu
 remplacent maintenant le recorder et la création corporelle privés de la branche.
 120 captures de cinq corps par OS conservent état initial, horloge et32 frames de
 rejeu exact après destruction source, sans remboursement de travail ; aucune
-admission native collective ajoutée. Composer ensuite le propriétaire de capture
-et les bindings/observations de cohorte ; perturbations actives et parités restent
-ouvertes, avec le refus mono-agent existant.
+admission native collective ajoutée. La [lecture cohérente de cohorte](../test/benchmarks/reports/cohort-physical-observation-20261102/README.md)
+porte maintenant version/identité/instant communs et corps ordonnés ; le même
+noyau de champs sert le port individuel d’actuation et le port complet. Toute
+revalidation contrôle valeurs et entrées d’actionnement, même sans changement
+du backend. Aucun Update ou grant ; l’hôte fournit l’instant déclaré et possède
+le stockage privé. Composer ensuite le propriétaire de capture/bindings avec ce
+read-set avant admission native collective, parcours complets et parités.
 Le scope `lab-physical-cohort` sélectionne ses cinq catégories ; le composer
 avec `lab-physics-branch` si les propriétaires communs changent. [Sélection
 qualifiée séparément](../test/benchmarks/reports/physical-cohort-scope-20261102/README.md), sans nouveau passage natif.
