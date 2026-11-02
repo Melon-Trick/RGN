@@ -66,7 +66,8 @@ public:
         if (!valid())
             return result;
         used_ = true;
-        result.status = terminalDrivenRequestStatus(controller, settings, observed, interval);
+        result.status =
+            motion_detail::drivenResponseRequestStatus(controller, settings, observed, interval);
         if (result.status != NavigationDrivenStatus::advanced)
             return result;
         const auto& plan = *controller.motionPlan();

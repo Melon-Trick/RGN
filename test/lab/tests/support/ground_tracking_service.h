@@ -74,7 +74,8 @@ public:
         // A new claimed frame owns fresh facts even when intrinsic capability
         // validation refuses before selection. Never dispatch a prior frame.
         selected_ = {};
-        const auto status = terminalDrivenRequestStatus(controller, settings, observed, interval);
+        const auto status =
+            motion_detail::drivenResponseRequestStatus(controller, settings, observed, interval);
         if (status != NavigationDrivenStatus::advanced) {
             NavigationDrivenMovement refused;
             refused.status = status;
@@ -210,7 +211,8 @@ public:
             return {};
         used_ = true;
         NavigationDrivenMovement result;
-        result.status = terminalDrivenRequestStatus(controller, settings, observed, interval);
+        result.status =
+            motion_detail::drivenResponseRequestStatus(controller, settings, observed, interval);
         if (result.status != NavigationDrivenStatus::advanced)
             return result;
         prepared_ = continuation_.prepareAdvance(

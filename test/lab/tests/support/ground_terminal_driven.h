@@ -1,14 +1,9 @@
 #pragma once
 
-#include <rgn/motion/control/controller_intent_access.h>
-#include <rgn/motion/control/controller_step_transaction.h>
 #include <rgn/motion/control/driven_preparation.h>
-#include <rgn/motion/control/driven_step.h>
 #include <rgn/motion/control/movement_controller.h>
-#include <rgn/motion/control/movement_prediction_mode.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
 #include <rgn/motion/control/navigation_driven_step_receipt.h>
-#include <rgn/motion/models/motion_driver_target.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 
 #include <cmath>
@@ -22,21 +17,6 @@
 #include "ground_terminal_execution.h"
 
 namespace rgn::test_lab::test::ground {
-// Same intrinsic single-plan capability gate for captured and Service-prepared
-// terminal producers. No controller mutation, source read or backend operation.
-[[nodiscard]] inline NavigationDrivenStatus
-terminalDrivenRequestStatus(const MovementController& controller,
-                            const NavigationDrivenSettings& settings,
-                            const NavigationDrivenState& observed,
-                            float interval) {
-    const auto* plan = controller.motionPlan();
-    if (!movementPredictionSupportsDriven(controller.predictionMode()) || !controller.valid()
-        || !plan || plan->segmentCount() != 1 || plan->departure(0) || !plan->constraint())
-        return NavigationDrivenStatus::unsupportedPlan;
-    return settings.valid() && observed.valid() && std::isfinite(interval) && interval > 0
-               ? NavigationDrivenStatus::advanced
-               : NavigationDrivenStatus::invalidRequest;
-}
 template <class Step>
 concept PreparedGroundTerminalStep = requires(const Step& step) {
     { step.prepared() } -> std::same_as<bool>;
@@ -90,38 +70,16 @@ public:
         if (!valid())
             return result;
         used_ = true;
-        result.modelSteps = step_.result().certificate.replay.written;
-        result.status = terminalDrivenRequestStatus(controller, settings, observed, interval);
-        if (result.status != NavigationDrivenStatus::advanced)
-            return result;
-        const auto next = body(settings, observed, interval);
-        if (!next
-            || !motion_detail::permitsDrivenVelocity(controller.agent(),
-                                                     observed.motion.state.linearVelocity,
-                                                     observed.observedAcceleration,
-                                                     next->motion.state.linearVelocity,
-                                                     interval)) {
-            result.status = NavigationDrivenStatus::commandRejected;
-            return result;
-        }
-        motion_detail::ControllerStepTransaction rollback{controller};
-        const auto intent = motion_detail::ControllerIntentAccess::follow(
-            controller, observed.movementState(), interval, false);
-        if (!intent.valid) {
-            result.status = NavigationDrivenStatus::commandRejected;
-            return result;
-        }
-        result = motion_detail::completeDrivenStep(controller,
-                                                   observed,
-                                                   intent,
-                                                   *next,
-                                                   NavigationDrivenStepOrigin::model,
-                                                   result.modelSteps,
-                                                   interval,
-                                                   &origin);
-        if (result.movement.valid)
-            rollback.commit();
-        return result;
+        return motion_detail::prepareDrivenResponse(
+            controller,
+            settings,
+            observed,
+            interval,
+            step_.result().certificate.replay.written,
+            [&](const NavigationDrivenSettings& dynamics,
+                const NavigationDrivenState& source,
+                float dt) { return body(dynamics, source, dt); },
+            origin);
     }
 
 private:

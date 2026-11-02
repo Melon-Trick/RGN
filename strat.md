@@ -546,8 +546,14 @@ fixture, sans champ de production ajouté.90 cas scriptés/120 cas Jolt par OS,
 24 Updates/96 refus sans Update et120 doubles appels refusés ; onze seuls CTests
 initiaux puis cinq après includes corrigés, douze revues qualifiées. Anciennes
 données exactes hors métadonnées de fixture ;36 crédits de rejeu conservés.
-Suite : raccorder les candidats/certificats natifs à cette application partagée
-et à leur publication/acquittement collectifs ; refus mono-agent conservé.
+L’[admission native de réponses communes](test/benchmarks/reports/cohort-native-response-20261102/README.md)
+partage maintenant le noyau du producteur terminal : requête, réponse certifiée,
+limites, intention, support et suivi.120 prévisions Jolt communes/360 réponses
+natives par OS ;24 groupes publient72 corps avant24 Updates,96 refus ne publient
+aucun préfixe. Onze seuls CTests par OS, seize revues qualifiées ; anciennes
+sorties,6912 octets de fixture et36 crédits exacts. Aucun mode public ajouté.
+Suite : rattacher requêtes, publications et acquittements collectifs Service à
+cette même source physique ; refus mono-agent conservé.
 Parcours collectifs complets, autres perturbations et parités publiques restent
 ouverts. L’instant déclaré reste fourni par l’hôte, sans preuve de son temps externe.
 Le [scope partagé direct](test/benchmarks/reports/shared-scene-scope-20261102/README.md)

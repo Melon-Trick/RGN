@@ -63,6 +63,8 @@ set_tests_properties(rgn.lab-physics-branch PROPERTIES LABELS "lab;physics;branc
 # Real shared contacts, distinct from the independent-World service cohort.
 add_executable(rgn.lab-shared-scene tests/shared_scene_tests.cpp)
 target_link_libraries(rgn.lab-shared-scene PRIVATE rgn_lab_world Jolt rgn_jolt_runtime)
+target_include_directories(rgn.lab-shared-scene PRIVATE
+    ${PROJECT_SOURCE_DIR}/modules/rgn-engine/internal)
 target_include_directories(rgn.lab-shared-scene SYSTEM PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../integrations/jolt)
 rgn_enable_clang_tidy(rgn.lab-shared-scene)

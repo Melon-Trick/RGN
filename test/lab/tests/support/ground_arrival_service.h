@@ -19,7 +19,6 @@
 #include "ground_arrival_source.h"
 #include "ground_continuation.h"
 #include "ground_terminal_candidate.h"
-#include "ground_terminal_driven.h"
 #include "ground_terminal_execution.h"
 #include "ground_terminal_service.h"
 #include "ground_tracking_continuation.h"
@@ -91,7 +90,8 @@ public:
         // Reused output storage is not a retained choice from a previous frame.
         // An unclaimed/repeated producer leaves its original facts untouched.
         facts_ = {};
-        result.status = terminalDrivenRequestStatus(controller, settings, observed, interval);
+        result.status =
+            motion_detail::drivenResponseRequestStatus(controller, settings, observed, interval);
         if (result.status != NavigationDrivenStatus::advanced)
             return result;
         if (!execution_ && !select(controller, settings)) {
