@@ -13,6 +13,7 @@
 #include <stdexcept>
 #include <utility>
 
+#include "application.h"
 #include "context.h"
 #include "jolt_context.h"
 
@@ -113,27 +114,19 @@ PhysicsWorldApplication PhysicsWorldAttempt::apply(PhysicsWorld& target,
                                                    float sourceTime,
                                                    float interval,
                                                    PhysicsApplicationPermission permission) {
-    // O(1) own work/stack/state,one closed source read and at most one actual
-    // World call. No allocation,serialization,callback or retry in this gate.
-    // Backend locks/Update/diagnostic allocation and resource reclamation keep
-    // their separate contracts/costs. This is no collision or RSS guarantee.
-    if (!work_.admit()) {
-        applicationConsumed_ = true;
-        return PhysicsBranchFailure::workLimit;
-    }
-    if (std::exchange(applicationConsumed_, true))
-        return PhysicsApplicationRefusal::alreadyAttempted;
-    if (permission != PhysicsApplicationPermission::permitted)
-        return PhysicsApplicationRefusal::permissionDenied;
-    const auto source = validateSource(target, sourceTime);
-    if (source != PhysicsBranchFailure::none)
-        return source;
-    const auto result = target.stepWithReceipt(desiredVelocity, sourceTime, interval);
-    if (result.succeeded()) {
-        const auto stamp = target.implementation_->sourceStamp();
-        if (target.implementation_->currentSource(stamp))
-            acknowledgedSource_ = stamp;
-    }
-    return result;
+    return applyPhysicsAttempt(
+        applicationConsumed_,
+        work_,
+        permission,
+        [&] { return validateSource(target, sourceTime); },
+        [&] {
+            const auto result = target.stepWithReceipt(desiredVelocity, sourceTime, interval);
+            if (result.succeeded()) {
+                const auto stamp = target.implementation_->sourceStamp();
+                if (target.implementation_->currentSource(stamp))
+                    acknowledgedSource_ = stamp;
+            }
+            return result;
+        });
 }
 } // namespace rgn::test_lab::physics_detail

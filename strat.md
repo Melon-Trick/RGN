@@ -538,8 +538,16 @@ cumulative commune, utilisée par la branche et la fixture de scène partagée.
 90 cas scriptés/120 cas Jolt par OS, cinq catégories, onze seuls CTests directs
 et dix revues qualifiées ; anciennes sorties exactes,36 crédits du rejeu fermé
 et tailles conservés, aucun Update supplémentaire.
-Suite : retenir bindings/read-set dans le propriétaire d’application existant
-avant admission native collective ; le refus mono-agent reste conservé.
+La [porte d’application physique](test/benchmarks/reports/cohort-source-application-20261102/README.md)
+est maintenant commune à WorldAttempt et à la capture partagée : crédit,
+consommation terminale, permission, revalidation entière puis application unique.
+Bindings/read-set retenus dans les352 octets supplémentaires préadmis de la
+fixture, sans champ de production ajouté.90 cas scriptés/120 cas Jolt par OS,
+24 Updates/96 refus sans Update et120 doubles appels refusés ; onze seuls CTests
+initiaux puis cinq après includes corrigés, douze revues qualifiées. Anciennes
+données exactes hors métadonnées de fixture ;36 crédits de rejeu conservés.
+Suite : raccorder les candidats/certificats natifs à cette application partagée
+et à leur publication/acquittement collectifs ; refus mono-agent conservé.
 Parcours collectifs complets, autres perturbations et parités publiques restent
 ouverts. L’instant déclaré reste fourni par l’hôte, sans preuve de son temps externe.
 Le [scope partagé direct](test/benchmarks/reports/shared-scene-scope-20261102/README.md)

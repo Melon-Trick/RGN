@@ -10,6 +10,7 @@
 #include <optional>
 #include <variant>
 
+#include "application.h"
 #include "context.h"
 #include "jolt_branch.h"
 #include "jolt_context.h"
@@ -18,19 +19,10 @@ namespace rgn::test_lab {
 class PhysicsWorld;
 }
 namespace rgn::test_lab::physics_detail {
-enum class PhysicsApplicationPermission {
-    denied,
-    permitted
-};
-enum class PhysicsApplicationRefusal {
-    permissionDenied,
-    alreadyAttempted
-};
 // A source/operation refusal has no physics receipt. An invoked World request
 // returns its complete original receipt,including pre-update refusal or a
 // completed failure. Absence after an exception never means no physical effect.
-using PhysicsWorldApplication =
-    std::variant<PhysicsApplicationRefusal, PhysicsBranchFailure, PhysicsStepResult>;
+using PhysicsWorldApplication = PhysicsApplicationResult<PhysicsStepResult>;
 
 // Owned facts read from the same still-current World after this attempt's
 // successful application. The stamp pins identity only, never the backend.

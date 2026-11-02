@@ -1,6 +1,7 @@
 #pragma once
 
 #include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/test_lab/physics/step.h>
 
 #include <algorithm>
 #include <array>
@@ -64,6 +65,35 @@ inline SavedPhysics save(const JoltPhysicsContext& context) {
     requireInputs(size.has_value(), "bounded observer source snapshot");
     value.size = *size;
     return value;
+}
+template <std::size_t N>
+struct CapturedFrame {
+    std::array<Vec3, N> positions, velocities;
+    std::array<bool, N> active;
+    std::array<bool, N*(N - 1) / 2> contacts;
+    PhysicsState primary;
+};
+template <std::size_t N>
+CapturedFrame<N> capturedFrame(const JoltPhysicsContext& context,
+                               const std::array<JPH::BodyID, N>& ids) {
+    CapturedFrame<N> frame;
+    const auto& physics = JoltPhysicsContextTestAccess::backend(context);
+    const auto& bodies = physics.GetBodyInterface();
+    for (std::size_t i = 0; i < N; ++i) {
+        frame.positions[i] = fromPhysics(bodies.GetPosition(ids[i]));
+        frame.velocities[i] = fromPhysicsVector(bodies.GetLinearVelocity(ids[i]));
+        frame.active[i] = bodies.IsActive(ids[i]);
+        for (std::size_t j = 0; j < i; ++j)
+            frame.contacts[i * (i - 1) / 2 + j] = physics.WereBodiesInContact(ids[i], ids[j]);
+    }
+    frame.primary = context.state;
+    return frame;
+}
+template <std::size_t N>
+bool sameCapturedFrame(const CapturedFrame<N>& actual, const CapturedFrame<N>& expected) {
+    return actual.positions == expected.positions && actual.velocities == expected.velocities
+           && actual.active == expected.active && actual.contacts == expected.contacts
+           && test::sameInputState(actual.primary, expected.primary);
 }
 inline void realCase(JoltPhysicsContext& context,
                      const std::array<JPH::BodyID, 3>& agents,

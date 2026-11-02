@@ -22,6 +22,7 @@
 #include <utility>
 #include <variant>
 
+#include "../src/physics/application.h"
 #include "../src/physics/context.h"
 #include "../src/physics/jolt_branch.h"
 #include "../src/physics/jolt_context.h"
@@ -172,7 +173,7 @@ struct SceneJourney {
         }
         return commands;
     }
-    void step(float time) {
+    PhysicsStepResult step(float time) {
         const auto commands = prepare(time);
         JoltPhysicsContextTestAccess::editBackend(context_, [&](JPH::PhysicsSystem& physics) {
             auto& bodies = physics.GetBodyInterface();
@@ -187,6 +188,7 @@ struct SceneJourney {
             receipt.succeeded() && receipt.observation.finite()
                 && receipt.elapsedSeconds == static_cast<double>(interval),
             "production primary step advances all staged bodies once and returns actual facts");
+        return receipt;
     }
     void sample(Result& result) const {
         const auto& physics = JoltPhysicsContextTestAccess::backend(context_);
@@ -205,31 +207,9 @@ struct SceneJourney {
         }
     }
 };
-struct CapturedFrame {
-    std::array<Vec3, bodyCount> positions, velocities;
-    std::array<bool, bodyCount> active, contacts;
-    PhysicsState primary;
-};
-CapturedFrame capturedFrame(const JoltPhysicsContext& context,
-                            const std::array<JPH::BodyID, bodyCount>& ids) {
-    CapturedFrame frame;
-    const auto& physics = JoltPhysicsContextTestAccess::backend(context);
-    const auto& bodies = physics.GetBodyInterface();
-    for (std::size_t i = 0; i < bodyCount; ++i) {
-        frame.positions[i] = fromJolt(bodies.GetPosition(ids[i]));
-        frame.velocities[i] = fromJolt(bodies.GetLinearVelocity(ids[i]));
-        frame.active[i] = bodies.IsActive(ids[i]);
-        for (std::size_t j = 0; j < i; ++j)
-            frame.contacts[i * (i - 1) / 2 + j] = physics.WereBodiesInContact(ids[i], ids[j]);
-    }
-    frame.primary = context.state;
-    return frame;
-}
-bool sameCapturedFrame(const CapturedFrame& actual, const CapturedFrame& expected) {
-    return actual.positions == expected.positions && actual.velocities == expected.velocities
-           && actual.active == expected.active && actual.contacts == expected.contacts
-           && test::sameInputState(actual.primary, expected.primary);
-}
+using CapturedFrame = test::cohort_observation::CapturedFrame<bodyCount>;
+using test::cohort_observation::capturedFrame;
+using test::cohort_observation::sameCapturedFrame;
 // Test owner of the same body/state adapter used by JoltPhysicsBranch. A real
 // reservation precedes metadata/payload/worker allocation. No source reference
 // escapes capture; inputs, IDs, sidecars and comparison frames are owned values.
@@ -313,6 +293,23 @@ public:
     [[nodiscard]] std::shared_ptr<const RetainedMemoryBudget> memoryBudget() const {
         return memory_;
     }
+    [[nodiscard]] PhysicsApplicationResult<PhysicsStepResult>
+    applySource(JoltPhysicsContext& source, float time, PhysicsApplicationPermission permission) {
+        // Owned bindings/commands stay immutable; every participating backend
+        // body is revalidated before SceneJourney stages any physical force.
+        return applyPhysicsAttempt(
+            applicationConsumed_,
+            work_,
+            permission,
+            [&] {
+                return validatePhysicsCohort(JoltCohortObservationSource{source, bindings_},
+                                             time,
+                                             captured_,
+                                             observations_,
+                                             work_);
+            },
+            [&] { return SceneJourney{input_, source, agents_}.step(time); });
+    }
 
 private:
     static constexpr std::size_t capacity = 16384;
@@ -326,17 +323,15 @@ private:
                        const std::array<JPH::BodyID, bodyCount>& agents,
                        JourneyInputs input,
                        float sourceTime) {
-        std::array<JoltBodyObservationBinding, bodyCount> bindings;
-        for (std::size_t i = 0; i < bindings.size(); ++i)
-            bindings[i] = {agents[i], input.masses[i], input.maximumAcceleration};
-        test::cohort_observation::order(bindings);
-        std::array<PhysicsBodyObservation, bodyCount> staging;
-        const auto captured = preparePhysicsCohortCapture(
-            JoltCohortObservationSource{source, bindings}, sourceTime, staging, work_, [&] {
+        for (std::size_t i = 0; i < bindings_.size(); ++i)
+            bindings_[i] = {agents[i], input.masses[i], input.maximumAcceleration};
+        test::cohort_observation::order(bindings_);
+        captured_ = preparePhysicsCohortCapture(
+            JoltCohortObservationSource{source, bindings_}, sourceTime, observations_, work_, [&] {
                 saveSource(source, agents, input, sourceTime);
                 return PhysicsBranchFailure::none;
             });
-        requireInputs(captured.captured() && captured.bodies == agents.size(),
+        requireInputs(captured_.captured() && captured_.bodies == agents.size(),
                       "closed snapshot certified against one unchanged physical read-set");
     }
     void saveSource(const JoltPhysicsContext& source,
@@ -382,13 +377,16 @@ private:
     std::array<JPH::BodyID, 3> roles_, agents_;
     std::array<CapturedFrame, ticks / 2> expected_;
     CapturedFrame initial_;
+    PhysicsCohortObservation captured_;
+    std::array<PhysicsBodyObservation, bodyCount> observations_;
+    std::array<JoltBodyObservationBinding, bodyCount> bindings_;
     std::unique_ptr<std::byte[]> snapshot_;
     std::size_t snapshotBytes_{};
     PhysicsState observation_;
     JourneyInputs input_;
     float sourceTime_{};
     StepCounter counter_;
-    bool listening_{}, invoked_{};
+    bool listening_{}, invoked_{}, applicationConsumed_{};
 };
 
 // Test-only host fixture, not a second navigation/World implementation. It owns
@@ -469,6 +467,15 @@ public:
                       "real storage released without refund or hidden source retry");
     }
     void observationContract(int category, std::size_t variant) {
+        PhysicsBranchWork work{8};
+        auto captured = CapturedScene::capture(
+            context_,
+            ids_,
+            {input_.desired, input_.masses, input_.scenario.agent.maximumAcceleration},
+            0,
+            work);
+        test::cohort_capture::applicationCase(
+            *captured, context_, work, category, variant, [&] { return counter_.calls.load(); });
         std::array<JoltBodyObservationBinding, bodyCount> bindings;
         for (std::size_t i = 0; i < bindings.size(); ++i)
             bindings[i] = {ids_[i], input_.masses[i], input_.scenario.agent.maximumAcceleration};
@@ -574,6 +581,7 @@ int main(int argc, char** argv) {
         const JoltPhysicsContext identity;
         test::cohort_observation::run(category, identity.sourceStamp());
         test::cohort_capture::run(category, identity.sourceStamp());
+        test::cohort_capture::applicationScript(category, identity.sourceStamp());
         for (std::size_t variant = 0; variant < 24; ++variant) {
             pairedCase(category, variant);
             observationCase(category, variant);
