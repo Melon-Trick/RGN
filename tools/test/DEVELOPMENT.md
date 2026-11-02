@@ -67,6 +67,15 @@ qualifie le catalogue seulement, indépendamment des résultats natifs.
 
 `lab-physics-branch` construit et exécute uniquement `rgn.lab-physics-branch` :
 capture possédée, replay isolé, quotas et refus.
+`lab-shared-scene` construit uniquement `rgn.lab-shared-scene` et sélectionne
+ses cinq situations de contacts entre trois agents dans un même solveur :
+face-à-face, croisement, dépassement, blocage et contact au sol. Ce témoin privé
+ne livre pas d’admission collective native. Composer avec `lab-physics-branch`
+si la capture/le propriétaire physique partagé change ; cette composition
+préserve les deux targets et les six contrats sans doublon. Aucun Java, Python,
+Studio ou benchmark implicite. Pour modifier le catalogue, utiliser seulement
+`--scope tools --python-test test_development_scopes.py`. Vérifier le plan avec
+un `--path` explicite, par exemple `--path test/lab/tests/shared_scene_tests.cpp`.
 `lab-physical-cohort` sélectionne seulement les cinq CTests `lab-physical-cohort-0`
 à `-4`, sur le même exécutable : succès, source périmée, quota de lecture,
 requête remplacée et claim dupliqué. Chaque catégorie décline six cohortes de

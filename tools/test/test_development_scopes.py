@@ -42,6 +42,19 @@ class ScopeCompositionTests(unittest.TestCase):
         self.assertFalse(combined["java"])
         self.assertFalse(combined["python"])
 
+    def test_shared_scene_scope_keeps_coupled_contacts_component_only(self):
+        names = ["lab-shared-scene-" + str(i) for i in range(5)]
+        _, selected = compose_scopes(self.policy, ["lab-shared-scene"], [])
+        self.assertEqual(selected, {"targets": ["rgn.lab-shared-scene"], "tests": names,
+                                    "java": False, "python": False})
+        _, repeated = compose_scopes(self.policy, ["lab-shared-scene", "lab-shared-scene"], [])
+        self.assertEqual(repeated, selected)
+        _, combined = compose_scopes(self.policy, ["lab-shared-scene", "lab-physics-branch"], [])
+        self.assertEqual(combined["targets"], ["rgn.lab-shared-scene", "rgn.lab-physics-branch"])
+        self.assertEqual(combined["tests"], names + ["lab-physics-branch"])
+        self.assertFalse(combined["java"])
+        self.assertFalse(combined["python"])
+
     def test_ground_body_scope_is_five_private_physical_categories(self):
         _, selected = compose_scopes(self.policy, ["lab-ground-body"], [])
         self.assertEqual(selected, {"targets": ["rgn.lab-ground-body-contracts"], "tests": ["lab-ground-body-sphere", "lab-ground-body-slender", "lab-ground-body-wide", "lab-ground-body-mass-drag", "lab-ground-body-oblique-gravity"], "java": False, "python": False})

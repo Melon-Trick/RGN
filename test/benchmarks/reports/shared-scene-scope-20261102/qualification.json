@@ -1,0 +1,233 @@
+{
+  "parent": "eda616f2d0e15a16e7ae5bd6a9a324b8bd41f23f",
+  "scope": {
+    "targets": [
+      "rgn.lab-shared-scene"
+    ],
+    "tests": [
+      "lab-shared-scene-0",
+      "lab-shared-scene-1",
+      "lab-shared-scene-2",
+      "lab-shared-scene-3",
+      "lab-shared-scene-4"
+    ],
+    "java": false,
+    "python": false
+  },
+  "old_scopes_unchanged": 159,
+  "platforms": {
+    "windows": {
+      "python_tests": 21,
+      "inputs": {
+        "tools/test/development.json": "80efccfdb810bca696c2f8f0821257db8fa1780e5e26ca95b25cb17e346d4db4",
+        "tools/test/test_development_scopes.py": "5815402d59e113aacd33722b292244a08051f4594368ed74ab47dbd46097f9d1",
+        "tools/test/DEVELOPMENT.md": "589e12332d5402f7d4b93be2ce8c463b676bab72b857dd4816895ccc405c3108"
+      }
+    },
+    "linux": {
+      "python_tests": 21,
+      "inputs": {
+        "tools/test/development.json": "80efccfdb810bca696c2f8f0821257db8fa1780e5e26ca95b25cb17e346d4db4",
+        "tools/test/test_development_scopes.py": "5815402d59e113aacd33722b292244a08051f4594368ed74ab47dbd46097f9d1",
+        "tools/test/DEVELOPMENT.md": "589e12332d5402f7d4b93be2ce8c463b676bab72b857dd4816895ccc405c3108"
+      }
+    }
+  },
+  "physical_reference_archive_sha256": "882cd668dda987ee6427896aa28e1f2544933ee5ea4e012a73344d4eb8d24f14",
+  "scratch_budget_bytes": 2097152,
+  "archive": {
+    "bytes": 158699,
+    "sha256": "22669b87c71b14c42df8a702dec06827ff8011d1b5615d771a0572e45f6757ef",
+    "files": {
+      "archive.py": {
+        "bytes": 1780,
+        "sha256": "c8fb2b84fcc5190125abbd4119a94f7376b4b130b7ef46f227d0158fd12ca467"
+      },
+      "green-linux/combined-plan.json": {
+        "bytes": 1344,
+        "sha256": "22c661535546ad02e11ac942d9875e05791c3b6d96557c34786104e4e37c6792"
+      },
+      "green-linux/command.json": {
+        "bytes": 513,
+        "sha256": "fd0ca2e0b2dd84ad004ac9f35ba0a75abcead2e1e5ff7cc21df6026642024c1c"
+      },
+      "green-linux/development/20261102-095757-b5388ee3/diff.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "green-linux/development/20261102-095757-b5388ee3/python-test_development_scopes.log": {
+        "bytes": 136,
+        "sha256": "f17300a26f333a3800c932cc34f11a358bc84ad162a281f0442a59dcf2388f34"
+      },
+      "green-linux/development/20261102-095757-b5388ee3/regression.json": {
+        "bytes": 2103,
+        "sha256": "663032dc88fc3555eaf538355dddc649d7fc348a540a58ecc9082f45faa84bfc"
+      },
+      "green-linux/development/20261102-095757-b5388ee3/revision.log": {
+        "bytes": 41,
+        "sha256": "cd5fbf964f39b6a74e398b50a081b015ae9ce9898f3bb2eba4a1378cd5b0ea62"
+      },
+      "green-linux/direct-plan.json": {
+        "bytes": 1148,
+        "sha256": "cdad8f70376959990c6629d9045634ed75d75f9c3936298ec8ef4c7185e3d4b4"
+      },
+      "green-linux/inputs.json": {
+        "bytes": 314,
+        "sha256": "6994a7d6f2f2bb6cf30964ced1ff0988f61444d7541cbef691d4a73531f96498"
+      },
+      "green-linux/run.log": {
+        "bytes": 304,
+        "sha256": "41798aa2d9580ad192db304b118d411a20945d023ae48160417e4e0334d23ed8"
+      },
+      "green-linux/source/tools/test/development.json": {
+        "bytes": 101235,
+        "sha256": "80efccfdb810bca696c2f8f0821257db8fa1780e5e26ca95b25cb17e346d4db4"
+      },
+      "green-linux/source/tools/test/DEVELOPMENT.md": {
+        "bytes": 98592,
+        "sha256": "589e12332d5402f7d4b93be2ce8c463b676bab72b857dd4816895ccc405c3108"
+      },
+      "green-linux/source/tools/test/test_development_scopes.py": {
+        "bytes": 13790,
+        "sha256": "ba759068ccb89f02753b6b624d7137ce361b94ebfb3fc051713be60b5cfb312e"
+      },
+      "green-windows/combined-plan.json": {
+        "bytes": 1425,
+        "sha256": "f7b3e7244b028edea94f65a601fa2ec256e2e7c73d0ad44df82c84aa9093e6fe"
+      },
+      "green-windows/command.json": {
+        "bytes": 663,
+        "sha256": "2aaecac3c5383d055056177efe77ed522216eea9f6a453f49e481970a57c0f30"
+      },
+      "green-windows/development/20261102-095749-1632c87d/diff.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "green-windows/development/20261102-095749-1632c87d/python-test_development_scopes.log": {
+        "bytes": 142,
+        "sha256": "e8f9c6c8f724eaaf085bb9629d5d7e370a4f330c806dc7d8da64ab1edc6e8eb8"
+      },
+      "green-windows/development/20261102-095749-1632c87d/regression.json": {
+        "bytes": 2250,
+        "sha256": "9343eea7a1f1905a8313c2aff29aa9af402f1befd50aef1007982de1ba74895f"
+      },
+      "green-windows/development/20261102-095749-1632c87d/revision.log": {
+        "bytes": 41,
+        "sha256": "cd5fbf964f39b6a74e398b50a081b015ae9ce9898f3bb2eba4a1378cd5b0ea62"
+      },
+      "green-windows/direct-plan.json": {
+        "bytes": 1227,
+        "sha256": "fe9d32600adf3cbca3d3d85565c9a23204071a5229af16f536c384c8c6ad5564"
+      },
+      "green-windows/inputs.json": {
+        "bytes": 319,
+        "sha256": "65b4a0cbd3f7ce46b5f7fd649ed6517fb4c82bcac9c18d034c5af5394a8f85da"
+      },
+      "green-windows/run.log": {
+        "bytes": 368,
+        "sha256": "f35bd75c2be4f02cea69bc51f37d4c5f644f53e77c170f0b97e91c1439ff29ae"
+      },
+      "green-windows/source/tools/test/development.json": {
+        "bytes": 101235,
+        "sha256": "80efccfdb810bca696c2f8f0821257db8fa1780e5e26ca95b25cb17e346d4db4"
+      },
+      "green-windows/source/tools/test/DEVELOPMENT.md": {
+        "bytes": 98592,
+        "sha256": "589e12332d5402f7d4b93be2ce8c463b676bab72b857dd4816895ccc405c3108"
+      },
+      "green-windows/source/tools/test/test_development_scopes.py": {
+        "bytes": 13790,
+        "sha256": "ba759068ccb89f02753b6b624d7137ce361b94ebfb3fc051713be60b5cfb312e"
+      },
+      "linux-storage.json": {
+        "bytes": 221,
+        "sha256": "65bedef62ad9372da96ccf40bfb5d64d71e2536e7b43d737493de3b2ae3c3a8a"
+      },
+      "parent-development.json": {
+        "bytes": 100989,
+        "sha256": "6c96136155d0653618c608691cd88fb1b0265dc91cc819d14a7ad21fdf6108fd"
+      },
+      "plan.json": {
+        "bytes": 136,
+        "sha256": "b421a667b8cdc78f9732a8511a29f4756681193dfc0e2ae50f3936b13f4aea92"
+      },
+      "qualification.json": {
+        "bytes": 1368,
+        "sha256": "2f17001c17370c93e1d027c88a6af3a173ba0af90f803d6352f2b2934bd73192"
+      },
+      "qualified-physical-profile.json": {
+        "bytes": 247,
+        "sha256": "f88007b245378ca83b483bafb30b7e82a2203d075eff124a3568f9c5a9d49f1b"
+      },
+      "qualify.py": {
+        "bytes": 2955,
+        "sha256": "42c0fbc833842bbd4c280c5467a40169b79ae6ab3e19d368b422b0988bb38de2"
+      },
+      "red-windows/command.json": {
+        "bytes": 661,
+        "sha256": "f55ea6192dce686124e2c1100c8fb21610a84704963fa279788e317d832e3a1a"
+      },
+      "red-windows/development/20261102-095718-b263d5d8/diff.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "red-windows/development/20261102-095718-b263d5d8/python-test_development_scopes.log": {
+        "bytes": 1128,
+        "sha256": "68502b9ea994dbcfa6f8f365aa9727381f6f8849195f2ce29fa1b2e0ac9a7c6f"
+      },
+      "red-windows/development/20261102-095718-b263d5d8/regression.json": {
+        "bytes": 2428,
+        "sha256": "047e93d43cdd0005290b0d8a753880f1e5f7567e7e6ee7af9fd3979111acda9b"
+      },
+      "red-windows/development/20261102-095718-b263d5d8/revision.log": {
+        "bytes": 41,
+        "sha256": "cd5fbf964f39b6a74e398b50a081b015ae9ce9898f3bb2eba4a1378cd5b0ea62"
+      },
+      "red-windows/inputs.json": {
+        "bytes": 319,
+        "sha256": "6b1039b35a963a594f1971d1a13dd0f8603716800efa93afef5edf8d73a75fc2"
+      },
+      "red-windows/run.log": {
+        "bytes": 591,
+        "sha256": "5e23340ad53d8366e238e9809c03d392651b953024b596e0761b8704be939a15"
+      },
+      "red-windows/source/tools/test/development.json": {
+        "bytes": 100989,
+        "sha256": "6c96136155d0653618c608691cd88fb1b0265dc91cc819d14a7ad21fdf6108fd"
+      },
+      "red-windows/source/tools/test/DEVELOPMENT.md": {
+        "bytes": 97873,
+        "sha256": "f5d3ed175e8f7e3797b7ed671cda2604deff237f914ea66a93449611df85e40f"
+      },
+      "red-windows/source/tools/test/test_development_scopes.py": {
+        "bytes": 13790,
+        "sha256": "ba759068ccb89f02753b6b624d7137ce361b94ebfb3fc051713be60b5cfb312e"
+      },
+      "retire_linux.py": {
+        "bytes": 982,
+        "sha256": "da3179b70abe21e7afd98a45b09dbf9dd6d15526ffb3651a6f98002f78e3cb76"
+      },
+      "run.py": {
+        "bytes": 2454,
+        "sha256": "568f7eea8336d42c7933875ab9fb52901d8befdb968227a0961622cebe87fd80"
+      },
+      "update_docs.py": {
+        "bytes": 1884,
+        "sha256": "f58324c2a457a43bb85cec4e7467232de0e8f8ea5c80cd9918dde2d708e61c72"
+      }
+    }
+  },
+  "storage": {
+    "scratch_budget_bytes": 2097152,
+    "logical_bytes": 770408,
+    "windows_retired": true,
+    "linux": {
+      "path": "/tmp/rgn-shared-scene-scope-20261102",
+      "present": false,
+      "verified_files": [],
+      "scope": "Final absence checked; completed output copied earlier. No assertion of continuous historical /tmp retention."
+    },
+    "policy": "Every owned scratch file verified against archive before exact removal; configured trees and physical test binary retained.",
+    "free_bytes_after": 155855343616
+  }
+}

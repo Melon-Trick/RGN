@@ -520,10 +520,11 @@ Native collective ou certificat de trajectoire.
 Suite : extraire la capture fermée de scène commune derrière le propriétaire
 de branche existant, en conservant ce refus jusqu’à qualification ; puis raccorder
 commandes/observations collectives, perturbations actives et parités publiques.
-Le [scope direct](test/benchmarks/reports/physical-cohort-scope-20261102/README.md)
-`lab-physical-cohort` sélectionne ses cinq catégories ; composer avec
-`lab-physics-branch` pour les propriétaires communs.20 tests Python exacts par OS,
-plans bornés et anciens scopes inchangés ; aucun nouveau rejeu natif dans ce lot.
+Le [scope partagé direct](test/benchmarks/reports/shared-scene-scope-20261102/README.md)
+`lab-shared-scene` sélectionne seulement ses cinq situations ; composer avec
+`lab-physics-branch` pour la capture/le propriétaire commun.21 tests Python exacts
+par OS, témoin rouge et plans bornés passent ; aucun nouveau rejeu natif pour ce
+catalogue. Les anciens scopes, dont `lab-physical-cohort`, restent identiques.
 128/222,11 tickets inchangés.
 L’[interruption native sous pression mémoire](test/benchmarks/reports/action-interruption-publication-20261102/README.md)
 réutilise maintenant le clear préparé Motion et le diagnostic best effort :

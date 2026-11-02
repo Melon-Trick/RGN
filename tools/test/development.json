@@ -1,6 +1,12 @@
 {
   "version": 1,
   "scopes": {
+    "lab-shared-scene": {
+      "targets": ["rgn.lab-shared-scene"],
+      "tests": ["lab-shared-scene-0", "lab-shared-scene-1", "lab-shared-scene-2", "lab-shared-scene-3", "lab-shared-scene-4"],
+      "java": false,
+      "python": false
+    },
     "lab-physical-cohort": {
       "targets": ["rgn.lab-physics-branch"],
       "tests": ["lab-physical-cohort-0", "lab-physical-cohort-1", "lab-physical-cohort-2", "lab-physical-cohort-3", "lab-physical-cohort-4"],
