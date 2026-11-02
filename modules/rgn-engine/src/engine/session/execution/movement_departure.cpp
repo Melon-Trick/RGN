@@ -34,10 +34,26 @@ NavigationService::Implementation::MovementStep::finishSegment(MovementCommand m
     return beginTransition(*departure, std::move(movement));
 }
 void NavigationService::Implementation::MovementStep::completeDestination(Agent& target) {
-    target.invalidateMovementCompletion();
-    target.controller.clear();
-    target.state = NavigationServiceState::succeeded;
-    target.message = "destination reached";
+    DestinationCompletion completion{target};
+    static_cast<void>(completion.publish());
+}
+NavigationService::Implementation::MovementStep::DestinationCompletion::DestinationCompletion(
+    Agent& target)
+    : target_(target), clear_(target.controller) {
+    // Diagnostic text follows the shared best-effort contract. Prepare it while
+    // the old state/controller remain coherent, including allocator inspection.
+    Implementation::setDiagnostic(message_, "destination reached");
+}
+bool NavigationService::Implementation::MovementStep::DestinationCompletion::publish() noexcept {
+    if (!clear_.publish())
+        return false;
+    // Fixed scalar transition and one string swap: O(1) own time/space, no
+    // allocation, source query, callback or payload destruction. Preparation,
+    // diagnostic allocation and retirement reclamation have separate costs.
+    target_.invalidateMovementCompletion();
+    target_.state = NavigationServiceState::succeeded;
+    target_.message.swap(message_);
+    return true;
 }
 NavigationServiceOutput NavigationService::Implementation::MovementStep::beginTransition(
     const TransitionTraversal& transition, MovementCommand movement) {

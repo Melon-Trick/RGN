@@ -441,10 +441,20 @@ son ancien corps de conversion est retiré, noyau de rollout fermé inchangé.
 ledger cumulé et leases libérées ; un seul CTest Lab par OS et huit revues passent.
 Ancienne sortie native exacte. Deux Worlds indépendants, aucun contact dense
 partagé qualifié ; cette observation historique ne donne aucun droit différé.
-Suite : séparer publication terminale/rétention de l’acquittement natif, puis
-préparer toutes les admissions avant publication collective dans l’autorité
-existante. Une boucle d’acquittements individuels n’est pas atomique. Autres
-perturbations/actions, enveloppe continue et parités publiques restent ouvertes.
+La [publication terminale préparée](test/benchmarks/reports/service-destination-publication-20261102/README.md)
+est partagée par fin ordinaire et acquittement modèle : diagnostic best-effort
+avant mutation, clear/pub sans allocation ni réclamation, payloads retirés après
+publication. Profil/réglages restent chez le contrôleur ; abandon sans effet et
+publication unique.30 clôtures/cinq catégories par OS,18 refus d’allocation ;
+30 cas/cinq catégories de rétention,24 clears/6 abandons et12 dernières
+libérations observées après publication. Cinq seuls CTests directs par OS et huit
+revues Clang passent ;12 462 anciennes lignes natives exactes hors fins de ligne.
+L’ancien seul objet terminal reproduit l’échec avec le témoin final ; vraie
+recompilation du correctif conservée. Aucun champ d’agent ni mode public ajouté.
+Suite : préparer toutes les admissions d’une cohorte puis publier ses faits
+ensemble sous Service, en gardant toutes les rétentions jusqu’à la fin. La
+clôture reste individuelle ; une boucle n’est pas atomique. Contacts denses
+partagés, autres perturbations/actions et parités publiques restent ouverts.
 128/222,11 tickets inchangés.
 La [configuration de fixture avant propriétaires](test/benchmarks/reports/ground-fixture-setup-20261101/README.md)
 est qualifiée séparément : setup const sous concept,Scenario validé avant

@@ -352,8 +352,18 @@ Le composite historique réutilise ce lecteur ; aucune conversion concurrente.
 30 paires/cinq catégories par OS,60 pas Jolt et anciennes sorties exactes ;
 deux Worlds indépendants, pas un contact partagé. L’admission collective doit
 encore préparer toutes les validations puis publier sous l’autorité existante,
-en isolant auparavant la rétention/publication terminale. Ne pas boucler les
-acquittements individuels en les présentant comme une transaction atomique.
+La [rétention/publication terminale](../test/benchmarks/reports/service-destination-publication-20261102/README.md)
+est maintenant extraite dans `MovementStep::DestinationCompletion`, partagé par
+les chemins ordinaire/modèle. Sa construction prépare le diagnostic optionnel ;
+`publish()` transfère le clear, invalide le reçu et installe les faits sans
+allocation/query/réclamation. `ControllerPreparationAccess::ClearPublication`
+garde les anciens payloads jusqu’à destruction du scope ; réglages/profil ne
+changent pas. Agent/contrôleur sont empruntés exclusivement et restent immobiles
+jusqu’à la fin ; construire ce propriétaire ne donne aucune admission.
+30 clôtures et30 cas de rétention par OS, cinq seuls CTests directs, huit revues
+et ancien objet causal qualifiés. Il faut encore composer toutes les admissions
+avant publication collective, sans libérer les rétentions entre membres.
+Ne pas présenter une boucle de clôtures individuelles comme une transaction atomique.
 Aucune nouvelle capacité SDK/C/Java/Studio ni identité flottante inter-OS déduite.
 Le scope `java-driven-receipt`
 sélectionne trois seuls gardes Java/ABI ; le main Gradle ciblé est

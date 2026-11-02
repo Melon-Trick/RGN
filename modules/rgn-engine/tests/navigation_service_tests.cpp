@@ -1,4 +1,5 @@
 #include <rgn/engine/session/service_planning.h>
+#include <rgn/test/service_destination_publication_contract.h>
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/navigation/navigation.h>
 
@@ -471,6 +472,7 @@ bool stalePreparationFailure() {
 int main() {
     using namespace rgn;
     bool ok = true;
+    ok &= rgn::test::service_destination_publication_contract::run();
     ok &= requestPreparationFailures();
     ok &= preparationTokenAdmission();
     ok &= preparationTokenLifetime();

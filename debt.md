@@ -964,11 +964,28 @@ son ancien corps de conversion est retiré, noyau de rollout fermé inchangé.
 ledger cumulé et leases libérées ; un seul CTest Lab par OS et huit revues passent.
 Ancienne sortie native exacte. Deux Worlds indépendants, aucun contact dense
 partagé qualifié ; cette observation historique ne donne aucun droit différé.
-Suite : séparer publication terminale/rétention de l’acquittement natif, puis
-préparer toutes les admissions avant publication collective dans l’autorité
-existante. Une boucle d’acquittements individuels n’est pas atomique. Autres
-perturbations/actions, enveloppe continue et parités publiques restent ouvertes.
+La [publication terminale préparée](test/benchmarks/reports/service-destination-publication-20261102/README.md)
+est partagée par fin ordinaire et acquittement modèle : diagnostic best-effort
+avant mutation, clear/pub sans allocation ni réclamation, payloads retirés après
+publication. Profil/réglages restent chez le contrôleur ; abandon sans effet et
+publication unique.30 clôtures/cinq catégories par OS,18 refus d’allocation ;
+30 cas/cinq catégories de rétention,24 clears/6 abandons et12 dernières
+libérations observées après publication. Cinq seuls CTests directs par OS et huit
+revues Clang passent ;12 462 anciennes lignes natives exactes hors fins de ligne.
+L’ancien seul objet terminal reproduit l’échec avec le témoin final ; vraie
+recompilation du correctif conservée. Aucun champ d’agent ni mode public ajouté.
+Suite : préparer toutes les admissions d’une cohorte puis publier ses faits
+ensemble sous Service, en gardant toutes les rétentions jusqu’à la fin. La
+clôture reste individuelle ; une boucle n’est pas atomique. Contacts denses
+partagés, autres perturbations/actions et parités publiques restent ouverts.
 128/222,11 tickets inchangés.
+Revue étendue ARCH-001/KIN-001 : [ActionStep::interrupt](modules/rgn-engine/src/engine/session/execution/action_completion.cpp)
+garde un clear direct puis une affectation de message après publication de
+`cancelled`. Cette affectation peut lever ; le propriétaire d’interruption et
+sa rétention restent à qualifier dans leur lot d’action. Constat hérité lu dans
+le source, sans injection dédiée ni correction revendiquée par les cinq CTests
+de destination. Les autres reset/annulations ne sont pas qualifiés globalement.
+
 Revue ARCH-001/KIN-001/LINT-002 : prepareMovingFormation garde une complexité42
 héritée, sur un fichier identique à la référence. Son ownership lié, puis reset
 ou échec, suffit à refuser l’ancien reçu individuel ; aucun correctif redondant
@@ -1399,6 +1416,13 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
+
+Publication terminale de destination qualifiée dans son [périmètre ciblé](test/benchmarks/reports/service-destination-publication-20261102/README.md). Revue étendue ARCH-001/KIN-001 : [ActionStep::interrupt](modules/rgn-engine/src/engine/session/execution/action_completion.cpp)
+garde un clear direct puis une affectation de message après publication de
+`cancelled`. Cette affectation peut lever ; le propriétaire d’interruption et
+sa rétention restent à qualifier dans leur lot d’action. Constat hérité lu dans
+le source, sans injection dédiée ni correction revendiquée par les cinq CTests
+de destination. Les autres reset/annulations ne sont pas qualifiés globalement.
 
 Le [contexte physique privé](test/benchmarks/reports/lab-context-owner-20261031/README.md) conserve les opérations
 et leurs ressources sous un contrat statique commun ; trois unités qualifiées,

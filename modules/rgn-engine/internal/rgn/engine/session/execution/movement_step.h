@@ -4,16 +4,33 @@
 #include <rgn/engine/session/navigation_service.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/schedule/controller_preparation_access.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/core/navigation_domain_route.h>
 
 #include <optional>
+#include <string>
 
 namespace rgn {
 /// Follows the admitted route using existing movement/model/reservation contracts.
 /// Rejection preserves occupied reservations; departure is admitted only after
 /// the active segment's physical stop and current route have been checked.
 struct NavigationService::Implementation::MovementStep {
+    // Prepare diagnostics and bind retirement before the admitted terminal
+    // transition. No authority/certificate is granted by construction. The Agent
+    // stays unmoved and exclusively owned through publish and scope destruction.
+    // publish() is one-shot/nonthrowing, without query/allocation/reclamation;
+    // retired payloads live until AFTER the feature installs its terminal facts.
+    class DestinationCompletion final {
+    public:
+        explicit DestinationCompletion(Agent& target);
+        [[nodiscard]] bool publish() noexcept;
+
+    private:
+        Agent& target_;
+        motion_detail::ControllerPreparationAccess::ClearPublication clear_;
+        std::string message_;
+    };
     StepContext& step;
     [[nodiscard]] NavigationServiceOutput advance();
     static void completeDestination(Agent& target);
