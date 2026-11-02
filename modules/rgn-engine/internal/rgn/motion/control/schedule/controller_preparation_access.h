@@ -2,6 +2,7 @@
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/movement_prediction_mode.h>
 #include <rgn/motion/following/navigation_path_follower.h>
+#include <rgn/motion/following/navigation_progress_monitor.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/motion/trajectory/navigation_trajectory.h>
 
@@ -31,6 +32,13 @@ struct ControllerPreparationAccess {
         ClearPublication& operator=(const ClearPublication&) = delete;
         ClearPublication(ClearPublication&&) = delete;
         ClearPublication& operator=(ClearPublication&&) = delete;
+        // Pure projection of clear's existing progress reset; no literal copy
+        // of monitor semantics and no live cursor mutation/allocation/query.
+        [[nodiscard]] NavigationProgressSnapshot progressAfterClear() const noexcept {
+            auto progress = owner_.progressMonitor_;
+            progress.reset();
+            return progress.snapshot();
+        }
         [[nodiscard]] bool publish() noexcept {
             if (std::exchange(published_, true))
                 return false;

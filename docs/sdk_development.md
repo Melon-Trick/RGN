@@ -361,9 +361,18 @@ garde les anciens payloads jusqu’à destruction du scope ; réglages/profil ne
 changent pas. Agent/contrôleur sont empruntés exclusivement et restent immobiles
 jusqu’à la fin ; construire ce propriétaire ne donne aucune admission.
 30 clôtures et30 cas de rétention par OS, cinq seuls CTests directs, huit revues
-et ancien objet causal qualifiés. Il faut encore composer toutes les admissions
-avant publication collective, sans libérer les rétentions entre membres.
-Ne pas présenter une boucle de clôtures individuelles comme une transaction atomique.
+et ancien objet causal qualifiés. L’[admission collective privée](../test/benchmarks/reports/service-collective-admission-20261102/README.md)
+est maintenant `ServiceUpdate::acknowledgeAll` : vues de claims/sorties empruntées,
+validation des identités et ressources, puis prise de tous les claims avant les
+queries, contrôles communs, préparation complète et publication sans échec.
+Le résultat indique cause/index original et prise des claims ; les sorties
+restent intactes sur refus/throw. Les payloads des sorties et contrôleurs retirés
+survivent à tous les swaps ; aucune autorité physique ou validité future n’est
+créée. Le budget Service existant admet O(N) metadata, sans nouvelle limite.
+30 cohortes/cinq catégories et10 sous-cohortes de1/2/3/4/6 membres par OS ;
+la référence individuelle conserve5 succès avant1 refus. L’API individuelle
+reste utile et n’est pas présentée comme atomique en groupe. Le raccord aux
+observations physiques collectives réelles reste à qualifier avant exposition.
 Aucune nouvelle capacité SDK/C/Java/Studio ni identité flottante inter-OS déduite.
 Le scope `java-driven-receipt`
 sélectionne trois seuls gardes Java/ABI ; le main Gradle ciblé est

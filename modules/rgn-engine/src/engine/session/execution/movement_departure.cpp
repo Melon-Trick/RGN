@@ -44,6 +44,16 @@ NavigationService::Implementation::MovementStep::DestinationCompletion::Destinat
     // the old state/controller remain coherent, including allocator inspection.
     Implementation::setDiagnostic(message_, "destination reached");
 }
+NavigationServiceOutput
+NavigationService::Implementation::MovementStep::DestinationCompletion::prepareOutput(
+    const Implementation& service, NavigationAgentHandle handle) const {
+    auto result = service.output(handle, &target_);
+    result.state = NavigationServiceState::succeeded;
+    result.progress = clear_.progressAfterClear();
+    result.replanRequired = false;
+    Implementation::setDiagnostic(result.message, message_);
+    return result;
+}
 bool NavigationService::Implementation::MovementStep::DestinationCompletion::publish() noexcept {
     if (!clear_.publish())
         return false;

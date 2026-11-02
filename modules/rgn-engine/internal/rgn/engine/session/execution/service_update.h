@@ -8,6 +8,7 @@
 #include <rgn/motion/control/navigation_driven_step_receipt.h>
 
 #include <optional>
+#include <span>
 
 namespace rgn::engine_detail {
 // Unadmitted synchronous input. Null producer is an invalid driven request,
@@ -57,5 +58,24 @@ struct ServiceUpdate {
     acknowledge(NavigationService& service,
                 ServiceMovementCompletion& completion,
                 const NavigationDrivenState& observed);
+    // Private collective lifecycle admission, NOT physical application/parking.
+    // All inputs, Service, sources and output objects are serialized/exclusive
+    // until return; callbacks may not reenter/mutate participants. Reclamation
+    // may inspect coherent published facts, never mutate participating owners.
+    // Shape/owner/consumed/duplicate refusal and workspace admission occur before
+    // claiming. Then ALL claims are consumed before any domain query, including
+    // on refusal/throw. All members validate and stage before the first publish.
+    // Outputs remain untouched on failure/throw; accepted outputs follow input
+    // order. Their old payloads and retired controllers survive the whole commit.
+    // N <= retained agent-slot cardinality (structural uniqueness bound, no new
+    // setting). O(N log N) own time/O(N) admitted metadata, plus existing member
+    // queries, optional diagnostics and deferred reclamation. No retry or CPU gain.
+    [[nodiscard]] static ServiceCompletionBatchResult
+    acknowledgeAll(NavigationService& service,
+                   std::span<const ServiceMovementCompletionClaim> claims,
+                   std::span<ServiceMovementAcknowledgement> outputs);
+
+private:
+    struct CompletionBatch;
 };
 } // namespace rgn::engine_detail

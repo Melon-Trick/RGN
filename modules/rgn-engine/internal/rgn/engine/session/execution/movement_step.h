@@ -24,6 +24,10 @@ struct NavigationService::Implementation::MovementStep {
     class DestinationCompletion final {
     public:
         explicit DestinationCompletion(Agent& target);
+        // Prepare the existing output projection before publishing. The owning
+        // admission supplies this target's handle; inputs stay stable until commit.
+        [[nodiscard]] NavigationServiceOutput prepareOutput(const Implementation& service,
+                                                            NavigationAgentHandle handle) const;
         [[nodiscard]] bool publish() noexcept;
 
     private:

@@ -71,6 +71,27 @@ private:
     bool consumed_{};
     ServiceCompletionEvidence evidence_;
 };
+// Borrowed inputs for ONE serialized Service admission; none escapes the call.
+// Native validates its receipt/observation contract, never an external World's truth.
+struct ServiceMovementCompletionClaim {
+    ServiceMovementCompletion& completion;
+    const NavigationDrivenState& observed;
+};
+enum class ServiceCompletionBatchStatus {
+    accepted,
+    invalidRequest,
+    duplicateAgent,
+    resourceRefused,
+    memberRefused
+};
+struct ServiceCompletionBatchResult {
+    ServiceCompletionBatchStatus status{ServiceCompletionBatchStatus::invalidRequest};
+    std::optional<std::size_t> member;
+    ServiceCompletionStatus cause{ServiceCompletionStatus::unavailable};
+    // Structural/resource refusal before claims preserves them; once claimed,
+    // failure/exception consumes ALL, without implicit retry or credit refund.
+    bool claimed{};
+};
 struct ServiceMovementAcknowledgement {
     ServiceCompletionStatus status{ServiceCompletionStatus::unavailable};
     NavigationServiceOutput output;

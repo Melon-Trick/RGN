@@ -532,11 +532,22 @@ libérations observées après publication. Cinq seuls CTests directs par OS et 
 revues Clang passent ;12 462 anciennes lignes natives exactes hors fins de ligne.
 L’ancien seul objet terminal reproduit l’échec avec le témoin final ; vraie
 recompilation du correctif conservée. Aucun champ d’agent ni mode public ajouté.
-Suite : préparer toutes les admissions d’une cohorte puis publier ses faits
-ensemble sous Service, en gardant toutes les rétentions jusqu’à la fin. La
-clôture reste individuelle ; une boucle n’est pas atomique. Contacts denses
-partagés, autres perturbations/actions et parités publiques restent ouverts.
-128/222,11 tickets inchangés.
+L’[admission collective native](../test/benchmarks/reports/service-collective-admission-20261102/README.md)
+compose maintenant claims, contrôles communs et publications préparées sous
+Service : aucun membre ni sortie n’est publié avant admission complète ; tous
+les anciens payloads restent retenus jusqu’à la fin. Forme/propriétaire/doublon
+et allocation initiale refusent avant claim ; ensuite refus/exception consomment
+tous les claims, sans retry. Métadonnées O(N) admises au budget existant, tri
+O(N log N), publication O(N) sans allocation/query/réclamation.
+30 cohortes/cinq catégories par OS :36 clôtures,24 non-publications ;10 sous-cohortes
+1/2/3/4/6 dans deux ordres,32 clôtures et agents/buffers hors lot conservés.
+12 refus de forme/21 replays ; cinq seuls CTests directs par OS, puis seuls
+témoins modifiés, et14 revues passent.12 526 anciennes lignes exactes hors
+fins de ligne ; boucle individuelle témoin5 clôtures avant1 refus conservée.
+Suite : composer cette admission avec les observations physiques réelles de
+la cohorte, sources/crédits cumulés et sérialisation hôte. Le noyau privé de
+cycle de vie ne qualifie pas les contacts denses partagés ; autres perturbations/
+actions et parités physiques publiques restent ouvertes.128/222,11 tickets inchangés.
 La [configuration de fixture avant propriétaires](../test/benchmarks/reports/ground-fixture-setup-20261101/README.md)
 est qualifiée séparément : setup const sous concept,Scenario validé avant
 Terrain/Engine/World,wrapper historique identité et exceptions sans retry.
