@@ -1,6 +1,7 @@
 #include <rgn/engine/agents/navigation_observation_settings.h>
 #include <rgn/engine/session/execution/action_step.h>
 #include <rgn/engine/session/execution/movement_step.h>
+#include <rgn/engine/session/execution/service_completion.h>
 #include <rgn/engine/session/execution/service_update.h>
 #include <rgn/engine/session/navigation_service.h>
 #include <rgn/engine/session/navigation_service_state.h>
@@ -104,6 +105,7 @@ bool NavigationService::setBraking(NavigationAgentHandle agent, bool braking) {
         || (selected->state != NavigationServiceState::followingPath
             && selected->state != NavigationServiceState::executingTransition))
         return false;
+    selected->invalidateMovementCompletion();
     selected->controller.braking(braking);
     return true;
 }
@@ -138,6 +140,7 @@ bool NavigationService::setReservationExecution(
                 && other->reservationExecution->identity == execution->identity)
                 return false;
         }
+    selected->invalidateMovementCompletion();
     selected->reservationExecution = std::move(execution);
     selected->reservationResult.reset();
     return true;
@@ -203,16 +206,20 @@ engine_detail::ServiceUpdate::update(NavigationService& service,
                                      float deltaTime,
                                      const ServiceDrivenPreparation* dynamics,
                                      const MovementState* actionProposal,
-                                     std::optional<NavigationDrivenStepReceipt>* drivenReceipt) {
+                                     std::optional<NavigationDrivenStepReceipt>* drivenReceipt,
+                                     ServiceMovementCompletion* completion) {
     using Implementation = NavigationService::Implementation;
     auto* implementation = service.implementation_.get();
     if (drivenReceipt)
         drivenReceipt->reset();
+    if (completion)
+        completion->clear();
     if (!implementation)
         return {};
     auto* selected = implementation->resolve(agent);
     if (!selected)
         return implementation->output(agent, nullptr);
+    selected->invalidateMovementCompletion();
     if (selected->formationExecution) {
         auto result = implementation->output(agent, selected);
         result.movement = {};
@@ -239,6 +246,10 @@ engine_detail::ServiceUpdate::update(NavigationService& service,
     if (dynamics)
         drivenInput.emplace(Implementation::StepContext::DrivenInput{
             *dynamics->preparation, dynamics->settings, dynamics->observed});
+    std::optional<NavigationDrivenStepReceipt> completionReceipt;
+    auto* selectedReceipt = drivenReceipt ? drivenReceipt
+                            : completion  ? &completionReceipt
+                                          : nullptr;
     Implementation::StepContext context{*implementation,
                                         *selected,
                                         agent,
@@ -246,14 +257,33 @@ engine_detail::ServiceUpdate::update(NavigationService& service,
                                         deltaTime,
                                         drivenInput ? &*drivenInput : nullptr,
                                         {},
-                                        drivenReceipt};
+                                        selectedReceipt};
     if (selected->state == NavigationServiceState::executingTransition) {
         Implementation::ActionStep step{context, actionProposal};
         if (auto result = step.advance())
             return std::move(*result);
     }
 
-    return Implementation::MovementStep{context}.advance();
+    auto result = Implementation::MovementStep{context}.advance();
+    if (completion && dynamics && selectedReceipt && *selectedReceipt
+        && (*selectedReceipt)->origin == NavigationDrivenStepOrigin::model
+        && result.state == NavigationServiceState::followingPath && result.movement.valid
+        && result.driven && selected->completionGeneration != 0) {
+        completion->evidence_ = {agent,
+                                 selected->request,
+                                 selected->completionGeneration,
+                                 selected->segmentIndex,
+                                 dynamics->observed,
+                                 result.driven->next,
+                                 selected->reservationExecution,
+                                 selected->reservationExecution
+                                     ? selected->reservationExecution->table->info().seconds
+                                     : 0,
+                                 deltaTime};
+        completion->consumed_ = false;
+        completion->owner_ = implementation;
+    }
+    return result;
 }
 
 } // namespace rgn

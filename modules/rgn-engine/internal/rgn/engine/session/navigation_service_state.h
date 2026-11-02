@@ -1,16 +1,25 @@
 #pragma once
 
+#include <rgn/engine/agents/navigation_observation_settings.h>
 #include <rgn/engine/diagnostics/navigation_diagnostics.h>
 #include <rgn/engine/session/navigation_service.h>
 #include <rgn/framework/memory/budget_allocator.h>
 #include <rgn/framework/memory/owned_budget_memory_resource.h>
+#include <rgn/framework/registry/slot_generation.h>
+#include <rgn/motion/actions/navigation_action_prediction.h>
 #include <rgn/motion/actions/navigation_action_system.h>
 #include <rgn/motion/agent/agent_profile.h>
 #include <rgn/motion/control/movement_controller.h>
+#include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/control/navigation_reservation_execution.h>
 #include <rgn/motion/trajectory/motion_plan.h>
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/core/navigation_domain_route.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
 #include <rgn/planning/multi_domain/multi_domain_planner.h>
+#include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <atomic>
 #include <cstddef>
@@ -62,6 +71,14 @@ struct NavigationService::Implementation {
         bool replanRequired{};
         NavigationServiceState state{NavigationServiceState::idle};
         NavigationMoveRequestId request{};
+        // Structural publication identity, never a work/time budget. One fixed
+        // uint64 per agent, included in its existing sizeof(Agent) admission.
+        // Reuse the shared nonwrapping generation contract; zero retires receipts
+        // permanently while ordinary public execution can continue unchanged.
+        std::uint64_t completionGeneration{1};
+        void invalidateMovementCompletion() noexcept {
+            static_cast<void>(foundation_detail::retireSlotGeneration(completionGeneration));
+        }
         Vec3 destination{};
         PathStatus pathStatus{PathStatus::invalidRequest};
         MultiDomainPathResult route;
@@ -120,6 +137,7 @@ struct NavigationService::Implementation {
     }
 
     void resetRequest(Agent& agent) {
+        agent.invalidateMovementCompletion();
         stopAction(agent);
         agent.formationExecution.reset();
         agent.controller.clear();
@@ -143,6 +161,7 @@ struct NavigationService::Implementation {
         static_assert(std::is_nothrow_move_assignable_v<MovementController>);
         static_assert(std::is_nothrow_move_assignable_v<MultiDomainPathResult>);
         static_assert(std::is_nothrow_move_assignable_v<std::optional<MotionPlan>>);
+        agent.invalidateMovementCompletion();
         agent.controller = std::move(controller);
         agent.route = std::move(route);
         agent.plan = std::move(plan);
@@ -163,6 +182,7 @@ struct NavigationService::Implementation {
                                                index + 1 == agent.plan->segmentCount()))
             return false;
         agent.controller.braking(braking);
+        agent.invalidateMovementCompletion();
         agent.segmentIndex = index;
         agent.state = NavigationServiceState::followingPath;
         return true;

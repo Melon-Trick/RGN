@@ -2,6 +2,7 @@
 
 #include <rgn/engine/navigation_engine.h>
 #include <rgn/engine/navigation_engine_types.h>
+#include <rgn/engine/session/execution/service_completion.h>
 #include <rgn/engine/session/execution/service_update.h>
 #include <rgn/engine/session/navigation_service.h>
 #include <rgn/framework/memory/retained_memory_budget.h>
@@ -214,6 +215,7 @@ struct Frame {
     NavigationDrivenState observed;
     std::optional<NavigationServiceOutput> output;
     std::optional<NavigationDrivenStepReceipt> receipt;
+    engine_detail::ServiceMovementCompletion completion;
     bool active;
 
     Frame(service_tracking_stop::Context& context,
@@ -293,7 +295,8 @@ struct Frame {
                                                         interval,
                                                         &input,
                                                         nullptr,
-                                                        &receipt);
+                                                        &receipt,
+                                                        &completion);
         };
         if (mode == Mode::quota)
             output.emplace(f.journey.work.withReserved(f.journey.work.remaining(), invoke));
@@ -390,7 +393,11 @@ struct Frame {
     }
 };
 
-inline Counts execute(service_tracking_stop::Context& f, Mode requested, bool searchLimited) {
+template <class Completed>
+Counts execute(service_tracking_stop::Context& f,
+               Mode requested,
+               bool searchLimited,
+               const Completed& completed) {
     Continuation continuation{GroundClampedStoppingFamily{}};
     std::optional<GroundArrivalExecution> execution;
     Counts counts;
@@ -426,13 +433,16 @@ inline Counts execute(service_tracking_stop::Context& f, Mode requested, bool se
                         && f.journey.previousVelocity == Vec3{},
                     "real approach and whole arrival end at the ordered goal at observed rest");
             counts.completed = true;
+            completed(frame);
             return counts;
         }
+        completed(frame);
     }
     require(false, "composed arrival exceeds the original fixture deadline");
     return counts;
 }
-inline Counts runCase(float scale, bool turn, Mode mode, bool searchLimited) {
+template <class Completed>
+Counts runCase(float scale, bool turn, Mode mode, bool searchLimited, const Completed& completed) {
     return withSourceFixture(
         scale,
         turn,
@@ -485,7 +495,7 @@ inline Counts runCase(float scale, bool turn, Mode mode, bool searchLimited) {
                 journey, session, workers, *memory, map, grant, goal, scale};
             if (mode == Mode::complete)
                 reusedFacts(f);
-            const auto counts = execute(f, mode, searchLimited);
+            const auto counts = execute(f, mode, searchLimited, completed);
             require(counts.tracking > 0 && counts.completed == (mode == Mode::complete),
                     "each case really approaches; only full arrivals claim completion");
             std::cout << "service_deferred_arrival_case scale=" << scale << " turn=" << turn
@@ -495,6 +505,9 @@ inline Counts runCase(float scale, bool turn, Mode mode, bool searchLimited) {
                       << " work=" << journey.work.used() << '\n';
             return counts;
         });
+}
+inline Counts runCase(float scale, bool turn, Mode mode, bool searchLimited) {
+    return runCase(scale, turn, mode, searchLimited, [](Frame&) {});
 }
 inline void run() {
     std::cout << "service_deferred_arrival_contract_begin\n";

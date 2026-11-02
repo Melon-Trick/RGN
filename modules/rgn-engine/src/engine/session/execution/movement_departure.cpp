@@ -26,14 +26,18 @@ NavigationService::Implementation::MovementStep::finishSegment(MovementCommand m
         movement.reachedPathEnd = false;
         return step.finish(std::move(movement));
     }
-    step.target.controller.clear();
     if (!departure) {
-        step.target.state = NavigationServiceState::succeeded;
-        step.target.message = "destination reached";
+        completeDestination(step.target);
         return step.finish(std::move(movement));
     }
-
+    step.target.controller.clear();
     return beginTransition(*departure, std::move(movement));
+}
+void NavigationService::Implementation::MovementStep::completeDestination(Agent& target) {
+    target.invalidateMovementCompletion();
+    target.controller.clear();
+    target.state = NavigationServiceState::succeeded;
+    target.message = "destination reached";
 }
 NavigationServiceOutput NavigationService::Implementation::MovementStep::beginTransition(
     const TransitionTraversal& transition, MovementCommand movement) {

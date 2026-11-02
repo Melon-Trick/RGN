@@ -315,11 +315,19 @@ retenu avant admission. Une exécution sélectionnée refusée ne recherche rien
 Chaque claim initialise ses faits ; les ports inactifs et leases étrangères ne
 sont pas effacés.36 cas/cinq catégories par OS couvrent six approches/arrivées
 physiques complètes et les refus mobiles, sous région réservée exclusivement
-pour un agent. La fin reste model/advanced/followingPath : aucune promesse de
-parking indéfini ou transition logique arrivée déduite. Suite : raccorder la fin
-effectivement acquittée au propriétaire de cycle de vie, puis qualifier dense,
-perturbations complètes et parités avant la clôture de composition. Dense, enveloppe continue
-et ports restent ouverts ; aucun mode SDK/C/Java/Studio de contact livré.
+pour un agent. La publication reste model/advanced ; le [reçu privé de fin observée](../test/benchmarks/reports/service-observed-completion-20261102/README.md)
+la lie maintenant au propriétaire/requête/génération et à l’intervalle réservé.
+L’hôte applique et observe avant d’acquitter, dans le même ordre sérialisé ;
+MovementStep revalide repos, préfixe ordonné, route/support et réservation, puis
+réutilise la fin logique existante. Aucun nouveau corps, temps physique, maintien
+ou parking implicite.30 parcours/cinq catégories par OS : six fins logiques,
+24 refus et six contrôles mobiles ;3245 pas physiques. Ce reçu privé suppose que
+l’implémentation Service lui survive ; mauvaise autorité préserve le reçu,
+claim valide consomme même sur refus/exception. Champ générationnel admis,
+saturation sans réutilisation ; budget/defaults publics inchangés. Actions,
+formations et routes composites sont explicitement hors de cette portée.
+Suite : perturbations composées, admission dense et parités publiques ; aucune
+clôture globale ou nouvelle capacité SDK/C/Java/Studio déduite.
 Le scope `java-driven-receipt`
 sélectionne trois seuls gardes Java/ABI ; le main Gradle ciblé est
 `JavaDrivenReceiptTest`. Le scope C distinct `driven-receipt-abi` garde ses

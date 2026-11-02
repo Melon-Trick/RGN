@@ -19,7 +19,13 @@ public:
     // The caller also checks geometric proximity. Preserve the controller's ordered
     // prefix, including loops that return close to their starting position.
     static bool arrivalPrefixConsumed(const MovementController& c, Vec3 position) noexcept {
-        const float radius = arrivalRadius(c);
+        return arrivalPrefixConsumed(c, position, arrivalRadius(c));
+    }
+    // Same ordered-prefix check with an explicitly owned observation radius.
+    // No cursor/progress/time advance. O(1) retained suffix/arc-length access,
+    // no callback/allocation; geometry remains owned by the controller.
+    static bool
+    arrivalPrefixConsumed(const MovementController& c, Vec3 position, float radius) noexcept {
         if (!(radius > 0))
             return false;
         if (const auto* trajectory = c.trajectory())

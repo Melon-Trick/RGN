@@ -484,11 +484,19 @@ approches/arrivées complètes au but ordonné,24 refus après un premier pas d�
 six choix d’arrêt après refus de recherche. Douze gardes de faits réutilisés ;
 trois seuls CTests avant/après puis branche finale seule,14 revues propres ;
 anciennes sorties et deux CSV exacts. La fixture réserve sa région entière pour
-un seul agent, sans renouveler le tube. Le Service reste suivant le chemin avec
-réponse model/advanced ; repos physique et acquittement logique restent distincts.
-Suite : raccorder la fin effectivement acquittée au propriétaire du cycle de vie,
-puis qualifier dense, perturbations complètes et parités avant toute clôture globale. Dense,actions, enveloppe
-continue et parités restent ouverts ; compteur128/222,11 tickets inchangés.
+un seul agent, sans renouveler le tube. La publication model/advanced reste distincte de l’acquittement.
+Le [reçu privé d’arrivée observée](../test/benchmarks/reports/service-observed-completion-20261102/README.md)
+lie maintenant la publication au propriétaire/requête/génération et à son
+intervalle réservé. L’hôte acquitte après la vraie application et l’observation ;
+le Service revalide et réutilise sa fin de destination, sans nouveau mouvement,
+parking ou renouvellement.30 parcours/cinq catégories et3245 pas réels par OS :
+six fins logiques acceptées,24 refus, six contrôles mobiles supplémentaires.
+Sept régressions directes puis seul Lab final ; huit anciennes sorties exactes,
+22 revues propres sur onze unités. Champ générationnel admis :+8 octets par agent
+mesurés dans le contexte Clang/Linux ; aucun défaut/budget relevé.
+Suite : perturbations composées, admission dense et parités avant clôture globale.
+Dense,actions, enveloppe continue et ports restent ouverts ; compteur128/222,
+11 tickets inchangés.
 La [configuration de fixture avant propriétaires](../test/benchmarks/reports/ground-fixture-setup-20261101/README.md)
 est qualifiée séparément : setup const sous concept,Scenario validé avant
 Terrain/Engine/World,wrapper historique identité et exceptions sans retry.

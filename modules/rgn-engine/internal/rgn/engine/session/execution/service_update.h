@@ -1,5 +1,6 @@
 #pragma once
 
+#include <rgn/engine/session/execution/service_completion.h>
 #include <rgn/engine/session/navigation_service.h>
 #include <rgn/motion/control/driven_preparation.h>
 #include <rgn/motion/control/movement_controller.h>
@@ -32,8 +33,9 @@ struct ServiceDrivenPreparation {
 // authority, action predictor, external physics transaction or capability grant.
 // No callbacks before the existing gates; exceptions preserve original effects.
 // Logical publication still precedes separately owned host apply/acknowledgement.
-// O(1) own binding/stack, no allocation, retained per-agent state or extra model
-// evaluation; producer, validation, callbacks, allocation/reclamation and all
+// O(1) binding/stack and one generation per agent, charged by its existing memory
+// admission; no extra model evaluation. Producer, validation, callbacks,
+// allocation/reclamation and all
 // existing stage costs remain separate. No CPU improvement claimed.
 struct ServiceUpdate {
     [[nodiscard]] static NavigationServiceOutput
@@ -43,6 +45,17 @@ struct ServiceUpdate {
            float deltaTime,
            const ServiceDrivenPreparation* dynamics,
            const MovementState* actionProposal = nullptr,
-           std::optional<NavigationDrivenStepReceipt>* receipt = nullptr);
+           std::optional<NavigationDrivenStepReceipt>* receipt = nullptr,
+           ServiceMovementCompletion* completion = nullptr);
+    // Observe the actual completed model proposal, without advancing time,
+    // integrating/commanding a body, promising parking or renewing a grant.
+    // O(1) receipt/identity work; current route/support/reservation queries,
+    // diagnostics, callbacks and allocation/reclamation keep their costs.
+    // The caller serializes participating sources and the Service; query
+    // callbacks must not reenter or mutate these owners during acknowledgement.
+    [[nodiscard]] static ServiceMovementAcknowledgement
+    acknowledge(NavigationService& service,
+                ServiceMovementCompletion& completion,
+                const NavigationDrivenState& observed);
 };
 } // namespace rgn::engine_detail
