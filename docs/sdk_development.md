@@ -293,9 +293,16 @@ et `rejectAdvance` sans effet physique. Les contrats préparation/arrivée/appli
 sont distincts ; le Journey historique les compose encore avec les mêmes replays,
 coûts et acquittements. Une lease étrangère reste intacte et n’appelle aucun gate ;
 la lease consommée disparaît avant son owner.42 cas/cinq catégories et486 pas
-réels par OS qualifient ce protocole privé. Suite : composer suivi et alternatives
-arrêt/arrivée dans la frame Service effective, puis qualifier le parcours complet
-et l’autorité finale. Dense, enveloppe continue
+réels par OS qualifient ce protocole privé. Le [raccord du suivi puis arrêt](../test/benchmarks/reports/service-tracking-stop-20261102/README.md)
+compose maintenant `GroundCapturedTrackingSource` avec le contrôleur effectif
+du Service : pas de World ou de faux port d’arrivée dans la préparation ; origine
+écrite par le noyau natif, observation/grille/contrôle reliés à la capture.
+`GroundStoppingServicePreparation` prépare le même suffixe retenu dans la lease
+de la frame. Un préfixe effectivement appliqué puis arrêt explicitement choisi,
+avec tube entier réservé avant publication, passe dans six parcours complets ;
+réservation/source/gate/quota refusent aussi avant/après mouvement. Suite :
+composer sélection et alternative arrêt/arrivée dans un seul callback Service,
+puis qualifier le parcours complet et l’autorité finale. Dense, enveloppe continue
 et ports restent ouverts ; aucun mode SDK/C/Java/Studio de contact livré.
 Le scope `java-driven-receipt`
 sélectionne trois seuls gardes Java/ABI ; le main Gradle ciblé est

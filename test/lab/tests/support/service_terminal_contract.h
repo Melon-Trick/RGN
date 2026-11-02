@@ -30,6 +30,7 @@
 #include <variant>
 #include <vector>
 
+#include "../../src/physics/command_sequence.h"
 #include "../../src/physics/context.h"
 #include "../../src/physics/motion_driver_rollout.h"
 #include "../../src/physics/velocity_control_map.h"
@@ -88,12 +89,14 @@ struct Context {
 // Independent fixture forecast, fixed BEFORE any Service frame. O(H) owned
 // points for the configured H-command sequence; this explicit reference replay
 // pays the SAME parent ledger. No World application or per-frame tube renewal.
-inline std::shared_ptr<NavigationReservations> reserveReference(PhysicsWorldAttempt& attempt,
-                                                                const Candidate& candidate,
-                                                                const Scenario& scenario,
-                                                                float time,
-                                                                float scale,
-                                                                Outcome outcome) {
+template <PhysicsCommandSequence CommandSequence, GroundTerminalRule Rule>
+inline std::shared_ptr<NavigationReservations>
+reserveReference(PhysicsWorldAttempt& attempt,
+                 const GroundSequenceCandidate<CommandSequence, Rule>& candidate,
+                 const Scenario& scenario,
+                 float time,
+                 float scale,
+                 Outcome outcome) {
     const auto source = attempt.preview().linearSource();
     require(bool(source), "terminal reference starts from the same closed linear capture");
     const auto lane = outcome == Outcome::reservationRefusal ? Vec3{0, scale, 0} : Vec3{};

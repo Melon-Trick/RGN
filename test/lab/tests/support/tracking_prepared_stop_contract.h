@@ -7,8 +7,6 @@
 #include <rgn/motion/control/controller_step_transaction.h>
 #include <rgn/motion/control/driven_step.h>
 #include <rgn/motion/control/movement_controller.h>
-#include <rgn/motion/control/navigation_driven_motion.h>
-#include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/motion/models/navigation_motion_model.h>
 #include <rgn/motion/trajectory/smoothing_mode.h>
 #include <rgn/navigation/foundation/navigation_types.h>
@@ -26,8 +24,6 @@
 #include <variant>
 
 #include "../../src/physics/context.h"
-#include "../../src/physics/driven_prediction.h"
-#include "../../src/physics/motion_driver_rollout.h"
 #include "../../src/physics/velocity_control_map.h"
 #include "../../src/physics/world_attempt.h"
 #include "ground_attempt_journey.h"
@@ -37,6 +33,7 @@
 #include "ground_terminal_execution.h"
 #include "ground_tracking_continuation.h"
 #include "ground_tracking_contract.h"
+#include "ground_tracking_source.h"
 #include "ground_world_fixture.h"
 #include "world_inputs_contract.h"
 
@@ -52,39 +49,7 @@ enum class Mode {
     binding
 };
 
-// Actual captured producer with no World, Engine, application or arrival stub.
-// All behavioral values are bound explicitly from the existing fixture owner.
-struct PreparationSource {
-    const Scenario& scenario;
-    PhysicsBranchWork& work;
-    Vec3& previousVelocity;
-    NavigationMotionControl& control;
-    Vec3 offset;
-    std::size_t terminalApproachSteps, neutralPreviewSteps;
-    NavigationDrivenSettings settings;
-    NavigationDrivenSettings dynamics() const {
-        return settings;
-    }
-    motion_detail::DrivenStepPreparation prepareTracking(MovementController& cursor,
-                                                         PhysicsWorldAttempt& attempt,
-                                                         const VelocityControlMap& map,
-                                                         const PhysicsState& source,
-                                                         Vec3,
-                                                         std::size_t,
-                                                         std::size_t) const {
-        const PhysicsMotionDriverRollout rollout{attempt.preview(), map, offset};
-        NavigationDrivenState observed;
-        observed.motion.state = rollout.sourceState();
-        observed.observedAcceleration = (source.velocity - previousVelocity) / scenario.timeStep;
-        observed.control = control;
-        PhysicsDrivenMovementPreparation producer{attempt.preview(), rollout, map, offset};
-        std::optional<NavigationDrivenStepOrigin> origin;
-        const auto result = producer.prepare(cursor, settings, observed, scenario.timeStep, origin);
-        require(result.movement.valid && origin == NavigationDrivenStepOrigin::model,
-                "tracking-only source produces a real captured response without a live World");
-        return {result, std::nullopt};
-    }
-};
+using PreparationSource = GroundCapturedTrackingSource;
 struct ApplicationHost {
     PhysicsWorld& world;
     PhysicsBranchWork& work;
@@ -359,7 +324,8 @@ inline std::size_t runCase(float scale, bool turn, Mode mode, bool variation) {
                                      offset,
                                      journey.terminalApproachSteps,
                                      journey.neutralPreviewSteps,
-                                     journey.dynamics()};
+                                     journey.dynamics(),
+                                     false};
             ApplicationHost host{world,
                                  journey.work,
                                  journey.previousVelocity,

@@ -401,9 +401,16 @@ identiques, refus explicite sans effet ni remboursement. Contrats de préparatio
 et d’application indépendamment instanciés ;42 cas/cinq catégories et486 pas
 réels par OS, dont six arrêts complets. Trois seuls CTests avant/après puis
 branche seule finale, huit revues propres ; anciennes sorties et deux CSV exacts.
-Même contrôle initial et rejeu du suffixe, aucun gain CPU annoncé. Suite : composer
-suivi et alternatives arrêt/arrivée dans la frame Service effective, puis qualifier
-le parcours complet et son autorité finale avant tout port public. Dense,actions, enveloppe
+Même contrôle initial et rejeu du suffixe, aucun gain CPU annoncé. Le [préfixe de suivi puis arrêt via Service](test/benchmarks/reports/service-tracking-stop-20261102/README.md)
+est maintenant raccordé au contrôleur effectif : vue capturée sans World, origine
+du préparateur natif, même suffixe certifié et application/acquittement historiques.
+Un tube entier réservé avant publication, sans remplacement par frame ;54 cas/cinq
+catégories et462 pas réels par OS, six arrêts complets et24 refus après mouvement.
+Trois seuls CTests avant/après puis branche finale seule, dix revues propres ;
+anciennes sorties et deux CSV exacts. Ce témoin choisit explicitement l’arrêt
+retenu après son préfixe ; il ne qualifie pas encore une arrivée complète. Suite :
+composer sélection et alternative arrêt/arrivée dans un seul callback Service,
+puis qualifier le parcours complet et son autorité finale avant tout port public. Dense,actions, enveloppe
 continue et parités restent ouverts ; compteur128/222,11 tickets inchangés.
 La [configuration de fixture avant propriétaires](test/benchmarks/reports/ground-fixture-setup-20261101/README.md)
 est qualifiée séparément : setup const sous concept,Scenario validé avant
