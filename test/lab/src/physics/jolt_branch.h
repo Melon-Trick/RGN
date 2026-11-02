@@ -154,7 +154,7 @@ private:
     using BodySource = CapturedJoltBody;
     [[nodiscard]] bool captureBodies(const JoltPhysicsContext& source);
     [[nodiscard]] static std::array<JPH::BodyID, 3> bodyIds(const JoltPhysicsContext&);
-    [[nodiscard]] bool bindWorker();
+    struct ReplayBinding;
 
     // Registration outlives retained shape refs and the worker, including when
     // the source dies first. Destruction order is part of the resource contract.

@@ -643,8 +643,15 @@ restent explicites. Cinq seuls CTests par OS,30 nouveaux contrats de phase/quota
 dix revues qualifiées ;7 352 anciennes lignes et24 anciens succès Ground exacts.
 Prototype arrêté au quota et7 997 lignes de préfixe identiques conservés.
 Aucun fichier de production ou port public changé ; Ground général non qualifié.
-Suite : partager le propriétaire de rejeu fermé avec le producteur physique
-individuel existant, avant raccord public ; ne pas ajouter un second moteur.
+Le [noyau de restauration fermé commun](../test/benchmarks/reports/jolt-replay-kernel-20261102/README.md)
+compose maintenant liaison des corps, solveur et observations pour le producteur
+individuel de production Lab et le collectif privé. Contrat statique unique,
+phases/crédits/source/application conservés chez leurs propriétaires ; ancien
+bindWorker et boucle collective remplacés. Six seuls CTests avant/après par OS,
+23 171 anciennes lignes exactes,24 cas sous une même suite A/B/A pour les deux
+consommateurs, douze revues qualifiées. Aucun champ retenu ou plafond ajouté.
+Suite : raccorder le producteur collectif au contrat de source corporelle/cohorte
+possédé en production, avec capacités natives et admission explicites, avant exposition.
 Autres capacités/parités, formations/actions et observation avec replan restent ouvertes.
 L’instant déclaré reste fourni par l’hôte, sans preuve de son temps externe.
 Le [scope partagé direct](../test/benchmarks/reports/shared-scene-scope-20261102/README.md)

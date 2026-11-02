@@ -23,6 +23,7 @@
 #include "../src/physics/jolt_branch.h"
 #include "../src/physics/jolt_context.h"
 #include "../src/physics/observation/jolt.h"
+#include "support/closed_replay_contract.h"
 #include "support/cohort_capture_contract.h"
 #include "support/cohort_observation_contract.h"
 #include "support/jolt_cohort_observation_contract.h"
@@ -273,13 +274,20 @@ public:
             requireInputs(work.used() == limit && !capture->fittingAvailable(),
                           "failed fitting is closed without refunded or enlarged parent credits");
         } else {
-            const auto first = capture->evaluate(input.desired);
-            const auto different = capture->evaluate({});
-            const auto restored = capture->evaluate(input.desired);
-            requireInputs(
-                sameCapturedFrame(first, restored) && !sameCapturedFrame(first, different)
-                    && sameCapturedFrame(capturedFrame(context_, ids_), source),
-                "A/B/A fitting restores all actual body/contact facts without live writes");
+            const auto first = test::verifyClosedReplay(
+                input.desired,
+                std::array<Vec3, bodyCount>{},
+                [&](auto desired) { return capture->evaluate(desired); },
+                [](const auto& a, const auto& b) { return sameCapturedFrame(a, b); },
+                work,
+                1,
+                category,
+                variant);
+            requireInputs(sameCapturedFrame(capturedFrame(context_, ids_), source),
+                          "joint closed replay never writes its live source");
+            if (category == 0)
+                test::singleClosedReplayContract(
+                    terrain_, input_.scenario, input_.starts[0], input_.desired[0], variant);
             if (category == 4)
                 requireInputs(context_.allowSleeping(false), "explicit source mutation after fits");
             const auto applied =

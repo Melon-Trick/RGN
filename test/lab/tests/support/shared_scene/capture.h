@@ -304,25 +304,52 @@ public:
     }
 
 private:
+    struct ReplayBinding {
+        CapturedScene& owner;
+        std::array<JPH::BodyID*, 5> slots;
+        explicit ReplayBinding(CapturedScene& scene) : owner(scene) {
+            for (std::size_t i = 0; i < slots.size(); ++i)
+                slots[i] = &owner.created_[i];
+        }
+        bool bound() const noexcept {
+            return owner.listening_;
+        }
+        std::span<const CapturedJoltBody> sourceBodies() const {
+            return owner.bodies_;
+        }
+        std::span<JPH::BodyID* const> bodySlots() const {
+            return slots;
+        }
+        void beforeBinding(JPH::PhysicsSystem& worker) {
+            requireInputs(worker.GetNumBodies() == 0,
+                          "closed binding starts from its already admitted empty worker");
+        }
+        void publishBinding(JPH::PhysicsSystem& worker) {
+            owner.counter_.expected = &worker;
+            worker.AddStepListener(&owner.counter_);
+            owner.listening_ = true;
+        }
+        bool restoreObservation() {
+            JoltPhysicsContextTestAccess::installCapturedRoles(
+                *owner.worker_, owner.roles_, owner.observation_);
+            return sameCapturedFrame(capturedFrame(*owner.worker_, owner.agents_), owner.initial_);
+        }
+    };
     void restoreRoot() {
         requireInputs(work_.admit(), "restore charged before worker writes");
         JoltPhysicsContextTestAccess::editBackend(*worker_, [&](JPH::PhysicsSystem& physics) {
-            if (!listening_) {
-                for (std::size_t i = 0; i < bodies_.size(); ++i)
-                    requireInputs(
-                        createCapturedJoltBody(physics, bodies_[i], created_[i]),
-                        "owned body settings/IDs restored into the admitted empty worker");
-                physics.OptimizeBroadPhase();
-                counter_.expected = &physics;
-                physics.AddStepListener(&counter_);
-                listening_ = true;
-            }
-            requireInputs(restoreJoltSceneState(physics, {snapshot_.get(), snapshotBytes_}),
+            ReplayBinding binding{*this};
+            const auto restored =
+                restoreCapturedJoltScene(physics, binding, {snapshot_.get(), snapshotBytes_});
+            requireInputs(restored != JoltSceneReplayStatus::invalidBinding
+                              && restored != JoltSceneReplayStatus::bodyCreationFailed,
+                          "owned body settings/IDs restored into the admitted empty worker");
+            requireInputs(restored != JoltSceneReplayStatus::stateRestoreFailed,
                           "whole source solver/contact state restored from bounded bytes");
+            requireInputs(
+                restored == JoltSceneReplayStatus::restored,
+                "complete captured observation and contact pairs restored before any Update");
         });
-        JoltPhysicsContextTestAccess::installCapturedRoles(*worker_, roles_, observation_);
-        requireInputs(sameCapturedFrame(capturedFrame(*worker_, agents_), initial_),
-                      "complete captured observation and contact pairs restored before any Update");
     }
     static constexpr std::size_t capacity = 16384;
     CapturedScene(std::shared_ptr<RetainedMemoryBudget> memory,

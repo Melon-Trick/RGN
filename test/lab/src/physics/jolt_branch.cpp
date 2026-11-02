@@ -213,19 +213,37 @@ std::optional<PhysicsLinearBranchSource> JoltPhysicsBranch::linearSource() const
     return PhysicsLinearBranchSource{sourceState_, sourceGravity_, sourceTime_, actuator};
 }
 
-bool JoltPhysicsBranch::bindWorker() {
-    worker_->clearBodies();
-    worker_->installInputs(inputs_->terrain, inputs_->agent, inputs_->obstacle, inputs_->gravity);
-    worker_->scene.physics.SetPhysicsSettings(settings_);
-    const std::array<JPH::BodyID*, 3> slots{
-        &worker_->body.terrainBody, &worker_->body.agentBody, &worker_->body.obstacleBody};
-    for (std::size_t i = 0; i < slots.size(); ++i)
-        if (!createCapturedJoltBody(worker_->scene.physics, bodies_[i], *slots[i]))
-            return false;
-    worker_->scene.physics.OptimizeBroadPhase();
-    bound_ = true;
-    return true;
-}
+struct JoltPhysicsBranch::ReplayBinding {
+    JoltPhysicsBranch& owner;
+    const PhysicsState& observation;
+    std::array<JPH::BodyID*, 3> slots;
+    ReplayBinding(JoltPhysicsBranch& branch, const PhysicsState& source)
+        : owner(branch), observation(source), slots{&branch.worker_->body.terrainBody,
+                                                    &branch.worker_->body.agentBody,
+                                                    &branch.worker_->body.obstacleBody} {}
+    bool bound() const noexcept {
+        return owner.bound_;
+    }
+    std::span<const CapturedJoltBody> sourceBodies() const {
+        return owner.bodies_;
+    }
+    std::span<JPH::BodyID* const> bodySlots() const {
+        return slots;
+    }
+    void beforeBinding(JPH::PhysicsSystem& worker) {
+        owner.worker_->clearBodies();
+        const auto& input = *owner.inputs_;
+        owner.worker_->installInputs(input.terrain, input.agent, input.obstacle, input.gravity);
+        worker.SetPhysicsSettings(owner.settings_);
+    }
+    void publishBinding(JPH::PhysicsSystem&) {
+        owner.bound_ = true;
+    }
+    bool restoreObservation() {
+        owner.worker_->restoreCapturedObservation(observation);
+        return sameObservation(owner.worker_->readObservation(), observation);
+    }
+};
 
 PhysicsBranchFailure JoltPhysicsBranch::restart() {
     if (currentSourceActive_)
@@ -244,12 +262,12 @@ PhysicsBranchFailure JoltPhysicsBranch::restoreSnapshot(std::span<const std::byt
         return PhysicsBranchFailure::poisoned;
     worker_->invalidateSource();           // Restore/bind also own every private backend write.
     phase_ = PhysicsBranchPhase::poisoned; // Exceptions can never publish a partly restored worker.
-    if (!bound_ && !bindWorker())
+    ReplayBinding binding{*this, source};
+    const auto restored = restoreCapturedJoltScene(worker_->scene.physics, binding, snapshot);
+    if (restored == JoltSceneReplayStatus::invalidBinding
+        || restored == JoltSceneReplayStatus::bodyCreationFailed)
         return PhysicsBranchFailure::bodyCreation;
-    if (!restoreJoltSceneState(worker_->scene.physics, snapshot))
-        return PhysicsBranchFailure::restoreFailed;
-    worker_->restoreCapturedObservation(source);
-    if (!sameObservation(worker_->readObservation(), source))
+    if (restored != JoltSceneReplayStatus::restored)
         return PhysicsBranchFailure::restoreFailed;
     time_ = sourceTime;
     phase_ = PhysicsBranchPhase::ready;
