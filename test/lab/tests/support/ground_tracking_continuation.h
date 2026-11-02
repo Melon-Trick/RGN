@@ -9,7 +9,6 @@
 #include <rgn/test_lab/physics/step.h>
 
 #include <algorithm>
-#include <concepts>
 #include <cstddef>
 #include <iostream>
 #include <limits>
@@ -19,16 +18,15 @@
 #include <utility>
 #include <variant>
 
-#include "../../src/physics/command_sequence.h"
 #include "../../src/physics/context.h"
 #include "../../src/physics/continuation.h"
 #include "../../src/physics/velocity_control_map.h"
 #include "../../src/physics/world_attempt.h"
 #include "ground_continuation.h"
-#include "ground_step_admission.h"
 #include "ground_terminal_candidate.h"
 #include "ground_terminal_execution.h"
 #include "ground_terminal_sequence.h"
+#include "ground_tracking_contract.h"
 #include "world_inputs_contract.h"
 
 namespace rgn::test_lab::test::ground {
@@ -42,118 +40,6 @@ public:
                                      : motion_detail::DrivenIntentSelection::prepareBody;
     }
 };
-// Owned composition of an immutable first request and a selectable stopping
-// value. No World, source borrow or authority; changing control changes ONLY the
-// tail. Same explicit interval, one extra structural prefix sample. O(V) copies
-// and O(1) indexing/storage overhead; family's/backend costs remain separate.
-template <physics_detail::PhysicsControlSequence Sequence>
-struct GroundTrackingSequence {
-    Vec3 first;
-    Sequence tail;
-    [[nodiscard]] bool valid() const {
-        return first.finite() && tail.valid()
-               && tail.size() < std::numeric_limits<std::size_t>::max();
-    }
-    [[nodiscard]] NavigationMotionControl control() const {
-        return tail.control();
-    }
-    [[nodiscard]] GroundTrackingSequence withControl(NavigationMotionControl value) const {
-        return {first, tail.withControl(value)};
-    }
-    [[nodiscard]] std::size_t size() const {
-        return tail.size() + 1;
-    }
-    [[nodiscard]] float interval() const {
-        return tail.interval();
-    }
-    [[nodiscard]] Vec3 at(std::size_t i) const {
-        return i == 0 ? first : tail.at(i - 1);
-    }
-};
-
-enum class GroundTrackingChoice {
-    tracking,
-    deferred,
-    stopping,
-    refused
-};
-struct GroundTrackingPreparation {
-    GroundTrackingChoice choice{GroundTrackingChoice::refused};
-    motion_detail::DrivenStepPreparation step;
-    physics_detail::PhysicsBranchFailure refusal{physics_detail::PhysicsBranchFailure::none};
-    std::optional<physics_detail::PhysicsContinuationCertificate> continuation;
-};
-enum class GroundTrackingAdvance {
-    continued,
-    arrived,
-    deferred,
-    refused
-};
-struct GroundTrackingAdvanceResult {
-    GroundTrackingAdvance status;
-    bool reached;
-};
-// Owned stateless/value family factory. The host chooses its implementation;
-// prototypes/configuration and captured v/a are explicit, and all resulting
-// commands retain the common sequence/physical-certificate contracts.
-template <class Family>
-concept GroundStoppingFamily =
-    std::copy_constructible<Family>
-    && requires(
-        const Family& family, PhysicsVelocitySequence prototype, Vec3 velocity, Vec3 acceleration) {
-           requires(!std::is_reference_v<decltype(family(prototype, velocity, acceleration))>);
-           requires physics_detail::PhysicsControlSequence<decltype(family(
-               prototype, velocity, acceleration))>;
-       };
-
-// Refused publication did not apply physics; it is distinct from an applied
-// frame that has not arrived. The caller must not acknowledge a refused frame.
-enum class GroundTrackingApplication {
-    refused,
-    continued,
-    arrived
-};
-
-// Consumer-sized synchronous host port. The host retains authority, source and
-// configuration lifetimes; only acknowledged receipt facts update its progress.
-template <class Journey>
-concept GroundContinuationJourney = requires(Journey& journey,
-                                             MovementController& cursor,
-                                             physics_detail::PhysicsWorldAttempt& attempt,
-                                             const physics_detail::VelocityControlMap& map,
-                                             const PhysicsState& source,
-                                             const NavigationDrivenMovement& movement,
-                                             Vec3 goal,
-                                             float time,
-                                             std::size_t index) {
-    {
-        journey.prepareTracking(cursor, attempt, map, source, goal, index, index)
-    } -> std::same_as<motion_detail::DrivenStepPreparation>;
-    {
-        journey.applyTracking(attempt, map, movement, source, time, goal)
-    } -> std::same_as<GroundTrackingApplication>;
-    {
-        journey.terminalCandidate(cursor, attempt, map, goal, goal, index)
-    } -> std::same_as<GroundTerminalCandidate<typename Journey::TerminalSequence>>;
-    { journey.dynamics() } -> std::same_as<NavigationDrivenSettings>;
-    { journey.work } -> std::same_as<physics_detail::PhysicsBranchWork&>;
-    { journey.world } -> std::same_as<PhysicsWorld&>;
-    { journey.previousVelocity } -> std::same_as<Vec3&>;
-    { journey.control } -> std::same_as<NavigationMotionControl&>;
-    { journey.elapsed } -> std::same_as<std::size_t&>;
-    { journey.scenario.timeStep } -> std::convertible_to<float>;
-    { journey.offset } -> std::convertible_to<Vec3>;
-    { journey.stepAdmission } -> std::convertible_to<const IGroundStepAdmission*>;
-    { journey.executeTerminal } -> std::convertible_to<bool>;
-    { journey.terminalApproachSteps } -> std::convertible_to<std::size_t>;
-    { journey.neutralPreviewSteps } -> std::convertible_to<std::size_t>;
-};
-enum class GroundArrivalStage {
-    prepared,
-    continued,
-    refused
-};
-
 // Private fixed-world journey composition. The caller serializes the same
 // World/profile/support and clock, owns the parent work/permission and performs
 // the selected tracking apply. We own only proposed/acknowledged command values
@@ -176,6 +62,11 @@ class GroundTrackingContinuation final {
     using Prefix = GroundTrackingSequence<Sequence>;
 
 public:
+    using StoppingExecution = GroundTerminalExecution<Sequence, GroundRestRule>;
+    using PreparedStop =
+        typename StoppingExecution::template PreparedStep<physics_detail::PhysicsWorldAttempt>;
+    using StopSlot = std::optional<PreparedStop>;
+
     explicit GroundTrackingContinuation(Family family) : family_(std::move(family)) {}
     template <GroundContinuationJourney Journey>
     [[nodiscard]] GroundTrackingAdvanceResult step(Journey& journey,
@@ -223,7 +114,7 @@ public:
                 candidate.movement.reachedPathEnd};
     }
 
-    template <GroundContinuationJourney Journey>
+    template <GroundArrivalPreparationSource Journey>
     [[nodiscard]] auto prepareArrival(Journey& journey,
                                       const MovementController& cursor,
                                       physics_detail::PhysicsWorldAttempt& attempt,
@@ -272,7 +163,7 @@ public:
         return replay + overhead * count + 1;
     }
 
-    template <GroundContinuationJourney Journey>
+    template <GroundTrackingPreparationSource Journey>
     [[nodiscard]] GroundTrackingPreparation prepare(Journey& journey,
                                                     MovementController& cursor,
                                                     physics_detail::PhysicsWorldAttempt& attempt,
@@ -346,25 +237,45 @@ public:
         pending_.reset();
     }
 
-    template <GroundContinuationJourney Journey>
-    [[nodiscard]] bool advance(Journey& journey,
-                               const MovementController& cursor,
-                               physics_detail::PhysicsWorldAttempt& attempt,
-                               const PhysicsState& source,
-                               std::size_t remaining,
-                               std::size_t leg,
-                               std::size_t tick) {
-        if (!acceptsSource(attempt))
-            return false;
+    // Split the existing stop protocol at its external effect boundary. Source,
+    // actual derivative, anchor frame and deadline are explicit; no live World
+    // or host application port is available during this preparation. All policy
+    // borrows end inside prepareInto. Initial check AND suffix replay stay intact.
+    // Occupied storage is a programming refusal before any replay; it is not
+    // silently erased. Caller keeps this owner/attempt alive through disposal.
+    // O(1) own facts/storage plus existing O(H) replay(s) for H remaining steps;
+    // sequence/policy/backend/callback/allocation/reclamation costs stay separate.
+    [[nodiscard]] GroundTrackingStopPreparation
+    prepareAdvance(const MovementController& cursor,
+                   physics_detail::PhysicsWorldAttempt& attempt,
+                   const PhysicsState& source,
+                   Vec3 acceleration,
+                   Vec3 offset,
+                   std::size_t remaining,
+                   StopSlot& destination) {
+        if (destination)
+            throw std::logic_error("stopping preparation requires an empty owned slot");
+        GroundTrackingStopPreparation prepared;
+        prepared.step.sourceVelocity = source.velocity;
+        if (invalidated_)
+            return prepared;
+        if (!acceptsSource(attempt)) {
+            prepared.step.status = GroundTerminalStepStatus::certificateRejected;
+            prepared.step.certificate.failure = physics_detail::PhysicsContinuationFailure::replay;
+            prepared.step.certificate.replay.failure =
+                physics_detail::PhysicsBranchFailure::staleSource;
+            return prepared;
+        }
         const auto& plan = *cursor.motionPlan();
-        const auto acceleration =
-            (source.velocity - journey.previousVelocity) / journey.scenario.timeStep;
         GroundStoppingPolicy policy{
-            {cursor.agent(), *plan.constraint(), plan.clearanceRadius(), journey.offset},
-            GroundRestRule{}};
+            {cursor.agent(), *plan.constraint(), plan.clearanceRadius(), offset}, GroundRestRule{}};
         if (!execution_) {
-            if (!backup_ || backup_->size() > remaining)
-                return false;
+            if (!backup_)
+                return prepared;
+            if (backup_->size() > remaining) {
+                prepared.step.status = GroundTerminalStepStatus::horizonRejected;
+                return prepared;
+            }
             const auto certificate = physics_detail::certifyPhysicsContinuation(
                 attempt.preview(),
                 source,
@@ -373,18 +284,52 @@ public:
                 backup_->interval(),
                 [&](std::size_t i) { return backup_->at(i); },
                 policy);
-            if (!certificate.accepted())
-                return false;
+            prepared.replayedSteps = certificate.replay.written;
+            if (!certificate.accepted()) {
+                prepared.step.status = GroundTerminalStepStatus::certificateRejected;
+                prepared.step.certificate = certificate;
+                return prepared;
+            }
             execution_.emplace(GroundStoppingCandidate<Sequence>{*backup_, certificate, 0},
                                remaining);
         }
+        execution_->prepareInto(destination, attempt, policy, acceleration);
+        prepared.step = destination->result();
+        if (prepared.step.certificate.replay.written
+            > std::numeric_limits<std::size_t>::max() - prepared.replayedSteps)
+            throw std::overflow_error("stopping replay receipt count extent");
+        prepared.replayedSteps += prepared.step.certificate.replay.written;
+        return prepared;
+    }
+
+    // Only the matching owner/attempt may apply or abandon a slot. Identity
+    // checks are O(1) facts, not a new freshness/permission certificate. Reject
+    // mismatches before callbacks/effects and never destroy a foreign lease.
+    // Discard copies any refusal facts first in the caller, then terminates this
+    // continuation without retry/refund or forcing the physical body to rest.
+    void rejectAdvance(StopSlot& destination, const physics_detail::PhysicsWorldAttempt& attempt) {
+        if (destination && (!execution_ || !execution_->owns(*destination, attempt)))
+            throw std::logic_error("stopping slot belongs to another execution or attempt");
+        invalidated_ = true;
+        destination.reset();
+    }
+
+    template <GroundContinuationApplication Journey>
+    [[nodiscard]] GroundTerminalStepResult
+    applyAdvance(Journey& journey,
+                 physics_detail::PhysicsWorldAttempt& attempt,
+                 StopSlot& destination,
+                 std::size_t leg,
+                 std::size_t tick) {
+        if (!destination || !execution_ || !execution_->owns(*destination, attempt))
+            throw std::logic_error("stopping slot belongs to another execution or attempt");
         const auto result =
-            execution_->step(attempt,
-                             journey.world,
-                             policy,
-                             acceleration,
-                             physics_detail::PhysicsApplicationPermission::permitted,
-                             journey.stepAdmission);
+            destination->apply(journey.world,
+                               physics_detail::PhysicsApplicationPermission::permitted,
+                               journey.stepAdmission);
+        // Destroy the consumed borrow BEFORE a completed execution owner can be
+        // reset below. Values in result survive; no callback/controller view does.
+        destination.reset();
         const auto* actual = result.physics();
         if (actual && actual->completed()) {
             journey.previousVelocity = result.sourceVelocity;
@@ -398,7 +343,7 @@ public:
         }
         if (!result.succeeded()) {
             invalidated_ = true;
-            return false;
+            return result;
         }
         acknowledgedSource_ = attempt.acknowledgedSource();
         if (execution_->phase() == GroundTerminalPhase::completed) {
@@ -407,7 +352,31 @@ public:
             execution_.reset();
             backup_.reset();
         }
-        return true;
+        return result;
+    }
+
+    // Historical synchronous composition, with the same checks, two initial
+    // replays, actual application, accounting and acknowledgement order.
+    template <GroundContinuationJourney Journey>
+    [[nodiscard]] bool advance(Journey& journey,
+                               const MovementController& cursor,
+                               physics_detail::PhysicsWorldAttempt& attempt,
+                               const PhysicsState& source,
+                               std::size_t remaining,
+                               std::size_t leg,
+                               std::size_t tick) {
+        StopSlot destination;
+        static_cast<void>(
+            prepareAdvance(cursor,
+                           attempt,
+                           source,
+                           (source.velocity - journey.previousVelocity) / journey.scenario.timeStep,
+                           journey.offset,
+                           remaining,
+                           destination));
+        if (!destination)
+            return false;
+        return applyAdvance(journey, attempt, destination, leg, tick).succeeded();
     }
 
 private:
@@ -424,7 +393,7 @@ private:
         }
         return true;
     }
-    template <GroundContinuationJourney Journey>
+    template <GroundTrackingPreparationSource Journey>
     [[nodiscard]] bool prepareTail(Journey& journey,
                                    const MovementController& cursor,
                                    physics_detail::PhysicsWorldAttempt& attempt,
@@ -475,7 +444,7 @@ private:
     std::optional<GroundStoppingCandidate<Prefix>> pending_;
     [[no_unique_address]] const Family family_;
     std::optional<Sequence> backup_;
-    std::optional<GroundTerminalExecution<Sequence, GroundRestRule>> execution_;
+    std::optional<StoppingExecution> execution_;
     std::optional<physics_detail::PhysicsSourceStamp> acknowledgedSource_;
     bool invalidated_{};
 };

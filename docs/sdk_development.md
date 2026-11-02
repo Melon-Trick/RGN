@@ -287,9 +287,15 @@ policy ni contrôleur ne sont conservés par cet emplacement ; seul l’owner et
 la tentative capturée doivent rester vivants jusqu’à l’application/destruction.
 Les deux placements réutilisent le même parcours de test, vérifient chaque réponse
 à sa commande certifiée et conservent exactement coûts/nombres de pas ; slot occupé,
-exception et quota ne réarment rien. Suite : séparer
-sélection et application dans GroundTrackingContinuation, puis composer le
-parcours Service complet et qualifier l’autorité finale. Dense, enveloppe continue
+exception et quota ne réarment rien. Le [suivi/arrêt préparé](../test/benchmarks/reports/tracking-prepared-stop-20261102/README.md)
+sépare maintenant `prepareAdvance` sans World, `applyAdvance` sur le port hôte
+et `rejectAdvance` sans effet physique. Les contrats préparation/arrivée/application
+sont distincts ; le Journey historique les compose encore avec les mêmes replays,
+coûts et acquittements. Une lease étrangère reste intacte et n’appelle aucun gate ;
+la lease consommée disparaît avant son owner.42 cas/cinq catégories et486 pas
+réels par OS qualifient ce protocole privé. Suite : composer suivi et alternatives
+arrêt/arrivée dans la frame Service effective, puis qualifier le parcours complet
+et l’autorité finale. Dense, enveloppe continue
 et ports restent ouverts ; aucun mode SDK/C/Java/Studio de contact livré.
 Le scope `java-driven-receipt`
 sélectionne trois seuls gardes Java/ABI ; le main Gradle ciblé est

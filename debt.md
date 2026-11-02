@@ -898,9 +898,15 @@ ne survit au callback. Le même parcours de fixture compare les deux placements 
 24 contrôles de slot/exception/quota, trois seuls CTests avant/après puis seul
 contrat modifié final, dix revues propres. Emplacement occupé jamais écrasé,
 owner étranger préservé, refus et crédits cumulatifs conservés ; aucune allocation
-propre ou nouvelle autorité. Suite : séparer sélection/application dans
-GroundTrackingContinuation puis composer le parcours Service complet sous
-ce même contrat de frame, avant tout port public. Dense,actions, enveloppe
+propre ou nouvelle autorité. La [séparation du suivi/arrêt préparé](test/benchmarks/reports/tracking-prepared-stop-20261102/README.md)
+est maintenant qualifiée : préparation sans World, application sous owner/tentative
+identiques, refus explicite sans effet ni remboursement. Contrats de préparation
+et d’application indépendamment instanciés ;42 cas/cinq catégories et486 pas
+réels par OS, dont six arrêts complets. Trois seuls CTests avant/après puis
+branche seule finale, huit revues propres ; anciennes sorties et deux CSV exacts.
+Même contrôle initial et rejeu du suffixe, aucun gain CPU annoncé. Suite : composer
+suivi et alternatives arrêt/arrivée dans la frame Service effective, puis qualifier
+le parcours complet et son autorité finale avant tout port public. Dense,actions, enveloppe
 continue et parités restent ouverts ; compteur128/222,11 tickets inchangés.
 La [configuration de fixture avant propriétaires](test/benchmarks/reports/ground-fixture-setup-20261101/README.md)
 est qualifiée séparément : setup const sous concept,Scenario validé avant

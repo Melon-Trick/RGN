@@ -233,6 +233,14 @@ public:
     prepare(Attempt& attempt, GroundPhysicalContinuation<Rule> policy, Vec3 acceleration) {
         return PreparedStep<Attempt>{*this, attempt, policy, acceleration};
     }
+    // Binding facts only, never freshness or application permission. O(1)
+    // reference identity checks, no callback, allocation or work operation.
+    template <GroundTerminalAttempt Attempt>
+    [[nodiscard]] bool owns(const PreparedStep<Attempt>& step,
+                            const Attempt& attempt) const noexcept {
+        return &step.owner_ == this && &step.attempt_ == &attempt;
+    }
+
     // Materialize this SAME nonmovable lease in an EMPTY caller-owned slot.
     // Owner and attempt outlive the slot; no policy/controller view is retained.
     // This permits preparation inside a synchronous Service callback and later
