@@ -389,7 +389,13 @@ possèdent maintenant réglages/IDs/faits de contact et lisent le backend emprun
 l’environnement ne possède plus les réglages de l’agent. Le cache de sortie reste
 au Context ; les captures fermées gardent leur format compact possédé. Cette
 séparation conserve les contrats et le layout, sans livrer de scène multi-corps.
-Le vrai pas/contact partagé, les perturbations actives et les parités restent à qualifier.
+Le [témoin physique partagé](../test/benchmarks/reports/jolt-shared-scene-20261102/README.md)
+qualifie maintenant les contacts couplés entre trois agents : cinq situations,
+120 paires avec/sans collision et15 360 Updates par OS. Les commandes des corps
+supplémentaires appartiennent à la fixture ; cela ne livre pas d’admission native
+collective. La branche refuse toujours cette scène avec `unsupportedSource`.
+Suite : extraire sa capture fermée commune, puis raccorder commandes/observations
+collectives, perturbations actives et parités publiques.
 Le scope `lab-physical-cohort` sélectionne ses cinq catégories ; le composer
 avec `lab-physics-branch` si les propriétaires communs changent. [Sélection
 qualifiée séparément](../test/benchmarks/reports/physical-cohort-scope-20261102/README.md), sans nouveau passage natif.

@@ -58,6 +58,19 @@ rgn_enable_owned_warnings(rgn.lab-physics-branch)
 add_test(NAME rgn.lab-physics-branch COMMAND rgn.lab-physics-branch)
 set_tests_properties(rgn.lab-physics-branch PROPERTIES LABELS "lab;physics;branch;regression" TIMEOUT 120)
 
+# Real shared contacts, distinct from the independent-World service cohort.
+add_executable(rgn.lab-shared-scene tests/shared_scene_tests.cpp)
+target_link_libraries(rgn.lab-shared-scene PRIVATE rgn_lab_world Jolt rgn_jolt_runtime)
+target_include_directories(rgn.lab-shared-scene SYSTEM PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../integrations/jolt)
+rgn_enable_clang_tidy(rgn.lab-shared-scene)
+rgn_enable_owned_warnings(rgn.lab-shared-scene)
+foreach(category RANGE 0 4)
+    add_test(NAME rgn.lab-shared-scene-${category} COMMAND rgn.lab-shared-scene ${category})
+    set_tests_properties(rgn.lab-shared-scene-${category} PROPERTIES
+        LABELS "lab;physics;shared-scene;regression" TIMEOUT 120)
+endforeach()
+
 if(RGN_NATIVE_ENABLE_GROUND)
     # Independent source and logical admission categories, same physical journey kernel.
     foreach(category RANGE 0 4)

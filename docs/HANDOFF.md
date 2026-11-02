@@ -570,8 +570,17 @@ ne retient plus ces paramètres. Capture possédée compacte et mutations de tes
 en place conservées. Dix seuls CTests par OS, puis seule branche après correction
 d’includes ; douze revues qualifiées. Layout/quotes1408 octets Windows/1568 Linux
 et13 752 lignes historiques conservés hors les deux mesures CPU.
-Suite : qualifier un vrai pas et les contacts entre corps d’une même scène,
-puis perturbations actives et parités publiques ; le Context reste mono-agent.
+Le [témoin physique de scène partagée](../test/benchmarks/reports/jolt-shared-scene-20261102/README.md)
+qualifie cinq situations de contact entre trois agents dans le même solveur :
+120 paires avec/sans collision et15 360 Updates par OS,24 variantes par situation.
+Les contacts changent la réponse réelle ; callbacks/intervalle et cinq refus
+`unsupportedSource` restent vérifiés. Cinq seuls CTests par OS, deux revues ;
+code de production inchangé. Le Context public reste mono-agent : les corps
+supplémentaires et leurs commandes appartiennent à la fixture, sans admission
+Native collective ou certificat de trajectoire.
+Suite : extraire la capture fermée de scène commune derrière le propriétaire
+de branche existant, en conservant ce refus jusqu’à qualification ; puis raccorder
+commandes/observations collectives, perturbations actives et parités publiques.
 Le [scope direct](../test/benchmarks/reports/physical-cohort-scope-20261102/README.md)
 `lab-physical-cohort` sélectionne ses cinq catégories ; composer avec
 `lab-physics-branch` pour les propriétaires communs.20 tests Python exacts par OS,
