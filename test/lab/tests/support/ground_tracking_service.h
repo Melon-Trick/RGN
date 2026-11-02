@@ -71,6 +71,9 @@ public:
         if (!valid())
             return {};
         used_ = true;
+        // A new claimed frame owns fresh facts even when intrinsic capability
+        // validation refuses before selection. Never dispatch a prior frame.
+        selected_ = {};
         const auto status = terminalDrivenRequestStatus(controller, settings, observed, interval);
         if (status != NavigationDrivenStatus::advanced) {
             NavigationDrivenMovement refused;

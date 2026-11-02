@@ -68,6 +68,7 @@
     #include "support/terminal_prepared_contract.h"
     #include "support/tracking_prepared_stop_contract.h"
     #include "support/service_tracking_stop_contract.h"
+    #include "support/service_deferred_arrival_contract.h"
 #endif
 
 // Jolt's prelude precedes its narrower headers.
@@ -965,6 +966,7 @@ int main(int argc, char** argv) {
         test::service_owned_terminal::run();
         test::tracking_prepared_stop::run();
         test::service_tracking_stop::run();
+        test::service_deferred_arrival::run();
 #endif
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

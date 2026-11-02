@@ -306,9 +306,19 @@ appelle le préparateur existant avant toute admission native. La frame fournit
 son slot vide ; le résultat conserve la cause de choix, le travail payé et
 l’origine du seul corps complet. Un refus natif ne relance rien.30 nouveaux
 cas/cinq catégories par OS, dont six préfixes/arrêts complets, qualifient cette
-transition et ses refus mobiles. Suite : extraire la préparation d’arrivée sans
-World, composer son alternative dans ce même callback, puis qualifier le parcours
-complet et l’autorité finale ; repos observé et parking indéfini restent distincts. Dense, enveloppe continue
+transition et ses refus mobiles. L’[arrivée différée composée](../test/benchmarks/reports/service-deferred-arrival-20261102/README.md)
+partage maintenant `GroundCapturedArrivalSource` avec le trajet historique ;
+familles/ordre/recherche et reporter restent identiques, sous le même ledger.
+`GroundJourneyServicePreparation` compose les ports de suivi, arrivée et arrêt :
+seul le différé courant choisit l’arrivée, seul un refus de candidat choisit l’arrêt
+retenu avant admission. Une exécution sélectionnée refusée ne recherche rien.
+Chaque claim initialise ses faits ; les ports inactifs et leases étrangères ne
+sont pas effacés.36 cas/cinq catégories par OS couvrent six approches/arrivées
+physiques complètes et les refus mobiles, sous région réservée exclusivement
+pour un agent. La fin reste model/advanced/followingPath : aucune promesse de
+parking indéfini ou transition logique arrivée déduite. Suite : raccorder la fin
+effectivement acquittée au propriétaire de cycle de vie, puis qualifier dense,
+perturbations complètes et parités avant la clôture de composition. Dense, enveloppe continue
 et ports restent ouverts ; aucun mode SDK/C/Java/Studio de contact livré.
 Le scope `java-driven-receipt`
 sélectionne trois seuls gardes Java/ABI ; le main Gradle ciblé est

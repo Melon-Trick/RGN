@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <limits>
 #include <optional>
+#include <ostream>
 #include <stdexcept>
 #include <tuple>
 #include <utility>
@@ -30,6 +31,20 @@ struct GroundTerminalFamilyAssessment {
     std::size_t cumulativeEvaluations;
     physics_detail::PhysicsContinuationCertificate certificate;
 };
+// Same synchronous family facts as preparation; report only, never an admission
+// or a retained source. The composing caller owns the stream through delivery.
+// Preserve stream/error behavior and observer ordering; no branch/World access.
+struct GroundTerminalFamilyReporter {
+    std::ostream& output;
+    void operator()(const GroundTerminalFamilyAssessment& event) const {
+        output << "ground_journey_terminal_family index=" << event.familyIndex
+               << " accepted=" << event.certificate.accepted()
+               << " cause=" << static_cast<int>(event.certificate.failure)
+               << " samples=" << event.evaluations
+               << " total_samples=" << event.cumulativeEvaluations << '\n';
+    }
+};
+
 template <class Observer>
 concept GroundTerminalFamilyObserver =
     requires(const Observer& observer, const GroundTerminalFamilyAssessment& event) {

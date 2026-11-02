@@ -18,7 +18,6 @@
 #include <rgn/test_lab/scenario.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
 
-#include <algorithm>
 #include <cstddef>
 #include <iomanip>
 #include <iostream>
@@ -27,10 +26,8 @@
 #include <optional>
 #include <ostream>
 #include <stdexcept>
-#include <tuple>
 #include <variant>
 
-#include "../../src/physics/command_sequence_choice.h"
 #include "../../src/physics/context.h"
 #include "../../src/physics/continuation.h"
 #include "../../src/physics/driven_prediction.h"
@@ -38,16 +35,15 @@
 #include "../../src/physics/velocity_control_map.h"
 #include "../../src/physics/world_attempt.h"
 #include "driver_selection_observation.h"
+#include "ground_arrival_source.h"
 #include "ground_continuation.h"
 #include "ground_journey_observation.h"
 #include "ground_step_admission.h"
 #include "ground_terminal_candidate.h"
 #include "ground_terminal_clamped_sequence.h"
 #include "ground_terminal_execution.h"
-#include "ground_terminal_linear_sequence.h"
-#include "ground_terminal_preparation.h"
-#include "ground_terminal_sequence.h"
 #include "ground_tracking_continuation.h"
+#include "ground_tracking_contract.h"
 #include "ground_world_fixture.h"
 #include "world_inputs_contract.h"
 
@@ -60,9 +56,7 @@ using namespace physics_detail;
 // support projection, retry, quota renewal or final arrival is synthesized.
 struct AttemptJourney {
     // Fixture composition selects the family; preparation/execution use contracts.
-    using TerminalSequence = PhysicsSequenceChoice<PhysicsVelocitySequence,
-                                                   LinearVelocitySequence,
-                                                   ClampedVelocitySequence>;
+    using TerminalSequence = GroundCapturedArrivalSource::TerminalSequence;
     using TrackingContinuation = GroundTrackingContinuation<GroundClampedStoppingFamily>;
     const Scenario& scenario;
     const NavigationAgentSettings& settings;
@@ -231,28 +225,16 @@ struct AttemptJourney {
                                                                 const VelocityControlMap& map,
                                                                 Vec3 goal,
                                                                 Vec3 acceleration,
-                                                                std::size_t restingSteps) const {
-        const auto& plan = *cursor.motionPlan();
-        const auto source = attempt.preview().linearSource();
-        if (!source)
-            throw PhysicsRolloutError{PhysicsBranchFailure::unsupportedSource, std::nullopt};
-        const PhysicsVelocitySequence prototype{
-            map, control, {}, terminalApproachSteps, restingSteps, scenario.timeStep};
-        return prepareFirstCertifiedGroundTerminal(
-            attempt.preview(),
-            {cursor.agent(),
-             *plan.constraint(),
-             plan.clearanceRadius(),
-             offset,
-             goal,
-             settings.tracking.arrivalTolerance,
-             acceleration,
-             dynamics().driver.sweeps},
-            std::tuple{
-                prototype,
-                LinearVelocitySequence{prototype},
-                ClampedVelocitySequence{prototype, source->observation.velocity, acceleration}},
-            GroundTerminalFamilyReporter{std::cout});
+                                                                std::size_t restingSteps) {
+        const GroundCapturedArrivalSource source{work,
+                                                 control,
+                                                 offset,
+                                                 terminalApproachSteps,
+                                                 scenario.timeStep,
+                                                 settings.tracking.arrivalTolerance,
+                                                 dynamics().driver.sweeps,
+                                                 std::cout};
+        return source.terminalCandidate(cursor, attempt, map, goal, acceleration, restingSteps);
     }
     std::optional<bool> terminalStep(MovementController& cursor,
                                      PhysicsWorldAttempt& attempt,
@@ -368,7 +350,9 @@ struct AttemptJourney {
                   << " vz=" << source.velocity.z << '\n';
         std::cout.precision(precision);
         const auto remaining = scenario.maximumSteps - tick;
-        if (remaining <= terminalApproachSteps) {
+        const auto restingSteps =
+            groundArrivalRestingSteps(remaining, terminalApproachSteps, neutralPreviewSteps);
+        if (!restingSteps) {
             terminalFailure.emplace();
             terminalFailure->status = GroundTerminalStepStatus::horizonRejected;
             std::cout << "ground_journey_terminal_horizon leg=" << leg << " tick=" << tick
@@ -382,7 +366,6 @@ struct AttemptJourney {
         // borrowed leg quota, new duration default or speculative stop.
         // O(1) own time/space; search/replay/callback costs retain their
         // contracts. A shorter forecast can still be refused physically.
-        const auto restingSteps = std::min(neutralPreviewSteps, remaining - terminalApproachSteps);
         const auto preparation =
             continuation.prepareArrival(*this,
                                         cursor,
@@ -390,18 +373,10 @@ struct AttemptJourney {
                                         map,
                                         goal,
                                         (source.velocity - previousVelocity) / scenario.timeStep,
-                                        restingSteps);
+                                        *restingSteps);
         const auto* prepared = std::get_if<GroundTerminalCandidate<TerminalSequence>>(&preparation);
         if (!prepared || !prepared->certificate.accepted()) {
-            terminalFailure.emplace();
-            terminalFailure->status = GroundTerminalStepStatus::certificateRejected;
-            if (prepared)
-                terminalFailure->certificate = prepared->certificate;
-            else {
-                terminalFailure->certificate.failure = PhysicsContinuationFailure::replay;
-                terminalFailure->certificate.replay.failure =
-                    std::get<PhysicsBranchFailure>(preparation);
-            }
+            terminalFailure = groundArrivalFailure(preparation);
             if (!continuation.advance(*this, cursor, attempt, source, remaining, leg, tick))
                 return GroundArrivalStage::refused;
             return GroundArrivalStage::continued;

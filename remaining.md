@@ -394,9 +394,19 @@ Témoin rouge Linux avec ancien corps de sélection, puis30 nouveaux cas/cinq
 catégories et462 pas réels par OS ; six arrêts complets et24 refus mobiles,
 sans changer tube, défauts ni crédits. Seul CTest de branche par OS, référence
 archivée vérifiée réutilisée, quatre revues finales propres ; anciennes sorties
-exactes. L’arrivée différée reste distincte et n’est pas maquillée en parking.
-Suite : extraire sa préparation source seule puis composer l’alternative d’arrivée
-dans le même callback, et qualifier le parcours complet/autorité avant tout port public. Dense,actions, enveloppe
+exactes. L’[arrivée différée physique composée](test/benchmarks/reports/service-deferred-arrival-20261102/README.md)
+réutilise maintenant la préparation extraite sans World, les mêmes familles et
+le même reporter partagé ; ancien trajet délégué, sans copie d’algorithme.
+Suivi/différé/arrivée ou refus de recherche/arrêt sont composés avant une seule
+admission native.36 cas/cinq catégories et1764 pas physiques par OS : six
+approches/arrivées complètes au but ordonné,24 refus après un premier pas d’arrivée,
+six choix d’arrêt après refus de recherche. Douze gardes de faits réutilisés ;
+trois seuls CTests avant/après puis branche finale seule,14 revues propres ;
+anciennes sorties et deux CSV exacts. La fixture réserve sa région entière pour
+un seul agent, sans renouveler le tube. Le Service reste suivant le chemin avec
+réponse model/advanced ; repos physique et acquittement logique restent distincts.
+Suite : raccorder la fin effectivement acquittée au propriétaire du cycle de vie,
+puis qualifier dense, perturbations complètes et parités avant toute clôture globale. Dense,actions, enveloppe
 continue et parités restent ouverts ; compteur128/222,11 tickets inchangés.
 La [configuration de fixture avant propriétaires](test/benchmarks/reports/ground-fixture-setup-20261101/README.md)
 est qualifiée séparément : setup const sous concept,Scenario validé avant
