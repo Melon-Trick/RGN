@@ -13,6 +13,7 @@
 #include <exception>
 #include <iostream>
 #include <memory>
+#include <span>
 #include <stdexcept>
 #include <string_view>
 #include <system_error>
@@ -22,6 +23,7 @@
 #include "../src/physics/context.h"
 #include "../src/physics/jolt_branch.h"
 #include "../src/physics/jolt_context.h"
+#include "../src/physics/jolt_scene_capture.h"
 #include "../src/physics/observation/jolt.h"
 #include "support/closed_replay_contract.h"
 #include "support/cohort_capture_contract.h"
@@ -164,6 +166,63 @@ public:
             physics.AddStepListener(&counter_);
             listening_ = true;
         });
+    }
+    void captureOwnerContract(int category, std::size_t variant) {
+        constexpr std::size_t capacity = 16384;
+        const auto roles = context_.sceneBodyRoles();
+        const std::array ids{roles[0], roles[1], roles[2], ids_[1], ids_[2]};
+        std::array<JoltBodyCaptureRequest, 5> requests;
+        for (std::size_t i = 0; i < ids.size(); ++i) {
+            const auto motion = i == 0   ? JPH::EMotionType::Static
+                                : i == 2 ? JPH::EMotionType::Kinematic
+                                         : JPH::EMotionType::Dynamic;
+            requests[i] = {ids[i], motion, input_.masses[i < 3 ? 0 : i - 2]};
+        }
+        const auto quote = joltWorkerRequirements(context_, 0);
+        auto memory = std::make_shared<RetainedMemoryBudget>(quote.bytes);
+        PhysicsWorkerBudget budget{memory, 1, 0};
+        PhysicsBranchWork work{6};
+        auto worker = prepareJoltWorker(context_, budget, work, 0);
+        const auto stamp = context_.sourceStamp();
+        const auto original = capturedFrame(context_, ids_);
+        const auto updates = counter_.calls.load(std::memory_order_relaxed);
+        std::array<CapturedJoltBody, 5> records;
+        std::array<std::byte, capacity> payload;
+        const auto attempt = [&](std::span<const JoltBodyCaptureRequest> source,
+                                 std::span<CapturedJoltBody> output,
+                                 std::span<std::byte> bytes,
+                                 JoltSceneCaptureStatus expected) {
+            requireInputs(work.admit(), "capture owner attempt admitted before backend reads");
+            const auto result = context_.captureScene(*worker, source, output, bytes);
+            requireInputs(result.status == expected,
+                          "whole-scene owner retains its exact capture refusal cause");
+            requireInputs(expected == JoltSceneCaptureStatus::captured
+                              ? result.bytes > 0 && result.bytes <= bytes.size()
+                              : result.bytes == 0,
+                          "failed metadata/payload prefixes never become publishable snapshots");
+            requireInputs(context_.currentSource(stamp)
+                              && sameCapturedFrame(capturedFrame(context_, ids_), original)
+                              && counter_.calls.load(std::memory_order_relaxed) == updates
+                              && JoltPhysicsContextTestAccess::backend(*worker).GetNumBodies() == 0,
+                          "capture/refusal never advances or mutates source or empty worker");
+        };
+        attempt(
+            requests, std::span{records}.first(4), payload, JoltSceneCaptureStatus::invalidOutput);
+        attempt(std::span{requests}.first(4),
+                std::span{records}.first(4),
+                payload,
+                JoltSceneCaptureStatus::unsupportedTopology);
+        requests.back().expectedMotion = JPH::EMotionType::Static;
+        attempt(requests, records, payload, JoltSceneCaptureStatus::bodyCaptureFailed);
+        requests.back().expectedMotion = JPH::EMotionType::Dynamic;
+        attempt(
+            requests, records, std::span{payload}.first(0), JoltSceneCaptureStatus::storageLimit);
+        attempt(requests, records, payload, JoltSceneCaptureStatus::captured);
+        worker.reset();
+        requireInputs(work.used() == 6 && memory->used() == 0 && budget.usage().instances == 0,
+                      "capture worker release frees storage without refunding work");
+        std::cout << "scene_capture_owner category=" << category << " variant=" << variant
+                  << " cases=5 work=" << work.used() << " source_updates=0 worker_bodies=0\n";
     }
     void unsupportedCapture() {
         const auto quote = joltWorkerRequirements(context_, 0);
@@ -558,6 +617,7 @@ int main(int argc, char** argv) {
                 const auto fitInput = fixture(category, variant);
                 SharedScene fitScene{fitInput};
                 fitScene.initialize(true);
+                fitScene.captureOwnerContract(category, variant);
                 fitScene.fittingContract(category, variant);
             }
         }

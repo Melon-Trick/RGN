@@ -1,10 +1,15 @@
 #include "jolt_scene_capture.h"
 
+#include <rgn/test_lab/physics/step.h>
+
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstring>
 #include <optional>
 #include <span>
+
+#include "jolt_context.h"
 
 // Jolt requires its prelude before narrower headers.
 // clang-format off
@@ -132,5 +137,56 @@ bool restoreJoltSceneState(JPH::PhysicsSystem& worker, std::span<const std::byte
     BoundedRecorder recorder{input};
     return worker.RestoreState(recorder) && !recorder.IsFailed()
            && recorder.position() == input.size();
+}
+std::array<JPH::BodyID, 3> JoltPhysicsContext::sceneBodyRoles() const noexcept {
+    return {body.terrainBody, body.agentBody, body.obstacleBody};
+}
+JoltSceneCaptureResult
+JoltPhysicsContext::captureScene(const JoltPhysicsContext& worker,
+                                 std::span<const JoltBodyCaptureRequest> requests,
+                                 std::span<CapturedJoltBody> records,
+                                 std::span<std::byte> payload) const {
+    if (records.size() != requests.size())
+        return {JoltSceneCaptureStatus::invalidOutput};
+    if (!initialized)
+        return {JoltSceneCaptureStatus::invalidSource};
+    const auto& source = scene.physics;
+    if (source.GetNumBodies() != requests.size() || !source.GetConstraints().empty())
+        return {JoltSceneCaptureStatus::unsupportedTopology};
+    const auto stamp = sourceStamp();
+    // B admitted unique requests/S serialized bytes: O(B) adapter calls plus
+    // O(S) bounded copying, O(1) auxiliary state. Caller retains O(B+S) storage.
+    // Jolt locks, settings/refcounts, traversal, callbacks and reclamation retain
+    // their separate costs. No CPU or asymptotic improvement is claimed.
+    for (std::size_t i = 0; i < requests.size(); ++i)
+        if (!captureJoltBody(source, requests[i], worker.scene.physics.GetMaxBodies(), records[i]))
+            return {JoltSceneCaptureStatus::bodyCaptureFailed};
+    const auto saved = captureJoltSceneState(source, payload);
+    if (!saved)
+        return {JoltSceneCaptureStatus::storageLimit};
+    if (!currentSource(stamp))
+        return {JoltSceneCaptureStatus::staleSource};
+    return {JoltSceneCaptureStatus::captured, *saved};
+}
+void JoltPhysicsContext::restoreSceneObservation(const std::array<JPH::BodyID, 3>& ids,
+                                                 const PhysicsState& captured) {
+    invalidateSource();
+    body.terrainBody = ids[0];
+    body.agentBody = ids[1];
+    body.obstacleBody = ids[2];
+    restoreCapturedObservation(captured);
+}
+void JoltPhysicsContext::releaseSceneBodies(std::span<const JPH::BodyID> ids,
+                                            JPH::PhysicsStepListener* listener) {
+    invalidateSource();
+    if (listener)
+        scene.physics.RemoveStepListener(listener);
+    auto& bodies = scene.physics.GetBodyInterface();
+    for (const auto id : ids)
+        if (!id.IsInvalid()) {
+            bodies.RemoveBody(id);
+            bodies.DestroyBody(id);
+        }
+    restoreSceneObservation({}, {});
 }
 } // namespace rgn::test_lab::physics_detail

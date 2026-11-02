@@ -8,6 +8,7 @@
 #include <rgn/test_lab/terrain.h>
 #include <rgn/test_runtime/jolt_runtime.h>
 
+#include <array>
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -18,6 +19,7 @@
 #include <string>
 
 #include "context.h"
+#include "jolt_scene_capture.h"
 #include "step_preparation.h"
 
 // Jolt's prelude precedes every narrower Jolt header.
@@ -269,6 +271,33 @@ public:
                                               std::span<const PreparedJoltBodyForce> extras);
     [[nodiscard]] std::optional<PhysicsActuationObservation>
     actuationObservation(const JoltBodyObservationBinding&) const;
+    // Internal scene-capture port, not a World capability or execution grant.
+    // Caller owns the complete unique request set, admitted storage/work and an
+    // independently prepared compatible worker; no backend/body borrow escapes.
+    [[nodiscard]] std::array<JPH::BodyID, 3> sceneBodyRoles() const noexcept;
+    [[nodiscard]] JoltSceneCaptureResult
+    captureScene(const JoltPhysicsContext& worker,
+                 std::span<const JoltBodyCaptureRequest> requests,
+                 std::span<CapturedJoltBody> records,
+                 std::span<std::byte> payload) const;
+    // The same static binding contract used by the individual branch. Callback
+    // access is confined to binding/listener and sidecar restoration; no reentry,
+    // source mutation or navigation. The owner invalidates before any worker
+    // write, including refusal/throw. Partial effects require the caller's
+    // poisoned phase; neither a live-source grant nor rollback is promised.
+    template <JoltSceneReplayBinding Binding>
+    [[nodiscard]] JoltSceneReplayStatus restoreScene(Binding& binding,
+                                                     std::span<const std::byte> bytes) {
+        invalidateSource();
+        return restoreCapturedJoltScene(scene.physics, binding, bytes);
+    }
+    // Captured worker only, under its serialized restore protocol. Preserve the
+    // second historical invalidation before reinstalling roles and sidecars.
+    void restoreSceneObservation(const std::array<JPH::BodyID, 3>&, const PhysicsState&);
+    // Listener (if nonnull) and distinct created IDs belong to this worker.
+    // Remove the listener before bodies, then clear roles/observations. Runtime,
+    // geometry and worker leases remain with the Context until its destruction.
+    void releaseSceneBodies(std::span<const JPH::BodyID>, JPH::PhysicsStepListener* listener);
     [[nodiscard]] PhysicsState readObservation() const;
     void observe();
     void clearBodies();

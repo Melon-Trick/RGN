@@ -28,7 +28,6 @@
 #include "../../../src/physics/observation/jolt.h"
 #include "../../../src/physics/step_preparation.h"
 #include "../jolt_cohort_observation_contract.h"
-#include "../jolt_context_access.h"
 #include "../world_inputs_contract.h"
 
 // Jolt requires its prelude before narrower headers.
@@ -174,17 +173,7 @@ public:
         return result;
     }
     ~CapturedScene() {
-        JoltPhysicsContextTestAccess::editBackend(*worker_, [&](JPH::PhysicsSystem& physics) {
-            if (listening_)
-                physics.RemoveStepListener(&counter_);
-            auto& bodies = physics.GetBodyInterface();
-            for (const auto id : created_)
-                if (!id.IsInvalid()) {
-                    bodies.RemoveBody(id);
-                    bodies.DestroyBody(id);
-                }
-        });
-        JoltPhysicsContextTestAccess::installCapturedRoles(*worker_, {}, {});
+        worker_->releaseSceneBodies(created_, listening_ ? &counter_ : nullptr);
     }
     CapturedScene(const CapturedScene&) = delete;
     CapturedScene& operator=(const CapturedScene&) = delete;
@@ -324,27 +313,23 @@ private:
             owner.listening_ = true;
         }
         bool restoreObservation() {
-            JoltPhysicsContextTestAccess::installCapturedRoles(
-                *owner.worker_, owner.roles_, owner.observation_);
+            owner.worker_->restoreSceneObservation(owner.roles_, owner.observation_);
             return sameCapturedFrame(capturedFrame(*owner.worker_, owner.agents_), owner.initial_);
         }
     };
     void restoreRoot() {
         requireInputs(work_.admit(), "restore charged before worker writes");
-        JoltPhysicsContextTestAccess::editBackend(*worker_, [&](JPH::PhysicsSystem& physics) {
-            ReplayBinding binding{*this};
-            const auto restored =
-                restoreCapturedJoltScene(physics, binding, {snapshot_.get(), snapshotBytes_});
-            requireInputs(restored != JoltSceneReplayStatus::invalidBinding
-                              && restored != JoltSceneReplayStatus::bodyCreationFailed,
-                          "owned body settings/IDs restored into the admitted empty worker");
-            requireInputs(restored != JoltSceneReplayStatus::stateRestoreFailed,
-                          "whole source solver/contact state restored from bounded bytes");
-            requireInputs(
-                restored == JoltSceneReplayStatus::restored,
-                "complete captured observation and contact pairs restored before any Update");
-        });
+        ReplayBinding binding{*this};
+        const auto restored = worker_->restoreScene(binding, {snapshot_.get(), snapshotBytes_});
+        requireInputs(restored != JoltSceneReplayStatus::invalidBinding
+                          && restored != JoltSceneReplayStatus::bodyCreationFailed,
+                      "owned body settings/IDs restored into the admitted empty worker");
+        requireInputs(restored != JoltSceneReplayStatus::stateRestoreFailed,
+                      "whole source solver/contact state restored from bounded bytes");
+        requireInputs(restored == JoltSceneReplayStatus::restored,
+                      "complete captured observation and contact pairs restored before any Update");
     }
+
     static constexpr std::size_t capacity = 16384;
     CapturedScene(std::shared_ptr<RetainedMemoryBudget> memory,
                   RetainedMemoryBudget::Reservation storage,
@@ -373,27 +358,25 @@ private:
                     float sourceTime) {
         requireInputs(std::isfinite(sourceTime),
                       "source clock captured as an explicit finite fact");
-        const auto& physics = JoltPhysicsContextTestAccess::backend(source);
-        const auto& worker = JoltPhysicsContextTestAccess::backend(*worker_);
-        roles_ = JoltPhysicsContextTestAccess::roles(source);
+        roles_ = source.sceneBodyRoles();
         const std::array ids{roles_[0], roles_[1], roles_[2], agents[1], agents[2]};
-        requireInputs(
-            physics.GetNumBodies() == ids.size() && physics.GetConstraints().empty(),
-            "complete known source topology captured, with no omitted bodies/constraints");
-        const auto stamp = source.sourceStamp();
+        std::array<JoltBodyCaptureRequest, 5> requests;
         for (std::size_t i = 0; i < ids.size(); ++i) {
             const auto motion = i == 0   ? JPH::EMotionType::Static
                                 : i == 2 ? JPH::EMotionType::Kinematic
                                          : JPH::EMotionType::Dynamic;
-            const auto mass = input.masses[i < 3 ? 0 : i - 2];
-            requireInputs(
-                captureJoltBody(physics, {ids[i], motion, mass}, worker.GetMaxBodies(), bodies_[i]),
-                "same body capture contract used by the legacy branch");
+            requests[i] = {ids[i], motion, input.masses[i < 3 ? 0 : i - 2]};
         }
-        const auto saved = captureJoltSceneState(physics, {snapshot_.get(), capacity});
-        requireInputs(saved.has_value() && source.currentSource(stamp),
+        const auto saved =
+            source.captureScene(*worker_, requests, bodies_, {snapshot_.get(), capacity});
+        requireInputs(
+            saved.status != JoltSceneCaptureStatus::unsupportedTopology,
+            "complete known source topology captured, with no omitted bodies/constraints");
+        requireInputs(saved.status != JoltSceneCaptureStatus::bodyCaptureFailed,
+                      "same body capture contract used by the legacy branch");
+        requireInputs(saved.status == JoltSceneCaptureStatus::captured,
                       "bounded complete snapshot retains the unchanged source epoch");
-        snapshotBytes_ = *saved;
+        snapshotBytes_ = saved.bytes;
         agents_ = agents;
         input_ = input;
         sourceTime_ = sourceTime;

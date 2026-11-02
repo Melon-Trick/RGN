@@ -1,0 +1,26 @@
+{
+  "scratch": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\jolt-scene-owner-20261102",
+  "logical_files": 1129,
+  "logical_bytes": 15542744,
+  "canonical_files": 371,
+  "archive_bytes": 3541064,
+  "windows_retired": true,
+  "linux": {
+    "path": "/tmp/rgn-jolt-scene-owner-20261102",
+    "verified_files": [],
+    "present": false,
+    "configured_component_output": {
+      "path": "/tmp/rgn-lab-direct-rgn/lab-output",
+      "verified_selected_files": [],
+      "selected_remaining": false,
+      "policy": "Only the two selected closed report families; configured root and unknown families are preserved"
+    },
+    "scope": "Final scratch absent; completed phases copied earlier. No assertion of complete historical /tmp retention from this final check."
+  },
+  "policy": "Verify every owned workspace file against the archive, then retire only this exact scratch. Configured builds and active references retained. No SDK/worktree or binary copy.",
+  "planned_scratch_bytes": 67108864,
+  "observed_bytes_before_archive": 15542600,
+  "overrun": false,
+  "configured_builds_preserved": true,
+  "configured_linux_output_policy": "Stable volatile test-only /tmp owner remains configured between units; selected closed families verified before removal; no SDK writer."
+}

@@ -128,7 +128,17 @@ d’observation (trois échelles/cinq catégories) : succès, sortie en échec a
 exceptions, crédits épuisés, mémoire refusée et horloge invalide. Aucun rejeu
 Java/Studio n’est nécessaire pour modifier ces seuls helpers privés.
 L’entrée historique `--ground-attempt` garde son comportement.
- Si le contexte backend commun
+
+Pour les arbres WSL réutilisés, choisir une fois un `RGN_LAB_TEST_OUTPUT_ROOT`
+sous `/tmp` indépendant du scratch d’un lot, puis conserver ce réglage local
+entre lots. Attendre la fin effective de CMake avant de lancer le baseline ;
+vérifier ses outils en cache et le chemin appliqué. Copier/compacter les
+rapports clos avant la sortie du processus WSL ; retirer seulement les familles
+possédées vérifiées, sans nettoyer l’arbre CMake ni les autres sorties. Le
+[lot du port de scène](../../test/benchmarks/reports/jolt-collective-scene-owner-20261102/README.md)
+qualifie cette pratique ; elle n’ajoute aucun writer SDK.
+
+Si le contexte backend commun
 est modifié, ajouter ses seuls consommateurs directs `lab-agent-body`,
 `lab-update-observation`, `lab-physics-admission`, `lab-ground-physics`.
 Pour une modification de sélection, ajouter `--scope tools --python-test

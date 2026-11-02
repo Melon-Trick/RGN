@@ -589,16 +589,19 @@ phases/crédits/source/application conservés chez leurs propriétaires ; ancien
 bindWorker et boucle collective remplacés. Six seuls CTests avant/après par OS,
 23 171 anciennes lignes exactes,24 cas sous une même suite A/B/A pour les deux
 consommateurs, douze revues qualifiées. Aucun champ retenu ou plafond ajouté.
-L’[actionnement de scène possédé](test/benchmarks/reports/jolt-scene-actuation-20261102/README.md)
-retire les lectures/staging Jolt de la fixture collective : observations et commandes
-passent par le contexte physique existant, sous le même protocole de pas et avec
-les mêmes invalidations. Dix seuls CTests avant/après par OS ;24 272 lignes
-comparées hors deux champs CPU dans19 JSON,161 artefacts fonctionnels conservés,
-trente parcours Ground et soixante arrivées corporelles par OS, huit revues propres.
-Aucun champ retenu, défaut, budget, mode ou port public ajouté.
-Suite : raccorder la capture/source collective aux capacités possédées en production
-et à leur admission explicite, avant exposition ; les observations/commandes seules
-ne qualifient pas ce cycle de vie collectif. ARCH-001/KIN-001 restent ouverts.
+Le [port de scène possédé](test/benchmarks/reports/jolt-collective-scene-owner-20261102/README.md)
+complète l’[actionnement existant](test/benchmarks/reports/jolt-scene-actuation-20261102/README.md) :
+capture complète, restauration/rôles/observations et libération des corps passent
+par le contexte physique ; le propriétaire collectif n’utilise plus TestAccess
+pour ces opérations. Même protocole statique, invalidations et crédits, aucun
+champ retenu ou nouveau port public. Dix seuls CTests avant/après par OS ;
+24 272 anciennes lignes conservées hors deux champs CPU dans19 JSON,161 artefacts
+fonctionnels comparés et trente parcours Ground/soixante arrivées corporelles.
+Cinq cas de capture sur trente variantes par OS,150 appels sans Update vivant,
+refus typés et stockage libéré sans refund ; dix revues qualifiées.
+Suite : extraire les phases/stockage du producteur collectif privé vers le
+propriétaire de branche partagé, puis qualifier capacités/admissions et parités
+publiques avant exposition. ARCH-001/KIN-001 restent ouverts.
 Autres capacités/parités, formations/actions et observation avec replan restent ouvertes.
 L’instant déclaré reste fourni par l’hôte, sans preuve de son temps externe.
 Le [scope partagé direct](test/benchmarks/reports/shared-scene-scope-20261102/README.md)

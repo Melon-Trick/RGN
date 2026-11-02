@@ -73,6 +73,24 @@ createCapturedJoltBody(JPH::PhysicsSystem&, const CapturedJoltBody&, JPH::BodyID
                                                                std::span<std::byte> output);
 [[nodiscard]] bool restoreJoltSceneState(JPH::PhysicsSystem&, std::span<const std::byte> input);
 
+// Whole-scene capture result only; no output prefix is publishable on failure.
+// The composing owner admits work/storage and supplies unique, complete body
+// requests under the already validated source/cohort contract. Records and bytes
+// remain caller-owned; source/worker access is serialized through return.
+enum class JoltSceneCaptureStatus {
+    captured,
+    invalidSource,
+    invalidOutput,
+    unsupportedTopology,
+    bodyCaptureFailed,
+    storageLimit,
+    staleSource
+};
+struct JoltSceneCaptureResult {
+    JoltSceneCaptureStatus status;
+    std::size_t bytes{};
+};
+
 enum class JoltSceneReplayStatus {
     restored,
     invalidBinding,
@@ -88,7 +106,9 @@ enum class JoltSceneReplayStatus {
 // beforeBinding prepares an empty/configured worker; publishBinding installs
 // the owner's binding fact/listener. restoreObservation reinstalls/checks its
 // observation sidecars AFTER the whole backend restore succeeds. No borrow
-// escapes. Caller serializes access and poisons its phase before backend writes;
+// is returned. Registered listener borrows stay under the Context owner until
+// explicit removal before either object dies. Caller serializes access and
+// poisons its phase before backend writes;
 // refusal/throw can leave partial worker effects, never a valid publication.
 template <class Binding>
 concept JoltSceneReplayBinding = requires(Binding& binding, JPH::PhysicsSystem& worker) {
