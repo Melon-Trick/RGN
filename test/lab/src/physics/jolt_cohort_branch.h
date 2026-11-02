@@ -87,6 +87,17 @@ public:
         result->captureSource(source, agents, input, sourceTime, settings.maximumSnapshotBytes);
         return result;
     }
+    // A native owner without a fixture's expected replay history. Uses the same
+    // admitted factory, cumulative ledger and one-shot publication/application.
+    [[nodiscard]] static std::unique_ptr<JoltCohortBranch>
+    capture(const JoltPhysicsContext& source,
+            const Ids& agents,
+            JourneyInputs input,
+            float sourceTime,
+            const JoltCohortBranchSettings& settings,
+            PhysicsBranchWork& work) {
+        return captureOwned<JoltCohortBranch>(source, agents, input, sourceTime, settings, work);
+    }
     ~JoltCohortBranch() {
         worker_->releaseSceneBodies(created_, listening_ ? &counter_ : nullptr);
     }
@@ -271,6 +282,17 @@ private:
     }
 
 protected:
+    JoltCohortBranch(std::shared_ptr<RetainedMemoryBudget> memory,
+                     RetainedMemoryBudget::Reservation storage,
+                     std::unique_ptr<JoltPhysicsContext> worker,
+                     PhysicsBranchWork& work,
+                     const JoltCohortBranchSettings& settings)
+        : JoltCohortBranch(std::move(memory),
+                           std::move(storage),
+                           std::move(worker),
+                           work,
+                           settings.maximumSnapshotBytes,
+                           settings.interval) {}
     [[nodiscard]] CapturedFrame frameOf(const JoltPhysicsContext& source) const {
         return Dynamics::observe(source, agents_);
     }

@@ -6,8 +6,6 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
-#include <rgn/motion/models/motion_driver_rollout.h>
-#include <rgn/motion/models/motion_driver_target.h>
 #include <rgn/motion/models/navigation_motion_model.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/navigation/foundation/navigation_types.h>
@@ -23,15 +21,14 @@
 #include <limits>
 #include <memory>
 #include <optional>
-#include <span>
 #include <sstream>
 #include <utility>
 #include <variant>
 
+#include "../../../src/navigation/service/jolt_cohort_attempt.h"
 #include "../../../src/physics/application.h"
 #include "../../../src/physics/context.h"
 #include "../../../src/physics/jolt_context.h"
-#include "../../../src/physics/motion_cohort_driver_rollout.h"
 #include "../../../src/physics/velocity_control_map.h"
 #include "../jolt_context_access.h"
 #include "../world_inputs_contract.h"
@@ -80,13 +77,12 @@ inline NavigationDrivenState journeyObservation(const CapturedFrame& frame,
     return result;
 }
 
-// Private fixture adapter for one actual source/interval. Native owns intents
-// and publication; the existing captured scene owns the one joint prediction
-// and one application. All three physical bodies stay in that same solver even
-// when only a subset has an active Service request. No route/driver is copied.
+// Fixture chooses configuration and injects a late source mutation only.
+// The native adapter owns preparation, closed capture, admission and receipts.
 template <std::size_t N>
-class JourneyAttempt final : public engine_detail::IServiceCohortPreparation,
-                             public engine_detail::IServiceCohortAdmission {
+class JourneyAttempt final : public navigation_detail::JoltServiceCohortAttempt<bodyCount, N> {
+    using Native = navigation_detail::JoltServiceCohortAttempt<bodyCount, N>;
+
 public:
     JourneyAttempt(JoltPhysicsContext& context,
                    const std::array<JPH::BodyID, bodyCount>& ids,
@@ -99,129 +95,36 @@ public:
                    float scale,
                    JourneyFault fault,
                    Vec3 anchorOffset)
-        : context_(context), ids_(ids), masses_(masses), agents_(agents), order_(order),
-          source_(source), work_(work), time_(time), fault_(fault), anchorOffset_(anchorOffset),
-          map_{{{Vec3{4 * scale, 0, 0},
-                 {},
-                 Vec3{0, 4 * scale, 0},
-                 {},
-                 {},
-                 {},
-                 Vec3{0, 0, 4 * scale}}}} {}
-    std::array<NavigationMotionControl, bodyCount> controls;
-    CapturedFrame predicted;
-    std::size_t preparations{}, publications{};
-    std::size_t predictions{}, fits{}, reused{};
-    std::array<double, N> velocityViolations{};
-    std::optional<PhysicsApplicationResult<PhysicsStepResult>> result;
-    bool prepare(std::span<const engine_detail::ServiceCohortIntent> intents,
-                 float dt,
-                 std::span<engine_detail::ServiceCohortResponse> responses) override {
-        requireInputs(preparations++ == 0 && intents.size() == N && responses.size() == N
-                          && dt == interval,
-                      "one complete native-intent cohort before physical prediction");
-        JourneyInputs input{
-            {}, masses_, JoltPhysicsContextTestAccess::inputs(context_).agent.maximumAcceleration};
-        for (std::size_t i = 0; i < N; ++i) {
-            const auto body = order_[i];
-            requireInputs(intents[i].agent == agents_[body] && intents[i].movement.valid,
-                          "native intent remains associated with its physical body");
-            const auto control = map_.controlForSpeedPreference(
-                intents[i].movement.desiredVelocity,
-                std::min(intents[i].movement.desiredSpeed, intents[i].profile.maximumSpeed));
-            if (!control)
-                return false;
-            input.desired[body] = map_.request(*control);
-            controls[body] = *control;
-        }
-        capture_ = CapturedScene::capture(context_, ids_, input, time_, work_);
-        predicted = capture_->evaluate(input.desired);
-        ++predictions;
-        for (std::size_t i = 0; i < N; ++i) {
-            const auto body = order_[i];
-            const auto& intent = intents[i];
-            if (motion_detail::permitsDrivenVelocity(intent.profile,
-                                                     intent.observed.motion.state.linearVelocity,
-                                                     intent.observed.observedAcceleration,
-                                                     predicted.velocities[body],
-                                                     dt))
-                continue;
-            const CohortMotionDriverSource driverSource{
-                intent.observed.motion, intent.settings.environment.gravity, dt};
-            PhysicsCohortMotionDriverRollout<bodyCount, NativeCohort> rollout{
-                capture_->nativeBranch(), input.desired, map_, driverSource, body, anchorOffset_};
-            const motion_detail::MotionDriverTarget target{
-                intent.movement.desiredVelocity,
-                intent.observed.motion.state.transform.forward,
-                {},
-                &intent.profile,
-                intent.observed.observedAcceleration};
-            ++fits;
-            const auto fit = motion_detail::driveMotionTarget(rollout,
-                                                              intent.settings.driver,
-                                                              intent.settings.environment,
-                                                              intent.observed.motion.state,
-                                                              intent.observed.control,
-                                                              target,
-                                                              dt);
-            requireInputs(fit.result.modelSteps == rollout.evaluationCount(),
-                          "native work reports every actual joint fitting integration");
-            predictions += rollout.evaluationCount();
-            reused += rollout.reuseCount();
-            controls[body] = fit.result.control;
-            input.desired[body] = map_.request(fit.result.control);
-            predicted = rollout.lastFrame();
-        }
-        requireInputs(sameCapturedFrame(capturedFrame(context_, ids_), source_),
-                      "joint prediction never writes the live scene");
-        for (std::size_t i = 0; i < N; ++i) {
-            const auto body = order_[i];
-            auto next = intents[i].observed;
-            next.motion.state.transform.translation = predicted.positions[body] - anchorOffset_;
-            next.motion.state.linearVelocity = predicted.velocities[body];
-            next.observedAcceleration =
-                (predicted.velocities[body] - source_.velocities[body]) / interval;
-            next.motion.linearAcceleration = next.observedAcceleration;
-            next.control = controls[body];
-            velocityViolations[i] = motion_detail::drivenVelocityViolation(
-                intents[i].profile,
-                intents[i].observed.motion.state.linearVelocity,
-                intents[i].observed.observedAcceleration,
-                next.motion.state.linearVelocity,
-                dt);
-            responses[i] = {next, predictions};
-        }
-        return true;
-    }
+        : Native({context,
+                  ids,
+                  masses,
+                  agents,
+                  order,
+                  source,
+                  work,
+                  time,
+                  JoltPhysicsContextTestAccess::inputs(context).agent.maximumAcceleration,
+                  anchorOffset,
+                  {{{Vec3{4 * scale, 0, 0},
+                     {},
+                     Vec3{0, 4 * scale, 0},
+                     {},
+                     {},
+                     {},
+                     Vec3{0, 0, 4 * scale}}}},
+                  {16384, interval, 0},
+                  fault == JourneyFault::permission ? PhysicsApplicationPermission::denied
+                                                    : PhysicsApplicationPermission::permitted}),
+          context_(context), fault_(fault) {}
     void admit(engine_detail::IServiceCohortPublication& publication) override {
-        requireInputs(capture_ != nullptr, "application belongs to its prepared captured source");
         if (fault_ == JourneyFault::source)
             requireInputs(context_.allowSleeping(false), "explicit late source invalidation");
-        result = capture_->applySource(context_,
-                                       time_,
-                                       fault_ == JourneyFault::permission
-                                           ? PhysicsApplicationPermission::denied
-                                           : PhysicsApplicationPermission::permitted,
-                                       [&]() noexcept {
-                                           const bool published = publication.publish();
-                                           publications += published ? 1U : 0U;
-                                           return published;
-                                       });
+        Native::admit(publication);
     }
 
 private:
     JoltPhysicsContext& context_;
-    const std::array<JPH::BodyID, bodyCount>& ids_;
-    const std::array<float, bodyCount>& masses_;
-    const std::array<NavigationAgentHandle, N>& agents_;
-    const std::array<std::size_t, N>& order_;
-    const CapturedFrame& source_;
-    PhysicsBranchWork& work_;
-    float time_;
     JourneyFault fault_;
-    Vec3 anchorOffset_;
-    VelocityControlMap map_;
-    std::unique_ptr<CapturedScene> capture_;
 };
 
 inline void speedPreferenceContract(float scale, int category, std::size_t variant) {

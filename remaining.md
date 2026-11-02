@@ -569,23 +569,24 @@ phases/crédits/source/application conservés chez leurs propriétaires ; ancien
 bindWorker et boucle collective remplacés. Six seuls CTests avant/après par OS,
 23 171 anciennes lignes exactes,24 cas sous une même suite A/B/A pour les deux
 consommateurs, douze revues qualifiées. Aucun champ retenu ou plafond ajouté.
-Le [driver collectif natif Lab](test/benchmarks/reports/cohort-motion-driver-native-20261102/README.md)
-adapte désormais `IMotionDriverRollout` sous un contrat statique de branche,
-avec source/gravité/intervalle explicites et sans dépendance aux intentions Service
-ou aux fixtures. L’ancien `tests/support/shared_scene/driver.h` est retiré ; le
-consommateur compose le driver avec la branche native existante. Cache exact
-local au fit, travail cumulatif, revalidation collective et application unique
-conservés ; compteur saturé et frame après échec explicitement refusés.
-Cinq seuls CTests avant/après par OS, huit revues qualifiées et trente essais
-nouveaux/cinq catégories par OS. Les 10 890 anciennes lignes sont exactement
-conservées : trente arrivées Ground/soixante corps et trente Volume, travail
-maximal observé 1 276/963 ; métadonnées 6 912→6 912 octets. La
-[branche native](test/benchmarks/reports/jolt-cohort-branch-extraction-20261102/README.md)
-conserve capture, baux/worker, read-set et application ; la fixture garde son historique.
-Aucun nouveau mode/API/ABI, défaut ou budget relevé, aucun gain CPU revendiqué.
-Suite : extraire la composition de préparation/réponse/admission collective encore
-possédée par le consommateur privé, puis qualifier capacités/parités publiques
-avant exposition. ARCH-001/KIN-001 restent ouverts.
+La [tentative collective native Lab](test/benchmarks/reports/jolt-service-cohort-owner-20261102/README.md)
+possède maintenant préparation, capture, fit, réponses et admission derrière les
+deux contrats Service existants. La fixture choisit les paramètres et injecte la
+mutation tardive, sans boucle de préparation/application concurrente. La capture
+native sans historique remplace celle de fixture dans les parcours ; propriétaire
+2 304 contre 6 912 octets, worker/payload et coûts globaux distincts. Le wrapper
+vide à un acteur est supprimé ; la fixture de replay conserve son historique utile.
+Six seuls CTests avant/après par OS, puis cinq seuls consommateurs nettoyés ; dix
+revues qualifiées, trente nouveaux essais/cinq catégories par OS. Les 23 285
+anciennes lignes restent exactes, dont trente arrivées Ground/soixante corps et
+trente Volume ; maxima observés 1 276/963, travail et budgets inchangés. Permission,
+source périmée, publication refusée et application consommée gardent leurs causes,
+sans préfixe, grant renouvelé ou retry. Le [driver natif](test/benchmarks/reports/cohort-motion-driver-native-20261102/README.md)
+et la branche partagée gardent leurs contrats ; aucune stratégie recopiée.
+Suite : qualifier les capacités composées exécutables et les frontières publiques
+C++/C/Java/Studio avant exposition. Cet adaptateur Lab utilise encore les ports
+privés Service ; autres contextes/actions/formations et parités restent ouverts.
+ARCH-001/KIN-001 restent ouverts, aucun mode/API/ABI ou défaut nouveau.
 Autres capacités/parités, formations/actions et observation avec replan restent ouvertes.
 L’instant déclaré reste fourni par l’hôte, sans preuve de son temps externe.
 Le [scope partagé direct](test/benchmarks/reports/shared-scene-scope-20261102/README.md)

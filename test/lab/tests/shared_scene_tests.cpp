@@ -21,7 +21,6 @@
 #include <stdexcept>
 #include <string_view>
 #include <system_error>
-#include <utility>
 #include <variant>
 
 #include "../src/physics/application.h"
@@ -45,6 +44,7 @@
 #include "support/shared_scene/native.h"
 #include "support/shared_scene/providers.h"
 #include "support/shared_scene/service.h"
+#include "support/shared_scene/service_attempt_contract.h"
 #include "support/world_inputs_contract.h"
 
 // Jolt requires its prelude before narrower headers.
@@ -121,20 +121,6 @@ Fixture fixture(int category, std::size_t variant) {
 // existing pure servo proposals, then calls the production primary applyStep.
 // No native collective candidate or contact certificate is fabricated here.
 using SingleNativeCohort = JoltCohortBranch<JoltCohortDynamics<1>>;
-class SingleCohortOwner final : public SingleNativeCohort {
-    friend SingleNativeCohort;
-    SingleCohortOwner(std::shared_ptr<RetainedMemoryBudget> memory,
-                      RetainedMemoryBudget::Reservation storage,
-                      std::unique_ptr<JoltPhysicsContext> worker,
-                      PhysicsBranchWork& work,
-                      const JoltCohortBranchSettings& settings)
-        : SingleNativeCohort(std::move(memory),
-                             std::move(storage),
-                             std::move(worker),
-                             work,
-                             settings.maximumSnapshotBytes,
-                             settings.interval) {}
-};
 struct ObservedCohortSource {
     ObservedCohortSource() = default;
     ObservedCohortSource(const ObservedCohortSource&) = delete;
@@ -281,8 +267,8 @@ public:
         PhysicsBranchWork work{category == 2 ? 4U : 32U};
         JoltCohortInputs<1> input{
             {input_.desired[0]}, {input_.masses[0]}, input_.scenario.agent.maximumAcceleration};
-        auto branch = SingleNativeCohort::captureOwned<SingleCohortOwner>(
-            source, ids, input, 0, {16384, interval, 0}, work);
+        auto branch =
+            SingleNativeCohort::capture(source, ids, input, 0, {16384, interval, 0}, work);
         if (category == 1) {
             const auto a = branch->evaluate(input.desired);
             auto changed = input.desired;
@@ -357,8 +343,8 @@ public:
         PhysicsBranchWork parent{category == 4 ? 6U : 32U};
         JoltCohortInputs<1> input{
             {input_.desired[0]}, {input_.masses[0]}, input_.scenario.agent.maximumAcceleration};
-        auto branch = SingleNativeCohort::captureOwned<SingleCohortOwner>(
-            source, ids, input, 0, {16384, interval, 0}, parent);
+        auto branch =
+            SingleNativeCohort::capture(source, ids, input, 0, {16384, interval, 0}, parent);
         const auto actuator = source.actuationObservation();
         requireInputs(actuator.has_value(), "native driver gravity is an observed physical fact");
         const Vec3 offset{0, 0, input_.scenario.agent.radius + input_.scenario.agent.halfHeight};
@@ -485,6 +471,18 @@ public:
                   << " model_work=" << modelWork << " parent_work=" << parent.used()
                   << " evaluations=" << evaluations << " reused=" << reused
                   << " source_updates=" << updates << " released=1\n";
+    }
+    void nativeServiceAttemptContract(int category, std::size_t variant) {
+        ObservedCohortSource scope;
+        requireInputs(scope.source.prepare(terrain_, input_.scenario, input_.starts[0]),
+                      "native service attempt uses the existing one-body terrain");
+        JoltPhysicsContextTestAccess::editBackend(scope.source, [&](JPH::PhysicsSystem& physics) {
+            scope.counter.expected = &physics;
+            physics.AddStepListener(&scope.counter);
+            scope.listening = true;
+        });
+        serviceAttemptContract(
+            scope.source, scope.counter, input_.scenario.agent, input_.scale, category, variant);
     }
     void unsupportedCapture() {
         const auto quote = joltWorkerRequirements(context_, 0);
@@ -883,6 +881,7 @@ int main(int argc, char** argv) {
                 fitScene.nativeBranchContract(category, variant);
                 fitScene.nativeDriverContract(category, variant);
                 fitScene.fittingContract(category, variant);
+                fitScene.nativeServiceAttemptContract(category, variant);
             }
         }
         std::cout << "shared_scene_summary category=" << category
