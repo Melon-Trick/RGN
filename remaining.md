@@ -569,8 +569,16 @@ phases/crédits/source/application conservés chez leurs propriétaires ; ancien
 bindWorker et boucle collective remplacés. Six seuls CTests avant/après par OS,
 23 171 anciennes lignes exactes,24 cas sous une même suite A/B/A pour les deux
 consommateurs, douze revues qualifiées. Aucun champ retenu ou plafond ajouté.
-Suite : raccorder le producteur collectif au contrat de source corporelle/cohorte
-possédé en production, avec capacités natives et admission explicites, avant exposition.
+L’[actionnement de scène possédé](test/benchmarks/reports/jolt-scene-actuation-20261102/README.md)
+retire les lectures/staging Jolt de la fixture collective : observations et commandes
+passent par le contexte physique existant, sous le même protocole de pas et avec
+les mêmes invalidations. Dix seuls CTests avant/après par OS ;24 272 lignes
+comparées hors deux champs CPU dans19 JSON,161 artefacts fonctionnels conservés,
+trente parcours Ground et soixante arrivées corporelles par OS, huit revues propres.
+Aucun champ retenu, défaut, budget, mode ou port public ajouté.
+Suite : raccorder la capture/source collective aux capacités possédées en production
+et à leur admission explicite, avant exposition ; les observations/commandes seules
+ne qualifient pas ce cycle de vie collectif. ARCH-001/KIN-001 restent ouverts.
 Autres capacités/parités, formations/actions et observation avec replan restent ouvertes.
 L’instant déclaré reste fourni par l’hôte, sans preuve de son temps externe.
 Le [scope partagé direct](test/benchmarks/reports/shared-scene-scope-20261102/README.md)

@@ -36,16 +36,11 @@
 #include <Jolt/Jolt.h> // IWYU pragma: keep
 // clang-format on
 #include <Jolt/Core/Reference.h>
-#include <Jolt/Physics/Body/Body.h>
-#include <Jolt/Physics/Body/BodyCreationSettings.h>
 #include <Jolt/Physics/Body/BodyID.h>
 #include <Jolt/Physics/Body/BodyInterface.h>
-#include <Jolt/Physics/Body/BodyLock.h>
-#include <Jolt/Physics/Body/MotionProperties.h>
 #include <Jolt/Physics/Body/MotionType.h>
 #include <Jolt/Physics/Collision/CollisionGroup.h>
 #include <Jolt/Physics/Collision/GroupFilterTable.h>
-#include <Jolt/Physics/EActivation.h>
 #include <Jolt/Physics/PhysicsStepListener.h>
 #include <Jolt/Physics/PhysicsSystem.h>
 
@@ -92,44 +87,43 @@ struct SceneJourney {
     JourneyInputs input_;
     JoltPhysicsContext& context_;
     const std::array<JPH::BodyID, bodyCount>& ids_;
-    std::array<PreparedPhysicsStep, bodyCount> prepare(float time) const {
-        std::array<PreparedPhysicsStep, bodyCount> commands;
+    struct Commands {
+        PreparedPhysicsStep primary;
+        std::array<PreparedJoltBodyForce, bodyCount - 1> extras;
+    };
+    Commands prepare(float time) const {
+        Commands commands;
         const auto primary = context_.actuationObservation();
         requireInputs(primary.has_value(), "primary actuator observed before staging");
         const auto prepared = context_.prepareStep(*primary, input_.desired[0], time, interval);
         requireInputs(std::holds_alternative<PreparedPhysicsStep>(prepared),
                       "primary command admitted before any staging");
-        commands[0] = std::get<PreparedPhysicsStep>(prepared);
-        const auto& physics = JoltPhysicsContextTestAccess::backend(context_);
+        commands.primary = std::get<PreparedPhysicsStep>(prepared);
         for (std::size_t i = 1; i < bodyCount; ++i) {
-            const JPH::BodyLockRead lock(physics.GetBodyLockInterface(), ids_[i]);
-            requireInputs(lock.Succeeded(), "extra actuator observed before staging");
-            requireInputs(lock.GetBody().GetMotionProperties()->GetInverseMass()
-                              == 1.F / input_.masses[i],
+            const auto observed = context_.actuationObservation(
+                {ids_[i], input_.masses[i], input_.maximumAcceleration});
+            requireInputs(observed.has_value(), "extra actuator observed before staging");
+            requireInputs(observed->inverseMass == 1.F / input_.masses[i],
                           "extra body has its requested physical mass");
-            const auto servo =
-                prepareVelocityServo(fromJolt(lock.GetBody().GetLinearVelocity()),
-                                     input_.desired[i],
-                                     lock.GetBody().GetMotionProperties()->GetLinearDamping(),
-                                     input_.maximumAcceleration,
-                                     input_.masses[i],
-                                     interval);
+            const auto servo = prepareVelocityServo(observed->velocity,
+                                                    input_.desired[i],
+                                                    observed->linearDamping,
+                                                    observed->maximumAcceleration,
+                                                    observed->actuatorMass,
+                                                    interval);
             requireInputs(servo.prepared(), "same pure servo proposes the extra agent force");
-            commands[i] = {servo.force, {}, input_.desired[i] != Vec3{}, interval};
+            commands.extras[i - 1] = {ids_[i], servo.force, input_.desired[i] != Vec3{}};
         }
         return commands;
     }
     PhysicsStepResult step(float time) {
         const auto commands = prepare(time);
-        JoltPhysicsContextTestAccess::editBackend(context_, [&](JPH::PhysicsSystem& physics) {
-            auto& bodies = physics.GetBodyInterface();
-            for (std::size_t i = 1; i < bodyCount; ++i)
-                bodies.AddForce(ids_[i],
-                                toJolt(commands[i].force),
-                                commands[i].activate ? JPH::EActivation::Activate
-                                                     : JPH::EActivation::DontActivate);
-        });
-        const auto receipt = context_.applyStep(commands[0]);
+        const auto before = context_.sourceStamp();
+        const auto receipt = context_.applyStep(commands.primary, commands.extras);
+        const auto after = context_.sourceStamp();
+        requireInputs(
+            before.identity == after.identity && after.revision == before.revision + 3,
+            "same extra/primary/observation invalidations without renewing scene identity");
         requireInputs(
             receipt.succeeded() && receipt.observation.finite()
                 && receipt.elapsedSeconds == static_cast<double>(interval),

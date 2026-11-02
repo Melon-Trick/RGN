@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <span>
 #include <stdexcept>
 #include <string>
 
@@ -112,7 +113,17 @@ struct InitializedPhysicsInputs {
 class PhysicsBranchWork;
 class JoltPhysicsBranch;
 struct JoltPhysicsContextTestAccess;
+struct JoltBodyObservationBinding;
 struct JoltPhysicsContext;
+// Caller-owned force prepared from this scene's serialized body observation.
+// BodyID is an opaque value in that scene/generation, not a retained body borrow
+// or permission. Extras are distinct dynamic bodies, excluding the legacy roles;
+// their forces use the primary command's SAME interval and source operation.
+struct PreparedJoltBodyForce {
+    JPH::BodyID body;
+    Vec3 force;
+    bool activate;
+};
 enum class PhysicsWorkerPreparationFailure {
     workLimit,
     invalidSource,
@@ -174,7 +185,8 @@ private:
     // Runtime registration above outlives this owner. The Context still owns
     // body roles, observations and contact listener; they may not outlive it.
     // Retained initialized inputs describe the current legacy one-agent scene;
-    // no multi-body sharing or per-body configuration capability is introduced.
+    // Extra-body commands borrow explicit user bindings for one serialized step;
+    // no additional body registry or retained per-body settings are introduced.
     // Stable/nonmovable: filters, jobs, allocator and solver refer to each other.
     struct Scene final {
         Scene();
@@ -220,8 +232,6 @@ private:
         std::atomic_size_t obstacleContacts;
         std::atomic_size_t terrainContacts;
         [[nodiscard]] PhysicsState observe(const JPH::PhysicsSystem&) const;
-        [[nodiscard]] std::optional<PhysicsActuationObservation>
-        actuation(const JPH::PhysicsSystem&) const;
         void contact(const JPH::Body&, const JPH::Body&);
     } body;
 
@@ -251,6 +261,14 @@ public:
                                                      float simulationTime,
                                                      float deltaTime) const;
     [[nodiscard]] PhysicsStepResult applyStep(const PreparedPhysicsStep& command);
+    // Same scene authority and completion owner as the ordinary overload.
+    // Caller admits all commands/bindings/source/permission before entry and
+    // excludes mutation/reentry through return. Stage extras, then the primary
+    // obstacle/agent, then ONE update. No rollback, grant or body borrow escapes.
+    [[nodiscard]] PhysicsStepResult applyStep(const PreparedPhysicsStep&,
+                                              std::span<const PreparedJoltBodyForce> extras);
+    [[nodiscard]] std::optional<PhysicsActuationObservation>
+    actuationObservation(const JoltBodyObservationBinding&) const;
     [[nodiscard]] PhysicsState readObservation() const;
     void observe();
     void clearBodies();
