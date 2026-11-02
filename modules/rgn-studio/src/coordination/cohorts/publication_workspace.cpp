@@ -200,8 +200,10 @@ void CohortPublicationWorkspace::captureExecution(ActorCohortPublicationInfo& in
 bool CohortPublicationWorkspace::currentSources(const Document& document,
                                                 std::span<const ActorState> actors,
                                                 double now) const noexcept {
-    // Parent authority is checked after all source callbacks, before any swap.
-    // This pure O(M) gate cannot renew, advance or reclaim the old occupation.
+    // Parent inspection is itself a callback-capable boundary. The common
+    // publication gate polls controls again AFTER this complete read-set check,
+    // before any swap. O(M) plain comparisons plus the parent's existing read
+    // cost; no renewal, advance or reclamation of the old occupation.
     if (inheritedExecution
         && inheritedExecution->restedHandoff(actors, now).status
                != MovementContinuationStatus::ready)

@@ -191,7 +191,7 @@ struct PreparedBrakingActorCohort::Implementation : cohort_detail::CohortPublica
             if (sources[member.index].terrain->stamp() != member.expected)
                 return Status::staleSource;
         }
-        return cohort_detail::interruption(control);
+        return Status::success; // The common admission gate owns the final control checks.
     }
     bool current(const Document& document,
                  std::span<const ActorState> actors,
@@ -288,9 +288,8 @@ PublishedActorCohort PreparedBrakingActorCohort::publish(const Document& documen
     auto& owner = *implementation_;
     owner.busy = true;
     try {
-        info_.status = owner.sourceStatus();
-        if (info_.status == Status::success && !owner.current(document, actors, seconds))
-            info_.status = Status::staleSource;
+        info_.status = owner.admitPublication(
+            owner.sourceStatus(), [&] { return owner.current(document, actors, seconds); });
         if (info_.status != Status::success) {
             owner.busy = false;
             implementation_.reset();

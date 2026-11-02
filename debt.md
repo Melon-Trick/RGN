@@ -946,9 +946,19 @@ physiques. Les12 204 anciennes lignes restent exactes ; dix revues propres,
 WorldAttempt1424 octets avant/après dans le contexte Clang/Linux, aucun champ ajouté.
 Permission de sommeil, transfert de World, vrai pas supplémentaire et quota sont
 qualifiés dans cette matrice ; aucun parking ou renouvellement déduit.
-Suite : admission composée dense et observations croisées ; autres perturbations,
-actions, enveloppe continue et parités publiques restent ouvertes. Compteur128/222,
-11 tickets inchangés.
+L’[admission collective Studio](test/benchmarks/reports/cohort-publication-gate-20261102/README.md)
+repasse par le propriétaire commun après lecture de l’autorité héritée : une
+annulation émise pendant ce callback refuse avant tout swap. Les publications
+stationnaire et freinée partagent cette porte ; aucun état retenu ajouté.
+30 cas/cinq catégories par OS :36 arrivées denses,18 refus typés et6 exceptions
+sans préfixe publié. Cinq seuls CTests directs par OS passent ;58 anciennes
+lignes natives exactes, garde Python identique hors durée ; dix revues propres.
+Cinématique exacte et oracle plat fourni, séparation balayée contrôlée ; aucun
+contact Jolt dense qualifié.10531 frames Windows/10532 Linux, sans promesse
+d’identité inter-OS ; traces candidat/final identiques dans chaque OS.
+Suite : composer l’admission dense avec les observations réelles World/Service,
+sans nouveau port public ni changement de modèle. Autres perturbations/actions,
+enveloppe continue et parités publiques restent ouvertes.128/222,11 tickets inchangés.
 Revue ARCH-001/KIN-001/LINT-002 : prepareMovingFormation garde une complexité42
 héritée, sur un fichier identique à la référence. Son ownership lié, puis reset
 ou échec, suffit à refuser l’ancien reçu individuel ; aucun correctif redondant
@@ -1329,7 +1339,9 @@ trous, étages voisins et corps positifs jusqu'à Engine/C/Java.
 <a id="edit-001"></a>
 ## EDIT-001 — Studio et parité physique
 
-Qualification automatisée Studio actuelle :110/110 enregistrés et24scènes Windows GCC13 Release,plus baseline164 ; aucun échec/skip ni délai modifié,desktop compilé, sans session GUI interactive. [Quatre catégories](test/benchmarks/reports/studio-reservation-timing-20261015/README.md). Les benchmarks et profils natifs restent les preuves datées du lot précédent, sans nouvelle mesure comparée dans ce lot Studio.
+La [porte de publication collective](test/benchmarks/reports/cohort-publication-gate-20261102/README.md) partage le dernier contrôle après inspection de l’autorité entre stationnaire/freiné.30 cas/cinq catégories par OS :36 arrivées cinématiques exactes,18 refus typés et6 exceptions sans préfixe ; cinq seuls CTests directs par OS,58 anciennes lignes natives exactes et dix revues passent. Aucun champ, mode, grant ou exécuteur ajouté. Contacts World/Service denses et annulations après la dernière lecture restent hors de cette garantie ; poursuivre la composition physique sous ARCH-001.
+
+Qualification automatisée datée du15octobre :110/110 enregistrés et24scènes Windows GCC13 Release,plus baseline164 ; aucun échec/skip ni délai modifié,desktop compilé, sans session GUI interactive. [Quatre catégories](test/benchmarks/reports/studio-reservation-timing-20261015/README.md). Les benchmarks et profils natifs restent les preuves datées du lot précédent, sans nouvelle mesure comparée dans ce lot Studio.
 
 Le panneau CBS dépend des réglages natifs dans `panels`, séparé des valeurs
 visuelles `view` ; l’adaptateur est lié dans `rgn_editor_interaction`, anciens

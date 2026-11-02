@@ -334,9 +334,17 @@ Le contexte partagé conserve World/ledger/grant ; chaque jambe libère son work
 30 cas/cinq catégories par OS qualifient60 trajets :24 refus de source puis une
 nouvelle intention de retour explicite,36 clôtures et5881 pas réels. Le même
 budget et la même réservation finie sont conservés ; taille WorldAttempt inchangée.
-Suite : admission composée dense et observations croisées ; les autres mutations,
-actions/domaines et parités publiques restent à qualifier avant clôture globale.
-Aucune nouvelle capacité SDK/C/Java/Studio déduite.
+L’[admission collective Studio](../test/benchmarks/reports/cohort-publication-gate-20261102/README.md)
+partage maintenant le même contrôle final entre publication stationnaire et freinée :
+les sources natives sont lues, le read-set/parent est réobservé, puis les contrôles
+sont relus avant le commit sans callback. Une annulation pendant l’inspection de
+l’autorité ne peut plus publier la cohorte. Le read-set est emprunté sous contrat
+synchrone, sans mutation des acteurs/tables ni référence échappée. Aucun nouveau
+champ, grant ou exécuteur ; échecs natifs/précoces/source conservent leur priorité.
+30 cas/cinq catégories par OS,36 arrivées denses et24 non-publications, cinq seuls
+CTests directs et dix revues passent. Oracle plat fourni/cinématique exacte ;
+les contacts physiques World/Service denses restent à composer. Aucune nouvelle
+capacité SDK/C/Java/Studio ni identité flottante inter-OS déduite.
 Le scope `java-driven-receipt`
 sélectionne trois seuls gardes Java/ABI ; le main Gradle ciblé est
 `JavaDrivenReceiptTest`. Le scope C distinct `driven-receipt-abi` garde ses

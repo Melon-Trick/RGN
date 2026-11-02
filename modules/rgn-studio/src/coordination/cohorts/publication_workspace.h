@@ -1,16 +1,21 @@
 #pragma once
 
 #include <rgn/framework/memory/owned_budget_memory_resource.h>
+#include <rgn/framework/memory/retained_memory_budget.h>
+#include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/movement_preparation.h>
+#include <rgn/motion/control/navigation_reservation_execution.h>
+#include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/coordination/navigation_arrival_layout.h>
 #include <rgn/planning/coordination/navigation_reservations.h>
+#include <rgn/planning/core/navigation_pathing_types.h>
+#include <rgn/planning/core/query_options.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
 
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <memory_resource>
 #include <optional>
 #include <span>
 #include <utility>
@@ -18,6 +23,7 @@
 
 #include <rgn_editor/actors/body.h>
 #include <rgn_editor/coordination/cohorts/cohort_publication_types.h>
+#include <rgn_editor/coordination/reservations/actor_continuation.h>
 
 #include "../arrival/plan_preparation.h"
 
@@ -33,6 +39,23 @@ using Status = MovementPreparationStatus;
 // A fresh private table has one initial world generation, not a scheduling setting.
 inline constexpr std::uint64_t initialGeneration = 1;
 [[nodiscard]] Status interruption(const QueryControl&) noexcept;
+// Fixed publication transport mapping, O(1) time/space without callbacks or
+// allocation. Preserve this owner's refusal meanings, including unknown/conflict
+// as noPath; it does not select a recovery or classify another feature's errors.
+[[nodiscard]] inline Status reservationPreparationStatus(ReservationStatus status) noexcept {
+    switch (status) {
+        case ReservationStatus::success:
+            return Status::success;
+        case ReservationStatus::budgetExceeded:
+            return Status::budgetExceeded;
+        case ReservationStatus::stale:
+            return Status::staleSource;
+        case ReservationStatus::invalidRequest:
+            return Status::invalidRequest;
+        default:
+            return Status::noPath;
+    }
+}
 struct Source {
     std::uint64_t revision{};
     MovementState initial;
@@ -67,10 +90,19 @@ concept PreparedCohortTrajectories =
         { view.point(member, point) } -> std::same_as<std::optional<NavigationTimedPoint>>;
     };
 
+// Synchronous borrowed read-set check. It may inspect a retained authority and
+// request cancellation, never publish/advance/mutate participating actors or
+// tables. No borrow escapes. The publication owner guards reentrant publication.
+template <class Check>
+concept CohortPublicationReadSet = requires(const Check& check) {
+    { check() } -> std::same_as<bool>;
+};
+
 /// Shared owner-thread publication workspace, independent of routing/forecast
 /// algorithms and initial-rest admission. Composition captures all Sources before
 /// native callbacks, stages immutable trajectories, captures the sole executor,
-/// validates native sources THEN currentSources(), and calls commit() once. No live host
+/// validates native sources THEN currentSources(), polls controls after every
+/// callback-capable check, and calls commit() once. No live host
 /// reference survives capture. Public owners guard reentrancy and keep this object
 /// alive until the returned table/execution are installed together, so retired
 /// actor payloads cannot invoke reclamation during the nonthrowing commit.
@@ -109,6 +141,22 @@ struct CohortPublicationWorkspace {
                           std::optional<CohortPreparationWork> handoff = std::nullopt);
     [[nodiscard]] bool
     currentSources(const Document&, std::span<const ActorState>, double) const noexcept;
+    // Preserve native/early-control/stale-source refusal priority, then close
+    // the callback window before nonthrowing commit. For C captured signals:
+    // O(C) own polling time plus the read-set check, O(1) auxiliary storage and
+    // no new retained state/allocation. Clock, callback/query and reclamation
+    // costs remain separate. Correctness gate, no performance gain claimed.
+    template <CohortPublicationReadSet Check>
+    [[nodiscard]] Status admitPublication(Status nativeSource, const Check& current) const {
+        if (nativeSource != Status::success)
+            return nativeSource;
+        const auto status = interruption(control);
+        if (status != Status::success)
+            return status;
+        if (!current())
+            return Status::staleSource;
+        return interruption(control);
+    }
     /// The composition supplies a publication annotation, never an algorithm
     /// selection: false preserves each actor's existing guidance marker.
     void commit(std::span<ActorState>, bool markStationaryGuidance) noexcept;
@@ -167,12 +215,6 @@ Status CohortPublicationWorkspace::stage(ActorCohortPublicationInfo& info,
         publication.push_back({i + 1, source.bodyRadius + margin, work.points});
     }
     info.reservation = table->reserveAll(initialGeneration, publication);
-    if (info.reservation.status == ReservationStatus::budgetExceeded)
-        return Status::budgetExceeded;
-    if (info.reservation.status == ReservationStatus::stale)
-        return Status::staleSource;
-    if (info.reservation.status == ReservationStatus::invalidRequest)
-        return Status::invalidRequest;
-    return info.reservation.status == ReservationStatus::success ? Status::success : Status::noPath;
+    return reservationPreparationStatus(info.reservation.status);
 }
 } // namespace rgn_editor::cohort_detail

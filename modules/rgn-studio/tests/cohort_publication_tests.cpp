@@ -38,6 +38,7 @@
 
 #include "assertions.h"
 #include "cohort_publication_grant_contract.h"
+#include "cohort_publication_gate_contract.h"
 #include "stationary_guidance_fixture.h"
 
 namespace {
@@ -620,6 +621,7 @@ int main(int argc, char** argv) try {
     const auto certified = output / "certified";
     std::filesystem::create_directories(certified);
     runnerConsumer(argv[1], certified, AvoidanceIntentMode::certifiedRecovery);
+    cohort_gate_test::run(output);
     std::cout
         << "cohort_publication_variants=12 late_refusals=7 budget_caps=4 runner_arrivals=4 "
            "codec_omissions=5 codec_malformed=10 configured_refusals=14 "

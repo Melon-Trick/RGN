@@ -423,9 +423,19 @@ physiques. Les12 204 anciennes lignes restent exactes ; dix revues propres,
 WorldAttempt1424 octets avant/après dans le contexte Clang/Linux, aucun champ ajouté.
 Permission de sommeil, transfert de World, vrai pas supplémentaire et quota sont
 qualifiés dans cette matrice ; aucun parking ou renouvellement déduit.
-Suite : admission composée dense et observations croisées ; autres perturbations,
-actions, enveloppe continue et parités publiques restent ouvertes. Compteur128/222,
-11 tickets inchangés.
+L’[admission collective Studio](test/benchmarks/reports/cohort-publication-gate-20261102/README.md)
+repasse par le propriétaire commun après lecture de l’autorité héritée : une
+annulation émise pendant ce callback refuse avant tout swap. Les publications
+stationnaire et freinée partagent cette porte ; aucun état retenu ajouté.
+30 cas/cinq catégories par OS :36 arrivées denses,18 refus typés et6 exceptions
+sans préfixe publié. Cinq seuls CTests directs par OS passent ;58 anciennes
+lignes natives exactes, garde Python identique hors durée ; dix revues propres.
+Cinématique exacte et oracle plat fourni, séparation balayée contrôlée ; aucun
+contact Jolt dense qualifié.10531 frames Windows/10532 Linux, sans promesse
+d’identité inter-OS ; traces candidat/final identiques dans chaque OS.
+Suite : composer l’admission dense avec les observations réelles World/Service,
+sans nouveau port public ni changement de modèle. Autres perturbations/actions,
+enveloppe continue et parités publiques restent ouvertes.128/222,11 tickets inchangés.
 La [configuration de fixture avant propriétaires](test/benchmarks/reports/ground-fixture-setup-20261101/README.md)
 est qualifiée séparément : setup const sous concept,Scenario validé avant
 Terrain/Engine/World,wrapper historique identité et exceptions sans retry.

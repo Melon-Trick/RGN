@@ -346,11 +346,8 @@ PublishedActorCohort PreparedStationaryActorCohort::publish(const Document& docu
     auto& owner = *implementation_;
     owner.busy = true;
     try {
-        info_.status = owner.native.sourceStatus();
-        if (info_.status == Status::success)
-            info_.status = interruption(owner.control);
-        if (info_.status == Status::success && !owner.current(document, actors, seconds))
-            info_.status = Status::staleSource;
+        info_.status = owner.admitPublication(
+            owner.native.sourceStatus(), [&] { return owner.current(document, actors, seconds); });
         if (info_.status != Status::success) {
             owner.busy = false;
             implementation_.reset();
