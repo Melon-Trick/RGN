@@ -373,6 +373,10 @@ créée. Le budget Service existant admet O(N) metadata, sans nouvelle limite.
 la référence individuelle conserve5 succès avant1 refus. L’API individuelle
 reste utile et n’est pas présentée comme atomique en groupe. Le raccord aux
 observations physiques collectives réelles reste à qualifier avant exposition.
+Le même clear préparé est [réutilisé par l’interruption Action](../test/benchmarks/reports/action-interruption-publication-20261102/README.md) :
+diagnostic best effort avant annulation, rétention jusqu’au résultat. Une faute
+de diagnostic ne peut plus faire sortir une exception après annulation partielle ;
+les contrôles de réservation et la commande admise gardent leurs contrats.
 Aucune nouvelle capacité SDK/C/Java/Studio ni identité flottante inter-OS déduite.
 Le scope `java-driven-receipt`
 sélectionne trois seuls gardes Java/ABI ; le main Gradle ciblé est

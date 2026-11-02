@@ -990,12 +990,13 @@ Suite : composer cette admission avec les observations physiques réelles de
 la cohorte, sources/crédits cumulés et sérialisation hôte. Le noyau privé de
 cycle de vie ne qualifie pas les contacts denses partagés ; autres perturbations/
 actions et parités physiques publiques restent ouvertes.128/222,11 tickets inchangés.
-Revue étendue ARCH-001/KIN-001 : [ActionStep::interrupt](modules/rgn-engine/src/engine/session/execution/action_completion.cpp)
-garde un clear direct puis une affectation de message après publication de
-`cancelled`. Cette affectation peut lever ; le propriétaire d’interruption et
-sa rétention restent à qualifier dans leur lot d’action. Constat hérité lu dans
-le source, sans injection dédiée ni correction revendiquée par les cinq CTests
-de destination. Les autres reset/annulations ne sont pas qualifiés globalement.
+L’[interruption native sous pression mémoire](test/benchmarks/reports/action-interruption-publication-20261102/README.md)
+réutilise maintenant le clear préparé Motion et le diagnostic best effort :
+plus d’exception de message après annulation partielle. Rouge/vert Windows/Linux,
+30 cas/cinq catégories par OS,24 annulations/six refus et18 fautes injectées ;
+trois seuls CTests directs, quatre revues et200 anciennes lignes exactes par OS.
+Aucun arrêt/contact physique externe déduit des observations fournies ; raccord
+collectif aux observations réelles et autres reset/annulations encore ouverts.
 
 Revue ARCH-001/KIN-001/LINT-002 : prepareMovingFormation garde une complexité42
 héritée, sur un fichier identique à la référence. Son ownership lié, puis reset
@@ -1428,12 +1429,13 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
 
-Publication terminale de destination qualifiée dans son [périmètre ciblé](test/benchmarks/reports/service-destination-publication-20261102/README.md). Revue étendue ARCH-001/KIN-001 : [ActionStep::interrupt](modules/rgn-engine/src/engine/session/execution/action_completion.cpp)
-garde un clear direct puis une affectation de message après publication de
-`cancelled`. Cette affectation peut lever ; le propriétaire d’interruption et
-sa rétention restent à qualifier dans leur lot d’action. Constat hérité lu dans
-le source, sans injection dédiée ni correction revendiquée par les cinq CTests
-de destination. Les autres reset/annulations ne sont pas qualifiés globalement.
+Publication terminale de destination qualifiée dans son [périmètre ciblé](test/benchmarks/reports/service-destination-publication-20261102/README.md). L’[interruption native sous pression mémoire](test/benchmarks/reports/action-interruption-publication-20261102/README.md)
+réutilise maintenant le clear préparé Motion et le diagnostic best effort :
+plus d’exception de message après annulation partielle. Rouge/vert Windows/Linux,
+30 cas/cinq catégories par OS,24 annulations/six refus et18 fautes injectées ;
+trois seuls CTests directs, quatre revues et200 anciennes lignes exactes par OS.
+Aucun arrêt/contact physique externe déduit des observations fournies ; raccord
+collectif aux observations réelles et autres reset/annulations encore ouverts.
 
 Le [contexte physique privé](test/benchmarks/reports/lab-context-owner-20261031/README.md) conserve les opérations
 et leurs ressources sous un contrat statique commun ; trois unités qualifiées,

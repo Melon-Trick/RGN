@@ -548,6 +548,13 @@ Suite : composer cette admission avec les observations physiques réelles de
 la cohorte, sources/crédits cumulés et sérialisation hôte. Le noyau privé de
 cycle de vie ne qualifie pas les contacts denses partagés ; autres perturbations/
 actions et parités physiques publiques restent ouvertes.128/222,11 tickets inchangés.
+L’[interruption native sous pression mémoire](../test/benchmarks/reports/action-interruption-publication-20261102/README.md)
+réutilise maintenant le clear préparé Motion et le diagnostic best effort :
+plus d’exception de message après annulation partielle. Rouge/vert Windows/Linux,
+30 cas/cinq catégories par OS,24 annulations/six refus et18 fautes injectées ;
+trois seuls CTests directs, quatre revues et200 anciennes lignes exactes par OS.
+Aucun arrêt/contact physique externe déduit des observations fournies ; raccord
+collectif aux observations réelles et autres reset/annulations encore ouverts.
 La [configuration de fixture avant propriétaires](../test/benchmarks/reports/ground-fixture-setup-20261101/README.md)
 est qualifiée séparément : setup const sous concept,Scenario validé avant
 Terrain/Engine/World,wrapper historique identité et exceptions sans retry.

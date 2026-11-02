@@ -1,20 +1,34 @@
 #include <rgn/engine/session/execution/action_step.h>
 
+#include <string>
 #include <utility>
 
 #include "rgn/engine/session/navigation_service.h"
 #include "rgn/motion/control/movement_controller.h"
+#include "rgn/motion/control/schedule/controller_preparation_access.h"
 #include "rgn/planning/coordination/navigation_reservations.h"
 #include "rgn/planning/core/navigation_pathing_types.h"
 
 namespace rgn {
 NavigationServiceOutput
 NavigationService::Implementation::ActionStep::interrupt(MovementCommand admitted) {
-    step.target.controller.clear();
+    // Prepare the optional diagnostic before the scalar transition. Reuse the
+    // Motion owner's one-shot clear so retired payloads outlive cancellation,
+    // reservation checks and the returned output; no destructor sees a partial
+    // lifecycle publication. The caller serializes all participating owners.
+    motion_detail::ControllerPreparationAccess::ClearPublication clear{step.target.controller};
+    std::string message;
+    Implementation::setDiagnostic(message,
+                                  "physical action interrupted; replan from the observed state");
+    // O(1) own commit time and fixed stack storage: no query, allocation or
+    // reclamation in clear/scalars/swap. Diagnostic preparation, reservation
+    // queries, output construction and final payload reclamation retain their
+    // existing costs. No new authority, body response or performance gain.
+    static_cast<void>(clear.publish());
     step.target.state = NavigationServiceState::cancelled;
     step.target.pathStatus = PathStatus::cancelled;
     step.target.reservationRecoverable = false;
-    step.target.message = "physical action interrupted; replan from the observed state";
+    step.target.message.swap(message);
     if (step.dynamics && step.target.reservationExecution) {
         const auto& gate = *step.target.reservationExecution;
         const double seconds = gate.table->info().seconds;

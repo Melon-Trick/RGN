@@ -9,6 +9,7 @@
 #include <rgn/motion/control/navigation_driven_motion.h>
 #include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/motion/control/schedule/controller_preparation_access.h>
+#include <rgn/motion/models/navigation_motion_model.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/motion/trajectory/navigation_trajectory.h>
 #include <rgn/motion/trajectory/smoothing_mode.h>
@@ -32,6 +33,8 @@
 #include <tuple>
 #include <utility>
 #include <vector>
+
+#include <rgn_test/action_composition.h>
 
 #include "allocation_failure.h"
 
@@ -608,6 +611,108 @@ inline void run() {
 }
 } // namespace collective
 
+namespace action_interruption {
+using rgn_test::action_composition::Journey;
+using rgn_test::action_composition::ServicePort;
+inline bool runCase(float scale, bool reverse, unsigned category) {
+    Journey<ServicePort> f{scale, reverse, reverse, false};
+    for (unsigned tick = 0; tick < 2048 && !f.port.pending(); ++tick)
+        static_cast<void>(f.tick());
+    const auto pending = f.port.pending();
+    require(bool(pending), "fault scope begins with an actually running native action");
+    require(f.port.owner.setBraking(f.port.agent, category != 4),
+            "host explicitly selects the action interruption policy");
+    const auto before = f.port.status();
+    NavigationDrivenForecast body;
+    body.model = std::make_shared<GroundVehicleMotionModel>();
+    body.settings.parking();
+    body.settings.environment.gravity = {};
+    body.observed.motion.state.transform.translation = f.observed.position;
+    body.observed.motion.state.transform.forward = f.observed.forward;
+    body.observed.support = f.observed.support;
+    // Protocol fixture: the host supplies observed rest. No external World,
+    // contact simulation, body application or physical stop is claimed here.
+    unsigned calls{};
+    body.settings.actions(
+        [&](const NavigationPendingAction& request, const NavigationDrivenState& observed, float) {
+            ++calls;
+            require(request.execution.id == pending->execution.id,
+                    "predictor receives the original retained action identity");
+            NavigationDrivenActionPrediction prediction{observed, false, true};
+            return std::optional{prediction};
+        });
+    const auto queued = f.port.owner.drive(f.port.agent, body, .03125F);
+    require(calls == 1 && (category == 4 || (queued.movement.valid && queued.driven)),
+            "public driver stages the original physical acknowledgement before its consumption");
+    const auto actual = body.observed.movementState();
+    driven_preparation_contract::ScriptPreparation producer{
+        driven_preparation_contract::Outcome::accepted};
+    const engine_detail::ServiceDrivenPreparation input{&producer, body.settings, body.observed};
+    allocation_failure::observeNext(nullptr, nullptr);
+    if (category == 1)
+        allocation_failure::arm(0);
+    else if (category == 2)
+        allocation_failure::armPersistent();
+    else if (category == 3)
+        allocation_failure::arm(1);
+    NavigationServiceOutput output;
+    bool threw{};
+    try {
+        if (category != 4)
+            output = engine_detail::ServiceUpdate::update(
+                f.port.owner, f.port.agent, actual, .03125F, &input, &actual);
+        else
+            output = queued;
+    } catch (...) {
+        threw = true;
+    }
+    const bool injected = allocation_failure::disarm();
+    const auto after = f.port.status();
+    if (threw)
+        std::cout << "action_interrupt_publication_fault escaped=1 injected=" << injected
+                  << " state=" << int(after.state) << " path=" << int(after.pathStatus)
+                  << " pending=" << bool(f.port.pending()) << '\n';
+    require(calls == 1 && !threw, "optional diagnostic allocation cannot escape interruption");
+    if (category == 4) {
+        const auto unchanged = f.port.pending();
+        require(unchanged && unchanged->execution.id == pending->execution.id
+                    && after.state == before.state && !output.movement.valid,
+                "unsolicited interruption preserves the original running action");
+    } else {
+        require(after.state == NavigationServiceState::cancelled
+                    && output.state == NavigationServiceState::cancelled
+                    && after.pathStatus == PathStatus::cancelled && !f.port.pending()
+                    && after.request == before.request && after.destination == before.destination
+                    && output.movement.valid && !output.driven,
+                "admitted interruption publishes cancellation and the original body proposal");
+        require(output.movement.target == actual.position
+                    && output.movement.desiredVelocity == actual.velocity
+                    && output.movement.desiredAcceleration == actual.acceleration,
+                "diagnostic pressure never changes the supplied physical response");
+        if (!injected || category == 3)
+            require(after.message == "physical action interrupted; replan from the observed state",
+                    "available diagnostic retains its exact historical meaning");
+        else
+            require(after.message.empty(), "unavailable optional diagnostic cannot remain stale");
+    }
+    std::cout << "action_interrupt_publication_case scale=" << scale << " reverse=" << reverse
+              << " category=" << category << " injected=" << injected
+              << " cancelled=" << (category != 4) << '\n';
+    return injected;
+}
+inline void run() {
+    std::cout << "action_interrupt_publication_contract_begin\n";
+    unsigned faults{};
+    for (float scale : {.5F, 1.F, 2.F})
+        for (bool reverse : {false, true})
+            for (unsigned category = 0; category < 5; ++category)
+                faults += runCase(scale, reverse, category) ? 1U : 0U;
+    std::cout << "action_interrupt_publication_contract cases=30 categories=5 cancellations=24 "
+                 "refusals=6 injected="
+              << faults << '\n';
+}
+} // namespace action_interruption
+
 inline bool run() try {
     std::cout << "service_destination_contract_begin\n";
     unsigned allocationRefusals{};
@@ -625,6 +730,7 @@ inline bool run() try {
                 retireCase(scale, sign, category);
     std::cout << "controller_retirement_contract cases=30 categories=5 published=24 abandoned=6\n";
     collective::run();
+    action_interruption::run();
     return true;
 } catch (const std::exception& error) {
     static_cast<void>(allocation_failure::disarm());
