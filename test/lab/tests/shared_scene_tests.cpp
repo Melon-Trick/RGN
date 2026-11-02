@@ -27,6 +27,7 @@
 #include "support/shared_scene/capture.h"
 #include "support/shared_scene/journey.h"
 #include "support/shared_scene/native.h"
+#include "support/shared_scene/providers.h"
 #include "support/shared_scene/service.h"
 #include "support/world_inputs_contract.h"
 
@@ -240,13 +241,59 @@ public:
                                                 work);
         });
     }
-    void serviceJourney(int category, std::size_t variant) {
-        speedPreferenceContract(input_.scale, category, variant);
+    JourneyResult groundServiceJourney(const JourneyNavigation& navigation,
+                                       const std::array<Vec3, bodyCount>& previous,
+                                       float time,
+                                       bool turn,
+                                       bool reverse,
+                                       int category,
+                                       std::size_t variant) {
+        const auto fault = category == 2   ? JourneyFault::permission
+                           : category == 3 ? JourneyFault::source
+                                           : JourneyFault::none;
+        const auto run = [&]<std::size_t Count>() {
+            ServiceJourney<Count> journey{
+                context_,
+                ids_,
+                input_.masses,
+                previous,
+                time,
+                input_.scale,
+                turned({0, category == 4 || Count == 3 ? -2.F : 2.F, 0}, turn) * input_.scale,
+                fault,
+                reverse,
+                navigation};
+            return completeJourney(journey, category + 5, variant, fault);
+        };
+        const auto result = category == 0   ? run.template operator()<1>()
+                            : category == 1 ? run.template operator()<3>()
+                                            : run.template operator()<2>();
+        // Fixture regression matrix, not production policy. Keep the measured
+        // incomplete journeys visible until actuator response fitting is fixed;
+        // a green contract test does not turn these six refusals into arrivals.
+        constexpr auto arrived = JourneyFinish::arrived;
+        constexpr auto refused = JourneyFinish::nativeRefused;
+        constexpr std::array complete{arrived, arrived, arrived};
+        constexpr std::array expected{std::array{arrived, arrived, refused},
+                                      std::array{arrived, refused, refused},
+                                      complete,
+                                      complete,
+                                      complete};
+        requireInputs(result.finish == expected[static_cast<std::size_t>(category)][variant % 3],
+                      "Ground arrival/refusal matrix must retain its explicit measured outcomes");
+        return result;
+    }
+    void serviceJourney(int category, std::size_t variant, bool ground = false) {
+        if (!ground)
+            speedPreferenceContract(input_.scale, category, variant);
+        const auto navigation =
+            ground ? groundJourneyNavigation(input_.scale, input_.scenario.agent, terrain_)
+                   : volumeJourneyNavigation(input_.scale, input_.scenario.agent);
         const JourneyInputs input{
             input_.desired, input_.masses, input_.scenario.agent.maximumAcceleration};
         SceneJourney warm{input, context_, ids_};
         auto previous = capturedFrame(context_, ids_).velocities;
-        const std::size_t warmSteps = category == 0 ? 0 : ticks / 2;
+        const std::size_t warmSteps = category == 0 && !ground ? 0 : ticks / 2;
         for (std::size_t i = 0; i < warmSteps; ++i) {
             previous = capturedFrame(context_, ids_).velocities;
             warm.step(static_cast<float>(i) * interval);
@@ -256,7 +303,10 @@ public:
         const bool reverse = ((variant / 3) & 4U) != 0;
         const auto time = static_cast<float>(warmSteps) * interval;
         JourneyResult result;
-        if (category == 0) {
+        if (ground) {
+            result =
+                groundServiceJourney(navigation, previous, time, turn, reverse, category, variant);
+        } else if (category == 0) {
             ServiceJourney<1> journey{context_,
                                       ids_,
                                       input_.masses,
@@ -265,7 +315,8 @@ public:
                                       input_.scale,
                                       turned({0, 4, 0}, turn) * input_.scale,
                                       JourneyFault::none,
-                                      reverse};
+                                      reverse,
+                                      navigation};
             result = journey.run(category, variant);
         } else if (category == 4) {
             ServiceJourney<2> journey{context_,
@@ -276,7 +327,8 @@ public:
                                       input_.scale,
                                       turned({2, 0, 0}, turn) * input_.scale,
                                       JourneyFault::none,
-                                      reverse};
+                                      reverse,
+                                      navigation};
             result = journey.run(category, variant);
         } else {
             const auto fault = category == 2   ? JourneyFault::permission
@@ -290,24 +342,15 @@ public:
                                       input_.scale,
                                       Vec3{0, 0, 4} * input_.scale,
                                       fault,
-                                      reverse};
-            result = journey.run(category, variant);
-            if (fault != JourneyFault::none) {
-                requireInputs(
-                    result.finish == JourneyFinish::physicalRefused && result.refusals == 1
-                        && result.refusalKind == (fault == JourneyFault::permission ? 1 : 2)
-                        && result.applied > 0 && result.speed > 0,
-                    "expected typed mid-journey refusal preserves moving bodies and requests");
-                const auto beforeWork = result.work;
-                journey.authorizeContinuation();
-                result = journey.run(category, variant);
-                requireInputs(result.continuations == 1 && result.work > beforeWork,
-                              "host continuation preserves cumulative work without renewal");
-            }
+                                      reverse,
+                                      navigation};
+            result = completeJourney(journey, category, variant, fault);
         }
         requireInputs(
-            result.finish == JourneyFinish::arrived && result.speed == 0,
-            "full native-intent journey must reach its real configured destination at rest");
+            (result.finish == JourneyFinish::arrived && result.speed == 0)
+                || (ground && result.finish == JourneyFinish::nativeRefused
+                    && result.velocityRefused),
+            "journey arrives at rest or retains its measured Ground velocity-contract refusal");
         requireInputs(counter_.calls.load(std::memory_order_relaxed) - before == result.applied
                           && !counter_.invalid.load(std::memory_order_relaxed),
                       "each published journey step has exactly one actual live solver Update");
@@ -430,8 +473,13 @@ int main(int argc, char** argv) {
             observationCase(category, variant);
             nativeCase(category, variant);
             serviceCase(category, variant);
-            if (variant % 4 == 0)
+            if (variant % 4 == 0) {
                 journeyCase(category, variant);
+                const auto groundInput = fixture(4, variant);
+                SharedScene groundScene{groundInput};
+                groundScene.initialize(true);
+                groundScene.serviceJourney(category, variant, true);
+            }
         }
         std::cout << "shared_scene_summary category=" << category
                   << " pairs=24 bodies=3 updates=3072 unsupported_capture=1\n";

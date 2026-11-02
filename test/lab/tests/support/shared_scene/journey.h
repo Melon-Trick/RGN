@@ -6,13 +6,13 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
+#include <rgn/motion/models/motion_driver_target.h>
 #include <rgn/motion/models/navigation_motion_model.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 #include <rgn/test_lab/physics/step.h>
 #include <rgn/test_lab/scenario.h>
-#include <rgn/world/volume/volume.h>
 
 #include <algorithm>
 #include <array>
@@ -23,6 +23,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <sstream>
 #include <utility>
 #include <variant>
 
@@ -33,7 +34,7 @@
 #include "../jolt_context_access.h"
 #include "../world_inputs_contract.h"
 #include "capture.h"
-#include "native.h"
+#include "providers.h"
 #include "service.h"
 
 // Jolt's prelude precedes narrower headers.
@@ -62,13 +63,15 @@ struct JourneyResult {
     int refusalKind{};
     int cause{};
     float goalError{}, speed{};
+    bool velocityRefused{};
 };
 inline NavigationDrivenState journeyObservation(const CapturedFrame& frame,
                                                 const std::array<Vec3, bodyCount>& previous,
                                                 const NavigationMotionControl& control,
-                                                std::size_t body) {
+                                                std::size_t body,
+                                                Vec3 anchorOffset) {
     NavigationDrivenState result;
-    result.motion.state.transform.translation = frame.positions[body];
+    result.motion.state.transform.translation = frame.positions[body] - anchorOffset;
     result.motion.state.linearVelocity = frame.velocities[body];
     result.observedAcceleration = (frame.velocities[body] - previous[body]) / interval;
     result.control = control;
@@ -92,9 +95,10 @@ public:
                    PhysicsBranchWork& work,
                    float time,
                    float scale,
-                   JourneyFault fault)
+                   JourneyFault fault,
+                   Vec3 anchorOffset)
         : context_(context), ids_(ids), masses_(masses), agents_(agents), order_(order),
-          source_(source), work_(work), time_(time), fault_(fault),
+          source_(source), work_(work), time_(time), fault_(fault), anchorOffset_(anchorOffset),
           map_{{{Vec3{4 * scale, 0, 0},
                  {},
                  Vec3{0, 4 * scale, 0},
@@ -105,6 +109,7 @@ public:
     std::array<NavigationMotionControl, bodyCount> controls;
     CapturedFrame predicted;
     std::size_t preparations{}, publications{};
+    std::array<double, N> velocityViolations{};
     std::optional<PhysicsApplicationResult<PhysicsStepResult>> result;
     bool prepare(std::span<const engine_detail::ServiceCohortIntent> intents,
                  float dt,
@@ -133,12 +138,18 @@ public:
         for (std::size_t i = 0; i < N; ++i) {
             const auto body = order_[i];
             auto next = intents[i].observed;
-            next.motion.state.transform.translation = predicted.positions[body];
+            next.motion.state.transform.translation = predicted.positions[body] - anchorOffset_;
             next.motion.state.linearVelocity = predicted.velocities[body];
             next.observedAcceleration =
                 (predicted.velocities[body] - source_.velocities[body]) / interval;
             next.motion.linearAcceleration = next.observedAcceleration;
             next.control = controls[body];
+            velocityViolations[i] = motion_detail::drivenVelocityViolation(
+                intents[i].profile,
+                intents[i].observed.motion.state.linearVelocity,
+                intents[i].observed.observedAcceleration,
+                next.motion.state.linearVelocity,
+                dt);
             responses[i] = {next, 1};
         }
         return true;
@@ -169,6 +180,7 @@ private:
     PhysicsBranchWork& work_;
     float time_;
     JourneyFault fault_;
+    Vec3 anchorOffset_;
     VelocityControlMap map_;
     std::unique_ptr<CapturedScene> capture_;
 };
@@ -227,24 +239,20 @@ public:
                    float scale,
                    Vec3 axis,
                    JourneyFault fault,
-                   bool reverse)
+                   bool reverse,
+                   const JourneyNavigation& navigation)
         : context_(context), ids_(ids), masses_(masses), previous_(previous), time_(initialTime),
-          scale_(scale), fault_(fault),
+          scale_(scale), anchorOffset_(navigation.anchorOffset), fault_(fault),
           memory_(std::make_shared<RetainedMemoryBudget>(4 * 1024 * 1024)), service_({}, memory_),
           work_(maximumSteps * 9 + 1) {
         requireInputs(context_.allowSleeping(true),
                       "explicit host sleep policy before every attempt");
         requireInputs(work_.admit(), "initial physical source properties charged");
         settings_.environment.gravity = context_.actuationObservation()->worldGravity;
-        const auto body = JoltPhysicsContextTestAccess::inputs(context_).agent;
-        const float cell = scale / 4;
-        const Vec3 origin{-32 * scale - cell / 2,
-                          -32 * scale - cell / 2,
-                          body.radius + body.halfHeight - 32 * scale - cell / 2};
-        const auto volume =
-            Volume::empty({origin, origin + Vec3{64, 64, 64} * scale}, {cell}).volume;
-        requireInputs(volume && service_.registerVolume(volume),
-                      "journey retains its Volume provider");
+        requireInputs(navigation.anchorOffset.finite() && navigation.provider
+                          && navigation.provider->valid()
+                          && service_.registerProvider(navigation.provider),
+                      "journey retains the provider selected by fixture composition");
         const auto initial = capturedFrame(context_, ids_);
         start_ = initial.positions;
         Vec3 center;
@@ -255,17 +263,22 @@ public:
         arrivalTolerance_ = tracking.effectiveArrivalTolerance();
         for (std::size_t i = 0; i < N; ++i) {
             order_[i] = reverse ? N - 1 - i : i;
-            const auto agent = service_.registerAgent(nativeProfile(scale, body), tracking);
+            const auto agent = service_.registerAgent(navigation.profile, tracking);
             requireInputs(agent.has_value(), "journey Service owns every request");
             agents_[i] = *agent;
             const Vec3 spread = N == 1 ? Vec3{} : initial.positions[i] - center;
-            const auto goal = initial.positions[i] + axis + spread;
-            requireInputs(service_.navigate(agents_[i], initial.positions[i], goal).has_value(),
+            const auto start = initial.positions[i] - anchorOffset_;
+            const auto goal = start + axis + spread;
+            requireInputs(service_.navigate(agents_[i], start, goal).has_value(),
                           "journey has an actual provider request");
             requireInputs(service_.status(agents_[i]).pathStatus == PathStatus::success,
                           "complete journey requires a full provider route");
             const auto plan = service_.motionPlan(agents_[i]);
             requireInputs(plan && !plan->path().points.empty(), "journey retains resolved goals");
+            const auto leaf = plan->segment(0);
+            const auto stamp = leaf ? leaf->constraintStamp() : std::nullopt;
+            requireInputs(stamp && stamp->domain == navigation.provider->domain(),
+                          "native support stamp belongs to the injected provider domain");
             goals_[i] = plan->path().points.back().position;
         }
     }
@@ -317,7 +330,8 @@ private:
         Frame frame;
         frame.source = capturedFrame(context_, ids_);
         for (std::size_t i = 0; i < N; ++i) {
-            frame.observed[i] = journeyObservation(frame.source, previous_, controls_[i], i);
+            frame.observed[i] =
+                journeyObservation(frame.source, previous_, controls_[i], i, anchorOffset_);
             frame.before[i] = service_.status(agents_[i]);
             frame.outputs[i].message = "unpublished journey";
         }
@@ -332,7 +346,8 @@ private:
                                   work_,
                                   time_,
                                   scale_,
-                                  moving ? fault_ : JourneyFault::none};
+                                  moving ? fault_ : JourneyFault::none,
+                                  anchorOffset_};
         const auto update = engine_detail::ServiceUpdate::updateAll(
             service_, requests, interval, frame.outputs, attempt, attempt);
         result_.predictions += attempt.preparations;
@@ -361,6 +376,22 @@ private:
                               && !frame.outputs[i].movement.valid
                               && frame.outputs[i].message == "unpublished journey",
                           "refusal publishes no native state, receipt or output prefix");
+        if (update.driven == NavigationDrivenStatus::commandRejected) {
+            requireInputs(update.member && attempt.velocityViolations[*update.member] > 0,
+                          "native command refusal retains an actually violated velocity contract");
+            result_.velocityRefused = true;
+            std::ostringstream diagnostic;
+            diagnostic.precision(std::numeric_limits<double>::max_digits10);
+            const auto member = *update.member;
+            const auto body = order_[member];
+            const auto velocity = attempt.predicted.velocities[body];
+            diagnostic << "service_journey_limits category=" << category_ << " variant=" << variant_
+                       << " member=" << member << " body=" << body
+                       << " violation=" << attempt.velocityViolations[member] << " speed="
+                       << std::hypot(double(velocity.x), double(velocity.y), double(velocity.z))
+                       << '\n';
+            std::cout << diagnostic.str();
+        }
         if (!attempt.result)
             return;
         if (const auto* value = std::get_if<PhysicsApplicationRefusal>(&*attempt.result)) {
@@ -395,15 +426,16 @@ private:
         time_ += interval;
         result_.goalError = result_.speed = 0;
         for (std::size_t i = 0; i < N; ++i) {
-            frame.observed[i] = journeyObservation(actual, previous_, controls_[i], i);
-            result_.goalError =
-                std::max(result_.goalError, distance(actual.positions[i], goals_[i]));
+            frame.observed[i] =
+                journeyObservation(actual, previous_, controls_[i], i, anchorOffset_);
+            result_.goalError = std::max(result_.goalError,
+                                         distance(actual.positions[i] - anchorOffset_, goals_[i]));
             result_.speed = std::max(result_.speed, actual.velocities[i].length());
             requireInputs(
                 frame.outputs[order_[i]].request == frame.before[i].request
                     && frame.outputs[order_[i]].movement.valid && frame.outputs[order_[i]].driven
                     && frame.outputs[order_[i]].driven->next.motion.state.transform.translation
-                           == actual.positions[i],
+                           == actual.positions[i] - anchorOffset_,
                 "request-bound publication belongs to the correct actually applied body");
         }
         for (std::size_t i = 0; i < N; ++i)
@@ -412,8 +444,9 @@ private:
                       << " body=" << i << " scale=" << scale_ << " x=" << actual.positions[i].x
                       << " y=" << actual.positions[i].y << " z=" << actual.positions[i].z
                       << " vx=" << actual.velocities[i].x << " vy=" << actual.velocities[i].y
-                      << " vz=" << actual.velocities[i].z << " gx=" << goals_[i].x
-                      << " gy=" << goals_[i].y << " gz=" << goals_[i].z << '\n';
+                      << " vz=" << actual.velocities[i].z << " gx=" << goals_[i].x + anchorOffset_.x
+                      << " gy=" << goals_[i].y + anchorOffset_.y
+                      << " gz=" << goals_[i].z + anchorOffset_.z << '\n';
         return acknowledge(frame.observed);
     }
     bool acknowledge(const std::array<NavigationDrivenState, N>& observed) {
@@ -477,6 +510,7 @@ private:
     const std::array<float, bodyCount>& masses_;
     std::array<Vec3, bodyCount> previous_, start_;
     float time_, scale_, arrivalTolerance_{};
+    Vec3 anchorOffset_;
     JourneyResult result_;
     std::size_t tick_{}, variant_{};
     int category_{};
@@ -492,4 +526,21 @@ private:
     std::array<NavigationMotionControl, bodyCount> controls_;
     std::array<engine_detail::ServiceMovementCompletion, N> completions_;
 };
+template <std::size_t N>
+JourneyResult
+completeJourney(ServiceJourney<N>& journey, int category, std::size_t variant, JourneyFault fault) {
+    auto result = journey.run(category, variant);
+    if (fault != JourneyFault::none) {
+        requireInputs(result.finish == JourneyFinish::physicalRefused && result.refusals == 1
+                          && result.refusalKind == (fault == JourneyFault::permission ? 1 : 2)
+                          && result.applied > 0 && result.speed > 0,
+                      "expected typed mid-journey refusal preserves moving bodies and requests");
+        const auto beforeWork = result.work;
+        journey.authorizeContinuation();
+        result = journey.run(category, variant);
+        requireInputs(result.continuations == 1 && result.work > beforeWork,
+                      "host continuation preserves cumulative work without renewal");
+    }
+    return result;
+}
 } // namespace rgn::test_lab::test::shared_scene

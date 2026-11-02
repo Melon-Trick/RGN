@@ -570,10 +570,19 @@ utilisent maintenant les intentions et le profil effectif emprunté :30 parcours
 explicitement autorisées par l’hôte, à crédits cumulés.2 510 vrais Updates et
 6 180 reçus corporels par OS ; seize seuls CTests, dix revues et14 013 anciennes
 lignes exactes. Projection technique de préférence arrondie, garde natif inchangé.
-Suite : cadrer les capacités et contrats nécessaires au raccord des autres
-propriétaires et aux parités publiques, avant exposition ; formations/actions/
-observation avec replan restent explicitement refusées dans ce batch privé.
-Ces scènes utilisent Volume avec contacts Jolt, sans qualification Ground générale.
+La [substitution de provider dans le parcours privé](test/benchmarks/reports/service-provider-journeys-20261102/README.md)
+retire son câblage Volume interne : même Service/Jolt, provider natif/profil et
+translation d’ancre injectés par la composition. Ground utilise les triangles
+physiques et les stamps natifs.24/30 nouveaux parcours Ground arrivent,46 corps ;
+six refus de vitesse restent incomplets (offre bornée, réponse physique arrondie
+au-dessus de la borne). Douze refus permission/source puis continuations hôte
+restent explicites et cumulatifs. Cinq seuls CTests par OS, six revues qualifiées,
+7 352 anciennes lignes exactes incluant les30 parcours Volume. Aucun fichier de
+production, défaut/budget ou garde modifié ; pas de succès Ground général.
+Suite : raccorder l’adaptateur de commandes Lab à l’évaluation de réponse réelle
+du driver sous ses quotas ; une carte inverse de vitesse demandée ne suffit pas.
+Capacités des autres propriétaires/parités publiques restent à qualifier avant
+exposition ; formations/actions/observation avec replan restent refusées ici.
 L’instant déclaré reste fourni par l’hôte, sans preuve de son temps externe.
 Le [scope partagé direct](test/benchmarks/reports/shared-scene-scope-20261102/README.md)
 `lab-shared-scene` sélectionne seulement ses cinq situations ; composer avec
