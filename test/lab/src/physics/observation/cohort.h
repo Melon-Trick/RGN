@@ -3,6 +3,7 @@
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/test_lab/physics/step.h>
 
+#include <array>
 #include <cmath>
 #include <concepts>
 #include <cstddef>
@@ -32,6 +33,26 @@ struct PhysicsCohortObservation {
         return failure == PhysicsBranchFailure::none;
     }
 };
+// Owned ordered scene facts. Pair slot i*(i-1)/2+j represents j<i; primary
+// sidecars keep the existing Context observation. No source token or grant.
+template <std::size_t N>
+struct PhysicsCohortFrame {
+    std::array<Vec3, N> positions, velocities;
+    std::array<bool, N> active;
+    std::array<bool, N*(N - 1) / 2> contacts;
+    PhysicsState primary;
+};
+template <std::size_t N>
+[[nodiscard]] bool samePhysicsCohortFrame(const PhysicsCohortFrame<N>& a,
+                                          const PhysicsCohortFrame<N>& b) {
+    const auto& x = a.primary;
+    const auto& y = b.primary;
+    return a.positions == b.positions && a.velocities == b.velocities && a.active == b.active
+           && a.contacts == b.contacts && x.position == y.position && x.velocity == y.velocity
+           && x.obstaclePosition == y.obstaclePosition && x.active == y.active
+           && x.obstacleContacts == y.obstacleContacts && x.terrainContacts == y.terrainContacts;
+}
+
 // Synchronous serialized read port. count/available/stamp/currentSource are
 // read-only and may not reenter. bodyAt reads each requested slot at most once,
 // returns owned facts or a typed cause (never failure::none), and may throw.

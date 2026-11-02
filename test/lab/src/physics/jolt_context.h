@@ -20,6 +20,7 @@
 
 #include "context.h"
 #include "jolt_scene_capture.h"
+#include "observation/cohort.h"
 #include "step_preparation.h"
 
 // Jolt's prelude precedes every narrower Jolt header.
@@ -298,6 +299,15 @@ public:
     // Remove the listener before bodies, then clear roles/observations. Runtime,
     // geometry and worker leases remain with the Context until its destruction.
     void releaseSceneBodies(std::span<const JPH::BodyID>, JPH::PhysicsStepListener* listener);
+    // Ordered value observation only, under the same serialized body-ID lifetime
+    // contract as capture. No mutation, allocation, temporal renewal or grant.
+    template <std::size_t N>
+    [[nodiscard]] PhysicsCohortFrame<N> sceneFrame(const std::array<JPH::BodyID, N>& ids) const {
+        PhysicsCohortFrame<N> frame;
+        readSceneFrame(ids, frame.positions, frame.velocities, frame.active, frame.contacts);
+        frame.primary = state;
+        return frame;
+    }
     [[nodiscard]] PhysicsState readObservation() const;
     void observe();
     void clearBodies();
@@ -315,6 +325,11 @@ private:
     // Saturate instead of wrapping: exhausted versions never certify a fresh
     // source. No mutation is permitted between validation and host publication.
     void invalidateSource() noexcept;
+    void readSceneFrame(std::span<const JPH::BodyID>,
+                        std::span<Vec3> positions,
+                        std::span<Vec3> velocities,
+                        std::span<bool> active,
+                        std::span<bool> contacts) const;
     explicit JoltPhysicsContext(PhysicsWorkerLease);
     void initializeBackend(const ResourceProfile&, int workerThreads);
     // Unpublished or already-invalidated owner only. No new validity/grant.

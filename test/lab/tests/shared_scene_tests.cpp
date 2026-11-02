@@ -17,13 +17,17 @@
 #include <stdexcept>
 #include <string_view>
 #include <system_error>
+#include <utility>
 #include <variant>
 
 #include "../src/physics/application.h"
 #include "../src/physics/context.h"
 #include "../src/physics/jolt_branch.h"
+#include "../src/physics/jolt_cohort_branch.h"
+#include "../src/physics/jolt_cohort_dynamics.h"
 #include "../src/physics/jolt_context.h"
 #include "../src/physics/jolt_scene_capture.h"
+#include "../src/physics/observation/cohort.h"
 #include "../src/physics/observation/jolt.h"
 #include "support/closed_replay_contract.h"
 #include "support/cohort_capture_contract.h"
@@ -110,6 +114,21 @@ Fixture fixture(int category, std::size_t variant) {
 // two additional physical bodies in the real Context's scene, stages their
 // existing pure servo proposals, then calls the production primary applyStep.
 // No native collective candidate or contact certificate is fabricated here.
+using SingleNativeCohort = JoltCohortBranch<JoltCohortDynamics<1>>;
+class SingleCohortOwner final : public SingleNativeCohort {
+    friend SingleNativeCohort;
+    SingleCohortOwner(std::shared_ptr<RetainedMemoryBudget> memory,
+                      RetainedMemoryBudget::Reservation storage,
+                      std::unique_ptr<JoltPhysicsContext> worker,
+                      PhysicsBranchWork& work,
+                      const JoltCohortBranchSettings& settings)
+        : SingleNativeCohort(std::move(memory),
+                             std::move(storage),
+                             std::move(worker),
+                             work,
+                             settings.maximumSnapshotBytes,
+                             settings.interval) {}
+};
 class SharedScene final {
 public:
     explicit SharedScene(const Fixture& input) : input_(input), terrain_(input.scenario) {
@@ -223,6 +242,98 @@ public:
                       "capture worker release frees storage without refunding work");
         std::cout << "scene_capture_owner category=" << category << " variant=" << variant
                   << " cases=5 work=" << work.used() << " source_updates=0 worker_bodies=0\n";
+    }
+    void nativeBranchContract(int category, std::size_t variant) {
+        struct SourceScope {
+            SourceScope() = default;
+            SourceScope(const SourceScope&) = delete;
+            SourceScope& operator=(const SourceScope&) = delete;
+            SourceScope(SourceScope&&) = delete;
+            SourceScope& operator=(SourceScope&&) = delete;
+            StepCounter counter;
+            JoltPhysicsContext source;
+            bool listening{};
+            ~SourceScope() {
+                if (listening)
+                    JoltPhysicsContextTestAccess::editBackend(
+                        source,
+                        [&](JPH::PhysicsSystem& physics) { physics.RemoveStepListener(&counter); });
+            }
+        } scope;
+        auto& source = scope.source;
+        auto& counter = scope.counter;
+        requireInputs(source.prepare(terrain_, input_.scenario, input_.starts[0]),
+                      "one-body native cohort uses the existing shared terrain");
+        JoltPhysicsContextTestAccess::editBackend(source, [&](JPH::PhysicsSystem& physics) {
+            counter.expected = &physics;
+            physics.AddStepListener(&counter);
+            scope.listening = true;
+        });
+        const std::array ids{source.sceneBodyRoles()[1]};
+        const auto original = source.sceneFrame(ids);
+        const auto stamp = source.sourceStamp();
+        PhysicsBranchWork work{category == 2 ? 4U : 32U};
+        JoltCohortInputs<1> input{
+            {input_.desired[0]}, {input_.masses[0]}, input_.scenario.agent.maximumAcceleration};
+        auto branch = SingleNativeCohort::captureOwned<SingleCohortOwner>(
+            source, ids, input, 0, {16384, interval, 0}, work);
+        if (category == 1) {
+            const auto a = branch->evaluate(input.desired);
+            auto changed = input.desired;
+            changed[0] = changed[0] * -1.F;
+            const auto b = branch->evaluate(changed);
+            const auto again = branch->evaluate(input.desired);
+            requireInputs(samePhysicsCohortFrame(a, again) && !samePhysicsCohortFrame(a, b),
+                          "one-body native fitting restores the same A after B exactly");
+        } else if (category == 2) {
+            bool refused{};
+            try {
+                static_cast<void>(branch->evaluate(input.desired));
+            } catch (const std::runtime_error&) {
+                refused = true;
+            }
+            requireInputs(refused && work.used() == 4 && !branch->fittingAvailable(),
+                          "one-body native fitting retains exhausted work and poisoned phase");
+        } else {
+            const auto predicted = branch->predict();
+            requireInputs(source.currentSource(stamp)
+                              && samePhysicsCohortFrame(source.sceneFrame(ids), original),
+                          "one-body native prediction leaves the source unchanged");
+            if (category == 4)
+                requireInputs(source.allowSleeping(false), "explicit source epoch change");
+            const auto result =
+                branch->applySource(source,
+                                    0,
+                                    category == 3 ? PhysicsApplicationPermission::denied
+                                                  : PhysicsApplicationPermission::permitted);
+            if (category == 0)
+                requireInputs(
+                    std::holds_alternative<PhysicsStepResult>(result)
+                        && std::get<PhysicsStepResult>(result).succeeded()
+                        && samePhysicsCohortFrame(source.sceneFrame(ids), predicted),
+                    "one-body native source applies its single selected prediction exactly");
+            else if (category == 3)
+                requireInputs(std::get<PhysicsApplicationRefusal>(result)
+                                  == PhysicsApplicationRefusal::permissionDenied,
+                              "one-body native permission refusal stays terminal");
+            else
+                requireInputs(std::get<PhysicsBranchFailure>(result)
+                                  == PhysicsBranchFailure::staleSource,
+                              "one-body native source mutation refuses before application");
+        }
+        const std::array<std::size_t, 5> expectedWork{7, 9, 4, 6, 7};
+        const auto updates = counter.calls.load(std::memory_order_relaxed);
+        requireInputs(
+            work.used() == expectedWork[static_cast<std::size_t>(category)]
+                && updates == (category == 0 ? 1U : 0U)
+                && !counter.invalid.load(std::memory_order_relaxed),
+            "native one-body phase/source/permission cases preserve exact credits and Updates");
+        const auto memory = branch->memoryBudget();
+        branch.reset();
+        requireInputs(memory->used() == 0, "native one-body branch releases all admitted storage");
+        std::cout << "native_cohort_branch category=" << category << " variant=" << variant
+                  << " agents=1 work=" << work.used() << " source_updates=" << updates
+                  << " released=1\n";
     }
     void unsupportedCapture() {
         const auto quote = joltWorkerRequirements(context_, 0);
@@ -618,6 +729,7 @@ int main(int argc, char** argv) {
                 SharedScene fitScene{fitInput};
                 fitScene.initialize(true);
                 fitScene.captureOwnerContract(category, variant);
+                fitScene.nativeBranchContract(category, variant);
                 fitScene.fittingContract(category, variant);
             }
         }

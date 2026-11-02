@@ -589,19 +589,21 @@ phases/crédits/source/application conservés chez leurs propriétaires ; ancien
 bindWorker et boucle collective remplacés. Six seuls CTests avant/après par OS,
 23 171 anciennes lignes exactes,24 cas sous une même suite A/B/A pour les deux
 consommateurs, douze revues qualifiées. Aucun champ retenu ou plafond ajouté.
-Le [port de scène possédé](test/benchmarks/reports/jolt-collective-scene-owner-20261102/README.md)
-complète l’[actionnement existant](test/benchmarks/reports/jolt-scene-actuation-20261102/README.md) :
-capture complète, restauration/rôles/observations et libération des corps passent
-par le contexte physique ; le propriétaire collectif n’utilise plus TestAccess
-pour ces opérations. Même protocole statique, invalidations et crédits, aucun
-champ retenu ou nouveau port public. Dix seuls CTests avant/après par OS ;
-24 272 anciennes lignes conservées hors deux champs CPU dans19 JSON,161 artefacts
-fonctionnels comparés et trente parcours Ground/soixante arrivées corporelles.
-Cinq cas de capture sur trente variantes par OS,150 appels sans Update vivant,
-refus typés et stockage libéré sans refund ; dix revues qualifiées.
-Suite : extraire les phases/stockage du producteur collectif privé vers le
-propriétaire de branche partagé, puis qualifier capacités/admissions et parités
-publiques avant exposition. ARCH-001/KIN-001 restent ouverts.
+La [branche collective native](test/benchmarks/reports/jolt-cohort-branch-extraction-20261102/README.md)
+possède désormais phases, baux/worker, payload/read-set et application unique ;
+la fixture ne garde que l’historique attendu. Le contrat statique sépare dynamique
+Jolt et orchestration, avec frames/lecture/égalité natives communes. Le [port de
+scène](test/benchmarks/reports/jolt-collective-scene-owner-20261102/README.md) reste propriétaire
+physique ; aucun nouveau mode/API/ABI public. Dix seuls contrats directs par OS,
+puis cinq seuls consommateurs après nettoyage des fixtures ; seize revues qualifiées.
+24 302 anciennes lignes et161 artefacts conservés hors deux valeurs CPU historiques,
+trente parcours Ground/soixante arrivées corporelles. Trente essais natifs à un
+acteur couvrent prédiction/application, A/B/A, quota, permission et source périmée ;
+même noyau pour les trois acteurs historiques. Métadonnées 6 912→6 912 octets,
+aucun budget/default relevé, crédits conservés après libération.
+Suite : raccorder la composition driver/calcul/admission de scène collective aux
+propriétaires natifs de navigation, puis qualifier capacités/parités publiques
+avant exposition. ARCH-001/KIN-001 restent ouverts.
 Autres capacités/parités, formations/actions et observation avec replan restent ouvertes.
 L’instant déclaré reste fourni par l’hôte, sans preuve de son temps externe.
 Le [scope partagé direct](test/benchmarks/reports/shared-scene-scope-20261102/README.md)

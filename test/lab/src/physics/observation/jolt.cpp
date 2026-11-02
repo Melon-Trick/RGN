@@ -1,10 +1,12 @@
 #include "jolt.h"
 
+#include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/test_lab/physics/step.h>
 
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 
 #include "../context.h"
 #include "../jolt_context.h"
@@ -16,6 +18,7 @@
 #include <Jolt/Jolt.h> // IWYU pragma: keep
 // clang-format on
 #include <Jolt/Physics/Body/Body.h>
+#include <Jolt/Physics/Body/BodyInterface.h>
 #include <Jolt/Physics/Body/BodyLock.h>
 #include <Jolt/Physics/Body/MotionProperties.h>
 #include <Jolt/Physics/PhysicsSystem.h>
@@ -74,5 +77,23 @@ PhysicsBodyObservationRead JoltCohortObservationSource::bodyAt(std::size_t index
     if (index >= bindings.size())
         return PhysicsBranchFailure::invalidSource;
     return readJoltBodyObservation(context.scene.physics, bindings[index]);
+}
+void JoltPhysicsContext::readSceneFrame(std::span<const JPH::BodyID> ids,
+                                        std::span<Vec3> positions,
+                                        std::span<Vec3> velocities,
+                                        std::span<bool> active,
+                                        std::span<bool> contacts) const {
+    // N bodies/P=N*(N-1)/2 pairs: O(N+P) reads, O(1) own stack state;
+    // caller owns O(N+P) facts. Jolt locks/traversal/callback and refcount costs
+    // remain separate. This ownership extraction claims no CPU/asymptotic gain.
+    const auto& physics = scene.physics;
+    const auto& bodies = physics.GetBodyInterface();
+    for (std::size_t i = 0; i < ids.size(); ++i) {
+        positions[i] = fromPhysics(bodies.GetPosition(ids[i]));
+        velocities[i] = fromPhysicsVector(bodies.GetLinearVelocity(ids[i]));
+        active[i] = bodies.IsActive(ids[i]);
+        for (std::size_t j = 0; j < i; ++j)
+            contacts[i * (i - 1) / 2 + j] = physics.WereBodiesInContact(ids[i], ids[j]);
+    }
 }
 } // namespace rgn::test_lab::physics_detail
