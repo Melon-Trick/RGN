@@ -3,6 +3,39 @@
 Point d'entrée pour trouver un contrat, un service partagé ou son adaptateur.
 Cette carte décrit les emplacements réels, pas une certification de conformité.
 Les règles permanentes sont dans [CODE_REVIEW.md](../CODE_REVIEW.md).
+
+## Support natif
+
+La lecture du `support/` de la copie locale RFUI, le 2 novembre 2026, montre
+une séparation utile entre moteur, backends et adaptation JNI réutilisable.
+`jni_utf8`, `jni_binding_struct` et `jni_callbacks` nomment des responsabilités
+de transport ; `_common.h` les rassemble pour leurs consommateurs. Le dossier
+contient aussi des adaptateurs d'extensions et un checkpoint de composition :
+son contenu ne constitue donc pas un kernel indépendant du domaine. La recette
+`scripts/native/CMakeLists.txt` les compile dans la même bibliothèque que le moteur
+et les extensions ; un dossier distinct n'établit pas seul une frontière de cible.
+Cette lecture porte sur les sources, sans qualification de RFUI ni copie de code.
+
+Dans RGN, conserver ces propriétaires existants :
+
+| Besoin | Emplacement et frontière |
+| --- | --- |
+| Mécanisme technique indépendant du domaine | [`framework`](../modules/rgn-engine/include/rgn/framework/readme.md), avec headers privés sous `internal/rgn/framework` et implémentations sous `src/framework` ; cible `rgn_framework`. |
+| Transport C partagé | [`ffi/framework`](../modules/rgn-engine/src/ffi/readme.md) : ownership, transport et exécution ; les algorithmes natifs ne dépendent pas de leur adaptateur C. |
+| Conversion propre à une fonctionnalité | Son souspackage `ffi/agents`, `ffi/motion`, `ffi/world`, etc. ; inclure le contrat requis directement. |
+| Logique et orchestration de navigation | Leur propriétaire natif `motion`, `planning`, `engine`, etc., derrière son contrat ; aucune implémentation dans les aides de transport. |
+| Adaptation Java | Packages internes de `rgn-java`, consommant l'ABI C par FFM ; les helpers JNI de RFUI ne sont pas nécessaires à cette frontière. |
+| Fixtures et assertions | `modules/rgn-engine/tests` ou `test/lab/tests/support`, sans dépendance depuis la production vers les fixtures. |
+
+Les [cibles natives](../modules/rgn-engine/cmake/modules.cmake) et le
+[contrôle d'architecture](../modules/rgn-engine/cmake/validate_architecture.cmake)
+matérialisent les propriétaires et les dépendances autorisées. Réutiliser leur
+contrôle lors d'une extraction ; ne pas regrouper tout le support dans un header
+global ou ajouter un module Gradle par famille. Aucun déplacement de sources,
+changement de binding ou passage de test n'est revendiqué par cette comparaison.
+
+## Carte des propriétaires
+
 L'identité sérialisée des revues appartient à `tools/lint/check_duplication_review.py` :
 un déplacement du module Java conserve l'identité, les lectures/diagnostics restent
 physiques et les fragments/occurrences restent authentifiés. [Contrats ciblés](../test/benchmarks/reports/review-source-identity-20261030/README.md).

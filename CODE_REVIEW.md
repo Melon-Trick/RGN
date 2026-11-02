@@ -307,6 +307,12 @@ Un helper nommé par son rôle peut vivre dans le souspackage qui le possède.
 Les structures internes restent privées ; un chemin de fichier public fait
 partie de la compatibilité à traiter.
 
+Un dossier `support` doit préciser la couche et les consommateurs qu'il sert.
+Réutiliser les propriétaires `framework` et `ffi/framework` pour leurs mécanismes
+techniques respectifs ; garder les aides métier dans leur fonctionnalité et les
+fixtures dans les tests. Voir [la carte du support natif](docs/frameworks.md#support-natif).
+Un nom de dossier commun ne justifie ni une nouvelle couche ni un module Gradle.
+
 Pour chaque module, documenter contrat public, parties privées et dépendances
 autorisées. Matérialiser les frontières dans les cibles CMake, la visibilité des
 headers et les packages Java ; vérifier automatiquement les cycles et imports

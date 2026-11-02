@@ -5,6 +5,12 @@ pas un journal de livraison. [tickets.md](tickets.md) est l'état courant,
 [remaining.md](remaining.md) les actions, [debt.md](debt.md) les diagnostics.
 [Passation et commandes](docs/HANDOFF.md).
 
+Support natif : la [comparaison de RFUI](docs/frameworks.md#support-natif) confirme
+la séparation entre mécanismes techniques, adaptation de transport et logique
+métier. Réutiliser `framework`, `ffi/framework` et les fonctionnalités propriétaires ;
+Java reste consommateur FFM. Cette décision documentaire ne qualifie aucune
+migration supplémentaire et ne change pas les obligations ouvertes d'ARCH-001.
+
 Construction : un seul graphe Gradle à trois produits Engine/Java/Studio, CMake
 gardant le graphe natif et le SDK autonome. [Java est déplacé dans `modules/`](test/benchmarks/reports/java-module-layout-20261030/README.md); [Engine est également déplacé](test/benchmarks/reports/engine-module-layout-20261030/README.md) avec SDK CMake autonome et namespace binaire conservés ; [Studio est regroupé dans son propre module](test/benchmarks/reports/studio-module-layout-20261030/README.md), avec namespaces binaires, SDK et lanceurs conservés. Le [writer Maven de vérification](test/benchmarks/reports/java-publication-retention-20261030/README.md) a son propriétaire borné ;
 le [garde headless](test/benchmarks/reports/headless-retention-20261030/README.md) possède aussi sa
