@@ -96,6 +96,18 @@ PhysicsBranchFailure PhysicsWorldAttempt::validateSource(const PhysicsWorld& sou
                              : PhysicsBranchFailure::workLimit;
     return branch_.validateSource(*source.implementation_, sourceTime);
 }
+PhysicsAcknowledgedObservationResult
+PhysicsWorldAttempt::observeAcknowledged(const PhysicsWorld& source) {
+    if (!work_.admit())
+        return PhysicsBranchFailure::workLimit;
+    if (!acknowledgedSource_)
+        return PhysicsBranchFailure::unavailableSnapshot;
+    if (!source.implementation_)
+        return PhysicsBranchFailure::invalidSource;
+    if (!source.implementation_->currentSource(*acknowledgedSource_))
+        return PhysicsBranchFailure::staleSource;
+    return PhysicsAcknowledgedObservation{*acknowledgedSource_, source.state()};
+}
 PhysicsWorldApplication PhysicsWorldAttempt::apply(PhysicsWorld& target,
                                                    Vec3 desiredVelocity,
                                                    float sourceTime,

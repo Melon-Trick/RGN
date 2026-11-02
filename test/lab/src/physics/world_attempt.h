@@ -32,6 +32,16 @@ enum class PhysicsApplicationRefusal {
 using PhysicsWorldApplication =
     std::variant<PhysicsApplicationRefusal, PhysicsBranchFailure, PhysicsStepResult>;
 
+// Owned facts read from the same still-current World after this attempt's
+// successful application. The stamp pins identity only, never the backend.
+// A retained value is historical data, not a permission or later validity proof.
+struct PhysicsAcknowledgedObservation {
+    PhysicsSourceStamp source;
+    PhysicsState observation;
+};
+using PhysicsAcknowledgedObservationResult =
+    std::variant<PhysicsBranchFailure, PhysicsAcknowledgedObservation>;
+
 // Private composition owner of one captured World attempt,not another executor.
 // No World/context/body borrow is retained: closed previews survive replacement
 // or destruction;application borrows its target only for that serialized call.
@@ -96,6 +106,14 @@ public:
     [[nodiscard]] std::optional<PhysicsSourceStamp> acknowledgedSource() const noexcept {
         return acknowledgedSource_;
     }
+    // One charged observation request, including unavailable/stale refusal.
+    // Read only after successful apply, from that exact still-current World;
+    // never refresh the original stamp or infer rollback from its absence.
+    // Serialize World mutation and the consumer through the ensuing native
+    // acknowledgement. No callback/reentry, application, clock or grant renewal.
+    // O(1) own time/value storage; no retained fields, allocation or backend
+    // replay. Shared-token refcount/reclamation retain their existing costs.
+    [[nodiscard]] PhysicsAcknowledgedObservationResult observeAcknowledged(const PhysicsWorld&);
 
 private:
     [[nodiscard]] static std::size_t captureExtent(std::size_t maximumSnapshotBytes);

@@ -326,8 +326,17 @@ l’implémentation Service lui survive ; mauvaise autorité préserve le reçu,
 claim valide consomme même sur refus/exception. Champ générationnel admis,
 saturation sans réutilisation ; budget/defaults publics inchangés. Actions,
 formations et routes composites sont explicitement hors de cette portée.
-Suite : perturbations composées, admission dense et parités publiques ; aucune
-clôture globale ou nouvelle capacité SDK/C/Java/Studio déduite.
+La [lecture physique acquittée](../test/benchmarks/reports/ground-observed-source-20261102/README.md)
+provient maintenant du WorldAttempt : crédit cumulatif, application réussie et
+identité/génération toujours courantes. Le composite hôte appelle Native seulement
+après cette lecture, sans renouveler de stamp, de contrôle ou de réservation.
+Le contexte partagé conserve World/ledger/grant ; chaque jambe libère son worker.
+30 cas/cinq catégories par OS qualifient60 trajets :24 refus de source puis une
+nouvelle intention de retour explicite,36 clôtures et5881 pas réels. Le même
+budget et la même réservation finie sont conservés ; taille WorldAttempt inchangée.
+Suite : admission composée dense et observations croisées ; les autres mutations,
+actions/domaines et parités publiques restent à qualifier avant clôture globale.
+Aucune nouvelle capacité SDK/C/Java/Studio déduite.
 Le scope `java-driven-receipt`
 sélectionne trois seuls gardes Java/ABI ; le main Gradle ciblé est
 `JavaDrivenReceiptTest`. Le scope C distinct `driven-receipt-abi` garde ses

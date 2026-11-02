@@ -24,6 +24,7 @@
 #include <memory>
 #include <optional>
 #include <sstream>
+#include <type_traits>
 #include <variant>
 
 #include "../../src/physics/context.h"
@@ -441,8 +442,14 @@ Counts execute(service_tracking_stop::Context& f,
     require(false, "composed arrival exceeds the original fixture deadline");
     return counts;
 }
-template <class Completed>
-Counts runCase(float scale, bool turn, Mode mode, bool searchLimited, const Completed& completed) {
+// One borrowed journey scope: the original World, work ledger, finite grant
+// and single-worker admission survive every explicitly authorized leg. The
+// callable must finish/dispose a leg's attempt before beginning the next one,
+// and retain no borrowed owner after return. No resources/credits are reset.
+template <class Operation>
+decltype(auto) withContext(float scale, bool turn, const Operation& operation) {
+    using Result = std::invoke_result_t<const Operation&, service_tracking_stop::Context&>;
+    static_assert(!std::is_reference_v<Result>, "journey scope cannot return an owner borrow");
     return withSourceFixture(
         scale,
         turn,
@@ -493,18 +500,24 @@ Counts runCase(float scale, bool turn, Mode mode, bool searchLimited, const Comp
                     "one exclusive finite region grant bound before the approach");
             service_tracking_stop::Context f{
                 journey, session, workers, *memory, map, grant, goal, scale};
-            if (mode == Mode::complete)
-                reusedFacts(f);
-            const auto counts = execute(f, mode, searchLimited, completed);
-            require(counts.tracking > 0 && counts.completed == (mode == Mode::complete),
-                    "each case really approaches; only full arrivals claim completion");
-            std::cout << "service_deferred_arrival_case scale=" << scale << " turn=" << turn
-                      << " category=" << int(mode) << " search_limited=" << searchLimited
-                      << " tracking=" << counts.tracking << " stopping=" << counts.stopping
-                      << " arrival=" << counts.arrival << " complete=" << counts.completed
-                      << " work=" << journey.work.used() << '\n';
-            return counts;
+            return operation(f);
         });
+}
+template <class Completed>
+Counts runCase(float scale, bool turn, Mode mode, bool searchLimited, const Completed& completed) {
+    return withContext(scale, turn, [&](service_tracking_stop::Context& f) {
+        if (mode == Mode::complete)
+            reusedFacts(f);
+        const auto counts = execute(f, mode, searchLimited, completed);
+        require(counts.tracking > 0 && counts.completed == (mode == Mode::complete),
+                "each case really approaches; only full arrivals claim completion");
+        std::cout << "service_deferred_arrival_case scale=" << scale << " turn=" << turn
+                  << " category=" << int(mode) << " search_limited=" << searchLimited
+                  << " tracking=" << counts.tracking << " stopping=" << counts.stopping
+                  << " arrival=" << counts.arrival << " complete=" << counts.completed
+                  << " work=" << f.journey.work.used() << '\n';
+        return counts;
+    });
 }
 inline Counts runCase(float scale, bool turn, Mode mode, bool searchLimited) {
     return runCase(scale, turn, mode, searchLimited, [](Frame&) {});

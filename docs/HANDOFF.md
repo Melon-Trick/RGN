@@ -494,8 +494,18 @@ six fins logiques acceptées,24 refus, six contrôles mobiles supplémentaires.
 Sept régressions directes puis seul Lab final ; huit anciennes sorties exactes,
 22 revues propres sur onze unités. Champ générationnel admis :+8 octets par agent
 mesurés dans le contexte Clang/Linux ; aucun défaut/budget relevé.
-Suite : perturbations composées, admission dense et parités avant clôture globale.
-Dense,actions, enveloppe continue et ports restent ouverts ; compteur128/222,
+Le [read-set hôte de l’observation acquittée](../test/benchmarks/reports/ground-observed-source-20261102/README.md)
+est maintenant composé avant Native : identité/génération originale du World,
+lecture sous crédit parent, refus sans rafraîchir le stamp ni rappeler Native.
+Le contexte conserve World, ledger et grant fini entre les intentions explicites,
+avec un seul worker libéré entre jambes.30 cas/cinq catégories par OS :60 trajets
+entiers,24 refus de source puis nouveau retour autorisé,36 clôtures et5881 pas
+physiques. Les12 204 anciennes lignes restent exactes ; dix revues propres,
+WorldAttempt1424 octets avant/après dans le contexte Clang/Linux, aucun champ ajouté.
+Permission de sommeil, transfert de World, vrai pas supplémentaire et quota sont
+qualifiés dans cette matrice ; aucun parking ou renouvellement déduit.
+Suite : admission composée dense et observations croisées ; autres perturbations,
+actions, enveloppe continue et parités publiques restent ouvertes. Compteur128/222,
 11 tickets inchangés.
 La [configuration de fixture avant propriétaires](../test/benchmarks/reports/ground-fixture-setup-20261101/README.md)
 est qualifiée séparément : setup const sous concept,Scenario validé avant
