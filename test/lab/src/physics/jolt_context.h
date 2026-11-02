@@ -273,6 +273,9 @@ private:
     // Unpublished or already-invalidated owner only. No new validity/grant.
     void installInputs(const Terrain&, const AgentSettings&, const ObstacleSettings&, Vec3);
     [[nodiscard]] InitializedPhysicsInputs snapshotInputs() const;
+    // Restore owned observation sidecars after the caller invalidated and
+    // restored this same backend. No new source identity, grant or physical step.
+    void restoreCapturedObservation(const PhysicsState&);
     struct SceneStepBackend;
     friend class JoltPhysicsBranch;
     friend class ::rgn::test_lab::PhysicsWorld;

@@ -1332,6 +1332,7 @@ leurs espaces d'entrée. Aucun consommateur ne refait le prédicat géométrique
 | Pas de scène privé | `physics/context.h::PhysicsSceneStepBackend`/`applyPhysicsSceneStep` ordonne invalidation, staging, unique avance et résultat possédé ; adaptateur Jolt emprunté, aucun nouveau body/lease. | [Protocole, vrais consommateurs et limites](../test/benchmarks/reports/physics-scene-step-kernel-20261102/README.md) |
 | Ressources/source de scène Jolt | `JoltPhysicsContext::Scene` embarque solveur/jobs/arène/filtres, lease/profil et environnement/version ; registration chez le parent, aucun paramètre d’agent dans l’environnement. | [Layout, sources et limites](../test/benchmarks/reports/jolt-scene-owner-20261102/README.md), [séparation corporelle](../test/benchmarks/reports/jolt-body-binding-20261102/README.md) |
 | Bindings corporels Jolt privés | `JoltPhysicsContext::BodyBindings` possède réglages de l’agent, IDs des trois rôles legacy et compteurs de contact ; observe/actuation/contact sans posséder le solver. Context compose scène/binding, garde son cache de sortie ; la branche capture une valeur plate possédée. | [Contrats, layout et limites](../test/benchmarks/reports/jolt-body-binding-20261102/README.md) |
+| Capture physique Jolt commune | `physics/jolt_scene_capture.h/.cpp` porte records corporels, création par ID et flux borné ; `JoltPhysicsBranch` garde admission, phases, source/horloge et crédits. La fixture partagée compose les mêmes mécanismes avec cinq corps, sans étendre le contrat mono-agent. | [Ownership, fermeture, coûts et limites](../test/benchmarks/reports/jolt-scene-capture-20261102/README.md) |
 | Interruption Action native | `engine/session/execution/action_completion.cpp` compose le clear préparé Motion et le diagnostic commun avant annulation ; rétention jusqu’après contrôles/sortie, aucune commande physique ajoutée. | [Rouge/vert et limites](../test/benchmarks/reports/action-interruption-publication-20261102/README.md) |
 | Service : publication terminale et retraite | [MovementStep::DestinationCompletion](../modules/rgn-engine/internal/rgn/engine/session/execution/movement_step.h), [implémentation partagée](../modules/rgn-engine/src/engine/session/execution/movement_departure.cpp) ; diagnostic préparé best-effort, puis clear/génération/état/message publiés sans allocation ou réclamation. [ControllerPreparationAccess::ClearPublication](../modules/rgn-engine/internal/rgn/motion/control/schedule/controller_preparation_access.h) possède la retraite de géométrie jusqu’après publication, abandon sans effet et deuxième publish refusé ; profil/réglages conservés, aucun champ d’agent. [Deux matrices de30 cas/cinq catégories par OS](../test/benchmarks/reports/service-destination-publication-20261102/README.md),18 refus allocation/24 clears/6 abandons ; cinq seuls CTests, huit revues,12 462 anciennes lignes exactes. La composition collective des admissions reste à faire. |
 | Service : arrivée physique observée | [ServiceMovementCompletion](../modules/rgn-engine/internal/rgn/engine/session/execution/service_completion.h), [ServiceUpdate](../modules/rgn-engine/internal/rgn/engine/session/execution/service_update.h) et [MovementStep](../modules/rgn-engine/src/engine/session/execution/movement_acknowledgement.cpp) ; reçu privé non copiable empruntant le Service, identité non réutilisable et intervalle publié. Claim unique après application/observation ; mauvaise autorité sans consommation, refus typés, sans commande/temps/parking/renouvellement. Fin logique commune avec le segment existant. Génération admise par sizeof(Agent),+8 octets mesurés Clang/Linux ; route/support/réservations conservent leurs contrats et coûts. [30 parcours/cinq catégories par OS](../test/benchmarks/reports/service-observed-completion-20261102/README.md) ; perturbations composées, dense et ports restent ouverts. |
@@ -1537,3 +1538,20 @@ nouvelle allocation au retry. Deux adaptateurs d’archive satisfont la même su
 de cycle de vie. L’orchestration des huit cas headless reste dans `exercise` ;
 aucune responsabilité native ou sémantique de campagne transférée.
 [Qualification ciblée](../test/benchmarks/reports/headless-retention-20261030/README.md).
+
+## Organisation du support C++
+
+La lecture du `modules/rfui-natives/src/main/cpp/support/` de RFUI montre des
+services techniques identifiés : conversions UTF-8, callbacks, chaînes possédées
+par le contexte et checkpoint lié à sa frame/fenêtre. Le principe retenu pour RGN
+est de partager ces mécanismes en gardant propriétaire, contrat et durée de vie
+explicites. Le nom du dossier ne remplace pas cette séparation.
+
+Dans RGN, `modules/rgn-engine/src/ffi/framework` possède le support du transport
+(frontière d’erreur et contrôle d’exécution), `internal/rgn/framework` les services
+génériques (mémoire, registres, ordonnancement), et chaque fonctionnalité ses aides
+de domaine. `test/lab/src/physics/jolt_scene_capture` est ainsi un mécanisme du
+backend physique, composé par la branche ; `test/lab/tests/support` reste réservé
+aux fixtures. La logique de navigation et l’autorité ne migrent pas dans un
+support transversal. Restaurer un worker physique fermé ne restaure pas le monde
+vivant : le contrat de l’hôte et son acquittement restent distincts.

@@ -5,11 +5,9 @@
 #include <rgn/test_lab/physics/step.h>
 
 #include <array>
-#include <atomic>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -19,73 +17,18 @@
 
 #include "context.h"
 #include "jolt_context.h"
+#include "jolt_scene_capture.h"
 
 // Jolt's prelude must precede narrower Jolt headers.
 // clang-format off
 #include <Jolt/Jolt.h> // IWYU pragma: keep
 // clang-format on
 #include <Jolt/Physics/Body/AllowedDOFs.h>
-#include <Jolt/Physics/Body/Body.h>
 #include <Jolt/Physics/Body/BodyID.h>
-#include <Jolt/Physics/Body/BodyInterface.h>
-#include <Jolt/Physics/Body/BodyLock.h>
-#include <Jolt/Physics/Body/MotionProperties.h>
 #include <Jolt/Physics/Body/MotionType.h>
-#include <Jolt/Physics/EActivation.h>
-#include <Jolt/Physics/StateRecorder.h>
 
 namespace rgn::test_lab::physics_detail {
 namespace {
-// Fixed owned payload only: no stringstream/vector growth or file IO. Overrun
-// fails before copying bytes; failed streams never become a usable snapshot.
-// For S serialized bytes: O(S) copies, O(1) adapter storage; Jolt traversal,
-// body locks and internal temporary allocations retain their separate costs.
-class BoundedRecorder final : public JPH::StateRecorder {
-public:
-    explicit BoundedRecorder(std::span<std::byte> output) : output_(output), writing_(true) {}
-    explicit BoundedRecorder(std::span<const std::byte> input) : input_(input) {}
-    void WriteBytes(const void* data, std::size_t count) override {
-        if (failed_)
-            return;
-        if (!writing_ || count > output_.size() - position_) {
-            failed_ = true;
-            return;
-        }
-        if (count != 0)
-            std::memcpy(output_.data() + position_, data, count);
-        position_ += count;
-    }
-    void ReadBytes(void* data, std::size_t count) override {
-        if (failed_ || writing_ || count > input_.size() - position_) {
-            failed_ = true;
-            pastEnd_ = true;
-            if (count != 0)
-                std::memset(data, 0, count);
-            return;
-        }
-        if (count != 0)
-            std::memcpy(data, input_.data() + position_, count);
-        position_ += count;
-    }
-    [[nodiscard]] bool IsEOF() const override {
-        return pastEnd_;
-    }
-    [[nodiscard]] bool IsFailed() const override {
-        return failed_;
-    }
-    [[nodiscard]] std::size_t position() const noexcept {
-        return position_;
-    }
-
-private:
-    std::span<std::byte> output_;
-    std::span<const std::byte> input_;
-    std::size_t position_{};
-    bool writing_{};
-    bool failed_{};
-    bool pastEnd_{};
-};
-
 [[nodiscard]] bool sameObservation(const PhysicsState& a, const PhysicsState& b) noexcept {
     return a.position == b.position && a.velocity == b.velocity
            && a.obstaclePosition == b.obstaclePosition && a.active == b.active
@@ -135,37 +78,12 @@ bool JoltPhysicsBranch::captureBodies(const JoltPhysicsContext& source) {
     const auto ids = bodyIds(source);
     const std::array roles{
         JPH::EMotionType::Static, JPH::EMotionType::Dynamic, JPH::EMotionType::Kinematic};
-    for (std::size_t i = 0; i < ids.size(); ++i) {
-        const JPH::BodyLockRead lock(source.scene.physics.GetBodyLockInterface(), ids[i]);
-        if (!lock.Succeeded() || !lock.GetBody().IsRigidBody()
-            || lock.GetBody().GetMotionType() != roles[i]
-            || ids[i].GetIndex() >= worker_->scene.physics.GetMaxBodies())
+    for (std::size_t i = 0; i < ids.size(); ++i)
+        if (!captureJoltBody(source.scene.physics,
+                             {ids[i], roles[i], source.body.settings.mass},
+                             worker_->scene.physics.GetMaxBodies(),
+                             bodies_[i]))
             return false;
-        const auto& body = lock.GetBody();
-        auto& captured = bodies_[i];
-        captured.id = ids[i];
-        captured.settings = body.GetBodyCreationSettings();
-        if (captured.settings.mCollisionGroup.GetGroupFilter())
-            return false;
-        captured.hasMotion = !body.IsStatic();
-        captured.dynamic = body.IsDynamic();
-        if (captured.hasMotion) {
-            const auto* motion = body.GetMotionProperties();
-            captured.inverseMass = motion->GetInverseMassUnchecked();
-            if (!std::isfinite(captured.inverseMass) || captured.inverseMass < 0)
-                return false;
-            if (captured.dynamic) {
-                captured.inverseInertia = motion->GetInverseInertiaDiagonal();
-                captured.inertiaRotation = motion->GetInertiaRotation();
-                // GetBodyCreationSettings reconstructs mass via reciprocal. Use
-                // the admitted actuator mass as the finite construction seed,
-                // then restore its actual stored inverse and inertia exactly.
-                // This preserves representable FLT_MAX inputs and changed body
-                // mass without a reciprocal-of-reciprocal rounding substitution.
-                captured.settings.mMassPropertiesOverride.mMass = source.body.settings.mass;
-            }
-        }
-    }
     return true;
 }
 
@@ -199,13 +117,13 @@ PhysicsBranchFailure JoltPhysicsBranch::capture(const JoltPhysicsContext& source
             return PhysicsBranchFailure::invalidSource;
         inputs_ = source.snapshotInputs();
         settings_ = source.scene.physics.GetPhysicsSettings();
-        BoundedRecorder recorder{std::span<std::byte>{snapshot_.get(), capacity_}};
-        source.scene.physics.SaveState(recorder, JPH::EStateRecorderState::All);
-        if (recorder.IsFailed()) {
+        const auto saved =
+            captureJoltSceneState(source.scene.physics, {snapshot_.get(), capacity_});
+        if (!saved) {
             phase_ = PhysicsBranchPhase::poisoned;
             return PhysicsBranchFailure::storageLimit;
         }
-        snapshotBytes_ = recorder.position();
+        snapshotBytes_ = *saved;
         sourceState_ = source.state;
         sourceStamp_ = stamp;
         // Reuse the backend owner's actual actuator observation/conversion.
@@ -284,29 +202,6 @@ std::optional<PhysicsLinearBranchSource> JoltPhysicsBranch::linearSource() const
     return PhysicsLinearBranchSource{sourceState_, sourceGravity_, sourceTime_, actuator};
 }
 
-bool JoltPhysicsBranch::createBody(const BodySource& source, JPH::BodyID& published) {
-    auto& bodies = worker_->scene.physics.GetBodyInterface();
-    auto* created = bodies.CreateBodyWithID(source.id, source.settings);
-    if (!created)
-        return false;
-    try {
-        if (source.hasMotion) {
-            auto* motion = created->GetMotionProperties();
-            motion->SetInverseMass(source.inverseMass);
-            if (source.dynamic)
-                motion->SetInverseInertia(source.inverseInertia, source.inertiaRotation);
-        }
-        bodies.AddBody(source.id, JPH::EActivation::DontActivate);
-    } catch (...) {
-        if (bodies.IsAdded(source.id))
-            bodies.RemoveBody(source.id);
-        bodies.DestroyBody(source.id);
-        throw;
-    }
-    published = source.id;
-    return true;
-}
-
 bool JoltPhysicsBranch::bindWorker() {
     worker_->clearBodies();
     worker_->installInputs(inputs_->terrain, inputs_->agent, inputs_->obstacle, inputs_->gravity);
@@ -314,7 +209,7 @@ bool JoltPhysicsBranch::bindWorker() {
     const std::array<JPH::BodyID*, 3> slots{
         &worker_->body.terrainBody, &worker_->body.agentBody, &worker_->body.obstacleBody};
     for (std::size_t i = 0; i < slots.size(); ++i)
-        if (!createBody(bodies_[i], *slots[i]))
+        if (!createCapturedJoltBody(worker_->scene.physics, bodies_[i], *slots[i]))
             return false;
     worker_->scene.physics.OptimizeBroadPhase();
     bound_ = true;
@@ -340,14 +235,9 @@ PhysicsBranchFailure JoltPhysicsBranch::restoreSnapshot(std::span<const std::byt
     phase_ = PhysicsBranchPhase::poisoned; // Exceptions can never publish a partly restored worker.
     if (!bound_ && !bindWorker())
         return PhysicsBranchFailure::bodyCreation;
-    BoundedRecorder recorder{snapshot};
-    if (!worker_->scene.physics.RestoreState(recorder) || recorder.IsFailed()
-        || recorder.position() != snapshot.size())
+    if (!restoreJoltSceneState(worker_->scene.physics, snapshot))
         return PhysicsBranchFailure::restoreFailed;
-    worker_->state = source;
-    worker_->body.obstacleContacts.store(source.obstacleContacts, std::memory_order_relaxed);
-    worker_->body.terrainContacts.store(source.terrainContacts, std::memory_order_relaxed);
-    worker_->error.clear();
+    worker_->restoreCapturedObservation(source);
     if (!sameObservation(worker_->readObservation(), source))
         return PhysicsBranchFailure::restoreFailed;
     time_ = sourceTime;
@@ -422,13 +312,12 @@ JoltPhysicsBranch::CurrentSource JoltPhysicsBranch::captureCurrentSource() {
         return reject(PhysicsBranchFailure::staleObservation);
     // Root and current snapshot share one capacity, with disjoint byte ranges.
     // SaveState is read-only; overflow cannot poison/overwrite the root prefix.
-    BoundedRecorder recorder{
-        std::span<std::byte>{snapshot_.get() + snapshotBytes_, capacity_ - snapshotBytes_}};
-    worker_->scene.physics.SaveState(recorder, JPH::EStateRecorderState::All);
-    if (recorder.IsFailed())
+    const auto saved = captureJoltSceneState(
+        worker_->scene.physics, {snapshot_.get() + snapshotBytes_, capacity_ - snapshotBytes_});
+    if (!saved)
         return reject(PhysicsBranchFailure::storageLimit);
     return CurrentSource{*this,
-                         {snapshot_.get() + snapshotBytes_, recorder.position()},
+                         {snapshot_.get() + snapshotBytes_, *saved},
                          {worker_->state, actuator->worldGravity, time_, actuator}};
 }
 } // namespace rgn::test_lab::physics_detail

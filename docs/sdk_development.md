@@ -394,8 +394,13 @@ qualifie maintenant les contacts couplés entre trois agents : cinq situations,
 120 paires avec/sans collision et15 360 Updates par OS. Les commandes des corps
 supplémentaires appartiennent à la fixture ; cela ne livre pas d’admission native
 collective. La branche refuse toujours cette scène avec `unsupportedSource`.
-Suite : extraire sa capture fermée commune, puis raccorder commandes/observations
-collectives, perturbations actives et parités publiques.
+Les [mécanismes de capture communs](../test/benchmarks/reports/jolt-scene-capture-20261102/README.md)
+remplacent maintenant le recorder et la création corporelle privés de la branche.
+120 captures de cinq corps par OS conservent état initial, horloge et32 frames de
+rejeu exact après destruction source, sans remboursement de travail ; aucune
+admission native collective ajoutée. Composer ensuite le propriétaire de capture
+et les bindings/observations de cohorte ; perturbations actives et parités restent
+ouvertes, avec le refus mono-agent existant.
 Le scope `lab-physical-cohort` sélectionne ses cinq catégories ; le composer
 avec `lab-physics-branch` si les propriétaires communs changent. [Sélection
 qualifiée séparément](../test/benchmarks/reports/physical-cohort-scope-20261102/README.md), sans nouveau passage natif.

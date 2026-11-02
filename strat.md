@@ -517,9 +517,18 @@ Les contacts changent la réponse réelle ; callbacks/intervalle et cinq refus
 code de production inchangé. Le Context public reste mono-agent : les corps
 supplémentaires et leurs commandes appartiennent à la fixture, sans admission
 Native collective ou certificat de trajectoire.
-Suite : extraire la capture fermée de scène commune derrière le propriétaire
-de branche existant, en conservant ce refus jusqu’à qualification ; puis raccorder
-commandes/observations collectives, perturbations actives et parités publiques.
+La [capture physique commune](test/benchmarks/reports/jolt-scene-capture-20261102/README.md)
+partage maintenant records corporels, création par ID et flux borné avec la branche
+existante ; ancien recorder/création retirés.120 captures de cinq corps par OS
+survivent à la destruction source : état initial et32 frames/contacts exacts,
+3 840 Updates détachés, horloge explicite et36 crédits sans remboursement.
+Onze seuls CTests initiaux, puis six et cinq selon les fixtures modifiées ;
+seize revues qualifiées. Les anciennes données et tailles branche/Context restent
+identiques ; aucun défaut/budget ou mode public ajouté.
+Suite : composer le propriétaire de capture et les bindings/observations de
+cohorte sous les contrats existants ; `unsupportedSource` reste conservé dans
+la branche mono-agent. Admission native collective, perturbations actives et
+parités publiques restent ouvertes.
 Le [scope partagé direct](test/benchmarks/reports/shared-scene-scope-20261102/README.md)
 `lab-shared-scene` sélectionne seulement ses cinq situations ; composer avec
 `lab-physics-branch` pour la capture/le propriétaire commun.21 tests Python exacts

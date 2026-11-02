@@ -16,14 +16,12 @@
 
 #include "context.h"
 #include "jolt_context.h"
+#include "jolt_scene_capture.h"
 
 // Jolt requires its prelude before narrower headers.
 // clang-format off
 #include <Jolt/Jolt.h> // IWYU pragma: keep
 // clang-format on
-#include <Jolt/Math/Quat.h>
-#include <Jolt/Math/Vec3.h>
-#include <Jolt/Physics/Body/BodyCreationSettings.h>
 #include <Jolt/Physics/Body/BodyID.h>
 #include <Jolt/Physics/PhysicsSettings.h>
 
@@ -153,19 +151,10 @@ private:
     // unchanged. Serialization, refcounts, backend allocation/reclamation are
     // separate costs; no runtime/asymptotic improvement is claimed.
     // Layout evidence: test/benchmarks/reports/lab-branch-state-20261031.
-    struct BodySource {
-        JPH::Vec3 inverseInertia{JPH::Vec3::sZero()};
-        JPH::Quat inertiaRotation{JPH::Quat::sIdentity()};
-        JPH::BodyCreationSettings settings;
-        JPH::BodyID id;
-        float inverseMass{};
-        bool hasMotion{};
-        bool dynamic{};
-    };
+    using BodySource = CapturedJoltBody;
     [[nodiscard]] bool captureBodies(const JoltPhysicsContext& source);
     [[nodiscard]] static std::array<JPH::BodyID, 3> bodyIds(const JoltPhysicsContext&);
     [[nodiscard]] bool bindWorker();
-    [[nodiscard]] bool createBody(const BodySource& source, JPH::BodyID& published);
 
     // Registration outlives retained shape refs and the worker, including when
     // the source dies first. Destruction order is part of the resource contract.

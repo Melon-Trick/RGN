@@ -278,6 +278,12 @@ void JoltPhysicsContext::observe() {
     invalidateSource();
     state = readObservation();
 }
+void JoltPhysicsContext::restoreCapturedObservation(const PhysicsState& captured) {
+    state = captured;
+    body.obstacleContacts.store(captured.obstacleContacts, std::memory_order_relaxed);
+    body.terrainContacts.store(captured.terrainContacts, std::memory_order_relaxed);
+    error.clear();
+}
 void JoltPhysicsContext::clearBodies() {
     invalidateSource();
     auto& bodies = scene.physics.GetBodyInterface();

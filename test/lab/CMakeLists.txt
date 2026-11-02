@@ -6,6 +6,7 @@ add_library(rgn_lab_world STATIC
     src/obstacle_motion.cpp
     src/physics_world.cpp
     src/physics/jolt_context.cpp
+    src/physics/jolt_scene_capture.cpp
     src/physics/worker_resources.cpp
     src/physics/jolt_branch.cpp
     src/physics/world_attempt.cpp

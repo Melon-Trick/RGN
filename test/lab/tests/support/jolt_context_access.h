@@ -1,9 +1,11 @@
 #pragma once
 
 #include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/test_lab/physics/step.h>
 #include <rgn/test_lab/scenario.h>
 #include <rgn/test_lab/terrain.h>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -32,6 +34,18 @@ struct JoltPhysicsContextTestAccess {
     }
     static JPH::BodyID agent(const JoltPhysicsContext& context) {
         return context.body.agentBody;
+    }
+    static std::array<JPH::BodyID, 3> roles(const JoltPhysicsContext& context) {
+        return {context.body.terrainBody, context.body.agentBody, context.body.obstacleBody};
+    }
+    static void installCapturedRoles(JoltPhysicsContext& context,
+                                     const std::array<JPH::BodyID, 3>& ids,
+                                     const PhysicsState& state) {
+        context.invalidateSource();
+        context.body.terrainBody = ids[0];
+        context.body.agentBody = ids[1];
+        context.body.obstacleBody = ids[2];
+        context.restoreCapturedObservation(state);
     }
     static std::size_t arena(const JoltPhysicsContext& context) {
         return context.scene.allocator->GetSize();
