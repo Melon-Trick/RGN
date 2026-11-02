@@ -503,8 +503,14 @@ sans heap ou PIMPL supplémentaire. Rôles/observation/listener restent au Conte
 Dix seuls CTests par OS et dix revues ; layout conservé1408 octets Windows/1568
 Linux, alignement16, quotes/180 jambes/17 625 pas inchangés.13 752 lignes de
 référence avec probe exactes hors deux métriques CPU de19 JSON.
-Suite : isoler bindings/observations et paramètres corporels de l’environnement,
-puis qualifier contacts partagés, perturbations actives et parités publiques.
+Les [bindings corporels privés](test/benchmarks/reports/jolt-body-binding-20261102/README.md)
+possèdent désormais paramètres d’agent, rôles et faits de contact ; l’environnement
+ne retient plus ces paramètres. Capture possédée compacte et mutations de test
+en place conservées. Dix seuls CTests par OS, puis seule branche après correction
+d’includes ; douze revues qualifiées. Layout/quotes1408 octets Windows/1568 Linux
+et13 752 lignes historiques conservés hors les deux mesures CPU.
+Suite : qualifier un vrai pas et les contacts entre corps d’une même scène,
+puis perturbations actives et parités publiques ; le Context reste mono-agent.
 Le [scope direct](test/benchmarks/reports/physical-cohort-scope-20261102/README.md)
 `lab-physical-cohort` sélectionne ses cinq catégories ; composer avec
 `lab-physics-branch` pour les propriétaires communs.20 tests Python exacts par OS,

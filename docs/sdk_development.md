@@ -384,8 +384,12 @@ observation/résultat. Le backend conserve le sens des corps, erreurs et coûts 
 aucun retour emprunté ou retry. Ce contrat sans Jolt est qualifié, mais le
 backend réel garde son Context mono-agent. Ses [ressources/source de scène](../test/benchmarks/reports/jolt-scene-owner-20261102/README.md)
 sont désormais embarquées séparément des rôles/observations corporels : même
-layout/quotes et même registration du parent. Les paramètres corporels des
-entrées legacy restent à séparer de l’environnement avant un pas multi-corps.
+layout/quotes et même registration du parent. Les [bindings corporels privés](../test/benchmarks/reports/jolt-body-binding-20261102/README.md)
+possèdent maintenant réglages/IDs/faits de contact et lisent le backend emprunté ;
+l’environnement ne possède plus les réglages de l’agent. Le cache de sortie reste
+au Context ; les captures fermées gardent leur format compact possédé. Cette
+séparation conserve les contrats et le layout, sans livrer de scène multi-corps.
+Le vrai pas/contact partagé, les perturbations actives et les parités restent à qualifier.
 Le scope `lab-physical-cohort` sélectionne ses cinq catégories ; le composer
 avec `lab-physics-branch` si les propriétaires communs changent. [Sélection
 qualifiée séparément](../test/benchmarks/reports/physical-cohort-scope-20261102/README.md), sans nouveau passage natif.

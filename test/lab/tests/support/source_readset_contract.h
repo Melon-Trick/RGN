@@ -103,9 +103,10 @@ void mutate(JoltPhysicsContext& source,
                           "original solver-only read set misses changed settings");
             break;
         case Mutation::inputs:
-            JoltPhysicsContextTestAccess::editInputs(source, [](InitializedPhysicsInputs& inputs) {
-                inputs.obstacle.periodSeconds *= 2;
-            });
+            JoltPhysicsContextTestAccess::editInputs(
+                source, [](JoltPhysicsContextTestAccess::MutableInputs& inputs) {
+                    inputs.obstacle.periodSeconds *= 2;
+                });
             requireInputs(snapshot(source) == before,
                           "original solver-only read set misses changed actuation inputs");
             break;

@@ -1,5 +1,9 @@
 #pragma once
 
+#include <rgn/navigation/foundation/navigation_types.h>
+#include <rgn/test_lab/scenario.h>
+#include <rgn/test_lab/terrain.h>
+
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -13,14 +17,21 @@ namespace rgn::test_lab::physics_detail {
 // access. Edits are synchronous, serialized and void: no backend/body/input
 // borrow may escape the callback. Invalidate before invocation, also on throw.
 struct JoltPhysicsContextTestAccess {
+    // Mutable refs preserve in-place edits before a throw; no staged-copy commit.
+    struct MutableInputs {
+        Terrain& terrain;
+        AgentSettings& agent;
+        ObstacleSettings& obstacle;
+        Vec3& gravity;
+    };
     static const JPH::PhysicsSystem& backend(const JoltPhysicsContext& context) {
         return context.scene.physics;
     }
-    static const InitializedPhysicsInputs& inputs(const JoltPhysicsContext& context) {
-        return *context.scene.inputs;
+    static InitializedPhysicsInputs inputs(const JoltPhysicsContext& context) {
+        return context.snapshotInputs();
     }
     static JPH::BodyID agent(const JoltPhysicsContext& context) {
-        return context.agentBody;
+        return context.body.agentBody;
     }
     static std::size_t arena(const JoltPhysicsContext& context) {
         return context.scene.allocator->GetSize();
@@ -36,9 +47,12 @@ struct JoltPhysicsContextTestAccess {
     }
     template <class Mutation>
     static void editInputs(JoltPhysicsContext& context, Mutation&& mutation) {
-        static_assert(std::is_void_v<std::invoke_result_t<Mutation, InitializedPhysicsInputs&>>);
+        static_assert(std::is_void_v<std::invoke_result_t<Mutation, MutableInputs&>>);
         context.invalidateSource();
-        std::forward<Mutation>(mutation)(*context.scene.inputs);
+        auto& environment = *context.scene.environment;
+        MutableInputs selected{
+            environment.terrain, context.body.settings, environment.obstacle, environment.gravity};
+        std::forward<Mutation>(mutation)(selected);
     }
     static void exhaustVersion(JoltPhysicsContext& context) {
         context.scene.sourceRevision_ = std::numeric_limits<std::uint64_t>::max();

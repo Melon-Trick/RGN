@@ -246,8 +246,8 @@ struct JoltStepAdmission {
 
 } // namespace
 
-PhysicsState JoltPhysicsContext::readObservation() const {
-    auto& bodies = scene.physics.GetBodyInterface();
+PhysicsState JoltPhysicsContext::BodyBindings::observe(const JPH::PhysicsSystem& physics) const {
+    auto& bodies = physics.GetBodyInterface();
     PhysicsState observed;
     observed.position = fromPhysics(bodies.GetPosition(agentBody));
     observed.velocity = fromPhysicsVector(bodies.GetLinearVelocity(agentBody));
@@ -257,6 +257,23 @@ PhysicsState JoltPhysicsContext::readObservation() const {
     observed.terrainContacts = terrainContacts.load(std::memory_order_relaxed);
     return observed;
 }
+PhysicsState JoltPhysicsContext::readObservation() const {
+    return body.observe(scene.physics);
+}
+void JoltPhysicsContext::installInputs(const Terrain& terrain,
+                                       const AgentSettings& agent,
+                                       const ObstacleSettings& obstacle,
+                                       Vec3 gravity) {
+    scene.environment.emplace(InitializedPhysicsEnvironment{terrain, obstacle, gravity});
+    body.settings = agent;
+}
+InitializedPhysicsInputs JoltPhysicsContext::snapshotInputs() const {
+    return {scene.environment->terrain,
+            body.settings,
+            scene.environment->obstacle,
+            scene.environment->gravity};
+}
+
 void JoltPhysicsContext::observe() {
     invalidateSource();
     state = readObservation();
@@ -264,11 +281,11 @@ void JoltPhysicsContext::observe() {
 void JoltPhysicsContext::clearBodies() {
     invalidateSource();
     auto& bodies = scene.physics.GetBodyInterface();
-    for (auto* body : {&agentBody, &obstacleBody, &terrainBody}) {
-        if (!body->IsInvalid()) {
-            bodies.RemoveBody(*body);
-            bodies.DestroyBody(*body);
-            *body = JPH::BodyID{};
+    for (auto* role : {&body.agentBody, &body.obstacleBody, &body.terrainBody}) {
+        if (!role->IsInvalid()) {
+            bodies.RemoveBody(*role);
+            bodies.DestroyBody(*role);
+            *role = JPH::BodyID{};
         }
     }
 }
@@ -277,10 +294,7 @@ JoltPhysicsContext::~JoltPhysicsContext() {
         clearBodies();
 }
 
-void JoltPhysicsContext::OnContactAdded(const JPH::Body& first,
-                                        const JPH::Body& second,
-                                        const JPH::ContactManifold&,
-                                        JPH::ContactSettings&) {
+void JoltPhysicsContext::BodyBindings::contact(const JPH::Body& first, const JPH::Body& second) {
     const auto firstTag = first.GetUserData();
     const auto secondTag = second.GetUserData();
     if ((firstTag == agentTag && secondTag == obstacleTag)
@@ -292,6 +306,12 @@ void JoltPhysicsContext::OnContactAdded(const JPH::Body& first,
         terrainContacts.fetch_add(1, std::memory_order_relaxed);
     }
 }
+void JoltPhysicsContext::OnContactAdded(const JPH::Body& first,
+                                        const JPH::Body& second,
+                                        const JPH::ContactManifold&,
+                                        JPH::ContactSettings&) {
+    body.contact(first, second);
+}
 
 bool JoltPhysicsContext::prepare(const Terrain& sourceTerrain,
                                  const Scenario& sourceScenario,
@@ -302,11 +322,11 @@ bool JoltPhysicsContext::prepare(const Terrain& sourceTerrain,
     }
     invalidateSource();
     auto& implementation = *this;
-    scene.inputs.emplace(InitializedPhysicsInputs{
-        sourceTerrain, sourceScenario.agent, sourceScenario.obstacle, sourceScenario.gravity});
-    const auto& terrain = scene.inputs->terrain;
-    const auto& agent = scene.inputs->agent;
-    const auto& obstacle = scene.inputs->obstacle;
+    installInputs(
+        sourceTerrain, sourceScenario.agent, sourceScenario.obstacle, sourceScenario.gravity);
+    const auto& terrain = scene.environment->terrain;
+    const auto& agent = body.settings;
+    const auto& obstacle = scene.environment->obstacle;
     // Lab's scalar contract permits every finite positive mass. Jolt's
     // translational MotionProperties stores 1 / mass in binary32, so finitude
     // of the input alone does not certify that backend representation. Reject
@@ -354,7 +374,7 @@ bool JoltPhysicsContext::prepare(const Terrain& sourceTerrain,
     // contract stay under ARCH-001/KIN-001;worker quotas do not change them.
     implementation.initializeBackend({std::size_t{16} * 1024U * 1024U, 1024, 2048, 2048},
                                      workerThreads);
-    implementation.scene.physics.SetGravity(toPhysicsVector(scene.inputs->gravity));
+    implementation.scene.physics.SetGravity(toPhysicsVector(scene.environment->gravity));
     implementation.initialized = true;
 
     auto& bodies = implementation.scene.physics.GetBodyInterface();
@@ -377,9 +397,9 @@ bool JoltPhysicsContext::prepare(const Terrain& sourceTerrain,
                                                     JPH::Quat::sIdentity(),
                                                     JPH::EMotionType::Static,
                                                     object_layers::stationary);
-    implementation.terrainBody =
+    implementation.body.terrainBody =
         bodies.CreateAndAddBody(terrainSettings, JPH::EActivation::DontActivate);
-    if (implementation.terrainBody.IsInvalid()) {
+    if (implementation.body.terrainBody.IsInvalid()) {
         implementation.error = "Jolt rejected the terrain body";
         return false;
     }
@@ -408,8 +428,9 @@ bool JoltPhysicsContext::prepare(const Terrain& sourceTerrain,
     agentSettings.mAllowSleeping = false;
     agentSettings.mMotionQuality = JPH::EMotionQuality::LinearCast;
     agentSettings.mGravityFactor = agent.gravityFactor;
-    implementation.agentBody = bodies.CreateAndAddBody(agentSettings, JPH::EActivation::Activate);
-    if (implementation.agentBody.IsInvalid()) {
+    implementation.body.agentBody =
+        bodies.CreateAndAddBody(agentSettings, JPH::EActivation::Activate);
+    if (implementation.body.agentBody.IsInvalid()) {
         implementation.error = "Jolt rejected the agent body";
         return false;
     }
@@ -421,9 +442,9 @@ bool JoltPhysicsContext::prepare(const Terrain& sourceTerrain,
                                                object_layers::moving);
     obstacleSettings.mUserData = JoltPhysicsContext::obstacleTag;
     obstacleSettings.mFriction = 0.4F;
-    implementation.obstacleBody =
+    implementation.body.obstacleBody =
         bodies.CreateAndAddBody(obstacleSettings, JPH::EActivation::Activate);
-    if (implementation.obstacleBody.IsInvalid()) {
+    if (implementation.body.obstacleBody.IsInvalid()) {
         implementation.error = "Jolt rejected the moving obstacle body";
         return false;
     }
@@ -460,7 +481,7 @@ void JoltPhysicsContext::initializeBackend(const ResourceProfile& profile, int w
 
 PhysicsWorkerRequirements joltWorkerRequirements(const JoltPhysicsContext& source,
                                                  std::size_t workerThreads) {
-    if (!source.initialized || !source.scene.inputs || !source.scene.allocator
+    if (!source.initialized || !source.scene.environment || !source.scene.allocator
         || !source.scene.jobs)
         throw PhysicsWorkerPreparationError{PhysicsWorkerPreparationFailure::invalidSource};
     const auto concurrency = source.scene.jobs->GetMaxConcurrency();
@@ -495,7 +516,10 @@ std::unique_ptr<JoltPhysicsContext> prepareJoltWorker(const JoltPhysicsContext& 
     // fixed pools/arena allocation,thread startup,refcounts and reclamation keep
     // their separate costs;no CPU/RSS improvement is claimed by this bound.
     // Evidence:test/benchmarks/reports/lab-worker-admission-20261031.
-    result->scene.inputs = source.scene.inputs;
+    result->installInputs(source.scene.environment->terrain,
+                          source.body.settings,
+                          source.scene.environment->obstacle,
+                          source.scene.environment->gravity);
     result->scene.physics.SetGravity(source.scene.physics.GetGravity());
     result->scene.physics.SetPhysicsSettings(source.scene.physics.GetPhysicsSettings());
     result->initialized = true;
@@ -504,12 +528,12 @@ std::unique_ptr<JoltPhysicsContext> prepareJoltWorker(const JoltPhysicsContext& 
 
 bool JoltPhysicsContext::allowSleeping(bool allowed) {
     auto& implementation = *this;
-    if (!implementation.initialized || implementation.agentBody.IsInvalid()) {
+    if (!implementation.initialized || implementation.body.agentBody.IsInvalid()) {
         implementation.error = "sleep permission requires an initialized agent body";
         return false;
     }
     const JPH::BodyLockWrite lock(implementation.scene.physics.GetBodyLockInterface(),
-                                  implementation.agentBody);
+                                  implementation.body.agentBody);
     if (!lock.Succeeded()) {
         implementation.error = "cannot acquire the agent body for sleep permission";
         return false;
@@ -524,9 +548,10 @@ PhysicsStepPreparation JoltPhysicsContext::prepareStep(const PhysicsActuationObs
                                                        float simulationTime,
                                                        float deltaTime) const {
     const physics_detail::PhysicsStepSource source{
-        observed, state.position, scene.inputs->terrain, scene.inputs->obstacle};
+        observed, state.position, scene.environment->terrain, scene.environment->obstacle};
     const physics_detail::PhysicsStepRequest request{desiredVelocity, simulationTime, deltaTime};
-    const JoltStepAdmission admission{scene.physics.GetBodyInterface(), agentBody, obstacleBody};
+    const JoltStepAdmission admission{
+        scene.physics.GetBodyInterface(), body.agentBody, body.obstacleBody};
     return physics_detail::preparePhysicsStep(source, request, admission);
 }
 
@@ -540,14 +565,14 @@ struct JoltPhysicsContext::SceneStepBackend {
     }
     void stage(const PreparedPhysicsStep& command) {
         auto& bodies = owner.scene.physics.GetBodyInterface();
-        bodies.MoveKinematic(owner.obstacleBody,
+        bodies.MoveKinematic(owner.body.obstacleBody,
                              toPhysics(command.obstaclePosition),
                              JPH::Quat::sIdentity(),
                              command.interval);
         // Zero target brakes without resetting the solver's sleep timer. A
         // nonzero target wakes the body; contacts keep ordinary wake-up rules.
         // No pose, velocity or acceleration is rounded or overwritten.
-        bodies.AddForce(owner.agentBody,
+        bodies.AddForce(owner.body.agentBody,
                         toPhysicsVector(command.force),
                         command.activate ? JPH::EActivation::Activate
                                          : JPH::EActivation::DontActivate);
@@ -579,39 +604,41 @@ PhysicsStepResult JoltPhysicsContext::applyStep(const PreparedPhysicsStep& comma
     return applyPhysicsSceneStep(backend, command);
 }
 
-std::optional<PhysicsActuationObservation> JoltPhysicsContext::actuationObservation() const {
-    if (!initialized || agentBody.IsInvalid())
+std::optional<PhysicsActuationObservation>
+JoltPhysicsContext::BodyBindings::actuation(const JPH::PhysicsSystem& physics) const {
+    if (agentBody.IsInvalid())
         return std::nullopt;
-    const auto& implementation = *this;
-    const JPH::BodyLockRead lock(implementation.scene.physics.GetBodyLockInterface(),
-                                 implementation.agentBody);
+    const JPH::BodyLockRead lock(physics.GetBodyLockInterface(), agentBody);
     if (!lock.Succeeded())
         return std::nullopt;
     const auto* motion = lock.GetBody().GetMotionProperties();
     return PhysicsActuationObservation{fromPhysicsVector(lock.GetBody().GetLinearVelocity()),
-                                       fromPhysicsVector(implementation.scene.physics.GetGravity()),
+                                       fromPhysicsVector(physics.GetGravity()),
                                        motion->GetGravityFactor(),
                                        motion->GetLinearDamping(),
                                        motion->GetInverseMass(),
                                        motion->GetMaxLinearVelocity(),
-                                       implementation.scene.inputs->agent.mass,
-                                       implementation.scene.inputs->agent.maximumAcceleration,
+                                       settings.mass,
+                                       settings.maximumAcceleration,
                                        fromPhysicsVector(motion->GetAccumulatedForce())};
+}
+std::optional<PhysicsActuationObservation> JoltPhysicsContext::actuationObservation() const {
+    return initialized ? body.actuation(scene.physics) : std::nullopt;
 }
 
 PhysicsTerrainContactObservation
 JoltPhysicsContext::terrainContact(const PhysicsTerrainContactQuery& query) const {
     if (!query.valid())
         return {PhysicsTerrainContactStatus::invalidRequest};
-    if (!initialized || agentBody.IsInvalid())
+    if (!initialized || body.agentBody.IsInvalid())
         return {};
     const auto& implementation = *this;
     const auto actuator = actuationObservation();
     if (!actuator)
         return {};
     const auto& bodies = implementation.scene.physics.GetBodyInterface();
-    const auto agent = bodies.GetTransformedShape(implementation.agentBody);
-    const auto terrain = bodies.GetTransformedShape(implementation.terrainBody);
+    const auto agent = bodies.GetTransformedShape(implementation.body.agentBody);
+    const auto terrain = bodies.GetTransformedShape(implementation.body.terrainBody);
     if (!agent.mShape || !terrain.mShape)
         return {};
     // This World owns unit-scaled bodies with identity rotation. Snapshot reads

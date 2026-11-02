@@ -94,6 +94,14 @@ public:
 
 // Immutable initialized source captured before backend bodies are published.
 // No live Scenario/height sampler is reread during a step.
+// Immutable scene environment, independent of the controlled body's settings.
+struct InitializedPhysicsEnvironment {
+    Terrain terrain;
+    ObstacleSettings obstacle;
+    Vec3 gravity;
+};
+// Compact OWNED capture format. Keep the flat field order to preserve bounded
+// branch storage; this is not the live scene/body ownership representation.
 struct InitializedPhysicsInputs {
     Terrain terrain;
     AgentSettings agent;
@@ -191,7 +199,7 @@ private:
         std::uint64_t sourceRevision_{};
         // Backend/configuration/roles have no mutable consumer access. The branch
         // is a composing owner; the test-only friend scopes deliberate mutations.
-        std::optional<InitializedPhysicsInputs> inputs;
+        std::optional<InitializedPhysicsEnvironment> environment;
         BroadPhaseLayerMap broadPhaseLayerMap;
         ObjectPairFilter objectPairFilter;
         ObjectBroadPhaseFilter objectBroadPhaseFilter;
@@ -199,18 +207,27 @@ private:
         std::unique_ptr<JPH::JobSystemThreadPool> jobs;
         JPH::PhysicsSystem physics;
     } scene;
-    JPH::BodyID terrainBody;
-    JPH::BodyID agentBody;
-    JPH::BodyID obstacleBody;
+    // Binding of the legacy controlled body to its environment roles. This
+    // owns settings/handles/contact facts, never the solver or an extra body.
+    // Settings are assigned from admitted inputs before the Context is initialized.
+    // Compact fixed storage: settings + three role IDs before atomic counters;
+    // no allocation, geometry copy or body-count/CPU improvement is claimed.
+    struct BodyBindings final {
+        AgentSettings settings;
+        JPH::BodyID terrainBody;
+        JPH::BodyID agentBody;
+        JPH::BodyID obstacleBody;
+        std::atomic_size_t obstacleContacts;
+        std::atomic_size_t terrainContacts;
+        [[nodiscard]] PhysicsState observe(const JPH::PhysicsSystem&) const;
+        [[nodiscard]] std::optional<PhysicsActuationObservation>
+        actuation(const JPH::PhysicsSystem&) const;
+        void contact(const JPH::Body&, const JPH::Body&);
+    } body;
 
 public:
     PhysicsState state;
 
-private:
-    std::atomic_size_t obstacleContacts;
-    std::atomic_size_t terrainContacts;
-
-public:
     std::string error;
     bool initialized{};
 
@@ -253,6 +270,9 @@ private:
     void invalidateSource() noexcept;
     explicit JoltPhysicsContext(PhysicsWorkerLease);
     void initializeBackend(const ResourceProfile&, int workerThreads);
+    // Unpublished or already-invalidated owner only. No new validity/grant.
+    void installInputs(const Terrain&, const AgentSettings&, const ObstacleSettings&, Vec3);
+    [[nodiscard]] InitializedPhysicsInputs snapshotInputs() const;
     struct SceneStepBackend;
     friend class JoltPhysicsBranch;
     friend class ::rgn::test_lab::PhysicsWorld;

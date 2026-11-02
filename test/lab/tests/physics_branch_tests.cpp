@@ -134,11 +134,12 @@ worker(const JoltPhysicsContext& source, PhysicsWorkerBudget& resources, Physics
             && JoltPhysicsContextTestAccess::inputs(*result).terrain.samples().data()
                    == JoltPhysicsContextTestAccess::inputs(source).terrain.samples().data(),
         "worker admitted before body construction and shares immutable geometry");
-    JoltPhysicsContextTestAccess::editInputs(*result, [](InitializedPhysicsInputs& inputs) {
-        inputs.agent.mass *= .5F;
-        inputs.agent.maximumAcceleration *= .5F;
-        inputs.obstacle.periodSeconds *= 1.25F;
-    });
+    JoltPhysicsContextTestAccess::editInputs(
+        *result, [](JoltPhysicsContextTestAccess::MutableInputs& inputs) {
+            inputs.agent.mass *= .5F;
+            inputs.agent.maximumAcceleration *= .5F;
+            inputs.obstacle.periodSeconds *= 1.25F;
+        });
     return result;
 }
 Scenario scenarioFor(Category category, float scale, float halfHeight, float dt) {

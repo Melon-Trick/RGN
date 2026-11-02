@@ -93,7 +93,7 @@ private:
 }
 } // namespace
 std::array<JPH::BodyID, 3> JoltPhysicsBranch::bodyIds(const JoltPhysicsContext& context) {
-    return {context.terrainBody, context.agentBody, context.obstacleBody};
+    return {context.body.terrainBody, context.body.agentBody, context.body.obstacleBody};
 }
 
 JoltPhysicsBranch::JoltPhysicsBranch(std::unique_ptr<JoltPhysicsContext> worker,
@@ -119,8 +119,8 @@ JoltPhysicsBranch::JoltPhysicsBranch(std::unique_ptr<JoltPhysicsContext> worker,
     allocateSnapshot();
 }
 void JoltPhysicsBranch::validateCaptureStorage() const {
-    if (!worker_ || !worker_->initialized || !worker_->scene.inputs || !worker_->admittedWorker()
-        || worker_->scene.physics.GetNumBodies() != 0
+    if (!worker_ || !worker_->initialized || !worker_->scene.environment
+        || !worker_->admittedWorker() || worker_->scene.physics.GetNumBodies() != 0
         || !worker_->scene.physics.GetConstraints().empty())
         throw std::invalid_argument("branch requires an admitted empty worker backend");
     if (capacity_ > std::numeric_limits<std::size_t>::max() - sizeof(*this))
@@ -162,7 +162,7 @@ bool JoltPhysicsBranch::captureBodies(const JoltPhysicsContext& source) {
                 // then restore its actual stored inverse and inertia exactly.
                 // This preserves representable FLT_MAX inputs and changed body
                 // mass without a reciprocal-of-reciprocal rounding substitution.
-                captured.settings.mMassPropertiesOverride.mMass = source.scene.inputs->agent.mass;
+                captured.settings.mMassPropertiesOverride.mMass = source.body.settings.mass;
             }
         }
     }
@@ -181,7 +181,7 @@ PhysicsBranchFailure JoltPhysicsBranch::capture(const JoltPhysicsContext& source
         return PhysicsBranchFailure::sourceIsWorker;
     if (!std::isfinite(simulationTime))
         return PhysicsBranchFailure::invalidClock;
-    if (!source.initialized || !source.scene.inputs || !source.state.finite())
+    if (!source.initialized || !source.scene.environment || !source.state.finite())
         return PhysicsBranchFailure::invalidSource;
     if (source.scene.physics.GetNumBodies() != bodies_.size()
         || !source.scene.physics.GetConstraints().empty()
@@ -197,7 +197,7 @@ PhysicsBranchFailure JoltPhysicsBranch::capture(const JoltPhysicsContext& source
         const auto stamp = source.sourceStamp();
         if (!source.currentSource(stamp))
             return PhysicsBranchFailure::invalidSource;
-        inputs_ = source.scene.inputs;
+        inputs_ = source.snapshotInputs();
         settings_ = source.scene.physics.GetPhysicsSettings();
         BoundedRecorder recorder{std::span<std::byte>{snapshot_.get(), capacity_}};
         source.scene.physics.SaveState(recorder, JPH::EStateRecorderState::All);
@@ -309,10 +309,10 @@ bool JoltPhysicsBranch::createBody(const BodySource& source, JPH::BodyID& publis
 
 bool JoltPhysicsBranch::bindWorker() {
     worker_->clearBodies();
-    worker_->scene.inputs = inputs_;
+    worker_->installInputs(inputs_->terrain, inputs_->agent, inputs_->obstacle, inputs_->gravity);
     worker_->scene.physics.SetPhysicsSettings(settings_);
     const std::array<JPH::BodyID*, 3> slots{
-        &worker_->terrainBody, &worker_->agentBody, &worker_->obstacleBody};
+        &worker_->body.terrainBody, &worker_->body.agentBody, &worker_->body.obstacleBody};
     for (std::size_t i = 0; i < slots.size(); ++i)
         if (!createBody(bodies_[i], *slots[i]))
             return false;
@@ -345,8 +345,8 @@ PhysicsBranchFailure JoltPhysicsBranch::restoreSnapshot(std::span<const std::byt
         || recorder.position() != snapshot.size())
         return PhysicsBranchFailure::restoreFailed;
     worker_->state = source;
-    worker_->obstacleContacts.store(source.obstacleContacts, std::memory_order_relaxed);
-    worker_->terrainContacts.store(source.terrainContacts, std::memory_order_relaxed);
+    worker_->body.obstacleContacts.store(source.obstacleContacts, std::memory_order_relaxed);
+    worker_->body.terrainContacts.store(source.terrainContacts, std::memory_order_relaxed);
     worker_->error.clear();
     if (!sameObservation(worker_->readObservation(), source))
         return PhysicsBranchFailure::restoreFailed;
