@@ -619,9 +619,16 @@ budget Agent et admission hôte avant le seul Update.120 groupes/360 réponses
 par OS,24 publications/72 reçus puis claims non terminaux,96 refus sans préfixe.
 120 préflights refusent avant callbacks ; quinze seuls CTests par OS,
 dix-huit revues et anciennes sorties exactes. Aucun mode public ajouté.
-Suite : parcours Service collectifs complets, fin réellement au repos,
-perturbations communes puis autres contextes et parités. Formations/actions/
-observation avec replan refusent explicitement dans ce batch privé.
+La [préparation collective après intentions](../test/benchmarks/reports/service-cohort-intents-20261102/README.md) est maintenant raccordée :
+capture native avec suivi restauré, un callback de prédiction commune, puis
+réutilisation sans second follow.120 préparations/120 refus/120 exceptions
+et120 probes de liaison par OS ; dix-sept seuls CTests puis cinq scènes,
+huit revues et13 842 anciennes lignes exactes. Ancien input/producteur privé
+remplacé ; aucun mode public ou plafond augmenté.
+Suite : choisir les contrôles depuis ces intentions, répéter observation/
+admission/application puis acquittement jusqu’au repos, avec perturbations
+communes. Formations/actions/observation avec replan restent explicitement
+refusées dans ce batch privé ; parités publiques encore ouvertes.
 L’instant déclaré reste fourni par l’hôte, sans preuve de son temps externe.
 Le [scope partagé direct](../test/benchmarks/reports/shared-scene-scope-20261102/README.md)
 `lab-shared-scene` sélectionne seulement ses cinq situations ; composer avec

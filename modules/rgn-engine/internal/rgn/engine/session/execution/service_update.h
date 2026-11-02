@@ -34,7 +34,8 @@ enum class ServiceCohortStatus {
     duplicateAgent,
     resourceRefused,
     memberRefused,
-    admissionRefused
+    admissionRefused,
+    preparationRefused
 };
 enum class ServiceCohortMemberStatus {
     accepted,
@@ -56,8 +57,38 @@ struct ServiceCohortResult {
 };
 struct ServiceCohortInput {
     NavigationAgentHandle agent;
-    const ServiceDrivenPreparation& dynamics;
+    const NavigationDrivenSettings& settings;
+    const NavigationDrivenState& observed;
     ServiceMovementCompletion& completion;
+};
+struct ServiceCohortIntent {
+    NavigationAgentHandle agent;
+    const MovementCommand& movement;
+    const NavigationDrivenSettings& settings;
+    const NavigationDrivenState& observed;
+};
+struct ServiceCohortResponse {
+    std::optional<NavigationDrivenState> next;
+    std::size_t modelSteps{};
+};
+// One synchronous host preparation after every native geometric intent exists.
+// Input/output spans follow request order, not native validation priority. All
+// values refer to the same serialized source/interval. Never retain input views,
+// mutate Service/live physics, retry or renew work. Return false without invoking
+// admission when the complete joint candidate cannot be prepared; the host owns
+// its original refusal details and cumulative physics/work accounting. Exceptions
+// propagate without publication. Response values own no execution authority.
+class IServiceCohortPreparation {
+public:
+    IServiceCohortPreparation() = default;
+    virtual ~IServiceCohortPreparation() = default;
+    IServiceCohortPreparation(const IServiceCohortPreparation&) = delete;
+    IServiceCohortPreparation& operator=(const IServiceCohortPreparation&) = delete;
+    IServiceCohortPreparation(IServiceCohortPreparation&&) = delete;
+    IServiceCohortPreparation& operator=(IServiceCohortPreparation&&) = delete;
+    [[nodiscard]] virtual bool prepare(std::span<const ServiceCohortIntent>,
+                                       float interval,
+                                       std::span<ServiceCohortResponse>) = 0;
 };
 // Ephemeral synchronous commit port. One-shot, no domain/host query or physical
 // write; false means no publication. Never retain this borrow beyond admit().
@@ -104,6 +135,10 @@ struct ServiceUpdate {
     // active controller must be continuous, with no action/formation/observation
     // owner requiring a different transaction. Unsupported contexts explicitly
     // refuse before producers; public individual semantics remain unchanged.
+    // Capture every native intent with tracking restored, then prepare ONE joint
+    // response in request order. Admit responses in canonical agent order using
+    // those same captured intents, without another follow/query. This is not
+    // a stateless per-agent approximation of a coupled physical scene.
     // Preparation owns provisional tracking only. All output/receipt payloads
     // stage before admission; publication is nonthrowing and retires old payloads
     // until the entire host admission returns. No work refund or implicit retry.
@@ -114,6 +149,7 @@ struct ServiceUpdate {
                                                        std::span<const ServiceCohortInput>,
                                                        float interval,
                                                        std::span<NavigationServiceOutput>,
+                                                       IServiceCohortPreparation&,
                                                        IServiceCohortAdmission&);
     [[nodiscard]] static NavigationServiceOutput
     update(NavigationService& service,

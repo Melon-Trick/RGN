@@ -45,6 +45,56 @@ concept DrivenResponsePreparation = requires(const Source& source,
                                              float interval) {
     { source(settings, observed, interval) } -> std::same_as<std::optional<NavigationDrivenState>>;
 };
+// One native geometric proposal, borrowed from the SAME unmoved controller and
+// observation during a serialized attempt. Capture restores all provisional
+// tracking before returning; applying the token only restores that captured
+// tracking, never queries geometry again or grants physical/publication rights.
+// Route, settings, mode and controller ownership must remain unchanged through
+// response admission. No token may survive that attempt or renew its work.
+// O(1) own value/checkpoint storage and capture/restore work, excluding the one
+// existing follow/oracle/callback operation. No allocation, extra prediction or
+// claimed CPU gain. This permits one joint host prediction after ALL intents.
+class DrivenPreparedIntent final {
+public:
+    [[nodiscard]] static std::optional<DrivenPreparedIntent>
+    capture(MovementController& controller, const MovementState& source, float interval) {
+        if (!controller.valid() || !source.valid() || !std::isfinite(interval) || interval <= 0)
+            return std::nullopt;
+        ControllerStepTransaction restore{controller};
+        const auto command = ControllerIntentAccess::follow(controller, source, interval, false);
+        if (!command.valid)
+            return std::nullopt;
+        return DrivenPreparedIntent{controller, source, interval, command};
+    }
+    [[nodiscard]] const MovementCommand& movement() const noexcept {
+        return command_;
+    }
+    [[nodiscard]] bool apply(MovementController& controller,
+                             const MovementState& source,
+                             float interval) const noexcept {
+        if (&controller != owner_ || controller.motionPlan() != plan_ || interval != interval_
+            || source.position != source_.position || source.velocity != source_.velocity
+            || source.acceleration != source_.acceleration || source.forward != source_.forward
+            || source.up != source_.up || source.support != source_.support)
+            return false;
+        tracking_.restore(controller);
+        return true;
+    }
+
+private:
+    DrivenPreparedIntent(const MovementController& controller,
+                         const MovementState& source,
+                         float interval,
+                         const MovementCommand& command)
+        : owner_(&controller), plan_(controller.motionPlan()), source_(source), interval_(interval),
+          command_(command), tracking_(controller) {}
+    const MovementController* owner_;
+    const MotionPlan* plan_;
+    MovementState source_;
+    float interval_;
+    MovementCommand command_;
+    ControllerTrackingState tracking_;
+};
 // Shared native admission of an already prepared body: limits, geometric
 // intent, swept retained support, progress recording and origin. The consumer
 // owns an OUTER transaction when scene/cohort/source admission follows; this
@@ -54,6 +104,11 @@ concept DrivenResponsePreparation = requires(const Source& source,
 // O(1) own value/checkpoint space and ordering work; source/native geometry,
 // oracle callbacks, allocation/refcounts/reclamation retain their costs. This
 // extraction preserves admission order, without a CPU/asymptotic gain claim.
+// A supplied prepared intent belongs to this exact controller/source/interval;
+// it restores its captured tracking instead of calling follow a second time.
+// The ordinary null-token path keeps its existing response-before-intent order.
+// Either path retains response work on binding/limit/support refusal. An outer
+// owner still admits live source, permission and the complete cohort afterwards.
 template <DrivenResponsePreparation Source>
 [[nodiscard]] NavigationDrivenMovement
 prepareDrivenResponse(MovementController& controller,
@@ -62,7 +117,8 @@ prepareDrivenResponse(MovementController& controller,
                       float interval,
                       std::size_t modelSteps,
                       const Source& source,
-                      std::optional<NavigationDrivenStepOrigin>& origin) {
+                      std::optional<NavigationDrivenStepOrigin>& origin,
+                      const DrivenPreparedIntent* preparedIntent = nullptr) {
     origin.reset();
     NavigationDrivenMovement result;
     result.modelSteps = modelSteps;
@@ -80,8 +136,14 @@ prepareDrivenResponse(MovementController& controller,
         return result;
     }
     ControllerStepTransaction rollback{controller};
-    const auto intent =
-        ControllerIntentAccess::follow(controller, observed.movementState(), interval, false);
+    const auto state = observed.movementState();
+    if (preparedIntent && !preparedIntent->apply(controller, state, interval)) {
+        result.status = NavigationDrivenStatus::commandRejected;
+        return result;
+    }
+    const auto intent = preparedIntent
+                            ? preparedIntent->movement()
+                            : ControllerIntentAccess::follow(controller, state, interval, false);
     if (!intent.valid) {
         result.status = NavigationDrivenStatus::commandRejected;
         return result;

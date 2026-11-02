@@ -1,0 +1,863 @@
+{
+  "archive": "evidence.tar.xz",
+  "bytes": 667024,
+  "sha256": "b91ce4ca50ac9c61ddecd28f8401cad795b0b9ad4aa8a6ec8f85b73d4322611a",
+  "verified": true,
+  "files": {
+    "archive.py": {
+      "bytes": 2506,
+      "sha256": "5c5f071721597e9eee2fd3ef956d3dad49fe902c747977648c65f19b20216057",
+      "member": "archive.py"
+    },
+    "artifacts-after-joint.json": {
+      "bytes": 611,
+      "sha256": "c9f2fadd5a97d21dcd207730a2c95047db59744a34b21a7a12a62848c7c30f8d",
+      "member": "artifacts-after-joint.json"
+    },
+    "artifacts-before-joint.json": {
+      "bytes": 611,
+      "sha256": "c9f2fadd5a97d21dcd207730a2c95047db59744a34b21a7a12a62848c7c30f8d",
+      "member": "artifacts-after-joint.json"
+    },
+    "artifacts.py": {
+      "bytes": 728,
+      "sha256": "584ef3d6e492345bae7a046b7ca307d02dabff75b80d61a8a6aba61b53d176f1",
+      "member": "artifacts.py"
+    },
+    "baseline-linux/command.json": {
+      "bytes": 924,
+      "sha256": "a8fb5fbff3c78a50d674f3febe10c88e3eafc12213617ad42a7296b492fc0bf2",
+      "member": "baseline-linux/command.json"
+    },
+    "baseline-linux/compression.json": {
+      "bytes": 488,
+      "sha256": "8e1c2913e68c89c94e4b3bd006a77ab35685e872f0c2598eef99a5f81a6596ba",
+      "member": "baseline-linux/compression.json"
+    },
+    "baseline-linux/development/20261102-151918-84603d87/build.log": {
+      "bytes": 2531,
+      "sha256": "8e078696eb10ee7dbcb769fbb88d122b43a99bcc610fe8d6e94d56936291aaed",
+      "member": "baseline-linux/development/20261102-151918-84603d87/build.log"
+    },
+    "baseline-linux/development/20261102-151918-84603d87/catalog.log.xz": {
+      "bytes": 16356,
+      "sha256": "9b126ad1c6e93d3c51651a6a8a91f7dc783ff9801b57b5f4ab557a6d73843954",
+      "member": "baseline-linux/development/20261102-151918-84603d87/catalog.log.xz"
+    },
+    "baseline-linux/development/20261102-151918-84603d87/diff.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "member": "baseline-linux/development/20261102-151918-84603d87/diff.log"
+    },
+    "baseline-linux/development/20261102-151918-84603d87/regression.json": {
+      "bytes": 14196,
+      "sha256": "d089073f7095c547dd1c59c488b365146eb04e25044c9fd3d9f326cfe3e11c52",
+      "member": "baseline-linux/development/20261102-151918-84603d87/regression.json"
+    },
+    "baseline-linux/development/20261102-151918-84603d87/revision.log": {
+      "bytes": 41,
+      "sha256": "2283023e8446136f9ba13daafa8264ff3724e24c76971c79428a253082d79ee6",
+      "member": "baseline-linux/development/20261102-151918-84603d87/revision.log"
+    },
+    "baseline-linux/development/20261102-151918-84603d87/tests.log": {
+      "bytes": 2534,
+      "sha256": "cef155269a0d6721acd9001b8bdee1d4921272e5a1125926fe79719b14287d0a",
+      "member": "baseline-linux/development/20261102-151918-84603d87/tests.log"
+    },
+    "baseline-linux/development/20261102-151918-84603d87/tests.xml.xz": {
+      "bytes": 2548,
+      "sha256": "0aa940a1f4e7b9c61f91c3f8725a5a547b976c885ffefc87f95f654464a50774",
+      "member": "baseline-linux/development/20261102-151918-84603d87/tests.xml.xz"
+    },
+    "baseline-linux/development.log": {
+      "bytes": 412,
+      "sha256": "d14c6573e3632233b78ccedd6658739ee08e208ede139be0e6fad47c932c9cf2",
+      "member": "baseline-linux/development.log"
+    },
+    "baseline-linux/inputs.json": {
+      "bytes": 550,
+      "sha256": "395cae0abc17df84b839c1e691be9ef313779da2b88248de652c759d85963b9e",
+      "member": "baseline-linux/inputs.json"
+    },
+    "baseline-linux/native.log.xz": {
+      "bytes": 82972,
+      "sha256": "7f9e3501d0781a87e32dc7395c41436797a788ec9d1c793a00b10b3393583446",
+      "member": "baseline-linux/native.log.xz"
+    },
+    "baseline-linux/source/modules/rgn-engine/internal/rgn/engine/session/execution/service_update.h": {
+      "bytes": 8274,
+      "sha256": "91847f4b46f449fa21457971916af625ccad3d92493aeccd284c41ff4ca05775",
+      "member": "baseline-linux/source/modules/rgn-engine/internal/rgn/engine/session/execution/service_update.h"
+    },
+    "baseline-linux/source/modules/rgn-engine/internal/rgn/motion/control/driven_preparation.h": {
+      "bytes": 8923,
+      "sha256": "5ad96d4340d84d7ea3e72b17b63e3d1b9653f1c685264f89013d141c980ad836",
+      "member": "baseline-linux/source/modules/rgn-engine/internal/rgn/motion/control/driven_preparation.h"
+    },
+    "baseline-linux/source/modules/rgn-engine/src/engine/session/execution/service_cohort.cpp": {
+      "bytes": 13138,
+      "sha256": "93a164e4d2856ae1cb3c2f7d0ebd53fd88627d68bf4a358ce221ef32308042c4",
+      "member": "baseline-linux/source/modules/rgn-engine/src/engine/session/execution/service_cohort.cpp"
+    },
+    "baseline-linux/source/test/lab/tests/support/shared_scene/service.h": {
+      "bytes": 17251,
+      "sha256": "5e2402c5a44b0b80609196e19be9dea3fe3d3628f21f2e63226a6baee18d614b",
+      "member": "baseline-linux/source/test/lab/tests/support/shared_scene/service.h"
+    },
+    "baseline-windows/command.json": {
+      "bytes": 1082,
+      "sha256": "2b19dfdcf00f164f897c0d5497bbe57b48c80f238f7908530f681d93715b4c27",
+      "member": "baseline-windows/command.json"
+    },
+    "baseline-windows/compression.json": {
+      "bytes": 509,
+      "sha256": "1edbe3538d1959fbdd59a64a54486df9f2a01d8f5e5937c239badbb946e1bb4c",
+      "member": "baseline-windows/compression.json"
+    },
+    "baseline-windows/development/20261102-151909-5f875985/build.log": {
+      "bytes": 2542,
+      "sha256": "23101e9e64b9cdecec3f5c55cdc5ac184ec92506efe725b4b1c1bcdb38973432",
+      "member": "baseline-windows/development/20261102-151909-5f875985/build.log"
+    },
+    "baseline-windows/development/20261102-151909-5f875985/catalog.log.xz": {
+      "bytes": 17204,
+      "sha256": "995cbce78df298e6be8a4ded0f585d1dc6eba17f340ac0db0e25cd1df05aa8d3",
+      "member": "baseline-windows/development/20261102-151909-5f875985/catalog.log.xz"
+    },
+    "baseline-windows/development/20261102-151909-5f875985/diff.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "member": "baseline-linux/development/20261102-151918-84603d87/diff.log"
+    },
+    "baseline-windows/development/20261102-151909-5f875985/regression.json": {
+      "bytes": 17329,
+      "sha256": "69e47a090468fadba63ba82e0babbce933d2fa3c326385372248a69210f92f3f",
+      "member": "baseline-windows/development/20261102-151909-5f875985/regression.json"
+    },
+    "baseline-windows/development/20261102-151909-5f875985/revision.log": {
+      "bytes": 41,
+      "sha256": "2283023e8446136f9ba13daafa8264ff3724e24c76971c79428a253082d79ee6",
+      "member": "baseline-linux/development/20261102-151918-84603d87/revision.log"
+    },
+    "baseline-windows/development/20261102-151909-5f875985/tests.log": {
+      "bytes": 2394,
+      "sha256": "5a031734823108fb0e6e49ad596693cead01f0542ba45b9c2d12fbcfaefae8f6",
+      "member": "baseline-windows/development/20261102-151909-5f875985/tests.log"
+    },
+    "baseline-windows/development/20261102-151909-5f875985/tests.xml.xz": {
+      "bytes": 2552,
+      "sha256": "1ab4a08c80210278d57c7ea717fcc025930bd5f5c9b98afcd1fb2b029e9f520f",
+      "member": "baseline-windows/development/20261102-151909-5f875985/tests.xml.xz"
+    },
+    "baseline-windows/development.log": {
+      "bytes": 479,
+      "sha256": "6e852aa1e32f9e3661779f6f54d51e2225b698df1f4b943225aba9db5232a4c5",
+      "member": "baseline-windows/development.log"
+    },
+    "baseline-windows/inputs.json": {
+      "bytes": 556,
+      "sha256": "b8de23656158a087691df8565ffb8252029e57af85d7b2e22ebe209d0d9cf6b1",
+      "member": "baseline-windows/inputs.json"
+    },
+    "baseline-windows/native.log.xz": {
+      "bytes": 83020,
+      "sha256": "2289923c6d9c040b778eb464e5134885853f909156324164d3721b717bdcca9e",
+      "member": "baseline-windows/native.log.xz"
+    },
+    "baseline-windows/source/modules/rgn-engine/internal/rgn/engine/session/execution/service_update.h": {
+      "bytes": 8274,
+      "sha256": "91847f4b46f449fa21457971916af625ccad3d92493aeccd284c41ff4ca05775",
+      "member": "baseline-linux/source/modules/rgn-engine/internal/rgn/engine/session/execution/service_update.h"
+    },
+    "baseline-windows/source/modules/rgn-engine/internal/rgn/motion/control/driven_preparation.h": {
+      "bytes": 8923,
+      "sha256": "5ad96d4340d84d7ea3e72b17b63e3d1b9653f1c685264f89013d141c980ad836",
+      "member": "baseline-linux/source/modules/rgn-engine/internal/rgn/motion/control/driven_preparation.h"
+    },
+    "baseline-windows/source/modules/rgn-engine/src/engine/session/execution/service_cohort.cpp": {
+      "bytes": 13138,
+      "sha256": "93a164e4d2856ae1cb3c2f7d0ebd53fd88627d68bf4a358ce221ef32308042c4",
+      "member": "baseline-linux/source/modules/rgn-engine/src/engine/session/execution/service_cohort.cpp"
+    },
+    "baseline-windows/source/test/lab/tests/support/shared_scene/service.h": {
+      "bytes": 17251,
+      "sha256": "5e2402c5a44b0b80609196e19be9dea3fe3d3628f21f2e63226a6baee18d614b",
+      "member": "baseline-linux/source/test/lab/tests/support/shared_scene/service.h"
+    },
+    "candidate/modules/rgn-engine/internal/rgn/engine/session/execution/service_update.h": {
+      "bytes": 9951,
+      "sha256": "b41665547acb92251e643d6390a40cd4670d0f350e8d4b6d7eb59a8fc1271c97",
+      "member": "candidate/modules/rgn-engine/internal/rgn/engine/session/execution/service_update.h"
+    },
+    "candidate/modules/rgn-engine/internal/rgn/motion/control/driven_preparation.h": {
+      "bytes": 11929,
+      "sha256": "dbb8a5010e9574cec7655859adb69ee58eda24f062988a4ea0ebfbd8ee838f15",
+      "member": "candidate/modules/rgn-engine/internal/rgn/motion/control/driven_preparation.h"
+    },
+    "candidate/modules/rgn-engine/src/engine/session/execution/service_cohort.cpp": {
+      "bytes": 16984,
+      "sha256": "fe6eec061cd6fd268909b9e411aad59da881606ea334256a15ad18f0b30fddb1",
+      "member": "candidate/modules/rgn-engine/src/engine/session/execution/service_cohort.cpp"
+    },
+    "candidate/test/lab/tests/support/shared_scene/service.h": {
+      "bytes": 24667,
+      "sha256": "2510fa4a14e029adf315bb367bed413930a460d7a088c7bfa3e9c1641273938e",
+      "member": "candidate/test/lab/tests/support/shared_scene/service.h"
+    },
+    "cohort.py": {
+      "bytes": 3172,
+      "sha256": "4e5927017564fe849dbf0606e189fb69d7707a7bcfecf58ee49502de3211215d",
+      "member": "cohort.py"
+    },
+    "final-linux/command.json": {
+      "bytes": 921,
+      "sha256": "b52c608023421b0410b719522aeabfa33c7ee16fb70bd46205036909e3874faf",
+      "member": "final-linux/command.json"
+    },
+    "final-linux/compression.json": {
+      "bytes": 488,
+      "sha256": "ce2dc2fdc0ba2402367da65f87ac7370e378720bb11b245e7ef3575741eed192",
+      "member": "final-linux/compression.json"
+    },
+    "final-linux/development/20261102-153114-31940f34/build.log": {
+      "bytes": 2531,
+      "sha256": "8e078696eb10ee7dbcb769fbb88d122b43a99bcc610fe8d6e94d56936291aaed",
+      "member": "baseline-linux/development/20261102-151918-84603d87/build.log"
+    },
+    "final-linux/development/20261102-153114-31940f34/catalog.log.xz": {
+      "bytes": 16356,
+      "sha256": "9b126ad1c6e93d3c51651a6a8a91f7dc783ff9801b57b5f4ab557a6d73843954",
+      "member": "baseline-linux/development/20261102-151918-84603d87/catalog.log.xz"
+    },
+    "final-linux/development/20261102-153114-31940f34/diff.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "member": "baseline-linux/development/20261102-151918-84603d87/diff.log"
+    },
+    "final-linux/development/20261102-153114-31940f34/regression.json": {
+      "bytes": 14467,
+      "sha256": "59839469fbd05178d4438900665e44fcfc663f5c079c7a094999f1ec194962e1",
+      "member": "final-linux/development/20261102-153114-31940f34/regression.json"
+    },
+    "final-linux/development/20261102-153114-31940f34/revision.log": {
+      "bytes": 41,
+      "sha256": "2283023e8446136f9ba13daafa8264ff3724e24c76971c79428a253082d79ee6",
+      "member": "baseline-linux/development/20261102-151918-84603d87/revision.log"
+    },
+    "final-linux/development/20261102-153114-31940f34/tests.log": {
+      "bytes": 2534,
+      "sha256": "e999ca683c56a7c54b1f926449b1e3f00e23c95cd7b0abf7eeaaaa0fd592d733",
+      "member": "final-linux/development/20261102-153114-31940f34/tests.log"
+    },
+    "final-linux/development/20261102-153114-31940f34/tests.xml.xz": {
+      "bytes": 2548,
+      "sha256": "b47f61466cd9dc7d7a10372849850c78707fcc1c361424a3daa3f4a39051ddcf",
+      "member": "final-linux/development/20261102-153114-31940f34/tests.xml.xz"
+    },
+    "final-linux/development.log": {
+      "bytes": 409,
+      "sha256": "e14af1e3018d8faf20b721645e495ce4b89d6064fad75b1ed00fdb50507164d3",
+      "member": "final-linux/development.log"
+    },
+    "final-linux/inputs.json": {
+      "bytes": 550,
+      "sha256": "fb6c83092494a51c19833eca9a95b51f2829e700b331ba9706e34918e579e8a1",
+      "member": "final-linux/inputs.json"
+    },
+    "final-linux/native.log.xz": {
+      "bytes": 83456,
+      "sha256": "0618e73ea16170bc6ae7b17ba6f50efccce8bd396256aee359a380712cb84ddf",
+      "member": "final-linux/native.log.xz"
+    },
+    "final-linux/source/modules/rgn-engine/internal/rgn/engine/session/execution/service_update.h": {
+      "bytes": 10264,
+      "sha256": "c55a6c4ccfe7ea301079fe9d8288311f63b874918510eb2dfe2955754f6d13a3",
+      "member": "final-linux/source/modules/rgn-engine/internal/rgn/engine/session/execution/service_update.h"
+    },
+    "final-linux/source/modules/rgn-engine/internal/rgn/motion/control/driven_preparation.h": {
+      "bytes": 12330,
+      "sha256": "ea2956106054001119e6d1f1bf964585c4bf95651b761ce4806e9bdeee443585",
+      "member": "final-linux/source/modules/rgn-engine/internal/rgn/motion/control/driven_preparation.h"
+    },
+    "final-linux/source/modules/rgn-engine/src/engine/session/execution/service_cohort.cpp": {
+      "bytes": 16990,
+      "sha256": "8b56637953c510f6574b6883ca66f848302ca62a0e8fb2c1d853cc235b8e73da",
+      "member": "final-linux/source/modules/rgn-engine/src/engine/session/execution/service_cohort.cpp"
+    },
+    "final-linux/source/test/lab/tests/support/shared_scene/service.h": {
+      "bytes": 24826,
+      "sha256": "e0ba08a88d18142ab75e7b93d0e98c472fe5ab391e11cbbf3442d36e9a278b6e",
+      "member": "final-linux/source/test/lab/tests/support/shared_scene/service.h"
+    },
+    "final-windows/command.json": {
+      "bytes": 1079,
+      "sha256": "ee01a9d97758aa0ca8f1e32e08bcc456065cd14e65803977b8b9c3ea10ab02c0",
+      "member": "final-windows/command.json"
+    },
+    "final-windows/compression.json": {
+      "bytes": 509,
+      "sha256": "4c01fa3594d529a7b7f8bd157e5f12a598c50e5f075ff85908d6a5a041049d62",
+      "member": "final-windows/compression.json"
+    },
+    "final-windows/development/20261102-153108-8a297142/build.log": {
+      "bytes": 1364,
+      "sha256": "b66938742ff9af691eb318b6859c56e8c67b96987609eb946908564d24c07a81",
+      "member": "final-windows/development/20261102-153108-8a297142/build.log"
+    },
+    "final-windows/development/20261102-153108-8a297142/catalog.log.xz": {
+      "bytes": 17204,
+      "sha256": "995cbce78df298e6be8a4ded0f585d1dc6eba17f340ac0db0e25cd1df05aa8d3",
+      "member": "baseline-windows/development/20261102-151909-5f875985/catalog.log.xz"
+    },
+    "final-windows/development/20261102-153108-8a297142/diff.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "member": "baseline-linux/development/20261102-151918-84603d87/diff.log"
+    },
+    "final-windows/development/20261102-153108-8a297142/regression.json": {
+      "bytes": 17617,
+      "sha256": "78ad682f7a3c8056375b06333cbd11890b53b8caefed62918981d5887a9c8d7b",
+      "member": "final-windows/development/20261102-153108-8a297142/regression.json"
+    },
+    "final-windows/development/20261102-153108-8a297142/revision.log": {
+      "bytes": 41,
+      "sha256": "2283023e8446136f9ba13daafa8264ff3724e24c76971c79428a253082d79ee6",
+      "member": "baseline-linux/development/20261102-151918-84603d87/revision.log"
+    },
+    "final-windows/development/20261102-153108-8a297142/tests.log": {
+      "bytes": 2394,
+      "sha256": "c67769d2df7c468c30862278a7452d104cdd5b5eb1a8bf463df786125aa4af71",
+      "member": "final-windows/development/20261102-153108-8a297142/tests.log"
+    },
+    "final-windows/development/20261102-153108-8a297142/tests.xml.xz": {
+      "bytes": 2560,
+      "sha256": "79b02bd50f723ae62166d2ac35273e5514dc982c654763d8ad45999c20ac26be",
+      "member": "final-windows/development/20261102-153108-8a297142/tests.xml.xz"
+    },
+    "final-windows/development.log": {
+      "bytes": 476,
+      "sha256": "e5852fb444b0ce798df8101fc3f20120ef311dbe93d4ef6f671fd11e857e5aac",
+      "member": "final-windows/development.log"
+    },
+    "final-windows/inputs.json": {
+      "bytes": 556,
+      "sha256": "be322469705b76c11a23e369f8a6212a9370e7fe3c8995f60c1beafea75db7de",
+      "member": "final-windows/inputs.json"
+    },
+    "final-windows/native.log.xz": {
+      "bytes": 83420,
+      "sha256": "7a89ae6db13778aae4ebf72e8200f1a885450e37740485bbd1ac17eb499e860a",
+      "member": "final-windows/native.log.xz"
+    },
+    "final-windows/source/modules/rgn-engine/internal/rgn/engine/session/execution/service_update.h": {
+      "bytes": 10264,
+      "sha256": "c55a6c4ccfe7ea301079fe9d8288311f63b874918510eb2dfe2955754f6d13a3",
+      "member": "final-linux/source/modules/rgn-engine/internal/rgn/engine/session/execution/service_update.h"
+    },
+    "final-windows/source/modules/rgn-engine/internal/rgn/motion/control/driven_preparation.h": {
+      "bytes": 12330,
+      "sha256": "ea2956106054001119e6d1f1bf964585c4bf95651b761ce4806e9bdeee443585",
+      "member": "final-linux/source/modules/rgn-engine/internal/rgn/motion/control/driven_preparation.h"
+    },
+    "final-windows/source/modules/rgn-engine/src/engine/session/execution/service_cohort.cpp": {
+      "bytes": 16990,
+      "sha256": "8b56637953c510f6574b6883ca66f848302ca62a0e8fb2c1d853cc235b8e73da",
+      "member": "final-linux/source/modules/rgn-engine/src/engine/session/execution/service_cohort.cpp"
+    },
+    "final-windows/source/test/lab/tests/support/shared_scene/service.h": {
+      "bytes": 24826,
+      "sha256": "e0ba08a88d18142ab75e7b93d0e98c472fe5ab391e11cbbf3442d36e9a278b6e",
+      "member": "final-linux/source/test/lab/tests/support/shared_scene/service.h"
+    },
+    "format.json": {
+      "bytes": 778,
+      "sha256": "ea6a43d9a996408e95aa6cc3908dc68ba58f27f7aba4c567423fbc16ce941ce7",
+      "member": "format.json"
+    },
+    "format.py": {
+      "bytes": 811,
+      "sha256": "92cde0dacca775fae14a638d9ff4f9a736bb12fe41f753961f577163fa0ab059",
+      "member": "format.py"
+    },
+    "format_candidate.py": {
+      "bytes": 455,
+      "sha256": "ee3dfb9b9e1d68faa5d24082a999a832c6ec4d95e2b591efead910705c0ab662",
+      "member": "format_candidate.py"
+    },
+    "joint-linux/command.json": {
+      "bytes": 791,
+      "sha256": "eedfec7c010865e6a9cc08f174553b750b346d1071d1bb5d8d7137e94a7ed249",
+      "member": "joint-linux/command.json"
+    },
+    "joint-linux/compression.json": {
+      "bytes": 315,
+      "sha256": "14026696b67528c91c6ac169f55d33de81ba96a9eda10b18d7f32d2390d964e2",
+      "member": "joint-linux/compression.json"
+    },
+    "joint-linux/development/20261102-154052-3a6313e4/build.log": {
+      "bytes": 202,
+      "sha256": "6a98f12e7572ea7b9331bb7479648702c49e1c3dcf3630719760c5b9c9f6f40a",
+      "member": "joint-linux/development/20261102-154052-3a6313e4/build.log"
+    },
+    "joint-linux/development/20261102-154052-3a6313e4/catalog.log.xz": {
+      "bytes": 16356,
+      "sha256": "9b126ad1c6e93d3c51651a6a8a91f7dc783ff9801b57b5f4ab557a6d73843954",
+      "member": "baseline-linux/development/20261102-151918-84603d87/catalog.log.xz"
+    },
+    "joint-linux/development/20261102-154052-3a6313e4/diff.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "member": "baseline-linux/development/20261102-151918-84603d87/diff.log"
+    },
+    "joint-linux/development/20261102-154052-3a6313e4/regression.json": {
+      "bytes": 12690,
+      "sha256": "b963b813ee8786e385d0789ea7ad5562e34a812ae998b766ac17885cef1d20cc",
+      "member": "joint-linux/development/20261102-154052-3a6313e4/regression.json"
+    },
+    "joint-linux/development/20261102-154052-3a6313e4/revision.log": {
+      "bytes": 41,
+      "sha256": "2283023e8446136f9ba13daafa8264ff3724e24c76971c79428a253082d79ee6",
+      "member": "baseline-linux/development/20261102-151918-84603d87/revision.log"
+    },
+    "joint-linux/development/20261102-154052-3a6313e4/tests.log": {
+      "bytes": 1054,
+      "sha256": "bc00ac92301bb02966fb499b07f08f678a39132ba23aabbe5c6e60f2c8175335",
+      "member": "joint-linux/development/20261102-154052-3a6313e4/tests.log"
+    },
+    "joint-linux/development/20261102-154052-3a6313e4/tests.xml": {
+      "bytes": 7062,
+      "sha256": "bb0f20ebf3a8e45fc0406d65bc4eebc78f73d0aa1a7673ec87f6f1833962193b",
+      "member": "joint-linux/development/20261102-154052-3a6313e4/tests.xml"
+    },
+    "joint-linux/development.log": {
+      "bytes": 343,
+      "sha256": "273628fa186f89d8c73dec70c4e053dae1c16b980d162abbb635d2f129d587c5",
+      "member": "joint-linux/development.log"
+    },
+    "joint-linux/inputs.json": {
+      "bytes": 550,
+      "sha256": "b9c7b5f66d9f51301515a35f72011a8dcb66eee96d6226cdc111bc0c49bfaeb1",
+      "member": "joint-linux/inputs.json"
+    },
+    "joint-linux/native.log.xz": {
+      "bytes": 3932,
+      "sha256": "b961e01a895b764996e86c2c19b491c401a871cdc04973c559d602f99b7591ad",
+      "member": "joint-linux/native.log.xz"
+    },
+    "joint-linux/source/modules/rgn-engine/internal/rgn/engine/session/execution/service_update.h": {
+      "bytes": 10264,
+      "sha256": "c55a6c4ccfe7ea301079fe9d8288311f63b874918510eb2dfe2955754f6d13a3",
+      "member": "final-linux/source/modules/rgn-engine/internal/rgn/engine/session/execution/service_update.h"
+    },
+    "joint-linux/source/modules/rgn-engine/internal/rgn/motion/control/driven_preparation.h": {
+      "bytes": 12330,
+      "sha256": "ea2956106054001119e6d1f1bf964585c4bf95651b761ce4806e9bdeee443585",
+      "member": "final-linux/source/modules/rgn-engine/internal/rgn/motion/control/driven_preparation.h"
+    },
+    "joint-linux/source/modules/rgn-engine/src/engine/session/execution/service_cohort.cpp": {
+      "bytes": 16990,
+      "sha256": "8b56637953c510f6574b6883ca66f848302ca62a0e8fb2c1d853cc235b8e73da",
+      "member": "final-linux/source/modules/rgn-engine/src/engine/session/execution/service_cohort.cpp"
+    },
+    "joint-linux/source/test/lab/tests/support/shared_scene/service.h": {
+      "bytes": 26782,
+      "sha256": "7f9e2dcf2b63503c6796196a00b54f315f29bc420876ffddb3811a212a0960c2",
+      "member": "joint-linux/source/test/lab/tests/support/shared_scene/service.h"
+    },
+    "joint-windows/command.json": {
+      "bytes": 943,
+      "sha256": "ccfa1b95b14ae8b9acadd38e254bcf306bff681631c33640264b91c2934abeba",
+      "member": "joint-windows/command.json"
+    },
+    "joint-windows/compression.json": {
+      "bytes": 329,
+      "sha256": "319704b19410dfcda2cf94257335caeac7ca8bb2ce935f9a586b246c325c0bec",
+      "member": "joint-windows/compression.json"
+    },
+    "joint-windows/development/20261102-154049-b51b35cf/build.log": {
+      "bytes": 211,
+      "sha256": "f9265b06f3139147edd9d00f1939627aafc742016056d4d3214801780200a38e",
+      "member": "joint-windows/development/20261102-154049-b51b35cf/build.log"
+    },
+    "joint-windows/development/20261102-154049-b51b35cf/catalog.log.xz": {
+      "bytes": 17204,
+      "sha256": "995cbce78df298e6be8a4ded0f585d1dc6eba17f340ac0db0e25cd1df05aa8d3",
+      "member": "baseline-windows/development/20261102-151909-5f875985/catalog.log.xz"
+    },
+    "joint-windows/development/20261102-154049-b51b35cf/diff.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "member": "baseline-linux/development/20261102-151918-84603d87/diff.log"
+    },
+    "joint-windows/development/20261102-154049-b51b35cf/regression.json": {
+      "bytes": 15781,
+      "sha256": "2baf1cf0d42a737d21d65574ab72ea33d01ff2c2c0f55e79371e8422967cf3e6",
+      "member": "joint-windows/development/20261102-154049-b51b35cf/regression.json"
+    },
+    "joint-windows/development/20261102-154049-b51b35cf/revision.log": {
+      "bytes": 41,
+      "sha256": "2283023e8446136f9ba13daafa8264ff3724e24c76971c79428a253082d79ee6",
+      "member": "baseline-linux/development/20261102-151918-84603d87/revision.log"
+    },
+    "joint-windows/development/20261102-154049-b51b35cf/tests.log": {
+      "bytes": 914,
+      "sha256": "28fda03e69e0c061ab6af605eb0791e964fb93caf09999f68b7a1aadfbbc665a",
+      "member": "joint-windows/development/20261102-154049-b51b35cf/tests.log"
+    },
+    "joint-windows/development/20261102-154049-b51b35cf/tests.xml": {
+      "bytes": 7167,
+      "sha256": "5d08d8d49696db675fe47a6bd5231b497e4d584a011cc70510c15df506ae5297",
+      "member": "joint-windows/development/20261102-154049-b51b35cf/tests.xml"
+    },
+    "joint-windows/development.log": {
+      "bytes": 408,
+      "sha256": "08b7fe9da3c9896c1f94445122bc92420b6931809446d43776c1a87ce2dcbe3d",
+      "member": "joint-windows/development.log"
+    },
+    "joint-windows/inputs.json": {
+      "bytes": 556,
+      "sha256": "9ee3f9b55b06c633681970a9de9992924881459eb813de2e0b0428ed8333685d",
+      "member": "joint-windows/inputs.json"
+    },
+    "joint-windows/native.log.xz": {
+      "bytes": 3916,
+      "sha256": "0a056ccf2b9880a1589f2349c117c9559d8dadd86f46bfa26d81445c4a8302f9",
+      "member": "joint-windows/native.log.xz"
+    },
+    "joint-windows/source/modules/rgn-engine/internal/rgn/engine/session/execution/service_update.h": {
+      "bytes": 10264,
+      "sha256": "c55a6c4ccfe7ea301079fe9d8288311f63b874918510eb2dfe2955754f6d13a3",
+      "member": "final-linux/source/modules/rgn-engine/internal/rgn/engine/session/execution/service_update.h"
+    },
+    "joint-windows/source/modules/rgn-engine/internal/rgn/motion/control/driven_preparation.h": {
+      "bytes": 12330,
+      "sha256": "ea2956106054001119e6d1f1bf964585c4bf95651b761ce4806e9bdeee443585",
+      "member": "final-linux/source/modules/rgn-engine/internal/rgn/motion/control/driven_preparation.h"
+    },
+    "joint-windows/source/modules/rgn-engine/src/engine/session/execution/service_cohort.cpp": {
+      "bytes": 16990,
+      "sha256": "8b56637953c510f6574b6883ca66f848302ca62a0e8fb2c1d853cc235b8e73da",
+      "member": "final-linux/source/modules/rgn-engine/src/engine/session/execution/service_cohort.cpp"
+    },
+    "joint-windows/source/test/lab/tests/support/shared_scene/service.h": {
+      "bytes": 26782,
+      "sha256": "7f9e2dcf2b63503c6796196a00b54f315f29bc420876ffddb3811a212a0960c2",
+      "member": "joint-linux/source/test/lab/tests/support/shared_scene/service.h"
+    },
+    "linux-storage.json": {
+      "bytes": 101,
+      "sha256": "c4dfb49c71a5c6e52d2642cb7bee3a9c3fd88c7f52abd6017230c1df6d228904",
+      "member": "linux-storage.json"
+    },
+    "native.csv": {
+      "bytes": 183,
+      "sha256": "10c17a64d64ccbec54891291328c96574b67faeafd44ad3c7cdb43a4d0522ca0",
+      "member": "native.csv"
+    },
+    "plan.json": {
+      "bytes": 586,
+      "sha256": "785e83bc95458631c627a374037239ec303cd0af6aad2bf01b73eb35f0ad6f88",
+      "member": "plan.json"
+    },
+    "qualification.json": {
+      "bytes": 113909,
+      "sha256": "cc41a596d1164b94c2157ed68a377eb3c0928da4e050c8f5ec908bb2f70834ae",
+      "member": "qualification.json"
+    },
+    "reference/final-linux/native.log.xz": {
+      "bytes": 82360,
+      "sha256": "65f22addb841f126d5e68e62e73b6d1dc3387b16ff74c9cce410343accea270f",
+      "member": "reference/final-linux/native.log.xz"
+    },
+    "reference/final-windows/native.log.xz": {
+      "bytes": 82528,
+      "sha256": "813e345715d88c351d47dfc3a7717bdda9cfd1a7fef9d4046e335b6275df6234",
+      "member": "reference/final-windows/native.log.xz"
+    },
+    "reference/permutation-linux/native.log.xz": {
+      "bytes": 3464,
+      "sha256": "9383fca2b9a39c3924f90cc29edb1a7b3e5c6c64cfe0df41ba4d6fc403e3e728",
+      "member": "reference/permutation-linux/native.log.xz"
+    },
+    "reference/permutation-windows/native.log.xz": {
+      "bytes": 3464,
+      "sha256": "5077695a06c0a619c317175e617396790d46a98c6785ff1212ff48224d0d229c",
+      "member": "reference/permutation-windows/native.log.xz"
+    },
+    "render-initial.json": {
+      "bytes": 704,
+      "sha256": "8acef288b58a8d2bde550b5426fbc85a22575fb7684897c74f0c22204ff21dab",
+      "member": "render-initial.json"
+    },
+    "render-initial.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "member": "baseline-linux/development/20261102-151918-84603d87/diff.log"
+    },
+    "render-initial.png": {
+      "bytes": 77009,
+      "sha256": "c52c911ca2ae42f915f273b4e01bbbec301c9be2a927aa9355d0bdabb5c2211d",
+      "member": "render-initial.png"
+    },
+    "render.json": {
+      "bytes": 704,
+      "sha256": "10ad599c05f8a7798eae5d1dbee921586d2e6a9a315b7cfe8edf04026384282d",
+      "member": "render.json"
+    },
+    "render.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "member": "baseline-linux/development/20261102-151918-84603d87/diff.log"
+    },
+    "render.py": {
+      "bytes": 1145,
+      "sha256": "3373db0387d4ea035d456219f5952d1b6420de7a70e6acb9c1b52e4a3fa3b2d8",
+      "member": "render.py"
+    },
+    "restore.json": {
+      "bytes": 1432,
+      "sha256": "f56b591f98dfdece0750e9ad7abc35472e65b069c7add170e47c0ff01888b309",
+      "member": "restore.json"
+    },
+    "retire_linux.py": {
+      "bytes": 2781,
+      "sha256": "4d5301bf5774cde1d2de11476dda13452e1eaa4fa2c42b5f9bf1da9973e8cf21",
+      "member": "retire_linux.py"
+    },
+    "review-final/modules_rgn-engine_src_engine_session_execution_service_cohort.cpp-cognitive.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "member": "baseline-linux/development/20261102-151918-84603d87/diff.log"
+    },
+    "review-final/modules_rgn-engine_src_engine_session_execution_service_cohort.cpp-strict.log": {
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41",
+      "member": "review-final/modules_rgn-engine_src_engine_session_execution_service_cohort.cpp-strict.log"
+    },
+    "review-final/results.json": {
+      "bytes": 7509,
+      "sha256": "029c2d0a8da43436b8c78bbd8ad2a28f8f9d5c014bc0fea475276e2f56f7fcac",
+      "member": "review-final/results.json"
+    },
+    "review-final/source/modules/rgn-engine/src/engine/session/execution/service_cohort.cpp": {
+      "bytes": 16990,
+      "sha256": "8b56637953c510f6574b6883ca66f848302ca62a0e8fb2c1d853cc235b8e73da",
+      "member": "final-linux/source/modules/rgn-engine/src/engine/session/execution/service_cohort.cpp"
+    },
+    "review-final/source/test/lab/tests/support/shared_scene/service.h": {
+      "bytes": 24826,
+      "sha256": "e0ba08a88d18142ab75e7b93d0e98c472fe5ab391e11cbbf3442d36e9a278b6e",
+      "member": "final-linux/source/test/lab/tests/support/shared_scene/service.h"
+    },
+    "review-final/test_lab_tests_support_shared_scene_service.h-cognitive.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "member": "baseline-linux/development/20261102-151918-84603d87/diff.log"
+    },
+    "review-final/test_lab_tests_support_shared_scene_service.h-strict.log": {
+      "bytes": 231,
+      "sha256": "4aed696a0bf4f3255068d43dbac9c52638e48fb09a64d000bd05567d640b94b9",
+      "member": "review-final/test_lab_tests_support_shared_scene_service.h-strict.log"
+    },
+    "review-initial/modules_rgn-engine_internal_rgn_engine_session_execution_service_update.h-cognitive.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "member": "baseline-linux/development/20261102-151918-84603d87/diff.log"
+    },
+    "review-initial/modules_rgn-engine_internal_rgn_engine_session_execution_service_update.h-strict.log": {
+      "bytes": 228,
+      "sha256": "54bb77e56191650d3bc3a2dcd0eae39badc2d55c29f9bb64e2b407d182bbd6bf",
+      "member": "review-initial/modules_rgn-engine_internal_rgn_engine_session_execution_service_update.h-strict.log"
+    },
+    "review-initial/modules_rgn-engine_internal_rgn_motion_control_driven_preparation.h-cognitive.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "member": "baseline-linux/development/20261102-151918-84603d87/diff.log"
+    },
+    "review-initial/modules_rgn-engine_internal_rgn_motion_control_driven_preparation.h-strict.log": {
+      "bytes": 228,
+      "sha256": "54bb77e56191650d3bc3a2dcd0eae39badc2d55c29f9bb64e2b407d182bbd6bf",
+      "member": "review-initial/modules_rgn-engine_internal_rgn_engine_session_execution_service_update.h-strict.log"
+    },
+    "review-initial/modules_rgn-engine_src_engine_session_execution_service_cohort.cpp-cognitive.log": {
+      "bytes": 737,
+      "sha256": "7df1b575c3442d99b6dc07f44c41b54c02d2150b9fcad02b46cf9b5903b718bf",
+      "member": "review-initial/modules_rgn-engine_src_engine_session_execution_service_cohort.cpp-cognitive.log"
+    },
+    "review-initial/modules_rgn-engine_src_engine_session_execution_service_cohort.cpp-strict.log": {
+      "bytes": 725,
+      "sha256": "de98bbe407f60f0436b545759276ddf5622ba34d51377c47169700e1dbc0b37d",
+      "member": "review-initial/modules_rgn-engine_src_engine_session_execution_service_cohort.cpp-strict.log"
+    },
+    "review-initial/results.json": {
+      "bytes": 13636,
+      "sha256": "7249b58c5a7fc64f442c15f6f6add2af9da2d922fd85d0c89d70db212116e4d3",
+      "member": "review-initial/results.json"
+    },
+    "review-initial/source/modules/rgn-engine/internal/rgn/engine/session/execution/service_update.h": {
+      "bytes": 10264,
+      "sha256": "c55a6c4ccfe7ea301079fe9d8288311f63b874918510eb2dfe2955754f6d13a3",
+      "member": "final-linux/source/modules/rgn-engine/internal/rgn/engine/session/execution/service_update.h"
+    },
+    "review-initial/source/modules/rgn-engine/internal/rgn/motion/control/driven_preparation.h": {
+      "bytes": 12330,
+      "sha256": "ea2956106054001119e6d1f1bf964585c4bf95651b761ce4806e9bdeee443585",
+      "member": "final-linux/source/modules/rgn-engine/internal/rgn/motion/control/driven_preparation.h"
+    },
+    "review-initial/source/modules/rgn-engine/src/engine/session/execution/service_cohort.cpp": {
+      "bytes": 16984,
+      "sha256": "fe6eec061cd6fd268909b9e411aad59da881606ea334256a15ad18f0b30fddb1",
+      "member": "candidate/modules/rgn-engine/src/engine/session/execution/service_cohort.cpp"
+    },
+    "review-initial/source/test/lab/tests/support/shared_scene/service.h": {
+      "bytes": 24667,
+      "sha256": "2510fa4a14e029adf315bb367bed413930a460d7a088c7bfa3e9c1641273938e",
+      "member": "candidate/test/lab/tests/support/shared_scene/service.h"
+    },
+    "review-initial/test_lab_tests_support_shared_scene_service.h-cognitive.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "member": "baseline-linux/development/20261102-151918-84603d87/diff.log"
+    },
+    "review-initial/test_lab_tests_support_shared_scene_service.h-strict.log": {
+      "bytes": 231,
+      "sha256": "4aed696a0bf4f3255068d43dbac9c52638e48fb09a64d000bd05567d640b94b9",
+      "member": "review-final/test_lab_tests_support_shared_scene_service.h-strict.log"
+    },
+    "review-joint/results.json": {
+      "bytes": 4601,
+      "sha256": "94af50776eb0d71494322f402ab35d0bfbbe4c6d220ed0a220f40838cae2e4bd",
+      "member": "review-joint/results.json"
+    },
+    "review-joint/source/test/lab/tests/support/shared_scene/service.h": {
+      "bytes": 26782,
+      "sha256": "7f9e2dcf2b63503c6796196a00b54f315f29bc420876ffddb3811a212a0960c2",
+      "member": "joint-linux/source/test/lab/tests/support/shared_scene/service.h"
+    },
+    "review-joint/test_lab_tests_support_shared_scene_service.h-cognitive.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "member": "baseline-linux/development/20261102-151918-84603d87/diff.log"
+    },
+    "review-joint/test_lab_tests_support_shared_scene_service.h-strict.log": {
+      "bytes": 231,
+      "sha256": "4aed696a0bf4f3255068d43dbac9c52638e48fb09a64d000bd05567d640b94b9",
+      "member": "review-final/test_lab_tests_support_shared_scene_service.h-strict.log"
+    },
+    "review-qualified.json": {
+      "bytes": 14263,
+      "sha256": "270b9bb538fb19491d957b9b5824de1ba6aec8e68857b1b01e968654ad24c48a",
+      "member": "review-qualified.json"
+    },
+    "review.py": {
+      "bytes": 2327,
+      "sha256": "3715838afb35ea99bc4818fbf486ffa6006d05bd2e9c2a1e40ebf8c72d0f2f2d",
+      "member": "review.py"
+    },
+    "scratch-high-water.json": {
+      "bytes": 98,
+      "sha256": "e981ebe7608e45f85a5a4666e00edde2deb161f2732ef020bd9270cf7d5ec2ad",
+      "member": "scratch-high-water.json"
+    },
+    "smoke-windows/command.json": {
+      "bytes": 943,
+      "sha256": "626e7668b1d1fa9f057304be487cc46d7956118bdce2fac65d1032ec61f80ae7",
+      "member": "smoke-windows/command.json"
+    },
+    "smoke-windows/compression.json": {
+      "bytes": 329,
+      "sha256": "a57451ca029728c944760cae299fa1d3bcdf212755f1f33aeeb25440e5c2a1cd",
+      "member": "smoke-windows/compression.json"
+    },
+    "smoke-windows/development/20261102-152817-4e61a510/build.log": {
+      "bytes": 1558,
+      "sha256": "f6c2173ae5d491ece9cf48e5e683a17b593dc5b4b8b4bf0d9748bf417aff141a",
+      "member": "smoke-windows/development/20261102-152817-4e61a510/build.log"
+    },
+    "smoke-windows/development/20261102-152817-4e61a510/catalog.log.xz": {
+      "bytes": 17204,
+      "sha256": "995cbce78df298e6be8a4ded0f585d1dc6eba17f340ac0db0e25cd1df05aa8d3",
+      "member": "baseline-windows/development/20261102-151909-5f875985/catalog.log.xz"
+    },
+    "smoke-windows/development/20261102-152817-4e61a510/diff.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "member": "baseline-linux/development/20261102-151918-84603d87/diff.log"
+    },
+    "smoke-windows/development/20261102-152817-4e61a510/regression.json": {
+      "bytes": 15781,
+      "sha256": "4ab2d3ab93223b34c6cc522ad93d3b09b6d69184c0bc783c23cad6afeeba20ba",
+      "member": "smoke-windows/development/20261102-152817-4e61a510/regression.json"
+    },
+    "smoke-windows/development/20261102-152817-4e61a510/revision.log": {
+      "bytes": 41,
+      "sha256": "2283023e8446136f9ba13daafa8264ff3724e24c76971c79428a253082d79ee6",
+      "member": "baseline-linux/development/20261102-151918-84603d87/revision.log"
+    },
+    "smoke-windows/development/20261102-152817-4e61a510/tests.log": {
+      "bytes": 914,
+      "sha256": "4f074a4d7325efa20470dde7227609bffae2b1fa4466c51dd163d7f4b6ca520d",
+      "member": "smoke-windows/development/20261102-152817-4e61a510/tests.log"
+    },
+    "smoke-windows/development/20261102-152817-4e61a510/tests.xml": {
+      "bytes": 7169,
+      "sha256": "a09eaf052ffdbb0b269066c2e97c271bc68b4535fc9497b14b6f620e1ec16771",
+      "member": "smoke-windows/development/20261102-152817-4e61a510/tests.xml"
+    },
+    "smoke-windows/development.log": {
+      "bytes": 409,
+      "sha256": "5681a100e942c1330c328cebb233f52d8e6ffff0133fbbd87211da9d256eaf9d",
+      "member": "smoke-windows/development.log"
+    },
+    "smoke-windows/inputs.json": {
+      "bytes": 556,
+      "sha256": "8be94995ce0554e8f7001fa0b1f0db62947f20bc0af82511e8d1c325b75c9865",
+      "member": "smoke-windows/inputs.json"
+    },
+    "smoke-windows/native.log.xz": {
+      "bytes": 3892,
+      "sha256": "0718fd0b6ed5eeecc0cb63d6bac4854a519bd5ffad94628123ad558cfcf6ae84",
+      "member": "smoke-windows/native.log.xz"
+    },
+    "smoke-windows/source/modules/rgn-engine/internal/rgn/engine/session/execution/service_update.h": {
+      "bytes": 10264,
+      "sha256": "c55a6c4ccfe7ea301079fe9d8288311f63b874918510eb2dfe2955754f6d13a3",
+      "member": "final-linux/source/modules/rgn-engine/internal/rgn/engine/session/execution/service_update.h"
+    },
+    "smoke-windows/source/modules/rgn-engine/internal/rgn/motion/control/driven_preparation.h": {
+      "bytes": 12330,
+      "sha256": "ea2956106054001119e6d1f1bf964585c4bf95651b761ce4806e9bdeee443585",
+      "member": "final-linux/source/modules/rgn-engine/internal/rgn/motion/control/driven_preparation.h"
+    },
+    "smoke-windows/source/modules/rgn-engine/src/engine/session/execution/service_cohort.cpp": {
+      "bytes": 16984,
+      "sha256": "fe6eec061cd6fd268909b9e411aad59da881606ea334256a15ad18f0b30fddb1",
+      "member": "candidate/modules/rgn-engine/src/engine/session/execution/service_cohort.cpp"
+    },
+    "smoke-windows/source/test/lab/tests/support/shared_scene/service.h": {
+      "bytes": 24667,
+      "sha256": "2510fa4a14e029adf315bb367bed413930a460d7a088c7bfa3e9c1641273938e",
+      "member": "candidate/test/lab/tests/support/shared_scene/service.h"
+    },
+    "source-swap.json": {
+      "bytes": 1064,
+      "sha256": "52f9192719f85c3876c1755bfed76eb9676b81d4c37939655fb10bb3255b10ed",
+      "member": "source-swap.json"
+    },
+    "stage_prediction.py": {
+      "bytes": 3818,
+      "sha256": "d74002c295cb5b1c3d1cc798f13c96ce15f1ca2a47827775f6b5df5bd7863ab2",
+      "member": "stage_prediction.py"
+    },
+    "update_docs.py": {
+      "bytes": 3917,
+      "sha256": "3afc9aaf61a52895e687d345e0245aee091d9f4579a61b61b520fd533a422343",
+      "member": "update_docs.py"
+    },
+    "verify_retirement.py": {
+      "bytes": 1136,
+      "sha256": "a9eaa87bc33d8bfbd2542cb6911f6a684d9c23131409a28bfcc3bb5de0eca11b",
+      "member": "verify_retirement.py"
+    }
+  }
+}

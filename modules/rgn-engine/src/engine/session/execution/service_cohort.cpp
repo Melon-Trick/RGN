@@ -8,6 +8,7 @@
 #include <rgn/framework/memory/budget_allocator.h>
 #include <rgn/framework/registry/slot_generation.h>
 #include <rgn/motion/control/controller_step_transaction.h>
+#include <rgn/motion/control/driven_preparation.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
 #include <rgn/motion/control/navigation_driven_step_receipt.h>
@@ -35,6 +36,7 @@ struct engine_detail::ServiceUpdate::MovementBatch final : IServiceCohortPublica
         std::uint64_t generation{}, nextGeneration{};
         std::size_t segment{};
         std::optional<motion_detail::ControllerTrackingState> tracking;
+        std::optional<motion_detail::DrivenPreparedIntent> intent;
         MovementState observed;
         Movement::PreparedMovement candidate;
         NavigationServiceOutput output;
@@ -48,6 +50,8 @@ struct engine_detail::ServiceUpdate::MovementBatch final : IServiceCohortPublica
     std::span<NavigationServiceOutput> outputs;
     foundation_detail::BudgetVector<Item> items;
     foundation_detail::BudgetVector<std::size_t> order;
+    foundation_detail::BudgetVector<ServiceCohortIntent> intents;
+    foundation_detail::BudgetVector<ServiceCohortResponse> responses;
     bool published{};
 
     MovementBatch(Implementation& owner,
@@ -55,7 +59,8 @@ struct engine_detail::ServiceUpdate::MovementBatch final : IServiceCohortPublica
                   float dt,
                   std::span<NavigationServiceOutput> result)
         : service(owner), inputs(source), interval(dt), outputs(result),
-          items(owner.agentMemory.get()), order(owner.agentMemory.get()) {}
+          items(owner.agentMemory.get()), order(owner.agentMemory.get()),
+          intents(owner.agentMemory.get()), responses(owner.agentMemory.get()) {}
     MovementBatch(const MovementBatch&) = delete;
     MovementBatch& operator=(const MovementBatch&) = delete;
     MovementBatch(MovementBatch&&) = delete;
@@ -87,6 +92,8 @@ struct engine_detail::ServiceUpdate::MovementBatch final : IServiceCohortPublica
         try {
             items.reserve(inputs.size());
             order.reserve(inputs.size());
+            intents.reserve(inputs.size());
+            responses.resize(inputs.size());
             for (std::size_t i = 0; i < inputs.size(); ++i) {
                 items.emplace_back(inputs[i], i);
                 order.push_back(i);
@@ -146,24 +153,86 @@ struct engine_detail::ServiceUpdate::MovementBatch final : IServiceCohortPublica
         }
         return std::nullopt;
     }
-    std::optional<ServiceCohortResult> prepareMember(Item& item) {
+    std::optional<ServiceCohortResult> prepareIntent(Item& item) const {
         if (!current(item))
             return failure(ServiceCohortStatus::memberRefused,
                            item.index,
                            ServiceCohortMemberStatus::stalePublication);
-        const auto& input = item.input->dynamics;
-        if (!input.valid())
-            return failure(ServiceCohortStatus::memberRefused,
-                           item.index,
-                           ServiceCohortMemberStatus::invalidInput);
+        const auto& input = *item.input;
+        const auto status = motion_detail::drivenResponseRequestStatus(
+            item.target->controller, input.settings, input.observed, interval);
+        if (status != NavigationDrivenStatus::advanced) {
+            auto result = failure(ServiceCohortStatus::memberRefused,
+                                  item.index,
+                                  ServiceCohortMemberStatus::invalidInput);
+            result.driven = status;
+            return result;
+        }
         if (!service.remainingRouteCurrent(*item.target, item.segment))
             return failure(ServiceCohortStatus::memberRefused,
                            item.index,
                            ServiceCohortMemberStatus::staleRoute);
         item.tracking.emplace(item.target->controller);
         item.observed = input.observed.movementState();
+        item.intent = motion_detail::DrivenPreparedIntent::capture(
+            item.target->controller, item.observed, interval);
+        if (!item.intent) {
+            auto result = failure(ServiceCohortStatus::memberRefused,
+                                  item.index,
+                                  ServiceCohortMemberStatus::movementRejected);
+            result.driven = NavigationDrivenStatus::commandRejected;
+            return result;
+        }
+        return std::nullopt;
+    }
+    struct ResponseSource {
+        const ServiceCohortResponse& response;
+        std::optional<NavigationDrivenState>
+        operator()(const NavigationDrivenSettings&, const NavigationDrivenState&, float) const {
+            return response.next;
+        }
+    };
+    class ResponsePreparation final : public motion_detail::IDrivenMovementPreparation {
+    public:
+        ResponsePreparation(const motion_detail::DrivenPreparedIntent& intent,
+                            const ServiceCohortResponse& response)
+            : intent_(intent), response_(response) {}
+        bool valid() const noexcept override {
+            return !used_;
+        }
+        NavigationDrivenMovement
+        prepare(MovementController& controller,
+                const NavigationDrivenSettings& settings,
+                const NavigationDrivenState& observed,
+                float duration,
+                std::optional<NavigationDrivenStepOrigin>& origin) const override {
+            origin.reset();
+            if (std::exchange(used_, true))
+                return {};
+            return motion_detail::prepareDrivenResponse(controller,
+                                                        settings,
+                                                        observed,
+                                                        duration,
+                                                        response_.modelSteps,
+                                                        ResponseSource{response_},
+                                                        origin,
+                                                        &intent_);
+        }
+
+    private:
+        const motion_detail::DrivenPreparedIntent& intent_;
+        const ServiceCohortResponse& response_;
+        mutable bool used_{};
+    };
+    std::optional<ServiceCohortResult> prepareMember(Item& item) {
+        if (!current(item))
+            return failure(ServiceCohortStatus::memberRefused,
+                           item.index,
+                           ServiceCohortMemberStatus::stalePublication);
+        const auto& input = *item.input;
+        ResponsePreparation producer{*item.intent, responses[item.index]};
         const Implementation::StepContext::DrivenInput binding{
-            *input.preparation, input.settings, input.observed};
+            producer, input.settings, input.observed};
         std::optional<NavigationDrivenStepReceipt> receipt;
         Implementation::StepContext context{service,
                                             *item.target,
@@ -218,11 +287,8 @@ struct engine_detail::ServiceUpdate::MovementBatch final : IServiceCohortPublica
         static_assert(std::is_nothrow_swappable_v<ServiceCompletionEvidence>);
         published = true;
         for (auto& item : items) {
-            const auto& input = item.input->dynamics;
-            const Implementation::StepContext::DrivenInput binding{
-                *input.preparation, input.settings, input.observed};
             Implementation::StepContext context{
-                service, *item.target, item.input->agent, item.observed, interval, &binding, {}};
+                service, *item.target, item.input->agent, item.observed, interval, nullptr, {}};
             Movement{context}.publishMovement(std::move(item.candidate));
             item.target->invalidateMovementCompletion();
             auto& receipt = item.input->completion;
@@ -237,11 +303,22 @@ struct engine_detail::ServiceUpdate::MovementBatch final : IServiceCohortPublica
         }
         return true;
     }
-    ServiceCohortResult execute(IServiceCohortAdmission& admission) {
+    ServiceCohortResult execute(IServiceCohortPreparation& preparation,
+                                IServiceCohortAdmission& admission) {
         if (const auto result = shape())
             return *result;
         if (const auto result = bind())
             return *result;
+        for (const auto index : order)
+            if (const auto result = prepareIntent(items[index]))
+                return *result;
+        for (const auto& item : items)
+            intents.push_back({item.input->agent,
+                               item.intent->movement(),
+                               item.input->settings,
+                               item.input->observed});
+        if (!preparation.prepare(intents, interval, responses))
+            return failure(ServiceCohortStatus::preparationRefused);
         for (const auto index : order)
             if (const auto result = prepareMember(items[index]))
                 return *result;
@@ -259,10 +336,11 @@ engine_detail::ServiceUpdate::updateAll(NavigationService& service,
                                         std::span<const ServiceCohortInput> inputs,
                                         float interval,
                                         std::span<NavigationServiceOutput> outputs,
+                                        IServiceCohortPreparation& preparation,
                                         IServiceCohortAdmission& admission) {
     if (!service.implementation_)
         return {};
     MovementBatch batch{*service.implementation_, inputs, interval, outputs};
-    return batch.execute(admission);
+    return batch.execute(preparation, admission);
 }
 } // namespace rgn

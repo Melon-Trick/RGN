@@ -70,7 +70,8 @@ capture possédée, replay isolé, quotas et refus.
 `lab-shared-scene` construit uniquement `rgn.lab-shared-scene` et sélectionne
 ses cinq situations de contacts entre trois agents dans un même solveur :
 face-à-face, croisement, dépassement, blocage et contact au sol. Ce témoin privé
-ne livre pas d’admission collective native. Composer avec `lab-physics-branch`
+ne livre aucun mode collectif public ; la préparation/admission interne reste
+dans son périmètre qualifié. Composer avec `lab-physics-branch`
 si la capture/le propriétaire physique partagé change ; cette composition
 préserve les deux targets et les six contrats sans doublon. Aucun Java, Python,
 Studio ou benchmark implicite. Pour modifier le catalogue, utiliser seulement
