@@ -385,3 +385,101 @@ représentation ou géométrie physique arbitraire.
 La construction Ground ne clôt ni les deux parcours Studio ni le produit :
 mouvements hôtes marche/saut/dash/vol, Volume/SVO, collision continue, suivi,
 smoothing/steering, multi-agent, longue distance et bindings restent au backlog.
+
+<a id="movement-models"></a>
+
+## Mouvements hôtes — première unité de T09
+
+Le socle natif contient désormais un contrat de modèle, un registre local par
+profil et `prepareMovement`. Les modèles configurés de marche, dash et saut
+partagent géométrie double, `SourceRevision`, `WorkBudget` et `WorkContext` avec
+la recherche. L'ancien contexte dédié à A* disparaît ; ni mouvement ni monde
+n'a besoin de dépendre d'A*. Aucun nouveau produit, SDK parallèle ou ancien
+contrôleur n'est réinstallé.
+
+### Contrats et choix
+
+- **État/requête.** Position, vitesse, support optionnel et identité d'état hôte
+  sous révision ; corps opaque et durée explicites. La position seule ne définit
+  pas l'identité d'un état de recherche. Les données supplémentaires de posture,
+  orientation ou ressources restent possédées par l'hôte, cohérentes et bornées.
+- **Modèle.** Instance configurée retenue ; prédiction, échantillon et enveloppe
+  d'un intervalle sont substituables. Le candidat est une valeur non modifiable
+  par ses accesseurs, avec requête/programme et révisions ; pas d'objet virtuel
+  ou allocation dynamique par action. Les tokens d'extension restent sous la
+  propriété/révision du modèle et de la source. Un modèle hôte non polynomial
+  est exercé sans branche supplémentaire dans le consommateur.
+- **Primitives natives.** Marche/dash : cubique d'Hermite en base Bézier, positions
+  et vitesses aux endpoints. La marche exige un support continu ; le dash exige
+  le respect des contacts déclarés aux endpoints, sans sol continu imposé. Les
+  profils choisissent leurs limites et durée ; le nom dash ne crée pas une
+  vitesse ou un changement de vitesse caché. Saut : même noyau, composante
+  verticale balistique sous gravité uniforme et changements de vitesse explicites
+  au départ/à l'arrivée. Les limites verticales portent sur la vitesse ascendante
+  de décollage et la valeur absolue de vitesse pré-contact à l'atterrissage.
+  L'hôte vérifie aussi sa capacité à réaliser les changements de vitesse.
+- **Validation.** `prepareMovement` contrôle entrées/configuration, révisions,
+  endpoints et leur vitesse/état, puis consulte le monde physique. Celui-ci
+  doit certifier tout le corps, contacts et capacités sur le mouvement entier.
+  Une couverture endpoints seule est `unsupported/coverage`. Les callbacks
+  synchrones et leurs vues ne s'échappent pas ; ils ne publient et n'appliquent
+  rien. Les métadonnées sont O(1), les propriétaires sérialisent leurs mutations.
+  Les révisions incluent configuration, géométrie et état hôte pertinents.
+- **Refus.** Crédits/quota épuisés, allocations échouées, révisions modifiées et
+  échecs de sampler restent latents, même si un callback les ignore et retourne
+  `ready`. Les exceptions sont traduites ; aucun candidat après refus. La cause
+  physique est conservée pour `refused/unsupported`, sans retry ou renouvellement.
+- **Ressources.** Les settings natifs, tolérances et quotas sont tous fournis.
+  L'arène PMR standard d'une préparation récupère son scratch même après exception.
+  Le quota compte les blocs amont, croissance/surcoût de l'arène compris, jusqu'au
+  retour ; libérer un conteneur n'y rembourse pas des crédits. Modèles conservés,
+  registres, données hôtes et ressource système sont hors de ce quota et restent
+  sous leurs propriétaires explicites. Les modèles natifs ne demandent aucun
+  scratch dans le cas d'une vue physique sans obstacles allouants. Ce n'est pas
+  une mesure de RSS ni une promesse sur les allocations d'une extension.
+
+Les courbes sont des primitives proposées, pas du smoothing de chemins déjà
+validés. Bornes de dérivées par enveloppe conservative des contrôles : elles
+peuvent refuser une primitive réalisable. Enveloppes de position par intervalles
+à arrondis extérieurs `nextafter`, sous doubles IEC 559 sans fast-math ; intervalle
+large peut nécessiter une subdivision hôte sous quota. L'erreur des endpoints
+est comparée aux tolérances publiques. Dépassements numériques refusent.
+Fondements/alternatives : S01/S02/S03, S50/S51/S52 et S18/S45/S03 dans
+[le catalogue](research/refoundation_sources.md), décisions D06–D08 de l'objectif.
+L'inclusion de la primitive numérique n'est pas une preuve de la physique d'un
+hôte arbitraire ; les implémentations hôtes doivent respecter ces contrats.
+
+### Validation et limites actuelles
+
+[Preuves ciblées](evidence/movement-models.zip) : onze CTests par OS (Windows/GCC
+13.1, Linux/GCC 13.3) : cinq mouvements, cinq A* après extraction du contexte et
+package ; consommateurs CMake installés compilés/exécutés sur les deux OS.
+Les cinq catégories mouvements passent aussi sous ASan/UBSan Linux avec détection
+des fuites et arrêt sur erreur. Les arguments et codes de sortie sont conservés.
+Les premiers lancements du pilote WSL instrumenté transmettaient mal les variables
+du shell ; ils ne qualifiaient aucun test. Le lancement final utilise des arguments
+directs `--exec`, sans shell intermédiaire. Aucun seuil n'a été modifié pour passer.
+
+1. **Extensions/profils** : registre vide, clés invalides/dupliquées/inconnues,
+   rétention, modèle hôte cosinus, capacités/coûts/priorités par profil, settings invalides.
+2. **Physique proposée** : supports, portée et vitesses de saut, plafond, dash
+   intercepté malgré endpoints libres et corps élargi ; variations échelle,
+   translation, axe et direction de parcours. Hôte de test à boîtes fixes,
+   subdivision d'enveloppes et témoin de collision, pas deux points échantillonnés.
+3. **Numérique** : comparaison analytique balistique/Hermite, 160 courbes avec
+   vitesses non nulles et 101 échantillons par sous-intervalle, translation à
+   10⁸, rotation de gravité, endpoints, constante à 10³⁰⁰ et subnormales,
+   refus des valeurs invalides/débordements. Cette campagne n'est pas une preuve
+   exhaustive de l'arithmétique sur tous les doubles.
+4. **Validité/protocole** : monde/modèle modifiés, révision rendue incohérente,
+   endpoints erronés, couverture partielle, absence de bornes/NaN, exceptions
+   et erreurs du sampler ignorées par l'hôte.
+5. **Ressources** : crédits exacts/insuffisants/cumulés, zéro scratch natif,
+   quota nul, refus amont et exceptions aval, allocations ignorées par callbacks,
+   libération après succès/refus/exception et copie de candidat.
+
+**T09 reste ouvert.** Aucune commande n'est encore appliquée et aucune arrivée
+n'est observée. Génération géométrique d'opportunités Ground, adaptation des états
+et actions à A*, parcours mixte appliqué/observé et profil représentatif restent
+à réaliser. La flamme Ground reste conservée ; ce lot n'annonce aucun gain CPU
+ni navigation Studio, Minecraft, Volume, multi-agent ou très longue distance.

@@ -334,7 +334,7 @@ void consumption(const char* fixture,const char* output) {
     require(forward.status==SearchStatus::found && reverse.status==SearchStatus::found && path.size()>2
         && std::abs(forward.cost-distance[goal])<1e-9 && std::abs(reverse.cost-forward.cost)<1e-9,"external A*/Dijkstra mismatch");
     GroundSearchSpace invalid(mesh,static_cast<std::uint32_t>(mesh.polygons().size()),{17,99});
-    WorkBudget grant(100); SearchContext context{grant,*std::pmr::new_delete_resource()};
+    WorkBudget grant(100); WorkContext context{grant,*std::pmr::new_delete_resource()};
     require(invalid.evaluate({0},context).status==SearchSourceStatus::invalid,"invalid goal admitted");
     std::printf("external-probe triangles=%zu polygons=%zu steps=%zu distance=%.17g temporary-peak=%zu retained=%zu work=%llu\n",
         geometry.size(),mesh.polygons().size(),path.size(),forward.cost,result.statistics.peakTemporaryBytes,

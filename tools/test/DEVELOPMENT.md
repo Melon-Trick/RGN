@@ -14,6 +14,15 @@ Les graphes de contrat ne qualifient pas encore Ground/Volume ni les mouvements.
 Voir [la portée](../../docs/kernel.md).
 
 Backend Ground privé : `^rgn[.]backend-` sélectionne ses cinq catégories.
+Mouvements : `^rgn[.]movement-` sélectionne extensions/profils, physique proposée,
+numérique, validité et ressources (cinq tests). Le lot d'extraction du contexte
+partagé utilise `"-Prgn.testRegex=^rgn[.][msk]"` : mouvements, cinq régressions A*
+et package seulement (onze tests). Il ne qualifie pas un parcours appliqué.
+La cible Linux optée `rgn.movement-sanitized` réutilise les objets instrumentés
+du kernel ; exécuter `extensions physical numerics validity resources`, sans
+campagne Ground/Studio supplémentaire. Pour WSL, transmettre les arguments
+directement avec `--exec` (par exemple via `subprocess.run`), sans les faire
+réinterpréter par un second shell. Conserver les codes de sortie de chaque cas.
 Pour le lot qui extrait la ressource mémoire partagée, utiliser
 `./gradlew :rgn-kernel:check "-Prgn.testRegex=^rgn[.][bks]"` : backend,
 régressions A* et package seulement (onze tests). Ces catégories ne qualifient

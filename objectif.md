@@ -67,6 +67,37 @@ ne pas supprimer ces exigences pour rendre la tâche artificiellement terminée.
   pas un bus mondial. Ne pas réinstaller l'ancien Engine ou ses cinq wrappers.
   S01/S02/S03 ; propriété et révisions S18/S12/S03.
 
+### Précisions d'implémentation de cette tranche
+
+- **D06 — Primitive commune, contrat ouvert.** Durée fournie par l'appelant,
+  positions/vitesses aux deux extrémités et état hôte opaque sous révision.
+  Marche et dash utilisent une cubique d'Hermite représentée en Bézier ; saut
+  emploie la même primitive avec composante verticale balistique sous gravité
+  uniforme et changements de vitesse de décollage/atterrissage explicités.
+  Ce sont des propositions que la physique hôte peut refuser, pas un moteur
+  physique universel. Une extension fournit ses propres échantillons et bornes,
+  sans devoir employer une cubique. Alternative écartée : endpoints sans
+  trajectoire ou une hiérarchie de courbes imposée aux hôtes. S01/S02/S03 ;
+  calcul et bornes S50/S51/S52. Ces primitives ne remplacent pas le smoothing.
+- **D07 — Couvrir l'intervalle, refuser l'incertitude.** L'enveloppe de position
+  utilise une évaluation par intervalles à arrondis extérieurs, sous doubles
+  IEC 559 sans fast-math. Les enveloppes des dérivées sont conservatives ; elles
+  peuvent refuser une courbe pourtant réalisable. Le monde vérifie corps,
+  supports et capacités sur tout le mouvement, avec subdivision sous son quota
+  si besoin. Dépassement numérique ou preuve limitée aux endpoints ne deviennent
+  pas une validation. Alternatives : échantillonnage seul (peut rater un obstacle),
+  solveur physique imposé (incompatible avec l'hôte). S50/S51/S52 ; S01/S02/S03.
+- **D08 — Un contexte de travail pour deux consommateurs.** Déplacer le contexte
+  emprunté de recherche vers `support/WorkContext` : mouvements et recherche
+  partagent crédits cumulatifs et ressource PMR sans dépendance mouvement→A*.
+  Une arène standard locale à la préparation récupère tout le scratch, même
+  après exception. Le quota mesure ses blocs amont (surcoût compris), pas le
+  RSS ni les modèles conservés par profil. Registre standard local, instances
+  configurées retenues, aucune allocation virtuelle par candidat. Alternative
+  écartée : copier les quotas/contexte ou créer un framework d'allocation.
+  S18/S45/S03. Révisions, erreurs de callbacks et épuisements restent latents
+  jusqu'au retour ; un callback ne peut les effacer en renvoyant `ready`.
+
 Les sources et leurs limites sont dans [le catalogue](docs/research/refoundation_sources.md).
 Ces décisions réalisent l'accord T05 ; ne pas demander à nouveau l'autorisation
 pour les mêmes trois modèles. Tout arbitrage majeur hors de cet accord doit
@@ -76,11 +107,14 @@ avec la locomotion, sans mélanger ses 126 entrées au registre des mouvements.
 
 ### Prochaine action
 
-Examiner les contrats et primitives existants puis définir le plus petit état,
-contrat de modèle et vue hôte permettant les trois mouvements. Qualifier une
-unité cohérente de bout en bout avant de multiplier les API. Retenir les causes
-physiques de refus, quotas cumulatifs et durées de vie dans ces contrats ;
-implémenter ensuite modèles, opportunités Ground et consommation par A*.
+La [première unité de modèles](docs/kernel.md#movement-models)
+est qualifiée : prédiction/validation physique substituables, trois modèles natifs,
+registre, profils et ressources communes ; onze CTests par OS, consommateurs
+installés et cinq catégories ASan/UBSan. Elle ne livre pas une exécution observée.
+Prochaine unité : génération bornée d'opportunités depuis la géométrie Ground,
+états/actions compatibles avec les modèles et consommation par A* commun, sans
+liens écrits pour une scène. Puis commandes appliquées par un hôte de test,
+observations, perturbations et profilage du parcours représentatif.
 Commiter/pousser les unités validées, avec réalisations dans `docs/` et preuves
 ciblées. Aucun nouveau graphe de build, SDK ou campagne complète par essai.
 
@@ -98,6 +132,8 @@ ciblées. Aucun nouveau graphe de build, SDK ou campagne complète par essai.
    refus sans publication, SDK et régressions directes, profilage opté lorsque
    le parcours natif représentatif existe.
 
+Les catégories 3 et 4 du parcours complet restent à qualifier ; les cinq
+catégories de la première unité portent seulement sur préparation/validation.
 La tâche n'est pas la fin de l'objectif global. Le premier hôte de test ne
 certifie ni la physique Minecraft ni une naturalité humaine universelle ;
 les deux démonstrations Studio et leurs autres propriétaires restent à livrer.

@@ -82,7 +82,7 @@ public:
                 ++result_.statistics.expansions;
                 ++expanded;
                 collecting_ = true;
-                SearchContext context{work_, memory_};
+                WorkContext context{work_, memory_};
                 const auto status = source_.expand(next.state, *this, context);
                 collecting_ = false;
                 if (!accept(status)) break;
@@ -178,7 +178,7 @@ private:
         if (sequence_ == std::numeric_limits<std::uint64_t>::max()) { fail(SearchStatus::numericRange); return false; }
         if (!charge()) return false;
         ++result_.statistics.sourceCalls;
-        SearchContext context{work_, memory_};
+        WorkContext context{work_, memory_};
         const auto evaluation = source_.evaluate(state, context);
         if (!accept(evaluation.status)) return false;
         if (!std::isfinite(evaluation.heuristic) || evaluation.heuristic < 0

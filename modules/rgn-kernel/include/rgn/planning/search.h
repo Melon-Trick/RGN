@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include <rgn/support/work_budget.h>
+#include <rgn/support/work_context.h>
 #include <rgn/support/source_revision.h>
 #include <cstddef>
 #include <cstdint>
@@ -17,12 +18,6 @@ struct SearchEvaluation { SearchSourceStatus status; bool goal; double heuristic
 // objective. Equal-cost arrivals at the same state retain the first parent;
 // mandatory preferences belong in state/cost semantics, not this queue hint.
 struct SearchTransition { SearchState target; SearchAction action; double cost; int priority; };
-struct SearchContext {
-    WorkBudget& work;
-    // Callback scratch only: release allocations before returning. Geometry and
-    // retained source state are separately owned/budgeted, not query allocations.
-    std::pmr::memory_resource& memory;
-};
 class SearchTransitionSink {
 public:
     virtual ~SearchTransitionSink() = default;
@@ -40,8 +35,8 @@ class SearchSpace {
 public:
     virtual ~SearchSpace() = default;
     virtual SourceRevision revision() const noexcept = 0;
-    virtual SearchEvaluation evaluate(SearchState, SearchContext&) = 0;
-    virtual SearchSourceStatus expand(SearchState, SearchTransitionSink&, SearchContext&) = 0;
+    virtual SearchEvaluation evaluate(SearchState, WorkContext&) = 0;
+    virtual SearchSourceStatus expand(SearchState, SearchTransitionSink&, WorkContext&) = 0;
 };
 struct SearchLimits {
     // All capacities are explicit; zero disables the corresponding resource.

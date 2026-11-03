@@ -1,0 +1,395 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include <rgn/movement/movement_models.h>
+#include <rgn/movement/movement_registry.h>
+#include "support/tracking_resource.h"
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdio>
+#include <functional>
+#include <limits>
+#include <numbers>
+#include <random>
+#include <stdexcept>
+#include <string_view>
+#include <vector>
+
+namespace {
+using namespace rgn;
+void require(bool condition, const char* message) { if (!condition) throw std::runtime_error(message); }
+constexpr SourceRevision profile{13, 2};
+TranslationSettings translation() { return {10, 20, 20, 10, 1, 2, 3}; }
+JumpSettings jumping() { return {10, 20, 20, 12, 12, 10, 2, 3, 4}; }
+MovementRequest request() { return {{{0,0,0},{},MovementSupport{1},0},{{4,0,0},{},MovementSupport{1},0},{1},2}; }
+std::shared_ptr<const MovementModel> walk() { return createWalkModel(translation(), profile).model; }
+std::shared_ptr<const MovementModel> dash() { return createDashModel(translation(), profile).model; }
+std::shared_ptr<const MovementModel> jump() { return createJumpModel(jumping(), profile).model; }
+
+// Test host only: reference position is the box's centre; floor contacts keep
+// its centre on y=0 (the support plane is at -half-height). These fixtures do
+// not implement production Ground opportunity generation or actual execution.
+struct BoxWorld final : MovementWorld {
+    SourceRevision version{7,1};
+    Vec3 field{0,-10,0};
+    Vec3 half{.2,.5,.2};
+    bool kicks{true};
+    std::vector<Aabb> obstacles;
+    std::function<std::optional<MovementBodyCheck>(const MovementCandidate&,MovementTrajectory&,WorkContext&)> hook;
+    SourceRevision revision() const noexcept override { return version; }
+    Vec3 gravity() const noexcept override { return field; }
+    MovementBodyCheck answer(MovementStatus status, MovementRefusal reason=MovementRefusal::none) {
+        return {status,reason,MovementCoverage::wholeMovement,version};
+    }
+    MovementBodyCheck validate(const MovementCandidate& c, MovementTrajectory& path, WorkContext& context) override {
+        if (hook) if (auto result=hook(c,path,context)) return *result;
+        if (c.request().body.value!=1 || c.request().initial.hostState!=0 || c.request().terminal.hostState!=0)
+            return answer(MovementStatus::unsupported,MovementRefusal::capability);
+        if (!kicks && (c.program().initialVelocityChange!=Vec3{} || c.program().terminalVelocityChange!=Vec3{}))
+            return answer(MovementStatus::unsupported,MovementRefusal::capability);
+        for (const auto* s : {&c.request().initial,&c.request().terminal})
+            if (s->support && s->support->value!=1) return answer(MovementStatus::refused,MovementRefusal::support);
+        const auto whole=path.bounds(0,path.duration());
+        if (whole.status!=MovementStatus::ready) return answer(whole.status);
+        if (c.program().contact==MovementContact::continuousSupport
+            && (whole.bounds->minimum().y!=0 || whole.bounds->maximum().y!=0))
+            return answer(MovementStatus::refused,MovementRefusal::support);
+        if (obstacles.empty()) return answer(MovementStatus::ready);
+        struct Interval {double a,b;unsigned depth;};
+        std::pmr::vector<Interval> pending(&context.memory);
+        pending.push_back({0,path.duration(),0});
+        while (!pending.empty()) {
+            if (!context.work.consume(1)) return answer(MovementStatus::workLimit);
+            const auto interval=pending.back();pending.pop_back();
+            const auto bound=path.bounds(interval.a,interval.b);
+            if (bound.status!=MovementStatus::ready) return answer(bound.status);
+            auto low=bound.bounds->minimum()-half,high=bound.bounds->maximum()+half;
+            // Outward expansion includes rounding in the host's box Minkowski sum.
+            const auto infinity=std::numeric_limits<double>::infinity();
+            low={std::nextafter(low.x,-infinity),std::nextafter(low.y,-infinity),std::nextafter(low.z,-infinity)};
+            high={std::nextafter(high.x,infinity),std::nextafter(high.y,infinity),std::nextafter(high.z,infinity)};
+            const auto swept=Aabb::fromCorners(low,high);
+            require(bool(swept),"fixture envelope representable");
+            if (std::none_of(obstacles.begin(),obstacles.end(),[&](const auto& box){return swept->overlaps(box);})) continue;
+            const auto middle=interval.a+(interval.b-interval.a)/2;
+            const auto sample=path.sample(middle);
+            if (sample.status!=MovementStatus::ready) return answer(sample.status);
+            const auto body=Aabb::fromCorners(sample.sample.position-half,sample.sample.position+half);
+            require(bool(body),"fixture body representable");
+            if (std::any_of(obstacles.begin(),obstacles.end(),[&](const auto& box){return body->overlaps(box);}))
+                return answer(MovementStatus::refused,MovementRefusal::collision);
+            // Fixture-owned subdivision limit; reaching it is NOT a free path.
+            if (interval.depth==20 || middle==interval.a || middle==interval.b)
+                return answer(MovementStatus::unsupported,MovementRefusal::coverage);
+            pending.push_back({middle,interval.b,interval.depth+1});
+            pending.push_back({interval.a,middle,interval.depth+1});
+        }
+        return answer(MovementStatus::ready);
+    }
+};
+
+MovementPreparation prepare(const MovementModel& model, BoxWorld& world, MovementRequest r=request()) {
+    WorkBudget work(1000000);
+    return prepareMovement(model,r,world,{1<<20,1e-8,1e-8},work,*std::pmr::new_delete_resource());
+}
+void expect(const MovementPreparation& result, MovementStatus status, MovementRefusal reason=MovementRefusal::none) {
+    require(result.status==status,"movement status");
+    require(result.refusal==reason,"movement refusal");
+    require(bool(result.candidate)==(status==MovementStatus::ready),"candidate publication");
+}
+MovementSample at(const MovementModel& model,const MovementCandidate& c,double t) {
+    WorkBudget work(100);WorkContext context{work,*std::pmr::new_delete_resource()};
+    const auto result=model.sample(c,t,context);
+    require(result.status==MovementStatus::ready,"sample ready");return result.sample;
+}
+void close(Vec3 a,Vec3 b,double tolerance=1e-8) {require((a-b).length()<=tolerance,"sample agreement");}
+
+// A host model with a non-polynomial time law and coarser (but whole-interval)
+// bounds. No consumer dispatch or built-in enum branch is needed for this model.
+struct CosineModel final : MovementModel {
+    SourceRevision revision() const noexcept override {return {55,1};}
+    MovementPrediction predict(const MovementRequest& r,Vec3,WorkContext& context) const override {
+        if (!context.work.consume(1)) return {MovementStatus::workLimit,MovementRefusal::none,{}};
+        if (r.initial.velocity!=Vec3{} || r.terminal.velocity!=Vec3{} || r.initial.hostState!=r.terminal.hostState)
+            return {MovementStatus::unsupported,MovementRefusal::capability,{}};
+        return {MovementStatus::ready,MovementRefusal::none,{{},{},9,8,MovementContact::endpointSupport,71}};
+    }
+    MovementSampleResult sample(const MovementCandidate& c,double t,WorkContext& context) const override {
+        require(c.program().extension==71,"host program token");
+        if (!context.work.consume(1)) return {MovementStatus::workLimit,{}};
+        const auto& r=c.request();const auto u=t/r.duration,pi=std::numbers::pi;
+        const auto delta=r.terminal.position-r.initial.position;
+        const auto position=t==0?r.initial.position:t==r.duration?r.terminal.position:
+            r.initial.position+delta*std::clamp((1-std::cos(pi*u))/2,0.,1.);
+        const auto velocity=t==0||t==r.duration?Vec3{}:delta*(pi*std::sin(pi*u)/(2*r.duration));
+        return {MovementStatus::ready,{position,velocity,delta*(pi*pi*std::cos(pi*u)/(2*r.duration*r.duration)),r.initial.hostState}};
+    }
+    MovementBoundsResult bounds(const MovementCandidate& c,double,double,WorkContext& context) const override {
+        if (!context.work.consume(1)) return {MovementStatus::workLimit,{}};
+        const auto a=c.request().initial.position,b=c.request().terminal.position;
+        return {MovementStatus::ready,Aabb::fromCorners({std::min(a.x,b.x),std::min(a.y,b.y),std::min(a.z,b.z)},
+            {std::max(a.x,b.x),std::max(a.y,b.y),std::max(a.z,b.z)})};
+    }
+};
+
+struct InstrumentedModel final : MovementModel {
+    std::shared_ptr<const MovementModel> base{dash()};
+    mutable SourceRevision version{88,1};
+    std::function<void(WorkContext&)> onPredict,onSample,onBounds;
+    bool badEndpoint{},missingBounds{},badNumber{};
+    SourceRevision revision() const noexcept override {return version;}
+    MovementPrediction predict(const MovementRequest& r,Vec3 g,WorkContext& context) const override {
+        if (onPredict) onPredict(context);return base->predict(r,g,context);
+    }
+    MovementSampleResult sample(const MovementCandidate& c,double t,WorkContext& context) const override {
+        if (onSample) onSample(context);auto result=base->sample(c,t,context);
+        if (badEndpoint) result.sample.position.x+=1;
+        if (badNumber) result.sample.acceleration.x=std::numeric_limits<double>::quiet_NaN();
+        return result;
+    }
+    MovementBoundsResult bounds(const MovementCandidate& c,double a,double b,WorkContext& context) const override {
+        if (onBounds) onBounds(context);auto result=base->bounds(c,a,b,context);
+        if (missingBounds) result.bounds.reset();return result;
+    }
+};
+
+void extensions() {
+    BoxWorld world;
+    MovementRegistry registry;
+    require(!registry.find(movementModels::walk),"registry starts empty");
+    require(!registry.add("",walk()) && !registry.add("null",{}),"invalid registration");
+    require(registry.add(std::string(movementModels::walk),walk()),"walk registration");
+    require(registry.add(std::string(movementModels::dash),dash()),"dash registration");
+    require(registry.add(std::string(movementModels::jump),jump()),"jump registration");
+    require(!registry.add(std::string(movementModels::jump),jump()),"duplicate registration");
+    require(!registry.find("missing"),"unknown model");
+    std::shared_ptr<const MovementModel> retained;
+    {MovementRegistry host;host.add("host.cosine",std::make_shared<CosineModel>());retained=host.find("host.cosine");}
+    auto host=prepare(*retained,world);expect(host,MovementStatus::ready);
+    require(host.candidate->program().extension==71 && host.candidate->program().priority==8,"custom metadata");
+    close(at(*retained,*host.candidate,1).position,{2,0,0});
+    const auto native=registry.find(movementModels::walk);
+    auto settings=translation();settings.costPerSecond=5;settings.priority=-7;
+    auto expensive=createWalkModel(settings,{13,3}).model;
+    auto a=prepare(*native,world),b=prepare(*expensive,world);
+    expect(a,MovementStatus::ready);expect(b,MovementStatus::ready);
+    require(a.candidate->program().cost==4 && b.candidate->program().cost==12,"per-profile costs");
+    require(b.candidate->program().priority==-7 && b.candidate->modelRevision()==SourceRevision{13,3},"profile provenance");
+    settings.maximumRange=1;
+    expect(prepare(*createWalkModel(settings,{13,4}).model,world),MovementStatus::refused,MovementRefusal::range);
+    settings=translation();settings.maximumSpeed=-1;
+    require(createWalkModel(settings,profile).status==MovementStatus::invalidSettings,"negative setting");
+    settings=translation();settings.costPerSecond=std::numeric_limits<double>::infinity();
+    require(createDashModel(settings,profile).status==MovementStatus::invalidSettings,"infinite setting");
+    auto js=jumping();js.maximumDuration=0;
+    require(createJumpModel(js,profile).status==MovementStatus::invalidSettings,"zero duration setting");
+    js=jumping();js.maximumLaunchSpeed=std::numeric_limits<double>::quiet_NaN();
+    require(createJumpModel(js,profile).status==MovementStatus::invalidSettings,"NaN setting");
+}
+
+void physical() {
+    BoxWorld world;
+    for (const auto& model : {walk(),dash(),jump()}) expect(prepare(*model,world),MovementStatus::ready);
+    auto r=request();r.initial.support.reset();
+    expect(prepare(*walk(),world,r),MovementStatus::refused,MovementRefusal::support);
+    expect(prepare(*jump(),world,r),MovementStatus::refused,MovementRefusal::support);
+    r.terminal.support.reset();expect(prepare(*dash(),world,r),MovementStatus::ready);
+    r=request();r.terminal.position={25,0,0};
+    expect(prepare(*jump(),world,r),MovementStatus::refused,MovementRefusal::range);
+    r=request();r.duration=3;
+    expect(prepare(*jump(),world,r),MovementStatus::refused,MovementRefusal::launch);
+    // Existing upward velocity must not disguise an excessive takeoff speed.
+    r.initial.velocity={0,5,0};
+    expect(prepare(*jump(),world,r),MovementStatus::refused,MovementRefusal::launch);
+    r=request();r.duration=2.5;r.initial.position.y=1;
+    r.terminal.velocity.y=-5;
+    expect(prepare(*jump(),world,r),MovementStatus::refused,MovementRefusal::launch);
+    auto landing=jumping();landing.maximumLaunchSpeed=20;landing.maximumLandingSpeed=12;
+    expect(prepare(*createJumpModel(landing,profile).model,world,r),MovementStatus::refused,MovementRefusal::landing);
+    r=request();r.terminal.position.y=2;
+    expect(prepare(*walk(),world,r),MovementStatus::refused,MovementRefusal::support);
+    world.kicks=false;
+    expect(prepare(*jump(),world),MovementStatus::unsupported,MovementRefusal::capability);
+    world.kicks=true;
+    world.obstacles.push_back(*Aabb::fromCorners({1.9,-1,-1},{2.1,1,1}));
+    expect(prepare(*dash(),world),MovementStatus::refused,MovementRefusal::collision);
+    expect(prepare(*walk(),world),MovementStatus::refused,MovementRefusal::collision);
+    // Jump passes above the obstacle that intercepts a dash with identical ends.
+    expect(prepare(*jump(),world),MovementStatus::ready);
+    world.obstacles={*Aabb::fromCorners({1.9,4.8,-1},{2.1,5.2,1})};
+    expect(prepare(*jump(),world),MovementStatus::refused,MovementRefusal::collision);
+    // Reference curve is clear; the widened body's flank is not.
+    world.obstacles={*Aabb::fromCorners({1.9,-1,.4},{2.1,1,.6})};
+    expect(prepare(*dash(),world),MovementStatus::ready);
+    world.half.z=.5;
+    expect(prepare(*dash(),world),MovementStatus::refused,MovementRefusal::collision);
+    world.obstacles.clear();r=request();r.initial.support=MovementSupport{99};
+    expect(prepare(*walk(),world,r),MovementStatus::refused,MovementRefusal::support);
+    // Same obstruction across scale, translation, axis and route direction;
+    // nothing in the production models depends on fixture identity/coordinates.
+    for (double scale : {.5,1.,3.}) for (bool reverse : {false,true}) for (bool rotate : {false,true}) {
+        BoxWorld changed;changed.field={0,-10*scale,0};changed.half=changed.half*scale;
+        auto mapped=[&](Vec3 p){return (rotate?Vec3{p.z,p.y,p.x}:p)*scale+Vec3{1000,0,-1000};};
+        auto varied=request();varied.initial.position=mapped({0,0,0});varied.terminal.position=mapped({4,0,0});
+        if (reverse) std::swap(varied.initial,varied.terminal);
+        const auto centre=mapped({2,0,0});
+        changed.obstacles.push_back(*Aabb::fromCorners(centre-Vec3{.1,1,.1}*scale,centre+Vec3{.1,1,.1}*scale));
+        auto ts=translation();ts.maximumSpeed*=scale;ts.maximumAcceleration*=scale;ts.maximumRange*=scale;
+        auto js=jumping();js.maximumHorizontalSpeed*=scale;js.maximumHorizontalAcceleration*=scale;
+        js.maximumRange*=scale;js.maximumLaunchSpeed*=scale;js.maximumLandingSpeed*=scale;
+        expect(prepare(*createDashModel(ts,profile).model,changed,varied),MovementStatus::refused,MovementRefusal::collision);
+        expect(prepare(*createJumpModel(js,profile).model,changed,varied),MovementStatus::ready);
+    }
+}
+
+void numerics() {
+    BoxWorld world;
+    auto model=jump();auto ready=prepare(*model,world);expect(ready,MovementStatus::ready);
+    close(ready.candidate->program().initialVelocityChange,{0,10,0});
+    close(ready.candidate->program().terminalVelocityChange,{0,10,0});
+    for (unsigned i=0;i<=100;++i) {
+        const auto t=2.*i/100,u=t/2;
+        const auto s=at(*model,*ready.candidate,t);
+        close(s.position,{4*u*u*(3-2*u),10*t-5*t*t,0});
+        close(s.velocity,{12*u*(1-u),10-10*t,0});
+        close(s.acceleration,{6-12*u,-10,0});
+    }
+    std::mt19937_64 random(0x9f3a);
+    std::uniform_real_distribution<double> coordinate(-100,100),duration(.5,4),unit(0,1);
+    auto settings=translation();settings.maximumSpeed=100000;settings.maximumAcceleration=100000;settings.maximumRange=10000;
+    auto curve=createDashModel(settings,profile).model;
+    for (unsigned trial=0;trial<160;++trial) {
+        auto r=request();r.duration=duration(random);
+        r.initial.position={coordinate(random),coordinate(random),coordinate(random)};
+        r.terminal.position={coordinate(random),coordinate(random),coordinate(random)};
+        r.initial.velocity={coordinate(random),coordinate(random),coordinate(random)};
+        r.terminal.velocity={coordinate(random),coordinate(random),coordinate(random)};
+        if (trial%3==0) {r.initial.position=r.initial.position+Vec3{1e8,-1e8,1e8};r.terminal.position=r.terminal.position+Vec3{1e8,-1e8,1e8};}
+        WorkBudget work(100000);WorkContext context{work,*std::pmr::new_delete_resource()};
+        auto candidate=prepareMovement(*curve,r,world,{0,1e-6,1e-6},work,context.memory);
+        expect(candidate,MovementStatus::ready);
+        close(at(*curve,*candidate.candidate,0).velocity,r.initial.velocity,1e-6);
+        close(at(*curve,*candidate.candidate,r.duration).velocity,r.terminal.velocity,1e-6);
+        auto a=unit(random)*r.duration,b=unit(random)*r.duration;if (a>b) std::swap(a,b);
+        const auto bound=curve->bounds(*candidate.candidate,a,b,context);
+        require(bound.status==MovementStatus::ready && bool(bound.bounds),"subinterval bound");
+        for (unsigned j=0;j<=100;++j) {
+            const auto t=j==100?b:a+(b-a)*j/100;
+            const auto sample=curve->sample(*candidate.candidate,t,context);
+            require(sample.status==MovementStatus::ready && bound.bounds->classify(sample.sample.position)==PointRelation::inside,"interval encloses samples");
+        }
+        const auto atEnd=curve->bounds(*candidate.candidate,r.duration,r.duration,context);
+        require(atEnd.bounds && atEnd.bounds->classify(r.terminal.position)==PointRelation::inside,"zero interval encloses endpoint");
+    }
+    // Rotation of the gravity axis uses the same ballistic calculation.
+    world.field={0,0,-10};auto r=request();r.terminal.position={0,4,0};
+    auto rotated=prepare(*model,world,r);expect(rotated,MovementStatus::ready);
+    close(at(*model,*rotated.candidate,1).position,{0,2,5});
+    world.field={};expect(prepare(*model,world),MovementStatus::unsupported,MovementRefusal::capability);
+    r=request();r.initial.position.x=-1e308;r.terminal.position.x=1e308;
+    expect(prepare(*dash(),world,r),MovementStatus::numericRange);
+    r=request();r.duration=std::numeric_limits<double>::denorm_min();
+    expect(prepare(*dash(),world,r),MovementStatus::numericRange);
+    // Exact constant components survive very large translations and tiny units.
+    for (double value : {1e300,std::numeric_limits<double>::denorm_min()}) {
+        r=request();r.initial.position=r.terminal.position={value,value,value};
+        auto stationary=prepare(*dash(),world,r);expect(stationary,MovementStatus::ready);
+        close(at(*dash(),*stationary.candidate,1).position,r.initial.position,0);
+    }
+    r=request();r.duration=0;expect(prepare(*dash(),world,r),MovementStatus::invalidInput);
+    r=request();r.initial.position.x=std::numeric_limits<double>::quiet_NaN();
+    expect(prepare(*dash(),world,r),MovementStatus::invalidInput);
+}
+
+void validity() {
+    BoxWorld world;InstrumentedModel model;
+    model.onPredict=[&](WorkContext&){++world.version.revision;};
+    expect(prepare(model,world),MovementStatus::stale);model.onPredict={};
+    model.onSample=[&](WorkContext&){++model.version.revision;};
+    expect(prepare(model,world),MovementStatus::stale);model.onSample={};
+    model.onBounds=[](WorkContext&){throw std::runtime_error("host failure");};
+    expect(prepare(model,world),MovementStatus::callbackFailure);model.onBounds={};
+    model.badEndpoint=true;expect(prepare(model,world),MovementStatus::refused,MovementRefusal::endpoint);model.badEndpoint=false;
+    model.missingBounds=true;expect(prepare(model,world),MovementStatus::invalidInput);model.missingBounds=false;
+    model.badNumber=true;expect(prepare(model,world),MovementStatus::numericRange);model.badNumber=false;
+    world.hook=[&](const auto&,auto&,auto&)->std::optional<MovementBodyCheck>{
+        return MovementBodyCheck{MovementStatus::ready,MovementRefusal::none,MovementCoverage::endpoints,world.version};};
+    expect(prepare(model,world),MovementStatus::unsupported,MovementRefusal::coverage);
+    world.hook=[&](const auto&,auto&,auto&)->std::optional<MovementBodyCheck>{
+        auto result=world.answer(MovementStatus::ready);++result.source.revision;return result;};
+    expect(prepare(model,world),MovementStatus::stale);
+    world.hook=[&](const auto&,auto&,auto&)->std::optional<MovementBodyCheck>{
+        ++world.version.revision;return world.answer(MovementStatus::ready);};
+    expect(prepare(model,world),MovementStatus::stale);
+    world.hook=[&](const auto&,auto& trajectory,auto&)->std::optional<MovementBodyCheck>{
+        static_cast<void>(trajectory.sample(-1));return world.answer(MovementStatus::ready);};
+    expect(prepare(model,world),MovementStatus::invalidInput);
+    world.hook=[&](const auto&,auto& trajectory,auto&)->std::optional<MovementBodyCheck>{
+        static_cast<void>(trajectory.bounds(1,0));return world.answer(MovementStatus::ready);};
+    expect(prepare(model,world),MovementStatus::invalidInput);
+    world.hook=[&](const auto&,auto& trajectory,auto&)->std::optional<MovementBodyCheck>{
+        model.onSample=[](WorkContext&){throw std::runtime_error("ignored host failure");};
+        static_cast<void>(trajectory.sample(1));model.onSample={};return world.answer(MovementStatus::ready);};
+    expect(prepare(model,world),MovementStatus::callbackFailure);
+    world.hook={};auto r=request();r.terminal.hostState=1;
+    expect(prepare(*walk(),world,r),MovementStatus::unsupported,MovementRefusal::capability);
+    r=request();r.body={999};expect(prepare(*dash(),world,r),MovementStatus::unsupported,MovementRefusal::capability);
+    world.hook=[](const auto&,auto&,auto&)->std::optional<MovementBodyCheck>{throw std::runtime_error("world failure");};
+    expect(prepare(model,world),MovementStatus::callbackFailure);
+}
+
+void resources() {
+    BoxWorld world;auto model=dash();rgn_tests::TrackingResource memory;
+    WorkBudget baseline(100000);
+    auto result=prepareMovement(*model,request(),world,{0,1e-8,1e-8},baseline,memory);
+    expect(result,MovementStatus::ready);
+    require(result.statistics.peakBytes==0 && memory.allocations==0,"native proposal allocates no scratch");
+    const auto credits=result.statistics.work;require(credits>0 && baseline.used()==credits,"cumulative work accounting");
+    WorkBudget exact(credits);
+    expect(prepareMovement(*model,request(),world,{0,1e-8,1e-8},exact,memory),MovementStatus::ready);
+    expect(prepareMovement(*model,request(),world,{0,1e-8,1e-8},exact,memory),MovementStatus::workLimit);
+    WorkBudget insufficient(credits-1);
+    expect(prepareMovement(*model,request(),world,{0,1e-8,1e-8},insufficient,memory),MovementStatus::workLimit);
+    WorkBudget none(0);
+    expect(prepareMovement(*model,request(),world,{0,1e-8,1e-8},none,memory),MovementStatus::workLimit);
+    InstrumentedModel allocating;
+    allocating.onPredict=[](WorkContext& context){std::pmr::vector<int> scratch(&context.memory);scratch.resize(256);};
+    WorkBudget work(100000);
+    expect(prepareMovement(allocating,request(),world,{0,1e-8,1e-8},work,memory),MovementStatus::memoryLimit);
+    expect(prepareMovement(allocating,request(),world,{1<<20,1e-8,1e-8},work,memory),MovementStatus::ready);
+    require(memory.live==0 && memory.peak>0,"arena reclaimed after success");
+    memory.refuse=true;
+    expect(prepareMovement(allocating,request(),world,{1<<20,1e-8,1e-8},work,memory),MovementStatus::allocationFailure);
+    memory.refuse=false;
+    allocating.onPredict=[](WorkContext& context){try {std::pmr::vector<int> scratch(&context.memory);scratch.resize(256);} catch(const std::bad_alloc&) {}};
+    expect(prepareMovement(allocating,request(),world,{0,1e-8,1e-8},work,memory),MovementStatus::memoryLimit);
+    allocating.onPredict=[](WorkContext& context){static_cast<void>(context.work.consume(context.work.limit()));};
+    expect(prepareMovement(allocating,request(),world,{0,1e-8,1e-8},work,memory),MovementStatus::workLimit);
+    WorkBudget valid(100000);
+    allocating.onPredict=[](WorkContext& context){std::pmr::vector<int> scratch(&context.memory);scratch.resize(256);throw std::runtime_error("after allocation");};
+    expect(prepareMovement(allocating,request(),world,{1<<20,1e-8,1e-8},valid,memory),MovementStatus::callbackFailure);
+    require(memory.live==0,"arena reclaimed after exception");
+    world.hook=[&](const auto&,auto& trajectory,auto& context)->std::optional<MovementBodyCheck>{
+        static_cast<void>(context.work.consume(context.work.limit()));
+        static_cast<void>(trajectory.bounds(0,trajectory.duration()));
+        return world.answer(MovementStatus::ready);};
+    expect(prepareMovement(*model,request(),world,{0,1e-8,1e-8},valid,memory),MovementStatus::workLimit);
+    world.hook=[&](const auto&,auto&,auto& context)->std::optional<MovementBodyCheck>{
+        try {std::pmr::vector<int> scratch(&context.memory);scratch.resize(256);} catch(const std::bad_alloc&) {}
+        return world.answer(MovementStatus::ready);};
+    WorkBudget fresh(100000);
+    expect(prepareMovement(*model,request(),world,{0,1e-8,1e-8},fresh,memory),MovementStatus::memoryLimit);
+    world.hook={};
+    expect(prepareMovement(*model,request(),world,{0,-1,1e-8},valid,memory),MovementStatus::invalidSettings);
+    require(result.candidate->sourceRevision()==SourceRevision{7,1},"retained candidate value");
+    auto copy=*result.candidate;close(at(*model,copy,1).position,{2,0,0});
+}
+}
+int main(int argc,char** argv) {
+    try {
+        require(argc==2,"one movement category required");const std::string_view category=argv[1];
+        if (category=="extensions") extensions();else if (category=="physical") physical();
+        else if (category=="numerics") numerics();else if (category=="validity") validity();
+        else if (category=="resources") resources();else throw std::runtime_error("unknown movement category");
+        std::printf("movement %s: passed\n",argv[1]);return 0;
+    } catch (const std::exception& error) {std::fprintf(stderr,"movement: %s\n",error.what());return 1;}
+}

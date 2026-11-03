@@ -64,6 +64,15 @@ Les deux références suivantes complètent la comparaison des contrôles de par
 | S48 | Boost.Graph, [Depth-first search](https://www.boost.org/latest/libs/graph/doc/html/graph/algorithms/traversal/depth_first_search.html) | Marquage des états parcourus et coût O(V+E) : alternative explicite avec stockage par sommet ; RGN n'intègre pas Boost et n'implémente pas un DFS pour tracer ses contours. |
 | S49 | MIT OCW, [6.006 — DFS et détection de cycles](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/resources/lecture-14-depth-first-search-dfs-topological-sort/) | Contrôle des parcours/cycles ; la borne locale de quatre états orientés par span est démontrée sur le modèle Recast, pas fournie directement par ce cours. |
 
+Pour les primitives et leur couverture continue (aucune de ces bibliothèques
+n'est ajoutée au build) :
+
+| ID | Source primaire | Apport et limite |
+| --- | --- | --- |
+| S50 | Pharr, Jakob, Humphreys, [PBRT 4 — Curves](https://pbr-book.org/4ed/Shapes/Curves) | Représentation cubique Bézier, enveloppe et subdivision ; des bornes de rendu ne certifient pas la physique d'un hôte. |
+| S51 | Patrikalakis, Maekawa, Cho, [MIT — Definition of Bézier curve and its properties](https://web.mit.edu/hyperbook/Patrikalakis-Maekawa-Cho/node12.html) | Endpoints/tangentes, dérivées Bézier, convexité et invariance géométrique. Les propriétés réelles demandent un traitement des arrondis dans l'implémentation double. |
+| S52 | Boost.Numeric.Interval, [Rounding policies](https://www.boost.org/doc/libs/latest/libs/numeric/interval/doc/rounding.htm) | Arrondis dirigés et inclusion des opérations. RGN utilise un petit calcul local par nextafter pour ses opérations élémentaires, sans intégrer Boost ni transposer sa garantie à une physique complète. Même projet général que S48, mais travail distinct ; ne pas les compter deux fois dans une décision. |
+
 S05 et S06 ne comptent donc jamais ensemble comme deux fondements indépendants
 d’une même proposition. Un même résultat mathématique doit être relu au niveau
 du papier avant de revendiquer sa garantie dans un futur contrat RGN.

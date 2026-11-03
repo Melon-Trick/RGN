@@ -22,7 +22,7 @@ struct Graph final : SearchSpace {
     std::vector<double> heuristic;
     std::uint64_t goal;
     SourceRevision version{17, 1};
-    std::function<void(SearchContext&)> onEvaluate, onExpand;
+    std::function<void(WorkContext&)> onEvaluate, onExpand;
     SearchSourceStatus evaluationStatus{SearchSourceStatus::ready}, expansionStatus{SearchSourceStatus::ready};
     std::optional<std::uint64_t> otherGoal;
     bool inside{}, ignoreStop{};
@@ -31,13 +31,13 @@ struct Graph final : SearchSpace {
         edges.at(from).push_back({{to}, {from * 100 + to}, cost, priority});
     }
     SourceRevision revision() const noexcept override { return version; }
-    SearchEvaluation evaluate(SearchState state, SearchContext& context) override {
+    SearchEvaluation evaluate(SearchState state, WorkContext& context) override {
         require(!inside, "source callback nested");
         if (onEvaluate) onEvaluate(context);
         if (state.value >= edges.size()) return {SearchSourceStatus::invalid, false, 0};
         return {evaluationStatus, state.value == goal || state.value == otherGoal, heuristic.at(state.value)};
     }
-    SearchSourceStatus expand(SearchState state, SearchTransitionSink& sink, SearchContext& context) override {
+    SearchSourceStatus expand(SearchState state, SearchTransitionSink& sink, WorkContext& context) override {
         require(!inside, "source callback nested");
         inside = true;
         struct Reset { bool& flag; ~Reset() { flag = false; } } reset{inside};
@@ -51,11 +51,11 @@ struct Graph final : SearchSpace {
 struct Chain final : SearchSpace {
     std::uint64_t goal;
     SourceRevision revision() const noexcept override { return {99, 2}; }
-    SearchEvaluation evaluate(SearchState s, SearchContext&) override {
+    SearchEvaluation evaluate(SearchState s, WorkContext&) override {
         if (s.value > goal) return {SearchSourceStatus::invalid, false, 0};
         return {SearchSourceStatus::ready, s.value == goal, static_cast<double>(goal - s.value)};
     }
-    SearchSourceStatus expand(SearchState s, SearchTransitionSink& sink, SearchContext&) override {
+    SearchSourceStatus expand(SearchState s, SearchTransitionSink& sink, WorkContext&) override {
         if (s.value < goal) static_cast<void>(sink.offer({{s.value + 1}, {s.value}, 1, 0}));
         return SearchSourceStatus::ready;
     }
@@ -208,22 +208,22 @@ void resources() {
     Tracking failing; failing.refuse = true; WorkBudget failingWork(credits);
     auto failure = query(graph, failingWork, limits, failing);
     require(finish(*failure).status == SearchStatus::allocationFailure && failing.live == 0, "upstream failure");
-    graph.onEvaluate = [](SearchContext& context) {
+    graph.onEvaluate = [](WorkContext& context) {
         try { std::pmr::vector<std::byte> scratch(&context.memory); scratch.resize(8192); }
         catch (const std::bad_alloc&) {} // hostile callback conceals the quota refusal
     };
     expect(graph, SearchStatus::memoryLimit, {8, 8, 1024});
     graph.onEvaluate = {};
-    graph.onEvaluate = [](SearchContext& context) { static_cast<void>(context.work.consume(credits)); };
+    graph.onEvaluate = [](WorkContext& context) { static_cast<void>(context.work.consume(credits)); };
     expect(graph, SearchStatus::workLimit); // callback ignores failed reservation
 }
 void invalidation() {
     Graph graph(2); graph.edge(0, 1, 1);
     WorkBudget work(credits); auto pending = query(graph, work); ++graph.version.revision;
     require(finish(*pending).status == SearchStatus::stale, "stale before advance");
-    graph.onEvaluate = [&](SearchContext&) { ++graph.version.revision; };
+    graph.onEvaluate = [&](WorkContext&) { ++graph.version.revision; };
     expect(graph, SearchStatus::stale); graph.onEvaluate = {};
-    graph.onExpand = [&](SearchContext&) { ++graph.version.revision; };
+    graph.onExpand = [&](WorkContext&) { ++graph.version.revision; };
     expect(graph, SearchStatus::stale); graph.onExpand = {};
     graph.expansionStatus = SearchSourceStatus::missingData; expect(graph, SearchStatus::missingData);
     graph.expansionStatus = SearchSourceStatus::ready;
@@ -235,13 +235,13 @@ void invalidation() {
         graph.heuristic[0] = 0;
     }
     graph.heuristic[1] = 1; expect(graph, SearchStatus::invalidSource); graph.heuristic[1] = 0;
-    graph.onExpand = [](SearchContext&) { throw std::runtime_error("host refusal"); };
+    graph.onExpand = [](WorkContext&) { throw std::runtime_error("host refusal"); };
     expect(graph, SearchStatus::callbackFailure); graph.onExpand = {};
     WorkBudget cancelWork(credits); auto cancelled = query(graph, cancelWork);
-    graph.onExpand = [&](SearchContext&) { cancelled->cancel(); };
+    graph.onExpand = [&](WorkContext&) { cancelled->cancel(); };
     require(finish(*cancelled).status == SearchStatus::cancelled, "cancel within callback"); graph.onExpand = {};
     WorkBudget nestedWork(credits); auto nested = query(graph, nestedWork);
-    graph.onExpand = [&](SearchContext&) { static_cast<void>(nested->advance(1)); };
+    graph.onExpand = [&](WorkContext&) { static_cast<void>(nested->advance(1)); };
     require(finish(*nested).status == SearchStatus::invalidSource, "reentrant advance"); graph.onExpand = {};
     WorkBudget lateWork(credits); auto completed = query(graph, lateWork); finish(*completed);
     ++graph.version.revision; std::array<SearchPathStep, 2> output{};

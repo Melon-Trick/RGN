@@ -7,8 +7,9 @@ Minecraft sera le premier hôte d’essai ; le noyau restera générique.
 
 **L’ancien moteur et ses bindings Java sont supprimés. Le socle de build est
 [qualifié dans son périmètre](docs/build.md) ; le [shell Studio](docs/studio.md)
-est exécutable ; la [géométrie, A* et construction Ground communs](docs/kernel.md) sont disponibles,
-mais les parcours physiques de navigation restent à réaliser.** Les anciens binaires locaux ne représentent
+est exécutable ; la [géométrie, A* et construction Ground communs](docs/kernel.md)
+sont disponibles, ainsi que les [modèles marche/saut/dash en préparation/validation](docs/kernel.md#movement-models).
+Les parcours appliqués et observés restent à réaliser.** Les anciens binaires locaux ne représentent
 pas un produit reconstruit depuis ces sources. Les anciens builds, ABI, schémas
 et scores de validation ne sont pas reconduits.
 

@@ -2,11 +2,11 @@
 #include <rgn/planning/ground_search.h>
 
 namespace rgn {
-SearchEvaluation GroundSearchSpace::evaluate(SearchState state, SearchContext&) {
+SearchEvaluation GroundSearchSpace::evaluate(SearchState state, WorkContext&) {
     const bool valid = state.value < mesh_.polygons().size() && goal_ < mesh_.polygons().size();
     return {valid ? SearchSourceStatus::ready : SearchSourceStatus::invalid, state.value == goal_, 0};
 }
-SearchSourceStatus GroundSearchSpace::expand(SearchState state, SearchTransitionSink& sink, SearchContext& context) {
+SearchSourceStatus GroundSearchSpace::expand(SearchState state, SearchTransitionSink& sink, WorkContext& context) {
     const auto polygons = mesh_.polygons();
     const auto corners = mesh_.corners();
     if (state.value >= polygons.size() || goal_ >= polygons.size()) return SearchSourceStatus::invalid;

@@ -3,6 +3,8 @@
 #include <rgn/world/geometry.h>
 #include <rgn/planning/search_registry.h>
 #include <rgn/planning/ground_search.h>
+#include <rgn/movement/movement_models.h>
+#include <rgn/movement/movement_registry.h>
 
 #include <cstdio>
 #include <array>
@@ -17,11 +19,22 @@ static_assert(versionText.back() == '\0');
 namespace {
 struct InitialGoal final : rgn::SearchSpace {
     rgn::SourceRevision revision() const noexcept override { return {1, 1}; }
-    rgn::SearchEvaluation evaluate(rgn::SearchState, rgn::SearchContext&) override {
+    rgn::SearchEvaluation evaluate(rgn::SearchState, rgn::WorkContext&) override {
         return {rgn::SearchSourceStatus::ready, true, 0};
     }
-    rgn::SearchSourceStatus expand(rgn::SearchState, rgn::SearchTransitionSink&, rgn::SearchContext&) override {
+    rgn::SearchSourceStatus expand(rgn::SearchState, rgn::SearchTransitionSink&, rgn::WorkContext&) override {
         return rgn::SearchSourceStatus::ready;
+    }
+};
+// SDK linkage fixture only: point body, empty world, controlled translation.
+// No floor/contact or execution qualification is inferred from this fixture.
+struct EmptyWorld final : rgn::MovementWorld {
+    rgn::SourceRevision revision() const noexcept override { return {8,1}; }
+    rgn::Vec3 gravity() const noexcept override { return {}; }
+    rgn::MovementBodyCheck validate(const rgn::MovementCandidate& candidate,rgn::MovementTrajectory& path,rgn::WorkContext&) override {
+        const auto bounds=path.bounds(0,path.duration());
+        return {candidate.request().body.value==1?bounds.status:rgn::MovementStatus::unsupported,
+            rgn::MovementRefusal::none,rgn::MovementCoverage::wholeMovement,revision()};
     }
 };
 }
@@ -49,5 +62,13 @@ int main() {
     auto linked = registry.create(rgn::searchAlgorithms::aStar,topology,{0},groundWork,
         {1,1,4096},*std::pmr::new_delete_resource());
     if (!linked.query || linked.query->advance(1).status != rgn::SearchStatus::found) return 5;
+    rgn::MovementRegistry movements;
+    auto model=rgn::createDashModel({10,20,10,5,1,0,0},{9,1});
+    if (model.status!=rgn::MovementStatus::ready || !movements.add(std::string(rgn::movementModels::dash),model.model)) return 6;
+    EmptyWorld empty;
+    rgn::WorkBudget movementWork(100);
+    const auto candidate=rgn::prepareMovement(*movements.find(rgn::movementModels::dash),
+        {{{0,0,0},{},{},0},{{1,0,0},{},{},0},{1},1},empty,{0,1e-8,1e-8},movementWork,*std::pmr::new_delete_resource());
+    if (candidate.status!=rgn::MovementStatus::ready || !candidate.candidate) return 7;
     return std::puts(rgn::version::text) < 0 ? 1 : 0;
 }
