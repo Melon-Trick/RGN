@@ -19,7 +19,9 @@ framework ou de générateur sélectionné par défaut. Chaque choix technique
 nécessite trois sources solides et une discussion de ses limites.
 
 Les [règles de travail et conventions](AGENTS.md) sont regroupées en un seul fichier.
-Le [travail restant](remaining.md) ne réutilise aucun ancien pourcentage.
+L’objectif Codex suit [la tâche courante](objectif.md) ; les réalisations sont
+documentées dans [docs](docs/developpement.md). Le [backlog](remaining.md)
+ne réutilise aucun ancien pourcentage.
 
 ## Matériaux conservés
 

@@ -52,6 +52,12 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
 - **U12 — Livraison.** Petits commits cohérents, titres classiques `docs`,
   `chore`, `feat`, `fix`, `perf`, etc. ; push des unités terminées. Supprimer les
   chemins remplacés et les dossiers devenus vides. Travailler avec un seul agent.
+- **U13 — Pilotage.** L’objectif Codex suit [objectif.md](objectif.md). Chaque
+  tâche y expose contexte et décisions ; après validation, documenter sa
+  réalisation dans `docs/`, puis remplacer entièrement son contexte actif.
+- **U14 — Revue préalable.** Proposer l’organisation C++ pour revue utilisateur
+  avant de la réaliser. La préférence pour des sous-projets Gradle est confirmée ;
+  elle ne fixe ni l’architecture native, ni le support, ni les bindings.
 
 ## 2. Propositions à discuter — aucune architecture figée
 

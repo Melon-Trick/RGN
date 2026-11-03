@@ -1,0 +1,47 @@
+# Développement par objectif et tâches
+
+## Cycle demandé par l’utilisateur
+
+L’objectif Codex suit [objectif.md](../objectif.md), seul contexte d’exécution
+courant. Le [cahier des charges](../cahier_des_charges.md) porte les exigences,
+et [remaining.md](../remaining.md) reste le backlog global.
+
+Chaque tâche décrit son contexte, son périmètre, ses décisions et leurs raisons,
+les alternatives, sources, validations attendues et prochaine action.
+Identifier exigences utilisateur, recommandations et décisions approuvées.
+Les choix techniques ont au moins trois sources solides, sans compter plusieurs
+pages d’un même travail comme des preuves indépendantes.
+
+Une proposition d’architecture est soumise à la revue de l’utilisateur avant
+création de ses dossiers, contrats, modules ou bindings. Préparer une proposition
+ne vaut pas approbation ni implémentation. Continuer les travaux indépendants
+autorisés sans implémenter le choix encore en revue.
+
+À la fin d’une tâche validée : conserver dans `docs/` son contexte, ses décisions,
+résultats, preuves et limites ; commiter l’unité ; puis remplacer entièrement
+son bloc dans `objectif.md` par la prochaine tâche. Ce fichier ne devient ni
+un journal ni une liste de tâches closes. Regrouper les réalisations par sujet,
+sans nouveau Markdown par essai. Git conserve les versions précédentes.
+
+## T01 réalisée — mise en place du pilotage
+
+**Contexte.** Le moteur ancien est retiré. L’utilisateur demande un objectif
+Codex lié à un Markdown, une tâche courante expliquée et une documentation
+des réalisations hors de ce contexte actif.
+
+**Résultat.** Objectif Codex créé et actif, pointant vers `objectif.md`.
+Les règles de transition ci-dessus sont reprises dans `AGENTS.md`. Les liens
+d’entrée et le contrôle documentaire prennent en compte ces deux fichiers.
+Les décisions de cette tâche appliquent directement le protocole demandé ;
+elles ne choisissent ni l’organisation C++, ni un binding, ni un algorithme.
+
+**Validation.** Rejeu ciblé par
+`python tools/test/development.py --scope refoundation` : cinq catégories de
+contrôle structurel, sans compilation du moteur ou campagne de navigation.
+La création réelle de l’objectif est vérifiée par l’outil d’objectif Codex.
+
+**Limites.** Le langage et l’organisation C++/Gradle, le support et les bindings
+restent à présenter en proposition et à faire revoir avant implémentation.
+Le dépôt distant est privé, constaté avec `gh repo view Melon-Trick/RGN
+--json isPrivate,visibility,url`. Ce constat de visibilité ne modifie aucune
+licence existante et ne publie pas un nouveau kernel.

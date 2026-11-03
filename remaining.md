@@ -22,5 +22,7 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
 
 Les actions de conception sont des portes de décision, pas huit fonctionnalités
 équivalentes. Aucun pourcentage de maturité n’est déduit de cette liste.
-Ce fichier est l’unique suivi actif ; les anciennes pages de tickets, dettes,
-stratégie et passation sont fusionnées dans les exigences et règles conservées.
+Ce fichier porte le backlog global. [objectif.md](objectif.md) décrit uniquement
+la tâche en cours ; les [réalisations](docs/developpement.md) sont documentées
+dans `docs/`. Les anciennes pages de tickets, dettes, stratégie et passation
+ne sont pas recréées.

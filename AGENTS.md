@@ -1,7 +1,8 @@
 # Repository instructions — refoundation
 
 Read [the requirements](cahier_des_charges.md), [the project status](README.md)
-and [the remaining work](remaining.md) before work. The user's latest decisions
+and [the current task](objectif.md) before work; consult [remaining work](remaining.md)
+for the global backlog. The user's latest decisions
 supersede all previous single-agent retirement and architecture mandates.
 
 ## Current authority
@@ -13,6 +14,8 @@ supersede all previous single-agent retirement and architecture mandates.
 - Design the new architecture, support and bindings WITH the user before coding
   a replacement kernel. No automatic reuse of the old five-contract framework,
   registries' implementation, ABI, module graph or support classes.
+  Present the C++ organisation for user review before implementing it. A request
+  for a recommendation is not approval of its proposed directories/contracts.
 - Product: multi-agent, host-supplied executable movements, common and per-profile
   configuration, selectable search/incremental search/smoothing/steering,
   low memory, very long distance, generic C++ with future Java bindings.
@@ -69,10 +72,14 @@ supersede all previous single-agent retirement and architecture mandates.
 - Before removing an entry point, inspect builds, CI, scripts, documentation
   and tests. Remove obsolete registrations together; mark retained reference
   consumers explicitly. Do not leave launchers silently running stale binaries.
-- Keep remaining.md as the single active work list; requirements and unresolved
-  design questions belong in cahier_des_charges.md. Do not recreate parallel
-  ticket/debt/strategy/handoff documents. Check only evidenced work; old code
-  deletion is not a solved algorithm. Historical states remain in Git.
+- Follow the Codex goal through objectif.md. Keep only the current task there,
+  including its context and every decision, rationale, alternatives, sources,
+  validation and next action. On completion, document the result and context
+  in docs/ before replacing the entire task block with the next task. Follow
+  [the task lifecycle](docs/developpement.md); no completed-task journal in objectif.md.
+  Keep remaining.md as the global backlog and cahier_des_charges.md as requirements.
+  Do not recreate parallel ticket/debt/strategy/handoff documents. Check only
+  evidenced work; old code deletion is not a solved algorithm.
 - Communicate briefly in French. Continue authorized work without repeated
   permission questions. Ask substantive architecture questions as part of the
   current collaborative design, without implementing unapproved answers.
