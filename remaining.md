@@ -624,8 +624,12 @@ seize CSV exacts/63 JSON hors CPU ; travail natif, mémoire et111 injections
 identiques. Le contrôle du support nominal réutilise preview, prévisions et
 publication existants ; budgets et défauts inchangés. Rapports de rejeu compacts,
 assertions de chaque frame conservées ; constat cognitif52 hérité identique sous
-LINT-002. Suite : qualifier le cas nominal et ses refus de budget dans les
-ports C/Java avec le corpus partagé, puis reprendre les parcours physiques ouverts.
+LINT-002. La [qualification publique C/Java](test/benchmarks/reports/nominal-support-public-20261103/README.md) couvre90 cas/cinq catégories par port/OS :36 parcours au repos,6 060 frames
+identiques (états complets et comptes de travail/mémoire), quatre contre-épreuves
+rouges et restauration/recompilation exacte. Quatre seuls CTests et23 tests Python
+par OS, anciens contrats Java de préparation rejoués ; aucun changement de production.
+Suite : réexaminer les neuf refus Ground collectifs historiques à budgets
+conservés dans les propriétaires du pipeline, avant tout nouveau correctif.
 Les ports collectifs Service/Lab restent privés ; aucune physique hôte ou
 composition générale déduite de ces replays.
 ARCH-001/KIN-001 restent ouverts, aucun mode/API/ABI ou défaut nouveau.

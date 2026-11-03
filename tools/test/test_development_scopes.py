@@ -18,6 +18,14 @@ class ScopeCompositionTests(unittest.TestCase):
     def setUp(self):
         self.policy = development.load_policy(development.POLICY)
 
+    def test_nominal_support_public_keeps_only_its_public_consumers(self):
+        _, selected = compose_scopes(self.policy, ["nominal-support-public"], [])
+        self.assertEqual(selected, {
+            "targets": ["rgn.avoidance-nominal-support-api", "rgn.prepared-avoidance-api", "rgn_c"],
+            "tests": ["avoidance-nominal-support-api", "prepared-avoidance-api", "java-api-parity", "java-import-style"],
+            "java": False, "python": False,
+        })
+
     def test_moving_formation_api_keeps_only_its_transport(self):
         _, selected = compose_scopes(self.policy, ["moving-formation-api"], [])
         self.assertEqual(selected, {"targets": ["rgn.moving-formation-api", "rgn.moving-formation-progress-api"], "tests": ["moving-formation-api", "moving-formation-progress-api"], "java": False, "python": False})

@@ -1,6 +1,21 @@
 {
   "version": 1,
   "scopes": {
+    "nominal-support-public": {
+      "targets": [
+        "rgn.avoidance-nominal-support-api",
+        "rgn.prepared-avoidance-api",
+        "rgn_c"
+      ],
+      "tests": [
+        "avoidance-nominal-support-api",
+        "prepared-avoidance-api",
+        "java-api-parity",
+        "java-import-style"
+      ],
+      "java": false,
+      "python": false
+    },
     "moving-formation-api": {
       "targets": [
         "rgn.moving-formation-api",

@@ -138,7 +138,12 @@ Le [refus stopping nominal est corrigé séparément](../test/benchmarks/reports
 commune : toute vitesse reçoit le preview du support, sans nouveau fallback ou
 plafond. Six seuls contrats par OS,16 parcours Studio et36 continuations natives ;
 contre-épreuve rouge sur les deux OS et refus originaux conservés. Ni rollback
-solveur, physique externe ou progression générale déduits de ces parcours finis.
+solveur, physique externe ou progression générale déduits de ces parcours finis. La [qualification publique](../test/benchmarks/reports/nominal-support-public-20261103/README.md)
+ajoute90 cas/cinq catégories par port/OS,36 parcours au repos et6 060 frames
+identiques entre C/Java et OS ; oracles publics retenus après fermeture du monde,
+aucun header privé ou algorithme Java. Quatre contre-épreuves rouges, quatre seuls
+CTests/23 Python par OS et ancien propriétaire Java ; physique dense/externe
+et progression collective restent hors de cette preuve individuelle.
 Le constat35 de préparation est [levé par les phases propriétaires](../test/benchmarks/reports/studio-formation-preparation-20261103/README.md) : capture/traces sous admission statique, quota et publication inchangés,
 un CPP strict/cognitif propre. Deux seuls CTests par OS,12 Recast à64 MiB,
 16 CSV exacts/63 JSON hors CPU et travail/mémoire/111 injections identiques.

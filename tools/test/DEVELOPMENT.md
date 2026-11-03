@@ -48,6 +48,17 @@ le changement. `auto` et `full` restent disponibles pour les campagnes complète
 explicitement demandées ; ils ne sont pas le retour court de développement.
 Un passage ciblé ne qualifie que les contrats effectivement exécutés.
 
+`nominal-support-public` construit le corpus C des headings nominaux, le transport
+historique de préparation et `rgn_c` ; il exécute ces deux CTests et les deux gardes
+de parité/imports Java. Le corpus partagé est
+`modules/rgn-java/src/test/resources/nominal-intent-support.csv` : support nominal,
+préférence ordinaire, mémoire, travail et annulation, sur trois axes/échelles et
+deux stratégies. Aucun Studio, CBS, benchmark ou Java implicite. Rejouer le même
+corpus FFM par `:rgn-java:nativeTest -PnativeTestMain=fr.vriege.rgn.JavaNominalIntentSupportTest`,
+ou les régressions du propriétaire avec `JavaIntentPreparationTest`, dans le cache
+Gradle de l'hôte et avec la bibliothèque native explicitement choisie. Pour changer
+la sélection, ajouter seulement `--scope tools --python-test test_development_scopes.py`.
+
 `service-destination` sélectionne cinq seuls contrats : navigation-service,
 movement-controller, engine-driven, engine-driven-interruption et lab-physics-branch.
 Il couvre la publication terminale partagée ordinaire/pilotée et la rétention

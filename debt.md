@@ -518,8 +518,12 @@ admission statique, calcul de quota et publication conservés exactement. Le seu
 CPP passe strict/cognitif ; constat35 levé, autres dettes ARCH-001/LINT-002 ouvertes.
 Deux seuls CTests par OS, douze Recast à64 MiB, seize CSV exacts/63 JSON hors CPU,
 travail/mémoire et111 injections inchangés. Le défaut nominal est qualifié dans
-son lot dédié ; le nouveau cas nominal et ses refus de budget restent à qualifier
-sur les ports C/Java avec le corpus partagé, puis les parcours physiques ouverts.
+son lot dédié ; le [corpus public C/Java](test/benchmarks/reports/nominal-support-public-20261103/README.md) qualifie90 cas/cinq catégories par port/OS,36 parcours au repos et6 060 frames
+strictement identiques. Mémoire/annulation sans publication, quota de travail
+avec refus explicite et pas réactif certifié ; quatre contre-épreuves rouges,
+noyau restauré/recompilé exactement. Quatre seuls CTests/23 tests Python par OS
+et ancien propriétaire Java passent. Suite : neuf refus Ground collectifs
+historiques à réexaminer sans relever les budgets ; physique externe ouverte.
 Les parcours physiques manquants et la qualification générale restent ouverts.
 
 Le [compte du mouvement réservé](test/benchmarks/reports/reserved-driven-work-20261030/README.md)

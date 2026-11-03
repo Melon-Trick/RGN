@@ -436,7 +436,12 @@ ne promet pas le rollback de la frame déjà appliquée et n'autorise aucune rep
 implicite. Le [refus stopping nominal est corrigé dans l'admission partagée](../test/benchmarks/reports/native-nominal-support-20261103/README.md) :
 égalité avec la préférence ne vaut pas certificat de continuation. Six seuls
 contrats passants par OS, sans simulation physique externe ou garantie générale
-d'arrivée. Budget de publication de formation positif encore explicitement non supporté.
+d'arrivée. La [parité publique du support nominal](../test/benchmarks/reports/nominal-support-public-20261103/README.md)
+rejoue90 cas/cinq catégories par port/OS :36 parcours au repos et6 060 frames
+identiques, y compris états complets, travail et mémoire. Provider/Engine fermés
+avant exécution, oracles retenus et callbacks libérés ; refus sans retry, quota de
+prévision distinct du pas réactif effectivement publié. Budget de publication de
+formation positif encore explicitement non supporté.
 La [préparation par phases](../test/benchmarks/reports/studio-formation-preparation-20261103/README.md)
 sépare capture des membres et conservation des traces sous le callback d'admission
 du bail existant. La formule de quota et le pas de publication restent identiques.

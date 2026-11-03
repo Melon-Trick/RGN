@@ -88,6 +88,10 @@ final class JavaIntentPreparationTest {
         }
     }
 
+    public static void main(String[] args) {
+        run();
+    }
+
     static void run() {
         var sdk = RGN.loadDefault();
         if (!sdk.version().capabilities().contains(NativeVersion.Capability.AVOIDANCE)) return;
@@ -98,6 +102,7 @@ final class JavaIntentPreparationTest {
         cancellationAndRetention(sdk);
         staleAndAdmitted(sdk);
         correctedInitialAdmission(sdk);
+        JavaNominalIntentSupportTest.run(sdk);
         requiredSteps(sdk);
         System.out.println(
                 "Java intent preparation: owning worker, affinity, borrow, cancellation, retain and exact admission passed");

@@ -231,6 +231,11 @@ if(RGN_NATIVE_ENABLE_AVOIDANCE)
     target_link_libraries(rgn.prepared-avoidance-api PRIVATE RGN::CAPI)
     set_tests_properties(rgn.prepared-avoidance-api PROPERTIES LABELS "avoidance;async;ffi;regression" TIMEOUT 15
         ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:rgn_c>")
+    rgn_native_test(rgn.avoidance-nominal-support-api avoidance_nominal_support_api_tests.cpp
+        "${PROJECT_SOURCE_DIR}/modules/rgn-java/src/test/resources/nominal-intent-support.csv")
+    target_link_libraries(rgn.avoidance-nominal-support-api PRIVATE RGN::CAPI)
+    set_tests_properties(rgn.avoidance-nominal-support-api PROPERTIES LABELS "avoidance;ffi;regression" TIMEOUT 30
+        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:rgn_c>")
 endif()
 rgn_native_test(rgn.avoidance-capability avoidance_capability_tests.cpp)
 set_tests_properties(rgn.avoidance-capability PROPERTIES LABELS "architecture;motion;regression")

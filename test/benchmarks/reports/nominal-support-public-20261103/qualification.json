@@ -1,0 +1,24 @@
+{
+  "corpus_sha256": "50f91c1b849c04bf57bdf74b234b1a9d536b6c1bd4512a95d62aef39f91d4284",
+  "platforms": {
+    "windows": {
+      "cases": 90,
+      "categories": 5,
+      "journeys_at_rest": 36,
+      "frames": 6060,
+      "ctests": 4,
+      "python_tests": 23,
+      "frames_sha256": "919fd782bbe5ef7a4a9d0faa656a41106aa7d716568efc0e70cf23a57c17f8fc"
+    },
+    "linux": {
+      "cases": 90,
+      "categories": 5,
+      "journeys_at_rest": 36,
+      "frames": 6060,
+      "ctests": 4,
+      "python_tests": 23,
+      "frames_sha256": "919fd782bbe5ef7a4a9d0faa656a41106aa7d716568efc0e70cf23a57c17f8fc"
+    }
+  },
+  "cross_platform_frames_identical": true
+}
