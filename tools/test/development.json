@@ -179,6 +179,38 @@
       "java": false,
       "python": false
     },
+    "driven-preparation": {
+      "targets": [
+        "rgn.driven-motion",
+        "rgn.driven-motion-api",
+        "rgn.engine-driven",
+        "rgn.navigation-service",
+        "rgn.movement-controller",
+        "rgn.lab-physics-branch",
+        "rgn.lab-ground-body-contracts",
+        "rgn.lab-shared-scene"
+      ],
+      "tests": [
+        "driven-motion",
+        "driven-motion-api",
+        "engine-driven",
+        "navigation-service",
+        "movement-controller",
+        "lab-physics-branch",
+        "lab-ground-body-sphere",
+        "lab-ground-body-slender",
+        "lab-ground-body-wide",
+        "lab-ground-body-mass-drag",
+        "lab-ground-body-oblique-gravity",
+        "lab-shared-scene-0",
+        "lab-shared-scene-1",
+        "lab-shared-scene-2",
+        "lab-shared-scene-3",
+        "lab-shared-scene-4"
+      ],
+      "java": false,
+      "python": false
+    },
     "driven-intent-selection": {
       "targets": ["rgn.driven-motion", "rgn.driven-motion-api", "rgn.movement-controller", "rgn.lab-physics-branch"],
       "tests": ["driven-motion", "driven-motion-api", "movement-controller", "lab-physics-branch"],

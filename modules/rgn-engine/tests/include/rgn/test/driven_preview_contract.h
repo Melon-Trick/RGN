@@ -1,7 +1,7 @@
 #pragma once
 
 #include <rgn/motion/control/controller_intent_access.h>
-#include <rgn/motion/control/driven_step.h>
+#include <rgn/motion/control/preparation/driven_step.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/movement_prediction_mode.h>
 #include <rgn/motion/control/navigation_driven_motion.h>

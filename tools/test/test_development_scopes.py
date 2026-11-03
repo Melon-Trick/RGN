@@ -18,6 +18,25 @@ class ScopeCompositionTests(unittest.TestCase):
     def setUp(self):
         self.policy = development.load_policy(development.POLICY)
 
+    def test_driven_preparation_covers_direct_header_consumers_once(self):
+        _, selected = compose_scopes(self.policy, ["driven-preparation"], [])
+        self.assertEqual(selected["targets"], [
+            "rgn.driven-motion", "rgn.driven-motion-api", "rgn.engine-driven",
+            "rgn.navigation-service", "rgn.movement-controller", "rgn.lab-physics-branch",
+            "rgn.lab-ground-body-contracts", "rgn.lab-shared-scene",
+        ])
+        self.assertEqual(selected["tests"], [
+            "driven-motion", "driven-motion-api", "engine-driven", "navigation-service",
+            "movement-controller", "lab-physics-branch", "lab-ground-body-sphere",
+            "lab-ground-body-slender", "lab-ground-body-wide", "lab-ground-body-mass-drag",
+            "lab-ground-body-oblique-gravity", *["lab-shared-scene-" + str(i) for i in range(5)],
+        ])
+        self.assertFalse(selected["java"])
+        self.assertFalse(selected["python"])
+        _, combined = compose_scopes(self.policy, ["driven-preparation", "driven-intent-selection",
+                                                   "lab-shared-scene", "lab-ground-body"], [])
+        self.assertEqual(combined, selected)
+
     def test_nominal_support_public_keeps_only_its_public_consumers(self):
         _, selected = compose_scopes(self.policy, ["nominal-support-public"], [])
         self.assertEqual(selected, {

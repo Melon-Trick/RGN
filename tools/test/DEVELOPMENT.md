@@ -119,6 +119,10 @@ Il couvre aussi le sélecteur privé d’intention :15 variantes/cinq catégorie
 `--scope driven-intent-selection` : seulement `driven-motion`, `driven-motion-api`,
 `movement-controller` et `lab-physics-branch`, sans Java/Python implicite.
 Le différé précède le fit et doit restaurer le suivi sans modèle ni origine.
+`--scope driven-preparation` couvre les deux contrats privés partagés de
+`control/preparation` et leurs consommateurs directs : huit cibles et seize
+CTests, dont Engine, service, cinq corps Ground et cinq scènes partagées Lab.
+Il exige un arbre configuré avec Lab ; aucun Java/Python implicite.
 Pour modifier cette sélection, ajouter uniquement `--scope tools --python-test
 test_development_scopes.py` ; ne pas relancer les contrats natifs pour ce seul JSON.
 Il inclut les parcours Ground privés : deux allers-retours, un ancien refus,

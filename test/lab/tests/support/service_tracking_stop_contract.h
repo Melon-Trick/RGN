@@ -6,7 +6,7 @@
 #include <rgn/engine/session/navigation_service.h>
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/control/controller_step_transaction.h>
-#include <rgn/motion/control/driven_preparation.h>
+#include <rgn/motion/control/preparation/driven_response.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
 #include <rgn/motion/control/navigation_driven_step_receipt.h>

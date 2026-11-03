@@ -5,7 +5,7 @@
 #include <rgn/engine/navigation_engine_types.h>
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/control/controller_step_transaction.h>
-#include <rgn/motion/control/driven_step.h>
+#include <rgn/motion/control/preparation/driven_step.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/models/navigation_motion_model.h>
 #include <rgn/motion/trajectory/smoothing_mode.h>

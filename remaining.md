@@ -4,6 +4,10 @@
 qualifiés ; les mesures citées restent celles de leurs rapports datés.
 [Prise en main et rejeux](docs/HANDOFF.md).
 
+Les [deux contrats privés de préparation pilotée](test/benchmarks/reports/driven-preparation-package-20261103/README.md)
+rejoignent `control/preparation`, avec imports directs et corps conservés.
+Le garde reste strict ; aucune case composite close par ce déplacement.
+
 Le [chemin du garde de parité Studio](test/benchmarks/reports/gui-parity-module-owner-20261103/README.md)
 est corrigé après migration : deux tests Python exacts Windows/WSL, assertions
 conservées ; aucune case composite close, compteur128/222 inchangé.

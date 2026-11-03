@@ -1633,6 +1633,11 @@ balayages de corps et arrivées ne constituent pas un moteur physique hôte comp
 <a id="arch-001"></a>
 ## ARCH-001 — Revue transversale et parité
 
+Les [contrats privés de préparation pilotée](test/benchmarks/reports/driven-preparation-package-20261103/README.md)
+sont regroupés dans `control/preparation` : corps et frontières inchangés,
+imports Engine/Lab raccordés, aucun assouplissement du garde. Cette correction
+de propriétaire reste distincte de l'ablation Ground et ne clôt pas ARCH-001.
+
 Publication terminale de destination qualifiée dans son [périmètre ciblé](test/benchmarks/reports/service-destination-publication-20261102/README.md). L’[interruption native sous pression mémoire](test/benchmarks/reports/action-interruption-publication-20261102/README.md)
 réutilise maintenant le clear préparé Motion et le diagnostic best effort :
 plus d’exception de message après annulation partielle. Rouge/vert Windows/Linux,

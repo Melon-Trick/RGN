@@ -3,7 +3,7 @@
 #include <rgn/engine/session/execution/service_update.h>
 #include <rgn/engine/session/navigation_service.h>
 #include <rgn/motion/agent/agent_profile.h>
-#include <rgn/motion/control/driven_preparation.h>
+#include <rgn/motion/control/preparation/driven_response.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
 #include <rgn/motion/control/navigation_driven_step_receipt.h>

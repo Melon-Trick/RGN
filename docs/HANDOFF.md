@@ -10,6 +10,10 @@ essais du vrai lanceur Windows passent ; deux captures GUI inspectées. Les
 bibliothèques, outils et recettes SDK sont identiques avant/après sur les deux OS.
 CMake reste autonome ; les sorties `<build>/native` et `<build>/tools/editor`
 sont conservées. Lancer Studio avec `modules/rgn-studio/run.ps1` ou `run.sh`.
+Les [contrats privés de préparation pilotée](../test/benchmarks/reports/driven-preparation-package-20261103/README.md)
+sont maintenant dans `motion/control/preparation` : `driven_step.h` et
+`driven_response.h`, avec corps/imports raccordés et garde strict. Le correctif
+de sélection Ground reste sauvegardé séparément pendant cette relocation.
 Le [formatter Bash](../test/benchmarks/reports/engine-bash-format-owner-20261030/README.md)
 et le [chemin du garde de parité Studio](../test/benchmarks/reports/gui-parity-module-owner-20261103/README.md)
 sont raccordés aux modules déplacés ; deux tests Python exacts Windows/WSL

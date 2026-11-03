@@ -1,0 +1,12 @@
+{
+  "linux": {
+    "retired_path": "/tmp/rgn-driven-preparation-package-20261103",
+    "retired_file_bytes": 1185120,
+    "exists_after": false
+  },
+  "windows": {
+    "retired_path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\driven-preparation-package-20261103",
+    "retired_file_bytes": 5127527,
+    "exists_after": false
+  }
+}

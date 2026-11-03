@@ -1,6 +1,6 @@
 #pragma once
 
-#include <rgn/motion/control/driven_step.h>
+#include <rgn/motion/control/preparation/driven_step.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
 #include <rgn/motion/models/navigation_motion_model.h>

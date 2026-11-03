@@ -1,5 +1,5 @@
 #include <rgn/engine/session/execution/movement_step.h>
-#include <rgn/motion/control/driven_preparation.h>
+#include <rgn/motion/control/preparation/driven_response.h>
 #include <rgn/motion/control/navigation_driven_step_receipt.h>
 #include <rgn/motion/control/navigation_reservation_execution.h>
 

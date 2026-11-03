@@ -3,7 +3,7 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/motion/agent/agent_profile.h>
 #include <rgn/motion/control/controller_step_transaction.h>
-#include <rgn/motion/control/driven_step.h>
+#include <rgn/motion/control/preparation/driven_step.h>
 #include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_driven_motion.h>
 #include <rgn/motion/control/navigation_driven_step_receipt.h>
