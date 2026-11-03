@@ -36,6 +36,12 @@ les anciens runners, contrôleurs, CBS ou réservations.
   Supprimer les chemins remplacés après validation et actualiser explicitement
   la conservation sans masquer de modifications de code.
 
+- **D06 — Dépendance native explicite.** Exposer le package CMake kernel comme
+  artifact Gradle construit par son producteur. Studio le consommera sans chemin
+  de cache deviné, second kernel ou copie de SDK. L’adaptateur partage un port
+  typé de définitions CMake. Sources S15/S16/S18 et la documentation Gradle des
+  artifacts inter-projets ; qualifier un consommateur CMake réel avant Studio.
+
 Les identifiants de sources renvoient au [dossier de recherche](docs/research/refoundation_sources.md).
 
 ### Prochaine action

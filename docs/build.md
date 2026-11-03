@@ -47,6 +47,13 @@ Une installation est explicite : `:rgn-kernel:installNative` requiert
 `-Prgn.installPrefix=<destination possédée>`. Le package expose `RGN::Kernel`
 via `find_package(RGNKernel CONFIG REQUIRED)` ; aucune récupération GitHub.
 
+Pour les produits du dépôt, `rgn-kernel` expose aussi l’artifact Gradle
+`nativePackage`, construit par `buildNative`. Il pointe vers le package CMake
+exporté dans son arbre configuré : pas de SDK installé/copier entre produits.
+Un consommateur CMake a été recompilé contre cet export sous Windows et retourne
+la même identité. L’adaptateur expose les ports typés `nativeDirectory` et
+`nativeDefinitions` ; les produits câblent leurs dépendances par artifacts.
+
 ## Ownership et échecs
 
 Racine Gradle : `build/gradle/root`. Produit :

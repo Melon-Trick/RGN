@@ -28,6 +28,8 @@ install(FILES "${CMAKE_CURRENT_BINARY_DIR}/RGNKernelConfig.cmake"
     "${CMAKE_CURRENT_BINARY_DIR}/RGNKernelConfigVersion.cmake"
     DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/RGNKernel")
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../LICENSE" DESTINATION "${CMAKE_INSTALL_DATADIR}/rgn")
+export(EXPORT RGNKernelTargets NAMESPACE RGN::
+    FILE "${CMAKE_CURRENT_BINARY_DIR}/RGNKernelTargets.cmake")
 
 if(PROJECT_IS_TOP_LEVEL)
     include(CTest)

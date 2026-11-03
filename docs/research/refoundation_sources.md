@@ -39,6 +39,9 @@ Les références ne constituent pas une décision d’intégration de bibliothè
 | S30 | Gradle, [Compatibility Matrix](https://docs.gradle.org/current/userguide/compatibility.html) | Compatibilité des outils à distinguer du JDK minimal des futurs bindings ; la distribution locale 9.7.1 est vérifiée par son exécutable, sans revendiquer le contenu d’une page versionnée inaccessible. |
 | S31 | GCC, [C++ Standards Support](https://gcc.gnu.org/projects/cxx-status.html) | État du support des standards ; les compilateurs réellement utilisés restent à tester sur nos consommateurs. |
 | S32 | Projet de norme C++, [span.overview](https://eel.is/c++draft/span.overview) | Vue contiguë non propriétaire ; ne remplace pas un contrat de durée de vie ni une limite de mémoire globale. |
+| S33 | Sokol, [sources et documentation](https://github.com/floooh/sokol) | Cycle de fenêtre/graphics ; le contrat exact est relu dans les headers du snapshot local épinglé, sans suivre automatiquement la branche amont. |
+| S34 | Dear ImGui, [sources et documentation](https://github.com/ocornut/imgui) | Interface immédiate et backend distinct ; aucun calcul de navigation. Le port utilise le snapshot déjà conservé. |
+| S35 | Gradle, [Cross-project publications](https://docs.gradle.org/current/userguide/cross_project_publications.html) | Artifacts de projet avec producteur explicite, pour partager un package natif sans copie ni chemin deviné. |
 
 Les trois sources de chaque proposition désignent des travaux/projets distincts.
 S05 et S06 ne comptent donc jamais ensemble comme deux fondements indépendants

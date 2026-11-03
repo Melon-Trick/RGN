@@ -8,6 +8,11 @@ val hostSystem = when {
     else -> "Linux"
 }
 val nativeDirectory = layout.buildDirectory.dir("native/$hostSystem")
+// Typed wiring ports: products supply definitions and expose this directory
+// as an artifact, without copying an SDK or guessing another product's path.
+val nativeDefinitions = objects.mapProperty(String::class.java, String::class.java)
+extensions.add("nativeDefinitions", nativeDefinitions)
+extensions.add("nativeDirectory", nativeDirectory)
 val configuration = providers.gradleProperty("rgn.configuration").orElse("Debug")
 
 fun cached(key: String): String? {
@@ -51,6 +56,10 @@ val configureNative = tasks.register<Exec>("configureNative") {
             "rgn.makeProgram" to "CMAKE_MAKE_PROGRAM",
             "rgn.cxxCompiler" to "CMAKE_CXX_COMPILER")) {
             providers.gradleProperty(property).orNull?.let { arguments.add("-D$setting=$it") }
+        }
+        nativeDefinitions.getOrElse(emptyMap()).toSortedMap().forEach { (key, value) ->
+            require(key.matches(Regex("[A-Za-z_][A-Za-z0-9_]*"))) { "Invalid CMake definition name: $key" }
+            arguments.add("-D$key=$value")
         }
         commandLine(arguments)
     }
