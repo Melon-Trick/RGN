@@ -679,9 +679,13 @@ ni nouveau budget, moniteur ou mode. Le profil Callgrind porte seulement sur le
 témoin final ; aucun gain CPU. Le [diagnostic du repère](test/benchmarks/reports/ground-frame-diagnosis-20261103/README.md)
 sépare deux rotations réussies et six translations refusées, mêmes sorties entre
 OS et16 audits sûrs. Réserve absolue nommée sans changement de formule, huit objets
-SDK recompilés identiques par OS et cinq CTests finaux par OS. Suite : comprendre
-la composition candidat/admission au contact avec sa réserve effective, sans
-réduction de marge ou nouvelle politique implicite. Neuf grands refus ouverts.
+SDK recompilés identiques par OS et cinq CTests finaux par OS. Le [diagnostic causal](test/benchmarks/reports/ground-stall-causality-20261103/README.md)
+conserve38 audits Windows et deux raffinements rejetés. La continuation explicite
+des petits témoins termine sans effacer leurs refus ; les neuf grandes foules
+gardent38 à54 non-terminés/64 après1800 pas, réglages initiaux conservés.
+Suite : conflits persistants et coordination entre pairs, sans réduction de marge,
+nouvelle politique implicite ou réécriture CBS déduite de ces seuls faits.
+Neuf grands refus ouverts ; pas de clôture du compteur128/222.
 Les ports collectifs Service/Lab restent privés ; aucune physique hôte ou
 composition générale déduite de ces replays.
 ARCH-001/KIN-001 restent ouverts, aucun mode/API/ABI ou défaut nouveau.

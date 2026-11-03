@@ -1,0 +1,15 @@
+{
+  "windows": {
+    "owner": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-pair-gates-20261103",
+    "files": 137,
+    "bytes": 18651288,
+    "archive_bytes": 14030026,
+    "payloads_verified": true,
+    "removed": true
+  },
+  "linux": {
+    "temporary_figure": "/tmp/rgn-ground-stall-causality-20261103.png",
+    "absent_at_final_check": true,
+    "native_campaign_created": false
+  }
+}

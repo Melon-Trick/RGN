@@ -653,8 +653,12 @@ tests Python par OS,76 audits finaux sûrs. Le [diagnostic du repère](test/benc
 isole ensuite deux rotations réussies et six translations refusées, identiques entre
 OS,16 audits sûrs. La réserve dépend des coordonnées absolues ; contrat technique
 nommé sans changer la formule, huit objets SDK recompilés identiques par OS et cinq
-seuls CTests finaux par OS. Suite : composition des candidats/admission près du
-contact, sans réduire les marges, augmenter les quotas ou modifier le moniteur.
+seuls CTests finaux par OS. Le [diagnostic des délais et conflits](test/benchmarks/reports/ground-stall-causality-20261103/README.md)
+conserve38 audits Windows et deux raffinements rejetés : le petit témoin termine
+en observation explicite, refus conservés ; les neuf grands cas gardent38 à54
+non-terminés/64 après1800 pas, réglages et préfixes historiques inchangés.
+Suite : conflits persistants et coordination entre pairs, sans réduire les marges,
+augmenter les quotas ou modifier le moniteur.
 Aucune nouvelle case composite close ; les neuf grands refus restent ouverts.
 Les ports collectifs Service/Lab restent privés ; aucune physique hôte ou
 composition générale déduite de ces replays.
@@ -1186,9 +1190,15 @@ blocages locaux Ground ci-dessous.
   de ce périmètre ; résoudre les neuf refus historiques conservés.
   Le [mérite temporel des paires](test/benchmarks/reports/ground-temporal-merit-20261103/README.md)
   conserve18/27 réussites Windows/Linux,76 audits sûrs et aucun réglage modifié.
-  Le témoin de quatre acteurs termine869 sous trois ordres ; la rotation refuse466.
+  Le témoin de quatre acteurs termine869 sous trois ordres ; son quart-de-tour
+  avec translation refuse466 dans le protocole ordinaire.
   Dix CTests/25 tests Python par OS ; quatre capsules conservées par OS.
-  Les neuf grands refus restent ouverts ; aucune clôture de cette case.
+  Le [diagnostic de continuation](test/benchmarks/reports/ground-stall-causality-20261103/README.md)
+  distingue les petits témoins terminaux après délai des grandes foules : les neuf
+  gardent38 à54 non-terminés/64 après1800 pas, sous les réglages initiaux et avec
+  refus conservés.38 audits Windows sûrs ; deux raffinements rejetés, aucune
+  nouvelle politique intégrée. Suite : conflits persistants et coordination entre
+  pairs. Les neuf grands refus restent ouverts ; aucune clôture de cette case.
   Le diagnostic grille64/préparation3Mio à60s compte36 événements,40 fins
   observées au repos et24 non terminés après raffinement, alertes conservées. Le mode9
   explicite compte38 événements/58 fins/six non terminés. Trois prototypes

@@ -36,8 +36,12 @@ montre deux rotations réussies et six translations refusées ;16 audits sûrs e
 sorties identiques entre OS. Z+10 conserve routes XY et poses jusqu'au pas391,
 première divergence392. La réserve mondiale dépend de l'origine, sans preuve de
 cause unique ; formule conservée et documentée, huit objets SDK recompilés
-identiques par OS, cinq CTests finaux par OS. Suite : candidat/admission au contact
-avec la réserve certifiée ; marges, moniteur et neuf grands refus conservés.
+identiques par OS, cinq CTests finaux par OS. Le [diagnostic causal](test/benchmarks/reports/ground-stall-causality-20261103/README.md)
+conserve38 audits Windows et deux raffinements rejetés : quatre repos terminaux
+sur les petits témoins en continuation explicite, mais38 à54 non-terminés/64
+dans les neuf grands cas après1800 pas. Aucun réglage ou verdict initial changé.
+Suite : conflits persistants et coordination entre pairs ; marges, moniteur et
+neuf grands refus conservés, sans preuve d'impossibilité permanente.
 Les quatre anciennes capsules lentes sont corrigées dans le périmètre fini de
 la [coopération locale](test/benchmarks/reports/ground-cooperative-transaction-20261019/README.md).
 Le placement initial/réservations garde son

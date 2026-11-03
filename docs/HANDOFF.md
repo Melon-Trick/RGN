@@ -737,8 +737,13 @@ sépare deux rotations réussies et six translations refusées ; mêmes sorties 
 OS et16 audits sûrs. Z+10 conserve routes XY et poses jusqu'au pas391 inclus.
 La réserve absolue historique est nommée/documentée sans changer la formule,
 huit objets SDK recompilés identiques par OS et cinq seuls CTests finaux par OS.
-Suite : composition candidat/admission près du contact avec la réserve certifiée,
-sans réduire les marges ni modifier quotas/moniteur ; compteur128/222 inchangé.
+Le [diagnostic causal](../test/benchmarks/reports/ground-stall-causality-20261103/README.md)
+conserve38 audits Windows : petits témoins terminaux en observation explicite,
+refus conservés ; neuf grands cas encore38 à54 non-terminés/64 après1800 pas.
+Deux raffinements sont rejetés, sources et objets originaux restaurés ; huit
+exécutions du seul CTest Windows `intent-progress`, aucune nouvelle qualification OS globale.
+Suite : conflits persistants et coordination entre pairs, sans réduire les marges
+ni modifier les réglages ou les verdicts ; compteur128/222 inchangé.
 Un profil Callgrind du témoin précédent est conservé,
 comportement exact hors CPU, sans comparaison CPU au parent.
 Les ports collectifs Service/Lab restent privés ; aucune physique hôte ou

@@ -21,8 +21,11 @@ Le [diagnostic du repère](test/benchmarks/reports/ground-frame-diagnosis-202611
 sépare rotation et translation : deux rotations terminent, six translations refusent,
 mêmes sorties entre OS et16 audits sûrs. La réserve numérique historique est nommée
 et documentée sans changement ; huit objets SDK recompilés identiques par OS,
-cinq seuls CTests finaux par OS. Suite : composition candidat/admission près du
-contact avec la réserve certifiée ; aucune réduction des marges ou case globale close.
+cinq seuls CTests finaux par OS. Le [diagnostic des refus et délais](test/benchmarks/reports/ground-stall-causality-20261103/README.md)
+conserve38 audits Windows : petits témoins terminaux en continuation explicite,
+mais38 à54 non-terminés/64 dans les neuf grands cas après1800 pas. Les verdicts
+restent failed et deux raffinements numériques sont rejetés. Suite : conflits
+persistants et coordination entre pairs, sans modifier les réglages ou clôturer ces cas.
 ARCH-001/PUB-001 : [rétention Maven possédée](test/benchmarks/reports/java-publication-retention-20261030/README.md),
 un résultat validé et un candidat ; validation des cinq artefacts courants,
 verrou JVM/processus et refus des chemins non possédés. Aucun writer SDK ajouté.
