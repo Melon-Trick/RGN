@@ -5,98 +5,79 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un petit noyau unifié, des sous-projets Gradle et une première tranche
 verticale qualifiée. [Backlog global](remaining.md).
 
-## Tâche courante — T07 : ressources et recherche A* communes
+## Tâche courante — T08 : premier consommateur Ground du kernel partagé
 
 ### Contexte et périmètre
 
-La [géométrie double commune](docs/kernel.md) est réalisée et qualifiée comme
-ensemble de valeurs, pas comme moteur de collision. L'accord T05 autorise A*
-partagé entre Ground et Volume. Le prochain composant doit effectivement
-chercher sur des transitions substituables, sous quotas, sans introduire deux
-moteurs ou remettre un ancien framework en place.
+[Géométrie, A* et ressources](docs/kernel.md) sont réalisés dans leurs périmètres
+de valeurs/graphes. Aucun builder Ground/Volume ni mouvement physique n'est encore
+livré. Le premier consommateur concret doit construire une topologie au sol
+depuis des triangles et exercer A* dessus. Les plateformes, sauts/dash et le vol
+restent les deux parcours finaux demandés ; ne pas les remplacer par les graphes
+de test T07 ou qualifier une exécution physique à partir de seule connectivité.
 
 ### Décisions de réalisation
 
-- **D01 — Recherche sur états, pas sur coordonnées.** Un contrat de source
-  décrit identité/révision du problème, état-but, heuristique et transitions
-  (état d'arrivée, action, coût, priorité). Les clés identifient les états
-  sémantiques du domaine, jamais seulement leur position ; leur propriétaire
-  garantit leur validité pendant la révision. Les sources de test seront
-  substituées sans changer A*. Fondements : S02/S03/S40 ; opérations S39.
-- **D02 — Un moteur derrière son contrat.** Implémentation A* séparée du contrat
-  de requête et de la sélection par registre. Les consommateurs ne branchent
-  pas par domaine ou algorithme. Coûts finis/non négatifs ; heuristique déclarée
-  admissible, borne nulle explicitement possible. États rouverts si nécessaire,
-  entrées de file périmées reconnues. Aucun optimal physique universel annoncé.
-  Sources : S07/S36/S40 ; droits et provenance avant toute reprise de code.
-- **D03 — Quotas réels et explicites.** Limites publiques obligatoires à cette
-  étape, sans défaut numérique copié. Borner états, file, mémoire allouée et
-  travail cumulé. Compter appels de source/transitions et travail interne déclaré,
-  pas seulement expansions. Réutiliser les mécanismes standard ; pas d'allocateur
-  général maison. Les surcoûts du système et allocations hôtes non déclarées ne
-  deviennent pas magiquement mesurables : documenter le périmètre exact.
-  Libérer de la mémoire ne rembourse pas de travail. S18/S07/S06.
-- **D04 — Cycle et échecs.** Fractionner une recherche statique avec un nombre
-  explicite d'expansions par appel, en conservant la même enveloppe de travail.
-  Cela n'est pas une réparation incrémentale D* Lite. Aucun callback imbriqué
-  inattendu ni thread caché ; un callback doit coopérer aux limites.
-  Révision changée, données absentes, annulation, exception hôte ou quota atteint
-  sont des résultats explicites. Pas de relance silencieuse. S18/S12/S03.
-- **D05 — Résultat borné.** Le chemin de recherche expose états/actions et
-  provenance, sans géométrie copiée par agent. Prévoir copie vers un stockage
-  possédé par le consommateur, valide après destruction de la requête. Ce chemin
-  n'est pas encore la route physique matérialisée par navigation/movement.
-  Ne jamais annoncer complet un buffer tronqué. La source reste propriétaire
-  de la signification des identités référencées. S18/S07/S03.
+- **D01 — Recast local, sélectionné et traçable.** Examiner la version amont
+  correspondant au corpus Recast retenu, puis sélectionner le code de génération
+  utile après revue des licences, symboles et allocateurs. Intégration locale
+  épinglée, sans téléchargement au build/runtime, sans second solveur Detour
+  concurrençant A*. Les vendors restent distincts du code propriétaire.
+  Réutiliser les matériaux existants quand pertinents, pas l'ancien moteur.
+  Sources : S21/S03/S18 ; provenance/licence : S26/S27/S28.
+- **D02 — Géométrie partagée et précision explicite.** Entrées en triangles
+  doubles empruntés pendant le build, repère/origine/bornes déclarés. Toute
+  conversion vers les calculs locaux du builder doit respecter son contrat de
+  précision ; ne pas caster des coordonnées absolues éloignées en float.
+  Pas de convention verticale Studio imposée implicitement à l'hôte.
+  Sources : S41/S42/S43 ; représentation Ground : S21.
+- **D03 — Paramètres et ressources publics.** Exposer les réglages réellement
+  consommés : discrétisation, corps/dégagement, pente/hauteur de marche et limites
+  de construction. Aucun défaut copié de l'ancien Engine ou d'une scène.
+  La construction produit un candidat possédé ou un refus typé, sans modifier
+  le monde publié. Examiner les allocations et le travail internes avant de
+  promettre un plafond ; pas de hooks globaux cachant l'autorité d'un build.
+  Réutiliser les mécanismes T07 et extraire seulement ce qui devient partagé.
+  Sources : S18/S07/S03 ; mécanisme standard S45.
+- **D04 — Un adaptateur de topologie vers A*.** Le mesh Ground porte supports,
+  connexions et révision ; son adaptateur fournit le contrat SearchSpace et garde
+  ses identités valides. Réutiliser SearchRegistry/WorkBudget/résultats ; aucun
+  algorithme de recherche dans Studio, le builder ou les bindings.
+  La qualité reste relative à la topologie et aux mouvements modélisés.
+  Sources : S21/S02/S03, recherche S07/S36/S40.
+- **D05 — Tranche de build réellement utile.** Qualifier génération, inspection
+  de la topologie et recherche sur des surfaces connectées ; les plateformes
+  séparées resteront déconnectées tant qu'aucun modèle de saut n'est intégré.
+  Conserver ce refus, sans liens de réussite écrits pour une scène. Livrer un
+  propriétaire de tuile composable, sans annoncer déjà le streaming global ou
+  une navigation multi-tuile complète. Ces capacités restent au backlog.
+  Sources : S12/S03/S18 ; génération/mouvements S02.
 
-Les sources et leurs limites figurent dans [le catalogue](docs/research/refoundation_sources.md).
-L'unité demandée ne signifie pas un état géant ou une physique unique imposée
-aux deux domaines. Leurs builders et mouvements arrivent après ce composant.
-
-### Précisions du composant réalisé
-
-Le budget est emprunté à l'appelant : recherche, callbacks et copie de sortie
-partagent le même grant, sans nouvelle enveloppe implicite. Les conteneurs PMR
-passent par un adaptateur de ressource standard (S45), sans allocateur général
-maison. La limite couvre leurs octets demandés vivants et le scratch prêté aux
-callbacks ; contrôle fixe, catalogue, géométrie/source et métadonnées système
-sont explicitement hors de cette limite. Leurs propriétaires gardent leurs quotas.
-Sources d'ensemble : S18/S07/S06 ; S45 précise le mécanisme standard.
-
-La priorité départage les entrées de frontière à f égal ; elle ne garantit pas
-un optimum global de priorité. Les arrivées à coût égal au même état gardent
-leur premier parent. Une préférence obligatoire appartient au modèle de coût
-ou à l'état. La borne heuristique reste une obligation du provider, impossible
-à prouver généralement par le seul registre (S07/S36/S40).
-
-L'énumération est collectée avant évaluation des successeurs pour éviter les
-callbacks de source imbriquées. Ce scratch est borné par mémoire/travail, sans
-cap caché. La copie du chemin réserve tous ses crédits avant écriture ; un
-résultat de recherche trouvé n'est pas encore une publication physique.
-Sources : S18/S03/S07. Aucun nouveau défaut de navigation ou retry automatique.
+Les sources sont dans [le catalogue](docs/research/refoundation_sources.md).
+Ces décisions appliquent l'accord T05 ; aucune nouvelle approbation du même
+socle n'est nécessaire. Le projet final garde les deux domaines et le multi-agent.
 
 ### Prochaine action
 
-Le composant est réalisé : cinq catégories A* et le package passent sous Windows
-et Linux, ainsi que les consommateurs installés. Deux sources substituées,
-32 graphes comparés à Bellman-Ford et ordre inversé ; mémoire/credits mesurés.
-[Preuves et limites](docs/kernel.md#recherche-et-ressources-communes-t07).
-Commiter/pousser le lot qualifié puis remplacer cette tâche par son premier
-consommateur Ground, sans confondre ces graphes avec les parcours physiques.
+Inspecter les sources Recast épinglables et leur cycle allocation/contexte,
+choisir la tranche minimale de génération et déclarer son adaptateur propriétaire.
+Implémenter triangle → topologie Ground → requête A* ; qualifier puis documenter
+les preuves dans `docs/kernel.md`, commiter/pousser chaque unité cohérente.
+Ne pas commencer un framework ou copier l'ensemble du dépôt amont par commodité.
 
 ### Cinq catégories ciblées
 
-1. Chemins/coûts : sources substituées, cycles, coûts nuls, meilleur parent,
-   réouverture, état-but initial et véritable absence de chemin.
-2. Identités/action : même position avec états différents, provenance, priorités
-   de départage, chemin complet et stockage de sortie insuffisant.
-3. Ressources : limites zéro/bord/excédées, mémoire et file, travail cumulé
-   entre appels, refus de génération incomplet, absence de remboursement.
-4. Invalidation : révision modifiée avant/pendant une requête, besoin de données,
-   exception, non-finis/coûts négatifs et annulation, sans publication trompeuse.
-5. Propriété/intégration : cycle de vie des sources/queries/résultats, allocations
-   comptées, consommateurs CMake directs ; Windows/Linux sur les caches existants.
+1. Génération : sol connecté, obstacle, plateformes disjointes, géométrie vide ou
+   invalide ; topologie issue des entrées et refus explicites.
+2. Paramètres : corps/dégagement/pente/marche/discrétisation, valeurs refusées,
+   variations pertinentes des mêmes géométries, sans exceptions de fixtures.
+3. Précision/révisions : transformations, grandes translations via repère local,
+   entrée modifiée, propriété du mesh après libération des données de build.
+4. Consommation : A* commun sur la topologie, directions aller/retour et cas
+   Recast externe pertinent ; aucun saut inventé pour relier des supports séparés.
+5. Ressources/intégration : refus mémoire/travail, durée de vie, absence d'IO,
+   package et régressions directes affectées, profilage opté sur cas significatif.
 
-Ne pas qualifier par ces graphes les scénarios physiques Studio, Ground/SVO,
-le multi-agent ou la très longue distance. Mesurer avant toute revendication
-de performance ; commenter les optimisations et leurs coûts exclus à l'implémentation.
+La fin de T08 n'est pas la fin des parcours Studio : modèles marche/saut/dash,
+Volume/SVO, suivi/smoothing, édition/rendu et observation hôte restent nécessaires.
+Les seuils mesurables de livraison et les bindings restent à qualifier.
