@@ -33,3 +33,8 @@ d’un nouveau moteur. Un skip Windows n’est pas une validation Linux.
 
 Les futurs scopes seront ajoutés pour les composants effectivement implémentés.
 Pas de sélection `auto`/`full`, pas de campagne des autres composants par défaut.
+
+Studio : `./gradlew :rgn-studio:check` sélectionne ses trois contrats sans
+affichage (réglages, aide, vendors). Son kernel producteur est une dépendance de
+build, sans relancer les tests kernel. Les essais graphiques sont optés : voir
+[la commande et ses limites](../../docs/studio.md#lancer-et-vérifier).

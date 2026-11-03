@@ -1,0 +1,44 @@
+// Original RGN code; see modules/LICENSE.
+#include "settings.h"
+#include <charconv>
+#include <cmath>
+#include <utility>
+
+namespace rgn::studio {
+bool Settings::valid() const noexcept {
+    return width > 0 && height > 0 && std::isfinite(fontSize) && fontSize > 0
+           && std::isfinite(inspectorShare) && inspectorShare > 0 && inspectorShare < 1
+           && maximumCaptureBytes > 0 && (capturePath.empty() || maximumFrames > 0);
+}
+namespace {
+template <class T> bool parse(std::string_view text, T& output) {
+    const auto result = std::from_chars(text.data(), text.data() + text.size(), output);
+    return result.ec == std::errc{} && result.ptr == text.data() + text.size();
+}
+} // namespace
+ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
+    if (arguments.size() == 1 && arguments.front() == "--help")
+        return {.help = true};
+    Settings settings = defaultSettings();
+    for (std::size_t i = 0; i < arguments.size(); ++i) {
+        const auto option = arguments[i];
+        if (++i == arguments.size()) return {.error = "Option sans valeur"};
+        const auto value = arguments[i];
+        bool accepted{};
+        if (option == "--width") accepted = parse(value, settings.width);
+        else if (option == "--height") accepted = parse(value, settings.height);
+        else if (option == "--font-size") accepted = parse(value, settings.fontSize);
+        else if (option == "--inspector-share") accepted = parse(value, settings.inspectorShare);
+        else if (option == "--frames") accepted = parse(value, settings.maximumFrames);
+        else if (option == "--capture-bytes") accepted = parse(value, settings.maximumCaptureBytes);
+        else if (option == "--capture") {
+            accepted = !value.empty();
+            settings.capturePath = value;
+        } else return {.error = "Option inconnue : " + std::string(option)};
+        if (!accepted) return {.error = "Valeur invalide pour " + std::string(option)};
+    }
+    if (!settings.valid())
+        return {.error = "Dimensions/police/budget invalides ; une capture exige --frames > 0"};
+    return {.settings = std::move(settings)};
+}
+} // namespace rgn::studio

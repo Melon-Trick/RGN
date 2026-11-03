@@ -44,11 +44,24 @@ les anciens runners, contrôleurs, CBS ou réservations.
 
 Les identifiants de sources renvoient au [dossier de recherche](docs/research/refoundation_sources.md).
 
+Précisions de réalisation : le propriétaire de fenêtre emprunte une `IStudioView`
+pendant l’appel synchrone (Windows/Linux), sans singleton. Les commandes de la vue
+restent typées. Les réglages de fenêtre/police/capture viennent de l’unique
+`modules/rgn-studio/config/settings.json`, générés en C++ et surchargeables par
+CLI ; aucun défaut comportemental n’est recopié dans les consommateurs.
+Les captures sont optionnelles, bornées en CPU/fichier séparément (driver exclu),
+et imposent une fin automatique explicite. Sources D03 : S18/S33/S34 ; le contrat
+exact est celui des snapshots locaux. Le backend Metal n’est pas prétendu porté.
+
 ### Prochaine action
 
-Identifier le sous-ensemble graphique indépendant de l’ancien SDK, établir ses
-contrats de cycle de vie et monter le premier exécutable. Inspecter le rendu réel.
-Conserver les scénarios utiles pour les raccords suivants.
+La première tranche est réalisée et [documentée](docs/studio.md). Les essais ont
+révélé puis vérifié deux corrections : runtimes du compilateur exact présents
+auprès du binaire Windows (sources S16/S31/S33), fermeture asynchrone interdisant
+une seconde capture (contrats locaux S18/S33/S34). Timeout des tests configurable,
+aucun budget de navigation changé. Le lanceur construit avant lancement.
+Archiver les preuves finales, vérifier la préservation des vendors et commiter
+cette unité avant de remplacer ce contexte par les contrats de la prochaine tranche.
 
 ### Critères de validation ciblés
 

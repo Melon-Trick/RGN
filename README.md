@@ -6,8 +6,8 @@ stratégies enregistrables et faible mémoire, y compris à très longue distanc
 Minecraft sera le premier hôte d’essai ; le noyau restera générique.
 
 **L’ancien moteur et ses bindings Java sont supprimés. Le socle de build est
-[qualifié dans son périmètre](docs/build.md) ; aucune navigation nouvelle n’est encore livrée et Studio
-est en cours de reprise.** Les anciens binaires locaux ne représentent
+[qualifié dans son périmètre](docs/build.md) ; le [shell Studio](docs/studio.md)
+est exécutable, mais aucune navigation nouvelle n’est encore livrée.** Les anciens binaires locaux ne représentent
 pas un produit reconstruit depuis ces sources. Les anciens builds, ABI, schémas
 et scores de validation ne sont pas reconduits.
 
@@ -28,8 +28,8 @@ ne réutilise aucun ancien pourcentage.
 
 - [Steering proposé par l’utilisateur](docs/edgn/steering.txt) : catalogue à
   classifier et composer, pas 126 algorithmes déjà implémentés.
-- [Sources Studio](reference/studio/README.md) : matériaux de portage hors build,
-  avec rendu, édition et inspection à reprendre après définition du kernel.
+- [Studio](docs/studio.md) : fenêtre/docking/inspection repris ; édition, rendu
+  de scènes et navigation restent à porter depuis les [matériaux](reference/studio/README.md).
 - [FlameGraph et outillage de profilage](tools/profiling/README.md) : versions
   épinglées et installation conservées, sans dépendance du runtime.
 - [Fixtures](test/fixtures/README.md), [preuves retenues](test/benchmarks/README.md)

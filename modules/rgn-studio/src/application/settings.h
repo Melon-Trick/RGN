@@ -1,0 +1,33 @@
+// Original RGN code; see modules/LICENSE.
+#pragma once
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+
+namespace rgn::studio {
+struct Settings {
+    int width{};
+    int height{};
+    float fontSize{};
+    float inspectorShare{};
+    // Zero means an interactive window with no automatic frame termination.
+    std::uint64_t maximumFrames{};
+    // Bounds the CPU RGBA capture buffer and output file separately. Graphics
+    // driver/staging resources and allocator metadata are outside this quota.
+    std::size_t maximumCaptureBytes{};
+    std::string capturePath;
+    [[nodiscard]] bool valid() const noexcept;
+};
+struct ParsedSettings {
+    std::optional<Settings> settings;
+    bool help{};
+    std::string error;
+};
+[[nodiscard]] Settings defaultSettings() noexcept;
+// Borrow arguments only during the call. No files/GPU state are touched; an
+// invalid command never publishes a partially configured Settings value.
+[[nodiscard]] ParsedSettings parseArguments(std::span<const std::string_view> arguments);
+} // namespace rgn::studio

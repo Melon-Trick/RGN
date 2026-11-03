@@ -1,0 +1,33 @@
+{
+  "sokol": {
+    "upstream": "https://github.com/floooh/sokol",
+    "revision": "c0db757ea10cbe40aa8398aa378b2b5aae0278b2",
+    "files": {
+      "AGENTS.md": "9df3dfebe9b0b850f79c0db12069405b7ef8bc83d8e8598e2eee4a4ce02461b2",
+      "LICENSE": "72f9367756dba68918b8955092c14503934681862eee33cc16495a02f40025ef",
+      "sokol_app.h": "edc40eb40e16a6d79017c27de9d3e5fed5480a1f843618d3befebe172fc6c6e4",
+      "sokol_gfx.h": "94719c2c6cf2b64ef2f60b14868c392b26c547de75e45ab3e3a57afbf0c799a1",
+      "sokol_glue.h": "6207d08f7ea5da43154f980c7fe314429eafb75922c6b41108ce2936f8240753",
+      "sokol_log.h": "a8d55de21694410740e752ea8e57c4103d5951d20339ba9712e24232adef9a42",
+      "util/sokol_gl.h": "5d85b5ee5edcb2c00d4de304e37d1834f4eb0a7cafbf56a05ba907583558cee3",
+      "util/sokol_imgui.h": "a613011fd36be820c0635baf74e53c7f4653ce2a75c234e297759ae6b3e705a3"
+    }
+  },
+  "imgui": {
+    "upstream": "https://github.com/ocornut/imgui",
+    "revision": "367b2c24f399988ddafc0bb4628da0106bcc09be",
+    "files": {
+      "LICENSE.txt": "173506a2d6f7fb67990d257fb2507f188690eca39060c39469ae7bef43aae2a3",
+      "imgui.h": "de872ef90ad4a3c1c3de2ba4bef05aad3cc78d9198bc9710643be9bea86f3959",
+      "imconfig.h": "8f52ffb94056f2f1e3e88dca07fdc4727c4431e20de1714fb7aade025ea0d6d3",
+      "imgui_internal.h": "ec80f40028f485674b8bb91aa3718b6a7adf71f9fccf0884fe71df505fb5a0dc",
+      "imgui.cpp": "35ce224fd6648eaa5cabed3e3f725eed1a57ebe5155b470ad4abc55f1f84bcf4",
+      "imgui_draw.cpp": "99fbdc15a39b2e985beadbbe433dbdcfeaee915701c7fd27bfd68fe31b2170e4",
+      "imgui_tables.cpp": "3ad111a80c986ba6a8aacc954674e2a70bd160814d9976e0b4ecdcf6b75c9e10",
+      "imgui_widgets.cpp": "585567193f2d3f8934f6d0d7cb83751537f92c285191a58bcad8ff986ba38cf1",
+      "imstb_rectpack.h": "889b396795202d1457560a797a7242e96f6f132d4b88ca2d69be58bf05e1771f",
+      "imstb_textedit.h": "a985f5fa0ed97353d493b497961e9eef52082edcd045cf6954b69990ec9d0741",
+      "imstb_truetype.h": "c51a0f7e7ea760f2366bd3752635ec58e21fccfec4a832501639990ba6ce0528"
+    }
+  }
+}

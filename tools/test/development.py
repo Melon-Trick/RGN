@@ -12,6 +12,7 @@ REPORT = ROOT / "test/benchmarks/reports/refoundation-20261103/retirement.json"
 DOCUMENTS = ["README.md", "AGENTS.md", "remaining.md", "objectif.md", "docs/developpement.md",
              "docs/architecture.md",
              "docs/build.md",
+             "docs/studio.md",
              "cahier_des_charges.md", "third_party.md",
              "docs/research/refoundation_sources.md", "reference/studio/README.md",
              "test/fixtures/README.md", "test/benchmarks/README.md", "tools/profiling/README.md",
@@ -56,16 +57,29 @@ def preserved():
     # retirement manifest is retained unchanged as historical evidence.
     documentation = REPORT.with_name("markdown-cleanup.json")
     snapshot = documentation if documentation.exists() else REPORT
+    relocation_file = ROOT / "reference/relocations.json"
+    relocations = (json.loads(relocation_file.read_text(encoding="utf-8"))["relocations"]
+                   if relocation_file.exists() else [])
     for group in json.loads(snapshot.read_text(encoding="utf-8"))["preserved"]:
         prefix = ROOT / group["path"]
-        paths = sorted((p for p in prefix.rglob("*") if p.is_file()
-                       and "__pycache__" not in p.parts
-                       and p.relative_to(ROOT).as_posix() not in REFERENCE_NOTES),
-                       key=lambda p: p.relative_to(ROOT).as_posix())
+        paths = [(p.relative_to(ROOT).as_posix(), p) for p in prefix.rglob("*") if p.is_file()
+                 and "__pycache__" not in p.parts
+                 and p.relative_to(ROOT).as_posix() not in REFERENCE_NOTES]
+        for move in relocations:
+            old = move["from"]
+            if not (old == group["path"] or old.startswith(group["path"] + "/")):
+                continue
+            origin, destination = ROOT / old, (ROOT / move["to"]).resolve()
+            assert not origin.exists() and destination.is_relative_to(ROOT), move
+            assert destination.exists(), move
+            moved = [destination] if destination.is_file() else [p for p in destination.rglob("*") if p.is_file()]
+            paths.extend((old if destination.is_file() else old + "/" + p.relative_to(destination).as_posix(), p)
+                         for p in moved)
+        paths.sort(key=lambda pair: pair[0])
         digest = hashlib.sha256()
-        for path in paths:
+        for logical_name, path in paths:
             content = hashlib.sha256(normalized(path.read_bytes())).hexdigest()
-            digest.update((path.relative_to(ROOT).as_posix() + "\0" + content + "\n").encode("utf-8"))
+            digest.update((logical_name + "\0" + content + "\n").encode("utf-8"))
         assert len(paths) == group["files"], f"Reference file count changed: {prefix}"
         assert digest.hexdigest() == group["sha256_normalized_tree"], f"Reference content changed: {prefix}"
 

@@ -1,0 +1,11 @@
+// Original RGN code; see modules/LICENSE.
+#include "application/settings.h"
+
+namespace rgn::studio {
+Settings defaultSettings() noexcept {
+    return Settings{.width = @windowWidth@, .height = @windowHeight@,
+                    .fontSize = static_cast<float>(@fontSize@),
+                    .inspectorShare = static_cast<float>(@inspectorShare@), .maximumFrames = @maximumFrames@,
+                    .maximumCaptureBytes = @maximumCaptureBytes@};
+}
+} // namespace rgn::studio

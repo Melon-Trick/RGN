@@ -1,0 +1,36 @@
+// Original RGN code; see modules/LICENSE.
+#include "application/settings.h"
+#include <array>
+#include <cstdio>
+#include <initializer_list>
+
+using rgn::studio::parseArguments;
+using namespace std::literals;
+
+namespace {
+bool accepts(std::initializer_list<std::string_view> arguments) {
+    const auto result = parseArguments({arguments.begin(), arguments.size()});
+    return result.settings.has_value() && result.settings->valid();
+}
+bool refuses(std::initializer_list<std::string_view> arguments) {
+    const auto result = parseArguments({arguments.begin(), arguments.size()});
+    return !result.settings && !result.help && !result.error.empty();
+}
+}
+int main() {
+    if (!accepts({}) || !accepts({"--width", "640", "--height", "480", "--font-size", "14"})) return 1;
+    const std::array explicitArguments{"--width"sv, "900"sv, "--frames"sv, "7"sv,
+        "--capture"sv, "chosen.ppm"sv, "--capture-bytes"sv, "12345"sv};
+    const auto chosen = parseArguments(explicitArguments);
+    if (!chosen.settings || chosen.settings->width != 900 || chosen.settings->maximumFrames != 7
+        || chosen.settings->capturePath != "chosen.ppm" || chosen.settings->maximumCaptureBytes != 12345) return 2;
+    if (!refuses({"--width", "-1"}) || !refuses({"--height", "0"})
+        || !refuses({"--font-size", "nan"}) || !refuses({"--font-size", "inf"})
+        || !refuses({"--inspector-share", "0"}) || !refuses({"--inspector-share", "1"})) return 3;
+    if (!refuses({"--capture", "image.ppm"}) || !refuses({"--capture-bytes", "0"})
+        || !refuses({"--frames", "18446744073709551616"})) return 4;
+    if (!refuses({"--width"}) || !refuses({"--unknown", "2"})
+        || !refuses({"--width", "640junk"}) || !parseArguments(std::array{"--help"sv}).help) return 5;
+    std::puts("5 settings categories passed; parsing performs no IO or graphics initialization.");
+    return 0;
+}

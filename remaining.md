@@ -24,6 +24,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   avec trois à cinq catégories ciblées et mesures CPU/mémoire pertinentes.
 - [ ] Reprendre les bases du Studio de test existant sur ce nouveau socle,
   qualifier ses nouveaux parcours puis l’intégration Minecraft.
+  [Première tranche réalisée](docs/studio.md) : fenêtre/docking, inspection et
+  capture bornée sous Windows. Édition/rendu 3D, scénarios et navigation restent ouverts.
 
 Les actions de conception sont des portes de décision, pas huit fonctionnalités
 équivalentes. Aucun pourcentage de maturité n’est déduit de cette liste.
