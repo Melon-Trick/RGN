@@ -137,7 +137,10 @@ complète. Quinze compositions terminales couvrent solveur/exception/allocations
 Cinq des six CTests directs passent par OS ; stopping refuse au pas471 comme sur
 les trois sources antérieures exactes. Ni rollback solveur, physique externe,
 progression générale ou correction du refus `invalid_command` qualifiés par ce lot.
-Préparation Studio cognitive35 inchangée sous ARCH-001/LINT-002 ; extraction suivante.
+Le constat35 de préparation est [levé par les phases propriétaires](../test/benchmarks/reports/studio-formation-preparation-20261103/README.md) : capture/traces sous admission statique, quota et publication inchangés,
+un CPP strict/cognitif propre. Deux seuls CTests par OS,12 Recast à64 MiB,
+16 CSV exacts/63 JSON hors CPU et travail/mémoire/111 injections identiques.
+Le refus stopping471 et les autres dettes ARCH-001/KIN-001/REG-002 restent ouverts.
 
 Première tranche : deux agents Ground aux routes croisées, CBS sur prévisions
 physiques puis exécution contrôlée. Garder les réglages et modes publics existants.

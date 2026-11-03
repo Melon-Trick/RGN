@@ -434,7 +434,12 @@ Quinze balayages et15 compositions terminales par OS ; refus avant publication
 distinct des erreurs de rapport après frame complète. Un retour refusé du Runner
 ne promet pas le rollback de la frame déjà appliquée et n'autorise aucune reprise
 implicite. Cinq CTests directs passent, stopping reste refusé comme sur les sources
-antérieures au pas471. Budget de formation positif encore explicitement non supporté.
+antérieures au pas471. Budget de publication de formation positif encore explicitement non supporté.
+La [préparation par phases](../test/benchmarks/reports/studio-formation-preparation-20261103/README.md)
+sépare capture des membres et conservation des traces sous le callback d'admission
+du bail existant. La formule de quota et le pas de publication restent identiques.
+Deux seuls CTests par OS, douze Recast à64 MiB et111 injections gardent leurs
+résultats, travail et mémoire ; aucune nouvelle capacité SDK ou stratégie.
 Le port collectif Service/Lab demeure privé et n'est pas une nouvelle capacité SDK. Le CSV des
 capacités stationnaires décrit une autre composition, sans qualifier ce raccord.
 Le scope `lab-physical-cohort` sélectionne ses cinq catégories ; le composer

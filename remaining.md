@@ -615,9 +615,13 @@ Quinze compositions terminales par OS couvrent solveur/refus/exception/allocatio
 Quatre CSV et39 JSON conservés hors CPU et trois faits de workspace mesurés.
 Cinq des six seuls CTests directs passent par OS ; le refus stopping au pas471
 (`invalid_command`) est reproduit avec les trois sources antérieures exactes et
-reste sous REG-002. Six revues strictes passent ; préparation Studio cognitive35
-héritée identique, suivie sous ARCH-001/KIN-001/LINT-002. Suite : décomposer cette
-préparation avant les correctifs fonctionnels ; garder les refus physiques ouverts.
+reste sous REG-002. La [préparation Studio par phases](test/benchmarks/reports/studio-formation-preparation-20261103/README.md) extrait capture des membres et conservation des traces sous le contrat statique
+d'admission existant ; calcul de quota, refus et publication inchangés. Un seul
+CPP strict/cognitif propre : le constat35 est levé, aucun fichier de production
+ajouté. Deux seuls CTests par OS, douze Recast édités/allers-retours à64 MiB,
+seize CSV exacts/63 JSON hors CPU ; travail natif, mémoire et111 injections
+identiques. Suite : diagnostiquer `invalid_command` au pas471 dans le pipeline
+existant ; les autres capacités/parités et refus physiques restent ouverts.
 Les ports collectifs Service/Lab restent privés ; aucune physique hôte ou
 composition générale déduite de ces replays.
 ARCH-001/KIN-001 restent ouverts, aucun mode/API/ABI ou défaut nouveau.

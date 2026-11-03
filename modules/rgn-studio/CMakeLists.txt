@@ -798,7 +798,7 @@ target_link_libraries(rgn.editor-moving-formation-corpus-tests PRIVATE rgn_edito
 rgn_enable_clang_tidy(rgn.editor-moving-formation-corpus-tests)
 add_test(NAME rgn.editor-moving-formation-corpus COMMAND rgn.editor-moving-formation-corpus-tests
     "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj"
-    "${CMAKE_CURRENT_BINARY_DIR}/moving-formation-corpus")
+    "${RGN_EDITOR_FRAME_TEST_OUTPUT}/moving-formation-corpus")
 set_tests_properties(rgn.editor-moving-formation-corpus PROPERTIES TIMEOUT 240 LABELS "editor;coordination;corpus;regression")
 add_executable(rgn.editor-moving-formation-groups-tests tests/moving_formation_groups_tests.cpp)
 target_link_libraries(rgn.editor-moving-formation-groups-tests PRIVATE rgn_editor_model)

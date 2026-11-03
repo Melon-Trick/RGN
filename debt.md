@@ -508,9 +508,13 @@ CPU et trois faits de workspace. Cinq des six seuls CTests passent par OS.
 REG-002/KIN-001 : stopping refuse `invalid_command` au pas471, dans sa référence
 synchrone ; même refus reproduit avec les trois sources antérieures exactes sur
 les deux OS, diagnostic compact conservé. Ce n'est pas un passage ni un fallback.
-ARCH-001/KIN-001/LINT-002 : préparation Studio cognitive35 héritée, corps inchangé ;
-six unités strictes/cinq cognitives propres. Suite : décomposer cette préparation
-sans changer le comportement, puis diagnostiquer le refus sous son contrat natif.
+La [préparation Studio est décomposée](test/benchmarks/reports/studio-formation-preparation-20261103/README.md)
+dans le fichier existant : capture des membres et conservation des traces sous
+admission statique, calcul de quota et publication conservés exactement. Le seul
+CPP passe strict/cognitif ; constat35 levé, autres dettes ARCH-001/LINT-002 ouvertes.
+Deux seuls CTests par OS, douze Recast à64 MiB, seize CSV exacts/63 JSON hors CPU,
+travail/mémoire et111 injections inchangés. Suite : isoler `invalid_command` au
+pas471 dans son propriétaire, sans relever les budgets ou autoriser un retry.
 Les parcours physiques manquants et la qualification générale restent ouverts.
 
 Le [compte du mouvement réservé](test/benchmarks/reports/reserved-driven-work-20261030/README.md)

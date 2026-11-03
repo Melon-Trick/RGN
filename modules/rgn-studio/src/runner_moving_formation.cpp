@@ -35,6 +35,82 @@
 namespace rgn_editor {
 using namespace rgn;
 namespace {
+struct FormationPreparationRefusal {
+    PathStatus status;
+    const char* reason;
+};
+// Private candidate phases, never actor/world publication. Borrow the stable
+// document/observations and the existing build-owned vectors for this synchronous
+// call. Admission is the owning lease's bool(count, elementBytes) contract: same
+// order, arguments and refusal causes; no reset, hidden quota or work refund.
+// Helpers add O(1) stack state and no allocator/callback wrapper. Profile/support
+// capture, vector growth, native queries and retirement retain their prior costs.
+template <class Admission>
+std::optional<FormationPreparationRefusal>
+captureFormationMembers(const Document& document,
+                        std::span<const ActorState> actors,
+                        std::vector<NavigationMovingFormationAgent>& members,
+                        std::vector<std::uint64_t>& identities,
+                        Admission& admit) {
+    for (std::size_t i = 0; i < actors.size(); ++i) {
+        auto& actor = actors[i];
+        const auto& definition = document.actors[i];
+        if (!definition.enabled || definition.behavior.kind == BehaviorKind::idle)
+            continue;
+        if (definition.behavior.kind != BehaviorKind::once || actor.model || actor.actions
+            || !actor.runnable || !actor.reservation)
+            return FormationPreparationRefusal{
+                PathStatus::invalidRequest,
+                "Formation mobile : mouvement cinematique continu requis"};
+        const auto* source = actor.controller.motionPlan();
+        if (!source || source->segmentCount() != 1 || source->departure(0))
+            return FormationPreparationRefusal{PathStatus::invalidRequest,
+                                               "Formation mobile : support continu requis"};
+        const auto& profile = actor.controller.agent();
+        if (!admit(profile.domains.values().size() + profile.actions.values().size(),
+                   2 * sizeof(NavDomain)))
+            return FormationPreparationRefusal{PathStatus::budgetExceeded,
+                                               "Formation mobile : admission profils refusee"};
+        // O(D) lookup/O(1) local space per member, instead of an O(1) allocated
+        // facade wrapping the full plan. Remove that allocation and P+C pinned
+        // source/curve bytes; shared terrain, profile copies and group buffers stay.
+        // Allocator/destruction and physical forecast costs are separate.
+        auto constraint = motion_detail::MotionPlanSupportAccess::retain(*source);
+        const auto clearance = source->clearanceRadius();
+        if (!constraint)
+            return FormationPreparationRefusal{PathStatus::invalidRequest,
+                                               "Formation mobile : oracle absent"};
+        members.push_back({i + 1,
+                           actor.controller.agent(),
+                           actor.observedMovement(),
+                           std::move(constraint),
+                           clearance,
+                           actor.reservation->radius + document.reservationRecovery.trackingMargin,
+                           actor.reservation->centerOffset});
+        identities.push_back(i + 1);
+    }
+    return std::nullopt;
+}
+template <class Admission>
+std::optional<FormationPreparationRefusal>
+saveFormationTracks(const NavigationMovingFormationResult& built,
+                    std::vector<std::vector<NavigationTimedPoint>>& saved,
+                    Admission& admit) {
+    if (!admit(built.tracks.size(), sizeof(std::vector<NavigationTimedPoint>)))
+        return FormationPreparationRefusal{PathStatus::budgetExceeded,
+                                           "Formation mobile : admission traces refusee"};
+    saved.reserve(built.tracks.size());
+    for (const auto& track : built.tracks) {
+        if (!admit(track.points.size(), sizeof(NavigationTimedPoint)))
+            return FormationPreparationRefusal{PathStatus::budgetExceeded,
+                                               "Formation mobile : admission traces refusee"};
+        auto& points = saved.emplace_back();
+        points.reserve(track.points.size());
+        for (const auto& point : track.points)
+            points.push_back({point.position + track.reservationOffset, point.seconds});
+    }
+    return std::nullopt;
+}
 // Read-only host certification of the same complete native proposal. Actor/member
 // views stay borrowed and stable through the synchronous frame. Preserve terrain,
 // neighbour and member visitation order; no publication or new collision policy.
@@ -114,41 +190,9 @@ bool Runner::prepareMovingFormation(const Document& document) {
         return refused(PathStatus::budgetExceeded, "Formation mobile : admission membres refusee");
     movingFormationMembers_.reserve(actors_.size());
     formationAgents.reserve(actors_.size());
-    for (std::size_t i = 0; i < actors_.size(); ++i) {
-        auto& actor = actors_[i];
-        const auto& definition = document.actors[i];
-        if (!definition.enabled || definition.behavior.kind == BehaviorKind::idle)
-            continue;
-        if (definition.behavior.kind != BehaviorKind::once || actor.model || actor.actions
-            || !actor.runnable || !actor.reservation)
-            return refused(PathStatus::invalidRequest,
-                           "Formation mobile : mouvement cinematique continu requis");
-        const auto* source = actor.controller.motionPlan();
-        if (!source || source->segmentCount() != 1 || source->departure(0))
-            return refused(PathStatus::invalidRequest, "Formation mobile : support continu requis");
-        const auto& profile = actor.controller.agent();
-        if (!admit(profile.domains.values().size() + profile.actions.values().size(),
-                   2 * sizeof(NavDomain)))
-            return refused(PathStatus::budgetExceeded,
-                           "Formation mobile : admission profils refusee");
-        // O(D) lookup/O(1) local space per member, instead of an O(1) allocated
-        // facade wrapping the full plan. Remove that allocation and P+C pinned
-        // source/curve bytes; shared terrain, profile copies and group buffers stay.
-        // Allocator/destruction and physical forecast costs are separate.
-        auto constraint = motion_detail::MotionPlanSupportAccess::retain(*source);
-        const auto clearance = source->clearanceRadius();
-        if (!constraint)
-            return refused(PathStatus::invalidRequest, "Formation mobile : oracle absent");
-        movingFormationMembers_.push_back(
-            {i + 1,
-             actor.controller.agent(),
-             actor.observedMovement(),
-             std::move(constraint),
-             clearance,
-             actor.reservation->radius + document.reservationRecovery.trackingMargin,
-             actor.reservation->centerOffset});
-        formationAgents.push_back(i + 1);
-    }
+    if (const auto failure = captureFormationMembers(
+            document, actors_, movingFormationMembers_, formationAgents, admit))
+        return refused(failure->status, failure->reason);
     auto config = program.motion;
     config.layout(program.settings)
         .timing(NavigationMotionScheduleSettings{}
@@ -165,18 +209,8 @@ bool Runner::prepareMovingFormation(const Document& document) {
                        "Formation mobile : trajectoire commune refusee");
     }
     std::vector<std::vector<NavigationTimedPoint>> saved;
-    if (!admit(built.tracks.size(), sizeof(std::vector<NavigationTimedPoint>)))
-        return refused(PathStatus::budgetExceeded, "Formation mobile : admission traces refusee");
-    saved.reserve(built.tracks.size());
-    for (const auto& track : built.tracks) {
-        if (!admit(track.points.size(), sizeof(NavigationTimedPoint)))
-            return refused(PathStatus::budgetExceeded,
-                           "Formation mobile : admission traces refusee");
-        auto& points = saved.emplace_back();
-        points.reserve(track.points.size());
-        for (const auto& point : track.points)
-            points.push_back({point.position + track.reservationOffset, point.seconds});
-    }
+    if (const auto failure = saveFormationTracks(built, saved, admit))
+        return refused(failure->status, failure->reason);
     const auto admitted = reserveMovingFormation(*reservations_, 1, built, control);
     if (admitted.status != ReservationStatus::success)
         return refused(PathStatus::noPath, "Formation mobile : reservation commune refusee");
