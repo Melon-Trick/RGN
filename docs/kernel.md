@@ -9,7 +9,8 @@ public `rgn/world/geometry.h` et son implémentation sous `src/world`.
 ses consommateurs ; aucune bibliothèque par helper ou copie dans Studio.
 
 T06 livre les **valeurs et enveloppes**, T07 ajoute ci-dessous la recherche
-partagée sur transitions. Collision continue, builders Ground/SVO, mouvements,
+partagée sur transitions, T08 ajoute la construction Ground ci-dessous.
+Collision continue, Volume/SVO, mouvements,
 steering et coordination restent à raccorder : aucun parcours physique Studio
 n'est encore qualifié.
 
@@ -173,7 +174,9 @@ comparative CPU, ni de flamme représentative d'un monde : profilage conservé
 pour les providers et scénarios suivants. Les arbres et préfixes existants sont
 réutilisés ; seuls logs/identités sont archivés.
 
-## Backend Ground privé (T08 en cours)
+<a id="ground-backend"></a>
+
+## Backend Ground privé — première unité T08
 
 ### Intégration locale et propriété
 
@@ -230,13 +233,125 @@ allocation amont refusée, hors scope, débordement de taille et cleanup sont v�
 
 Sur le seul sol synthétique de ce pipeline privé : neuf polygones, seize sommets,
 73 804 octets au pic demandé et 425 237 crédits par build, sur les deux OS.
-Ce n'est ni un benchmark comparatif ni un budget produit recommandé. Les objets
-du mesh sont encore détruits dans le test : **pas encore de builder/résultat
-Ground public, d'adaptateur Ground vers A*, de mouvement ou de parcours Studio**.
-La conformité géométrique externe, le repère double/local, les paramètres publics
-et leurs cinq catégories T08 restent à réaliser ; T08 reste ouvert.
+Ce n'est ni un benchmark comparatif ni un budget produit recommandé. Cette
+première unité privée détruisait encore son mesh dans le test. La façade et
+les cinq catégories publiques sont réalisées ci-dessous ; les mouvements et
+parcours physiques Studio restent ouverts.
 
 Les arbres/SDK existants sont réutilisés. L'instrumentation est une cible optée
 du même arbre Linux, hors build produit. L'audit amont sélectionné est conservé
 comme entrée de comparaison T08 ; l'archive contient logs et identités, pas de
 SDK, binaire ou clone complet.
+
+## Ground public T08
+
+### Contrats réalisés
+
+`GroundBuilder` construit synchroniquement un candidat possédé, sans publier ou
+modifier le monde. `RecastGroundBuilder` fournit l'implémentation locale ;
+`GroundMesh` expose des vues constantes de sommets, polygones, coins/voisins,
+configuration, repère et révision. Il ne garde ni triangles empruntés, ni budget,
+ni temporaires Recast. La ressource PMR doit lui survivre. Le résultat possède
+son contrôle fixe ; les octets dynamiques retenus ont leur propre quota.
+
+`SourceRevision` est partagé sous `rgn/support/source_revision.h` : monde et
+recherche dépendent de cette valeur commune, sans dépendance `world → planning`.
+Son propriétaire définit les données/configurations concernées. Pour une recherche,
+le composite inclut aussi but, modèles et coûts ; égalité n'est pas une validation
+du monde. Aucune identité globale, source copiée ou couche Engine supplémentaire.
+Fondements de composition/propriété : S18/S21/S03, recherche : S07/S36/S40.
+
+Les triangles d'entrée sont en double dans le monde déclaré. Le build reçoit
+origine, axe vertical cardinal signé et bounds locaux contenant tous les sommets.
+Les six repères sont directs ; pas de normalisation ou clipping implicites.
+La conversion locale float et le retour aux entrées respectent l'erreur maximale
+par composante demandée. Le mesh conserve ses positions/centres **en double local**,
+avec le repère ; il ne leur ajoute pas une grande origine qui écraserait les
+petits décalages. Cela ne recrée aucune précision perdue par l'hôte. Fondements :
+S41/S42/S43 ; conversion vers le backend local retenu : S21.
+
+Tous les paramètres `GroundSettings` et quotas sont explicites, sans défaut
+comportemental. Le mesh expose l'espacement effectif des cellules, après conversion,
+et les demandes physiques originales. Hauteur/rayon sont arrondis au voxel
+supérieur, montée au voxel inférieur ; le rapport expose ces valeurs et la grille.
+Pente, erreur de contour, arêtes et régions gardent les unités déclarées. L'erreur
+de conversion ne comprend pas la discrétisation voxel/contour, ni une preuve de
+collision. Les filtres Recast et watershed forment cette implémentation ; aucun
+algorithme différent n'est sélectionné implicitement selon la scène.
+
+Les limites de représentation refusent avant troncature : hauteur compacte
+3–255 voxels, rayon au plus 127 voxels, index de span sur 24 bits, au plus 63
+spans marchables par colonne pour les connexions, plage verticale Recast et
+carrés de diagonale/arête représentables en entier signé. Les normales float
+doivent aussi être calculables. Ce sont des invariants du backend, pas des
+budgets cachés à augmenter. Les diagnostics d'erreur/avertissement refusent
+la publication du candidat ; un retour booléen seul ne suffit pas.
+
+`GroundSearchSpace` est un adaptateur de connectivité vers le contrat A*
+existant : état = polygone, action = coin source, coût = distance locale entre
+centres, borne heuristique nulle explicite. Il inspecte tous les voisins sous
+crédits, sans géométrie allouée par agent, projection d'endpoints ou lien de saut
+inventé. La qualité concerne ce graphe de centres ; ce n'est pas un corridor
+lissé ni une trajectoire physique. Ground reste une topologie locale par profil,
+sans couture multi-tuile, streaming ou exécution hôte déjà qualifiés.
+
+### Validation et preuves retenues
+
+[Archive ciblée](evidence/ground-topology.zip) : sept CTests Ground sur Windows
+et Linux, regroupés en cinq catégories ; les cinq régressions A* et le contrat de
+package sont rejoués pour l'identité commune. Les consommateurs installés exercent
+réellement Ground via le seul SDK public, sur les deux OS. Studio est relié et son
+aide exécutée, sans campagne graphique ni mouvement animé.
+
+| Catégorie | Couverture |
+| --- | --- |
+| Génération | Sol, détour autour d'un trou, plateformes disjointes/refus de chemin dans les deux sens, entrées vides/invalides, colonnes non représentables |
+| Paramètres | Pente, dégagement sous plafond, rayon, marche franchissable/refusée, discrétisation effective, sous-flux de normale et carrés débordables |
+| Précision/révisions | Six axes à 10¹²/10¹⁶, coordonnées locales conservées, erreur de conversion refusée, échelle/ordre des triangles, nouveaux candidats sans mutation de l'ancien |
+| Consommation | `nav_test`, `dungeon`, `undulating`, chaque topologie inspectée, trajet dans la composante principale vérifié aller/retour contre Dijkstra, géométrie modifiée puis reconstruite sous autre révision |
+| Ressources | Frontières exactes/zéro de quotas, chaque allocation refusée à son tour, échec amont typé, durée de vie/libération, crédits cumulés build/recherche, packages et profilage opté |
+
+Les sept cas Ground et les cinq cas privés passent aussi sous ASan/UBSan Linux
+avec détection de fuites. Les rouges sont conservés : connexions de couches
+perdues malgré succès booléen, carré d'arête débordable, origine nulle du
+consommateur externe incompatible avec l'erreur choisie, puis sélection naïve
+du polygone zéro. Les deux derniers correctifs concernent le consommateur de
+test pour tous les corpus : origine issue de l'enveloppe et composante issue de
+la topologie. Aucun nom de fixture, tolérance augmentée ou chemin fourni au kernel.
+
+Mesures du build Debug Linux, avant le rebuild d'édition et hors objets de test,
+contrôle fixe et métadonnées de l'amont/RSS :
+
+| Corpus | Triangles | Polygones | États du trajet | Pic temporaire demandé | Retenu demandé | Crédits du build |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| nav_test | 1 612 | 205 | 17 | 1 319 939 o | 34 960 o | 7 415 709 |
+| dungeon | 10 133 | 119 | 33 | 1 281 693 o | 19 304 o | 6 089 397 |
+| undulating | 5 202 | 542 | 18 | 1 593 241 o | 93 680 o | 8 395 756 |
+
+Sur le petit sol synthétique des ressources : 73 998 octets temporaires au pic,
+1 392 retenus et 272 de contrôle fixe, 429 300 crédits, identiques sur les deux OS.
+Les images de l'archive proviennent des captures natives et ont été inspectées :
+mesh gris, liens de centres orange, départ vert, but rouge ; axes locaux cohérents.
+Les régions disjointes restent disjointes. Une capture ne prouve pas l'arrivée
+physique d'un agent ou l'accessibilité de toute une carte avec ce profil.
+
+La flamme réelle perf/FlameGraph couvre vingt rejeux externes Debug, incluant
+chargement OBJ, deux constructions, oracle et A*. Les poids sont ceux des
+périodes `cpu-clock:u` à 199 Hz, pas le compte de samples. Son rôle est diagnostic,
+sans comparaison Release ou gain annoncé. Les fichiers sources des captures,
+logs, empreintes et flamme restent compressés ; aucun SDK/binaire archivé.
+
+### Travail T08 encore ouvert
+
+La revue relève encore les deux parcours de contour amont limités à 40 000 pas.
+Cette limite peut laisser un contour incomplet sans refus. Elle doit être
+remplacée par la fermeture topologique et les crédits publics, avec une régression
+longue et un refus explicite en cas d'incohérence ; **T08 n'est pas clos** par les
+cartes ci-dessus. Conserver leur qualification ciblée sans l'étendre aux grands
+contours non vérifiés. Les constantes de stratégie et limites amont restent à
+classer lors de cette correction, sans transformer un plafond arbitraire en
+nouveau défaut numérique accepté.
+
+La construction Ground ne clôt ni les deux parcours Studio ni le produit :
+mouvements hôtes marche/saut/dash/vol, Volume/SVO, collision continue, suivi,
+smoothing/steering, multi-agent, longue distance et bindings restent au backlog.

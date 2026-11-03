@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include <rgn/support/work_budget.h>
+#include <rgn/support/source_revision.h>
 #include <cstddef>
 #include <cstdint>
 #include <memory_resource>
@@ -10,12 +11,6 @@
 namespace rgn {
 struct SearchState { std::uint64_t value{}; friend bool operator==(SearchState, SearchState) = default; };
 struct SearchAction { std::uint64_t value{}; friend bool operator==(SearchAction, SearchAction) = default; };
-// The source owns this composite identity, including geometry, goal, profile,
-// models and cost semantics. IDs remain meaningful for this revision's lifetime.
-struct SearchRevision {
-    std::uint64_t identity{}, revision{};
-    friend bool operator==(SearchRevision, SearchRevision) = default;
-};
 enum class SearchSourceStatus { ready, missingData, unsupported, invalid };
 struct SearchEvaluation { SearchSourceStatus status; bool goal; double heuristic; };
 // priority orders equal-f frontier entries (larger first), not a path-wide
@@ -40,10 +35,11 @@ public:
 // COMPLETE enumeration for the declared discrete model, not a truncated list.
 // Costs/heuristics are finite and nonnegative, goal h=0. The source guarantees
 // admissibility and state identity (position alone may be insufficient).
+// Its source revision includes geometry, goal, profile, models and cost semantics.
 class SearchSpace {
 public:
     virtual ~SearchSpace() = default;
-    virtual SearchRevision revision() const noexcept = 0;
+    virtual SourceRevision revision() const noexcept = 0;
     virtual SearchEvaluation evaluate(SearchState, SearchContext&) = 0;
     virtual SearchSourceStatus expand(SearchState, SearchTransitionSink&, SearchContext&) = 0;
 };
@@ -63,7 +59,7 @@ struct SearchStatistics {
     std::size_t states{}, queued{}, residentBytes{}, peakBytes{}, controlBytes{};
 };
 struct SearchReport {
-    SearchRevision revision;
+    SourceRevision revision;
     SearchStatus status{SearchStatus::inProgress};
     std::size_t pathSize{};
     double cost{};

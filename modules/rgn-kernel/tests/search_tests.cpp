@@ -21,7 +21,7 @@ struct Graph final : SearchSpace {
     std::vector<std::vector<SearchTransition>> edges;
     std::vector<double> heuristic;
     std::uint64_t goal;
-    SearchRevision version{17, 1};
+    SourceRevision version{17, 1};
     std::function<void(SearchContext&)> onEvaluate, onExpand;
     SearchSourceStatus evaluationStatus{SearchSourceStatus::ready}, expansionStatus{SearchSourceStatus::ready};
     std::optional<std::uint64_t> otherGoal;
@@ -30,7 +30,7 @@ struct Graph final : SearchSpace {
     void edge(std::uint64_t from, std::uint64_t to, double cost, int priority = 0) {
         edges.at(from).push_back({{to}, {from * 100 + to}, cost, priority});
     }
-    SearchRevision revision() const noexcept override { return version; }
+    SourceRevision revision() const noexcept override { return version; }
     SearchEvaluation evaluate(SearchState state, SearchContext& context) override {
         require(!inside, "source callback nested");
         if (onEvaluate) onEvaluate(context);
@@ -50,7 +50,7 @@ struct Graph final : SearchSpace {
 // per integer state. Exercises substitution, not Ground/Volume qualification.
 struct Chain final : SearchSpace {
     std::uint64_t goal;
-    SearchRevision revision() const noexcept override { return {99, 2}; }
+    SourceRevision revision() const noexcept override { return {99, 2}; }
     SearchEvaluation evaluate(SearchState s, SearchContext&) override {
         if (s.value > goal) return {SearchSourceStatus::invalid, false, 0};
         return {SearchSourceStatus::ready, s.value == goal, static_cast<double>(goal - s.value)};

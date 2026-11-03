@@ -6,8 +6,9 @@ unifié ». Les parcours retenus sont marche/saut/dash entre plateformes et vol
 avec obstacles 3D. La sélection des domaines ne crée pas deux moteurs.
 
 Les décisions ci-dessous sont approuvées au niveau de leurs contrats ; leurs
-implémentations et performances ne sont pas encore qualifiées. Le kernel actuel
-ne livre toujours aucun solveur. Les noms ne figent pas encore une ABI C/Java.
+implémentations physiques et performances produit restent à qualifier.
+La [réalisation actuelle du kernel](kernel.md) porte géométrie, A* et Ground ;
+les noms ne figent pas encore une ABI C/Java.
 
 ## Unité du produit
 
@@ -21,9 +22,9 @@ T02 ; fondements : S18/S21/S03, sans uniformiser des sémantiques incompatibles.
 
 ### Contexte et périmètre
 
-Le [build](build.md) et le [shell Studio](studio.md) sont réalisés
-dans leurs périmètres documentés. Le kernel ne possède encore aucun graphe,
-mouvement ou solveur ; Studio n'affiche pas de scène 3D. L'organisation approuvée
+Lors de l'accord T05, le [build](build.md) et le [shell Studio](studio.md) étaient
+réalisés, avant la géométrie, A* et Ground documentés dans [le kernel](kernel.md).
+Les mouvements physiques et la scène 3D Studio restent à réaliser. L'organisation approuvée
 ne suffit pas à choisir les contrats publics. Définir une petite tranche concrète
 avec l'utilisateur avant d'implémenter les propriétaires métier ou bindings.
 

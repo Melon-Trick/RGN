@@ -31,12 +31,24 @@ conserve notamment heaptrack, Tracy, Bloaty et les outils complémentaires.
 Une flamme n’est pas une mesure de mémoire ou une preuve de gain de bout en bout.
 Séparer instrumentation et timing comparable, avec mêmes entrées et résultats.
 
+Le pilote natif actuel `rgn.ground-contracts profile <corpus.obj> <répétitions>`
+permet une capture Ground ciblée. Il inclut chargement OBJ, construction/rebuild,
+oracle de topologie et recherche commune : ne pas l'annoncer comme benchmark
+runtime Release. Le lanceur `/usr/bin/perf` peut refuser le noyau WSL alors que
+le binaire installé sous `/usr/lib/linux-tools-*/perf` fonctionne ; vérifier
+effectivement les événements/droits avant toute installation. La capture T08
+emploie `cpu-clock:u`, 199 Hz et piles DWARF ; `stackcollapse-perf.pl` conserve
+les poids de période de perf, pas le nombre de lignes/samples. Étiqueter la
+flamme en conséquence. Voir [les preuves et limites](../../docs/kernel.md).
+
 Les scripts hors runtime de `tools/visualization` restent utilisables :
 `render_ground_evidence.py` lit les captures géométriques,
 `render_stall_observation.py` les refus observés et `render_metric_table.py` les
 CSV mesurés. Consulter leur `--help` ; entrées et sorties sont explicites,
 dépendances dans `tools/visualization/requirements.txt`. Ils ne simulent pas la
 navigation ; conserver les données sources avec les images.
+`render_ground_topology.py` lit les captures du nouveau pilote Ground ; ses
+segments relient des centres de polygones et ne valident aucun mouvement physique.
 
 Écritures uniquement en développement dans un emplacement utilisateur explicite,
 avec taille/rétention bornées ; réutiliser l’outillage installé et les arbres

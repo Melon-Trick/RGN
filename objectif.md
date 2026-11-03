@@ -94,18 +94,25 @@ puis ASan/UBSan. Aucun quota ni test n'est affaibli pour admettre ce cas.
 
 La sélection privée et son propriétaire mémoire sont validés et poussés dans
 leur périmètre (onze tests ciblés sur deux OS, cinq catégories ASan/UBSan).
-Le crash de contour et la correction restent dans les preuves. Qualifier et
-commiter séparément l'intégration demandée sous les sources Ground ; T08 reste ouvert.
-Implémenter ensuite la façade publique triangle → topologie Ground → requête A*,
-avec repère/precision/configuration/revision explicites ; qualifier puis documenter
-les preuves dans `docs/kernel.md`, commiter/pousser chaque unité cohérente.
+Le déplacement sous les sources Ground est validé, commité et poussé.
+La façade triangle → topologie Ground → A* est réalisée, avec repère/précision,
+configuration et révision explicites, cinq catégories sur trois corpus et leurs
+éditions. Les [preuves courantes](docs/evidence/ground-topology.zip) comprennent
+sept tests Ground, cinq régressions A* et package sur les deux OS, les cas
+instrumentés et une flamme réelle. Cette unité est documentée dans `docs/kernel.md`.
+Supprimer maintenant les deux limites de 40 000 pas des parcours de contour amont :
+vérifier la fermeture sur l'état initial et les crédits publics, refuser une
+incohérence sans publier de contour partiel, conserver une régression longue.
+Revoir les constantes internes restantes et leur rôle exact. T08 reste ouvert
+jusqu'à cette correction et ses preuves ; ne pas remplacer sa fin par ces seuls
+tests de cartes. Les décisions et réalisations sont dans `docs/kernel.md`.
 Ne pas commencer un framework ou copier l'ensemble du dépôt amont par commodité.
 
 ### Façade Ground à réaliser dans cette tâche
 
 Le builder reçoit triangles doubles empruntés, origine et axe vertical déclarés,
 bounds locaux, réglages complets et quotas temporaires/retenus distincts. Le
-premier repère accepte les six axes cardinaux, par permutation/signement sans
+premier repère accepte les six axes cardinaux, par permutation et signes sans
 normalisation implicite ; les repères arbitraires resteront non exposés jusqu'à
 qualification. Refuser la conversion float si son erreur dépasse la limite
 publique ; distinguer cette erreur de la discrétisation voxel/contour.
@@ -114,6 +121,22 @@ sans garder les entrées ou les temporaires Recast. Un contrat GroundBuilder
 substituable possède la construction ; le backend Recast est son implémentation.
 La ressource amont survit au candidat, le budget seulement à l'appel de build.
 Les octets dynamiques retenus sont plafonnés séparément du contrôle fixe, mesuré.
+Ground est le second propriétaire consommant une identité/révision de source.
+Extraire cette simple valeur sous `support/source_revision.h` (SourceRevision),
+sans faire dépendre `world` de `planning`. Aucun nouvel allocateur, bus ou version
+globale ; les propriétaires conservent leur portée sémantique. L'API de recherche
+réutilise cette valeur et ses cinq régressions directes sont rejouées. S18/S21/S03.
+Les sommets/centres restent en double dans le repère local du mesh ; ajouter
+l'origine aux valeurs retenues pourrait écraser des petits décalages au loin.
+Le passage vers le monde/rendu est explicite ; aucune information perdue dans
+les coordonnées doubles d'entrée n'est recréée (S41/S42/S43).
+
+La revue et les régressions ont montré des erreurs Recast loguées sans retour
+false (connexions de couches perdues), ainsi que des carrés entiers débordables.
+Le contexte propriétaire refuse les diagnostics d'erreur/avertissement ; contrôler
+les plages numériques et les normales float avant l'algorithme. Ce sont des
+limites de représentation documentées, pas des réglages de scène ou de nouveaux
+budgets. Conserver le rouge puis le vert ; inspecter aussi la portée ASan/UBSan.
 
 L'adaptateur SearchSpace emprunte ce candidat et un but polygonal, sans recherche
 ou géométrie copiée. Coût métrique entre centres, borne heuristique nulle

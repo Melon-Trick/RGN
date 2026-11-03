@@ -24,6 +24,20 @@ puis exécuter ses catégories `generation ownership aborts isolation contracts`
 avec ASan/UBSan ; elle n'est pas enregistrée comme CTest avant compilation.
 Conserver les erreurs initiales et les résultats finaux, sans nouveau SDK/tree.
 
+Ground public : `./gradlew :rgn-kernel:check "-Prgn.testRegex=^rgn[.]ground-"`
+sélectionne sept tests regroupés en cinq catégories (génération, paramètres,
+précision, ressources, consommation de trois corpus Recast). Ne pas utiliser
+`^rgn[.][gk]` pour cette sélection : il inclut aussi la géométrie.
+Le package installé exerce maintenant le builder et l'adaptateur Ground publics.
+La cible Linux optée `rgn.ground-sanitized` réutilise les objets instrumentés
+partagés avec `rgn.backend-sanitized`, hors build produit. Exécuter ses quatre
+premières catégories puis `consumption <corpus.obj>` pour chaque corpus ; aucun
+SDK supplémentaire. `profile <corpus.obj> <répétitions>` est réservé au pilote
+de contrat de développement et inclut parsing, builds, oracle et A*.
+`consumption <corpus.obj> <capture.txt>` écrit la capture géométrique uniquement
+sur demande. Le rendu utilise `tools/visualization/render_ground_topology.py`,
+avec chemin de sortie, taille d'entrée maximale et contexte de run explicites.
+
 Vérification ciblée de cette suppression, sans build, réseau ni rapport implicite :
 
 ```text

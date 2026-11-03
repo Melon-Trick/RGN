@@ -16,9 +16,11 @@ set_target_properties(rgn_ground_backend PROPERTIES POSITION_INDEPENDENT_CODE ON
 
 # One native owner for the shared world geometry. Domain builders and consumers
 # link this target; they do not compile their own copies of kernel sources.
-add_library(rgn_kernel STATIC src/world/geometry.cpp
+set(kernelSources src/world/geometry.cpp
     src/planning/search/a_star.cpp src/planning/search/registry.cpp
-    src/world/ground/recast_context.cpp $<TARGET_OBJECTS:rgn_ground_backend>)
+    src/world/ground/recast_context.cpp src/world/ground/frame.cpp
+    src/world/ground/recast_builder.cpp src/planning/search/ground_space.cpp)
+add_library(rgn_kernel STATIC ${kernelSources} $<TARGET_OBJECTS:rgn_ground_backend>)
 target_include_directories(rgn_kernel PRIVATE src/world/ground/recast)
 add_library(RGN::Kernel ALIAS rgn_kernel)
 set_target_properties(rgn_kernel PROPERTIES EXPORT_NAME Kernel)
@@ -40,9 +42,12 @@ install(TARGETS rgn_kernel EXPORT RGNKernelTargets)
 install(EXPORT RGNKernelTargets NAMESPACE RGN:: DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/RGNKernel")
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/include/rgn/version.h" DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn")
 install(FILES include/rgn/world/geometry.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/world")
+install(FILES include/rgn/world/ground.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/world")
+install(FILES include/rgn/planning/ground_search.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
 install(FILES include/rgn/planning/search.h include/rgn/planning/search_registry.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
-install(FILES include/rgn/support/work_budget.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/support")
+install(FILES include/rgn/support/work_budget.h include/rgn/support/source_revision.h
+    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/support")
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/RGNKernelConfig.cmake"
     "${CMAKE_CURRENT_BINARY_DIR}/RGNKernelConfigVersion.cmake"
     DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/RGNKernel")
@@ -69,6 +74,20 @@ if(BUILD_TESTING)
         add_test(NAME "rgn.search-${category}" COMMAND rgn.search-contracts "${category}")
     endforeach()
     find_package(Threads REQUIRED)
+    add_executable(rgn.ground-contracts tests/ground_tests.cpp)
+    target_link_libraries(rgn.ground-contracts PRIVATE RGN::Kernel)
+    foreach(category generation parameters precision resources)
+        add_test(NAME "rgn.ground-${category}" COMMAND rgn.ground-contracts "${category}")
+    endforeach()
+    add_test(NAME rgn.ground-consumption COMMAND rgn.ground-contracts consumption
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../test/fixtures/recast-v1.6.0/nav_test.obj")
+    foreach(corpus dungeon undulating)
+        add_test(NAME "rgn.ground-consumption-${corpus}" COMMAND rgn.ground-contracts consumption
+            "${CMAKE_CURRENT_SOURCE_DIR}/../../test/fixtures/recast-v1.6.0/${corpus}.obj")
+        set_tests_properties("rgn.ground-consumption-${corpus}" PROPERTIES TIMEOUT 30)
+    endforeach()
+    set_tests_properties(rgn.ground-generation rgn.ground-parameters rgn.ground-precision
+        rgn.ground-resources rgn.ground-consumption PROPERTIES TIMEOUT 30)
     add_executable(rgn.recast-contracts tests/recast_backend_tests.cpp)
     target_include_directories(rgn.recast-contracts PRIVATE src/world/ground/recast src/world/ground)
     target_link_libraries(rgn.recast-contracts PRIVATE RGN::Kernel Threads::Threads)
@@ -80,12 +99,20 @@ if(BUILD_TESTING)
     # Explicit developer validation target, excluded from product/default builds.
     # Same source list, no copied SDK/tree; no CTest registration for an unbuilt target.
     if(UNIX AND NOT APPLE AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        add_library(rgn.sanitized-kernel OBJECT EXCLUDE_FROM_ALL ${kernelSources} ${recastSources})
+        target_compile_features(rgn.sanitized-kernel PRIVATE cxx_std_20)
+        target_include_directories(rgn.sanitized-kernel PRIVATE include src/world/ground/recast src/world/ground)
+        target_compile_options(rgn.sanitized-kernel PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
         add_executable(rgn.backend-sanitized EXCLUDE_FROM_ALL tests/recast_backend_tests.cpp
-            src/world/ground/recast_context.cpp ${recastSources})
-        target_compile_features(rgn.backend-sanitized PRIVATE cxx_std_20)
-        target_include_directories(rgn.backend-sanitized PRIVATE include src/world/ground/recast src/world/ground)
-        target_compile_options(rgn.backend-sanitized PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
-        target_link_options(rgn.backend-sanitized PRIVATE -fsanitize=address,undefined)
+            $<TARGET_OBJECTS:rgn.sanitized-kernel>)
+        add_executable(rgn.ground-sanitized EXCLUDE_FROM_ALL tests/ground_tests.cpp
+            $<TARGET_OBJECTS:rgn.sanitized-kernel>)
+        foreach(target rgn.backend-sanitized rgn.ground-sanitized)
+            target_compile_features(${target} PRIVATE cxx_std_20)
+            target_include_directories(${target} PRIVATE include src/world/ground/recast src/world/ground)
+            target_compile_options(${target} PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+            target_link_options(${target} PRIVATE -fsanitize=address,undefined)
+        endforeach()
         target_link_libraries(rgn.backend-sanitized PRIVATE Threads::Threads)
     endif()
 endif()

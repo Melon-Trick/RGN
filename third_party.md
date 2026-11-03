@@ -33,7 +33,7 @@ avant publication de son compteur sont signalés comme modifications ; les notic
 amont restent présentes. Le pont mémoire privé reçoit ses ressources du propriétaire
 Ground, sans `rcAllocSetCustom` ni fallback malloc. Ce code n'est pas une API
 Recast publique. À la demande de l'utilisateur, il appartient aux sources Ground,
-sans dossier vendor kernel ; licence et provenance restent conservées. Voir [les limites et validations](docs/kernel.md#backend-ground-prive-t08-en-cours).
+sans dossier vendor kernel ; licence et provenance restent conservées. Voir [les limites et validations](docs/kernel.md#ground-backend).
 
 ## Matériaux Studio et provenance du moteur retiré
 
