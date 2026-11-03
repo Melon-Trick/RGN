@@ -18,6 +18,11 @@ supersede all previous single-agent retirement and architecture mandates.
   authorized implementation. Apply it without repeatedly asking to proceed.
   New major choices outside that agreement still require an explicit proposal;
   a request for a recommendation alone is not approval of new public contracts.
+  The user subsequently approved [the navigation contracts](docs/navigation.md)
+  (Recast-style Ground, sparse Volume, shared A*, host movement models, double
+  coordinates, public configuration/quotas), asking for one unified product.
+  Implement this agreement without requesting approval again; preserve shared
+  geometry/resources/search/results rather than separate engines per domain.
 - Reuse the old test Studio's useful window, rendering, editing and inspection
   foundations for the new product. Port one working slice at a time; never
   reconnect its removed navigation/CBS runners merely to restore compilation.

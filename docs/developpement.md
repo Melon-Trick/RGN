@@ -44,7 +44,8 @@ La création réelle de l’objectif est vérifiée par l’outil d’objectif C
 L’accord T02 est documenté dans [l’architecture](architecture.md), et la
 réalisation T03 du build dans [son propriétaire](build.md).
 La première reprise T04 du shell graphique et ses limites sont documentées
-dans [Studio](studio.md) ; le parcours navigable et les contrats restent à définir.
+dans [Studio](studio.md). Les contrats T05 sont désormais
+[approuvés](navigation.md) ; le parcours navigable reste à réaliser et qualifier.
 Le dépôt distant est privé, constaté avec `gh repo view Melon-Trick/RGN
 --json isPrivate,visibility,url`. Ce constat de visibilité ne modifie aucune
 licence existante et ne publie pas un nouveau kernel.

@@ -13,6 +13,7 @@ DOCUMENTS = ["README.md", "AGENTS.md", "remaining.md", "objectif.md", "docs/deve
              "docs/architecture.md",
              "docs/build.md",
              "docs/studio.md",
+             "docs/navigation.md",
              "cahier_des_charges.md", "third_party.md",
              "docs/research/refoundation_sources.md", "reference/studio/README.md",
              "test/fixtures/README.md", "test/benchmarks/README.md", "tools/profiling/README.md",

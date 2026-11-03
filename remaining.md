@@ -23,7 +23,7 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
 - [ ] Implémenter seulement ensuite la tranche verticale choisie ensemble,
   avec trois à cinq catégories ciblées et mesures CPU/mémoire pertinentes.
   Parcours demandés : marche/dash/sauts entre plateformes et vol avec obstacles
-  3D. Contrats en proposition dans [la tâche courante](objectif.md), pas encore validés.
+  3D. [Contrats approuvés](docs/navigation.md), réalisation et qualification ouvertes.
 - [ ] Reprendre les bases du Studio de test existant sur ce nouveau socle,
   qualifier ses nouveaux parcours puis l’intégration Minecraft.
   [Première tranche réalisée](docs/studio.md) : fenêtre/docking, inspection et

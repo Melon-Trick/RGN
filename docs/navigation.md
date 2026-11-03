@@ -1,0 +1,208 @@
+# Contrats de navigation approuvés — T05
+
+Le 3 novembre 2026, l’utilisateur valide la proposition D01–D08 : « oui implemente
+ce socle », avec une exigence supplémentaire : « à la fin on ait un projet assez
+unifié ». Les parcours retenus sont marche/saut/dash entre plateformes et vol
+avec obstacles 3D. La sélection des domaines ne crée pas deux moteurs.
+
+Les décisions ci-dessous sont approuvées au niveau de leurs contrats ; leurs
+implémentations et performances ne sont pas encore qualifiées. Le kernel actuel
+ne livre toujours aucun solveur. Les noms ne figent pas encore une ABI C/Java.
+
+## Unité du produit
+
+Partager géométrie, ressources, recherche et résultats ; les providers Ground et
+Volume portent leurs différences de représentation et de physique. Navigation
+compose ces services, Studio et les futurs bindings les consomment. Ne pas
+multiplier les copies de types, budgets, solveurs ou pipelines par domaine.
+Préférer les mécanismes standard et des propriétaires cohésifs à un framework
+pour chaque étape. Cette précision applique l’accord utilisateur et les frontières
+T02 ; fondements : S18/S21/S03, sans uniformiser des sémantiques incompatibles.
+
+### Contexte et périmètre
+
+Le [build](build.md) et le [shell Studio](studio.md) sont réalisés
+dans leurs périmètres documentés. Le kernel ne possède encore aucun graphe,
+mouvement ou solveur ; Studio n'affiche pas de scène 3D. L'organisation approuvée
+ne suffit pas à choisir les contrats publics. Définir une petite tranche concrète
+avec l'utilisateur avant d'implémenter les propriétaires métier ou bindings.
+
+### Contraintes et décisions autorisées
+
+- Kernel générique ; Minecraft est un premier hôte, pas son modèle interne
+  imposé. Mouvements fournis par l'hôte, avec validation géométrique/physique
+  explicitée. L'hôte garde l'exécution physique.
+- Séparer description, prédiction/validation, choix d'un parcours et application
+  observée. Une suite d'endpoints ne garantit pas la validité entre ceux-ci.
+  Fondements : S01/S02/S03.
+- Registres par famille et configuration commune/profil/requête demandés ;
+  ownership, précision, révisions et quotas à proposer sans restaurer l'ancienne
+  ABI ni imposer l'ancien framework.
+- Studio consomme ces contrats, sans solveur alternatif. Garder son propriétaire
+  de fenêtre et sa frontière de vue. Fondements : S18/S21/S03.
+- Démonstration complète et mesurée avant multiplication des modes. Multi-agent
+  et très longue distance restent des exigences globales, sans imposer leur
+  réalisation complète à ce premier incrément.
+
+### Parcours décidés par l'utilisateur
+
+**Sol :** mouvements basiques, dash, sauts de plateforme en plateforme.
+**Vol :** rejoindre une destination en évitant des objets dans l'espace 3D.
+Ces deux parcours sont demandés, pas encore implémentés. Ils constituent la
+première tranche ; le multi-agent et la très longue distance restent au backlog.
+
+### Contrats approuvés — réalisation encore à qualifier
+
+```text
+Studio : géométrie éditable + profils + départ/but
+  → world : vue cohérente, obstacles/corps, topologie Ground ou Volume
+  → movement : possibilités → prédiction → validation du déplacement
+  → planning : recherche commune sur les transitions autorisées
+  → motion : préparation et suivi compatibles avec ces mouvements
+  → navigation : commandes vers l'hôte → état réellement observé
+  → Studio : chemin, mouvement actif, écarts, refus et ressources
+```
+
+Les noms ci-dessous désignent des responsabilités, pas six classes imposées
+ni six frameworks supplémentaires. Le code reste dans les propriétaires T02.
+
+**D01 — Deux représentations, des mécanismes partagés.** Proposer un maillage
+de navigation tuilé de type Recast pour Ground et une occupation volumique sparse
+de type SVO pour Volume. Reprendre localement les sources utiles après revue,
+avec provenance/licences, sans dépendance distante ni plugin Unreal. Ground
+fournit des supports/connexions ; Volume de l'espace libre. Le même kernel de
+recherche consomme leurs transitions. Ne pas simuler le vol avec des navmeshes
+empilées ni forcer les sauts sur une grille de vol. Alternatives : graphe annoté
+manuellement, plus pauvre après édition ; grille dense, dont le volume résident
+croît avec la résolution. Les adaptations Recast/SVO restent à qualifier et ne
+prouvent pas une meilleure performance. Fondements : S21/S36/S03 ; Nav3D S13
+est une référence d'implémentation, pas une preuve indépendante de Brewer.
+
+**D02 — Un modèle de mouvement fournit plus qu'un lien.** Le registre identifie
+une implémentation et ses capacités ; le profil sélectionne les modèles permis.
+Le modèle énumère des possibilités sous quota, prédit durée/commandes/état final,
+puis la validation vérifie le déplacement du corps contre le monde et les
+contraintes physiques. Un lien explicite peut servir d'entrée, pas de preuve de
+faisabilité. Génération géométrique et validation restent distinctes : savoir
+valider un saut ne dit pas où chercher ses départs et arrivées. La génération
+Ground explore les supports dans les limites physiques configurées ; le vol
+utilise la topologie volumique. Aucun waypoint de réussite écrit pour une scène.
+Les modèles du banc d'essai ne sont pas une physique Minecraft certifiée.
+Alternative : exiger seulement deux endpoints ; rejetée car elle perd les
+collisions intermédiaires et la dynamique. Fondements : S01/S02/S03 ; précisions
+des interfaces existantes : S37/S38.
+
+**D03 — État pertinent et recherche interchangeable.** Chaque domaine/modèle
+définit son état et une identité de recherche incluant les variables qui
+conditionnent ses transitions : support, vitesse, engagement ou cooldown s'ils
+sont pertinents. Deux positions égales ne suffisent pas à fusionner ces états.
+Ne pas stocker un objet virtuel alloué par nœud ; espace de travail compact et
+borné, état propre au domaine, contrats d'identité/copie explicites. La forme C++
+exacte doit rester proportionnée aux premiers modèles, sans sac de propriétés.
+Proposer A* comme premier moteur derrière le registre de recherche ; le coût
+est fini/non négatif et l'heuristique doit être une borne valide pour tous les
+mouvements autorisés. Un dash bon marché peut invalider l'heuristique de marche.
+La borne nulle est un choix explicite correct, pas un second solveur caché.
+Ne revendiquer une qualité que sur le graphe réellement construit ; quantification,
+représentation et budget limitent cette affirmation. Alternatives : recherche
+différente par mouvement ou fusion par position, rejetées. Fondements de l'état :
+S02/S03/S40 ; de la recherche : S07/S36/S40. S39 précise les opérations d'espace.
+Une absence de solution exige l'épuisement de la recherche et une énumération
+complète pour le modèle discret annoncé ; un générateur tronqué par son quota
+rend une limite, pas une preuve d'impossibilité physique.
+
+**D04 — Lecture cohérente et propriété limitée.** Le monde appartient à l'hôte
+ou à son builder, jamais à chaque agent. Une étape emprunte une vue en lecture
+seule portant identité/révision ; pas de modification concurrente pendant ses
+callbacks. Une recherche fractionnée conserve ses états, identités et révision,
+pas des pointeurs vers des triangles susceptibles d'être évincés. Révision
+changée : résultat périmé explicite, avant publication. Région absente : besoin
+de données distinct d'une absence de chemin. Pas de snapshot complet par requête
+ni de versions conservées sans plafond. Registres stables pendant les requêtes ;
+le propriétaire garantit la vie des implémentations empruntées. Les premiers
+appels sont synchrones et non réentrants ; aucun thread caché. Alternatives :
+monde mutable global non versionné ou copie intégrale par agent. S18/S12/S03.
+
+**D05 — Configuration et ressources observables.** Résoudre commun → profil →
+surcharges de requête autorisées avant le calcul, avec révision/provenance.
+Une surcharge ne confère pas un mouvement absent des capacités. Le coût proposé
+reste distinct de la validité obligatoire. Pour le premier moteur : coût scalaire
+additif configurable ; une priorité départage à coût égal, sans priorité globale
+implicite ni mélange d'unités. Valeurs effectives et bornes sont visibles.
+Travail cumulé et mémoire temporaire/résidente ont des quotas distincts ; libérer
+la mémoire ne rembourse pas le travail. Comptabiliser génération, collisions,
+états/file et callbacks, pas seulement les expansions A*. Les callbacks doivent
+coopérer : un quota ne préempte pas un appel hôte bloqué. Les limites numériques
+de livraison restent à mesurer/discuter, pas à inventer dans ce document.
+Alternatives : budget unique d'expansions ou override caché par domaine.
+Fondements : S18/S07/S06 ; objectifs de coût S04 (même projet que S03).
+
+**D06 — Même modèle, séparation entre prédiction et exécution.** Studio possède
+un hôte de test qui applique les modèles marche/saut/dash/vol, sans solveur local
+concurrent. La future intégration Minecraft fournit son adaptateur et ses
+observations réelles. Le suivi ne téléporte pas sur le chemin. Le smoothing
+revalide toute modification et préserve transitions et états de jonction ; il
+n'arrondit pas arbitrairement un saut ou un dash engagé. Steering/évitement
+proposent seulement des commandes permises par le modèle actif. Observer un
+écart peut demander arrêt physique/replan, pas annoncer un succès prédit comme
+observé. Les transitions typées appartiennent au propriétaire, sans bus global.
+Alternative : animer les points calculés et appeler cela une validation physique.
+Fondements : S01/S02/S03. L'évitement d'objets du premier vol ne qualifie pas ORCA
+ou les conflits multi-agent, qui nécessitent leurs propres tests.
+
+**D07 — Précision et passage au rendu.** Proposer positions/temps de navigation
+en double dans un repère explicite, conversion en float seulement après passage
+au repère local du rendu. Un repère différent exige une conversion déclarée.
+Ne pas reconstruire les types publics depuis les anciens Vec3 float du Studio.
+Cela ne qualifie pas le streaming ni des distances illimitées : portée et erreur
+admise doivent être chiffrées, puis testées avant livraison longue distance.
+Alternative : coordonnées absolues float partout. S41/S42/S43.
+
+**D08 — Résultat utilisable et inspectable.** Une requête possède son espace de
+travail et transfère un résultat borné (actions, trajectoires nécessaires,
+provenance, qualité, métriques), indépendant de sa destruction. Ne pas recopier
+la géométrie ni tous les échantillons par agent. Distinguer résultat complet,
+travail en cours, manque de données, limite atteinte, source périmée, impossible
+et capacité non prise en charge. Aucun chemin tronqué annoncé complet ; aucun
+rapport disque implicite. Alternative : bool + liste de points sans contexte.
+Fondements : S18/S07/S03. Pas de garantie O(1) pour une recherche globale.
+
+Les sources et leurs limites sont dans [le catalogue](research/refoundation_sources.md).
+Trois pages OMPL ou Detour ne comptent pas comme trois travaux indépendants.
+Ce texte est une synthèse proposée, pas une garantie donnée par ses références.
+
+### Cinq catégories proposées pour la réalisation
+
+1. **Possibilités et profils** : marche/dash/saut autorisés ou refusés selon le
+   corps, les capacités et réglages ; vol en 3D. Refuser les états incomplets.
+2. **Trajets physiques** : saut atteignable ou trop loin, plafond interceptant
+   l'arc, obstacle pendant le dash, vol avec détour horizontal/vertical, passage
+   trop étroit pour le corps. Examiner tout le déplacement, pas les endpoints.
+3. **Transitions et exécution** : enchaînement des mouvements, arrivée,
+   continuité des jonctions, interruption permise et écart d'observation ; le
+   rendu montre mouvements prévus et réellement simulés distinctement.
+4. **Monde modifié** : plateforme déplacée/supprimée, obstacle de vol ajouté,
+   vue périmée et données absentes. Publication refusée avant réutilisation ;
+   reprise seulement selon la politique explicite. Varier échelle/transform/sens.
+5. **Ressources et régressions** : annulation/quotas/refus hôte, pic mémoire et
+   allocations, CPU non instrumenté et profils FlameGraph optés. Rejouer les
+   contrats directement affectés ; variantes de scène, aucun seuil relâché.
+
+### Revue des matériaux Studio
+
+Camera orbitale, primitives, cibles de rendu, picking et tests géométriques sont
+des bases utiles. Les interfaces actuelles `ApplicationSceneView`/`ISceneView`
+restantes dépendent encore des anciens Runner, réservations et inspections :
+reprendre leurs calculs utiles, pas ces couplages. Les capacités/budgets cachés
+du vieux renderer (un million de sommets, etc.) ne deviennent pas des défauts du
+nouveau produit. Aucun ancien runner n'est une dépendance du build actif.
+
+
+## Validation de la décision et suite
+
+Accord utilisateur explicite dans la conversation ; revue du périmètre, des
+alternatives et sources, des frontières d’ownership et des cinq catégories
+ci-dessus. Cette validation de conception n’est ni un test de navigation ni
+une qualification physique. Réaliser et mesurer un composant commun à la fois,
+puis raccorder les deux parcours. Bindings/génération et seuils chiffrés de
+livraison restent ouverts. [Tâche courante](../objectif.md), [backlog](../remaining.md).

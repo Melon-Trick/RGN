@@ -77,6 +77,11 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
   Ground et Volume sur des scènes modifiables, sans confondre ce vol avec une
   navigation sur des surfaces superposées. Cette sélection ne retire pas les
   exigences multi-agent ou très longue distance du produit final.
+- **U18 — Socle approuvé et unifié.** L'utilisateur approuve les
+  [contrats Ground/Volume et mouvements](docs/navigation.md), avec un produit
+  unifié : géométrie, ressources, recherche et résultats partagés, adaptations
+  de domaine cohésives. Cette approbation autorise la réalisation ; elle ne
+  certifie ni les futurs algorithmes ni leurs performances.
 
 ## 2. Propositions à discuter — aucune architecture figée
 
