@@ -71,6 +71,12 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
   les adapter au nouveau kernel et requalifier ses scénarios. Conserver son
   intérêt pour l’édition, le rendu et le profilage sans réintroduire ses anciennes
   politiques de navigation ou afficher comme disponibles les capacités non portées.
+- **U17 — Deux premiers parcours Studio.** L'utilisateur précise la première
+  démonstration : mouvements basiques, dash et sauts entre plateformes au sol ;
+  un second test permet de voler en évitant des objets dans l'espace. Qualifier
+  Ground et Volume sur des scènes modifiables, sans confondre ce vol avec une
+  navigation sur des surfaces superposées. Cette sélection ne retire pas les
+  exigences multi-agent ou très longue distance du produit final.
 
 ## 2. Propositions à discuter — aucune architecture figée
 
