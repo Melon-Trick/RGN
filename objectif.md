@@ -53,13 +53,36 @@ Les sources et leurs limites figurent dans [le catalogue](docs/research/refounda
 L'unité demandée ne signifie pas un état géant ou une physique unique imposée
 aux deux domaines. Leurs builders et mouvements arrivent après ce composant.
 
+### Précisions du composant réalisé
+
+Le budget est emprunté à l'appelant : recherche, callbacks et copie de sortie
+partagent le même grant, sans nouvelle enveloppe implicite. Les conteneurs PMR
+passent par un adaptateur de ressource standard (S45), sans allocateur général
+maison. La limite couvre leurs octets demandés vivants et le scratch prêté aux
+callbacks ; contrôle fixe, catalogue, géométrie/source et métadonnées système
+sont explicitement hors de cette limite. Leurs propriétaires gardent leurs quotas.
+Sources d'ensemble : S18/S07/S06 ; S45 précise le mécanisme standard.
+
+La priorité départage les entrées de frontière à f égal ; elle ne garantit pas
+un optimum global de priorité. Les arrivées à coût égal au même état gardent
+leur premier parent. Une préférence obligatoire appartient au modèle de coût
+ou à l'état. La borne heuristique reste une obligation du provider, impossible
+à prouver généralement par le seul registre (S07/S36/S40).
+
+L'énumération est collectée avant évaluation des successeurs pour éviter les
+callbacks de source imbriquées. Ce scratch est borné par mémoire/travail, sans
+cap caché. La copie du chemin réserve tous ses crédits avant écriture ; un
+résultat de recherche trouvé n'est pas encore une publication physique.
+Sources : S18/S03/S07. Aucun nouveau défaut de navigation ou retry automatique.
+
 ### Prochaine action
 
-Implémenter le contrat, les ressources de requête et A*, puis les exercer avec
-deux sources de transitions natives distinctes. Comparer aux coûts attendus
-sur petits graphes et varier source/révision/quotas ; aucun nom de scène dans
-le code de production. Conserver l'évidence ciblée, documenter dans `docs/kernel.md`,
-commiter/pousser le lot validé et remplacer cette tâche par son prochain consommateur.
+Le composant est réalisé : cinq catégories A* et le package passent sous Windows
+et Linux, ainsi que les consommateurs installés. Deux sources substituées,
+32 graphes comparés à Bellman-Ford et ordre inversé ; mémoire/credits mesurés.
+[Preuves et limites](docs/kernel.md#recherche-et-ressources-communes-t07).
+Commiter/pousser le lot qualifié puis remplacer cette tâche par son premier
+consommateur Ground, sans confondre ces graphes avec les parcours physiques.
 
 ### Cinq catégories ciblées
 

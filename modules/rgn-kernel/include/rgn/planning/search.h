@@ -1,0 +1,92 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#pragma once
+#include <rgn/support/work_budget.h>
+#include <cstddef>
+#include <cstdint>
+#include <memory_resource>
+#include <optional>
+#include <span>
+
+namespace rgn {
+struct SearchState { std::uint64_t value{}; friend bool operator==(SearchState, SearchState) = default; };
+struct SearchAction { std::uint64_t value{}; friend bool operator==(SearchAction, SearchAction) = default; };
+// The source owns this composite identity, including geometry, goal, profile,
+// models and cost semantics. IDs remain meaningful for this revision's lifetime.
+struct SearchRevision {
+    std::uint64_t identity{}, revision{};
+    friend bool operator==(SearchRevision, SearchRevision) = default;
+};
+enum class SearchSourceStatus { ready, missingData, unsupported, invalid };
+struct SearchEvaluation { SearchSourceStatus status; bool goal; double heuristic; };
+// priority orders equal-f frontier entries (larger first), not a path-wide
+// objective. Equal-cost arrivals at the same state retain the first parent;
+// mandatory preferences belong in state/cost semantics, not this queue hint.
+struct SearchTransition { SearchState target; SearchAction action; double cost; int priority; };
+struct SearchContext {
+    WorkBudget& work;
+    // Callback scratch only: release allocations before returning. Geometry and
+    // retained source state are separately owned/budgeted, not query allocations.
+    std::pmr::memory_resource& memory;
+};
+class SearchTransitionSink {
+public:
+    virtual ~SearchTransitionSink() = default;
+    // False means stop immediately. Accepted emissions consume work credits.
+    virtual bool offer(const SearchTransition&) = 0;
+};
+// Borrowed, owner-thread, non-reentrant. revision() is constant-time metadata.
+// evaluate/expand are never nested. Callbacks cooperate with work limits, do not
+// mutate the problem, and do not retain context/sink. ready from expand promises
+// COMPLETE enumeration for the declared discrete model, not a truncated list.
+// Costs/heuristics are finite and nonnegative, goal h=0. The source guarantees
+// admissibility and state identity (position alone may be insufficient).
+class SearchSpace {
+public:
+    virtual ~SearchSpace() = default;
+    virtual SearchRevision revision() const noexcept = 0;
+    virtual SearchEvaluation evaluate(SearchState, SearchContext&) = 0;
+    virtual SearchSourceStatus expand(SearchState, SearchTransitionSink&, SearchContext&) = 0;
+};
+struct SearchLimits {
+    // All capacities are explicit; zero disables the corresponding resource.
+    constexpr SearchLimits(std::size_t states, std::size_t queuedEntries, std::size_t bytes) noexcept
+        : maximumStates(states), maximumQueuedEntries(queuedEntries), maximumBytes(bytes) {}
+    std::size_t maximumStates, maximumQueuedEntries, maximumBytes;
+};
+enum class SearchStatus {
+    inProgress, found, noPath, workLimit, memoryLimit, stateLimit, frontierLimit,
+    missingData, stale, unsupported, invalidSource, cancelled, allocationFailure,
+    callbackFailure, numericRange
+};
+struct SearchStatistics {
+    std::uint64_t work{}, sourceCalls{}, expansions{}, generated{}, staleEntries{};
+    std::size_t states{}, queued{}, residentBytes{}, peakBytes{}, controlBytes{};
+};
+struct SearchReport {
+    SearchRevision revision;
+    SearchStatus status{SearchStatus::inProgress};
+    std::size_t pathSize{};
+    double cost{};
+    SearchStatistics statistics;
+};
+// action enters this state; absent at the root. cost is accumulated from root.
+struct SearchPathStep { SearchState state; std::optional<SearchAction> action; double cost; };
+enum class SearchCopyStatus { copied, notReady, bufferTooSmall, workLimit, stale };
+// Source, work budget and upstream resource outlive the query. No concurrent
+// calls. maxExpansions slices static search, not incremental world repair and
+// not a wall-time bound on a callback. Credits persist across calls and output.
+class SearchQuery {
+public:
+    SearchQuery() = default;
+    SearchQuery(const SearchQuery&) = delete;
+    SearchQuery& operator=(const SearchQuery&) = delete;
+    virtual ~SearchQuery() = default;
+    virtual SearchReport advance(std::uint64_t maxExpansions) = 0;
+    virtual SearchReport report() const noexcept = 0;
+    virtual void cancel() noexcept = 0;
+    // Complete output or no writes. Copies to caller storage survive query
+    // destruction; semantic ID lifetime still belongs to the source revision.
+    // Charges one credit per output step before writing. No implicit new grant.
+    virtual SearchCopyStatus copyPath(std::span<SearchPathStep>) noexcept = 0;
+};
+} // namespace rgn

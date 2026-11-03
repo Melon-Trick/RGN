@@ -52,6 +52,7 @@ Les références ne constituent pas une décision d’intégration de bibliothè
 | S42 | Epic, [Large World Coordinates](https://dev.epicgames.com/documentation/en-us/unreal-engine/large-world-coordinates-in-unreal-engine-5) | Frontières de précision double/float dans un moteur ; aucune dépendance Unreal ni garantie de précision illimitée pour RGN. |
 | S43 | Projet de norme C++, [numeric_limits members](https://eel.is/c++draft/numeric.limits.members) | Capacités numériques et epsilon à distinguer des tolérances physiques configurées ; le type double ne suffit pas à qualifier une distance universelle. |
 | S44 | Projet de norme C++, [midpoint](https://eel.is/c++draft/numeric.ops.midpoint) | Milieu arithmétique sans débordement de la somme intermédiaire ; même travail que S43, pas un troisième fondement indépendant. |
+| S45 | Projet de norme C++, [memory resources](https://eel.is/c++draft/mem.res) | Contrat standard d'allocation/libération et d'égalité de ressource ; l'adaptateur de quota mesure les octets demandés, pas les métadonnées du système. Même travail que S43/S44. |
 
 Les trois sources de chaque proposition désignent des travaux/projets distincts.
 S05 et S06 ne comptent donc jamais ensemble comme deux fondements indépendants

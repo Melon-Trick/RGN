@@ -4,8 +4,14 @@ Le moteur et les bindings anciens sont retirés. Le premier contrat de build C++
 est disponible, sans navigation : `./gradlew :rgn-kernel:check` (Windows :
 `gradlew.bat`). Ne pas exécuter les anciens scopes ou des binaires restés dans
 un cache. Les arbres locaux et références Git ne sont pas effacés.
-Le kernel compile désormais sa géométrie commune : cinq catégories de valeurs
-et son consommateur de package, sans test de navigation. Voir [sa portée](../../docs/kernel.md).
+Le kernel compile sa géométrie et sa recherche partagée. Pour un lot recherche,
+sélectionner seulement les cinq catégories A* et le contrat de package :
+`./gradlew :rgn-kernel:check "-Prgn.testRegex=^rgn[.][ks]"` (Windows : wrapper `.bat`).
+`^rgn[.]search-` sélectionne seulement les cinq catégories de recherche.
+Le filtre est transmis à CTest avec refus d'une sélection vide. Éviter `|` dans
+un argument au wrapper batch Windows sans échappement propre au shell.
+Les graphes de contrat ne qualifient pas encore Ground/Volume ni les mouvements.
+Voir [la portée](../../docs/kernel.md).
 
 Vérification ciblée de cette suppression, sans build, réseau ni rapport implicite :
 

@@ -1,4 +1,4 @@
-# Kernel commun — géométrie (T06)
+# Kernel commun — géométrie et recherche
 
 ## Contexte et réalisation
 
@@ -8,9 +8,10 @@ public `rgn/world/geometry.h` et son implémentation sous `src/world`.
 `RGN::Kernel` est désormais une bibliothèque statique C++20 réelle, partagée par
 ses consommateurs ; aucune bibliothèque par helper ou copie dans Studio.
 
-Ce lot livre des **valeurs et enveloppes**, pas encore de navigation, collision
-continue, génération Ground/SVO, A*, mouvement, steering ou coordination.
-La prochaine tranche porte les ressources et la recherche communes.
+T06 livre les **valeurs et enveloppes**, T07 ajoute ci-dessous la recherche
+partagée sur transitions. Collision continue, builders Ground/SVO, mouvements,
+steering et coordination restent à raccorder : aucun parcours physique Studio
+n'est encore qualifié.
 
 ## Contrats des valeurs
 
@@ -72,3 +73,102 @@ nouveau SDK par essai. Logs/identités sont compressés, pas les binaires. Ces t
 ne qualifient pas un monde physique ni des distances arbitraires. La donnée en
 double doit encore être raccordée aux builders, au modèle de mouvement et au
 rendu local avant de mesurer le produit final.
+
+## Recherche et ressources communes (T07)
+
+### Contrats et responsabilités
+
+Le registre propriétaire `SearchRegistry` sélectionne une factory par clé ;
+`rgn.astar` désigne l'implémentation native, pas une branche recopiée dans chaque
+consommateur. Les extensions sont retenues, les doublons refusés, les erreurs de
+factory explicites. Le registre n'est pas global. Une query peut lui survivre ;
+sa source, son budget et sa ressource amont doivent lui survivre.
+
+`SearchSpace` expose métadonnées de révision, évaluation d'état et énumération
+complète des transitions du modèle annoncé. Les identités d'état/action sont
+distinctes des coordonnées. Elles gardent leur signification sous la révision
+déclarée par la source, comprenant monde/profil/but/modèles/coûts pertinents.
+Le provider conserve ses propres données et doit changer sa révision s'il change
+la sémantique. Le registre ne peut pas démontrer la justesse d'un provider arbitraire.
+
+Les callbacks d'évaluation/expansion sont synchrones et non imbriquées. L'expansion
+alimente un scratch borné avant inspection des successeurs. Épuisement, manque de
+données, source périmée, capacité absente, exception ou données numériques
+invalides restent des refus typés ; aucun redémarrage implicite. `advance` limite
+les expansions d'un appel, sans prétendre borner le temps d'un callback ou
+réparer un monde modifié comme D* Lite.
+
+### Algorithme et qualité
+
+A* accepte coûts et heuristiques finis/non négatifs, avec h=0 au but. La source
+garantit l'admissibilité pour tous ses mouvements ; la borne nulle est explicite.
+Les états améliorés peuvent être rouverts, y compris sous heuristique inconsistante.
+Les anciennes entrées du tas sont reconnues par leur coût courant et comptent
+jusqu'à leur retrait dans les quotas de file/mémoire. Les priorités départagent
+la frontière à f égal ; ce n'est pas un optimum global de priorité. À coût égal
+pour le même état, le premier parent reste retenu.
+
+La qualité concerne le modèle discret et l'arithmétique double, pas un optimum
+physique universel ou une politique d'approximation cachée. Un provider qui
+tronque une génération doit signaler le refus, pas une énumération complète.
+Fondements : S02/S03/S40 pour les états, S07/S36/S40 pour la recherche, S18/S07/S06
+pour les ressources ; S45 précise le contrat standard PMR. Voir le
+[catalogue de sources](research/refoundation_sources.md).
+
+### Ressources, résultat et coûts
+
+`WorkBudget` appartient à l'appelant : credits cumulés pour relaxation, appels
+de source, émissions, retraits de file, contrôle de chaîne et copie. Les
+callbacks consomment aussi leurs crédits internes. Deux queries peuvent partager
+le même budget sur le thread propriétaire. Aucune remise à zéro/remboursement,
+aucun défaut de budget caché. Les opérations de protocole O(1) et le coût réel des
+conteneurs/librairies ne sont pas une mesure en cycles CPU. Un hôte non coopératif
+ne devient pas préemptable grâce à ce compteur.
+
+Les limites explicites couvrent états, entrées de file et octets dynamiques
+demandés vivants, y compris croissance transitoire et scratch PMR des callbacks.
+Le contrôle fixe de query est mesuré séparément. Catalogue/factories, géométrie,
+données retenues du provider et métadonnées/surcoûts de l'allocateur amont sont
+hors de ce quota ; leurs propriétaires doivent les borner. Ce n'est pas un plafond
+de RSS du processus. Une allocation refusée reste latente même si un callback
+attrape l'exception et prétend réussir.
+
+`copyPath` réserve les crédits de toute la copie et exige un buffer suffisant,
+avant écriture. Le consommateur possède ensuite ses valeurs d'états/actions,
+avec provenance ; la durée de signification des IDs appartient toujours à la
+source. Ce n'est pas encore la route physique matérialisée. Une recherche
+trouvée peut avoir une copie refusée sous budget : le résultat de copie doit
+être traité avant publication. Pas de rapport disque implicite.
+
+Pour N états retenus, Q entrées de file et degré D : mémoire O(N+Q+D), sans
+géométrie par query. Ajustement du tas O(log Q), insertions vectorielles amorties,
+mais une croissance peut copier O(Q) éléments. Recherche de record moyenne O(1),
+pire O(N). La reconstruction d'un chemin de L étapes utilise O(1) de scratch et
+O(L) recherches moyennes, pire O(L*N). Les commentaires d'implémentation précisent
+ces hypothèses et coûts exclus ; aucun gain mesuré face à un autre moteur annoncé.
+
+### Validation T07 et limites
+
+[Preuves ciblées](evidence/kernel-search.zip), cinq catégories de recherche :
+
+| Catégorie | Couverture retenue |
+| --- | --- |
+| Chemins | Réouverture, cycles/coûts nuls, entrées périmées, but initial, absence de chemin ; 32 graphes contre Bellman-Ford, parcours reconstruits vérifiés et ordre des voisins inversé |
+| Identités | États distincts au même emplacement conceptuel, actions, provenance, priorité de frontière, buffer de sortie intact en cas de refus |
+| Ressources | Frontières/zéro de quotas, deux queries sous un grant, étapes fractionnées, crédits de sortie, pic et libération, échec amont, callback masquant un quota |
+| Invalidation | Révision avant/pendant/après, données manquantes, capacités, annulation/réentrance, exceptions, coûts/heuristiques invalides et dépassement numérique |
+| Composition | Deux sources natives distinctes, registre/factories, durée de vie indépendante du registre, copie indépendante de la query |
+
+Ces cinq CTests et le consommateur de package passent sous Windows/GCC 13.1 et
+Linux/GCC 13.3, avec sélection explicite. Les cinq catégories géométriques T06
+ne sont pas rejouées pour ce lot. Installation et consommateur CMake autonome
+vérifiés sur les deux OS ; Studio relinké et son aide vérifiée, sans campagne GPU.
+Le nouveau filtre Gradle refuse une sélection vide plutôt qu'un faux succès.
+
+Sur le seul petit graphe de ressources à trois états : 368 octets dynamiques
+au pic, 384 octets de contrôle, six allocations PMR et 16 crédits de recherche,
+sur les deux plateformes testées. Ces chiffres excluent source/catalogue/système
+et ne se transposent pas à une carte ou à un nombre d'agents. Pas de mesure
+comparative CPU, ni de flamme représentative d'un monde : profilage conservé
+pour les providers et scénarios suivants. Les arbres et préfixes existants sont
+réutilisés ; seuls logs/identités sont archivés.

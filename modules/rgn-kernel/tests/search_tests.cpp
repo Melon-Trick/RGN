@@ -1,0 +1,309 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include <rgn/planning/search_registry.h>
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdio>
+#include <functional>
+#include <limits>
+#include <random>
+#include <stdexcept>
+#include <utility>
+#include <vector>
+
+namespace {
+using namespace rgn;
+void require(bool value, const char* message) { if (!value) throw std::runtime_error(message); }
+constexpr SearchLimits limits{256, 1024, 1 << 20};
+constexpr std::uint64_t credits = 100000;
+struct Graph final : SearchSpace {
+    std::vector<std::vector<SearchTransition>> edges;
+    std::vector<double> heuristic;
+    std::uint64_t goal;
+    SearchRevision version{17, 1};
+    std::function<void(SearchContext&)> onEvaluate, onExpand;
+    SearchSourceStatus evaluationStatus{SearchSourceStatus::ready}, expansionStatus{SearchSourceStatus::ready};
+    std::optional<std::uint64_t> otherGoal;
+    bool inside{}, ignoreStop{};
+    explicit Graph(std::size_t states) : edges(states), heuristic(states), goal(states - 1) {}
+    void edge(std::uint64_t from, std::uint64_t to, double cost, int priority = 0) {
+        edges.at(from).push_back({{to}, {from * 100 + to}, cost, priority});
+    }
+    SearchRevision revision() const noexcept override { return version; }
+    SearchEvaluation evaluate(SearchState state, SearchContext& context) override {
+        require(!inside, "source callback nested");
+        if (onEvaluate) onEvaluate(context);
+        if (state.value >= edges.size()) return {SearchSourceStatus::invalid, false, 0};
+        return {evaluationStatus, state.value == goal || state.value == otherGoal, heuristic.at(state.value)};
+    }
+    SearchSourceStatus expand(SearchState state, SearchTransitionSink& sink, SearchContext& context) override {
+        require(!inside, "source callback nested");
+        inside = true;
+        struct Reset { bool& flag; ~Reset() { flag = false; } } reset{inside};
+        if (onExpand) onExpand(context);
+        for (const auto& edge : edges.at(state.value)) if (!sink.offer(edge) && !ignoreStop) break;
+        return expansionStatus;
+    }
+};
+// Independent implicit source: no stored adjacency or coordinates, one action
+// per integer state. Exercises substitution, not Ground/Volume qualification.
+struct Chain final : SearchSpace {
+    std::uint64_t goal;
+    SearchRevision revision() const noexcept override { return {99, 2}; }
+    SearchEvaluation evaluate(SearchState s, SearchContext&) override {
+        if (s.value > goal) return {SearchSourceStatus::invalid, false, 0};
+        return {SearchSourceStatus::ready, s.value == goal, static_cast<double>(goal - s.value)};
+    }
+    SearchSourceStatus expand(SearchState s, SearchTransitionSink& sink, SearchContext&) override {
+        if (s.value < goal) static_cast<void>(sink.offer({{s.value + 1}, {s.value}, 1, 0}));
+        return SearchSourceStatus::ready;
+    }
+};
+std::unique_ptr<SearchQuery> query(SearchSpace& graph, WorkBudget& work,
+    SearchLimits cap = limits, std::pmr::memory_resource& memory = *std::pmr::new_delete_resource()) {
+    SearchRegistry registry;
+    auto created = registry.create(searchAlgorithms::aStar, graph, {0}, work, cap, memory);
+    require(created.status == SearchCreationStatus::ready && bool(created.query), "query creation");
+    return std::move(created.query); // registry deliberately dies before query
+}
+SearchReport finish(SearchQuery& search, std::uint64_t slice = 1) {
+    SearchReport report;
+    do { report = search.advance(slice); } while (report.status == SearchStatus::inProgress);
+    return report;
+}
+void expect(SearchSpace& graph, SearchStatus expected, SearchLimits cap = limits) {
+    WorkBudget work(credits);
+    auto search = query(graph, work, cap);
+    const auto report = finish(*search);
+    require(report.status == expected, "unexpected refusal/status");
+    if (expected != SearchStatus::found) require(report.pathSize == 0 && report.cost == 0, "failed path published");
+}
+void paths() {
+    Graph graph(4);
+    graph.edge(0, 1, 2); graph.edge(0, 2, 1); graph.edge(1, 3, 2); graph.edge(2, 1, .5);
+    graph.heuristic = {3.5, 0, 2.5, 0}; // admissible but inconsistent: A must reopen
+    WorkBudget work(credits);
+    auto search = query(graph, work);
+    const auto result = finish(*search);
+    require(result.status == SearchStatus::found && result.cost == 3.5
+            && result.statistics.expansions == 4, "reopening lost optimum");
+    Graph cyclic(4);
+    cyclic.edge(0, 0, 0); cyclic.edge(0, 1, 5); cyclic.edge(0, 2, 1);
+    cyclic.edge(2, 1, 1); cyclic.edge(1, 2, 0);
+    WorkBudget cycleWork(credits); auto cycle = query(cyclic, cycleWork);
+    const auto absent = finish(*cycle);
+    require(absent.status == SearchStatus::noPath && absent.statistics.staleEntries == 1, "stale queue/no path");
+    Graph rootGoal(1); expect(rootGoal, SearchStatus::found);
+    Chain chain; chain.goal = 12;
+    WorkBudget chainWork(credits); auto implicit = query(chain, chainWork);
+    const auto implicitResult = finish(*implicit);
+    require(implicitResult.status == SearchStatus::found && implicitResult.cost == 12, "implicit source");
+    // Independent Bellman-Ford reference, no production search implementation.
+    std::mt19937 random(20261103);
+    for (unsigned trial = 0; trial < 32; ++trial) {
+        Graph sample(8);
+        for (unsigned from = 0; from < 8; ++from)
+            for (unsigned to = 0; to < 8; ++to)
+                if (random() % 4 == 0) sample.edge(from, to, random() % 8);
+        std::array<double, 8> distance; distance.fill(std::numeric_limits<double>::infinity()); distance[0] = 0;
+        for (unsigned pass = 1; pass < 8; ++pass)
+            for (unsigned from = 0; from < 8; ++from)
+                for (const auto& edge : sample.edges[from])
+                    distance[edge.target.value] = std::min(distance[edge.target.value], distance[from] + edge.cost);
+        WorkBudget sampleWork(credits); auto candidate = query(sample, sampleWork);
+        const auto observed = finish(*candidate, trial % 3 + 1);
+        require(std::isfinite(distance[7]) ? observed.status == SearchStatus::found && observed.cost == distance[7]
+                                         : observed.status == SearchStatus::noPath, "reference disagreement");
+        if (observed.status == SearchStatus::found) {
+            std::vector<SearchPathStep> path(observed.pathSize);
+            require(candidate->copyPath(path) == SearchCopyStatus::copied
+                    && path.front().state == SearchState{0} && path.back().state == SearchState{7}, "reference path");
+            double sum{};
+            for (std::size_t i = 1; i < path.size(); ++i) {
+                const auto& options = sample.edges[path[i - 1].state.value];
+                const auto edge = std::find_if(options.begin(), options.end(), [&](const auto& option) {
+                    return option.target == path[i].state && path[i].action == option.action;
+                });
+                require(edge != options.end(), "path used nonexistent action");
+                sum += edge->cost;
+                require(path[i].cost == sum, "path cost inconsistent with actions");
+            }
+            require(sum == observed.cost, "reported cost differs from path");
+        }
+        for (auto& neighbors : sample.edges) std::reverse(neighbors.begin(), neighbors.end());
+        ++sample.version.revision;
+        WorkBudget reorderedWork(credits); auto reordered = query(sample, reorderedWork);
+        const auto reverse = finish(*reordered);
+        require(reverse.status == observed.status && reverse.cost == observed.cost, "neighbor order changed cost/status");
+    }
+}
+void identities() {
+    Graph graph(4);
+    // States 1 and 2 can denote the same position with spent/ready dash state.
+    // The cheap spent state has no continuation; position-only merging fails.
+    graph.edge(0, 1, 0); graph.edge(0, 2, 1); graph.edge(2, 3, 1);
+    WorkBudget work(credits); auto search = query(graph, work);
+    const auto report = finish(*search);
+    require(report.status == SearchStatus::found && report.pathSize == 3 && report.revision == graph.version,
+            "state identity or provenance lost");
+    const SearchPathStep marker{{999}, SearchAction{999}, -1};
+    std::vector<SearchPathStep> output(3, marker);
+    require(search->copyPath(std::span(output).first(2)) == SearchCopyStatus::bufferTooSmall
+            && output[0].state == marker.state && output[1].cost == -1, "partial output");
+    require(search->copyPath(output) == SearchCopyStatus::copied && output[0].state == SearchState{0}
+            && !output[0].action && output[1].state == SearchState{2}
+            && output[2].action == SearchAction{203} && output[2].cost == 2, "path/action copy");
+    search.reset(); require(output[2].state == SearchState{3}, "output tied to query lifetime");
+    Graph ties(3); ties.goal = 1; ties.otherGoal = 2;
+    ties.edge(0, 1, 1, 1); ties.edge(0, 2, 1, 7);
+    WorkBudget tieWork(credits); auto preferred = query(ties, tieWork); finish(*preferred);
+    std::array<SearchPathStep, 2> tiedPath;
+    require(preferred->copyPath(tiedPath) == SearchCopyStatus::copied && tiedPath[1].state == SearchState{2},
+            "priority tie break");
+    ties.edges[0][1].cost = 2;
+    WorkBudget costWork(credits); auto cheaper = query(ties, costWork); finish(*cheaper);
+    require(cheaper->copyPath(tiedPath) == SearchCopyStatus::copied && tiedPath[1].state == SearchState{1},
+            "priority overrode cost");
+}
+struct Tracking final : std::pmr::memory_resource {
+    std::size_t live{}, peak{}, allocations{};
+    bool refuse{};
+    void* do_allocate(std::size_t bytes, std::size_t alignment) override {
+        if (refuse) throw std::bad_alloc();
+        auto* pointer = std::pmr::new_delete_resource()->allocate(bytes, alignment);
+        live += bytes; peak = std::max(peak, live); ++allocations; return pointer;
+    }
+    void do_deallocate(void* pointer, std::size_t bytes, std::size_t alignment) override {
+        std::pmr::new_delete_resource()->deallocate(pointer, bytes, alignment); live -= bytes;
+    }
+    bool do_is_equal(const std::pmr::memory_resource& other) const noexcept override { return this == &other; }
+};
+void resources() {
+    Graph graph(3); graph.edge(0, 1, 1); graph.edge(1, 2, 1);
+    expect(graph, SearchStatus::stateLimit, {0, 8, 1 << 20});
+    expect(graph, SearchStatus::frontierLimit, {8, 0, 1 << 20});
+    expect(graph, SearchStatus::memoryLimit, {8, 8, 0});
+    expect(graph, SearchStatus::stateLimit, {1, 8, 1 << 20});
+    Graph fan(3); fan.edge(0, 1, 1); fan.edge(0, 2, 1);
+    expect(fan, SearchStatus::frontierLimit, {8, 1, 1 << 20});
+    WorkBudget noWork(0); auto stopped = query(graph, noWork);
+    require(finish(*stopped).status == SearchStatus::workLimit, "zero work");
+    WorkBudget all(credits); auto first = query(graph, all); const auto found = finish(*first, 99);
+    WorkBudget sliced(credits); auto second = query(graph, sliced); const auto same = finish(*second, 1);
+    require(found.status == SearchStatus::found && same.cost == found.cost && all.used() == sliced.used(),
+            "slicing refunded/added work");
+    WorkBudget exact(found.statistics.work); auto third = query(graph, exact);
+    require(finish(*third).status == SearchStatus::found, "exact search credit boundary");
+    std::array<SearchPathStep, 3> output{};
+    require(third->copyPath(output) == SearchCopyStatus::workLimit && output[2].state == SearchState{},
+            "output granted fresh credits");
+    WorkBudget less(found.statistics.work - 1); auto fourth = query(graph, less);
+    require(finish(*fourth).status == SearchStatus::workLimit, "work boundary exceeded");
+    Tracking memory; WorkBudget memoryWork(credits);
+    auto measured = query(graph, memoryWork, limits, memory); const auto report = finish(*measured);
+    require(report.statistics.residentBytes == memory.live && report.statistics.peakBytes == memory.peak
+            && memory.peak <= limits.maximumBytes, "memory accounting");
+    const auto peak = memory.peak; const auto consumed = memoryWork.used(); measured.reset();
+    require(memory.live == 0 && memoryWork.used() == consumed, "free/refund/lifetime");
+    std::printf("resource-probe states=%zu queued=%zu peak=%zu control=%zu allocations=%zu work=%llu\n",
+        report.statistics.states, report.statistics.queued, peak, report.statistics.controlBytes,
+        memory.allocations, static_cast<unsigned long long>(consumed));
+    expect(graph, SearchStatus::found, {8, 8, peak});
+    WorkBudget shared(found.statistics.work * 2 - 1);
+    auto ownerA = query(graph, shared); auto ownerB = query(graph, shared);
+    require(finish(*ownerA).status == SearchStatus::found
+            && finish(*ownerB).status == SearchStatus::workLimit, "shared grant duplicated between queries");
+    WorkBudget overflow(std::numeric_limits<std::uint64_t>::max());
+    require(overflow.consume(overflow.limit()) && !overflow.consume(1) && overflow.used() == overflow.limit(),
+            "work arithmetic overflow");
+    Tracking failing; failing.refuse = true; WorkBudget failingWork(credits);
+    auto failure = query(graph, failingWork, limits, failing);
+    require(finish(*failure).status == SearchStatus::allocationFailure && failing.live == 0, "upstream failure");
+    graph.onEvaluate = [](SearchContext& context) {
+        try { std::pmr::vector<std::byte> scratch(&context.memory); scratch.resize(8192); }
+        catch (const std::bad_alloc&) {} // hostile callback conceals the quota refusal
+    };
+    expect(graph, SearchStatus::memoryLimit, {8, 8, 1024});
+    graph.onEvaluate = {};
+    graph.onEvaluate = [](SearchContext& context) { static_cast<void>(context.work.consume(credits)); };
+    expect(graph, SearchStatus::workLimit); // callback ignores failed reservation
+}
+void invalidation() {
+    Graph graph(2); graph.edge(0, 1, 1);
+    WorkBudget work(credits); auto pending = query(graph, work); ++graph.version.revision;
+    require(finish(*pending).status == SearchStatus::stale, "stale before advance");
+    graph.onEvaluate = [&](SearchContext&) { ++graph.version.revision; };
+    expect(graph, SearchStatus::stale); graph.onEvaluate = {};
+    graph.onExpand = [&](SearchContext&) { ++graph.version.revision; };
+    expect(graph, SearchStatus::stale); graph.onExpand = {};
+    graph.expansionStatus = SearchSourceStatus::missingData; expect(graph, SearchStatus::missingData);
+    graph.expansionStatus = SearchSourceStatus::ready;
+    graph.evaluationStatus = SearchSourceStatus::unsupported; expect(graph, SearchStatus::unsupported);
+    graph.evaluationStatus = SearchSourceStatus::ready;
+    for (double bad : {-1., std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity()}) {
+        graph.edges[0][0].cost = bad; expect(graph, SearchStatus::invalidSource);
+        graph.edges[0][0].cost = 1; graph.heuristic[0] = bad; expect(graph, SearchStatus::invalidSource);
+        graph.heuristic[0] = 0;
+    }
+    graph.heuristic[1] = 1; expect(graph, SearchStatus::invalidSource); graph.heuristic[1] = 0;
+    graph.onExpand = [](SearchContext&) { throw std::runtime_error("host refusal"); };
+    expect(graph, SearchStatus::callbackFailure); graph.onExpand = {};
+    WorkBudget cancelWork(credits); auto cancelled = query(graph, cancelWork);
+    graph.onExpand = [&](SearchContext&) { cancelled->cancel(); };
+    require(finish(*cancelled).status == SearchStatus::cancelled, "cancel within callback"); graph.onExpand = {};
+    WorkBudget nestedWork(credits); auto nested = query(graph, nestedWork);
+    graph.onExpand = [&](SearchContext&) { static_cast<void>(nested->advance(1)); };
+    require(finish(*nested).status == SearchStatus::invalidSource, "reentrant advance"); graph.onExpand = {};
+    WorkBudget lateWork(credits); auto completed = query(graph, lateWork); finish(*completed);
+    ++graph.version.revision; std::array<SearchPathStep, 2> output{};
+    require(completed->copyPath(output) == SearchCopyStatus::stale && output[1].state == SearchState{},
+            "stale result copied");
+    Graph huge(3); huge.edge(0, 1, std::numeric_limits<double>::max());
+    huge.edge(1, 2, std::numeric_limits<double>::max()); expect(huge, SearchStatus::numericRange);
+}
+void composition() {
+    Graph graph(1); WorkBudget work(credits); SearchRegistry registry;
+    auto absent = registry.create("missing", graph, {0}, work, limits, *std::pmr::new_delete_resource());
+    require(absent.status == SearchCreationStatus::unknownStrategy && !absent.query, "unknown strategy fallback");
+    const SearchFactory empty;
+    require(!registry.add("", empty) && !registry.add("bad", empty), "invalid registration");
+    SearchFactory throwing = [](SearchSpace&, SearchState, WorkBudget&, SearchLimits, std::pmr::memory_resource&)
+        -> std::unique_ptr<SearchQuery> { throw std::runtime_error("factory"); };
+    require(registry.add("test.throw", throwing) && !registry.add("test.throw", throwing), "registration replacement");
+    auto failure = registry.create("test.throw", graph, {0}, work, limits, *std::pmr::new_delete_resource());
+    require(failure.status == SearchCreationStatus::callbackFailure && !failure.query, "factory exception");
+    require(registry.add("test.null", [](SearchSpace&, SearchState, WorkBudget&, SearchLimits,
+                                       std::pmr::memory_resource&) { return std::unique_ptr<SearchQuery>{}; }), "null factory registration");
+    require(registry.create("test.null", graph, {0}, work, limits, *std::pmr::new_delete_resource()).status
+            == SearchCreationStatus::invalidFactory, "null factory accepted");
+    bool selected{};
+    require(registry.add("test.alias", [&](SearchSpace& source, SearchState start, WorkBudget& budget,
+                                         SearchLimits cap, std::pmr::memory_resource& upstream) {
+        selected = true; SearchRegistry local;
+        return std::move(local.create(searchAlgorithms::aStar, source, start, budget, cap, upstream).query);
+    }), "extension registration");
+    auto extension = registry.create("test.alias", graph, {0}, work, limits, *std::pmr::new_delete_resource());
+    require(selected && extension.status == SearchCreationStatus::ready
+            && finish(*extension.query).status == SearchStatus::found, "extension selection");
+    Chain source; source.goal = 4; Tracking memory; WorkBudget lifetime(credits);
+    require(lifetime.consume(7), "prior owner charge");
+    auto retained = query(source, lifetime, limits, memory);
+    require(retained->advance(0).statistics.work == 7 && memory.live == 0, "zero slice allocated/work reset");
+    const auto result = finish(*retained);
+    require(result.status == SearchStatus::found && result.statistics.controlBytes > 0, "query contract");
+    std::array<SearchPathStep, 5> copied;
+    require(retained->copyPath(copied) == SearchCopyStatus::copied, "owned output");
+    retained.reset(); require(memory.live == 0 && copied.back().cost == 4, "query/result ownership");
+}
+} // namespace
+int main(int argc, char** argv) {
+    if (argc != 2) return 2;
+    const std::array cases{std::pair{"paths", &paths}, std::pair{"identities", &identities},
+        std::pair{"resources", &resources}, std::pair{"invalidation", &invalidation}, std::pair{"composition", &composition}};
+    try {
+        for (const auto& [name, test] : cases) if (std::string_view(argv[1]) == name) {
+            test(); std::printf("PASS search %s\n", name); return 0;
+        }
+        return 2;
+    } catch (const std::exception& error) { std::fprintf(stderr, "%s\n", error.what()); return 1; }
+}
