@@ -97,7 +97,14 @@ void replay(const Document& document, const std::filesystem::path& output) {
     Measurements metrics;
     for (int tick = 0; tick < 18000 && synchronous.report().navigation() == RunVerdict::running;
          ++tick) {
-        require(synchronous.step(document), "synchronous reference frame");
+        const bool advanced = synchronous.step(document);
+        if (!advanced) {
+            saveRunReport(document, synchronous, output.string() + "-sync-refused.json", false);
+            std::cerr << output.filename().string() << " synchronous_refused tick=" << tick
+                      << " seconds=" << synchronous.seconds << " message=" << synchronous.message
+                      << '\n';
+        }
+        require(advanced, "synchronous reference frame");
         advance(ui, document, metrics);
         require(published(synchronous) == published(ui) && synchronous.seconds == ui.seconds,
                 "worker and headless body/events must match exactly every frame");

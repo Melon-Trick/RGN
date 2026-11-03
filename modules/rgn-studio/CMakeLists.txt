@@ -35,7 +35,7 @@ rgn_enable_clang_tidy(rgn.editor-avoidance-runtime-tests)
 add_test(NAME rgn.editor-avoidance-runtime COMMAND rgn.editor-avoidance-runtime-tests)
 set_tests_properties(rgn.editor-avoidance-runtime PROPERTIES LABELS "editor;architecture;avoidance" TIMEOUT 30)
 add_library(rgn_editor_actor_motion STATIC src/actors/runtime/motion_support.cpp
-    src/actors/runtime/motion_publication.cpp)
+    src/actors/runtime/motion_publication.cpp src/runner/frame_publication.cpp)
 target_include_directories(rgn_editor_actor_motion PUBLIC include)
 target_link_libraries(rgn_editor_actor_motion PUBLIC RGN::Native)
 add_library(rgn_editor_actor_continuation STATIC src/coordination/reservations/actor_continuation.cpp)
@@ -62,12 +62,14 @@ target_link_libraries(rgn.editor-actor-frame-tests PRIVATE rgn_editor_actor_moti
 rgn_enable_clang_tidy(rgn.editor-actor-frame-tests)
 add_test(NAME rgn.editor-actor-frame COMMAND rgn.editor-actor-frame-tests)
 set_tests_properties(rgn.editor-actor-frame PROPERTIES LABELS "editor;architecture;motion;publication" TIMEOUT 30)
+set(RGN_EDITOR_FRAME_TEST_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}" CACHE PATH
+    "Owned output root for frame publication and asynchronous regression fixtures")
 add_executable(rgn.editor-frame-recording-tests tests/actor_frame_recording_tests.cpp)
 target_link_libraries(rgn.editor-frame-recording-tests PRIVATE rgn_editor_model)
 rgn_enable_clang_tidy(rgn.editor-frame-recording-tests)
 add_test(NAME rgn.editor-frame-recording COMMAND rgn.editor-frame-recording-tests
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/imported-plane.json"
-    "${CMAKE_CURRENT_BINARY_DIR}/frame-recording-contracts")
+    "${RGN_EDITOR_FRAME_TEST_OUTPUT}/frame-recording-contracts")
 set_tests_properties(rgn.editor-frame-recording PROPERTIES LABELS "editor;configuration;publication" TIMEOUT 60)
 add_executable(rgn.editor-reserved-execution-tests tests/reserved_execution_tests.cpp)
 target_include_directories(rgn.editor-reserved-execution-tests PRIVATE "${PROJECT_SOURCE_DIR}/modules/rgn-engine/internal")
@@ -226,7 +228,7 @@ target_link_libraries(rgn_editor_simulation PRIVATE rgn_editor_actor_continuatio
 target_sources(rgn_editor_simulation PRIVATE src/runner_formation.cpp
     src/runner_formation_costs.cpp)
 target_sources(rgn_editor_simulation PRIVATE src/runner_avoidance.cpp src/runner_intent_preparation.cpp)
-target_sources(rgn_editor_simulation PRIVATE src/runner/preparation/build.cpp src/runner/preparation/build_state.cpp src/runner/preparation/reset.cpp src/runner/preparation/actors.cpp src/runner/preparation/group.cpp src/runner/frame_publication.cpp src/runner/intent_step.cpp)
+target_sources(rgn_editor_simulation PRIVATE src/runner/preparation/build.cpp src/runner/preparation/build_state.cpp src/runner/preparation/reset.cpp src/runner/preparation/actors.cpp src/runner/preparation/group.cpp src/runner/intent_step.cpp)
 target_sources(rgn_editor_simulation PRIVATE src/runner_moving_formation.cpp)
 target_sources(rgn_editor_simulation PRIVATE src/runner_reservation_catalog.cpp src/coordination/arrival/placement.cpp)
 target_sources(rgn_editor_simulation PRIVATE src/coordination/arrival/rested_retarget.cpp
@@ -733,11 +735,11 @@ target_link_libraries(rgn.editor-intent-step-tests PRIVATE rgn_editor_model)
 rgn_enable_clang_tidy(rgn.editor-intent-step-tests)
 add_test(NAME rgn.editor-intent-step COMMAND rgn.editor-intent-step-tests
     "${CMAKE_CURRENT_SOURCE_DIR}/examples/campaign"
-    "${CMAKE_CURRENT_BINARY_DIR}/intent-step-contracts")
+    "${RGN_EDITOR_FRAME_TEST_OUTPUT}/intent-step-contracts")
 set_tests_properties(rgn.editor-intent-step PROPERTIES LABELS "editor;avoidance;async;regression" TIMEOUT 180)
 add_test(NAME rgn.editor-intent-step-stopping COMMAND rgn.editor-intent-step-tests
     "${CMAKE_CURRENT_SOURCE_DIR}/examples/campaign"
-    "${CMAKE_CURRENT_BINARY_DIR}/intent-step-stopping-contracts" stopping)
+    "${RGN_EDITOR_FRAME_TEST_OUTPUT}/intent-step-stopping-contracts" stopping)
 set_tests_properties(rgn.editor-intent-step-stopping PROPERTIES LABELS "editor;avoidance;async;regression" TIMEOUT 180 RUN_SERIAL TRUE)
 add_executable(rgn.editor-intent-job-tests tests/scene_job_intents_tests.cpp
     "${PROJECT_SOURCE_DIR}/modules/rgn-engine/tests/src/allocation_failure.cpp")
@@ -763,7 +765,9 @@ rgn_enable_clang_tidy(rgn.editor-crowd-routes-tests)
 add_test(NAME rgn.editor-crowd-routes COMMAND rgn.editor-crowd-routes-tests
     "${CMAKE_CURRENT_BINARY_DIR}/crowd-routes-tests")
 set_tests_properties(rgn.editor-crowd-routes PROPERTIES TIMEOUT 240 LABELS "editor;crowd;regression")
-add_executable(rgn.editor-moving-formation-tests tests/moving_formation_tests.cpp)
+add_executable(rgn.editor-moving-formation-tests tests/moving_formation_tests.cpp
+    "${PROJECT_SOURCE_DIR}/modules/rgn-engine/tests/src/allocation_failure.cpp")
+target_include_directories(rgn.editor-moving-formation-tests PRIVATE "${PROJECT_SOURCE_DIR}/modules/rgn-engine/tests/include")
 target_link_libraries(rgn.editor-moving-formation-tests PRIVATE rgn_editor_model)
 rgn_enable_clang_tidy(rgn.editor-moving-formation-tests)
 set(RGN_EDITOR_MOVING_FORMATION_TEST_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/moving-formation-tests" CACHE PATH

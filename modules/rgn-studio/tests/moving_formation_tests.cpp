@@ -14,10 +14,12 @@
 #include <rgn_editor/reporting/report_io.h>
 #include <rgn_editor/reporting/run_report.h>
 #include <rgn_editor/runner.h>
+#include <rgn_editor/runner/frame_publication.h>
 #include <rgn_editor/scene/document.h>
 #include <rgn_editor/scene/scene_io.h>
 #include <rgn_editor/scene/scene_json.h>
 
+#include "allocation_failure.h"
 #include "rgn/motion/control/movement_controller.h"
 #include "rgn/motion/control/navigation_moving_formation.h"
 #include "rgn/navigation/foundation/navigation_domain.h"
@@ -227,6 +229,102 @@ void progressCase(const std::filesystem::path& input,
               << " actor_frames=" << steps
               << " tracks=" << runner.movingFormationResult.tracks.size() << '\n';
 }
+struct PublishedObservation {
+    std::array<MovementState, 2> motion;
+    std::array<ActorFramePublication, 2> terminal;
+    std::array<std::vector<Vec3>, 2> trails;
+    double seconds{};
+    explicit PublishedObservation(const Runner& runner) : seconds(runner.seconds) {
+        for (std::size_t i = 0; i < motion.size(); ++i) {
+            motion[i] = runner.actors()[i].physicalMovementObservation();
+            terminal[i].capture(runner.actors()[i]);
+            trails[i] = runner.actors()[i].trail;
+        }
+    }
+    bool matches(const Runner& runner) const {
+        if (seconds != runner.seconds)
+            return false;
+        for (std::size_t i = 0; i < motion.size(); ++i) {
+            const auto& actor = runner.actors()[i];
+            const auto observed = actor.physicalMovementObservation();
+            if (motion[i].position != observed.position || motion[i].velocity != observed.velocity
+                || motion[i].acceleration != observed.acceleration
+                || motion[i].forward != observed.forward || motion[i].up != observed.up
+                || motion[i].support != observed.support || trails[i] != actor.trail
+                || terminal[i].arrived != actor.arrived || terminal[i].parked != actor.parked
+                || terminal[i].completedLegs != actor.completedLegs
+                || terminal[i].status != actor.status)
+                return false;
+        }
+        return true;
+    }
+};
+void advanceToPublication(Runner& runner, const Document& document, std::size_t previous) {
+    require(runner.rebuild(document) && !runner.report().failed(), "allocation fixture admission");
+    for (std::size_t tick = 0; tick < previous; ++tick)
+        require(runner.step(document), "allocation fixture prefix");
+}
+void publicationAllocations(const std::filesystem::path& input,
+                            unsigned category,
+                            unsigned variant) {
+    const auto document = formationDocument(input, variant != 2, variant == 1);
+    Runner reference;
+    require(reference.rebuild(document) && !reference.report().failed(), "reference admission");
+    const std::array<std::size_t, 5> beforeTicks{
+        0, 1, 3, 7, reference.movingFormationResult.tracks.front().points.size() - 3};
+    advanceToPublication(reference, document, beforeTicks[category]);
+    const PublishedObservation before(reference);
+    require(reference.step(document), "unfaulted publication");
+    const PublishedObservation after(reference);
+    require(!before.matches(reference), "selected frame publishes a nonempty observation");
+    std::size_t injected{}, refused{}, committed{}, partial{}, postCommitRefused{};
+    bool exhausted{};
+    // Fixture-only upper bound: visit every scalar allocation in this one step,
+    // and require an uninjected success before the guard. Never a production budget.
+    for (std::size_t ordinal = 0; ordinal < 128; ++ordinal) {
+        Runner runner;
+        advanceToPublication(runner, document, beforeTicks[category]);
+        allocation_failure::arm(ordinal);
+        const bool advanced = runner.step(document);
+        const bool hit = allocation_failure::disarm();
+        const bool unchanged = before.matches(runner), complete = after.matches(runner);
+        partial += !unchanged && !complete;
+        if (!hit) {
+            require(advanced && complete, "unfaulted sweep terminates with the complete frame");
+            exhausted = true;
+            break;
+        }
+        ++injected;
+        refused += unchanged;
+        committed += complete;
+        postCommitRefused += complete && !advanced;
+        if (!advanced) {
+            const PublishedObservation stopped(runner);
+            require(!runner.step(document) && stopped.matches(runner),
+                    "allocation refusal never retries or changes the committed frame");
+        }
+    }
+    std::cout << "studio_formation_allocation category=" << category << " variant=" << variant
+              << " injected=" << injected << " refused=" << refused << " committed=" << committed
+              << " partial=" << partial << " post_commit_refused=" << postCommitRefused
+              << " exhausted=" << exhausted << '\n';
+    require(exhausted && injected && refused && !partial,
+            "allocation failure publishes either the entire frame or none of it");
+}
+void allocationContracts(const std::filesystem::path& input) {
+    std::exception_ptr failure;
+    for (unsigned category = 0; category < 5; ++category)
+        for (unsigned variant = 0; variant < 3; ++variant)
+            try {
+                publicationAllocations(input, category, variant);
+            } catch (...) {
+                if (!failure)
+                    failure = std::current_exception();
+            }
+    if (failure)
+        std::rethrow_exception(failure);
+}
+
 void progressContracts(const std::filesystem::path& input, const std::filesystem::path& output) {
     std::exception_ptr firstFailure;
     for (unsigned category = 0; category < 5; ++category)
@@ -250,8 +348,10 @@ int main(int argc, char** argv) {
             for (bool reverse : {false, true})
                 replay(argv[1], output, volume, reverse);
         progressContracts(argv[1], output);
+        allocationContracts(argv[1]);
         return 0;
     } catch (const std::exception& e) {
+        static_cast<void>(allocation_failure::disarm());
         std::cerr << e.what() << '\n';
         return 1;
     }

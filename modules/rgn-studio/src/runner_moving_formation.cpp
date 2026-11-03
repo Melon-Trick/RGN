@@ -1,4 +1,6 @@
 #include <rgn/framework/memory/shared_budget_allocator.h>
+#include <rgn/motion/avoidance/physical_avoidance.h>
+#include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_moving_formation.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/motion/trajectory/motion_plan_support.h>
@@ -9,10 +11,15 @@
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <optional>
+#include <span>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
+#include <rgn_editor/actors/runtime/actor_state.h>
 #include <rgn_editor/body_audit.h>
+#include <rgn_editor/reporting/run_failure_code.h>
 #include <rgn_editor/runner.h>
 #include <rgn_editor/timing.h>
 
@@ -27,6 +34,46 @@
 
 namespace rgn_editor {
 using namespace rgn;
+namespace {
+// Read-only host certification of the same complete native proposal. Actor/member
+// views stay borrowed and stable through the synchronous frame. Preserve terrain,
+// neighbour and member visitation order; no publication or new collision policy.
+// K members/N actors: O(K) lookup and O(N*K) host work per member, O(1)
+// auxiliary storage, excluding swept-query allocation/callback/reclamation costs.
+// The complete K-member audit keeps O(K*K*N) host work; this extraction neither
+// changes asymptotics nor claims a CPU gain or an additional geometry certificate.
+Vec3 formationPosition(std::span<const ActorState> actors,
+                       std::span<const std::uint64_t> members,
+                       const NavigationMovingFormationStep& proposal,
+                       std::size_t actor) {
+    auto next = actors[actor].position;
+    for (std::size_t candidate = 0; candidate < members.size(); ++candidate)
+        if (members[candidate] == actor + 1)
+            next = proposal.next[candidate].position;
+    return next;
+}
+std::optional<BodyContact> formationContact(const Document& document,
+                                            const BodyAudit& audit,
+                                            std::span<const ActorState> actors,
+                                            std::span<const std::uint64_t> members,
+                                            const NavigationMovingFormationStep& proposal,
+                                            std::size_t member) {
+    const auto index = static_cast<std::size_t>(members[member] - 1);
+    const auto from = actors[index].position, to = proposal.next[member].position;
+    auto hit = audit.terrain(document.actors[index], from, to);
+    for (std::size_t other = 0; !hit && other < actors.size(); ++other) {
+        if (other == index || !document.actors[other].enabled)
+            continue;
+        hit = BodyAudit::actors(document.actors[index],
+                                from,
+                                to,
+                                document.actors[other],
+                                actors[other].position,
+                                formationPosition(actors, members, proposal, other));
+    }
+    return hit;
+}
+} // namespace
 bool Runner::prepareMovingFormation(const Document& document) {
     const auto start = std::chrono::steady_clock::now();
     movingFormationResult = NavigationMovingFormationResult{};
@@ -181,22 +228,8 @@ bool Runner::stepMovingFormation(const Document& document) {
         return true;
     for (std::size_t member = 0; member < formationAgents.size(); ++member) {
         const auto index = static_cast<std::size_t>(formationAgents[member] - 1);
-        const auto from = actors_[index].position, to = proposal.next[member].position;
-        auto hit = bodyAudit_->terrain(document.actors[index], from, to);
-        for (std::size_t other = 0; !hit && other < actors_.size(); ++other) {
-            if (other == index || !document.actors[other].enabled)
-                continue;
-            auto next = actors_[other].position;
-            for (std::size_t candidate = 0; candidate < formationAgents.size(); ++candidate)
-                if (formationAgents[candidate] == other + 1)
-                    next = proposal.next[candidate].position;
-            hit = BodyAudit::actors(document.actors[index],
-                                    from,
-                                    to,
-                                    document.actors[other],
-                                    actors_[other].position,
-                                    next);
-        }
+        const auto hit =
+            formationContact(document, *bodyAudit_, actors_, formationAgents, proposal, member);
         if (hit) {
             fail(index,
                  RunFailureKind::formationCollision,
@@ -209,6 +242,40 @@ bool Runner::stepMovingFormation(const Document& document) {
             return false;
         }
     }
+    const auto* physical = queryPhysicalAvoidance(avoidanceRuntime_->solver());
+    if (!physical) {
+        halted_ = true;
+        message = "Capacite d'evitement physique indisponible";
+        return false;
+    }
+    // Prepare all potentially allocating terminal strings before publishing any
+    // motion. Reuse the ordinary terminal owner and authored-motion contract;
+    // these proposals never advance a second controller or apply host physics.
+    framePublication_.capture(actors_);
+    auto terminal = framePublication_.prepared();
+    for (const auto identity : formationAgents) {
+        const auto index = static_cast<std::size_t>(identity - 1);
+        auto& next = terminal[index];
+        next.arrived = next.parked = proposal.completed;
+        next.status = proposal.completed ? "Arrive en formation" : "Formation mobile";
+        if (proposal.completed)
+            next.completedLegs = 1;
+    }
+    for (std::size_t member = 0; member < formationAgents.size(); ++member)
+        actors_[static_cast<std::size_t>(formationAgents[member] - 1)].proposedMotion =
+            proposal.next[member];
+    // The shared transaction admits every trace, checks every synchronization
+    // result and publishes all observations together. A solver refusal requires
+    // reset, without claiming rollback of partially synchronized foreign state.
+    if (!commitActorFrame(document, *physical))
+        return false;
+    static_assert(std::is_nothrow_copy_assignable_v<MovementCommand>);
+    framePublication_.publish(actors_);
+    for (std::size_t member = 0; member < formationAgents.size(); ++member) {
+        auto& actor = actors_[static_cast<std::size_t>(formationAgents[member] - 1)];
+        actor.movement = proposal.commands[member];
+        actor.preferred = proposal.next[member].velocity;
+    }
     for (std::size_t a = 0; a < formationAgents.size(); ++a)
         for (std::size_t b = a + 1; b < formationAgents.size(); ++b)
             minimumSeparation = std::min(
@@ -217,28 +284,6 @@ bool Runner::stepMovingFormation(const Document& document) {
                          proposal.next[b].position + movingFormationMembers_[b].reservationOffset)
                     - movingFormationMembers_[a].reservationRadius
                     - movingFormationMembers_[b].reservationRadius);
-    // No actor is published until the entire native and host proposal is accepted.
-    for (std::size_t member = 0; member < formationAgents.size(); ++member) {
-        const auto index = static_cast<std::size_t>(formationAgents[member] - 1);
-        auto& actor = actors_[index];
-        const auto& next = proposal.next[member];
-        actor.position = next.position;
-        actor.velocity = next.velocity;
-        actor.acceleration = next.acceleration;
-        actor.movement = proposal.commands[member];
-        actor.preferred = next.velocity;
-        actor.physicalSupport = next.support;
-        actor.dynamics.motion.state.transform.forward = next.forward;
-        actor.dynamics.motion.state.transform.up = next.up;
-        actor.arrived = actor.parked = proposal.completed;
-        actor.status = proposal.completed ? "Arrive en formation" : "Formation mobile";
-        if (proposal.completed)
-            actor.completedLegs = 1;
-        static_cast<void>(avoidanceRuntime_->solver().setPosition(
-            actor.avoidanceId, actor.position + actor.avoidanceOffset));
-        if (actor.trail.size() < document.maximumTrailPoints)
-            actor.trail.push_back(actor.position);
-    }
     movingFormationPoint_ = proposal.nextPoint;
     seconds = proposal.seconds;
     auditFrame(document, false);

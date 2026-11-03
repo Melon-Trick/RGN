@@ -633,13 +633,17 @@ fermeture des entrées puis rejeu exact de douze programmes ;18 refus gardent
 leurs causes. Six petites corrections échouent avec l'ancien propriétaire sur
 chaque port/OS, puis passent après restauration/recompilation exacte. Deux seuls
 CTests et le main Java de formation par OS,22 tests de scope et revues ciblées.
-Le [consommateur Studio](test/benchmarks/reports/studio-formation-progress-20261103/README.md) est maintenant qualifié sur quinze cas/cinq catégories par OS : six rejeux
-à deux acteurs et neuf refus, dont trois au codec ; trois anciennes corrections
-tiny refusées sont reproduites puis corrigées après restauration/recompilation.
-Un seul CTest par OS ; quatre CSV historiques exacts et douze JSON conservés hors
-CPU. Suite ARCH-001/KIN-001 : réunir la publication de formation avec le propriétaire
-atomique commun. Revue de code : retour solveur ignoré et allocation de trace après
-écriture des poses ; défaillance atomique non encore injectée ni qualifiée.
+La [publication de formation Studio](test/benchmarks/reports/studio-formation-publication-20261103/README.md) utilise désormais les propriétaires communs de mouvement et de métadonnées
+terminales ; l'ancienne boucle concurrente est supprimée. Quinze balayages/cinq
+catégories par OS :24 publications partielles rouges deviennent zéro ;96 refus
+avant publication et15 erreurs de rapport après frame complète, sans reprise.
+Quinze compositions terminales par OS couvrent solveur/refus/exception/allocation.
+Quatre CSV et39 JSON conservés hors CPU et trois faits de workspace mesurés.
+Cinq des six seuls CTests directs passent par OS ; le refus stopping au pas471
+(`invalid_command`) est reproduit avec les trois sources antérieures exactes et
+reste sous REG-002. Six revues strictes passent ; préparation Studio cognitive35
+héritée identique, suivie sous ARCH-001/KIN-001/LINT-002. Suite : décomposer cette
+préparation avant les correctifs fonctionnels ; garder les refus physiques ouverts.
 Les ports collectifs Service/Lab restent privés ; aucune physique hôte ou
 composition générale déduite de ces replays.
 ARCH-001/KIN-001 restent ouverts, aucun mode/API/ABI ou défaut nouveau.

@@ -16,16 +16,26 @@ struct ActorFramePublication {
     void capture(const ActorState&);
     void exchange(ActorState&) noexcept;
 };
-/// Temporarily exposes the last committed terminal state during an asynchronous
-/// frame. Exchange/resume cannot allocate; storage is reused between frames.
+/// Caller-owned terminal metadata preparation for a complete actor frame.
+/// Publish/exchange/resume cannot allocate; storage is reused between frames.
+/// Prepared views borrow until capture or publication. The owner serializes all
+/// access and publishes only after the shared motion transaction succeeds.
+/// Asynchronous suspension still exposes the last committed terminal state.
 class FramePublication final {
 public:
     void capture(std::span<const ActorState>);
+    [[nodiscard]] std::span<ActorFramePublication> prepared() noexcept;
+    void publish(std::span<ActorState>) noexcept;
     void suspend(std::span<ActorState>) noexcept;
     void resume(std::span<ActorState>) noexcept;
 
 private:
     std::vector<ActorFramePublication> actors_;
-    bool suspended_{};
+    enum class State {
+        empty,
+        prepared,
+        suspended
+    };
+    State state_{State::empty};
 };
 } // namespace rgn_editor

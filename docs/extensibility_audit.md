@@ -131,8 +131,13 @@ Les replays n'appliquent aucune physique hôte. Le [consommateur Studio](../test
 qualifie séparément15 cas/cinq catégories par OS, six rejeux/neuf refus ; ancien
 producteur/consommateur refusent trois corrections tiny. Un seul CTest par OS.
 L'audit corporel natif contrôle les poses cinématiques, sans qualifier un moteur
-physique externe. Sa boucle de publication reste séparée du propriétaire atomique
-commun : constat ARCH-001/KIN-001 à corriger et éprouver par injection.
+physique externe. Sa [publication commune](../test/benchmarks/reports/studio-formation-publication-20261103/README.md) est raccordée :15 balayages d'allocation/cinq catégories par OS corrigent24
+préfixes partiels ;96 refus sans publication et15 erreurs de rapport après frame
+complète. Quinze compositions terminales couvrent solveur/exception/allocations.
+Cinq des six CTests directs passent par OS ; stopping refuse au pas471 comme sur
+les trois sources antérieures exactes. Ni rollback solveur, physique externe,
+progression générale ou correction du refus `invalid_command` qualifiés par ce lot.
+Préparation Studio cognitive35 inchangée sous ARCH-001/LINT-002 ; extraction suivante.
 
 Première tranche : deux agents Ground aux routes croisées, CBS sur prévisions
 physiques puis exécution contrôlée. Garder les réglages et modes publics existants.

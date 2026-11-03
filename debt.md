@@ -498,14 +498,20 @@ La [parité ciblée C/Java](test/benchmarks/reports/formation-progress-public-20
 deux membres rejoués après fermeture des entrées et18 refus natifs conservés.
 Contre-épreuve de six petites corrections par port/OS, propriétaire courant
 restauré/recompilé exactement, bibliothèques C/Java identiques pour chaque phase.
-Le [consommateur Studio](test/benchmarks/reports/studio-formation-progress-20261103/README.md)
-qualifie quinze cas/cinq catégories par OS : six rejeux et neuf refus, trois
-contre-épreuves tiny, un seul CTest ; quatre CSV exacts et douze JSON hors CPU.
-Constat ARCH-001/KIN-001 de revue, non reproduit par injection : la formation
-publie dans une boucle distincte du propriétaire atomique commun, ignore le
-retour de synchronisation solveur et peut allouer sa trace après écriture de pose.
-Suite : raccorder ce propriétaire sans changer les refus/défauts ; qualifier ses
-échecs avant toute clôture. Les parcours physiques manquants restent ouverts.
+La [publication Studio commune](test/benchmarks/reports/studio-formation-publication-20261103/README.md)
+remplace la boucle des formations : admission des traces/synchronisations sous le
+propriétaire motion, chaînes/états terminaux préparés puis échangés sans allocation.
+Quinze balayages/cinq catégories par OS corrigent24 publications partielles :96
+refus avant publication et15 erreurs de rapport après frame complète, aucune reprise.
+Quinze compositions terminales par OS ; quatre CSV exacts/39 JSON conservés hors
+CPU et trois faits de workspace. Cinq des six seuls CTests passent par OS.
+REG-002/KIN-001 : stopping refuse `invalid_command` au pas471, dans sa référence
+synchrone ; même refus reproduit avec les trois sources antérieures exactes sur
+les deux OS, diagnostic compact conservé. Ce n'est pas un passage ni un fallback.
+ARCH-001/KIN-001/LINT-002 : préparation Studio cognitive35 héritée, corps inchangé ;
+six unités strictes/cinq cognitives propres. Suite : décomposer cette préparation
+sans changer le comportement, puis diagnostiquer le refus sous son contrat natif.
+Les parcours physiques manquants et la qualification générale restent ouverts.
 
 Le [compte du mouvement réservé](test/benchmarks/reports/reserved-driven-work-20261030/README.md)
 ne perd plus les évaluations réelles sur refus de commande/support/réservation :

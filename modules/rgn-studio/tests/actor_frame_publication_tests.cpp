@@ -24,6 +24,7 @@
 
 #include <rgn_editor/actors/runtime/actor_state.h>
 #include <rgn_editor/actors/runtime/motion_publication.h>
+#include <rgn_editor/runner/frame_publication.h>
 
 #include "allocation_failure.h"
 #include "assertions.h"
@@ -466,6 +467,73 @@ void derivedAndValidMetadata() {
         }
     std::cout << "actor_metadata_derived_refusals=1 valid_publications=" << count << '\n';
 }
+void terminalUnchanged(const Fixture& fixture) {
+    fixture.unchanged();
+    for (const auto& actor : fixture.actors)
+        require(actor.status.empty() && !actor.arrived && !actor.parked && actor.completedLegs == 0,
+                "terminal metadata remains unpublished during preparation and callbacks");
+}
+void terminalPublication(unsigned category, float scale, bool reverse) {
+    Fixture fixture(scale, reverse);
+    FramePublication terminal;
+    terminal.capture(fixture.actors);
+    fixture.solver.before = [&](std::size_t index) {
+        terminalUnchanged(fixture);
+        if (index == 1 && category == 2)
+            throw std::runtime_error("terminal synchronization exception");
+        return index != 1 || category != 1;
+    };
+    fixture.solver.after = [&](std::size_t index) {
+        if (category == 0 && index + 1 == fixture.actors.size())
+            allocation_failure::armPersistent();
+    };
+    ActorPublicationResult result;
+    bool caught{};
+    try {
+        if (category == 4)
+            allocation_failure::arm(0);
+        for (auto& value : terminal.prepared()) {
+            value.status = "Prepared terminal observation for every actor";
+            value.arrived = value.parked = true;
+            value.completedLegs = 1;
+        }
+        if (category == 3)
+            allocation_failure::arm(0);
+        result = fixture.publish();
+        if (result.status == ActorPublicationStatus::success)
+            terminal.publish(fixture.actors);
+    } catch (const std::exception&) {
+        caught = true;
+    }
+    const bool injected = allocation_failure::disarm();
+    if (category == 0) {
+        require(!caught && !injected && result.status == ActorPublicationStatus::success,
+                "motion and terminal commit do not allocate after synchronization");
+        for (const auto& actor : fixture.actors)
+            require(actor.arrived && actor.parked && actor.completedLegs == 1
+                        && actor.status == "Prepared terminal observation for every actor"
+                        && actor.position == actor.proposedMotion->position
+                        && actor.trail.size() == 2,
+                    "motion and terminal observations publish as one serialized frame");
+        return;
+    }
+    require(caught == (category >= 2) && injected == (category >= 3),
+            "typed synchronization refusal or injected exception remains observable");
+    if (category == 1)
+        require(result.status == ActorPublicationStatus::synchronizationFailed,
+                "terminal composition preserves typed synchronization refusal");
+    terminalUnchanged(fixture);
+    if (category >= 3)
+        require(!fixture.solver.calls, "all allocation admission precedes synchronization");
+}
+void terminalContracts() {
+    for (unsigned category = 0; category < 5; ++category)
+        for (const float scale : {.5F, 1.F, 4.F})
+            terminalPublication(category, scale, scale == 4.F);
+    std::cout << "Studio_terminal_publication categories=5 variants=15 committed=3 "
+                 "sync_refused=3 sync_exceptions=3 trace_refused=3 metadata_refused=3\n";
+}
+
 void invalidMetadata() {
     invalidAccelerations();
     invalidOrientations();
@@ -484,6 +552,7 @@ int main() {
         boundsAndRecording();
         invalidObservations();
         invalidMetadata();
+        terminalContracts();
         std::cout
             << "actor_frame_refusals=36 actor_frame_growth_failures=3 actor_frame_trace_limits=4\n";
     } catch (const std::exception& error) {
