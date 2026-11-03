@@ -126,8 +126,13 @@ catégories par port/OS,12 programmes à deux membres rejoués après fermeture 
 entrées et18 refus typés. Six contre-épreuves par port/OS échouent avec l'ancien
 propriétaire puis passent après restauration/recompilation exacte. Deux seuls
 CTests et le main Gradle de formation par OS ;22 tests de scope. Cette preuve
-ne couvre pas le backend physique joint privé, le consommateur Studio ou la
-matrice stationnaire complète. Les replays n'appliquent aucune physique hôte.
+ne couvre pas le backend physique joint privé ou la matrice stationnaire complète.
+Les replays n'appliquent aucune physique hôte. Le [consommateur Studio](../test/benchmarks/reports/studio-formation-progress-20261103/README.md)
+qualifie séparément15 cas/cinq catégories par OS, six rejeux/neuf refus ; ancien
+producteur/consommateur refusent trois corrections tiny. Un seul CTest par OS.
+L'audit corporel natif contrôle les poses cinématiques, sans qualifier un moteur
+physique externe. Sa boucle de publication reste séparée du propriétaire atomique
+commun : constat ARCH-001/KIN-001 à corriger et éprouver par injection.
 
 Première tranche : deux agents Ground aux routes croisées, CBS sur prévisions
 physiques puis exécution contrôlée. Garder les réglages et modes publics existants.

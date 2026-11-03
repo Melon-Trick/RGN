@@ -1,0 +1,596 @@
+{
+  "scratch": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\studio-formation-progress-20261103",
+  "logical_files": 243,
+  "logical_bytes": 12706620,
+  "canonical_files": 170,
+  "archive_bytes": 5066652,
+  "windows_retired": true,
+  "linux": {
+    "path": "/tmp/rgn-studio-formation-progress-20261103",
+    "verified_files": [
+      {
+        "path": "review-final/modules_rgn-studio_tests_moving_formation_tests.cpp-strict.log",
+        "bytes": 228,
+        "sha256": "e8ed8e9fb3e4ad8b7c7f42e4372b9e3f9341ba4ab66a77b0d40a6f78d36a1629"
+      },
+      {
+        "path": "review-final/modules_rgn-studio_tests_moving_formation_tests.cpp-cognitive.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "review-final/results.json",
+        "bytes": 2544,
+        "sha256": "6ad5bfeffdc0a2f45fd4bb2c19177a69c9fed53d083ebe61e0dafafb638c9e1f"
+      },
+      {
+        "path": "red-linux/inputs.json",
+        "bytes": 663,
+        "sha256": "df1582df0ee9bf388b2b00ebf6cdc2a2b42a4ee06c8bc18f933a33687522e028"
+      },
+      {
+        "path": "red-linux/command.json",
+        "bytes": 999,
+        "sha256": "5ac28fd538967792e56811ed0a42acb4679778c7749f34095e8c3957201fd3d5"
+      },
+      {
+        "path": "red-linux/artifacts.json",
+        "bytes": 5922,
+        "sha256": "833bde66a6bd092378b6c7eea8f7b352765bde343abea592385bf658468bd32c"
+      },
+      {
+        "path": "red-linux/development.log",
+        "bytes": 478,
+        "sha256": "7a4d777e6634522cf2929221430b7e1c4b29fa3df65804f9b2ba8d5549533b7d"
+      },
+      {
+        "path": "red-linux/native.log",
+        "bytes": 2990,
+        "sha256": "8b43a684f96a0a0077d4377baae473e5fb386f2c17f0c0ef39f6a3302dafa001"
+      },
+      {
+        "path": "red-linux/artifacts.tar.xz",
+        "bytes": 559200,
+        "sha256": "14a00b6297a12c7effc9b02abf5cf8eccf92a9f4667fc52de38938b5ca878919"
+      },
+      {
+        "path": "red-linux/libraries.json",
+        "bytes": 88,
+        "sha256": "029a959c858da5c7dd2fda415cd81a67f757bfcd27bb791cf93d574d157a8b13"
+      },
+      {
+        "path": "baseline-linux/inputs.json",
+        "bytes": 128,
+        "sha256": "c1b1fc5a4a44250cd3a90644ce7c607871d1e2c095239408b006318f07a0a21c"
+      },
+      {
+        "path": "baseline-linux/command.json",
+        "bytes": 677,
+        "sha256": "84c4f0d77c829c1e5edeaff100894c9ec980a1255fcf9e244973a92579adbbf0"
+      },
+      {
+        "path": "baseline-linux/development.log",
+        "bytes": 667,
+        "sha256": "b7cbc1cf1261cc73c6e6e2d31b10191f7e713f70dfb0215e62e8448276eb5eb0"
+      },
+      {
+        "path": "review-final-checked/modules_rgn-studio_tests_moving_formation_tests.cpp-strict.log",
+        "bytes": 228,
+        "sha256": "e8ed8e9fb3e4ad8b7c7f42e4372b9e3f9341ba4ab66a77b0d40a6f78d36a1629"
+      },
+      {
+        "path": "review-final-checked/modules_rgn-studio_tests_moving_formation_tests.cpp-cognitive.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "review-final-checked/results.json",
+        "bytes": 2542,
+        "sha256": "fb8d5eb721879470f54b602df643d65276d1b3d516d0ed799d320c9fc7fc1e98"
+      },
+      {
+        "path": "configure-linux/command.json",
+        "bytes": 515,
+        "sha256": "40a507eda4d02a445a3e181a3fc1fe628e81b9be54b4a95a2699a91070be96c1"
+      },
+      {
+        "path": "configure-linux/output.log",
+        "bytes": 311,
+        "sha256": "d8fef2dc5006578c2e7bfc3f77e7d6180f410b56756801983b8adb6a159ea2e5"
+      },
+      {
+        "path": "candidate-linux/inputs.json",
+        "bytes": 128,
+        "sha256": "548d6527b7917748ca715de7c721070ba2d2e71025f9c3b40066abbb6d66e4f4"
+      },
+      {
+        "path": "candidate-linux/command.json",
+        "bytes": 678,
+        "sha256": "b3abcf94b0e8c856135d10b24e273e760e1192b42d3e3d9f17cfa5983e8421ef"
+      },
+      {
+        "path": "candidate-linux/artifacts.json",
+        "bytes": 3988,
+        "sha256": "dac93d784503b50590bd45b396c0d22a0dd01c4f1d47d3ffe7ed120317a400ef"
+      },
+      {
+        "path": "candidate-linux/development.log",
+        "bytes": 488,
+        "sha256": "519c5c281527a0ace791af9a36df111af6f0281ca7c15edb76458ee4308d3bb5"
+      },
+      {
+        "path": "candidate-linux/native.log",
+        "bytes": 1956,
+        "sha256": "e95c20083911db8ed9172d62d016ef3d1ffbc7f39da1f394fcbb8835b4d91456"
+      },
+      {
+        "path": "candidate-linux/artifacts.tar.xz",
+        "bytes": 449008,
+        "sha256": "ef3df2e5140271d3543174939775453cab752a1d19e906fce3b0369c64bdfab9"
+      },
+      {
+        "path": "qualified-linux/inputs.json",
+        "bytes": 235,
+        "sha256": "6c0d5bdb7e325f129e67c4cd87d0542d71017c12ed81933cf91de3ca5d4dc010"
+      },
+      {
+        "path": "qualified-linux/command.json",
+        "bytes": 733,
+        "sha256": "d7c2806d854e0845fc6f6586cd08d9d829511e0c97cac5942f5b4abde3114c08"
+      },
+      {
+        "path": "qualified-linux/artifacts.json",
+        "bytes": 4399,
+        "sha256": "b7169d243804af11f462f838a5d65ad8b3e668658782e3a9d57b44d55f697a42"
+      },
+      {
+        "path": "qualified-linux/development.log",
+        "bytes": 488,
+        "sha256": "87e8ec84ae33dcd6d9f23d3464ead11648b7c70869625d175fb2cb74d3720158"
+      },
+      {
+        "path": "qualified-linux/native.log",
+        "bytes": 2188,
+        "sha256": "2e79fc3c7b7b8504d6aea64db4e5f00acdfe1a098b7a4f77e729367f6de70ad1"
+      },
+      {
+        "path": "qualified-linux/artifacts.tar.xz",
+        "bytes": 450716,
+        "sha256": "3590eef150783216f4c47160deb07254fa48e2117ab662d8a064377ac115c214"
+      },
+      {
+        "path": "review-qualified/modules_rgn-studio_tests_moving_formation_tests.cpp-strict.log",
+        "bytes": 228,
+        "sha256": "e8ed8e9fb3e4ad8b7c7f42e4372b9e3f9341ba4ab66a77b0d40a6f78d36a1629"
+      },
+      {
+        "path": "review-qualified/modules_rgn-studio_tests_moving_formation_tests.cpp-cognitive.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "review-qualified/results.json",
+        "bytes": 2545,
+        "sha256": "85d1c5bd470c27c5e025c2c6597439046d166b4d11bc5e9c7a429885fa3fa666"
+      },
+      {
+        "path": "reference-linux/inputs.json",
+        "bytes": 128,
+        "sha256": "e73184ef35fd404afa4a05949e76bf368b5370eff3f0f8cb8342a8c57fb093f3"
+      },
+      {
+        "path": "reference-linux/command.json",
+        "bytes": 678,
+        "sha256": "3e4fcde75ac187bb57ac189c718530a79d33f8ec6e343e4a7b8d198d005491b4"
+      },
+      {
+        "path": "reference-linux/artifacts.json",
+        "bytes": 2191,
+        "sha256": "a82b56c560f1f5179abc40adf142f98f57131df1b16e987675a385ce23d46df1"
+      },
+      {
+        "path": "reference-linux/development.log",
+        "bytes": 359,
+        "sha256": "d18e7f7ec8662d3e80843e20aba48f3ecf7cbd34c338b9a6bc41ed0de783f5ec"
+      },
+      {
+        "path": "reference-linux/native.log",
+        "bytes": 1213,
+        "sha256": "3542b4bf9b1b5b4d771ad22d85d1c067c33c7af6198c1ed19c65a0d39c263edb"
+      },
+      {
+        "path": "reference-linux/artifacts.tar.xz",
+        "bytes": 179724,
+        "sha256": "37e6c9c0ebd6b9d951f5b5662a39d328d7d40e510285a0cfead2c135d5858730"
+      },
+      {
+        "path": "contracts-linux/inputs.json",
+        "bytes": 235,
+        "sha256": "7587e9586525bbc1806b2c1c3777c2fb19873e09c4c3925e52589a05aa523358"
+      },
+      {
+        "path": "contracts-linux/command.json",
+        "bytes": 733,
+        "sha256": "aee441070db6bf733a73cc157c97f4625078e90759a3eb1d8e186ee64e0ac458"
+      },
+      {
+        "path": "contracts-linux/artifacts.json",
+        "bytes": 5920,
+        "sha256": "687f8422baa585c1a7be6b9f64218d79d2efec610a3f80c7655631f7d55f62ad"
+      },
+      {
+        "path": "contracts-linux/development.log",
+        "bytes": 357,
+        "sha256": "5a314df3ea1d0b95f33bb4c499cf8a0de4def5773550c32c09c454138db675ab"
+      },
+      {
+        "path": "contracts-linux/native.log",
+        "bytes": 2920,
+        "sha256": "6001da53a65a414d09cd695bd294b7885398e66774c879c9dbfab1d156735824"
+      },
+      {
+        "path": "contracts-linux/artifacts.tar.xz",
+        "bytes": 572748,
+        "sha256": "c49e1f258352ecc551099a90aba460216b954c6d35cf3279ada31a2516a64eb2"
+      },
+      {
+        "path": "final-linux/inputs.json",
+        "bytes": 663,
+        "sha256": "fca27506ec0587666960523f7039c45325ec3684fedb956f3a3bfde3fafc8083"
+      },
+      {
+        "path": "final-linux/command.json",
+        "bytes": 1001,
+        "sha256": "8f82578ec4e6cf88d1400119700738659faea55d91546e80b3841eb8fd9e789c"
+      },
+      {
+        "path": "final-linux/artifacts.json",
+        "bytes": 5920,
+        "sha256": "37de8fa105e6fe47200e3db129bc9eb1077404e1a3c3d1c02ba002ab3ee22ef2"
+      },
+      {
+        "path": "final-linux/development.log",
+        "bytes": 353,
+        "sha256": "8cfd4e811672a3c8e3f8041f3586770d270d030bc231f06ff5bdb047c66bfea1"
+      },
+      {
+        "path": "final-linux/native.log",
+        "bytes": 2920,
+        "sha256": "cbeb123054e03c126a282115f066f286c879892028fbc4046db8f955d6bf7de8"
+      },
+      {
+        "path": "final-linux/artifacts.tar.xz",
+        "bytes": 570248,
+        "sha256": "0a33a26c7f1e9c35ee282f5e7a401432192a491be82756fd9e78f1ddd33c15d4"
+      },
+      {
+        "path": "final-linux/libraries.json",
+        "bytes": 88,
+        "sha256": "029a959c858da5c7dd2fda415cd81a67f757bfcd27bb791cf93d574d157a8b13"
+      },
+      {
+        "path": "review-final/source/modules/rgn-studio/tests/moving_formation_tests.cpp",
+        "bytes": 12291,
+        "sha256": "d2cea398f14eadcd0b6a6a6ebadf1406b2560b0fd6e2f264e44d50471f87f690"
+      },
+      {
+        "path": "red-linux/source/modules/rgn-studio/CMakeLists.txt",
+        "bytes": 73201,
+        "sha256": "670bcc9d658937eed368a77ceb565e96fc84d8ee8e19cc7197bf8493d586a4f0"
+      },
+      {
+        "path": "red-linux/source/modules/rgn-engine/src/motion/control/navigation_moving_formation.cpp",
+        "bytes": 18678,
+        "sha256": "37792b6db0cb6fa1a0bcc80428437c6dc575ef10796c6b4d8d4d30c956c0b252"
+      },
+      {
+        "path": "red-linux/source/modules/rgn-engine/internal/rgn/motion/control/formation/moving/progress_execution.h",
+        "bytes": 3330,
+        "sha256": "16a74c97d079cd352a327244018e4ea1b71bd89db39fde1e5d2b636461633577"
+      },
+      {
+        "path": "red-linux/source/modules/rgn-studio/tests/moving_formation_tests.cpp",
+        "bytes": 13100,
+        "sha256": "8f455865e17c8aab319370de5d8774a9292a86dac23173685fdc6388ff22de17"
+      },
+      {
+        "path": "red-linux/source/modules/rgn-studio/tests/fixtures/imported-plane.json",
+        "bytes": 4369,
+        "sha256": "1cd654f879d6a7188e5952fddd455c83e6ba403b02318792816b6628715fd92c"
+      },
+      {
+        "path": "red-linux/development/20261103-022601-4ef0d3fd/tests.xml",
+        "bytes": 2342,
+        "sha256": "d710a5265774ecab2a2f8a273c8c62c022f911a352f5360aed829ae9c5ed3c32"
+      },
+      {
+        "path": "red-linux/development/20261103-022601-4ef0d3fd/regression.json",
+        "bytes": 12668,
+        "sha256": "d24a97c6372b3edb970a48ff8554e39ebfa2b19650e25d7cade12a64a843886e"
+      },
+      {
+        "path": "red-linux/development/20261103-022601-4ef0d3fd/revision.log",
+        "bytes": 41,
+        "sha256": "3b4be07f460ae3877c40cc6f04ff4899848aa5c180123a3aa07f935b5028c741"
+      },
+      {
+        "path": "red-linux/development/20261103-022601-4ef0d3fd/tests.log",
+        "bytes": 2529,
+        "sha256": "cda432f78ad21cdb2a616dd3ecb43950308ddbc30335454b48c0b210e74bb194"
+      },
+      {
+        "path": "red-linux/development/20261103-022601-4ef0d3fd/diff.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "red-linux/development/20261103-022601-4ef0d3fd/build.log",
+        "bytes": 752,
+        "sha256": "41dfd0097befae4308386130929891e11b9d1cae67bb99f2f4111ff66532cd3e"
+      },
+      {
+        "path": "red-linux/development/20261103-022601-4ef0d3fd/catalog.log",
+        "bytes": 515994,
+        "sha256": "f9e222b5df91677147116c342f1408817cd51922a9e09a09384f5054ab3310e1"
+      },
+      {
+        "path": "baseline-linux/source/modules/rgn-studio/tests/moving_formation_tests.cpp",
+        "bytes": 6690,
+        "sha256": "5931bb50b630ddbed5022009f0e76aef37015032d831a289bc34b429286cc5c3"
+      },
+      {
+        "path": "review-final-checked/source/modules/rgn-studio/tests/moving_formation_tests.cpp",
+        "bytes": 13100,
+        "sha256": "8f455865e17c8aab319370de5d8774a9292a86dac23173685fdc6388ff22de17"
+      },
+      {
+        "path": "candidate-linux/source/modules/rgn-studio/tests/moving_formation_tests.cpp",
+        "bytes": 10955,
+        "sha256": "2099a50ef28067bfbb6330cf892ee23d29b163a6ec9799243240acbcbe51e71c"
+      },
+      {
+        "path": "candidate-linux/development/20261103-020634-da4dbb9d/tests.xml",
+        "bytes": 1233,
+        "sha256": "9736f3c20863e55f1d111dfc970e4f517e47acda65eae7fc188a46347db37c35"
+      },
+      {
+        "path": "candidate-linux/development/20261103-020634-da4dbb9d/regression.json",
+        "bytes": 11757,
+        "sha256": "3aba06f4b8b4018a2b744a2400e2c435dbbd2dbef689cdb7eb526cddd063eca3"
+      },
+      {
+        "path": "candidate-linux/development/20261103-020634-da4dbb9d/revision.log",
+        "bytes": 41,
+        "sha256": "3b4be07f460ae3877c40cc6f04ff4899848aa5c180123a3aa07f935b5028c741"
+      },
+      {
+        "path": "candidate-linux/development/20261103-020634-da4dbb9d/tests.log",
+        "bytes": 1420,
+        "sha256": "2ced318dd88fb758296a1ec7b42089a6a69745c830a1a016697a1d8ec7806e15"
+      },
+      {
+        "path": "candidate-linux/development/20261103-020634-da4dbb9d/diff.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "candidate-linux/development/20261103-020634-da4dbb9d/build.log",
+        "bytes": 240,
+        "sha256": "5ee71966a73039ac4aec13c53f332a87c74e12d82f28c8566ae9becc30aaacfd"
+      },
+      {
+        "path": "candidate-linux/development/20261103-020634-da4dbb9d/catalog.log",
+        "bytes": 516069,
+        "sha256": "470123e18abe2fe859be9bdfc25700611ba8789d968e13ca16d98d1e5784ca99"
+      },
+      {
+        "path": "qualified-linux/source/modules/rgn-studio/CMakeLists.txt",
+        "bytes": 73201,
+        "sha256": "670bcc9d658937eed368a77ceb565e96fc84d8ee8e19cc7197bf8493d586a4f0"
+      },
+      {
+        "path": "qualified-linux/source/modules/rgn-studio/tests/moving_formation_tests.cpp",
+        "bytes": 11313,
+        "sha256": "6aa42a75c285cd0036400ccc44eb47967c1b2d810074795ff8dc6827fa75c63c"
+      },
+      {
+        "path": "qualified-linux/development/20261103-022015-0bb6a3c6/tests.xml",
+        "bytes": 1540,
+        "sha256": "1bd0359037f94f10e88bf307116bfdc780146efdf25d98ee76d139da1a8d8770"
+      },
+      {
+        "path": "qualified-linux/development/20261103-022015-0bb6a3c6/regression.json",
+        "bytes": 11997,
+        "sha256": "becc714bac5e3dae8dcbc75d179533ca10b6ea94778c0986131b99e09a48b3e0"
+      },
+      {
+        "path": "qualified-linux/development/20261103-022015-0bb6a3c6/revision.log",
+        "bytes": 41,
+        "sha256": "3b4be07f460ae3877c40cc6f04ff4899848aa5c180123a3aa07f935b5028c741"
+      },
+      {
+        "path": "qualified-linux/development/20261103-022015-0bb6a3c6/tests.log",
+        "bytes": 1727,
+        "sha256": "6d38c156cbb1ff40fa35f90e72f3be1d189632f425276293f6d90f316fa269f9"
+      },
+      {
+        "path": "qualified-linux/development/20261103-022015-0bb6a3c6/diff.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "qualified-linux/development/20261103-022015-0bb6a3c6/build.log",
+        "bytes": 240,
+        "sha256": "5ee71966a73039ac4aec13c53f332a87c74e12d82f28c8566ae9becc30aaacfd"
+      },
+      {
+        "path": "qualified-linux/development/20261103-022015-0bb6a3c6/catalog.log",
+        "bytes": 515994,
+        "sha256": "f9e222b5df91677147116c342f1408817cd51922a9e09a09384f5054ab3310e1"
+      },
+      {
+        "path": "review-qualified/source/modules/rgn-studio/tests/moving_formation_tests.cpp",
+        "bytes": 11313,
+        "sha256": "6aa42a75c285cd0036400ccc44eb47967c1b2d810074795ff8dc6827fa75c63c"
+      },
+      {
+        "path": "reference-linux/source/modules/rgn-studio/tests/moving_formation_tests.cpp",
+        "bytes": 6915,
+        "sha256": "2887b74ed4abdb735603c6f8c6d09e1e377e829fe720026121779dbc09d2e9f9"
+      },
+      {
+        "path": "reference-linux/development/20261103-020245-d4220652/tests.xml",
+        "bytes": 460,
+        "sha256": "56a9895352a0209025a38a5bd128fda342e8e944c1707e25d164f617d39eb673"
+      },
+      {
+        "path": "reference-linux/development/20261103-020245-d4220652/regression.json",
+        "bytes": 11621,
+        "sha256": "9fc0cde4b414db35e960eb5062c1e9abb4f6cfe71c7607f67a50542e31f2f080"
+      },
+      {
+        "path": "reference-linux/development/20261103-020245-d4220652/revision.log",
+        "bytes": 41,
+        "sha256": "3b4be07f460ae3877c40cc6f04ff4899848aa5c180123a3aa07f935b5028c741"
+      },
+      {
+        "path": "reference-linux/development/20261103-020245-d4220652/tests.log",
+        "bytes": 577,
+        "sha256": "18881db9cad04263fb663908aad5a9a9484ed789d40d21120b1bb81c325a1644"
+      },
+      {
+        "path": "reference-linux/development/20261103-020245-d4220652/diff.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "reference-linux/development/20261103-020245-d4220652/build.log",
+        "bytes": 439,
+        "sha256": "a0ecd8102e18ea57a2e73b57cd538547adc97abf5c75418b01d15507940d35b7"
+      },
+      {
+        "path": "reference-linux/development/20261103-020245-d4220652/catalog.log",
+        "bytes": 516069,
+        "sha256": "470123e18abe2fe859be9bdfc25700611ba8789d968e13ca16d98d1e5784ca99"
+      },
+      {
+        "path": "contracts-linux/source/modules/rgn-studio/CMakeLists.txt",
+        "bytes": 73201,
+        "sha256": "670bcc9d658937eed368a77ceb565e96fc84d8ee8e19cc7197bf8493d586a4f0"
+      },
+      {
+        "path": "contracts-linux/source/modules/rgn-studio/tests/moving_formation_tests.cpp",
+        "bytes": 12291,
+        "sha256": "d2cea398f14eadcd0b6a6a6ebadf1406b2560b0fd6e2f264e44d50471f87f690"
+      },
+      {
+        "path": "contracts-linux/development/20261103-022207-26a9bc7f/tests.xml",
+        "bytes": 1576,
+        "sha256": "adee26a2dd1ae3b03b9d63d9583039ff4cc23bd958ca2748a2c36564c1bde74d"
+      },
+      {
+        "path": "contracts-linux/development/20261103-022207-26a9bc7f/regression.json",
+        "bytes": 11866,
+        "sha256": "fdbbdd79451b1ac122194a8af7ee316e3de63c3e5e6f1351760a10541ca32d3e"
+      },
+      {
+        "path": "contracts-linux/development/20261103-022207-26a9bc7f/revision.log",
+        "bytes": 41,
+        "sha256": "3b4be07f460ae3877c40cc6f04ff4899848aa5c180123a3aa07f935b5028c741"
+      },
+      {
+        "path": "contracts-linux/development/20261103-022207-26a9bc7f/tests.log",
+        "bytes": 577,
+        "sha256": "20a3ce480ca0c9913c1738d11c622f5cc484ce9c2c2fc2844347373c80e95016"
+      },
+      {
+        "path": "contracts-linux/development/20261103-022207-26a9bc7f/diff.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "contracts-linux/development/20261103-022207-26a9bc7f/build.log",
+        "bytes": 240,
+        "sha256": "5ee71966a73039ac4aec13c53f332a87c74e12d82f28c8566ae9becc30aaacfd"
+      },
+      {
+        "path": "contracts-linux/development/20261103-022207-26a9bc7f/catalog.log",
+        "bytes": 515994,
+        "sha256": "f9e222b5df91677147116c342f1408817cd51922a9e09a09384f5054ab3310e1"
+      },
+      {
+        "path": "final-linux/source/modules/rgn-studio/CMakeLists.txt",
+        "bytes": 73201,
+        "sha256": "670bcc9d658937eed368a77ceb565e96fc84d8ee8e19cc7197bf8493d586a4f0"
+      },
+      {
+        "path": "final-linux/source/modules/rgn-engine/src/motion/control/navigation_moving_formation.cpp",
+        "bytes": 20667,
+        "sha256": "13adfc3ef253970ae51a2604ae10da21ecc682e2041e90e7d69ac7070e4954b1"
+      },
+      {
+        "path": "final-linux/source/modules/rgn-engine/internal/rgn/motion/control/formation/moving/progress_execution.h",
+        "bytes": 3157,
+        "sha256": "78ecf61e7f2a53936dfdf0f1ac2c1fa9765ba79e4e15844dab9ef0532cb84481"
+      },
+      {
+        "path": "final-linux/source/modules/rgn-studio/tests/moving_formation_tests.cpp",
+        "bytes": 13100,
+        "sha256": "8f455865e17c8aab319370de5d8774a9292a86dac23173685fdc6388ff22de17"
+      },
+      {
+        "path": "final-linux/source/modules/rgn-studio/tests/fixtures/imported-plane.json",
+        "bytes": 4369,
+        "sha256": "1cd654f879d6a7188e5952fddd455c83e6ba403b02318792816b6628715fd92c"
+      },
+      {
+        "path": "final-linux/development/20261103-022907-38c18dc0/tests.xml",
+        "bytes": 1576,
+        "sha256": "a33391de2781f5fbf7dbbcaa04e70255581dd3b07430025c657fec720b58c354"
+      },
+      {
+        "path": "final-linux/development/20261103-022907-38c18dc0/regression.json",
+        "bytes": 12370,
+        "sha256": "f11c31633dced1f197c19ea6e6f13b57069a3d21a7b83079a3b4f6c34f1bab93"
+      },
+      {
+        "path": "final-linux/development/20261103-022907-38c18dc0/revision.log",
+        "bytes": 41,
+        "sha256": "3b4be07f460ae3877c40cc6f04ff4899848aa5c180123a3aa07f935b5028c741"
+      },
+      {
+        "path": "final-linux/development/20261103-022907-38c18dc0/tests.log",
+        "bytes": 577,
+        "sha256": "3299bf371e6c831628f46cfc1d8dd24c676237c83f5e5e4e8f690fdc45f76f06"
+      },
+      {
+        "path": "final-linux/development/20261103-022907-38c18dc0/diff.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "final-linux/development/20261103-022907-38c18dc0/build.log",
+        "bytes": 629,
+        "sha256": "d7dcbd8eb861238f00ce1d9da6e9bf481f9b0b1c20d9a52e516abce39d9725bd"
+      },
+      {
+        "path": "final-linux/development/20261103-022907-38c18dc0/catalog.log",
+        "bytes": 515994,
+        "sha256": "f9e222b5df91677147116c342f1408817cd51922a9e09a09384f5054ab3310e1"
+      }
+    ],
+    "present": false,
+    "free_bytes": 839018569728,
+    "configured_component_output": {
+      "path": "/tmp/rgn-studio-direct-rgn/moving-formation-tests",
+      "modified": true,
+      "policy": "46 exact fixture files authenticated against phase archives and retired separately; unrelated outputs retained",
+      "retirement_record": "component-retirement-linux.json"
+    },
+    "scope": "Final scratch absent; completed phases copied earlier. No assertion of complete historical /tmp retention from this final check."
+  },
+  "policy": "Verify every owned workspace file against the archive, then retire only this exact scratch. Configured builds and active references retained. No SDK/worktree or binary copy.",
+  "planned_scratch_bytes": 16777216,
+  "observed_bytes_before_archive": 12706363,
+  "overrun": false
+}

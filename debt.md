@@ -498,7 +498,14 @@ La [parité ciblée C/Java](test/benchmarks/reports/formation-progress-public-20
 deux membres rejoués après fermeture des entrées et18 refus natifs conservés.
 Contre-épreuve de six petites corrections par port/OS, propriétaire courant
 restauré/recompilé exactement, bibliothèques C/Java identiques pour chaque phase.
-Suite : qualifier le consommateur Studio et les parcours physiques manquants.
+Le [consommateur Studio](test/benchmarks/reports/studio-formation-progress-20261103/README.md)
+qualifie quinze cas/cinq catégories par OS : six rejeux et neuf refus, trois
+contre-épreuves tiny, un seul CTest ; quatre CSV exacts et douze JSON hors CPU.
+Constat ARCH-001/KIN-001 de revue, non reproduit par injection : la formation
+publie dans une boucle distincte du propriétaire atomique commun, ignore le
+retour de synchronisation solveur et peut allouer sa trace après écriture de pose.
+Suite : raccorder ce propriétaire sans changer les refus/défauts ; qualifier ses
+échecs avant toute clôture. Les parcours physiques manquants restent ouverts.
 
 Le [compte du mouvement réservé](test/benchmarks/reports/reserved-driven-work-20261030/README.md)
 ne perd plus les évaluations réelles sur refus de commande/support/réservation :

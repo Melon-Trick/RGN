@@ -425,7 +425,11 @@ dans le même propriétaire, avec quatre seuls contrats directs par OS et sortie
 historiques exactes. Les stratégies et la publication ne sont pas déplacées. Le [corpus public C/Java](../test/benchmarks/reports/formation-progress-public-20261103/README.md) qualifie les opérations de formation existantes :30 cas/cinq catégories par port
 et OS, fermeture des entrées puis rejeu exact de12 programmes à deux membres,
 18 refus natifs conservés. Scope `moving-formation-api` et main Gradle
-`JavaMovingFormationTest` directs ; consommateur Studio encore à qualifier.
+`JavaMovingFormationTest` directs. Le [consommateur Studio](../test/benchmarks/reports/studio-formation-progress-20261103/README.md)
+qualifie15 cas/cinq catégories par OS via son seul CTest : six rejeux/neuf refus.
+Sa fenêtre reste dérivée de `Runner::timeStep` et `reservationRecovery` ; ce n'est
+pas le même CSV que C/Java. Sa publication doit encore rejoindre le propriétaire
+atomique commun, avec qualification de ses refus de solveur/allocation.
 Le port collectif Service/Lab demeure privé et n'est pas une nouvelle capacité SDK. Le CSV des
 capacités stationnaires décrit une autre composition, sans qualifier ce raccord.
 Le scope `lab-physical-cohort` sélectionne ses cinq catégories ; le composer

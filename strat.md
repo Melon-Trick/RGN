@@ -633,7 +633,13 @@ fermeture des entrées puis rejeu exact de douze programmes ;18 refus gardent
 leurs causes. Six petites corrections échouent avec l'ancien propriétaire sur
 chaque port/OS, puis passent après restauration/recompilation exacte. Deux seuls
 CTests et le main Java de formation par OS,22 tests de scope et revues ciblées.
-Suite : qualifier le consommateur Studio de formation et ses corrections initiales.
+Le [consommateur Studio](test/benchmarks/reports/studio-formation-progress-20261103/README.md) est maintenant qualifié sur quinze cas/cinq catégories par OS : six rejeux
+à deux acteurs et neuf refus, dont trois au codec ; trois anciennes corrections
+tiny refusées sont reproduites puis corrigées après restauration/recompilation.
+Un seul CTest par OS ; quatre CSV historiques exacts et douze JSON conservés hors
+CPU. Suite ARCH-001/KIN-001 : réunir la publication de formation avec le propriétaire
+atomique commun. Revue de code : retour solveur ignoré et allocation de trace après
+écriture des poses ; défaillance atomique non encore injectée ni qualifiée.
 Les ports collectifs Service/Lab restent privés ; aucune physique hôte ou
 composition générale déduite de ces replays.
 ARCH-001/KIN-001 restent ouverts, aucun mode/API/ABI ou défaut nouveau.

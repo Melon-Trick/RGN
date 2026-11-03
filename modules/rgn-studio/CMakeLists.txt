@@ -766,9 +766,11 @@ set_tests_properties(rgn.editor-crowd-routes PROPERTIES TIMEOUT 240 LABELS "edit
 add_executable(rgn.editor-moving-formation-tests tests/moving_formation_tests.cpp)
 target_link_libraries(rgn.editor-moving-formation-tests PRIVATE rgn_editor_model)
 rgn_enable_clang_tidy(rgn.editor-moving-formation-tests)
+set(RGN_EDITOR_MOVING_FORMATION_TEST_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/moving-formation-tests" CACHE PATH
+    "Owned output directory for the moving formation regression fixture")
 add_test(NAME rgn.editor-moving-formations COMMAND rgn.editor-moving-formation-tests
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/imported-plane.json"
-    "${CMAKE_CURRENT_BINARY_DIR}/moving-formation-tests")
+    "${RGN_EDITOR_MOVING_FORMATION_TEST_OUTPUT}")
 set_tests_properties(rgn.editor-moving-formations PROPERTIES TIMEOUT 240 LABELS "editor;coordination;regression")
 add_executable(rgn.editor-moving-deformation-corpus-tests tests/moving_deformation_corpus_tests.cpp)
 target_link_libraries(rgn.editor-moving-deformation-corpus-tests PRIVATE rgn_editor_model)
