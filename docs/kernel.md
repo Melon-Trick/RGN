@@ -483,3 +483,47 @@ n'est observée. Génération géométrique d'opportunités Ground, adaptation d
 et actions à A*, parcours mixte appliqué/observé et profil représentatif restent
 à réaliser. La flamme Ground reste conservée ; ce lot n'annonce aucun gain CPU
 ni navigation Studio, Minecraft, Volume, multi-agent ou très longue distance.
+
+### Courbes relatives et coût des scènes translatées
+
+Le banc natif de préintégration T09 a exposé une dépendance indésirable des
+enveloppes à l'origine du monde. Répéter des coordonnées absolues dans les
+intervalles Bézier gonflait les bornes et forçait le validateur du corps à
+subdiviser massivement. La régression ciblée compare les mêmes sous-intervalles
+aux origines 10³, 10⁸ et 10¹² : le rouge « translation inflated interval bound »
+est conservé dans [les preuves](evidence/ground-movements.zip).
+
+Contrôles, échantillons et bornes emploient désormais le repère initial du
+mouvement ; l'origine est ajoutée une fois, avec arrondis extérieurs pour les
+bounds. Les endpoints rendent leurs doubles déclarés et sont inclus explicitement
+aux intervalles correspondants. Les propriétés Hermite/Bézier sont préservées
+en arithmétique réelle ; les derniers bits numériques peuvent changer. Les
+tolérances publiques, limites dynamiques et contrôles de collision sont conservés.
+Temps/espace des primitives restent O(1), sans nouvelles données retenues par
+candidat. Il s'agit d'un meilleur conditionnement/constantes, pas d'un changement
+d'ordre asymptotique. Fondements/alternative : S50/S51/S52 ; décision D11.
+
+Sur trois répétitions Linux/GCC 13.3 **Debug** du même lot natif de préintégration,
+la médiane passe de **13,276 s à 0,366 s**. Même géométrie, profils, durées,
+énumération et quotas ; seules les deux sources privées des courbes diffèrent
+après normalisation du déplacement de package des adaptateurs. Le lot comprend
+construction Ground/source, recherches aller/retour, profil plus restreint,
+deux variantes translatées/mises à l'échelle et revalidation des actions choisies.
+Il ne s'agit pas d'un benchmark runtime Release ou d'une qualification générale.
+
+Chaque variante conserve 49 états, coût 15 et huit étapes. Les crédits du premier
+trajet translaté passent de 8 127 840 à 57 600 ; le pic A* reste 8 024 octets.
+Les trois variantes rendent désormais 57 600 crédits pour cette mesure cumulée
+construction/source/recherche. Ce chiffre n'inclut pas tout le process ni chaque
+rejeu ultérieur du lot ; les autres propriétaires mémoire restent distincts.
+La baisse vient des subdivisions évitées, sans relever les limites.
+
+Les flammes réelles avant/après ont été rendues et inspectées. Largeur = poids
+des périodes `cpu-clock:u`, 199 Hz, DWARF 4 KiB ; certains bas de piles restent
+inconnus. Avant : 2 591 samples ; après : 66, diagnostic plus clairsemé, pas une
+preuve que tous les points chauds ont disparu. Trois mesures sans perf sont
+conservées séparément. L'archive garde logs, SVG/PNG, piles repliées, SHA des
+binaires/entrées, pilote et petit instantané du workload de préintégration, pas
+de SDK, binaire ou nouveau build. Le test numérique corrigé est rejoué dans les
+cinq catégories mouvements et sous ASan/UBSan ; les scènes natives préparent
+encore des mouvements sans appliquer de commandes physiques.

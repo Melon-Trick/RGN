@@ -16,6 +16,11 @@ double up(double x){return std::nextafter(x,std::numeric_limits<double>::infinit
 struct I {double lo,hi;bool valid()const{return std::isfinite(lo)&&std::isfinite(hi)&&lo<=hi;}};
 I invalid(){return {std::numeric_limits<double>::quiet_NaN(),std::numeric_limits<double>::quiet_NaN()};}
 I add(I a,I b){if(!a.valid()||!b.valid())return invalid();return {down(a.lo+b.lo),up(a.hi+b.hi)};}
+I translated(I value,double origin){
+    if(origin==0)return value;
+    if(value.lo==0&&value.hi==0)return {origin,origin}; // Exact addition identity.
+    return add(value,{origin,origin});
+}
 I mul(I a,I b){
     if(!a.valid()||!b.valid())return invalid();
     const std::array p{a.lo*b.lo,a.lo*b.hi,a.hi*b.lo,a.hi*b.hi};
@@ -60,8 +65,18 @@ bool nonnegative(double value){return std::isfinite(value)&&value>=0;}
 std::optional<Cubic> controls(const MovementRequest& r,const MovementProgram& p) noexcept {
     const auto initial=r.initial.velocity+p.initialVelocityChange;
     const auto terminal=r.terminal.velocity-p.terminalVelocityChange;
-    Cubic result{r.initial.position,r.initial.position+initial*(r.duration/3),
-        r.terminal.position-terminal*(r.duration/3),r.terminal.position};
+    // Four controls in three dimensions are fixed size: O(1) time/auxiliary
+    // space, no allocation or additional retained candidate data. Reconstruct
+    // them in the request's local origin; both sampling and interval bounds use
+    // this same numerical curve, with one final position addition. Otherwise
+    // interval dependency repeats the absolute world offset at every blend and
+    // destroys refinement at distant sites (not a physical collision). This
+    // tightens constants/conditioning, not asymptotic complexity. Bounds retain
+    // outward rounding; endpoints and velocity checks retain public tolerances.
+    // Callback, host subdivision, allocation and reclamation costs are excluded.
+    // Comparable Debug measurements/flames: docs/evidence/ground-movements.zip.
+    const auto delta=r.terminal.position-r.initial.position;
+    Cubic result{Vec3{},initial*(r.duration/3),delta-terminal*(r.duration/3),delta};
     if(!std::all_of(result.begin(),result.end(),[](Vec3 v){return v.finite();}))return std::nullopt;
     return result;
 }
@@ -73,7 +88,8 @@ MovementSampleResult sampleCubic(const MovementCandidate& candidate,double time,
     const auto v=velocities(*c,r.duration);
     const std::array a{(v[1]-v[0])*(2/r.duration),(v[2]-v[1])*(2/r.duration)};
     const auto t=time/r.duration;
-    return {MovementStatus::ready,{evaluate(*c,t),evaluate(v,t),evaluate(a,t),r.initial.hostState}};
+    const auto position=time==0?r.initial.position:time==r.duration?r.terminal.position:r.initial.position+evaluate(*c,t);
+    return {MovementStatus::ready,{position,evaluate(v,t),evaluate(a,t),r.initial.hostState}};
 }
 MovementBoundsResult boundCubic(const MovementCandidate& candidate,double begin,double end,WorkContext& context){
     if(!context.work.consume(1))return {MovementStatus::workLimit,{}};
@@ -86,12 +102,18 @@ MovementBoundsResult boundCubic(const MovementCandidate& candidate,double begin,
         std::array<I,4> points;
         for(std::size_t i=0;i<points.size();++i)points[i]={component((*c)[i],axis),component((*c)[i],axis)};
         for(int n=3;n>0;--n)for(int i=0;i<n;++i)points[i]=blend(points[i],points[i+1],t);
-        if(!points[0].valid())return {MovementStatus::numericRange,{}};
-        if(axis==0){low.x=points[0].lo;high.x=points[0].hi;}
-        else if(axis==1){low.y=points[0].lo;high.y=points[0].hi;}
-        else{low.z=points[0].lo;high.z=points[0].hi;}
+        const auto world=translated(points[0],component(r.initial.position,axis));
+        if(!world.valid())return {MovementStatus::numericRange,{}};
+        if(axis==0){low.x=world.lo;high.x=world.hi;}
+        else if(axis==1){low.y=world.lo;high.y=world.hi;}
+        else{low.z=world.lo;high.z=world.hi;}
     }
-    return {MovementStatus::ready,Aabb::fromCorners(low,high)};
+    auto result=Aabb::fromCorners(low,high);
+    // Endpoint samples return their declared doubles exactly, including when
+    // subtracting far-apart coordinates rounded the stored relative delta.
+    if(result&&begin==0)result=result->merged(*Aabb::fromCorners(r.initial.position,r.initial.position));
+    if(result&&end==r.duration)result=result->merged(*Aabb::fromCorners(r.terminal.position,r.terminal.position));
+    return {MovementStatus::ready,result};
 }
 double velocityBound(const Cubic& c,double duration,Vec3 projection) noexcept{return boxNorm(velocities(c,duration),projection);}
 double accelerationBound(const Cubic& c,double duration,Vec3 projection) noexcept{

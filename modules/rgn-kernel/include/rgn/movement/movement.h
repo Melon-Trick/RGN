@@ -66,6 +66,9 @@ struct MovementBoundsResult { MovementStatus status; std::optional<Aabb> bounds;
 // apply movement or mutate published state. sample/bounds interpret only this
 // model's program. Bounds enclose the reference position over the WHOLE supplied
 // interval, not just endpoints; the host adds its body's full extent/pose.
+// Successful prediction cost/priority and sampled motion are reproducible for
+// the same request, program and coherent revisions. Quotas may refuse an attempt,
+// not silently select a different successful motion/cost for the same identity.
 // Direct callback calls require a finite, positive-duration request and a
 // candidate produced by this model under the still-valid revisions. Preparation
 // checks these boundaries; later execution must revalidate its own authority.

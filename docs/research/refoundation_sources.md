@@ -72,6 +72,8 @@ n'est ajoutée au build) :
 | S50 | Pharr, Jakob, Humphreys, [PBRT 4 — Curves](https://pbr-book.org/4ed/Shapes/Curves) | Représentation cubique Bézier, enveloppe et subdivision ; des bornes de rendu ne certifient pas la physique d'un hôte. |
 | S51 | Patrikalakis, Maekawa, Cho, [MIT — Definition of Bézier curve and its properties](https://web.mit.edu/hyperbook/Patrikalakis-Maekawa-Cho/node12.html) | Endpoints/tangentes, dérivées Bézier, convexité et invariance géométrique. Les propriétés réelles demandent un traitement des arrondis dans l'implémentation double. |
 | S52 | Boost.Numeric.Interval, [Rounding policies](https://www.boost.org/doc/libs/latest/libs/numeric/interval/doc/rounding.htm) | Arrondis dirigés et inclusion des opérations. RGN utilise un petit calcul local par nextafter pour ses opérations élémentaires, sans intégrer Boost ni transposer sa garantie à une physique complète. Même projet général que S48, mais travail distinct ; ne pas les compter deux fois dans une décision. |
+| S53 | Epic, [Automatic Navigation Link Generation](https://dev.epicgames.com/documentation/en-us/unreal-engine/automatic-navigation-link-generation) | Exploration des bords du navmesh et réglages de saut/hauteur/distances ; méthode spécifique de génération de liens, pas preuve des modèles RGN ni code intégré. |
+| S54 | Mercuna, [Ground Navigation User Guide](https://mercuna.com/documentation/ground-nav-ue4-user-guide/) | Liens automatiques entre bords/surfaces et choix de paramètres ; référence produit distincte, aucune dépendance ni réutilisation de sources propriétaires. |
 
 S05 et S06 ne comptent donc jamais ensemble comme deux fondements indépendants
 d’une même proposition. Un même résultat mathématique doit être relu au niveau

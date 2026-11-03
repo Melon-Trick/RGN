@@ -4,6 +4,7 @@
 #include <array>
 
 namespace rgn::movement_detail {
+// Offsets from the request's initial position; no absolute-origin coefficients.
 using Cubic=std::array<Vec3,4>;
 std::optional<Cubic> controls(const MovementRequest&,const MovementProgram&) noexcept;
 MovementSampleResult sampleCubic(const MovementCandidate&,double,WorkContext&);

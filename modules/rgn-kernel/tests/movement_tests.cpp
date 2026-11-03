@@ -2,6 +2,7 @@
 #include <rgn/movement/movement_models.h>
 #include <rgn/movement/movement_registry.h>
 #include "support/tracking_resource.h"
+#include "support/box_world.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -25,67 +26,7 @@ std::shared_ptr<const MovementModel> walk() { return createWalkModel(translation
 std::shared_ptr<const MovementModel> dash() { return createDashModel(translation(), profile).model; }
 std::shared_ptr<const MovementModel> jump() { return createJumpModel(jumping(), profile).model; }
 
-// Test host only: reference position is the box's centre; floor contacts keep
-// its centre on y=0 (the support plane is at -half-height). These fixtures do
-// not implement production Ground opportunity generation or actual execution.
-struct BoxWorld final : MovementWorld {
-    SourceRevision version{7,1};
-    Vec3 field{0,-10,0};
-    Vec3 half{.2,.5,.2};
-    bool kicks{true};
-    std::vector<Aabb> obstacles;
-    std::function<std::optional<MovementBodyCheck>(const MovementCandidate&,MovementTrajectory&,WorkContext&)> hook;
-    SourceRevision revision() const noexcept override { return version; }
-    Vec3 gravity() const noexcept override { return field; }
-    MovementBodyCheck answer(MovementStatus status, MovementRefusal reason=MovementRefusal::none) {
-        return {status,reason,MovementCoverage::wholeMovement,version};
-    }
-    MovementBodyCheck validate(const MovementCandidate& c, MovementTrajectory& path, WorkContext& context) override {
-        if (hook) if (auto result=hook(c,path,context)) return *result;
-        if (c.request().body.value!=1 || c.request().initial.hostState!=0 || c.request().terminal.hostState!=0)
-            return answer(MovementStatus::unsupported,MovementRefusal::capability);
-        if (!kicks && (c.program().initialVelocityChange!=Vec3{} || c.program().terminalVelocityChange!=Vec3{}))
-            return answer(MovementStatus::unsupported,MovementRefusal::capability);
-        for (const auto* s : {&c.request().initial,&c.request().terminal})
-            if (s->support && s->support->value!=1) return answer(MovementStatus::refused,MovementRefusal::support);
-        const auto whole=path.bounds(0,path.duration());
-        if (whole.status!=MovementStatus::ready) return answer(whole.status);
-        if (c.program().contact==MovementContact::continuousSupport
-            && (whole.bounds->minimum().y!=0 || whole.bounds->maximum().y!=0))
-            return answer(MovementStatus::refused,MovementRefusal::support);
-        if (obstacles.empty()) return answer(MovementStatus::ready);
-        struct Interval {double a,b;unsigned depth;};
-        std::pmr::vector<Interval> pending(&context.memory);
-        pending.push_back({0,path.duration(),0});
-        while (!pending.empty()) {
-            if (!context.work.consume(1)) return answer(MovementStatus::workLimit);
-            const auto interval=pending.back();pending.pop_back();
-            const auto bound=path.bounds(interval.a,interval.b);
-            if (bound.status!=MovementStatus::ready) return answer(bound.status);
-            auto low=bound.bounds->minimum()-half,high=bound.bounds->maximum()+half;
-            // Outward expansion includes rounding in the host's box Minkowski sum.
-            const auto infinity=std::numeric_limits<double>::infinity();
-            low={std::nextafter(low.x,-infinity),std::nextafter(low.y,-infinity),std::nextafter(low.z,-infinity)};
-            high={std::nextafter(high.x,infinity),std::nextafter(high.y,infinity),std::nextafter(high.z,infinity)};
-            const auto swept=Aabb::fromCorners(low,high);
-            require(bool(swept),"fixture envelope representable");
-            if (std::none_of(obstacles.begin(),obstacles.end(),[&](const auto& box){return swept->overlaps(box);})) continue;
-            const auto middle=interval.a+(interval.b-interval.a)/2;
-            const auto sample=path.sample(middle);
-            if (sample.status!=MovementStatus::ready) return answer(sample.status);
-            const auto body=Aabb::fromCorners(sample.sample.position-half,sample.sample.position+half);
-            require(bool(body),"fixture body representable");
-            if (std::any_of(obstacles.begin(),obstacles.end(),[&](const auto& box){return body->overlaps(box);}))
-                return answer(MovementStatus::refused,MovementRefusal::collision);
-            // Fixture-owned subdivision limit; reaching it is NOT a free path.
-            if (interval.depth==20 || middle==interval.a || middle==interval.b)
-                return answer(MovementStatus::unsupported,MovementRefusal::coverage);
-            pending.push_back({middle,interval.b,interval.depth+1});
-            pending.push_back({interval.a,middle,interval.depth+1});
-        }
-        return answer(MovementStatus::ready);
-    }
-};
+using rgn_tests::BoxWorld;
 
 MovementPreparation prepare(const MovementModel& model, BoxWorld& world, MovementRequest r=request()) {
     WorkBudget work(1000000);
@@ -279,6 +220,23 @@ void numerics() {
         }
         const auto atEnd=curve->bounds(*candidate.candidate,r.duration,r.duration,context);
         require(atEnd.bounds && atEnd.bounds->classify(r.terminal.position)==PointRelation::inside,"zero interval encloses endpoint");
+    }
+    // Translation must not inflate a subinterval into the entire control hull.
+    // That destroys collision refinement at otherwise identical distant sites.
+    auto native=dash();auto base=prepare(*native,world);expect(base,MovementStatus::ready);
+    WorkBudget boundsWork(100000);WorkContext boundsContext{boundsWork,*std::pmr::new_delete_resource()};
+    auto reference=native->bounds(*base.candidate,.8,1,boundsContext);
+    const auto width=reference.bounds->maximum().x-reference.bounds->minimum().x;
+    for (double origin:{1e3,1e8,1e12}) {
+        auto translatedRequest=request();translatedRequest.initial.position.x+=origin;translatedRequest.terminal.position.x+=origin;
+        auto translated=prepare(*native,world,translatedRequest);expect(translated,MovementStatus::ready);
+        auto bounded=native->bounds(*translated.candidate,.8,1,boundsContext);
+        const auto ulp=std::nextafter(origin,std::numeric_limits<double>::infinity())-origin;
+        require(bounded.bounds->maximum().x-bounded.bounds->minimum().x<=width+32*ulp,"translation inflated interval bound");
+        for (unsigned i=0;i<=100;++i) {
+            const auto time=.8+.2*i/100;
+            require(bounded.bounds->classify(at(*native,*translated.candidate,time).position)==PointRelation::inside,"translated interval coverage");
+        }
     }
     // Rotation of the gravity axis uses the same ballistic calculation.
     world.field={0,0,-10};auto r=request();r.terminal.position={0,4,0};
