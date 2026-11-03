@@ -1,0 +1,2087 @@
+{
+  "platform": "windows",
+  "archive_sha256": "a535e53760dac1ee9198621ccca7a1aa7d698210ca98ec7af7262e5a9080f5be",
+  "outputs": [
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-contracts\\avoidance-patrols-0-0-0-async.json",
+      "bytes": 331732,
+      "sha256": "53d9aebd1d8a752520a003085d34f6d64e6e81b5d2bada4d8b36da336e120b4d"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-contracts\\avoidance-patrols-0-0-0-sync.json",
+      "bytes": 331730,
+      "sha256": "9517aa0d1b3aa1300ebbff87c27ed4420e9694793d774dcf4512ada4ab2c8488"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-contracts\\avoidance-patrols-0-1-0-async.json",
+      "bytes": 331280,
+      "sha256": "b56788fec5d433f38a741606594bcc639295448dd20f2232a4205d2fded1fc76"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-contracts\\avoidance-patrols-0-1-0-sync.json",
+      "bytes": 331281,
+      "sha256": "a8271b774796d1e377dcdaeba19593eed8280d7a4c61b807665a6400663bbeea"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-contracts\\avoidance-patrols-1-0-0-async.json",
+      "bytes": 331203,
+      "sha256": "d84d723093187fc14e473449cb86f9ea99fbbf57547cd9e73251d3b49d5dfada"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-contracts\\avoidance-patrols-1-0-0-sync.json",
+      "bytes": 331203,
+      "sha256": "0268f5f8cf7dfc5982b5dd5a3ff13e34f0df7189b5b0d2af8f5964fbd31b19cd"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-contracts\\avoidance-patrols-1-1-0-async.json",
+      "bytes": 330023,
+      "sha256": "fa70d0c592eaf08ec49ebcf5ae8afdc6fa4ca24dc20bf35a3b8cdce5dbcaf060"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-contracts\\avoidance-patrols-1-1-0-sync.json",
+      "bytes": 330021,
+      "sha256": "5b688ea570cf4aa62d1cd3bf9daa94d1743a2d4925cca19c2d88f7289e39c7b4"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-contracts\\flight-swarm-0-0-0-async.json",
+      "bytes": 700597,
+      "sha256": "b540888bc2d12c04c0f7d2b517deb7f78cb0530acec66f5e5c67e3328337918f"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-contracts\\flight-swarm-0-0-0-sync.json",
+      "bytes": 700599,
+      "sha256": "7d6effb40bd120975d3e83c69c6ef03ecb5771f36dadfea0a26c42771d83bb47"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-contracts\\flight-swarm-0-1-0-async.json",
+      "bytes": 706302,
+      "sha256": "44f645559d66cf60016aea84cf953d8f7570871368d6cfa4efe068731c5b63d2"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-contracts\\flight-swarm-0-1-0-sync.json",
+      "bytes": 706300,
+      "sha256": "b3c28241ed31106f3ea2be0a9f20a9eaa2e77758106ff896a4c137aa4ad0f4c9"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-contracts\\flight-swarm-1-0-0-async.json",
+      "bytes": 702619,
+      "sha256": "e87bdc909d8462bf4ce27469989ee4245ab0f05625c5e6fa3a14347d31c16840"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-contracts\\flight-swarm-1-0-0-sync.json",
+      "bytes": 702623,
+      "sha256": "ac990542fa1bad96e0bb6b1df51bb97e7c30400ace487447f6d444fe9efaf62a"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-contracts\\flight-swarm-1-1-0-async.json",
+      "bytes": 702163,
+      "sha256": "4b6678fc14f91d3ccb86139633b85813a0abf988c9e181a334354f82010e5202"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-contracts\\flight-swarm-1-1-0-sync.json",
+      "bytes": 702164,
+      "sha256": "8a91fa3e3047a6585908ffdb4e12548e6011c4254e855300922773fb0a3de8bf"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-stopping-contracts\\avoidance-patrols-0-0-1-async.json",
+      "bytes": 321466,
+      "sha256": "652545c4d6c7d23f56e884999adddf705ffeda8c33fa2d6e6bc21d4fb801613b"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-stopping-contracts\\avoidance-patrols-0-0-1-sync.json",
+      "bytes": 321466,
+      "sha256": "990cbb6cc3dd8ec7d6660d4fcbe26166d054e2a39c1692ff5691e973cdda8098"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-stopping-contracts\\avoidance-patrols-0-1-1-async.json",
+      "bytes": 340480,
+      "sha256": "53140a8ee2fc0f2110c55152ac8b328fecbf22ac7f69ea150770645baf258168"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-stopping-contracts\\avoidance-patrols-0-1-1-sync.json",
+      "bytes": 340480,
+      "sha256": "93d06f46a2a9dee340cde9d7477968acff44dbc265089ab612ae5a91c06cfd17"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-stopping-contracts\\avoidance-patrols-1-0-1-async.json",
+      "bytes": 327993,
+      "sha256": "2d3deaafd9ee5a42e46d2ab260289ece76d6f133283d376b397ba0f64e273883"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-stopping-contracts\\avoidance-patrols-1-0-1-sync-refused.json",
+      "bytes": 86675,
+      "sha256": "33813d7821d0c66f7986bea99f40f0e3205a57ae0553d701268e59db76d35fa9"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-stopping-contracts\\avoidance-patrols-1-0-1-sync.json",
+      "bytes": 327994,
+      "sha256": "ad6fdf679857b8c95cf35357233e706e0f86a65711e57fcbe24c1e3cbf77be7c"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-stopping-contracts\\avoidance-patrols-1-1-1-async.json",
+      "bytes": 327409,
+      "sha256": "9b8f9a080b1ba826192f90c665f9ead8fa99bb88acd2c9a23c091048d0009964"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-stopping-contracts\\avoidance-patrols-1-1-1-sync.json",
+      "bytes": 327406,
+      "sha256": "34dc7d8a16ca98f877178cba0c3b6ecb58f8a85cb8e74488af54c9dd802f1cc3"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-stopping-contracts\\flight-swarm-0-0-1-async.json",
+      "bytes": 697809,
+      "sha256": "1e6ab5b4c412728672ab3344ea249fb340c742401b8220cbca0a669c9222cde2"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-stopping-contracts\\flight-swarm-0-0-1-sync.json",
+      "bytes": 697810,
+      "sha256": "be2e23a6b55519de65c4db89d3071a759231eaf975abd31c936e5c70ed324afc"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-stopping-contracts\\flight-swarm-0-1-1-async.json",
+      "bytes": 696243,
+      "sha256": "ee2ca79de2ab8a2c5ddf688673efcbbb884e1984ce526ecea69704f09271dd16"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-stopping-contracts\\flight-swarm-0-1-1-sync.json",
+      "bytes": 696241,
+      "sha256": "f7450dc6a6dd26887b897a448fc805d7030e4055c6e550294fa66d8a66c42dff"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-stopping-contracts\\flight-swarm-1-0-1-async.json",
+      "bytes": 697391,
+      "sha256": "2501a3553ef3f144da691af7dee008aafc7396e57c964642ab21e219d447c3a7"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-stopping-contracts\\flight-swarm-1-0-1-sync.json",
+      "bytes": 697393,
+      "sha256": "3804d485b26c95f3ce68bfc266ac52f2d695dd46f7593e69892225530a9c54d5"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-stopping-contracts\\flight-swarm-1-1-1-async.json",
+      "bytes": 696541,
+      "sha256": "e01f7e9d4eac2de321a8f291694b1b0f2a3aa4b3e1758fdb0afc074f803e3e11"
+    },
+    {
+      "path": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\intent-step-stopping-contracts\\flight-swarm-1-1-1-sync.json",
+      "bytes": 696543,
+      "sha256": "82c2461933b7eeb27a20932a13e1ce01646cf9684d61fc2ed81a0358415c63b5"
+    }
+  ],
+  "scratch": [
+    {
+      "path": "admission-linux/command.json",
+      "bytes": 898,
+      "sha256": "e76d9cca621cff07959c366d0018ad08b2d92126f5066a6b04b617c0d9c70b79"
+    },
+    {
+      "path": "admission-linux/development/20261103-051928-a3741571/build.log",
+      "bytes": 232,
+      "sha256": "d9c47f29738c2b36855698db95d4cfbebeeffeef907cce6b75f76fbbe93f2fb2"
+    },
+    {
+      "path": "admission-linux/development/20261103-051928-a3741571/catalog.log",
+      "bytes": 515694,
+      "sha256": "45da1ecb80e26bb525055f23d23b1fdd7c287fcf83bceb511b18c327042e3a66"
+    },
+    {
+      "path": "admission-linux/development/20261103-051928-a3741571/diff.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "admission-linux/development/20261103-051928-a3741571/regression.json",
+      "bytes": 12362,
+      "sha256": "fe17915f2d8662ee2e43f5cdbb7c9478197a250ec49482e0fcf59fe32c64addf"
+    },
+    {
+      "path": "admission-linux/development/20261103-051928-a3741571/revision.log",
+      "bytes": 41,
+      "sha256": "436d0a9e3085d906982823ee28cdffed79928fab39ef2a04a528c30ac06f0403"
+    },
+    {
+      "path": "admission-linux/development/20261103-051928-a3741571/tests.log",
+      "bytes": 2025,
+      "sha256": "3db3a2a62699d1d22ddb4e28728d87d4c8e3ff2830e300470880efb558c48afa"
+    },
+    {
+      "path": "admission-linux/development/20261103-051928-a3741571/tests.xml",
+      "bytes": 1805,
+      "sha256": "3abfd26aa68306b9c09ad7a8f993e1ad0c3d8841d9251dd62c8e7dad4bc2eae7"
+    },
+    {
+      "path": "admission-linux/development.log",
+      "bytes": 494,
+      "sha256": "c6785fa100ca5984a40b755d8cea60a49828346b0bf8344f264507d05479537a"
+    },
+    {
+      "path": "admission-linux/inputs.json",
+      "bytes": 498,
+      "sha256": "46c7d3424c76e5d0b18807fd3ecbeb6993154033652730cb03583078eaa78c5a"
+    },
+    {
+      "path": "admission-linux/native.log",
+      "bytes": 2478,
+      "sha256": "1363af7c47546e98a28f4badc98db80f9e39bbf5cce16a953f3059a8682126bb"
+    },
+    {
+      "path": "admission-linux/reports/avoidance-patrols-0-0-1-async.json.xz",
+      "bytes": 60048,
+      "sha256": "591377e7c1acc6b5bf060ddd0c3441ca186f5339aa6e89a0cca3b038527fb2bd"
+    },
+    {
+      "path": "admission-linux/reports/avoidance-patrols-0-0-1-sync.json.xz",
+      "bytes": 60052,
+      "sha256": "baf60909bf2efedd0a9ae495ad1e320a4e79b6d5a864151c527c77016204a2be"
+    },
+    {
+      "path": "admission-linux/reports/avoidance-patrols-0-1-1-async.json.xz",
+      "bytes": 65072,
+      "sha256": "e42beb4fa2e00b23d538e077d42c686abce04004b8c4c9924878d3e64ef8df16"
+    },
+    {
+      "path": "admission-linux/reports/avoidance-patrols-0-1-1-sync.json.xz",
+      "bytes": 65052,
+      "sha256": "d011a82b1b4fa394de3d88413c09ec54e90d8766dc82a1dcb606115f29079d3d"
+    },
+    {
+      "path": "admission-linux/reports/avoidance-patrols-1-0-1-sync-refused.json.xz",
+      "bytes": 17312,
+      "sha256": "fb53822139dd84451156c9b28205f266f434ccfceb5a7fe8fab4e166de3c7985"
+    },
+    {
+      "path": "admission-linux/reports.json",
+      "bytes": 1743,
+      "sha256": "7fec1271c65ec8558fa34899d7313db02255e3343dd5eb9b2854b6a235b52427"
+    },
+    {
+      "path": "admission-linux/source/modules/rgn-studio/CMakeLists.txt",
+      "bytes": 73699,
+      "sha256": "f6580a45f059cad92b7538b0883a8ebb89baadd72a4366a121b71ab5cb66777b"
+    },
+    {
+      "path": "admission-linux/source/modules/rgn-studio/examples/campaign/avoidance-patrols.json",
+      "bytes": 4513,
+      "sha256": "4032d57fea35ed820f37321d40dadbe1c1b02a96453f82f582df0b1a8de83476"
+    },
+    {
+      "path": "admission-linux/source/modules/rgn-studio/examples/campaign/flight-swarm.json",
+      "bytes": 9044,
+      "sha256": "66eec8e5576817368629957e5d8568da9d78ede6be534f0f4f1216eb95d3352a"
+    },
+    {
+      "path": "admission-linux/source/modules/rgn-studio/tests/runner_intent_step_tests.cpp",
+      "bytes": 19083,
+      "sha256": "e02d261f3eed73adeda7a70910f5c0bb8cd85c825afa35a354b0398821f020b5"
+    },
+    {
+      "path": "admission-windows/command.json",
+      "bytes": 1029,
+      "sha256": "ca7fb2f2b813eba314d8089f6727f0f37c26e0e0f7769cc2195aafb28b4b7bc5"
+    },
+    {
+      "path": "admission-windows/development/20261103-051916-3a3db399/build.log",
+      "bytes": 241,
+      "sha256": "8258f68371bf35d581010c3e3c17110518a6fa69ad2baa376322d7b945aa0357"
+    },
+    {
+      "path": "admission-windows/development/20261103-051916-3a3db399/catalog.log",
+      "bytes": 530568,
+      "sha256": "c80872d32e3b3f9190f5618db8506429b07cc0e402ec25bb5d60c587e17ba4e8"
+    },
+    {
+      "path": "admission-windows/development/20261103-051916-3a3db399/diff.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "admission-windows/development/20261103-051916-3a3db399/regression.json",
+      "bytes": 15712,
+      "sha256": "7f7c200232368a9959ed7316d9fb3f71566831076ad113cfd286ff409f59b372"
+    },
+    {
+      "path": "admission-windows/development/20261103-051916-3a3db399/revision.log",
+      "bytes": 41,
+      "sha256": "436d0a9e3085d906982823ee28cdffed79928fab39ef2a04a528c30ac06f0403"
+    },
+    {
+      "path": "admission-windows/development/20261103-051916-3a3db399/tests.log",
+      "bytes": 1921,
+      "sha256": "e7ebf7fcba860dff2f8d52e6519305e3376c37a4e3a4d191a2d23f6a8048b04f"
+    },
+    {
+      "path": "admission-windows/development/20261103-051916-3a3db399/tests.xml",
+      "bytes": 1823,
+      "sha256": "7e2a38eb683dad116e931c861fcefa41e520e191c870e065af7f58369fd4381b"
+    },
+    {
+      "path": "admission-windows/development.log",
+      "bytes": 618,
+      "sha256": "e1e22d20dae7d62a38f5155c8285c8fec5cbf95f8d5e76b56dcccd91b8db47e6"
+    },
+    {
+      "path": "admission-windows/inputs.json",
+      "bytes": 498,
+      "sha256": "46c7d3424c76e5d0b18807fd3ecbeb6993154033652730cb03583078eaa78c5a"
+    },
+    {
+      "path": "admission-windows/native.log",
+      "bytes": 2585,
+      "sha256": "2d8d2bf59a6d3df72d21bb061f7b2df3fcafca370bcece07d415ecbf72706644"
+    },
+    {
+      "path": "admission-windows/reports/avoidance-patrols-0-0-1-async.json.xz",
+      "bytes": 59968,
+      "sha256": "7d047b48df6d1303c53c2290fc7772ecb9e6d6ad8f9162329252f9d11a457189"
+    },
+    {
+      "path": "admission-windows/reports/avoidance-patrols-0-0-1-sync.json.xz",
+      "bytes": 59980,
+      "sha256": "19df625cce1be69fe5b0101664d2f1ea444317c647a1dc26c4763dee9aee1a08"
+    },
+    {
+      "path": "admission-windows/reports/avoidance-patrols-0-1-1-async.json.xz",
+      "bytes": 65040,
+      "sha256": "59920c9cafbf0ee680554f938bde095470eee11d979304ee47baa7eb5ca30bc7"
+    },
+    {
+      "path": "admission-windows/reports/avoidance-patrols-0-1-1-sync.json.xz",
+      "bytes": 65064,
+      "sha256": "bd361d6361965b0d1897cb744dfdc8b057bfe28e7812bfcc5715f01aa9bd9b7b"
+    },
+    {
+      "path": "admission-windows/reports/avoidance-patrols-1-0-1-sync-refused.json.xz",
+      "bytes": 17304,
+      "sha256": "60e6c20a7b491c3b1a4a9c1ca74043907895b20730ab6cac33fda5b75b56a272"
+    },
+    {
+      "path": "admission-windows/reports.json",
+      "bytes": 2128,
+      "sha256": "d886b804e55e8a8c1b6428950b74c14bc67ce0b9da749fdc2261175ac70cae5f"
+    },
+    {
+      "path": "admission-windows/source/modules/rgn-studio/CMakeLists.txt",
+      "bytes": 73699,
+      "sha256": "f6580a45f059cad92b7538b0883a8ebb89baadd72a4366a121b71ab5cb66777b"
+    },
+    {
+      "path": "admission-windows/source/modules/rgn-studio/examples/campaign/avoidance-patrols.json",
+      "bytes": 4513,
+      "sha256": "4032d57fea35ed820f37321d40dadbe1c1b02a96453f82f582df0b1a8de83476"
+    },
+    {
+      "path": "admission-windows/source/modules/rgn-studio/examples/campaign/flight-swarm.json",
+      "bytes": 9044,
+      "sha256": "66eec8e5576817368629957e5d8568da9d78ede6be534f0f4f1216eb95d3352a"
+    },
+    {
+      "path": "admission-windows/source/modules/rgn-studio/tests/runner_intent_step_tests.cpp",
+      "bytes": 19083,
+      "sha256": "e02d261f3eed73adeda7a70910f5c0bb8cd85c825afa35a354b0398821f020b5"
+    },
+    {
+      "path": "all-headings-linux/command.json",
+      "bytes": 993,
+      "sha256": "1a692a93cf3dd59addddc42e3e0ebbb602a06f1282061756b1516ce5020877ee"
+    },
+    {
+      "path": "all-headings-linux/development/20261103-052531-bc7867c1/build.log",
+      "bytes": 284,
+      "sha256": "3abeb10f736a6a099b72a8751fc8f16507cd5ec966cfcb527783999e7e02219a"
+    },
+    {
+      "path": "all-headings-linux/development/20261103-052531-bc7867c1/catalog.log",
+      "bytes": 515694,
+      "sha256": "45da1ecb80e26bb525055f23d23b1fdd7c287fcf83bceb511b18c327042e3a66"
+    },
+    {
+      "path": "all-headings-linux/development/20261103-052531-bc7867c1/diff.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "all-headings-linux/development/20261103-052531-bc7867c1/regression.json",
+      "bytes": 12491,
+      "sha256": "11bb8c50c0dbf37f973338d83e2d68c65cfa6da5ed9f7ee04501267e421551af"
+    },
+    {
+      "path": "all-headings-linux/development/20261103-052531-bc7867c1/revision.log",
+      "bytes": 41,
+      "sha256": "436d0a9e3085d906982823ee28cdffed79928fab39ef2a04a528c30ac06f0403"
+    },
+    {
+      "path": "all-headings-linux/development/20261103-052531-bc7867c1/tests.log",
+      "bytes": 616,
+      "sha256": "d338ea808c9bc821645bdf06b757f45d8c2d5e13726f12b99c79b1bcdc522c57"
+    },
+    {
+      "path": "all-headings-linux/development/20261103-052531-bc7867c1/tests.xml",
+      "bytes": 1586,
+      "sha256": "2070ead139dd36fc6d4b01e00e59a56d376e4b3d77edf33c9d81ef2c0b97bf01"
+    },
+    {
+      "path": "all-headings-linux/development.log",
+      "bytes": 366,
+      "sha256": "2b062645107d65dfbf026b70c373390ffe38c7960f8efdf6bf7301d21f4573aa"
+    },
+    {
+      "path": "all-headings-linux/inputs.json",
+      "bytes": 642,
+      "sha256": "df95b846c60673b71da3b819c9680722c55322b4353f7e8b23643766e9d7a599"
+    },
+    {
+      "path": "all-headings-linux/native.log",
+      "bytes": 2475,
+      "sha256": "6436185b7a8a60502c7ea8ae5aadd7243754c891c808343dcc1e62e1983261a3"
+    },
+    {
+      "path": "all-headings-linux/reports/avoidance-patrols-0-0-1-async.json.xz",
+      "bytes": 57888,
+      "sha256": "03d8c47537275334250e497e1222a5e1dd03bb965c767262688b4d2b65d2e4d7"
+    },
+    {
+      "path": "all-headings-linux/reports/avoidance-patrols-0-0-1-sync.json.xz",
+      "bytes": 57876,
+      "sha256": "156bafedaafa07ed8394dbab584aef945818164db0fb3b0de4823cc572d75833"
+    },
+    {
+      "path": "all-headings-linux/reports/avoidance-patrols-0-1-1-async.json.xz",
+      "bytes": 65024,
+      "sha256": "9ac5cd00300f39672d2e49a5cb4a64c7e26dab51659950d9c31bb9e2b2378c7a"
+    },
+    {
+      "path": "all-headings-linux/reports/avoidance-patrols-0-1-1-sync.json.xz",
+      "bytes": 65032,
+      "sha256": "a046b7ff28e026fb26d43eb9b58b74fb54c9a002db9e833d292a37f81ab493b0"
+    },
+    {
+      "path": "all-headings-linux/reports/avoidance-patrols-1-0-1-async.json.xz",
+      "bytes": 59940,
+      "sha256": "705fd584f01109603dc15b1f51bc1c6b75aa4750d64f1a61c673335e38f4bb33"
+    },
+    {
+      "path": "all-headings-linux/reports/avoidance-patrols-1-0-1-sync.json.xz",
+      "bytes": 60012,
+      "sha256": "17e139df19e3d22de528c4a9b92a844033a4c1c2362b2fa786da6f85c91e2c2f"
+    },
+    {
+      "path": "all-headings-linux/reports/avoidance-patrols-1-1-1-async.json.xz",
+      "bytes": 64160,
+      "sha256": "c1500e11324bbf8fd4e1baaa42fb676b3ac81ced2f883fd2fe23a1d574aaeb96"
+    },
+    {
+      "path": "all-headings-linux/reports/avoidance-patrols-1-1-1-sync.json.xz",
+      "bytes": 64172,
+      "sha256": "13206c06d63ee4edd63e3a8cbc612d0dad2b5e0ac56a132391d122fcc3e44310"
+    },
+    {
+      "path": "all-headings-linux/reports/flight-swarm-0-0-1-async.json.xz",
+      "bytes": 168592,
+      "sha256": "b1f6e0380d3865dcb8cd6318cc4a78dfe37b66d20725b848c4bd911cd4687c9b"
+    },
+    {
+      "path": "all-headings-linux/reports/flight-swarm-0-0-1-sync.json.xz",
+      "bytes": 168608,
+      "sha256": "d767b4192ee1395ce301060d686269bfd4cdb3e369196e21572a740b4aebfa30"
+    },
+    {
+      "path": "all-headings-linux/reports/flight-swarm-0-1-1-async.json.xz",
+      "bytes": 169036,
+      "sha256": "d67088b6b37339fad10957371b25ca0355f057a5194a26dacfebfcbc29073bc3"
+    },
+    {
+      "path": "all-headings-linux/reports/flight-swarm-0-1-1-sync.json.xz",
+      "bytes": 169036,
+      "sha256": "de85a36a3198cbaeed0c757ed58bc55c292f062e8cc1a3cf34facdc78aadc150"
+    },
+    {
+      "path": "all-headings-linux/reports/flight-swarm-1-0-1-async.json.xz",
+      "bytes": 168548,
+      "sha256": "89e62442ffc8b37a568404109e83e11ff288295bfefc0e1bc84c550829aeb9e3"
+    },
+    {
+      "path": "all-headings-linux/reports/flight-swarm-1-0-1-sync.json.xz",
+      "bytes": 168584,
+      "sha256": "e04fb44f00a3da3bf99c23a9c37aa9a87ea09dec0fe78de2a58f830d0cedcb32"
+    },
+    {
+      "path": "all-headings-linux/reports/flight-swarm-1-1-1-async.json.xz",
+      "bytes": 169184,
+      "sha256": "a659ba6b72f35323bd8eec21f1f615cbd169e49b6fd18bd6632f5eb51a7c3891"
+    },
+    {
+      "path": "all-headings-linux/reports/flight-swarm-1-1-1-sync.json.xz",
+      "bytes": 169200,
+      "sha256": "8c66f91b0bb4e412721b96f984ffca2174c2844771e7c8b48b1aa4255663c145"
+    },
+    {
+      "path": "all-headings-linux/reports.json",
+      "bytes": 5259,
+      "sha256": "5c303bdfe7bacfdd32f475224b7b4ec1ef7d3dc2e57cbe38f8f6dd70fef3aa19"
+    },
+    {
+      "path": "all-headings-linux/source/modules/rgn-engine/src/motion/avoidance/intents/motion_intent_step.cpp",
+      "bytes": 5077,
+      "sha256": "b08185c0de722e99510a597b3936dff0c3b2d3a6def81bf3b3034953d9c4747d"
+    },
+    {
+      "path": "all-headings-linux/source/modules/rgn-studio/CMakeLists.txt",
+      "bytes": 73699,
+      "sha256": "f6580a45f059cad92b7538b0883a8ebb89baadd72a4366a121b71ab5cb66777b"
+    },
+    {
+      "path": "all-headings-linux/source/modules/rgn-studio/examples/campaign/avoidance-patrols.json",
+      "bytes": 4513,
+      "sha256": "4032d57fea35ed820f37321d40dadbe1c1b02a96453f82f582df0b1a8de83476"
+    },
+    {
+      "path": "all-headings-linux/source/modules/rgn-studio/examples/campaign/flight-swarm.json",
+      "bytes": 9044,
+      "sha256": "66eec8e5576817368629957e5d8568da9d78ede6be534f0f4f1216eb95d3352a"
+    },
+    {
+      "path": "all-headings-linux/source/modules/rgn-studio/tests/runner_intent_step_tests.cpp",
+      "bytes": 19083,
+      "sha256": "e02d261f3eed73adeda7a70910f5c0bb8cd85c825afa35a354b0398821f020b5"
+    },
+    {
+      "path": "all-headings-windows/command.json",
+      "bytes": 1124,
+      "sha256": "c6c8726831ca1b4525f5e793511740d2dc3073d27c18f7f41574e630c8336ae1"
+    },
+    {
+      "path": "all-headings-windows/development/20261103-052507-1da2d229/build.log",
+      "bytes": 294,
+      "sha256": "567dddebcc9277a0c7e3a7518b09d143296de4eb5bf383d3168240a2bf1b12e1"
+    },
+    {
+      "path": "all-headings-windows/development/20261103-052507-1da2d229/catalog.log",
+      "bytes": 530568,
+      "sha256": "c80872d32e3b3f9190f5618db8506429b07cc0e402ec25bb5d60c587e17ba4e8"
+    },
+    {
+      "path": "all-headings-windows/development/20261103-052507-1da2d229/diff.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "all-headings-windows/development/20261103-052507-1da2d229/regression.json",
+      "bytes": 15770,
+      "sha256": "a6e40838e9e1684503a026ab24bbe719604296c28eb5d1e2403df37df82a3919"
+    },
+    {
+      "path": "all-headings-windows/development/20261103-052507-1da2d229/revision.log",
+      "bytes": 41,
+      "sha256": "436d0a9e3085d906982823ee28cdffed79928fab39ef2a04a528c30ac06f0403"
+    },
+    {
+      "path": "all-headings-windows/development/20261103-052507-1da2d229/tests.log",
+      "bytes": 476,
+      "sha256": "24df4dc79653c502d57c8bf3974930be8ac5cd5481e9b375555387530a326792"
+    },
+    {
+      "path": "all-headings-windows/development/20261103-052507-1da2d229/tests.xml",
+      "bytes": 1613,
+      "sha256": "b6709a2303da410d8dd62bb49a9138053538e3d51f3c3d2337b23864d4a98262"
+    },
+    {
+      "path": "all-headings-windows/development.log",
+      "bytes": 433,
+      "sha256": "843be8d64d5387fc1bc3ce2bcb89ca15503af215717247fb7c8d45666fe081c7"
+    },
+    {
+      "path": "all-headings-windows/inputs.json",
+      "bytes": 642,
+      "sha256": "df95b846c60673b71da3b819c9680722c55322b4353f7e8b23643766e9d7a599"
+    },
+    {
+      "path": "all-headings-windows/native.log",
+      "bytes": 2573,
+      "sha256": "795ed8d6e1b9ab6d9fcd669170f6b14cd3c2fdad693975669abb90c77a60dadd"
+    },
+    {
+      "path": "all-headings-windows/reports/avoidance-patrols-0-0-1-async.json.xz",
+      "bytes": 57788,
+      "sha256": "5627c9784b3a72ca1e1ac5d0154cfc5763ca47a2fa93106175f2f0124085cdb8"
+    },
+    {
+      "path": "all-headings-windows/reports/avoidance-patrols-0-0-1-sync.json.xz",
+      "bytes": 57824,
+      "sha256": "2316b077163556ccbaf4af78ff695631a1507cb0272a266c5a442a2f6b0f2b41"
+    },
+    {
+      "path": "all-headings-windows/reports/avoidance-patrols-0-1-1-async.json.xz",
+      "bytes": 65052,
+      "sha256": "c2cc0ad366cf833fba086dcd987675d153f71f3fd03a214b67fd23407245bb45"
+    },
+    {
+      "path": "all-headings-windows/reports/avoidance-patrols-0-1-1-sync.json.xz",
+      "bytes": 65076,
+      "sha256": "7d81b75956da181465c983339f6c738ca6d12ef554f714a263f8bcbe71d496b1"
+    },
+    {
+      "path": "all-headings-windows/reports/avoidance-patrols-1-0-1-async.json.xz",
+      "bytes": 59904,
+      "sha256": "44431591777553ac8bc7a01145b86848f83a3069dff875ab334b51718905038b"
+    },
+    {
+      "path": "all-headings-windows/reports/avoidance-patrols-1-0-1-sync.json.xz",
+      "bytes": 59936,
+      "sha256": "2db1b2b4c7d958c0e0a40203c9ed999a6d0fcf21016e53760be7bc9323d62fcd"
+    },
+    {
+      "path": "all-headings-windows/reports/avoidance-patrols-1-1-1-async.json.xz",
+      "bytes": 64092,
+      "sha256": "4014000bf46c02aed383cb6ee092b503820b393035b3c7a584a32accacc8db84"
+    },
+    {
+      "path": "all-headings-windows/reports/avoidance-patrols-1-1-1-sync.json.xz",
+      "bytes": 64140,
+      "sha256": "3cb1482904a5cd93c217651be5e27d10b8100fe6d03936f0703682a2919bebd9"
+    },
+    {
+      "path": "all-headings-windows/reports/flight-swarm-0-0-1-async.json.xz",
+      "bytes": 168644,
+      "sha256": "239c19c6c190605cb57148a66a2bd2c6dcf1029db79e9bb834232b8f26bd2420"
+    },
+    {
+      "path": "all-headings-windows/reports/flight-swarm-0-0-1-sync.json.xz",
+      "bytes": 168560,
+      "sha256": "b79ab91bed0d253f95c0ee982345b9b89e5886397ed3e63f13c2a3b3800de696"
+    },
+    {
+      "path": "all-headings-windows/reports/flight-swarm-0-1-1-async.json.xz",
+      "bytes": 168944,
+      "sha256": "355a7a14e0ceb27f90795a95811c8edfcac83bcd0cc499a5c6a4e9afb4f9809f"
+    },
+    {
+      "path": "all-headings-windows/reports/flight-swarm-0-1-1-sync.json.xz",
+      "bytes": 169016,
+      "sha256": "76fde428745a9ef8154d3aec67d72284db32108583990b7dda08400a6aace3d6"
+    },
+    {
+      "path": "all-headings-windows/reports/flight-swarm-1-0-1-async.json.xz",
+      "bytes": 168560,
+      "sha256": "1877e74552e45253c2448a08c7d8002f2b54a2a64393e6fe2d98ff3a3ca2ca3c"
+    },
+    {
+      "path": "all-headings-windows/reports/flight-swarm-1-0-1-sync.json.xz",
+      "bytes": 168576,
+      "sha256": "8f39ba04425d63082d0e68ccf05ea4e9ad8cd2473386cea56544f7c5614fb81b"
+    },
+    {
+      "path": "all-headings-windows/reports/flight-swarm-1-1-1-async.json.xz",
+      "bytes": 169180,
+      "sha256": "07598d3f0257bd4e391858f70da60e29d220a639f2dae04bcfe9b75e32f04607"
+    },
+    {
+      "path": "all-headings-windows/reports/flight-swarm-1-1-1-sync.json.xz",
+      "bytes": 169128,
+      "sha256": "db291b1b6e6ffa56848982f81060dc337f84661a6e0b4d876c4a55e02424f48f"
+    },
+    {
+      "path": "all-headings-windows/reports.json",
+      "bytes": 6491,
+      "sha256": "c56373aa66e293331beb14e345b13afc9701c34a4b403e4e32874f6d81b1a58d"
+    },
+    {
+      "path": "all-headings-windows/source/modules/rgn-engine/src/motion/avoidance/intents/motion_intent_step.cpp",
+      "bytes": 5077,
+      "sha256": "b08185c0de722e99510a597b3936dff0c3b2d3a6def81bf3b3034953d9c4747d"
+    },
+    {
+      "path": "all-headings-windows/source/modules/rgn-studio/CMakeLists.txt",
+      "bytes": 73699,
+      "sha256": "f6580a45f059cad92b7538b0883a8ebb89baadd72a4366a121b71ab5cb66777b"
+    },
+    {
+      "path": "all-headings-windows/source/modules/rgn-studio/examples/campaign/avoidance-patrols.json",
+      "bytes": 4513,
+      "sha256": "4032d57fea35ed820f37321d40dadbe1c1b02a96453f82f582df0b1a8de83476"
+    },
+    {
+      "path": "all-headings-windows/source/modules/rgn-studio/examples/campaign/flight-swarm.json",
+      "bytes": 9044,
+      "sha256": "66eec8e5576817368629957e5d8568da9d78ede6be534f0f4f1216eb95d3352a"
+    },
+    {
+      "path": "all-headings-windows/source/modules/rgn-studio/tests/runner_intent_step_tests.cpp",
+      "bytes": 19083,
+      "sha256": "e02d261f3eed73adeda7a70910f5c0bb8cd85c825afa35a354b0398821f020b5"
+    },
+    {
+      "path": "apply_candidate.py",
+      "bytes": 3940,
+      "sha256": "cbbcaa70d398eb76e57beed32963ccac2d1851da5e0cca2a8f999f3e0a768f8a"
+    },
+    {
+      "path": "certificates-linux/command.json",
+      "bytes": 901,
+      "sha256": "c1d4a8d0c59a6d17e49e873a63a6b23f0f75d1cd852f34edb7f422235863f75c"
+    },
+    {
+      "path": "certificates-linux/development/20261103-045755-e69dfc96/build.log",
+      "bytes": 232,
+      "sha256": "d9c47f29738c2b36855698db95d4cfbebeeffeef907cce6b75f76fbbe93f2fb2"
+    },
+    {
+      "path": "certificates-linux/development/20261103-045755-e69dfc96/catalog.log",
+      "bytes": 515694,
+      "sha256": "45da1ecb80e26bb525055f23d23b1fdd7c287fcf83bceb511b18c327042e3a66"
+    },
+    {
+      "path": "certificates-linux/development/20261103-045755-e69dfc96/diff.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "certificates-linux/development/20261103-045755-e69dfc96/regression.json",
+      "bytes": 12372,
+      "sha256": "00340dd1a149693aa0ddd6ed1ef4573903d4d874c7a8b9f5aae0e07e1334c9b5"
+    },
+    {
+      "path": "certificates-linux/development/20261103-045755-e69dfc96/revision.log",
+      "bytes": 41,
+      "sha256": "436d0a9e3085d906982823ee28cdffed79928fab39ef2a04a528c30ac06f0403"
+    },
+    {
+      "path": "certificates-linux/development/20261103-045755-e69dfc96/tests.log",
+      "bytes": 1843,
+      "sha256": "9fddc21d2e68884746b89f0b0357f3be80483390d0258fcc8c61a3051a0c2505"
+    },
+    {
+      "path": "certificates-linux/development/20261103-045755-e69dfc96/tests.xml",
+      "bytes": 1623,
+      "sha256": "ed5723f5a5b066803aafb3af94f3f7a36e5e8a75fc116a07a544970c0fd236f2"
+    },
+    {
+      "path": "certificates-linux/development.log",
+      "bytes": 500,
+      "sha256": "55e7c4c682b569f42d5e7d1ac42c5fb4e591894688702c9233c8ff8d47d250c3"
+    },
+    {
+      "path": "certificates-linux/inputs.json",
+      "bytes": 498,
+      "sha256": "9d87fb5ecc4e6a5ad625f427a6a3b33eacd245aeaf2ee6aabcaea369c37f4bab"
+    },
+    {
+      "path": "certificates-linux/native.log",
+      "bytes": 2296,
+      "sha256": "d7ca7f68a588e04fbfd285a7d99212b5fa19e6e290b75d7b27dad83042194c6e"
+    },
+    {
+      "path": "certificates-linux/reports/avoidance-patrols-0-0-1-async.json.xz",
+      "bytes": 60040,
+      "sha256": "3d1c62299d2897f6cc4118f0451182f2b13bd86368043b3a5a7d14cb64d24642"
+    },
+    {
+      "path": "certificates-linux/reports/avoidance-patrols-0-0-1-sync.json.xz",
+      "bytes": 60028,
+      "sha256": "7517065446ffbac05a71f6e23499e7f72c14b5d3b79542d5d55194077e725789"
+    },
+    {
+      "path": "certificates-linux/reports/avoidance-patrols-0-1-1-async.json.xz",
+      "bytes": 65116,
+      "sha256": "be0cdfbe816e5aa8b2d7c912ccfb5e55050d43f817fb0dad716db55b5a1e2d1d"
+    },
+    {
+      "path": "certificates-linux/reports/avoidance-patrols-0-1-1-sync.json.xz",
+      "bytes": 65136,
+      "sha256": "1d99a80345b2b65b8ccbc9bacbb6f021b25bfdf7b5bd2d8a063770609a4987e3"
+    },
+    {
+      "path": "certificates-linux/reports/avoidance-patrols-1-0-1-sync-refused.json.xz",
+      "bytes": 17312,
+      "sha256": "bdbe9d3369f50e716fe26c77bd2da6a9562286c6b3a5ae901c7218fb641a52e3"
+    },
+    {
+      "path": "certificates-linux/reports.json",
+      "bytes": 1743,
+      "sha256": "f30cf19d367dacbe6f593ce09f6968b2e402078ae1c18689040749632bcc495f"
+    },
+    {
+      "path": "certificates-linux/source/modules/rgn-studio/CMakeLists.txt",
+      "bytes": 73699,
+      "sha256": "f6580a45f059cad92b7538b0883a8ebb89baadd72a4366a121b71ab5cb66777b"
+    },
+    {
+      "path": "certificates-linux/source/modules/rgn-studio/examples/campaign/avoidance-patrols.json",
+      "bytes": 4513,
+      "sha256": "4032d57fea35ed820f37321d40dadbe1c1b02a96453f82f582df0b1a8de83476"
+    },
+    {
+      "path": "certificates-linux/source/modules/rgn-studio/examples/campaign/flight-swarm.json",
+      "bytes": 9044,
+      "sha256": "66eec8e5576817368629957e5d8568da9d78ede6be534f0f4f1216eb95d3352a"
+    },
+    {
+      "path": "certificates-linux/source/modules/rgn-studio/tests/runner_intent_step_tests.cpp",
+      "bytes": 17053,
+      "sha256": "fc82237c52a318f8de585ca20628538cd85ac3ccb8374990e9a56f0666b2793e"
+    },
+    {
+      "path": "certificates-windows/command.json",
+      "bytes": 1032,
+      "sha256": "d1d2fba737a3ff8cc7473408058e1501cd6ad36d42bd02f3583db5d2f3b785c5"
+    },
+    {
+      "path": "certificates-windows/development/20261103-045743-835f632e/build.log",
+      "bytes": 241,
+      "sha256": "8258f68371bf35d581010c3e3c17110518a6fa69ad2baa376322d7b945aa0357"
+    },
+    {
+      "path": "certificates-windows/development/20261103-045743-835f632e/catalog.log",
+      "bytes": 530568,
+      "sha256": "c80872d32e3b3f9190f5618db8506429b07cc0e402ec25bb5d60c587e17ba4e8"
+    },
+    {
+      "path": "certificates-windows/development/20261103-045743-835f632e/diff.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "certificates-windows/development/20261103-045743-835f632e/regression.json",
+      "bytes": 15719,
+      "sha256": "b37e95645b422280314ec51133e09f390f81f97eae8a597b017b649483feabcd"
+    },
+    {
+      "path": "certificates-windows/development/20261103-045743-835f632e/revision.log",
+      "bytes": 41,
+      "sha256": "436d0a9e3085d906982823ee28cdffed79928fab39ef2a04a528c30ac06f0403"
+    },
+    {
+      "path": "certificates-windows/development/20261103-045743-835f632e/tests.log",
+      "bytes": 1741,
+      "sha256": "ba0c0537235dfc9939d07d810e01468d7b8e10dd465aa16a9abbc11db47acf1b"
+    },
+    {
+      "path": "certificates-windows/development/20261103-045743-835f632e/tests.xml",
+      "bytes": 1642,
+      "sha256": "6eef02b94b17f4ed5f25a8cfdd5775ba576683ef7f093f688e30a6f13a985907"
+    },
+    {
+      "path": "certificates-windows/development.log",
+      "bytes": 624,
+      "sha256": "fc81ace7d5e006fd57358547a771a13680a3c647238c107bd6f2d4264f389d30"
+    },
+    {
+      "path": "certificates-windows/inputs.json",
+      "bytes": 498,
+      "sha256": "9d87fb5ecc4e6a5ad625f427a6a3b33eacd245aeaf2ee6aabcaea369c37f4bab"
+    },
+    {
+      "path": "certificates-windows/native.log",
+      "bytes": 2405,
+      "sha256": "73d4f1db2dcccd7dabbb1e53ad92fa6d3302facfb66de6877a016c6823aeba8b"
+    },
+    {
+      "path": "certificates-windows/reports/avoidance-patrols-0-0-1-async.json.xz",
+      "bytes": 59988,
+      "sha256": "d16c1efd7d27179f3ecbd723fd7d149300d0a18170b5ff2388330c09f9491295"
+    },
+    {
+      "path": "certificates-windows/reports/avoidance-patrols-0-0-1-sync.json.xz",
+      "bytes": 59972,
+      "sha256": "4801316392ce38c14f627aa30047cdbf20afe4f049ee917c9131b69a529742f2"
+    },
+    {
+      "path": "certificates-windows/reports/avoidance-patrols-0-1-1-async.json.xz",
+      "bytes": 65036,
+      "sha256": "15516deb96b4f454bfb4eb20d66372c49aeba4b03af66f96bf4510c31c8bb02e"
+    },
+    {
+      "path": "certificates-windows/reports/avoidance-patrols-0-1-1-sync.json.xz",
+      "bytes": 65072,
+      "sha256": "5f840cbb5bd80128f69fbfb619a887cae00c614bbc3085f6bedf70c6d6fd98e7"
+    },
+    {
+      "path": "certificates-windows/reports/avoidance-patrols-1-0-1-sync-refused.json.xz",
+      "bytes": 17284,
+      "sha256": "25aedefb79b6688d4e4b357ff95692b1dcd46ef8155555cf868b801824cb5921"
+    },
+    {
+      "path": "certificates-windows/reports.json",
+      "bytes": 2128,
+      "sha256": "d5dde8c7c5139a2e9fd4cbfccd044f526a4bde9e932d06e07b32989651841d51"
+    },
+    {
+      "path": "certificates-windows/source/modules/rgn-studio/CMakeLists.txt",
+      "bytes": 73699,
+      "sha256": "f6580a45f059cad92b7538b0883a8ebb89baadd72a4366a121b71ab5cb66777b"
+    },
+    {
+      "path": "certificates-windows/source/modules/rgn-studio/examples/campaign/avoidance-patrols.json",
+      "bytes": 4513,
+      "sha256": "4032d57fea35ed820f37321d40dadbe1c1b02a96453f82f582df0b1a8de83476"
+    },
+    {
+      "path": "certificates-windows/source/modules/rgn-studio/examples/campaign/flight-swarm.json",
+      "bytes": 9044,
+      "sha256": "66eec8e5576817368629957e5d8568da9d78ede6be534f0f4f1216eb95d3352a"
+    },
+    {
+      "path": "certificates-windows/source/modules/rgn-studio/tests/runner_intent_step_tests.cpp",
+      "bytes": 17053,
+      "sha256": "fc82237c52a318f8de585ca20628538cd85ac3ccb8374990e9a56f0666b2793e"
+    },
+    {
+      "path": "cohort.py",
+      "bytes": 3357,
+      "sha256": "bd12b6565aba5d2bccf0e527e4abf7b4172578de3b9da40d519e4b21f9c35cc0"
+    },
+    {
+      "path": "cohort_final.py",
+      "bytes": 4096,
+      "sha256": "40e9d1662633d2b8db89b3719db4a18b3ce4532cf23af03be2e3f93a13a3f36b"
+    },
+    {
+      "path": "diagnostic.txt",
+      "bytes": 4558,
+      "sha256": "0b0f5ed249bc79b013b911c70687dc5c9bfd78fb03a4d4a7230e81ac6a748563"
+    },
+    {
+      "path": "early-route-comparison.json",
+      "bytes": 4375,
+      "sha256": "6296d568495fd695f5d5a5e02624eb0a58effa62ddab2315ff691d15cc845e98"
+    },
+    {
+      "path": "evidence_notes.md",
+      "bytes": 1726,
+      "sha256": "ab0d04af16daf63038ccbba63b78c0b102480b14caff7013bb5c1451d0aed0cf"
+    },
+    {
+      "path": "final-linux/command.json",
+      "bytes": 1156,
+      "sha256": "e3d8705a9e0d39df1f1866dbd2853e902462332ab1266909ab88c5c6d4633cf5"
+    },
+    {
+      "path": "final-linux/development/20261103-054009-957c5a5f/build.log",
+      "bytes": 11742,
+      "sha256": "da8f146c361a91c6b28468450e6047072a6bf0bc91029d9aaaaac4aa3ae8ca16"
+    },
+    {
+      "path": "final-linux/development/20261103-054009-957c5a5f/catalog.log",
+      "bytes": 515694,
+      "sha256": "087a02451e0ddb1823976ed902a998cece3428b9a6821294c8004962c82e0961"
+    },
+    {
+      "path": "final-linux/development/20261103-054009-957c5a5f/diff.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "final-linux/development/20261103-054009-957c5a5f/regression.json",
+      "bytes": 13660,
+      "sha256": "877fe4d4f457fd393dadebb3e535eae058874c9b33301a0728cb3f40b593b46c"
+    },
+    {
+      "path": "final-linux/development/20261103-054009-957c5a5f/revision.log",
+      "bytes": 41,
+      "sha256": "436d0a9e3085d906982823ee28cdffed79928fab39ef2a04a528c30ac06f0403"
+    },
+    {
+      "path": "final-linux/development/20261103-054009-957c5a5f/tests.log",
+      "bytes": 1263,
+      "sha256": "cf727839333e3f4abd5a0984d7e56bdc004113078876b1a3b0eecabbfd6f363e"
+    },
+    {
+      "path": "final-linux/development/20261103-054009-957c5a5f/tests.xml",
+      "bytes": 4274,
+      "sha256": "253ffd8da5a4e179204bb543b9cd56909a6428a4cec17696f9f9a984fdf38987"
+    },
+    {
+      "path": "final-linux/development.log",
+      "bytes": 361,
+      "sha256": "c6269ba690c5e78cd40637638cf4b7e204d2406f336a1fb248c3f57911939d5e"
+    },
+    {
+      "path": "final-linux/images.json",
+      "bytes": 776,
+      "sha256": "f38ea03897a15adc75c4ba9e599bc7cffe8e9ce4da6611dc795ae0f6c6762af5"
+    },
+    {
+      "path": "final-linux/inputs.json",
+      "bytes": 916,
+      "sha256": "4554569550a5aacc35d8faf33df3c6844f60baf89a69c330a05a3abfa31578da"
+    },
+    {
+      "path": "final-linux/native.log",
+      "bytes": 7954,
+      "sha256": "47dff5063226bdb61d81b21f072efb6e083925148bede3f5bb3559bfab67d9eb"
+    },
+    {
+      "path": "final-linux/reports/intent-step-contracts/avoidance-patrols-0-0-0-async.json.xz",
+      "bytes": 62212,
+      "sha256": "c877854fddc5f22a90a1db93bff3510ac6045605dd47f39955bfcb2a6382ed59"
+    },
+    {
+      "path": "final-linux/reports/intent-step-contracts/avoidance-patrols-0-0-0-sync.json.xz",
+      "bytes": 62192,
+      "sha256": "bfd341acb8598a1b69095f37b6a1700602885f15df52d5c5358e8ee34d49296f"
+    },
+    {
+      "path": "final-linux/reports/intent-step-contracts/avoidance-patrols-0-1-0-async.json.xz",
+      "bytes": 64652,
+      "sha256": "ebf18d1516dde714210985af5a901da281e50c49c8f1b5f4aff926f4aa9b538d"
+    },
+    {
+      "path": "final-linux/reports/intent-step-contracts/avoidance-patrols-0-1-0-sync.json.xz",
+      "bytes": 64668,
+      "sha256": "24647b78bfee0915a01c7a15c5cec1316893d6929cde624a48abe723be4ea116"
+    },
+    {
+      "path": "final-linux/reports/intent-step-contracts/avoidance-patrols-1-0-0-async.json.xz",
+      "bytes": 61300,
+      "sha256": "c76c0a7bcd7d1af2d86afe9a8490794d30fff8f018cb19756037f6f874ec51d7"
+    },
+    {
+      "path": "final-linux/reports/intent-step-contracts/avoidance-patrols-1-0-0-sync.json.xz",
+      "bytes": 61256,
+      "sha256": "71c6c08f40d2414d26b0c74e52332afad7a932fffd5c3bb606b4fe76e8ff627c"
+    },
+    {
+      "path": "final-linux/reports/intent-step-contracts/avoidance-patrols-1-1-0-async.json.xz",
+      "bytes": 64744,
+      "sha256": "8a4fc458776caba7bfa4be9161efadeb1162e90af18917f2dee131c74d4c9ad5"
+    },
+    {
+      "path": "final-linux/reports/intent-step-contracts/avoidance-patrols-1-1-0-sync.json.xz",
+      "bytes": 64752,
+      "sha256": "3790c048b247b61e7c53b1df5918a4e3961472b81298f5099b3825924d26c7ac"
+    },
+    {
+      "path": "final-linux/reports/intent-step-contracts/flight-swarm-0-0-0-async.json.xz",
+      "bytes": 169288,
+      "sha256": "9c2cf3adb47ebbb252d30735d7c35d4ce0cc7b0c0fd1507cd5f6c2a4433b206c"
+    },
+    {
+      "path": "final-linux/reports/intent-step-contracts/flight-swarm-0-0-0-sync.json.xz",
+      "bytes": 169320,
+      "sha256": "7ca2021b8df3ced0914bf82f23ed44e1fe120f71a6e2bf7cd2b80ca10db311fb"
+    },
+    {
+      "path": "final-linux/reports/intent-step-contracts/flight-swarm-0-1-0-async.json.xz",
+      "bytes": 169492,
+      "sha256": "a98b1b8c9a3708f679863f823914df87fc3877f2dad9bac6bd0d47df7fee15e8"
+    },
+    {
+      "path": "final-linux/reports/intent-step-contracts/flight-swarm-0-1-0-sync.json.xz",
+      "bytes": 169496,
+      "sha256": "af1d1a9ee2e8b042f8c9873ae705697c037792d19aa8d4e7d360dd8594988ca8"
+    },
+    {
+      "path": "final-linux/reports/intent-step-contracts/flight-swarm-1-0-0-async.json.xz",
+      "bytes": 169164,
+      "sha256": "3a6d67abe8f2a7814f76e1df2793f82b50ee0766aa7c061b33138cb5af0a6c26"
+    },
+    {
+      "path": "final-linux/reports/intent-step-contracts/flight-swarm-1-0-0-sync.json.xz",
+      "bytes": 169144,
+      "sha256": "a638ca6206bab0dc092bc208d6ed4b2dd3d57c88bbdb7d54a4a26105137e913e"
+    },
+    {
+      "path": "final-linux/reports/intent-step-contracts/flight-swarm-1-1-0-async.json.xz",
+      "bytes": 169860,
+      "sha256": "5130b34350c5708d542f7440c9c85f8023805e197b5dd73eb8cd23e42d5c7e51"
+    },
+    {
+      "path": "final-linux/reports/intent-step-contracts/flight-swarm-1-1-0-sync.json.xz",
+      "bytes": 169860,
+      "sha256": "91056ff55c4e1bb2aaaab258bd36bafbb392a50b7365a47d679798d98da18e2e"
+    },
+    {
+      "path": "final-linux/reports/intent-step-stopping-contracts/avoidance-patrols-0-0-1-async.json.xz",
+      "bytes": 57856,
+      "sha256": "3c4ea216d18ec8f4988b83ba918ad285f04c0d2109db1ae2ea85679c8d791073"
+    },
+    {
+      "path": "final-linux/reports/intent-step-stopping-contracts/avoidance-patrols-0-0-1-sync.json.xz",
+      "bytes": 57768,
+      "sha256": "2327c8ad9f11549ef384a8872f7ad2ec761d01bc0924a66b3842c57e0213eec7"
+    },
+    {
+      "path": "final-linux/reports/intent-step-stopping-contracts/avoidance-patrols-0-1-1-async.json.xz",
+      "bytes": 64984,
+      "sha256": "8374bd3f4dd85b0a62bbe5a444ffe1976cbd79789124478dd4217a4fe0f59510"
+    },
+    {
+      "path": "final-linux/reports/intent-step-stopping-contracts/avoidance-patrols-0-1-1-sync.json.xz",
+      "bytes": 65024,
+      "sha256": "3ad9011791c48bff16d2dd37db6fa293eec218760714d396b4d91adfe819a405"
+    },
+    {
+      "path": "final-linux/reports/intent-step-stopping-contracts/avoidance-patrols-1-0-1-async.json.xz",
+      "bytes": 59952,
+      "sha256": "71828cceb2d43a588b9d46e8aadae1b499b274f795a9443cf6ce6a5f6dca3202"
+    },
+    {
+      "path": "final-linux/reports/intent-step-stopping-contracts/avoidance-patrols-1-0-1-sync.json.xz",
+      "bytes": 59980,
+      "sha256": "6869768d6f0047cd97925a5a673b99edd5c54a93d65442b05faf920ee0c630fe"
+    },
+    {
+      "path": "final-linux/reports/intent-step-stopping-contracts/avoidance-patrols-1-1-1-async.json.xz",
+      "bytes": 64156,
+      "sha256": "fb1181cfaae0e91b9b6dacb63e7c72c55881a1e76000b5dc5191170f5c48c879"
+    },
+    {
+      "path": "final-linux/reports/intent-step-stopping-contracts/avoidance-patrols-1-1-1-sync.json.xz",
+      "bytes": 64224,
+      "sha256": "0400446367ecd751d5241e76631cde4b7c0947a53571e31d83a5b97e9aeb5f28"
+    },
+    {
+      "path": "final-linux/reports/intent-step-stopping-contracts/flight-swarm-0-0-1-async.json.xz",
+      "bytes": 168632,
+      "sha256": "1d5de3948bc8d0a3dd53ef7fc890e16fa6e2d4eaf176f21144ab330bd0859125"
+    },
+    {
+      "path": "final-linux/reports/intent-step-stopping-contracts/flight-swarm-0-0-1-sync.json.xz",
+      "bytes": 168600,
+      "sha256": "05c8fd14c523562eacdf44b78dc47e7f88a10c354c5f88ee02b448b512b7a8a9"
+    },
+    {
+      "path": "final-linux/reports/intent-step-stopping-contracts/flight-swarm-0-1-1-async.json.xz",
+      "bytes": 168976,
+      "sha256": "058c20fbcbe7eff531530b123d8d79312ad677d4540e301d029b954aba8a2f75"
+    },
+    {
+      "path": "final-linux/reports/intent-step-stopping-contracts/flight-swarm-0-1-1-sync.json.xz",
+      "bytes": 169000,
+      "sha256": "5febbe075ac643595f996fb9d65a402023b0052792fc0381c1548e778180b37c"
+    },
+    {
+      "path": "final-linux/reports/intent-step-stopping-contracts/flight-swarm-1-0-1-async.json.xz",
+      "bytes": 168580,
+      "sha256": "9d8840521c6f45a4589839ba00622c614f2b1a6f01cc68a336670a87a66d5b30"
+    },
+    {
+      "path": "final-linux/reports/intent-step-stopping-contracts/flight-swarm-1-0-1-sync.json.xz",
+      "bytes": 168592,
+      "sha256": "df795ceb40e4fd72e084fb5b9a4d67ace43f0820d981da77af2628453350d29f"
+    },
+    {
+      "path": "final-linux/reports/intent-step-stopping-contracts/flight-swarm-1-1-1-async.json.xz",
+      "bytes": 169168,
+      "sha256": "0c44e2578c620701c2b666d56905018eb286e418dd9160e6255a2274a182949a"
+    },
+    {
+      "path": "final-linux/reports/intent-step-stopping-contracts/flight-swarm-1-1-1-sync.json.xz",
+      "bytes": 169164,
+      "sha256": "9dbf0abd52753572a9feebb67cd232a477025c69f13c574a7581ddedd61360e1"
+    },
+    {
+      "path": "final-linux/reports.json",
+      "bytes": 12012,
+      "sha256": "72c048b9925a1e41d1a8adb0b36c48cd50617bc42d6c99396058533e5f9cd867"
+    },
+    {
+      "path": "final-linux/source/modules/rgn-engine/include/rgn/motion/avoidance/physical_avoidance_intents.h",
+      "bytes": 5796,
+      "sha256": "cc5b21f431b58e4bfb4270058a7376da01fd494e0bac8a5ccf2f686b401270bb"
+    },
+    {
+      "path": "final-linux/source/modules/rgn-engine/src/motion/avoidance/intents/motion_intent_step.cpp",
+      "bytes": 5403,
+      "sha256": "81aaa94b22486bf778fca9ff3eed0943df0c080549aace34154eb8daba3a41c4"
+    },
+    {
+      "path": "final-linux/source/modules/rgn-engine/tests/physical_intent_tests.cpp",
+      "bytes": 30844,
+      "sha256": "6cfa30d0243fca8171137e1f9028f158320872c62d86e0ab3d501784a176bc8c"
+    },
+    {
+      "path": "final-linux/source/modules/rgn-studio/CMakeLists.txt",
+      "bytes": 73582,
+      "sha256": "24bc6b1f49e83388120af74348c1c5abe5682dec88d3b5da6b98ee4beb22c097"
+    },
+    {
+      "path": "final-linux/source/modules/rgn-studio/examples/campaign/avoidance-patrols.json",
+      "bytes": 4513,
+      "sha256": "4032d57fea35ed820f37321d40dadbe1c1b02a96453f82f582df0b1a8de83476"
+    },
+    {
+      "path": "final-linux/source/modules/rgn-studio/examples/campaign/flight-swarm.json",
+      "bytes": 9044,
+      "sha256": "66eec8e5576817368629957e5d8568da9d78ede6be534f0f4f1216eb95d3352a"
+    },
+    {
+      "path": "final-linux/source/modules/rgn-studio/tests/runner_intent_step_tests.cpp",
+      "bytes": 10251,
+      "sha256": "894e5a7380d37011abcfc888709009208f12f93b99012e8f64538a68ca2691ff"
+    },
+    {
+      "path": "final-windows/command.json",
+      "bytes": 1287,
+      "sha256": "a5bd0235044a5958a342888eb97b06facd40be817bbb85bf5023efd4372b2c2f"
+    },
+    {
+      "path": "final-windows/development/20261103-053953-749dee09/build.log",
+      "bytes": 11967,
+      "sha256": "9817b2d6ea93158cd4c43c08ef1ba6948fc8f1824c002c44c40dc85c4982b265"
+    },
+    {
+      "path": "final-windows/development/20261103-053953-749dee09/catalog.log",
+      "bytes": 530568,
+      "sha256": "b28042844f5952370598cd9c04fbd00c668882029fdc69b5976b10d041361a77"
+    },
+    {
+      "path": "final-windows/development/20261103-053953-749dee09/diff.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "final-windows/development/20261103-053953-749dee09/regression.json",
+      "bytes": 16957,
+      "sha256": "6509f0b111674a874e2ecabcf034f85a823787320cf5fb8ba8b0c4906359bce0"
+    },
+    {
+      "path": "final-windows/development/20261103-053953-749dee09/revision.log",
+      "bytes": 41,
+      "sha256": "436d0a9e3085d906982823ee28cdffed79928fab39ef2a04a528c30ac06f0403"
+    },
+    {
+      "path": "final-windows/development/20261103-053953-749dee09/tests.log",
+      "bytes": 1123,
+      "sha256": "10283af2756803aba64d28257348a8e2d62f19fc97aeee947a73aca507e36c4b"
+    },
+    {
+      "path": "final-windows/development/20261103-053953-749dee09/tests.xml",
+      "bytes": 4345,
+      "sha256": "5dc32c1df0ebcfec7f1db5b51c96d26f576358fb6a75a4435b7c65da4ed45f4e"
+    },
+    {
+      "path": "final-windows/development.log",
+      "bytes": 429,
+      "sha256": "f25afedf89a714c685e3a5fdf70cb3591b3268f003c2f6085f473a58cf9b9023"
+    },
+    {
+      "path": "final-windows/images.json",
+      "bytes": 776,
+      "sha256": "38397092b9a22a744362632a7ec252b5e5cbc5ab9a8c4ac83c45f20a54250344"
+    },
+    {
+      "path": "final-windows/inputs.json",
+      "bytes": 916,
+      "sha256": "4554569550a5aacc35d8faf33df3c6844f60baf89a69c330a05a3abfa31578da"
+    },
+    {
+      "path": "final-windows/native.log",
+      "bytes": 8201,
+      "sha256": "dac1d4dfe48c80edee57b411e677ef0b6f55c5e058d9620b2897ed657731985f"
+    },
+    {
+      "path": "final-windows/reports/intent-step-contracts/avoidance-patrols-0-0-0-async.json.xz",
+      "bytes": 62240,
+      "sha256": "d0b5dc60b65bbed2fdbc0cc137af85efef93168233ebf35f8dd48ed8e6a24d87"
+    },
+    {
+      "path": "final-windows/reports/intent-step-contracts/avoidance-patrols-0-0-0-sync.json.xz",
+      "bytes": 62236,
+      "sha256": "b111b2f5e72d93fa1f9cec1e710a3bf43c0a4ceff4b027c0847eaf814976bdd2"
+    },
+    {
+      "path": "final-windows/reports/intent-step-contracts/avoidance-patrols-0-1-0-async.json.xz",
+      "bytes": 64656,
+      "sha256": "947545999c147f38a283fa5b4dbb8027b91fca182ddcf83010f2c22af039846b"
+    },
+    {
+      "path": "final-windows/reports/intent-step-contracts/avoidance-patrols-0-1-0-sync.json.xz",
+      "bytes": 64628,
+      "sha256": "65088c68163a970b312c5d851184b3597db4941d616ed30dcd3c6141b0c6be92"
+    },
+    {
+      "path": "final-windows/reports/intent-step-contracts/avoidance-patrols-1-0-0-async.json.xz",
+      "bytes": 61244,
+      "sha256": "5cba6341ad16e4303267930639e52d43b9262fb267ebc5659ce811a6c9a75781"
+    },
+    {
+      "path": "final-windows/reports/intent-step-contracts/avoidance-patrols-1-0-0-sync.json.xz",
+      "bytes": 61276,
+      "sha256": "178458b29b0c39b77348967cb855b83b152b6d89eefdf7b8cbc05f1eced6e22a"
+    },
+    {
+      "path": "final-windows/reports/intent-step-contracts/avoidance-patrols-1-1-0-async.json.xz",
+      "bytes": 64688,
+      "sha256": "135d7c87df6cfcc0c1289490466af5d835fed9370463e497db3a093030e8e384"
+    },
+    {
+      "path": "final-windows/reports/intent-step-contracts/avoidance-patrols-1-1-0-sync.json.xz",
+      "bytes": 64676,
+      "sha256": "16c5db6fbff1021729e824cd9d80620bbf55d3a4c075cb0da75d8a65301bde2c"
+    },
+    {
+      "path": "final-windows/reports/intent-step-contracts/flight-swarm-0-0-0-async.json.xz",
+      "bytes": 169364,
+      "sha256": "879c20cb19d04f50e9318bcde9ae607c59ee872014938fba835d166f0d5ddf3d"
+    },
+    {
+      "path": "final-windows/reports/intent-step-contracts/flight-swarm-0-0-0-sync.json.xz",
+      "bytes": 169300,
+      "sha256": "af9f8213e866235246334d3a92b0ca5a122e5d8dfd12a0081bd6512556146f97"
+    },
+    {
+      "path": "final-windows/reports/intent-step-contracts/flight-swarm-0-1-0-async.json.xz",
+      "bytes": 169456,
+      "sha256": "e12e94851fb75cf1d8ec33d6dae8e8add56348ce1d438a38bd8ba768ed32c4d9"
+    },
+    {
+      "path": "final-windows/reports/intent-step-contracts/flight-swarm-0-1-0-sync.json.xz",
+      "bytes": 169488,
+      "sha256": "2c6c756d32991c1c83db9eb6f6efd00e282bb4937ea1493fcd9314cc94b10186"
+    },
+    {
+      "path": "final-windows/reports/intent-step-contracts/flight-swarm-1-0-0-async.json.xz",
+      "bytes": 169232,
+      "sha256": "d0fd92295610d2e6e049c9014632d09132b2d676628b5122a967da34eb20150d"
+    },
+    {
+      "path": "final-windows/reports/intent-step-contracts/flight-swarm-1-0-0-sync.json.xz",
+      "bytes": 169180,
+      "sha256": "983e9d0399519bf7f23aaec59e715de213827fb98eeaf6f5ddec4d74cd7f4dd2"
+    },
+    {
+      "path": "final-windows/reports/intent-step-contracts/flight-swarm-1-1-0-async.json.xz",
+      "bytes": 169844,
+      "sha256": "4828582f998c3aa62e460962e268d4add6846712395651aab9f1ac5c97d38fb8"
+    },
+    {
+      "path": "final-windows/reports/intent-step-contracts/flight-swarm-1-1-0-sync.json.xz",
+      "bytes": 169860,
+      "sha256": "ea632d2e75b6e8c4197513f8a2c3a379fc2d86dfd9889e8a83c4f96717288482"
+    },
+    {
+      "path": "final-windows/reports/intent-step-stopping-contracts/avoidance-patrols-0-0-1-async.json.xz",
+      "bytes": 57796,
+      "sha256": "1ea61d01485a03e01a99b3e142ea017bb6ad351946fd0abbb92af20fc239a591"
+    },
+    {
+      "path": "final-windows/reports/intent-step-stopping-contracts/avoidance-patrols-0-0-1-sync.json.xz",
+      "bytes": 57804,
+      "sha256": "aa60e5238985aac1ad19679aedeca50ac2a998e436e788224f4824cf081a9c55"
+    },
+    {
+      "path": "final-windows/reports/intent-step-stopping-contracts/avoidance-patrols-0-1-1-async.json.xz",
+      "bytes": 65048,
+      "sha256": "a89297307647845638b68bbe28c4f400b2aa5697c5ea2989edbd1a01b5428cc6"
+    },
+    {
+      "path": "final-windows/reports/intent-step-stopping-contracts/avoidance-patrols-0-1-1-sync.json.xz",
+      "bytes": 65020,
+      "sha256": "af1f93fd0e59e18064e64ccf25d35ce3fd5e65c35807da3e354f33428fe8303e"
+    },
+    {
+      "path": "final-windows/reports/intent-step-stopping-contracts/avoidance-patrols-1-0-1-async.json.xz",
+      "bytes": 59944,
+      "sha256": "dd709ce63b27b4a5a69693b5af795a12fb5793857f9da6df827e3fa1969df6a4"
+    },
+    {
+      "path": "final-windows/reports/intent-step-stopping-contracts/avoidance-patrols-1-0-1-sync.json.xz",
+      "bytes": 59972,
+      "sha256": "31cfff7adcb58b051f24d50d6831219518d02a0f98f333a898bff9f753013930"
+    },
+    {
+      "path": "final-windows/reports/intent-step-stopping-contracts/avoidance-patrols-1-1-1-async.json.xz",
+      "bytes": 64152,
+      "sha256": "d2647400e99ffb27a4b6c03d4052b80f31ca13edf0804eb9085e39041bd4439f"
+    },
+    {
+      "path": "final-windows/reports/intent-step-stopping-contracts/avoidance-patrols-1-1-1-sync.json.xz",
+      "bytes": 64096,
+      "sha256": "5decc48224d35a1bf0acb311fa279a0cd40c9e3e64dd2d1ebf55eddd55a55b10"
+    },
+    {
+      "path": "final-windows/reports/intent-step-stopping-contracts/flight-swarm-0-0-1-async.json.xz",
+      "bytes": 168632,
+      "sha256": "90c62e3151923ee085a022d6678c485b16163c1ddadcde0d2f5ca193745317c0"
+    },
+    {
+      "path": "final-windows/reports/intent-step-stopping-contracts/flight-swarm-0-0-1-sync.json.xz",
+      "bytes": 168600,
+      "sha256": "27975f44fff588cc75009e574f3768bb9d5fc974e92b12f4475068de785a1c48"
+    },
+    {
+      "path": "final-windows/reports/intent-step-stopping-contracts/flight-swarm-0-1-1-async.json.xz",
+      "bytes": 168924,
+      "sha256": "2f25a0f0f0b7d894f4a932aa92bdf6050f11c0c8aad44061a0f87fd0f561548b"
+    },
+    {
+      "path": "final-windows/reports/intent-step-stopping-contracts/flight-swarm-0-1-1-sync.json.xz",
+      "bytes": 168980,
+      "sha256": "d3eda306ec163a86c4344cde82c27de94d370ad4602c0d3b0f39e30321ea7025"
+    },
+    {
+      "path": "final-windows/reports/intent-step-stopping-contracts/flight-swarm-1-0-1-async.json.xz",
+      "bytes": 168568,
+      "sha256": "a53a6cfdc3e5c6ef6a2caae01ba7942dd36ca884891289245db2911005cc5be1"
+    },
+    {
+      "path": "final-windows/reports/intent-step-stopping-contracts/flight-swarm-1-0-1-sync.json.xz",
+      "bytes": 168548,
+      "sha256": "c16ac99120fe0104f03a29b050bac13c18c9dfe74d0f83750f985e8a80af8d46"
+    },
+    {
+      "path": "final-windows/reports/intent-step-stopping-contracts/flight-swarm-1-1-1-async.json.xz",
+      "bytes": 169140,
+      "sha256": "52a6d2bfe3284fcd36222dd0645095c64915386afe2a488a09d9dd73bd4db4b7"
+    },
+    {
+      "path": "final-windows/reports/intent-step-stopping-contracts/flight-swarm-1-1-1-sync.json.xz",
+      "bytes": 169148,
+      "sha256": "bc5bca4d61b57d33bf0865472733d201cc90f9e14e08bc8cd5d6ecae63a6cc76"
+    },
+    {
+      "path": "final-windows/reports.json",
+      "bytes": 14476,
+      "sha256": "e544b1789564d76155a1b307172b387028250509acca32e2d35cfe7fcf2e3521"
+    },
+    {
+      "path": "final-windows/source/modules/rgn-engine/include/rgn/motion/avoidance/physical_avoidance_intents.h",
+      "bytes": 5796,
+      "sha256": "cc5b21f431b58e4bfb4270058a7376da01fd494e0bac8a5ccf2f686b401270bb"
+    },
+    {
+      "path": "final-windows/source/modules/rgn-engine/src/motion/avoidance/intents/motion_intent_step.cpp",
+      "bytes": 5403,
+      "sha256": "81aaa94b22486bf778fca9ff3eed0943df0c080549aace34154eb8daba3a41c4"
+    },
+    {
+      "path": "final-windows/source/modules/rgn-engine/tests/physical_intent_tests.cpp",
+      "bytes": 30844,
+      "sha256": "6cfa30d0243fca8171137e1f9028f158320872c62d86e0ab3d501784a176bc8c"
+    },
+    {
+      "path": "final-windows/source/modules/rgn-studio/CMakeLists.txt",
+      "bytes": 73582,
+      "sha256": "24bc6b1f49e83388120af74348c1c5abe5682dec88d3b5da6b98ee4beb22c097"
+    },
+    {
+      "path": "final-windows/source/modules/rgn-studio/examples/campaign/avoidance-patrols.json",
+      "bytes": 4513,
+      "sha256": "4032d57fea35ed820f37321d40dadbe1c1b02a96453f82f582df0b1a8de83476"
+    },
+    {
+      "path": "final-windows/source/modules/rgn-studio/examples/campaign/flight-swarm.json",
+      "bytes": 9044,
+      "sha256": "66eec8e5576817368629957e5d8568da9d78ede6be534f0f4f1216eb95d3352a"
+    },
+    {
+      "path": "final-windows/source/modules/rgn-studio/tests/runner_intent_step_tests.cpp",
+      "bytes": 10251,
+      "sha256": "894e5a7380d37011abcfc888709009208f12f93b99012e8f64538a68ca2691ff"
+    },
+    {
+      "path": "first-probe-math.json",
+      "bytes": 703,
+      "sha256": "603f546ab47030dc046cb01561cdfcaf8e34f84b186bb7d271f1239ab1b6f8a4"
+    },
+    {
+      "path": "format.json",
+      "bytes": 776,
+      "sha256": "6b8f2394aea120dfe5cf876835be8391f5ec470f888e0f149a58b8f754cd4e7d"
+    },
+    {
+      "path": "format.py",
+      "bytes": 811,
+      "sha256": "92cde0dacca775fae14a638d9ff4f9a736bb12fe41f753961f577163fa0ab059"
+    },
+    {
+      "path": "motion_intent_step.before.cpp",
+      "bytes": 5111,
+      "sha256": "76fbba0f0d5dabc94630c41b8e516a2c7b7ca003a65991be3f823f73f5295fb7"
+    },
+    {
+      "path": "motion_intent_step.candidate.cpp",
+      "bytes": 5077,
+      "sha256": "b08185c0de722e99510a597b3936dff0c3b2d3a6def81bf3b3034953d9c4747d"
+    },
+    {
+      "path": "native-inputs/modules/rgn-engine/internal/rgn/motion/control/controller_intent_access.h",
+      "bytes": 2925,
+      "sha256": "40e68b42acf96ec541765862d30abaf43d20c4fa1f9bb28a463f8df294ebe8b0"
+    },
+    {
+      "path": "native-inputs/modules/rgn-engine/internal/rgn/motion/control/velocity_envelope.h",
+      "bytes": 9170,
+      "sha256": "1784b080748766a019b53372da102e9fd63192e59cc05327e9edb67eb0000205"
+    },
+    {
+      "path": "native-inputs/modules/rgn-engine/internal/rgn/motion/control/velocity_intent.h",
+      "bytes": 5125,
+      "sha256": "111519ebdd102415360fc74baa6e27b5be04811d83f1312e6382f8868a16a7ec"
+    },
+    {
+      "path": "native-inputs/modules/rgn-engine/src/motion/control/movement_controller.cpp",
+      "bytes": 31268,
+      "sha256": "2d3356bf9bba1a5192b7e9d092e949267a73bb49c114b058bdb729ce484c7eaa"
+    },
+    {
+      "path": "native-inputs/modules/rgn-engine/src/motion/control/movement_prediction.cpp",
+      "bytes": 8681,
+      "sha256": "09462a5083837afee0c3801472a8cd5b55b60e6e582c6d380994d8b49ff0d830"
+    },
+    {
+      "path": "native-inputs.json",
+      "bytes": 1128,
+      "sha256": "acf806322f01ee69eb8ce16b2064b8832fb9309d5496bee65db0024ea8797ebd"
+    },
+    {
+      "path": "nominal-red-linux/command.json",
+      "bytes": 1064,
+      "sha256": "569390b56152ff763e56d432e5253d493a000ceba0f93c73eb789808103722a5"
+    },
+    {
+      "path": "nominal-red-linux/development/20261103-052933-a201c898/build.log",
+      "bytes": 1189,
+      "sha256": "ddccadbf2b3c7774f3de05dd559a24bfb4b25b9676d47fa6a1f8055df7986c98"
+    },
+    {
+      "path": "nominal-red-linux/development/20261103-052933-a201c898/catalog.log",
+      "bytes": 515694,
+      "sha256": "087a02451e0ddb1823976ed902a998cece3428b9a6821294c8004962c82e0961"
+    },
+    {
+      "path": "nominal-red-linux/development/20261103-052933-a201c898/diff.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "nominal-red-linux/development/20261103-052933-a201c898/regression.json",
+      "bytes": 12645,
+      "sha256": "85a90c7b4866f35074942714e7e186511d97876758f844c88cbf511b8a0ec892"
+    },
+    {
+      "path": "nominal-red-linux/development/20261103-052933-a201c898/revision.log",
+      "bytes": 41,
+      "sha256": "436d0a9e3085d906982823ee28cdffed79928fab39ef2a04a528c30ac06f0403"
+    },
+    {
+      "path": "nominal-red-linux/development/20261103-052933-a201c898/tests.log",
+      "bytes": 566,
+      "sha256": "2e3c8866efda194c9762e1a48f3f196ff9a4edb2604ffbef4308399131659fea"
+    },
+    {
+      "path": "nominal-red-linux/development/20261103-052933-a201c898/tests.xml",
+      "bytes": 443,
+      "sha256": "9c0014969585ca686c73a0a14bc4422813e212d97459a77d47cfcbd368be8c49"
+    },
+    {
+      "path": "nominal-red-linux/development.log",
+      "bytes": 500,
+      "sha256": "45f442151040a3599561241ffebd22fc7516f35664563da6c0b2e4cf74ef7f48"
+    },
+    {
+      "path": "nominal-red-linux/inputs.json",
+      "bytes": 766,
+      "sha256": "050c9466718914e76b185965c980cd347c9248a7c896a2a98467c61b7e121596"
+    },
+    {
+      "path": "nominal-red-linux/native.log",
+      "bytes": 882,
+      "sha256": "85e4548fc869207c1e9644c588bfb01c9bdaabe69d179fe8f39087c4f8d73d0e"
+    },
+    {
+      "path": "nominal-red-linux/reports.json",
+      "bytes": 51,
+      "sha256": "de3a60ed24970524cb6da2e6159f7c3bf15a31abb0ca787bc6180be05b61349b"
+    },
+    {
+      "path": "nominal-red-linux/source/modules/rgn-engine/src/motion/avoidance/intents/motion_intent_step.cpp",
+      "bytes": 5111,
+      "sha256": "76fbba0f0d5dabc94630c41b8e516a2c7b7ca003a65991be3f823f73f5295fb7"
+    },
+    {
+      "path": "nominal-red-linux/source/modules/rgn-engine/tests/physical_intent_tests.cpp",
+      "bytes": 31268,
+      "sha256": "b8c7081816dd6b40a37ebe6a8393077051b05651077b4b37c972f9a1de3d9e44"
+    },
+    {
+      "path": "nominal-red-linux/source/modules/rgn-studio/CMakeLists.txt",
+      "bytes": 73582,
+      "sha256": "24bc6b1f49e83388120af74348c1c5abe5682dec88d3b5da6b98ee4beb22c097"
+    },
+    {
+      "path": "nominal-red-linux/source/modules/rgn-studio/examples/campaign/avoidance-patrols.json",
+      "bytes": 4513,
+      "sha256": "4032d57fea35ed820f37321d40dadbe1c1b02a96453f82f582df0b1a8de83476"
+    },
+    {
+      "path": "nominal-red-linux/source/modules/rgn-studio/examples/campaign/flight-swarm.json",
+      "bytes": 9044,
+      "sha256": "66eec8e5576817368629957e5d8568da9d78ede6be534f0f4f1216eb95d3352a"
+    },
+    {
+      "path": "nominal-red-linux/source/modules/rgn-studio/tests/runner_intent_step_tests.cpp",
+      "bytes": 10251,
+      "sha256": "894e5a7380d37011abcfc888709009208f12f93b99012e8f64538a68ca2691ff"
+    },
+    {
+      "path": "nominal-red-windows/command.json",
+      "bytes": 1195,
+      "sha256": "78d59381a92c631834ce10c9bc6a8ecf0c248144ad74f52609271e2bde235e2a"
+    },
+    {
+      "path": "nominal-red-windows/development/20261103-052915-06567bfd/build.log",
+      "bytes": 1207,
+      "sha256": "12cd79d7b6b58521a15312b5da941589fceb63621da41ad97b0a62c18ec2df59"
+    },
+    {
+      "path": "nominal-red-windows/development/20261103-052915-06567bfd/catalog.log",
+      "bytes": 530568,
+      "sha256": "b28042844f5952370598cd9c04fbd00c668882029fdc69b5976b10d041361a77"
+    },
+    {
+      "path": "nominal-red-windows/development/20261103-052915-06567bfd/diff.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "nominal-red-windows/development/20261103-052915-06567bfd/regression.json",
+      "bytes": 15994,
+      "sha256": "518bc154cfd47a1165fe312ad0551190a9a528e747ac7d0dd7d4b644edd98d36"
+    },
+    {
+      "path": "nominal-red-windows/development/20261103-052915-06567bfd/revision.log",
+      "bytes": 41,
+      "sha256": "436d0a9e3085d906982823ee28cdffed79928fab39ef2a04a528c30ac06f0403"
+    },
+    {
+      "path": "nominal-red-windows/development/20261103-052915-06567bfd/tests.log",
+      "bytes": 426,
+      "sha256": "e915cd0f090535de1fabaa20d90265f87bff4468867ee1697b91be6fdccaf735"
+    },
+    {
+      "path": "nominal-red-windows/development/20261103-052915-06567bfd/tests.xml",
+      "bytes": 462,
+      "sha256": "3d22bf601c858bee35e9e8875e4cf9cc3ca1af68140229791db44511391550a0"
+    },
+    {
+      "path": "nominal-red-windows/development.log",
+      "bytes": 623,
+      "sha256": "61208128b4bfa9ff9d184ab8a65ba6e0a3d27c95ffef798c8946274ffc389d50"
+    },
+    {
+      "path": "nominal-red-windows/inputs.json",
+      "bytes": 766,
+      "sha256": "050c9466718914e76b185965c980cd347c9248a7c896a2a98467c61b7e121596"
+    },
+    {
+      "path": "nominal-red-windows/native.log",
+      "bytes": 923,
+      "sha256": "5863d96d935f7dbda83d5c0552bb655f51aecf7288fb7d154b03549c1a4dcbbf"
+    },
+    {
+      "path": "nominal-red-windows/reports.json",
+      "bytes": 51,
+      "sha256": "de3a60ed24970524cb6da2e6159f7c3bf15a31abb0ca787bc6180be05b61349b"
+    },
+    {
+      "path": "nominal-red-windows/source/modules/rgn-engine/src/motion/avoidance/intents/motion_intent_step.cpp",
+      "bytes": 5111,
+      "sha256": "76fbba0f0d5dabc94630c41b8e516a2c7b7ca003a65991be3f823f73f5295fb7"
+    },
+    {
+      "path": "nominal-red-windows/source/modules/rgn-engine/tests/physical_intent_tests.cpp",
+      "bytes": 31268,
+      "sha256": "b8c7081816dd6b40a37ebe6a8393077051b05651077b4b37c972f9a1de3d9e44"
+    },
+    {
+      "path": "nominal-red-windows/source/modules/rgn-studio/CMakeLists.txt",
+      "bytes": 73582,
+      "sha256": "24bc6b1f49e83388120af74348c1c5abe5682dec88d3b5da6b98ee4beb22c097"
+    },
+    {
+      "path": "nominal-red-windows/source/modules/rgn-studio/examples/campaign/avoidance-patrols.json",
+      "bytes": 4513,
+      "sha256": "4032d57fea35ed820f37321d40dadbe1c1b02a96453f82f582df0b1a8de83476"
+    },
+    {
+      "path": "nominal-red-windows/source/modules/rgn-studio/examples/campaign/flight-swarm.json",
+      "bytes": 9044,
+      "sha256": "66eec8e5576817368629957e5d8568da9d78ede6be534f0f4f1216eb95d3352a"
+    },
+    {
+      "path": "nominal-red-windows/source/modules/rgn-studio/tests/runner_intent_step_tests.cpp",
+      "bytes": 10251,
+      "sha256": "894e5a7380d37011abcfc888709009208f12f93b99012e8f64538a68ca2691ff"
+    },
+    {
+      "path": "physical_intent_tests.baseline.cpp",
+      "bytes": 30920,
+      "sha256": "010c020c28e276df2c61c6c101075132abbf510a891308749c487e817d534867"
+    },
+    {
+      "path": "plan.json",
+      "bytes": 914,
+      "sha256": "366df2f09e12ed240b5bb4748684b0e5fe61e83405473a7d16e00f12e23d4e2a"
+    },
+    {
+      "path": "policy.json",
+      "bytes": 109604,
+      "sha256": "694c82990ac18940fcc9ec2e3e059f3721f0625d123b15685f2878d59f24b261"
+    },
+    {
+      "path": "prepare_final_runner.py",
+      "bytes": 1266,
+      "sha256": "c56cd12d3da526cef9333d149fa54a37a4433d1bf096c902aa572092a10b0911"
+    },
+    {
+      "path": "prepare_regression.py",
+      "bytes": 2806,
+      "sha256": "532c7b8ee5e7931bd4aab911029d70b9a3f30da229aacef18b03c37247ccde0c"
+    },
+    {
+      "path": "probe-linux/command.json",
+      "bytes": 894,
+      "sha256": "34eab0a32e6469bf6ed92ca200c50f441d2f627140d1c95fe4686366c62d9547"
+    },
+    {
+      "path": "probe-linux/development/20261103-044431-ba6fbcd0/build.log",
+      "bytes": 610,
+      "sha256": "f0973fd9f496eb8202235bd8c3b28347c288cfdcb2eda575beb08448c1e7504a"
+    },
+    {
+      "path": "probe-linux/development/20261103-044431-ba6fbcd0/catalog.log",
+      "bytes": 515694,
+      "sha256": "45da1ecb80e26bb525055f23d23b1fdd7c287fcf83bceb511b18c327042e3a66"
+    },
+    {
+      "path": "probe-linux/development/20261103-044431-ba6fbcd0/diff.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "probe-linux/development/20261103-044431-ba6fbcd0/regression.json",
+      "bytes": 12357,
+      "sha256": "66267b392945da7dbc9344903c7090e3f83a408c10b7e879aeba23cb607afe75"
+    },
+    {
+      "path": "probe-linux/development/20261103-044431-ba6fbcd0/revision.log",
+      "bytes": 41,
+      "sha256": "436d0a9e3085d906982823ee28cdffed79928fab39ef2a04a528c30ac06f0403"
+    },
+    {
+      "path": "probe-linux/development/20261103-044431-ba6fbcd0/tests.log",
+      "bytes": 1658,
+      "sha256": "9223c152728eb044aa9f239ed635c5a6deba340a0e37ea8cec8bdb209322d94d"
+    },
+    {
+      "path": "probe-linux/development/20261103-044431-ba6fbcd0/tests.xml",
+      "bytes": 1438,
+      "sha256": "fa96f5be55b36151fdc9426496b421d7e8f886a23f412e90c3ad659d3664d606"
+    },
+    {
+      "path": "probe-linux/development.log",
+      "bytes": 488,
+      "sha256": "8ba17ad8df23eb52e63b2b5a7c309c94b68ce6734da9694f58a0de31f7be441b"
+    },
+    {
+      "path": "probe-linux/inputs.json",
+      "bytes": 498,
+      "sha256": "618bf7b1113e6ff766a6d719a49972831a1cb578601d8b0fc144d7cd0ce92761"
+    },
+    {
+      "path": "probe-linux/native.log",
+      "bytes": 2111,
+      "sha256": "688129b20fde314a68af495b2094a5fb0483c1558684adad603e3fea7672eeba"
+    },
+    {
+      "path": "probe-linux/reports/avoidance-patrols-0-0-1-async.json.xz",
+      "bytes": 60040,
+      "sha256": "5dd414ce33ada3e5d75ff524917ea8f331a429828d92de0b4a0c05294caacb89"
+    },
+    {
+      "path": "probe-linux/reports/avoidance-patrols-0-0-1-sync.json.xz",
+      "bytes": 60040,
+      "sha256": "3033b3fb0389acf9bde9e6b9e08820bfab8f5a83d1bbd2200e5f553815c109d4"
+    },
+    {
+      "path": "probe-linux/reports/avoidance-patrols-0-1-1-async.json.xz",
+      "bytes": 65036,
+      "sha256": "d8b8f951ecfb6fdc3e4a81493ce931cbd4d232e275dfce3cdcc4414ebe2936d9"
+    },
+    {
+      "path": "probe-linux/reports/avoidance-patrols-0-1-1-sync.json.xz",
+      "bytes": 65044,
+      "sha256": "82ed963c8e40d2453d29f46847c2d3699f1cae89bd06bcd34616b81feedebf80"
+    },
+    {
+      "path": "probe-linux/reports/avoidance-patrols-1-0-1-sync-refused.json.xz",
+      "bytes": 17316,
+      "sha256": "6c928acf14237e2100084025858bf108822c3a5efe0de2c9a97cdcc64849834d"
+    },
+    {
+      "path": "probe-linux/reports.json",
+      "bytes": 1743,
+      "sha256": "dc4f12ca81b81b949bf05375246f6f988f614555329c0dc941c1a74a5dc35264"
+    },
+    {
+      "path": "probe-linux/source/modules/rgn-studio/CMakeLists.txt",
+      "bytes": 73699,
+      "sha256": "f6580a45f059cad92b7538b0883a8ebb89baadd72a4366a121b71ab5cb66777b"
+    },
+    {
+      "path": "probe-linux/source/modules/rgn-studio/examples/campaign/avoidance-patrols.json",
+      "bytes": 4513,
+      "sha256": "4032d57fea35ed820f37321d40dadbe1c1b02a96453f82f582df0b1a8de83476"
+    },
+    {
+      "path": "probe-linux/source/modules/rgn-studio/examples/campaign/flight-swarm.json",
+      "bytes": 9044,
+      "sha256": "66eec8e5576817368629957e5d8568da9d78ede6be534f0f4f1216eb95d3352a"
+    },
+    {
+      "path": "probe-linux/source/modules/rgn-studio/tests/runner_intent_step_tests.cpp",
+      "bytes": 15388,
+      "sha256": "e8b1f3c68de882d68a6550c07796b07e3db41a9463bef1805b40210870c05f5f"
+    },
+    {
+      "path": "probe-next.cpp",
+      "bytes": 17063,
+      "sha256": "dc3e1f65b1d782e0ebe142b1d9dad60f1d151791222e9304ddecc5a3cd9cdb4f"
+    },
+    {
+      "path": "probe-windows/command.json",
+      "bytes": 1025,
+      "sha256": "7390549ef2fee66456e80ec2af748c8fa3680a970d0b08de9deef6f8b535e876"
+    },
+    {
+      "path": "probe-windows/development/20261103-044413-f73b1bb3/build.log",
+      "bytes": 604,
+      "sha256": "cc10dc0d39d608df49b98f310e611ae66f70c0c18af985ea4bb87bb0693e6bf2"
+    },
+    {
+      "path": "probe-windows/development/20261103-044413-f73b1bb3/catalog.log",
+      "bytes": 530568,
+      "sha256": "c80872d32e3b3f9190f5618db8506429b07cc0e402ec25bb5d60c587e17ba4e8"
+    },
+    {
+      "path": "probe-windows/development/20261103-044413-f73b1bb3/diff.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "probe-windows/development/20261103-044413-f73b1bb3/regression.json",
+      "bytes": 15705,
+      "sha256": "a9fac24b38240d0e83a0991438c4c7cddfb11bd3b101c151060fc2f2e56d90a4"
+    },
+    {
+      "path": "probe-windows/development/20261103-044413-f73b1bb3/revision.log",
+      "bytes": 41,
+      "sha256": "436d0a9e3085d906982823ee28cdffed79928fab39ef2a04a528c30ac06f0403"
+    },
+    {
+      "path": "probe-windows/development/20261103-044413-f73b1bb3/tests.log",
+      "bytes": 1555,
+      "sha256": "f8e5a1de243185bb46537e31a70396ecb1efd3cd8a019c8e1e680a6230cf5361"
+    },
+    {
+      "path": "probe-windows/development/20261103-044413-f73b1bb3/tests.xml",
+      "bytes": 1457,
+      "sha256": "b6c12abbddd7cf441477cbea9e3b5dfe8ec41a066e34c905e033f357e02818d6"
+    },
+    {
+      "path": "probe-windows/development.log",
+      "bytes": 611,
+      "sha256": "c112e9b6659f3281c0fb0a4baaee501de4483d9c618a53312b71822789deb273"
+    },
+    {
+      "path": "probe-windows/inputs.json",
+      "bytes": 498,
+      "sha256": "618bf7b1113e6ff766a6d719a49972831a1cb578601d8b0fc144d7cd0ce92761"
+    },
+    {
+      "path": "probe-windows/native.log",
+      "bytes": 2219,
+      "sha256": "b2d1ecec015e5f42197fbf3b502a146121935f773ba8bca916e57da3238a788f"
+    },
+    {
+      "path": "probe-windows/reports/avoidance-patrols-0-0-1-async.json.xz",
+      "bytes": 59960,
+      "sha256": "88d4ce9677529bab25d1906db5915ea63f827ff17b7391e070d6a187dc58dc79"
+    },
+    {
+      "path": "probe-windows/reports/avoidance-patrols-0-0-1-sync.json.xz",
+      "bytes": 59984,
+      "sha256": "a0e4aed055132005c992d0589f572a7ce750fa4d1f4e61e0c991e57dcdca6a82"
+    },
+    {
+      "path": "probe-windows/reports/avoidance-patrols-0-1-1-async.json.xz",
+      "bytes": 65124,
+      "sha256": "60b3d38c91f469ae2f16f821f505dcc12bb24279373be26082606589e303e983"
+    },
+    {
+      "path": "probe-windows/reports/avoidance-patrols-0-1-1-sync.json.xz",
+      "bytes": 65044,
+      "sha256": "4a56832984b9fe5a110bbed56fba323093bcae8198691eb7a2d8e8a669aff289"
+    },
+    {
+      "path": "probe-windows/reports/avoidance-patrols-1-0-1-sync-refused.json.xz",
+      "bytes": 17308,
+      "sha256": "610809f3b558322b58b679eeeed3a961d639cc8e94a8594b1d9a65529200337f"
+    },
+    {
+      "path": "probe-windows/reports.json",
+      "bytes": 2128,
+      "sha256": "948a8dd40be382c7c3d3f9d493ca1164d286efc8f7ccd73dace5fefd8610ac2a"
+    },
+    {
+      "path": "probe-windows/source/modules/rgn-studio/CMakeLists.txt",
+      "bytes": 73699,
+      "sha256": "f6580a45f059cad92b7538b0883a8ebb89baadd72a4366a121b71ab5cb66777b"
+    },
+    {
+      "path": "probe-windows/source/modules/rgn-studio/examples/campaign/avoidance-patrols.json",
+      "bytes": 4513,
+      "sha256": "4032d57fea35ed820f37321d40dadbe1c1b02a96453f82f582df0b1a8de83476"
+    },
+    {
+      "path": "probe-windows/source/modules/rgn-studio/examples/campaign/flight-swarm.json",
+      "bytes": 9044,
+      "sha256": "66eec8e5576817368629957e5d8568da9d78ede6be534f0f4f1216eb95d3352a"
+    },
+    {
+      "path": "probe-windows/source/modules/rgn-studio/tests/runner_intent_step_tests.cpp",
+      "bytes": 15388,
+      "sha256": "e8b1f3c68de882d68a6550c07796b07e3db41a9463bef1805b40210870c05f5f"
+    },
+    {
+      "path": "report_draft.md",
+      "bytes": 4036,
+      "sha256": "420081aeedd5f2f9865a2c8a9e3df1938a08206ee25b4de8c878cfbdc812699f"
+    },
+    {
+      "path": "review-certificates/modules_rgn-studio_tests_runner_intent_step_tests.cpp-cognitive.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "review-certificates/modules_rgn-studio_tests_runner_intent_step_tests.cpp-strict.log",
+      "bytes": 228,
+      "sha256": "0c405d47bc2347a436c869514d0fa391c6b28ddb1b24af39f19f18bdfbc0880b"
+    },
+    {
+      "path": "review-certificates/results.json",
+      "bytes": 2762,
+      "sha256": "190e66bc1e4303cdc70caefca5d4eac6d8235192a7dde7cdd93de664798c9008"
+    },
+    {
+      "path": "review-certificates/source/modules/rgn-studio/tests/runner_intent_step_tests.cpp",
+      "bytes": 17053,
+      "sha256": "fc82237c52a318f8de585ca20628538cd85ac3ccb8374990e9a56f0666b2793e"
+    },
+    {
+      "path": "review-final/modules_rgn-engine_src_motion_avoidance_intents_motion_intent_step.cpp-cognitive.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "review-final/modules_rgn-engine_src_motion_avoidance_intents_motion_intent_step.cpp-strict.log",
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41"
+    },
+    {
+      "path": "review-final/modules_rgn-engine_tests_physical_intent_tests.cpp-cognitive.log",
+      "bytes": 4185,
+      "sha256": "f600728fd33f1b4e18217c2945c28c3ef6fc16423116fb4e7722f39a8a4b2a73"
+    },
+    {
+      "path": "review-final/modules_rgn-engine_tests_physical_intent_tests.cpp-strict.log",
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41"
+    },
+    {
+      "path": "review-final/modules_rgn-studio_tests_runner_intent_step_tests.cpp-cognitive.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "review-final/modules_rgn-studio_tests_runner_intent_step_tests.cpp-strict.log",
+      "bytes": 228,
+      "sha256": "0c405d47bc2347a436c869514d0fa391c6b28ddb1b24af39f19f18bdfbc0880b"
+    },
+    {
+      "path": "review-final/results.json",
+      "bytes": 8900,
+      "sha256": "b238f806003bbac1b64f30592dbcfdc2837102fccae42c3abca4e983b0a0639d"
+    },
+    {
+      "path": "review-final/source/modules/rgn-engine/src/motion/avoidance/intents/motion_intent_step.cpp",
+      "bytes": 5403,
+      "sha256": "81aaa94b22486bf778fca9ff3eed0943df0c080549aace34154eb8daba3a41c4"
+    },
+    {
+      "path": "review-final/source/modules/rgn-engine/tests/physical_intent_tests.cpp",
+      "bytes": 30844,
+      "sha256": "6cfa30d0243fca8171137e1f9028f158320872c62d86e0ab3d501784a176bc8c"
+    },
+    {
+      "path": "review-final/source/modules/rgn-studio/tests/runner_intent_step_tests.cpp",
+      "bytes": 10251,
+      "sha256": "894e5a7380d37011abcfc888709009208f12f93b99012e8f64538a68ca2691ff"
+    },
+    {
+      "path": "review-regression/modules_rgn-engine_src_motion_avoidance_intents_motion_intent_step.cpp-cognitive.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "review-regression/modules_rgn-engine_src_motion_avoidance_intents_motion_intent_step.cpp-strict.log",
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41"
+    },
+    {
+      "path": "review-regression/modules_rgn-engine_tests_physical_intent_tests.cpp-cognitive.log",
+      "bytes": 7666,
+      "sha256": "0dd4669c164b32216dfb874e197976a2077a28ff191385ef9c9d2e78299a06c1"
+    },
+    {
+      "path": "review-regression/modules_rgn-engine_tests_physical_intent_tests.cpp-strict.log",
+      "bytes": 228,
+      "sha256": "3a290a0a6adeef987613df060685a1e63ee9bd6c44df3baa2f6a0a3fc1b2af41"
+    },
+    {
+      "path": "review-regression/modules_rgn-studio_tests_runner_intent_step_tests.cpp-cognitive.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "review-regression/modules_rgn-studio_tests_runner_intent_step_tests.cpp-strict.log",
+      "bytes": 228,
+      "sha256": "0c405d47bc2347a436c869514d0fa391c6b28ddb1b24af39f19f18bdfbc0880b"
+    },
+    {
+      "path": "review-regression/results.json",
+      "bytes": 9098,
+      "sha256": "837515edbcf5973b6aa9b9842517e4d40e5c697b5a84cc06a9f65f1c990b87ba"
+    },
+    {
+      "path": "review-regression/source/modules/rgn-engine/src/motion/avoidance/intents/motion_intent_step.cpp",
+      "bytes": 5111,
+      "sha256": "76fbba0f0d5dabc94630c41b8e516a2c7b7ca003a65991be3f823f73f5295fb7"
+    },
+    {
+      "path": "review-regression/source/modules/rgn-engine/tests/physical_intent_tests.cpp",
+      "bytes": 31268,
+      "sha256": "b8c7081816dd6b40a37ebe6a8393077051b05651077b4b37c972f9a1de3d9e44"
+    },
+    {
+      "path": "review-regression/source/modules/rgn-studio/tests/runner_intent_step_tests.cpp",
+      "bytes": 10251,
+      "sha256": "894e5a7380d37011abcfc888709009208f12f93b99012e8f64538a68ca2691ff"
+    },
+    {
+      "path": "review.py",
+      "bytes": 2505,
+      "sha256": "7f8252931b0d6a6223166d6e651d5f81295278cfed4d2166e0bd5031d45418da"
+    },
+    {
+      "path": "update_docs.py",
+      "bytes": 6823,
+      "sha256": "3da2f3ff32740961b0118012178975607183ecb459cdf6d40a4ef2ceae9b9345"
+    }
+  ],
+  "output_bytes_retired": 16569180,
+  "scratch_bytes_retired": 21146115,
+  "free_bytes_after": 147611045888,
+  "build_trees_retained": true
+}

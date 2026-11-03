@@ -134,9 +134,11 @@ L'audit corporel natif contrôle les poses cinématiques, sans qualifier un mote
 physique externe. Sa [publication commune](../test/benchmarks/reports/studio-formation-publication-20261103/README.md) est raccordée :15 balayages d'allocation/cinq catégories par OS corrigent24
 préfixes partiels ;96 refus sans publication et15 erreurs de rapport après frame
 complète. Quinze compositions terminales couvrent solveur/exception/allocations.
-Cinq des six CTests directs passent par OS ; stopping refuse au pas471 comme sur
-les trois sources antérieures exactes. Ni rollback solveur, physique externe,
-progression générale ou correction du refus `invalid_command` qualifiés par ce lot.
+Le [refus stopping nominal est corrigé séparément](../test/benchmarks/reports/native-nominal-support-20261103/README.md) dans l'admission
+commune : toute vitesse reçoit le preview du support, sans nouveau fallback ou
+plafond. Six seuls contrats par OS,16 parcours Studio et36 continuations natives ;
+contre-épreuve rouge sur les deux OS et refus originaux conservés. Ni rollback
+solveur, physique externe ou progression générale déduits de ces parcours finis.
 Le constat35 de préparation est [levé par les phases propriétaires](../test/benchmarks/reports/studio-formation-preparation-20261103/README.md) : capture/traces sous admission statique, quota et publication inchangés,
 un CPP strict/cognitif propre. Deux seuls CTests par OS,12 Recast à64 MiB,
 16 CSV exacts/63 JSON hors CPU et travail/mémoire/111 injections identiques.

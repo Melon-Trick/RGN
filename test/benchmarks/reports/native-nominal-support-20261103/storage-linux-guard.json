@@ -1,0 +1,17 @@
+{
+  "initial_retirement_returncode": 1,
+  "initial_guard": "assert expected_owner.name == 'stopping-command-diagnostic-20261103'",
+  "initial_stage": "Generated output loop finished; scratch canonical-name guard refused before scratch deletion.",
+  "initial_resolved_owner": "/tmp/rgn-stopping-command-diagnostic-20261103",
+  "cause": "The scratch-name guard incorrectly expected the Windows name without the explicit Linux rgn- prefix. Fixed with the exact platform-specific name and unchanged parent/content guards.",
+  "second_retirement_returncode": 1,
+  "unretained_partial_output_counters": true,
+  "followup_observation": {
+    "owner": "/tmp/rgn-stopping-command-diagnostic-20261103",
+    "exists": false,
+    "is_symlink": false,
+    "resolved": "/tmp/rgn-stopping-command-diagnostic-20261103",
+    "resolved_parent": "/tmp"
+  },
+  "policy": "Preserve the guard refusal; do not weaken canonical ownership checks or claim unretained Linux deletion counts. Recheck only the authenticated exact paths."
+}

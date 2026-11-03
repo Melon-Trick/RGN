@@ -505,16 +505,21 @@ Quinze balayages/cinq catégories par OS corrigent24 publications partielles :96
 refus avant publication et15 erreurs de rapport après frame complète, aucune reprise.
 Quinze compositions terminales par OS ; quatre CSV exacts/39 JSON conservés hors
 CPU et trois faits de workspace. Cinq des six seuls CTests passent par OS.
-REG-002/KIN-001 : stopping refuse `invalid_command` au pas471, dans sa référence
-synchrone ; même refus reproduit avec les trois sources antérieures exactes sur
-les deux OS, diagnostic compact conservé. Ce n'est pas un passage ni un fallback.
+REG-002/KIN-001 : le [refus hérité au pas471 est corrigé](test/benchmarks/reports/native-nominal-support-20261103/README.md) dans
+`IntentStep::needsRecovery` : la préférence inchangée reçoit le même preview de
+support que les corrections. Rouge natif et probe causal sur les deux OS, puis
+six seuls contrats passants par OS :16 parcours Studio/deux stratégies et36
+continuations natives. Aucun retry, défaut ou plafond relevé ; physique externe
+non simulée. LINT-002 conserve la fonction de fixture52, exactement identique au
+parent ; les nouvelles fonctions et la production respectent le seuil cognitif.
 La [préparation Studio est décomposée](test/benchmarks/reports/studio-formation-preparation-20261103/README.md)
 dans le fichier existant : capture des membres et conservation des traces sous
 admission statique, calcul de quota et publication conservés exactement. Le seul
 CPP passe strict/cognitif ; constat35 levé, autres dettes ARCH-001/LINT-002 ouvertes.
 Deux seuls CTests par OS, douze Recast à64 MiB, seize CSV exacts/63 JSON hors CPU,
-travail/mémoire et111 injections inchangés. Suite : isoler `invalid_command` au
-pas471 dans son propriétaire, sans relever les budgets ou autoriser un retry.
+travail/mémoire et111 injections inchangés. Le défaut nominal est qualifié dans
+son lot dédié ; le nouveau cas nominal et ses refus de budget restent à qualifier
+sur les ports C/Java avec le corpus partagé, puis les parcours physiques ouverts.
 Les parcours physiques manquants et la qualification générale restent ouverts.
 
 Le [compte du mouvement réservé](test/benchmarks/reports/reserved-driven-work-20261030/README.md)

@@ -1,0 +1,17 @@
+{
+  "archive_bytes": 2462772,
+  "archive_sha256": "a535e53760dac1ee9198621ccca7a1aa7d698210ca98ec7af7262e5a9080f5be",
+  "previous_individual_lzma_archive_bytes": 12763408,
+  "raw_json_payloads_preserved": true,
+  "scratch_initial_budget_bytes": 8388608,
+  "scratch_revised_budget_bytes": 33554432,
+  "windows_verified_output_bytes_retired": 16569180,
+  "windows_verified_scratch_bytes_retired": 21146115,
+  "linux_recheck_output_bytes_retired": 0,
+  "linux_recheck_scratch_bytes_retired": 0,
+  "linux_initial_partial_counters_retained": false,
+  "linux_initial_guard": "storage-linux-guard.json",
+  "scratch_windows_present": false,
+  "build_trees_retained": true,
+  "no_vhd_contraction_claim": true
+}

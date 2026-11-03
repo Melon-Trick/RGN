@@ -71,83 +71,90 @@ void partialRequestedChangesRequireForecast() {
                             require(f.runtime.commits == 1, "one recertified publication per step");
                         }
 }
-void correctedCommandsRetainControllerContinuation() {
-    struct Axes {
-        Vec3 forward, side, up;
-    };
-    constexpr std::array axes{Axes{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}},
-                              Axes{{0, 1, 0}, {0, 0, 1}, {1, 0, 0}},
-                              Axes{{0, 0, 1}, {1, 0, 0}, {0, 1, 0}}};
-    for (const auto& basis : axes)
-        for (const float scale : {.1F, 1.F, 10.F})
-            for (const auto algorithm :
-                 {AvoidanceForecastAlgorithm::destination, AvoidanceForecastAlgorithm::stopping}) {
-                Fixture f;
-                f.profile.radius *= scale;
-                f.profile.height *= scale;
-                f.profile.maximumSpeed *= scale;
-                f.profile.maximumAcceleration *= scale;
-                f.profile.maximumDeceleration *= scale;
-                f.profile.maximumJerk *= scale;
-                MovementControllerSettings controller;
-                controller.waypointTolerance *= scale;
-                controller.arrivalTolerance *= scale;
-                controller.lookAheadDistance *= scale;
-                controller.slowdownDistance *= scale;
-                controller.progress.minimumProgressDistance *= scale;
-                f.controller = MovementController(f.profile, controller);
-                auto routeSupport = std::make_shared<Support>();
-                routeSupport->slabNormal = basis.side;
-                routeSupport->slabHalfWidth = .01F * scale;
-                Path path;
-                path.points = {{{0, 0, 0}}, {basis.forward * (3 * scale)}};
-                require(f.controller.setMotionPlan(
-                            MotionPlan::buildConstrained(path, routeSupport, f.profile.radius)),
-                        "route corridor is narrower than the physical host support");
-                auto& actor = f.runtime.agents[0];
-                actor.profile = intentKinematicProfile(f.profile);
-                actor.effectiveMaximumSpeed = f.profile.maximumSpeed;
-                actor.radius = actor.clearanceRadius = f.profile.radius;
-                actor.state.velocity = basis.forward * scale;
-                actor.state.forward = basis.forward;
-                actor.state.up = basis.up;
-                MotionIntentAdmission admission;
-                AvoidanceIntentSettings settings;
-                settings.forecastAlgorithm = algorithm;
-                bool arrived{};
-                for (std::size_t tick = 0; tick < 600; ++tick) {
-                    const auto command = f.controller.update(actor.state, f.runtime.timeStep());
-                    require(command.valid, "the next live controller command remains executable");
-                    actor.preferred = command.desiredVelocity;
-                    const auto requested = actor.preferred - actor.state.velocity;
-                    // This admissible correction still advances along the requested acceleration.
-                    // Repeating it drifts outside the controller corridor without leaving terrain.
-                    const auto correction =
-                        requested * .5F + basis.side * (requested.length() * .5F);
-                    auto selected =
-                        motion_detail::shapeVelocityIntent(f.profile,
+struct ContinuationAxes {
+    Vec3 forward, side, up;
+};
+void controllerContinuationCase(const ContinuationAxes& basis,
+                                float scale,
+                                AvoidanceForecastAlgorithm algorithm,
+                                bool unchanged) {
+    Fixture f;
+    f.profile.radius *= scale;
+    f.profile.height *= scale;
+    f.profile.maximumSpeed *= scale;
+    f.profile.maximumAcceleration *= scale;
+    f.profile.maximumDeceleration *= scale;
+    f.profile.maximumJerk *= scale;
+    MovementControllerSettings controller;
+    controller.waypointTolerance *= scale;
+    controller.arrivalTolerance *= scale;
+    controller.lookAheadDistance *= scale;
+    controller.slowdownDistance *= scale;
+    controller.progress.minimumProgressDistance *= scale;
+    f.controller = MovementController(f.profile, controller);
+    auto routeSupport = std::make_shared<Support>();
+    routeSupport->slabNormal = basis.side;
+    routeSupport->slabHalfWidth = .01F * scale;
+    Path path;
+    path.points = {{{0, 0, 0}}, {basis.forward * (3 * scale)}};
+    require(f.controller.setMotionPlan(
+                MotionPlan::buildConstrained(path, routeSupport, f.profile.radius)),
+            "route corridor is narrower than the physical host support");
+    auto& actor = f.runtime.agents[0];
+    actor.profile = intentKinematicProfile(f.profile);
+    actor.effectiveMaximumSpeed = f.profile.maximumSpeed;
+    actor.radius = actor.clearanceRadius = f.profile.radius;
+    actor.state.velocity = (basis.forward + basis.side * (unchanged ? .02F : 0.F)) * scale;
+    actor.state.forward = basis.forward;
+    actor.state.up = basis.up;
+    MotionIntentAdmission admission;
+    AvoidanceIntentSettings settings;
+    settings.forecastAlgorithm = algorithm;
+    bool arrived{};
+    for (std::size_t tick = 0; tick < 600; ++tick) {
+        const auto command = f.controller.update(actor.state, f.runtime.timeStep());
+        require(command.valid, "the next live controller command remains executable");
+        actor.preferred = command.desiredVelocity;
+        const auto requested = actor.preferred - actor.state.velocity;
+        // This admissible correction still advances along the requested acceleration.
+        // Repeating it drifts outside the controller corridor without leaving terrain.
+        const auto correction = requested * .5F + basis.side * (requested.length() * .5F);
+        auto selected = motion_detail::shapeVelocityIntent(f.profile,
                                                            actor.state,
                                                            actor.state.velocity + correction,
                                                            f.runtime.timeStep(),
                                                            0,
                                                            true,
                                                            false);
-                    require(motion_detail::enforceVelocityEnvelope(
-                                f.profile, actor.state, f.runtime.timeStep(), selected),
-                            "the oblique reactive correction respects physical limits");
-                    f.runtime.reactiveCommands = std::array{selected.desiredVelocity, Vec3{}};
-                    const auto result = admission.step(f.runtime, f.sources, settings);
-                    require(result.applied(), "a certified continuation is published");
-                    require(routeSupport->contains(actor.state.position),
-                            "forward reactive corrections preserve the executable route corridor");
-                    if (command.reachedPathEnd && actor.state.velocity == Vec3{}
-                        && actor.state.acceleration == Vec3{}) {
-                        arrived = true;
-                        break;
-                    }
-                }
-                require(arrived, "the corrected physical route reaches terminal rest");
-            }
+        require(motion_detail::enforceVelocityEnvelope(
+                    f.profile, actor.state, f.runtime.timeStep(), selected),
+                "the oblique reactive correction respects physical limits");
+        f.runtime.reactiveCommands =
+            std::array{unchanged ? actor.preferred : selected.desiredVelocity, Vec3{}};
+        const auto result = admission.step(f.runtime, f.sources, settings);
+        if (unchanged && tick == 0)
+            require(result.admission == AvoidanceAdmission::forecast,
+                    "unchanged nominal heading needs the same support preview");
+        require(result.applied(), "a certified continuation is published");
+        require(routeSupport->contains(actor.state.position),
+                "forward reactive corrections preserve the executable route corridor");
+        if (command.reachedPathEnd && actor.state.velocity == Vec3{}
+            && actor.state.acceleration == Vec3{}) {
+            arrived = true;
+            break;
+        }
+    }
+    require(arrived, "the corrected physical route reaches terminal rest");
+}
+void commandsRetainControllerContinuation(bool unchanged) {
+    constexpr std::array axes{ContinuationAxes{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}},
+                              ContinuationAxes{{0, 1, 0}, {0, 0, 1}, {1, 0, 0}},
+                              ContinuationAxes{{0, 0, 1}, {1, 0, 0}, {0, 1, 0}}};
+    for (const auto& basis : axes)
+        for (const float scale : {.1F, 1.F, 10.F})
+            for (const auto algorithm :
+                 {AvoidanceForecastAlgorithm::destination, AvoidanceForecastAlgorithm::stopping})
+                controllerContinuationCase(basis, scale, algorithm, unchanged);
 }
 
 void retainedAndInvalidated() {
@@ -272,8 +279,8 @@ void terminalMutationRefusesReuse() {
 }
 void invalidBodyEnvelopePublishesNothing() {
     for (const auto envelope : {motion_detail::AxialBodyProjection{3, .1F},
-                               motion_detail::AxialBodyProjection{2, -.1F},
-                               motion_detail::AxialBodyProjection{2, .3F}}) {
+                                motion_detail::AxialBodyProjection{2, -.1F},
+                                motion_detail::AxialBodyProjection{2, .3F}}) {
         Fixture f;
         f.runtime.agents[0].axialProjection = envelope;
         MotionIntentAdmission admission;
@@ -561,7 +568,8 @@ int main() {
     try {
         partialRequestedChangesRequireForecast();
         physicalStationaryIntentContracts();
-        correctedCommandsRetainControllerContinuation();
+        commandsRetainControllerContinuation(false);
+        commandsRetainControllerContinuation(true);
         physicalArrivalContracts();
         physicalDetourContracts();
         stoppingRecovery();

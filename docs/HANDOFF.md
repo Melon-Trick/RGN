@@ -694,15 +694,19 @@ catégories par OS :24 publications partielles rouges deviennent zéro ;96 refus
 avant publication et15 erreurs de rapport après frame complète, sans reprise.
 Quinze compositions terminales par OS couvrent solveur/refus/exception/allocation.
 Quatre CSV et39 JSON conservés hors CPU et trois faits de workspace mesurés.
-Cinq des six seuls CTests directs passent par OS ; le refus stopping au pas471
-(`invalid_command`) est reproduit avec les trois sources antérieures exactes et
-reste sous REG-002. La [préparation Studio par phases](../test/benchmarks/reports/studio-formation-preparation-20261103/README.md) extrait capture des membres et conservation des traces sous le contrat statique
+Le refus stopping hérité au pas471 est [corrigé dans l'admission du support nominal](../test/benchmarks/reports/native-nominal-support-20261103/README.md) :
+six seuls contrats du nouveau lot passent par OS, dont16 parcours Studio des
+deux stratégies et36 continuations natives. Probes/refus rouges conservés ;
+pas de simulation physique externe qualifiée. La [préparation Studio par phases](../test/benchmarks/reports/studio-formation-preparation-20261103/README.md) extrait capture des membres et conservation des traces sous le contrat statique
 d'admission existant ; calcul de quota, refus et publication inchangés. Un seul
 CPP strict/cognitif propre : le constat35 est levé, aucun fichier de production
 ajouté. Deux seuls CTests par OS, douze Recast édités/allers-retours à64 MiB,
 seize CSV exacts/63 JSON hors CPU ; travail natif, mémoire et111 injections
-identiques. Suite : diagnostiquer `invalid_command` au pas471 dans le pipeline
-existant ; les autres capacités/parités et refus physiques restent ouverts.
+identiques. Le contrôle du support nominal réutilise preview, prévisions et
+publication existants ; budgets et défauts inchangés. Rapports de rejeu compacts,
+assertions de chaque frame conservées ; constat cognitif52 hérité identique sous
+LINT-002. Suite : qualifier le cas nominal et ses refus de budget dans les
+ports C/Java avec le corpus partagé, puis reprendre les parcours physiques ouverts.
 Les ports collectifs Service/Lab restent privés ; aucune physique hôte ou
 composition générale déduite de ces replays.
 ARCH-001/KIN-001 restent ouverts, aucun mode/API/ABI ou défaut nouveau.

@@ -72,10 +72,14 @@ std::optional<bool> IntentStep::needsRecovery() {
         needsForecast = (!source.controller && velocity != Vec3{})
                         || !preservesRequestedVelocityChange(
                             observed.state.velocity, observed.preferred, velocity);
-        if (!needsForecast && source.controller && velocity != observed.preferred) {
+        if (!needsForecast && source.controller) {
             // The host certificate can cover wider support than the controller's
-            // retained route. Screen its corrected heading over the user's preview
+            // retained route. Screen every heading over the user's preview
             // distance before admitting a state that can no longer resume tracking.
+            // Equality with the requested velocity is not a continuation certificate:
+            // bounded jerk can retain lateral momentum towards a support boundary.
+            // At most one support query per visited controller: O(n) queries,
+            // O(1) auxiliary storage, excluding oracle and bounded forecast costs.
             const auto* plan = source.controller->motionPlan();
             if (plan && plan->constraint()) {
                 const auto end = observed.state.position

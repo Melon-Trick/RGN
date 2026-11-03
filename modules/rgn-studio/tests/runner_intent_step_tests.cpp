@@ -111,8 +111,8 @@ void replay(const Document& document, const std::filesystem::path& output) {
     }
     synchronous.finishReport();
     ui.finishReport();
-    saveRunReport(document, synchronous, output.string() + "-sync.json", true);
-    saveRunReport(document, ui, output.string() + "-async.json", true);
+    saveRunReport(document, synchronous, output.string() + "-sync.json", false);
+    saveRunReport(document, ui, output.string() + "-async.json", false);
     require(!ui.report().failed() && ui.report().navigation() == RunVerdict::succeeded,
             "all legs arrive and pass physical certification");
     require(metrics.pending > 0 && metrics.later > 0,
