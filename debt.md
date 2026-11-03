@@ -6,6 +6,9 @@ Ce document distingue défaut reproduit, limite contractuelle et validation
 manquante. Aucun ticket n'est clos par cette migration. Les anciennes
 chroniques sont dans Git ; les rapports et régressions restent versionnés.
 [Actions](remaining.md) · [Tickets](tickets.md) · [Passation](docs/HANDOFF.md).
+Le [garde numérique du reçu ABI](test/benchmarks/reports/receipt-numeric-baseline-20261103/README.md)
+classe son seul initialiseur structurel manquant (165 entrées) ; zéro réglage
+comportemental admis. Garde et16 tests Python exacts par OS, tickets globaux ouverts.
 
 <a id="plan-001"></a>
 ## PLAN-001 — Coordination, routage retenu, formations et GPU

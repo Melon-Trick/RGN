@@ -3,6 +3,9 @@
 État du **3 novembre 2026** ; migration RGN, suivi physique et consommation des
 conflits Studio [qualifiés dans leurs périmètres](test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
 **11 tickets actifs ; aucun clos par ces lots.**
+ARCH-001/PUB-001 : le [garde numérique du reçu ABI](test/benchmarks/reports/receipt-numeric-baseline-20261103/README.md)
+classe uniquement son initialiseur structurel absent :165 entrées, aucun réglage
+comportemental ajouté ; garde et16 tests Python exacts par OS passent.
 ARCH-001/KIN-001 : [préparation pilotée privée regroupée](test/benchmarks/reports/driven-preparation-package-20261103/README.md)
 dans le sous-package existant, sans changement de corps/contrats ni exception
 au garde. La qualification ciblée reste distincte du candidat fonctionnel Ground.

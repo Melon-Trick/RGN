@@ -1,4 +1,7 @@
 # Reprendre RGN
+Le [garde numérique du reçu ABI](../test/benchmarks/reports/receipt-numeric-baseline-20261103/README.md)
+inclut son seul initialiseur structurel absent :165 entrées, aucun réglage ajouté.
+Le garde et16 tests Python exacts par OS passent ; aucune qualification globale.
 
 Les trois produits vivent dans `modules/rgn-engine`, `modules/rgn-java` et
 `modules/rgn-studio`, derrière le seul wrapper Gradle racine. Le

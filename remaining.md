@@ -3,6 +3,9 @@
 État du **3 novembre 2026**. Ce document suit des actions et des périmètres
 qualifiés ; les mesures citées restent celles de leurs rapports datés.
 [Prise en main et rejeux](docs/HANDOFF.md).
+Le [garde numérique du reçu ABI](test/benchmarks/reports/receipt-numeric-baseline-20261103/README.md)
+est raccordé à son initialiseur structurel absent :165 entrées, aucune nouvelle
+valeur de comportement ;16 tests Python exacts par OS, aucune case composite close.
 
 Les [deux contrats privés de préparation pilotée](test/benchmarks/reports/driven-preparation-package-20261103/README.md)
 rejoignent `control/preparation`, avec imports directs et corps conservés.

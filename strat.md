@@ -4,6 +4,9 @@ Consolidation du **3 novembre 2026**. Ce document porte les décisions et object
 pas un journal de livraison. [tickets.md](tickets.md) est l'état courant,
 [remaining.md](remaining.md) les actions, [debt.md](debt.md) les diagnostics.
 [Passation et commandes](docs/HANDOFF.md).
+La [référence numérique du reçu ABI](test/benchmarks/reports/receipt-numeric-baseline-20261103/README.md)
+classe uniquement les invariants de son initialiseur absent :165 déclarations,
+sans nouveau réglage manuscrit ni exception de scanner ;16 tests exacts par OS.
 
 Support natif : la [comparaison de RFUI](docs/frameworks.md#support-natif) confirme
 la séparation entre mécanismes techniques, adaptation de transport et logique
