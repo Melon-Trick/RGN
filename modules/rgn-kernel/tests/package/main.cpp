@@ -5,6 +5,7 @@
 #include <rgn/planning/ground_search.h>
 #include <rgn/movement/movement_models.h>
 #include <rgn/movement/movement_registry.h>
+#include <rgn/planning/ground_movement.h>
 
 #include <cstdio>
 #include <array>
@@ -35,6 +36,15 @@ struct EmptyWorld final : rgn::MovementWorld {
         const auto bounds=path.bounds(0,path.duration());
         return {candidate.request().body.value==1?bounds.status:rgn::MovementStatus::unsupported,
             rgn::MovementRefusal::none,rgn::MovementCoverage::wholeMovement,revision()};
+    }
+};
+struct MeshSampler final : rgn::GroundStateSampler {
+    rgn::SourceRevision revision() const noexcept override {return {10,1};}
+    rgn::SearchSourceStatus sample(const rgn::GroundMesh& mesh,std::uint32_t polygon,rgn::Vec3 local,
+        rgn::GroundStateSink& sink,rgn::WorkContext&) override {
+        const auto position=mesh.frame().toWorld(local);
+        if (!position) return rgn::SearchSourceStatus::numericRange;
+        return sink.offer({*position,{},rgn::MovementSupport{polygon},0})?rgn::SearchSourceStatus::ready:rgn::SearchSourceStatus::invalid;
     }
 };
 }
@@ -70,5 +80,13 @@ int main() {
     const auto candidate=rgn::prepareMovement(*movements.find(rgn::movementModels::dash),
         {{{0,0,0},{},{},0},{{1,0,0},{},{},0},{1},1},empty,{0,1e-8,1e-8},movementWork,*std::pmr::new_delete_resource());
     if (candidate.status!=rgn::MovementStatus::ready || !candidate.candidate) return 7;
+    MeshSampler sampler;
+    const std::array<double,1> durations{1};
+    const std::array<rgn::GroundMovementChoice,1> options{{{model.model,10,durations}}};
+    auto nodes=rgn::buildGroundMovementSource(*ground.mesh,sampler,options,{1},{5,0},{100,1<<16},{11,1},groundWork,*std::pmr::new_delete_resource());
+    if (nodes.status!=rgn::SearchSourceStatus::ready || !nodes.source) return 8;
+    rgn::MovementSearchSpace physical(*nodes.source,empty,{0},{0,1e-8,1e-8},{12,1});
+    auto composed=registry.create(rgn::searchAlgorithms::aStar,physical,{0},groundWork,{1,1,4096},*std::pmr::new_delete_resource());
+    if (!composed.query || composed.query->advance(1).status!=rgn::SearchStatus::found) return 9;
     return std::puts(rgn::version::text) < 0 ? 1 : 0;
 }

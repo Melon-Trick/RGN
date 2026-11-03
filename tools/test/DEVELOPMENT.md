@@ -14,6 +14,16 @@ Les graphes de contrat ne qualifient pas encore Ground/Volume ni les mouvements.
 Voir [la portée](../../docs/kernel.md).
 
 Backend Ground privé : `^rgn[.]backend-` sélectionne ses cinq catégories.
+Graphe de mouvements : `^rgn[.]journey-` sélectionne lattice, composition,
+validité, ressources et extensions. L'unité d'intégration utilise
+`"-Prgn.testRegex=^rgn[.][jksm]"` : ces cinq tests, cinq mouvements, cinq A*
+et package (seize), sans campagne Ground/Studio supplémentaire. La cible optée
+Linux `rgn.journey-sanitized` partage les objets instrumentés ; exécuter
+`lattice composition validity resources extensions`. Les cinq mouvements sont
+aussi rejoués après un changement de leurs primitives communes.
+Éviter des Gradle Windows/Linux concurrents sur le cache de projet partagé ;
+après un refus d'E/S, attendre la fin confirmée des processus et diagnostiquer
+le même cache/arbre. Ne pas créer un nouveau SDK pour contourner ce refus.
 Mouvements : `^rgn[.]movement-` sélectionne extensions/profils, physique proposée,
 numérique, validité et ressources (cinq tests). Le lot d'extraction du contexte
 partagé utilise `"-Prgn.testRegex=^rgn[.][msk]"` : mouvements, cinq régressions A*

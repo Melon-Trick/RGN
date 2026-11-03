@@ -218,6 +218,20 @@ void resources() {
     expect(graph, SearchStatus::workLimit); // callback ignores failed reservation
 }
 void invalidation() {
+    // Nested feature failures must survive both callback boundaries unchanged.
+    const std::array nestedStatuses{
+        std::pair{SearchSourceStatus::workLimit,SearchStatus::workLimit},
+        std::pair{SearchSourceStatus::memoryLimit,SearchStatus::memoryLimit},
+        std::pair{SearchSourceStatus::stateLimit,SearchStatus::stateLimit},
+        std::pair{SearchSourceStatus::stale,SearchStatus::stale},
+        std::pair{SearchSourceStatus::allocationFailure,SearchStatus::allocationFailure},
+        std::pair{SearchSourceStatus::callbackFailure,SearchStatus::callbackFailure},
+        std::pair{SearchSourceStatus::numericRange,SearchStatus::numericRange}};
+    for (const auto [sourceStatus,queryStatus]:nestedStatuses) {
+        Graph source(2);source.edge(0,1,1);
+        source.evaluationStatus=sourceStatus;expect(source,queryStatus);
+        source.evaluationStatus=SearchSourceStatus::ready;source.expansionStatus=sourceStatus;expect(source,queryStatus);
+    }
     Graph graph(2); graph.edge(0, 1, 1);
     WorkBudget work(credits); auto pending = query(graph, work); ++graph.version.revision;
     require(finish(*pending).status == SearchStatus::stale, "stale before advance");

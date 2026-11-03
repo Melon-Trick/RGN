@@ -478,11 +478,13 @@ directs `--exec`, sans shell intermédiaire. Aucun seuil n'a été modifié pour
    quota nul, refus amont et exceptions aval, allocations ignorées par callbacks,
    libération après succès/refus/exception et copie de candidat.
 
-**T09 reste ouvert.** Aucune commande n'est encore appliquée et aucune arrivée
-n'est observée. Génération géométrique d'opportunités Ground, adaptation des états
-et actions à A*, parcours mixte appliqué/observé et profil représentatif restent
-à réaliser. La flamme Ground reste conservée ; ce lot n'annonce aucun gain CPU
-ni navigation Studio, Minecraft, Volume, multi-agent ou très longue distance.
+L'unité initiale ci-dessus prépare/valide des mouvements. L'unité suivante ajoute
+leur génération Ground et la recherche mixte ; aucune commande n'est encore
+appliquée et aucune arrivée n'est observée. **T09 reste ouvert** jusqu'au parcours
+appliqué/observé. Studio, Minecraft, Volume, multi-agent et longue distance ne
+sont pas qualifiés par ces modèles.
+
+<a id="movement-local-curves"></a>
 
 ### Courbes relatives et coût des scènes translatées
 
@@ -527,3 +529,80 @@ binaires/entrées, pilote et petit instantané du workload de préintégration, 
 de SDK, binaire ou nouveau build. Le test numérique corrigé est rejoué dans les
 cinq catégories mouvements et sous ASan/UBSan ; les scènes natives préparent
 encore des mouvements sans appliquer de commandes physiques.
+
+<a id="ground-movement-search"></a>
+
+### Génération Ground et recherche de mouvements
+
+`planning/movement` prépare le problème discret et l'adapte au `SearchSpace`
+commun ; les modèles et la physique gardent leurs propriétaires. Ground donne
+la surface discrétisée, un `GroundStateSampler` hôte en tire des états physiques,
+et `MovementSearchSpace` n'offre à A* que des transitions validées pour tout le
+corps. Il n'existe pas de branche par nom de mouvement dans ces consommateurs.
+Le `GroundSearchSpace` topologique de T08 reste utilisé par les régressions et
+consommateurs de topologie ; il n'est jamais un fallback après refus physique.
+
+**Génération.** Centres, sommets et points d'arêtes selon l'espacement public,
+puis zéro ou plusieurs états canoniques par point : vitesse, support, état hôte.
+Le sampler retrouve la hauteur/le support physiques, selon sa géométrie et sa
+configuration de corps ; la hauteur voxel n'est pas une preuve de contact.
+Déplacement de projection maximal, voisinages, modèles, durées, nombre d'états
+et octets sont publics. Le sampler garantit la compatibilité de sa vue avec
+le mesh employé ; il peut refuser une vue périmée ou des données absentes.
+Mesh/sampler restent empruntés et révisés ; états/options sont possédés et
+partagés, leurs spans d'entrée ne s'échappent pas. Les modèles sont retenus et
+immuables. Le scratch standard des callbacks est repris après chaque point.
+
+**Graphe implicite.** Pour N états et C options modèle/durée, stockage partagé
+O(N+C), énumération exhaustive de voisinage O(N·C) par expansion et O(1) stockage
+d'arêtes. La validation et les allocations/callbacks ont leurs propres coûts.
+L'encodage structurel `(départ, arrivée, option)` rend des identités d'actions
+reproductibles ; débordement refuse avant publication. Aucun candidat n'est
+conservé par arête explorée : les propositions choisies sont redécrites et
+revalidées avant de pouvoir préparer une commande. Les états de même position
+et de vitesses différentes restent distincts.
+
+**Recherche/validité.** Heuristique nulle, sans hypothèse sur un coût minimal de
+déplacement hôte ; A* garde ses contrats de coûts/priorités. Une révision d'essai
+fournie par composition couvre aussi le but et les contrôles effectifs, en plus
+des vues source/monde surveillées. Source périmée, données absentes, capacité ou
+couverture inconnue, et quotas interrompent explicitement. Seul un refus physique
+vérifié élimine une arête. Les nouveaux statuts de source propagent les refus
+imbriqués à A*, sans les transformer en `noPath`. Les vues changées demandent un
+nouvel essai autorisé ; aucune reconstruction ou relance cachée.
+Sources, bornes et alternatives : S02/S03/S40, S18/S45/S03 et S02/S03/S53/S54,
+[décisions](../objectif.md) D09–D10.
+
+[Preuves d'intégration](evidence/ground-movement-integration.zip) : **seize CTests
+par OS** (cinq graphe de mouvements, cinq mouvements, cinq A*, package), puis
+consommateurs CMake installés exécutés sur les deux OS. Dix catégories
+mouvements/parcours passent sous ASan/UBSan Linux. La première tentative Gradle
+Linux a refusé avec `FileHasher / Input/output error` pendant deux lancements
+OS concurrents ; après leur fin, le même arbre/cache passe en séquentiel, sans
+suppression de cache ou copie de SDK. La cause concurrente est une hypothèse de
+diagnostic, pas une corruption démontrée ni un correctif de produit.
+
+1. **Lattice** : génération depuis le mesh réel, espacement effectif, variantes
+   de vitesse au même point, actions redécrites et identités invalides.
+2. **Composition** : trois plateformes, obstacle interceptant le dash et gap
+   dépassant le saut ; A* choisit marche/saut/dash. Aller/retour, coûts/actions
+   revalidés, profil restreint épuisé et variantes échelle/translation/ordre
+   des triangles. Aucun lien de réussite écrit pour ces plateformes.
+3. **Validité** : vue modifiée avant/pendant construction ou avant recherche,
+   source déjà périmée, données manquantes, espacement/projection invalides.
+4. **Ressources** : crédits exacts/insuffisants/cumulés, états/octets nuls,
+   refus amont, échec de sink ignoré, exception, libération et absence de cache
+   retenu par arête après destruction de la recherche.
+5. **Extensions** : source indépendante de Ground, identité dynamique, but
+   inconnu, quota de préparation imbriqué et preuve physique partielle. A* rend
+   le statut précis, sans succès ni `noPath` après énumération non vérifiée.
+
+Cette qualification porte sur le modèle discret déclaré et les physiques de
+test. Les trois corpus externes de T08 restent qualifiés pour topologie ; ce lot
+ne prétend pas les avoir rejoués avec une physique universelle. Centres/arêtes,
+voisinages et durées peuvent rater un mouvement continu réalisable. Les modèles
+Ground de ce lot utilisent des jonctions supportées ; aucune projection implicite
+de départ/but ou exécution depuis un état aérien n'est fournie. Le scan O(N·C)
+n'est pas une solution de navigation très longue distance déjà qualifiée.
+Application réelle des commandes, observations et perturbations restent la
+prochaine unité de T09 ; son profil représentatif devra inclure cette exécution.

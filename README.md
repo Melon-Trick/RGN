@@ -9,7 +9,8 @@ Minecraft sera le premier hôte d’essai ; le noyau restera générique.
 [qualifié dans son périmètre](docs/build.md) ; le [shell Studio](docs/studio.md)
 est exécutable ; la [géométrie, A* et construction Ground communs](docs/kernel.md)
 sont disponibles, ainsi que les [modèles marche/saut/dash en préparation/validation](docs/kernel.md#movement-models).
-Les parcours appliqués et observés restent à réaliser.** Les anciens binaires locaux ne représentent
+La [recherche mixte depuis Ground](docs/kernel.md#ground-movement-search) est qualifiée
+dans son modèle discret ; les parcours appliqués et observés restent à réaliser.** Les anciens binaires locaux ne représentent
 pas un produit reconstruit depuis ces sources. Les anciens builds, ABI, schémas
 et scores de validation ne sont pas reconduits.
 

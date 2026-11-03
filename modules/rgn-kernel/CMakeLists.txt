@@ -23,6 +23,7 @@ set(kernelSources src/world/geometry.cpp
 list(APPEND kernelSources src/movement/cubic_motion.cpp src/movement/translation.cpp
     src/movement/walk.cpp src/movement/dash.cpp src/movement/jump.cpp
     src/movement/registry.cpp src/movement/preparation.cpp)
+list(APPEND kernelSources src/planning/movement/space.cpp src/planning/movement/ground_source.cpp)
 add_library(rgn_kernel STATIC ${kernelSources} $<TARGET_OBJECTS:rgn_ground_backend>)
 target_include_directories(rgn_kernel PRIVATE src/world/ground/recast)
 add_library(RGN::Kernel ALIAS rgn_kernel)
@@ -48,6 +49,7 @@ install(FILES include/rgn/world/geometry.h DESTINATION "${CMAKE_INSTALL_INCLUDED
 install(FILES include/rgn/world/ground.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/world")
 install(FILES include/rgn/planning/ground_search.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
 install(FILES include/rgn/planning/search.h include/rgn/planning/search_registry.h
+    include/rgn/planning/movement_search.h include/rgn/planning/ground_movement.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
 install(FILES include/rgn/support/work_budget.h include/rgn/support/source_revision.h
     include/rgn/support/work_context.h
@@ -85,6 +87,12 @@ if(BUILD_TESTING)
         add_test(NAME "rgn.movement-${category}" COMMAND rgn.movement-contracts "${category}")
         set_tests_properties("rgn.movement-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
+    add_executable(rgn.journey-contracts tests/journey_tests.cpp)
+    target_link_libraries(rgn.journey-contracts PRIVATE RGN::Kernel)
+    foreach(category lattice composition validity resources extensions)
+        add_test(NAME "rgn.journey-${category}" COMMAND rgn.journey-contracts "${category}")
+        set_tests_properties("rgn.journey-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
     find_package(Threads REQUIRED)
     add_executable(rgn.ground-contracts tests/ground_tests.cpp)
     target_link_libraries(rgn.ground-contracts PRIVATE RGN::Kernel)
@@ -121,7 +129,9 @@ if(BUILD_TESTING)
             $<TARGET_OBJECTS:rgn.sanitized-kernel>)
         add_executable(rgn.movement-sanitized EXCLUDE_FROM_ALL tests/movement_tests.cpp
             $<TARGET_OBJECTS:rgn.sanitized-kernel>)
-        foreach(target rgn.backend-sanitized rgn.ground-sanitized rgn.movement-sanitized)
+        add_executable(rgn.journey-sanitized EXCLUDE_FROM_ALL tests/journey_tests.cpp
+            $<TARGET_OBJECTS:rgn.sanitized-kernel>)
+        foreach(target rgn.backend-sanitized rgn.ground-sanitized rgn.movement-sanitized rgn.journey-sanitized)
             target_compile_features(${target} PRIVATE cxx_std_20)
             target_include_directories(${target} PRIVATE include src/world/ground/recast src/world/ground)
             target_compile_options(${target} PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)

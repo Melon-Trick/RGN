@@ -1,0 +1,71 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#pragma once
+#include <rgn/planning/search.h>
+#include <rgn/movement/movement.h>
+#include <memory>
+
+namespace rgn {
+struct MovementNodeResult { SearchSourceStatus status; std::optional<MovementState> state; };
+struct MovementTransition {
+    SearchState from, target;
+    SearchAction action;
+    std::shared_ptr<const MovementModel> model;
+    MovementRequest request;
+};
+struct MovementLookup { SearchSourceStatus status; std::optional<MovementTransition> transition; };
+class MovementTransitionSink {
+public:
+    virtual ~MovementTransitionSink() = default;
+    // False latches stop, including a failed downstream search emission.
+    virtual bool offer(const MovementTransition&) = 0;
+};
+// Coherent, borrowed, owner-thread, non-reentrant finite discrete problem.
+// States distinguish ALL transition-relevant velocity/support/host state.
+// Every proposal uses the canonical from/target states. Models and referenced
+// program data are immutable/alive for source use. describe reproduces the same
+// proposal under the same revision; action IDs may be sparse. No IO/actuation.
+// ready from expand promises COMPLETE enumeration of this declared model, not
+// continuous-space completeness. Callbacks cooperate with cumulative credits.
+class MovementSource {
+public:
+    virtual ~MovementSource() = default;
+    virtual SourceRevision revision() const noexcept = 0;
+    virtual MovementNodeResult state(SearchState, WorkContext&) = 0;
+    virtual SearchSourceStatus expand(SearchState, MovementTransitionSink&, WorkContext&) = 0;
+    virtual MovementLookup describe(SearchAction, WorkContext&) = 0;
+};
+struct MovementSearchStatistics {
+    std::uint64_t proposed{}, accepted{}, refused{};
+    MovementRefusal lastRefusal{MovementRefusal::none};
+};
+// One coherent attempt over a source/world view. h=0 is deliberate: no minimum
+// cost/distance is assumed for host models, including free/cheap dash actions.
+// No edge/candidate cache: search retains only its ordinary state/action IDs;
+// chosen proposals can be described and prepared again before command admission.
+// Source/world outlive this adapter; it outlives its query. No concurrent/reentrant
+// calls, hidden retry or reuse after source/world changes. Checks configure each
+// preparation scratch quota; it is nested inside the query callback's resource.
+class MovementSearchSpace final : public SearchSpace {
+public:
+    // Composition-owned revision covers source, goal and effective check policy.
+    MovementSearchSpace(MovementSource&, MovementWorld&, SearchState goal, MovementChecks,SourceRevision) noexcept;
+    SourceRevision revision() const noexcept override;
+    SearchEvaluation evaluate(SearchState, WorkContext&) override;
+    SearchSourceStatus expand(SearchState, SearchTransitionSink&, WorkContext&) override;
+    // Proposal only: callers must prepare/revalidate before applying commands.
+    // Canonical endpoint consistency is checked without nested source callbacks.
+    MovementLookup describe(SearchAction, WorkContext&);
+    MovementSearchStatistics statistics() const noexcept { return statistics_; }
+private:
+    bool current() const noexcept;
+    SearchSourceStatus health(const WorkContext&) const noexcept;
+    MovementSource& source_;
+    MovementWorld& world_;
+    SearchState goal_;
+    MovementChecks checks_;
+    SourceRevision sourceRevision_, worldRevision_,attemptRevision_;
+    MovementSearchStatistics statistics_{};
+    bool busy_{};
+    SearchSourceStatus fault_{SearchSourceStatus::ready};
+};
+} // namespace rgn

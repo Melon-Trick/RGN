@@ -12,7 +12,12 @@
 namespace rgn {
 struct SearchState { std::uint64_t value{}; friend bool operator==(SearchState, SearchState) = default; };
 struct SearchAction { std::uint64_t value{}; friend bool operator==(SearchAction, SearchAction) = default; };
-enum class SearchSourceStatus { ready, missingData, unsupported, invalid };
+// Explicit callback refusals preserve nested feature quotas/validity. These are
+// terminal for this query; in particular incomplete enumeration is not noPath.
+enum class SearchSourceStatus {
+    ready, missingData, unsupported, invalid, workLimit, memoryLimit, stateLimit,
+    stale, allocationFailure, callbackFailure, numericRange
+};
 struct SearchEvaluation { SearchSourceStatus status; bool goal; double heuristic; };
 // priority orders equal-f frontier entries (larger first), not a path-wide
 // objective. Equal-cost arrivals at the same state retain the first parent;

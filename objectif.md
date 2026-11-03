@@ -143,13 +143,16 @@ La [première unité de modèles](docs/kernel.md#movement-models)
 est qualifiée : prédiction/validation physique substituables, trois modèles natifs,
 registre, profils et ressources communes ; onze CTests par OS, consommateurs
 installés et cinq catégories ASan/UBSan. Elle ne livre pas une exécution observée.
-Les [bornes relatives](docs/kernel.md#courbes-relatives-et-cout-des-scenes-translatees)
+Les [bornes relatives](docs/kernel.md#movement-local-curves)
 sont corrigées et mesurées sur le banc natif de préintégration, avec rouge,
 entrées et flammes conservés ; ce résultat ne clôt pas le parcours observé.
-Prochaine unité : génération bornée d'opportunités depuis la géométrie Ground,
-états/actions compatibles avec les modèles et consommation par A* commun, sans
-liens écrits pour une scène. Puis commandes appliquées par un hôte de test,
-observations, perturbations et profilage du parcours représentatif.
+La [génération Ground et la recherche mixte](docs/kernel.md#ground-movement-search)
+sont qualifiées dans le modèle discret retenu : seize CTests par OS et dix
+catégories ASan/UBSan, sans liens écrits pour une scène. Prochaine unité : commandes
+réellement appliquées par un hôte de test, observations, continuité, perturbations
+et interruption physique. Réutiliser les mêmes modèles/candidats, sans appliquer
+leurs positions comme une animation ni créer un autre contrôleur de navigation.
+Le profil représentatif devra alors inclure cette exécution.
 Commiter/pousser les unités validées, avec réalisations dans `docs/` et preuves
 ciblées. Aucun nouveau graphe de build, SDK ou campagne complète par essai.
 
@@ -167,8 +170,9 @@ ciblées. Aucun nouveau graphe de build, SDK ou campagne complète par essai.
    refus sans publication, SDK et régressions directes, profilage opté lorsque
    le parcours natif représentatif existe.
 
-Les catégories 3 et 4 du parcours complet restent à qualifier ; les cinq
-catégories de la première unité portent seulement sur préparation/validation.
+La catégorie 3 est qualifiée pour ce modèle discret, pas toute géométrie ou
+physique ; la catégorie 4 du parcours appliqué reste à réaliser. Les catégories
+des unités précédentes ne remplacent pas les observations du parcours complet.
 La tâche n'est pas la fin de l'objectif global. Le premier hôte de test ne
 certifie ni la physique Minecraft ni une naturalité humaine universelle ;
 les deux démonstrations Studio et leurs autres propriétaires restent à livrer.

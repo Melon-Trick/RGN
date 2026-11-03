@@ -1,6 +1,6 @@
 # Travail restant — refonte depuis zéro
 
-État du 3 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).
+État du 4 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).
 Les anciens compteurs 128/222 et 95 actions ne décrivent plus le périmètre.
 Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
 
@@ -23,8 +23,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   sont qualifiées sur trois corpus et leurs éditions, dans leur périmètre topologique.
   T08 est terminé dans ce périmètre : [grands contours, refus et réallocations](docs/kernel.md#fermeture-des-contours-et-fin-de-t08) qualifiés.
   [Modèles hôtes marche/saut/dash](docs/kernel.md#movement-models)
-  qualifiés en préparation/validation ; opportunités Ground, recherche mêlant
-  les mouvements et parcours natif appliqué/observé restent à livrer.
+  qualifiés en préparation/validation ; [opportunités Ground et recherche mixte](docs/kernel.md#ground-movement-search)
+  qualifiées pour le modèle discret décrit. Commandes appliquées, observations et
+  perturbations du parcours natif restent à livrer.
 - [ ] Choisir ensemble le contrat et la génération des bindings, leurs coûts,
   durées de vie, callbacks et garanties de parité.
 - [ ] Arbitrer configuration commune/profils/requêtes et mouvements hôtes.

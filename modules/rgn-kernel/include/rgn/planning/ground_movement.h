@@ -1,0 +1,68 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#pragma once
+#include <rgn/planning/movement_search.h>
+#include <rgn/world/ground.h>
+
+namespace rgn {
+class GroundStateSink {
+public:
+    virtual ~GroundStateSink() = default;
+    virtual bool offer(const MovementState&) = 0;
+};
+// Maps a discretized LOCAL mesh point to zero or more physical states (body
+// reference position, support, velocity, posture/resources). ready promises all
+// variants for the host's declared sampling policy. No actuation or publication.
+// Callback/context/sink are synchronous; false must stop. Its coherent revision
+// covers physical geometry, body and sampling semantics. It outlives the source,
+// as does the mesh. Sampled-state IDs/data stay valid under that revision.
+class GroundStateSampler {
+public:
+    virtual ~GroundStateSampler() = default;
+    virtual SourceRevision revision() const noexcept = 0;
+    virtual SearchSourceStatus sample(const GroundMesh&,std::uint32_t polygon,Vec3 local,
+        GroundStateSink&,WorkContext&) = 0;
+};
+struct GroundMovementChoice {
+    std::shared_ptr<const MovementModel> model;
+    // Euclidean generation horizon, NOT a substitute for the model's physics.
+    // These finite durations define which model proposals the graph contains.
+    double maximumDistance;
+    std::span<const double> durations;
+};
+struct GroundMovementSettings {
+    GroundMovementSettings(double edgeSpacing,double projectionDistance) noexcept
+        : edgeSpacing(edgeSpacing),maximumProjectionDistance(projectionDistance) {}
+    double edgeSpacing,maximumProjectionDistance;
+};
+struct GroundMovementLimits {
+    GroundMovementLimits(std::size_t states,std::size_t bytes) noexcept
+        : maximumStates(states),maximumBytes(bytes) {}
+    std::size_t maximumStates,maximumBytes;
+};
+class GroundMovementSource : public MovementSource {
+public:
+    // Immutable canonical states, shared by queries. Consumers select anchors
+    // explicitly; no implicit snap/projection of a requested start or goal.
+    virtual std::span<const MovementState> states() const noexcept = 0;
+};
+struct GroundMovementStatistics {
+    std::uint64_t work{};
+    std::size_t states{},choices{},residentBytes{},peakBytes{},controlBytes{};
+};
+struct GroundMovementBuild {
+    SearchSourceStatus status;
+    std::unique_ptr<GroundMovementSource> source;
+    GroundMovementStatistics statistics;
+};
+// Centres + edge starts/intermediate samples at configured nominal spacing.
+// Samples/choices are retained, directed edges remain implicit. Every finite
+// model/duration within its configured horizon is proposed; validation happens
+// in MovementSearchSpace. No continuous reachability/completeness claim.
+// Limits include transient vector growth and callback scratch blocks. Models,
+// input geometry and fixed source control have separately owned storage.
+// Resource outlives the returned source; work remains cumulative. The provided
+// revision identifies geometry/profile/body/policy semantics, not a new world.
+GroundMovementBuild buildGroundMovementSource(const GroundMesh&,GroundStateSampler&,
+    std::span<const GroundMovementChoice>,MovementBody,GroundMovementSettings,GroundMovementLimits,
+    SourceRevision,WorkBudget&,std::pmr::memory_resource&);
+} // namespace rgn
