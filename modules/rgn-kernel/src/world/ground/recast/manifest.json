@@ -43,7 +43,7 @@
       "path": "RecastContour.cpp",
       "upstream_blob": "5508a98a7bfe843344e06e85a80bc76e2b9ba8e0",
       "upstream_sha256": "f5ad218147949dccc71885dfd1bc4bf2e303a35571b6da37d3696f8460220a39",
-      "sha256": "4ea47d3d03f6f3051749cb1fcd9ff6b7aaa3d5eda66a79d425bbba6435045e0a",
+      "sha256": "79781b01e4c8ba2338bd1457e86924228a9c33f8317eb8486e44a1aa92d3e1b2",
       "loop_checkpoints": 41
     },
     {
@@ -71,7 +71,7 @@
       "path": "RecastRegion.cpp",
       "upstream_blob": "4a7e841a922d16e65773f54212decc8c29be650d",
       "upstream_sha256": "430f1a1d91317b1e28020272a8bd48ac2f5c031a5d38f08deafbf53ea0e74e42",
-      "sha256": "dd09c6dfa424e67eb5829f3f2cac576943faa4f6b115087a7037b0b1aa4c5720",
+      "sha256": "6316cdb4c811c84dc17e1c19926035e064a1b3e609c731b8294d01128890ef8d",
       "loop_checkpoints": 110
     },
     {
@@ -91,6 +91,10 @@
   "changes": [
     "Private namespace and include guards",
     "Standard placement new",
+    "Private owned contour entry contracts for direct traversal regressions",
+    "Closed contour walks use the oriented-state bound and public work, never a silent fixed cap",
+    "Successful contour capacity growth is progress; incomplete geometry diagnostics still refuse",
+    "Document the fixed intermediate watershed schedule; base-level expansion remains uncapped",
     "No global allocator/assert override APIs",
     "Loop credits in cpp, cleanup excluded",
     "Initialize contour ownership before publishing its count, including interrupted builds"

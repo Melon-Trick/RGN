@@ -1,5 +1,6 @@
 // RGN adaptation: private namespace, standard placement new, bounded backend checkpoints.
 #include "recast_context.h"
+#include "contour_walk.h"
 #include <math.h>
 #include <string.h>
 #include <stdio.h>
@@ -8,6 +9,7 @@
 #include "RecastAlloc.h"
 #include "RecastAssert.h"
 namespace rgn::ground_backend {
+
 
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
@@ -110,7 +112,7 @@ static int getCornerHeight(int x, int y, int i, int dir,
 	return ch;
 }
 
-static void walkContour(int x, int y, int i,
+void tracePolygonContour(int x, int y, int i,
 						const rcCompactHeightfield& chf,
 						unsigned char* flags, rcIntArray& points)
 {
@@ -124,9 +126,10 @@ static void walkContour(int x, int y, int i,
 	
 	const unsigned char area = chf.areas[i];
 	
-	int iter = 0;
-	while ((::rgn::ground_detail::recastCheckpoint(), (++iter < 40000)))
+	::rgn::ground_detail::ContourWalkBound walk(chf.spanCount);
+	while ((::rgn::ground_detail::recastCheckpoint(), (true)))
 	{
+		walk.step();
 		if (flags[i] & (1 << dir))
 		{
 			// Choose the edge corner
@@ -177,8 +180,8 @@ static void walkContour(int x, int y, int i,
 			}
 			if (ni == -1)
 			{
-				// Should not happen.
-				return;
+				// RGN: refuse inconsistent topology; output is unpublished.
+				throw ::rgn::ground_detail::BackendStop::invalidTopology;
 			}
 			x = nx;
 			y = ny;
@@ -934,7 +937,7 @@ bool rcBuildContours(rcContext* ctx, const rcCompactHeightfield& chf,
 				simplified.clear();
 				
 				ctx->startTimer(RC_TIMER_BUILD_CONTOURS_TRACE);
-				walkContour(x, y, i, chf, flags, verts);
+				tracePolygonContour(x, y, i, chf, flags, verts);
 				ctx->stopTimer(RC_TIMER_BUILD_CONTOURS_TRACE);
 				
 				ctx->startTimer(RC_TIMER_BUILD_CONTOURS_SIMPLIFY);
@@ -964,7 +967,7 @@ bool rcBuildContours(rcContext* ctx, const rcCompactHeightfield& chf,
 						rcFree(cset.conts);
 						cset.conts = newConts;
 						
-						ctx->log(RC_LOG_WARNING, "rcBuildContours: Expanding max contours from %d to %d.", oldMax, maxContours);
+						ctx->log(RC_LOG_PROGRESS, "rcBuildContours: Expanding max contours from %d to %d.", oldMax, maxContours);
 					}
 					
 					// RGN: initialize cleanup-visible ownership before publishing this entry.

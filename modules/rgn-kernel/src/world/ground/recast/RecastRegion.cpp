@@ -1,5 +1,6 @@
 // RGN adaptation: private namespace, standard placement new, bounded backend checkpoints.
 #include "recast_context.h"
+#include "contour_walk.h"
 #include <float.h>
 #include <math.h>
 #include <string.h>
@@ -9,6 +10,7 @@
 #include "RecastAlloc.h"
 #include "RecastAssert.h"
 namespace rgn::ground_backend {
+
 
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
@@ -707,7 +709,7 @@ static bool isSolidEdge(rcCompactHeightfield& chf, const unsigned short* srcReg,
 	return true;
 }
 
-static void walkContour(int x, int y, int i, int dir,
+void traceRegionContour(int x, int y, int i, int dir,
 						rcCompactHeightfield& chf,
 						const unsigned short* srcReg,
 						rcIntArray& cont)
@@ -726,9 +728,10 @@ static void walkContour(int x, int y, int i, int dir,
 	}
 	cont.push(curReg);
 			
-	int iter = 0;
-	while ((::rgn::ground_detail::recastCheckpoint(), (++iter < 40000)))
+	::rgn::ground_detail::ContourWalkBound walk(chf.spanCount);
+	while ((::rgn::ground_detail::recastCheckpoint(), (true)))
 	{
+		walk.step();
 		const rcCompactSpan& s = chf.spans[i];
 		
 		if (isSolidEdge(chf, srcReg, x, y, i, dir))
@@ -762,8 +765,8 @@ static void walkContour(int x, int y, int i, int dir,
 			}
 			if (ni == -1)
 			{
-				// Should not happen.
-				return;
+				// RGN: refuse inconsistent topology; output is unpublished.
+				throw ::rgn::ground_detail::BackendStop::invalidTopology;
 			}
 			x = nx;
 			y = ny;
@@ -863,7 +866,7 @@ static bool mergeAndFilterRegions(rcContext* ctx, int minRegionArea, int mergeRe
 				{
 					// The cell is at border.
 					// Walk around the contour to find all the neighbours.
-					walkContour(x, y, i, ndir, chf, srcReg, reg.connections);
+					traceRegionContour(x, y, i, ndir, chf, srcReg, reg.connections);
 				}
 			}
 		}
@@ -1570,11 +1573,10 @@ bool rcBuildRegions(rcContext* ctx, rcCompactHeightfield& chf,
 	unsigned short regionId = 1;
 	unsigned short level = (chf.maxDistance+1) & ~1;
 
-	// TODO: Figure better formula, expandIters defines how much the 
-	// watershed "overflows" and simplifies the regions. Tying it to
-	// agent radius was usually good indication how greedy it could be.
-//	const int expandIters = 4 + walkableRadius * 2;
-	const int expandIters = 8;
+	// RGN: fixed intermediate-level schedule of this retained watershed variant.
+	// It is not a completion/work quota. At level zero, expansion converges
+	// without an iteration cap; every loop still uses the caller's credits.
+	const int intermediateLevelPasses = 8;
 
 	if (borderSize > 0)
 	{
@@ -1610,7 +1612,7 @@ bool rcBuildRegions(rcContext* ctx, rcCompactHeightfield& chf,
 			rcScopedTimer timerExpand(ctx, RC_TIMER_BUILD_REGIONS_EXPAND);
 
 			// Expand current regions until no empty connected cells found.
-			expandRegions(expandIters, level, chf, srcReg, srcDist, lvlStacks[sId], false);
+			expandRegions(intermediateLevelPasses, level, chf, srcReg, srcDist, lvlStacks[sId], false);
 		}
 		
 		{
@@ -1641,7 +1643,7 @@ bool rcBuildRegions(rcContext* ctx, rcCompactHeightfield& chf,
 	}
 	
 	// Expand current regions until no empty connected cells found.
-	expandRegions(expandIters*8, 0, chf, srcReg, srcDist, stack, true);
+	expandRegions(0, 0, chf, srcReg, srcDist, stack, true);
 	
 	ctx->stopTimer(RC_TIMER_BUILD_REGIONS_WATERSHED);
 	

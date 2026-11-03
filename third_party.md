@@ -29,7 +29,8 @@ Le manifeste enregistre blobs Git et SHA-256 amont, empreintes adaptées et
 modifications. `tools/ground/adapt_recast.py` reproduit l'adaptation depuis des
 blobs explicitement fournis et vérifiés, sans réseau. Namespace/guards privés,
 placement new standard, checkpoints de travail et initialisation du contour
-avant publication de son compteur sont signalés comme modifications ; les notices
+avant publication de son compteur, fermeture contrôlée des parcours et diagnostic
+de croissance de capacité sont signalés comme modifications ; les notices
 amont restent présentes. Le pont mémoire privé reçoit ses ressources du propriétaire
 Ground, sans `rcAllocSetCustom` ni fallback malloc. Ce code n'est pas une API
 Recast publique. À la demande de l'utilisateur, il appartient aux sources Ground,

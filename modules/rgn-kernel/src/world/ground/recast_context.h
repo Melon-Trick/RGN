@@ -6,7 +6,7 @@
 #include <memory_resource>
 
 namespace rgn::ground_detail {
-enum class BackendStop { workLimit, reentrant, unowned, numericRange };
+enum class BackendStop { workLimit, reentrant, unowned, numericRange, invalidTopology };
 // Allocation owner for one private backend operation/result. Recast objects
 // must die first. Remaining raw blocks from exceptional paths are reclaimed
 // here; this subset owns no external handles in those blocks. Cleanup never

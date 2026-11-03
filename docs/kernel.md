@@ -341,16 +341,46 @@ périodes `cpu-clock:u` à 199 Hz, pas le compte de samples. Son rôle est diagn
 sans comparaison Release ou gain annoncé. Les fichiers sources des captures,
 logs, empreintes et flamme restent compressés ; aucun SDK/binaire archivé.
 
-### Travail T08 encore ouvert
+### Fermeture des contours et fin de T08
 
-La revue relève encore les deux parcours de contour amont limités à 40 000 pas.
-Cette limite peut laisser un contour incomplet sans refus. Elle doit être
-remplacée par la fermeture topologique et les crédits publics, avec une régression
-longue et un refus explicite en cas d'incohérence ; **T08 n'est pas clos** par les
-cartes ci-dessus. Conserver leur qualification ciblée sans l'étendre aux grands
-contours non vérifiés. Les constantes de stratégie et limites amont restent à
-classer lors de cette correction, sans transformer un plafond arbitraire en
-nouveau défaut numérique accepté.
+Les deux limites amont de 40 000 pas sont retirées. Les parcours géométrique
+et de régions ont un contrat privé explicite ; ils ferment sur l'état orienté
+initial ou rendent un refus. Pour S spans et quatre directions, la garde utilise
+au plus 4S transitions et O(1) de mémoire auxiliaire. Cette borne structurelle
+signale une topologie incohérente ; les crédits publics peuvent interrompre avant.
+Les sorties restent non publiées après refus. Une arête manquante ne produit plus
+un retour précoce ressemblant à un contour terminé.
+
+[Preuves de correction](evidence/ground-contours.zip) : le rouge produisait
+20 001 sommets pour 24 006 attendus. Après correction, les rectangles 12 000×3
+et 3×12 000 rendent chacun les 24 006 sommets et 48 008 crédits de parcours de
+régions. Les cycles ne revenant pas au départ, arêtes incohérentes et budgets
+épuisés au-delà de l'ancien plafond refusent. Le builder public est aussi testé
+sur deux sols longs de 12 000 unités, sans perdre leurs extrémités.
+
+Le tableau de contours peut croître sous le même quota : sa réallocation réussie
+est une information de progression. Elle ne fait plus refuser un build complet.
+Les diagnostics de géométrie incomplète restent refusants. Le cas à neuf trous
+exerce la croissance et chaque échec d'allocation de ce pipeline est injecté,
+avec vérification de libération. Les réserves initiales restent des choix de
+conteneur sous quota ; le nombre de passes aux niveaux intermédiaires définit
+la variante watershed conservée. Sa phase de niveau zéro converge sans plafond
+d'itérations, sous crédits publics. Aucun budget ni tolérance n'est augmenté.
+
+Treize CTests ciblés (cinq backend, sept Ground, package) passent par OS ; douze
+cas backend/Ground passent sous ASan/UBSan Linux. Les consommateurs CMake installés
+passent sur les deux OS ; Studio est relié et son aide exécutée. Les captures des
+trois corpus sont identiques octet par octet à la référence conservée. Le manifeste
+et l'adaptation déterministe sont vérifiés, sans réécriture d'entrées inchangées.
+La flamme de l'unité précédente reste sa référence diagnostique ; ce correctif
+ne revendique pas d'accélération ni de qualification Release.
+
+**T08 est terminé dans son périmètre de construction/topologie Ground et adaptation
+à la recherche commune.** Les cinq catégories ciblées, corrections et limites
+sont documentées ici. La preuve locale de fermeture s'appuie sur le modèle Recast
+S21 ; les alternatives avec états visités et détection de cycles sont discutées
+avec S48/S49. Ce n'est pas un DFS ajouté au runtime ni une promesse sur toute
+représentation ou géométrie physique arbitraire.
 
 La construction Ground ne clôt ni les deux parcours Studio ni le produit :
 mouvements hôtes marche/saut/dash/vol, Volume/SVO, collision continue, suivi,

@@ -21,8 +21,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [validés dans leur périmètre](docs/kernel.md#ground-backend) ;
   la [façade publique Ground et son adaptation à A*](docs/kernel.md#ground-public-t08)
   sont qualifiées sur trois corpus et leurs éditions, dans leur périmètre topologique.
-  T08 reste ouvert : supprimer les plafonds internes de parcours de contour et
-  qualifier les grands contours avant de déclarer cette tranche terminée.
+  T08 est terminé dans ce périmètre : [grands contours, refus et réallocations](docs/kernel.md#fermeture-des-contours-et-fin-de-t08) qualifiés.
+  Prochaine tranche : modèles hôtes marche/saut/dash et parcours natif observé.
 - [ ] Choisir ensemble le contrat et la génération des bindings, leurs coûts,
   durées de vie, callbacks et garanties de parité.
 - [ ] Arbitrer configuration commune/profils/requêtes et mouvements hôtes.

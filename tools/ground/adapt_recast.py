@@ -61,7 +61,30 @@ def checkpoints(text):
 
 def adapt(name, text):
     count = 0
+    if name in {"RecastContour.cpp", "RecastRegion.cpp"}:
+        entry = "tracePolygonContour" if name == "RecastContour.cpp" else "traceRegionContour"
+        text, declarations = re.subn(r"static void walkContour\(", f"void {entry}(", text)
+        assert declarations == 1, "Pinned contour entry changed"
+        text = re.sub(r"\bwalkContour\(", entry + "(", text)
+        old = "\tint iter = 0;\n\twhile (++iter < 40000)\n\t{"
+        assert text.count(old) == 1, "Pinned contour cap changed"
+        text = text.replace(old,
+            "\t::rgn::ground_detail::ContourWalkBound walk(chf.spanCount);\n"
+            "\twhile (true)\n\t{\n\t\twalk.step();")
+        # A missing edge cannot turn an unfinished contour into success.
+        start = text.index("void " + entry + "(")
+        body = text.index("{", start)
+        end = close(mask(text), body, "{", "}")
+        function = text[start:end]
+        function, missing = re.subn(r"// Should not happen\.\n([ \t]*)return;",
+            r"// RGN: refuse inconsistent topology; output is unpublished.\n\1throw ::rgn::ground_detail::BackendStop::invalidTopology;",function)
+        assert missing == 1, "Pinned unfinished contour return changed"
+        text = text[:start] + function + text[end:]
+        text = '#include "contour_walk.h"\n' + text
     if name == "RecastContour.cpp":
+        old = 'ctx->log(RC_LOG_WARNING, "rcBuildContours: Expanding max contours'
+        assert text.count(old) == 1, "Pinned capacity diagnostic changed"
+        text = text.replace(old, 'ctx->log(RC_LOG_PROGRESS, "rcBuildContours: Expanding max contours')
         pattern = r"^([ \t]*)rcContour\* cont = &cset\.conts\[cset\.nconts\+\+\];$"
         def initialize(match):
             pad = match[1]
@@ -70,6 +93,15 @@ def adapt(name, text):
                     + pad + "*cont = rcContour{};\n" + pad + "++cset.nconts;")
         text, replacements = re.subn(pattern, initialize, text, flags=re.MULTILINE)
         assert replacements == 1, "Pinned contour ownership site changed"
+    if name == "RecastRegion.cpp":
+        begin = text.index("\t// TODO: Figure better formula")
+        end = text.index("\n", text.index("\tconst int expandIters = 8;", begin))
+        text = text[:begin] + ("\t// RGN: fixed intermediate-level schedule of this retained watershed variant.\n"
+            "\t// It is not a completion/work quota. At level zero, expansion converges\n"
+            "\t// without an iteration cap; every loop still uses the caller's credits.\n"
+            "\tconst int intermediateLevelPasses = 8;") + text[end:]
+        text = text.replace("expandRegions(expandIters,", "expandRegions(intermediateLevelPasses,")
+        text = text.replace("expandRegions(expandIters*8, 0,", "expandRegions(0, 0,")
     if name == "RecastAlloc.h":
         begin = text.index("/// A memory allocation function.")
         end = text.index("/// Allocates a memory block.", begin)
@@ -138,6 +170,10 @@ def main():
         "tag": "v1.6.0", "adapter": "tools/ground/adapt_recast.py", "files": records,
         "excluded": ["Detour", "RecastLayers.cpp", "RecastMeshDetail.cpp", "RecastAlloc.cpp", "RecastAssert.cpp"],
         "changes": ["Private namespace and include guards", "Standard placement new",
+                    "Private owned contour entry contracts for direct traversal regressions",
+                    "Closed contour walks use the oriented-state bound and public work, never a silent fixed cap",
+                    "Successful contour capacity growth is progress; incomplete geometry diagnostics still refuse",
+                    "Document the fixed intermediate watershed schedule; base-level expansion remains uncapped",
                     "No global allocator/assert override APIs", "Loop credits in cpp, cleanup excluded",
                     "Initialize contour ownership before publishing its count, including interrupted builds"],
         "boundary": "Only the owning Ground adapter uses this private subset; no upstream public SDK API"}

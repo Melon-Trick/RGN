@@ -106,6 +106,19 @@ void generation() {
     require(build(invalid,resource).status==GroundBuildStatus::invalidInput,"degenerate triangle admitted");
     invalid=floor(); invalid[0].a.x=-20;
     require(build(invalid,resource).status==GroundBuildStatus::invalidInput,"silent input clipping");
+    for(const auto [width,depth]:{std::pair{12000.,8.},std::pair{8.,12000.}}) {
+        std::vector<Triangle> longFloor;floor(longFloor,0,width,0,depth);
+        auto config=settings();config.cellSize=1;config.bodyRadius=0;config.maximumEdgeLengthCells=0;
+        auto longResult=build(longFloor,resource,config,frame(),bounds({-2,-1,-2},{width+2,8,depth+2}));
+        require(longResult.status==GroundBuildStatus::built && longResult.mesh,"long Ground contour incomplete/refused");
+        topology(*longResult.mesh);
+        Vec3 low=longResult.mesh->vertices().front(),high=low;
+        for(auto vertex:longResult.mesh->vertices()) {
+            low.x=std::min(low.x,vertex.x);low.z=std::min(low.z,vertex.z);
+            high.x=std::max(high.x,vertex.x);high.z=std::max(high.z,vertex.z);
+        }
+        require(high.x-low.x>width-4 && high.z-low.z>depth-4,"long Ground extent lost");
+    }
     std::vector<Triangle> layers;
     for(int layer=0;layer<64;++layer)floor(layers,0,4,0,4,layer*2);
     auto config=settings(); config.bodyHeight=.75; config.maximumClimb=0;

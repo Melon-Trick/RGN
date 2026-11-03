@@ -285,6 +285,7 @@ GroundBuildResult RecastGroundBuilder::build(const GroundBuildInput& input, cons
     } catch (Status status) { result.status = status; }
       catch (BackendStop stop) {
         result.status = stop == BackendStop::workLimit ? Status::workLimit
+            : stop == BackendStop::invalidTopology ? Status::backendFailure
             : stop == BackendStop::reentrant ? Status::reentrant : Status::numericRange;
     } catch (const std::bad_alloc&) {
         result.status = memory.exhausted() ? Status::temporaryMemoryLimit

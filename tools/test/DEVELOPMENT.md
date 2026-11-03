@@ -23,6 +23,9 @@ du build par défaut. La construire dans l'arbre kernel existant avec CMake,
 puis exécuter ses catégories `generation ownership aborts isolation contracts`
 avec ASan/UBSan ; elle n'est pas enregistrée comme CTest avant compilation.
 Conserver les erreurs initiales et les résultats finaux, sans nouveau SDK/tree.
+La catégorie backend `generation` inclut les longs contours dans deux orientations,
+cycles/arêtes incohérents et crédits insuffisants ; `aborts` injecte aussi les
+allocations du pipeline à neuf trous qui fait croître le tableau de contours.
 
 Ground public : `./gradlew :rgn-kernel:check "-Prgn.testRegex=^rgn[.]ground-"`
 sélectionne sept tests regroupés en cinq catégories (génération, paramètres,

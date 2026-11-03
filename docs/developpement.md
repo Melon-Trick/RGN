@@ -50,8 +50,8 @@ La géométrie commune T06 est [qualifiée comme valeurs](kernel.md), sans navig
 T07 ajoute [A* et les ressources partagées](kernel.md#recherche-et-ressources-communes-t07),
 qualifiés sur graphes et consommateurs installés. T08 ajoute
 [Ground public et son adaptateur](kernel.md#ground-public-t08), vérifiés sur
-trois corpus et leurs éditions. La fermeture des grands contours reste à réparer
-avant de clore T08 ; Volume et mouvements physiques restent ouverts.
+trois corpus et leurs éditions. La [fermeture des grands contours](kernel.md#fermeture-des-contours-et-fin-de-t08)
+et les refus sont qualifiés : T08 est terminé ; Volume et mouvements physiques restent ouverts.
 Le dépôt distant est privé, constaté avec `gh repo view Melon-Trick/RGN
 --json isPrivate,visibility,url`. Ce constat de visibilité ne modifie aucune
 licence existante et ne publie pas un nouveau kernel.

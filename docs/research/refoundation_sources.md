@@ -57,6 +57,13 @@ Les références ne constituent pas une décision d’intégration de bibliothè
 | S47 | Recast 1.6.0, [allocations à la révision retenue](https://github.com/recastnavigation/recastnavigation/blob/6dc1667f580357e8a2154c28b7867bea7e8ad3a7/Recast/Source/RecastAlloc.cpp) | Callbacks globaux sans userdata dans l'amont ; le kernel emploie son pont privé borné et n'intègre pas ces setters. Même projet que S21, pas une source indépendante supplémentaire. |
 
 Les trois sources de chaque proposition désignent des travaux/projets distincts.
+Les deux références suivantes complètent la comparaison des contrôles de parcours :
+
+| ID | Source primaire | Apport et limite |
+| --- | --- | --- |
+| S48 | Boost.Graph, [Depth-first search](https://www.boost.org/latest/libs/graph/doc/html/graph/algorithms/traversal/depth_first_search.html) | Marquage des états parcourus et coût O(V+E) : alternative explicite avec stockage par sommet ; RGN n'intègre pas Boost et n'implémente pas un DFS pour tracer ses contours. |
+| S49 | MIT OCW, [6.006 — DFS et détection de cycles](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/resources/lecture-14-depth-first-search-dfs-topological-sort/) | Contrôle des parcours/cycles ; la borne locale de quatre états orientés par span est démontrée sur le modèle Recast, pas fournie directement par ce cours. |
+
 S05 et S06 ne comptent donc jamais ensemble comme deux fondements indépendants
 d’une même proposition. Un même résultat mathématique doit être relu au niveau
 du papier avant de revendiquer sa garantie dans un futur contrat RGN.

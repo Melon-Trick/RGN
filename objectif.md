@@ -100,13 +100,36 @@ configuration et révision explicites, cinq catégories sur trois corpus et leur
 éditions. Les [preuves courantes](docs/evidence/ground-topology.zip) comprennent
 sept tests Ground, cinq régressions A* et package sur les deux OS, les cas
 instrumentés et une flamme réelle. Cette unité est documentée dans `docs/kernel.md`.
-Supprimer maintenant les deux limites de 40 000 pas des parcours de contour amont :
-vérifier la fermeture sur l'état initial et les crédits publics, refuser une
-incohérence sans publier de contour partiel, conserver une régression longue.
-Revoir les constantes internes restantes et leur rôle exact. T08 reste ouvert
-jusqu'à cette correction et ses preuves ; ne pas remplacer sa fin par ces seuls
-tests de cartes. Les décisions et réalisations sont dans `docs/kernel.md`.
+Les deux plafonds de contour sont corrigés et les constantes restantes classées.
+Les [preuves](docs/evidence/ground-contours.zip) couvrent treize tests ciblés par
+OS, douze cas ASan/UBSan et les captures inchangées. T08 est terminé dans son
+périmètre documenté. Commiter/pousser cette correction, puis remplacer ce contexte
+par la tranche native des mouvements hôtes marche/saut/dash ; l'objectif global
+reste actif et conserve les deux parcours Studio, Volume et le multi-agent.
 Ne pas commencer un framework ou copier l'ensemble du dépôt amont par commodité.
+
+### Correction des parcours de contour
+
+Les deux fonctions de parcours ont un contrat privé partagé et sont testées
+directement, sans copie d'algorithme. La fermeture reste l'état orienté initial
+(span, direction). Pour S spans et quatre directions, une boucle valide comporte
+au plus 4S états orientés ; dépasser cette borne structurelle signale une topologie
+incohérente. Garder O(1) de mémoire de garde et les crédits publics déjà présents
+dans chaque condition de boucle. Alternative : une table d'états visités O(S),
+inutile pour ce contrat déterministe. Refuser aussi les retours précoces sur arête
+manquante ; le candidat et les sorties de travail restent non publiés après refus.
+Fondements : Recast S21, parcours finis/cycles S48/S49 et preuve locale du modèle ;
+ownership/refus S18/S07/S03. La borne 4S n'est pas une nouvelle capacité utilisateur.
+
+Le rouge conservé montre 20 001 sommets pour 24 006 attendus, et 40 000 crédits
+sur le parcours de régions. Qualifier rectangle long, axes échangés, cycle ne
+revenant pas au départ, arête incohérente et épuisement après l'ancien plafond.
+La croissance réussie d'un tableau de contours est une information de progression,
+pas une géométrie incomplète. Garder les autres warnings/errors refusants, sans
+allowlist de texte dans le consommateur ; injecter chaque échec d'allocation sur
+ce chemin de croissance. Les réserves initiales sont des capacités de conteneur
+sous quota ; les passes intermédiaires watershed définissent la stratégie retenue,
+et la phase finale converge sous crédits sans plafond d'itérations caché.
 
 ### Façade Ground à réaliser dans cette tâche
 
