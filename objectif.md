@@ -58,18 +58,40 @@ modules/
     include/rgn/                 API C++ réellement publique
     src/
       support/                   mécanismes techniques partagés
-      world/                     géométrie, domaines, régions et révisions
+      world/
+        ground/
+        volume/
+        surface/
+        streaming/
       movement/                  capacités et modèles de mouvements exécutables
-      planning/                  recherche, réparation, hiérarchie
-      motion/                    smoothing, steering, évitement
+      planning/
+        search/
+        incremental/
+        hierarchy/
+      motion/
+        smoothing/
+        steering/
+        avoidance/
       navigation/                composition et suivi des agents
     tests/
   rgn-java/
     build.gradle.kts
-    src/main/java/               façade et transport Java
-    src/main/cpp/                adaptation native si le transport choisi l’exige
+    src/main/java/               package Java à définir
+    src/main/cpp/                seulement si le transport choisi l’exige
+      transport/
+      support/
+    src/test/java/
   rgn-studio/
     build.gradle.kts             consommateur natif du kernel
+    src/
+    tests/
+docs/                            réalisations, décisions et sources
+tools/
+  profiling/
+  visualization/
+  test/
+test/fixtures/                   corpus réutilisables, hors produits
+reference/studio/                matériau existant, retiré après portage utile
 ```
 
 **Pourquoi.** Trois frontières de livraison, sans sous-projet Gradle par algorithme,
@@ -78,6 +100,12 @@ restent près des `.cpp`, sans troisième arborescence `internal/` miroir.
 Les six zones `src/` sont des propriétaires de responsabilités, pas six frameworks
 ni six bibliothèques à reconstruire indépendamment. La première tranche ne doit
 pas créer des modules Java/Studio vides pour faire apparaître trois produits.
+Les sous-dossiers détaillent les familles déjà proposées, sans sélectionner
+d’algorithmes ni imposer des domaines implémentés immédiatement. Le nom du
+package Java et les sous-packages de son API seront revus avec les bindings.
+Les dossiers `transport`/`support` natifs Java sont conditionnels au transport ;
+ils ne justifient pas un pont JNI si FFM est finalement choisi. Cette précision
+d’organisation reprend les mêmes fondements **S18, S21, S03**, sans créer de code.
 
 **Frontières.** `movement` décrit et valide les possibilités physiques ;
 `planning` choisit une suite de possibilités, sans exécuter l’hôte ; `motion`
