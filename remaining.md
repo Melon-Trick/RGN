@@ -632,8 +632,12 @@ LINT-002. La [qualification publique C/Java](test/benchmarks/reports/nominal-sup
 identiques (états complets et comptes de travail/mémoire), quatre contre-épreuves
 rouges et restauration/recompilation exacte. Quatre seuls CTests et23 tests Python
 par OS, anciens contrats Java de préparation rejoués ; aucun changement de production.
-Suite : réexaminer les neuf refus Ground collectifs historiques à budgets
-conservés dans les propriétaires du pipeline, avant tout nouveau correctif.
+Le [rejeu des neuf refus Ground](test/benchmarks/reports/ground-historical-current-20261103/README.md)
+conserve18/27 succès par OS :54 rejeux originaux,14 variantes réduites,
+68 audits sûrs et34 paires identiques hors CPU. Quatre agents suffisent à
+reproduire le blocage ; deux terminent, permutations et rotation restent refusées.
+Suite : ablation de la sélection collective sur ce témoin réduit, dans les
+propriétaires existants, en conservant budgets, certificats et les18 témoins positifs.
 Les ports collectifs Service/Lab restent privés ; aucune physique hôte ou
 composition générale déduite de ces replays.
 ARCH-001/KIN-001 restent ouverts, aucun mode/API/ABI ou défaut nouveau.
@@ -1162,6 +1166,11 @@ blocages locaux Ground ci-dessous.
   [Frontière partagée, preuves et limites](test/benchmarks/reports/stationary-intent-publication-20261017/README.md).
 - [ ] Améliorer la progression réactive Ground et l’ordre d’accès au-delà
   de ce périmètre ; résoudre les neuf refus historiques conservés.
+  Le [rejeu actuel et sa réduction](test/benchmarks/reports/ground-historical-current-20261103/README.md)
+  gardent18/27 réussites Windows/Linux,68 audits sûrs et aucun réglage modifié.
+  Contre-exemple de travail : quatre acteurs, pas470 ; deux acteurs passent,
+  inversion/mélange et rotation/translation conservent le refus. Ablation de
+  sélection avant la prochaine correction ; aucune clôture de cette case.
   Le diagnostic grille64/préparation3Mio à60s compte36 événements,40 fins
   observées au repos et24 non terminés après raffinement, alertes conservées. Le mode9
   explicite compte38 événements/58 fins/six non terminés. Trois prototypes

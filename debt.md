@@ -15,6 +15,13 @@ Freinage sans cible visible corrigé dans le noyau partagé : 72 variantes avec 
 État courant Ground : les neuf grands refus locaux de foule restent ouverts,
 avec réservations désactivées dans ce corpus. Ils sont distincts des refus de
 préparation/placement des grands catalogues et du quota CBS des grilles à 16.
+Le [rejeu courant](test/benchmarks/reports/ground-historical-current-20261103/README.md)
+conserve18/27 succès par OS et les neuf refus `stalled` ;54 scènes originales,
+14 variantes réduites,68 audits sûrs et34 paires Windows/Linux identiques hors
+temps CPU. Deux agents terminent ; quatre reproduisent le blocage, aussi sous
+permutations et rotation/translation. Ce témoin réduit devient l'entrée de
+l'ablation de sélection collective ; aucune cause algorithmique générale ou
+progression à horloge historique égale n'est encore qualifiée.
 Les quatre anciennes capsules lentes sont corrigées dans le périmètre fini de
 la [coopération locale](test/benchmarks/reports/ground-cooperative-transaction-20261019/README.md).
 Le placement initial/réservations garde son

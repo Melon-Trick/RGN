@@ -1,0 +1,2824 @@
+{
+  "native_source_commit": "539cec682e907c8ca4b002d655be8727884dbeaa",
+  "historical_archive_sha256": "623a507d366f9493f80cb1bd62d6825f600631524138da4da1240f40b84ef2a3",
+  "matrix_executions": 54,
+  "matrix_safe_executions": 54,
+  "successful_scenes_per_os": 18,
+  "remaining_local_refusals_per_os": 9,
+  "old_full_successes_preserved": true,
+  "exact_archived_inputs": true,
+  "behavior_equal_across_os": true,
+  "population_executions": 14,
+  "population_safe_executions": 14,
+  "minimum_demonstrated_failed_population": 4,
+  "population_not_a_minimality_proof": true,
+  "global_progress_qualified": false,
+  "production_changed": false,
+  "navigation_settings_changed": false,
+  "matrix": [
+    {
+      "case": "forward-counterflow64",
+      "historical": {
+        "sha256": "e61422cb57cf0f053eea809db7dab6e7728c2c771396a9b237e3113323dd0837",
+        "member": "replay/candidate/forward-counterflow64/summary.json",
+        "passed": false,
+        "source_sha256": "5723ab268edf9092af5b71e7d20817d7dabe945cc381a10ae15274ccc80ec290",
+        "steps": 449,
+        "arrived": 0,
+        "observed_terminals": 0
+      },
+      "current": {
+        "member": "baseline/forward/counterflow64/scene.json",
+        "actors": 64,
+        "source_sha256": "5723ab268edf9092af5b71e7d20817d7dabe945cc381a10ae15274ccc80ec290",
+        "report_sha256": "ed1a170e06e6cab429129616c593742a36f8f0ae6251d63f29c7383170649e53",
+        "navigation": "failed",
+        "navigation_passed": false,
+        "steps": 449,
+        "simulation_s": 7.48333372361958,
+        "failure_codes": [
+          "stalled"
+        ],
+        "arrived": 0,
+        "observed_terminals": 0,
+        "terminal_without_arrival": 0,
+        "nonterminal": 64,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 1.0084057201042995e-05,
+          "closest_pair": {
+            "agents": [
+              52,
+              53
+            ],
+            "step": 386,
+            "fraction": 1.0
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 449,
+            "none": 0,
+            "reactive": 0,
+            "retained_forecast": 0
+          },
+          "forecast_steps": 2048401,
+          "last": {
+            "admission": "forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 0,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 449,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 4788530,
+          "peak_retained_bytes": 437328
+        },
+        "behavior_sha256": "ffe428dd39d9c98f1efe412ed3f00b9babb7c40312e818aeb33910faca982d6c"
+      },
+      "windows_report_sha256": "46c2555230b139b0b9cff78c1333ed13db7d49719bc602d357f43b6dd14e2dd0",
+      "behavior_equal_across_os": true,
+      "old_positive_retained": true,
+      "equal_old_stop_clock": true,
+      "old_equal_horizon_progress_qualified": false
+    },
+    {
+      "case": "forward-doorway64",
+      "historical": {
+        "sha256": "41d4bc04cccf32b87a08c913beec567b0bc1830816ee3cbd400a8e16eeb5d33e",
+        "member": "replay/candidate/forward-doorway64/summary.json",
+        "passed": false,
+        "source_sha256": "9bb5280152d17a6528e34b21525a6698e550fc96ddb3bc007b65a1fe09eec0ec",
+        "steps": 703,
+        "arrived": 23,
+        "observed_terminals": 23
+      },
+      "current": {
+        "member": "baseline/forward/doorway64/scene.json",
+        "actors": 64,
+        "source_sha256": "9bb5280152d17a6528e34b21525a6698e550fc96ddb3bc007b65a1fe09eec0ec",
+        "report_sha256": "73187b96be50daaa78adc7dcab8e884366048efc9e3e51c8045f0926985477d4",
+        "navigation": "failed",
+        "navigation_passed": false,
+        "steps": 718,
+        "simulation_s": 11.966667290776968,
+        "failure_codes": [
+          "stalled"
+        ],
+        "arrived": 17,
+        "observed_terminals": 17,
+        "terminal_without_arrival": 0,
+        "nonterminal": 47,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 9.001892064841588e-05,
+          "closest_pair": {
+            "agents": [
+              43,
+              44
+            ],
+            "step": 686,
+            "fraction": 1.0
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 718,
+            "none": 0,
+            "reactive": 0,
+            "retained_forecast": 0
+          },
+          "forecast_steps": 3763034,
+          "last": {
+            "admission": "forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 0,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 718,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 11673987,
+          "peak_retained_bytes": 437328
+        },
+        "behavior_sha256": "8da0d1e671af3ecf6bb7ab4e92ab27b923b33ed415779aa8990e58f1020526ef"
+      },
+      "windows_report_sha256": "9d8016bcf4820e1f4e3ea6e4c22594b6a408557d398bad825bba4e2ecc678772",
+      "behavior_equal_across_os": true,
+      "old_positive_retained": true,
+      "equal_old_stop_clock": false,
+      "old_equal_horizon_progress_qualified": false
+    },
+    {
+      "case": "forward-ellipse128",
+      "historical": {
+        "sha256": "8991df429e14835650c0840795985ad0030e59a99ddc7e7d56a9714fca7225fa",
+        "member": "replay/candidate/forward-ellipse128/summary.json",
+        "passed": true,
+        "source_sha256": "2b9f631148e847a72b2e1eae53d301f8861db5a5e7f549484d6510ed4d4c5bcd",
+        "steps": 430,
+        "arrived": 128,
+        "observed_terminals": 128
+      },
+      "current": {
+        "member": "baseline/forward/ellipse128/scene.json",
+        "actors": 128,
+        "source_sha256": "2b9f631148e847a72b2e1eae53d301f8861db5a5e7f549484d6510ed4d4c5bcd",
+        "report_sha256": "88c264dea6685e43d6986a6fa0acb24be1a3350c30e0872a830fbaaeb974a010",
+        "navigation": "succeeded",
+        "navigation_passed": true,
+        "steps": 530,
+        "simulation_s": 8.833333794027567,
+        "failure_codes": [],
+        "arrived": 128,
+        "observed_terminals": 128,
+        "terminal_without_arrival": 0,
+        "nonterminal": 0,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 1.567210610231573e-05,
+          "closest_pair": {
+            "agents": [
+              49,
+              76
+            ],
+            "step": 492,
+            "fraction": 1.0
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 527,
+            "none": 0,
+            "reactive": 0,
+            "retained_forecast": 3
+          },
+          "forecast_steps": 3224854,
+          "last": {
+            "admission": "retained_forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 0,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 530,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 15686534,
+          "peak_retained_bytes": 873808
+        },
+        "behavior_sha256": "63ae3fee5cd5159132c632c98f05686fd469b27379c377b551f6c44d51959a1a"
+      },
+      "windows_report_sha256": "fe710a3e4bf9d801244afe5243b367609b96048e313dfa94e23a1500daa047cf",
+      "behavior_equal_across_os": true,
+      "old_positive_retained": true,
+      "equal_old_stop_clock": false,
+      "old_equal_horizon_progress_qualified": false
+    },
+    {
+      "case": "forward-flight64",
+      "historical": {
+        "sha256": "abd925544affe3651ed3ae966f592c3edab8dd4ab1cd9a2760619bd0a15e536e",
+        "member": "replay/candidate/forward-flight64/summary.json",
+        "passed": true,
+        "source_sha256": "1cd780ba58efd393aeabf363a55a5b75344cfc61cf224ab9cf44bd272f15d818",
+        "steps": 305,
+        "arrived": 64,
+        "observed_terminals": 64
+      },
+      "current": {
+        "member": "baseline/forward/flight64/scene.json",
+        "actors": 64,
+        "source_sha256": "1cd780ba58efd393aeabf363a55a5b75344cfc61cf224ab9cf44bd272f15d818",
+        "report_sha256": "d80d1e1aef4802d794cd43e663cd191035993d6c2f74f1c8b3d961a6c3eb6617",
+        "navigation": "succeeded",
+        "navigation_passed": true,
+        "steps": 410,
+        "simulation_s": 6.8333336897194386,
+        "failure_codes": [],
+        "arrived": 64,
+        "observed_terminals": 64,
+        "terminal_without_arrival": 0,
+        "nonterminal": 0,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 5.447441527961505e-05,
+          "closest_pair": {
+            "agents": [
+              37,
+              39
+            ],
+            "step": 337,
+            "fraction": 1.0
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 407,
+            "none": 0,
+            "reactive": 0,
+            "retained_forecast": 3
+          },
+          "forecast_steps": 1486017,
+          "last": {
+            "admission": "retained_forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 0,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 410,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 3394630,
+          "peak_retained_bytes": 437328
+        },
+        "behavior_sha256": "7872c6698b001a52eef28b79c5b86fa66ca4d42c212425cdc816ed3accd7a37e"
+      },
+      "windows_report_sha256": "fdccc02b1eb15eb28bf75a120cf6ab62eeca468f6f6809e14a188ddba4f65f04",
+      "behavior_equal_across_os": true,
+      "old_positive_retained": true,
+      "equal_old_stop_clock": false,
+      "old_equal_horizon_progress_qualified": false
+    },
+    {
+      "case": "forward-island64",
+      "historical": {
+        "sha256": "8f6c74237c47976413e9367b99320894b97977df626e6abce9edcd6f2a8d5d2f",
+        "member": "replay/candidate/forward-island64/summary.json",
+        "passed": false,
+        "source_sha256": "a2f625c87f57329cf74c33396335757df8bb3094196db0948c78bfc6aa4520c2",
+        "steps": 349,
+        "arrived": 0,
+        "observed_terminals": 0
+      },
+      "current": {
+        "member": "baseline/forward/island64/scene.json",
+        "actors": 64,
+        "source_sha256": "a2f625c87f57329cf74c33396335757df8bb3094196db0948c78bfc6aa4520c2",
+        "report_sha256": "b8c6a8553377171742c144bd13540555cadd0fd2d73ce113b306ce571a8c7910",
+        "navigation": "failed",
+        "navigation_passed": false,
+        "steps": 320,
+        "simulation_s": 5.333333611488342,
+        "failure_codes": [
+          "stalled"
+        ],
+        "arrived": 0,
+        "observed_terminals": 0,
+        "terminal_without_arrival": 0,
+        "nonterminal": 64,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 4.841847815884037e-05,
+          "closest_pair": {
+            "agents": [
+              47,
+              60
+            ],
+            "step": 289,
+            "fraction": 1.0
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 320,
+            "none": 0,
+            "reactive": 0,
+            "retained_forecast": 0
+          },
+          "forecast_steps": 1639574,
+          "last": {
+            "admission": "forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 0,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 320,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 4895881,
+          "peak_retained_bytes": 426064
+        },
+        "behavior_sha256": "4dc45585866805f4851f60a23e3533415bafd27f7ecc93adbbb419757a59742d"
+      },
+      "windows_report_sha256": "537b4ea2f1fe30d157d02cff60b242274cfa674b4751f438b840ad87fa26a9b7",
+      "behavior_equal_across_os": true,
+      "old_positive_retained": true,
+      "equal_old_stop_clock": false,
+      "old_equal_horizon_progress_qualified": false
+    },
+    {
+      "case": "forward-mixed128",
+      "historical": {
+        "sha256": "2769435611ab396637883613eff8562caac915bd5856379a254471b12604e077",
+        "member": "replay/candidate/forward-mixed128/summary.json",
+        "passed": true,
+        "source_sha256": "0400c6e5d3782ad059f03bd1dbc77ff11aa4fcc924f617c278a19f05189118ab",
+        "steps": 436,
+        "arrived": 128,
+        "observed_terminals": 128
+      },
+      "current": {
+        "member": "baseline/forward/mixed128/scene.json",
+        "actors": 128,
+        "source_sha256": "0400c6e5d3782ad059f03bd1dbc77ff11aa4fcc924f617c278a19f05189118ab",
+        "report_sha256": "5ee82c169f9eddc31eeba77303166c671cff0284cdf8cd7cdf6a1d22706e9958",
+        "navigation": "succeeded",
+        "navigation_passed": true,
+        "steps": 708,
+        "simulation_s": 11.800000615417957,
+        "failure_codes": [],
+        "arrived": 128,
+        "observed_terminals": 128,
+        "terminal_without_arrival": 0,
+        "nonterminal": 0,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 1.786066053544033e-05,
+          "closest_pair": {
+            "agents": [
+              44,
+              53
+            ],
+            "step": 411,
+            "fraction": 1.0
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 705,
+            "none": 0,
+            "reactive": 0,
+            "retained_forecast": 3
+          },
+          "forecast_steps": 3417631,
+          "last": {
+            "admission": "retained_forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 0,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 708,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 16795660,
+          "peak_retained_bytes": 634448
+        },
+        "behavior_sha256": "87e6b62de3315261371b4123e43703eb83a0b4aceaedd3bdd722a32c6b53dfcc"
+      },
+      "windows_report_sha256": "83bf5234a1e7520a929c0b388a6c3523d29192285e6de71e24985848f36509c6",
+      "behavior_equal_across_os": true,
+      "old_positive_retained": true,
+      "equal_old_stop_clock": false,
+      "old_equal_horizon_progress_qualified": false
+    },
+    {
+      "case": "forward-ring64",
+      "historical": {
+        "sha256": "3098daf5ed30b8c915cf28a2d1ee3f6afd6f063cf4d4763ade5bbf0aed23f875",
+        "member": "replay/candidate/forward-ring64/summary.json",
+        "passed": true,
+        "source_sha256": "b1a985e9719831c799165250241fadc1456a2bed55e7969b70eb0541ec7c3bb4",
+        "steps": 253,
+        "arrived": 64,
+        "observed_terminals": 64
+      },
+      "current": {
+        "member": "baseline/forward/ring64/scene.json",
+        "actors": 64,
+        "source_sha256": "b1a985e9719831c799165250241fadc1456a2bed55e7969b70eb0541ec7c3bb4",
+        "report_sha256": "4d689fd9385d0f2b4eb87436ea20391f7f0b93eb8602ca7a552d2e010ebb68ea",
+        "navigation": "succeeded",
+        "navigation_passed": true,
+        "steps": 370,
+        "simulation_s": 6.166666988283396,
+        "failure_codes": [],
+        "arrived": 64,
+        "observed_terminals": 64,
+        "terminal_without_arrival": 0,
+        "nonterminal": 0,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 9.937316261421358e-06,
+          "closest_pair": {
+            "agents": [
+              0,
+              7
+            ],
+            "step": 338,
+            "fraction": 1.0
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 367,
+            "none": 0,
+            "reactive": 0,
+            "retained_forecast": 3
+          },
+          "forecast_steps": 1292845,
+          "last": {
+            "admission": "retained_forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 0,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 370,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 2889024,
+          "peak_retained_bytes": 437328
+        },
+        "behavior_sha256": "4f610ee9deff32e599568ecd9924a972107879e5623f3e557ef1f9ba6c2cf610"
+      },
+      "windows_report_sha256": "8a4f7b205c1118ff2a53c273536eacfde2d464611ec12c065e837119111d950c",
+      "behavior_equal_across_os": true,
+      "old_positive_retained": true,
+      "equal_old_stop_clock": false,
+      "old_equal_horizon_progress_qualified": false
+    },
+    {
+      "case": "forward-translated96",
+      "historical": {
+        "sha256": "4f3e2ca0f0e9f919be2a9355db36a3133560891c03e7902f0f35460dad8204b5",
+        "member": "replay/candidate/forward-translated96/summary.json",
+        "passed": true,
+        "source_sha256": "30d73729213b54488588a75db79eaafe87dbb4d06280582819c1a511045cfa66",
+        "steps": 220,
+        "arrived": 96,
+        "observed_terminals": 96
+      },
+      "current": {
+        "member": "baseline/forward/translated96/scene.json",
+        "actors": 96,
+        "source_sha256": "30d73729213b54488588a75db79eaafe87dbb4d06280582819c1a511045cfa66",
+        "report_sha256": "8f178c52b28b32b8e0e1a2d7e9f2524725311d76d10e8b4f8aa9f727668b9f88",
+        "navigation": "succeeded",
+        "navigation_passed": true,
+        "steps": 401,
+        "simulation_s": 6.683333681896329,
+        "failure_codes": [],
+        "arrived": 96,
+        "observed_terminals": 96,
+        "terminal_without_arrival": 0,
+        "nonterminal": 0,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 6.370553195600426e-05,
+          "closest_pair": {
+            "agents": [
+              36,
+              37
+            ],
+            "step": 334,
+            "fraction": 1.0
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 398,
+            "none": 0,
+            "reactive": 1,
+            "retained_forecast": 2
+          },
+          "forecast_steps": 1957179,
+          "last": {
+            "admission": "retained_forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 1,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 400,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 8361344,
+          "peak_retained_bytes": 655568
+        },
+        "behavior_sha256": "c5bd6a4f61a240e466e9619fab2dd1ef6dc683bad2e8c56f3bb3fbab47e76bf0"
+      },
+      "windows_report_sha256": "48535d9ade47d16de0c1ee40ae8c41b3a5af2b92f85c5e872683d18c674a46a6",
+      "behavior_equal_across_os": true,
+      "old_positive_retained": true,
+      "equal_old_stop_clock": false,
+      "old_equal_horizon_progress_qualified": false
+    },
+    {
+      "case": "forward-two-goals128",
+      "historical": {
+        "sha256": "8eb35fe03bfda845169c362424602aec9883aeb5c8e5d8d45e5f795dd634f563",
+        "member": "replay/candidate/forward-two-goals128/summary.json",
+        "passed": true,
+        "source_sha256": "5219942126ba63d117e0b29a03409fa6fe545420aa35f2eb2e5b21b4235e4bb1",
+        "steps": 185,
+        "arrived": 128,
+        "observed_terminals": 128
+      },
+      "current": {
+        "member": "baseline/forward/two-goals128/scene.json",
+        "actors": 128,
+        "source_sha256": "5219942126ba63d117e0b29a03409fa6fe545420aa35f2eb2e5b21b4235e4bb1",
+        "report_sha256": "09a2ecb2e9ec3e2fcd35e5ec833bd30a035fc4b332e6416c4dd32c9dc1e1b71c",
+        "navigation": "succeeded",
+        "navigation_passed": true,
+        "steps": 277,
+        "simulation_s": 4.616666907444596,
+        "failure_codes": [],
+        "arrived": 128,
+        "observed_terminals": 128,
+        "terminal_without_arrival": 0,
+        "nonterminal": 0,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 9.63161461141615e-05,
+          "closest_pair": {
+            "agents": [
+              100,
+              103
+            ],
+            "step": 218,
+            "fraction": 1.0
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 273,
+            "none": 0,
+            "reactive": 1,
+            "retained_forecast": 3
+          },
+          "forecast_steps": 1729489,
+          "last": {
+            "admission": "retained_forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 1,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 276,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 8772242,
+          "peak_retained_bytes": 851280
+        },
+        "behavior_sha256": "d446c79f86706d1fab66f1a25090f435f9ff2ed9c91d4c82ad08c2622e359200"
+      },
+      "windows_report_sha256": "757823c89dd3173b01df6e45d6cdfc5d1c0a2fbea5a9b12090bdf92bdc7aff90",
+      "behavior_equal_across_os": true,
+      "old_positive_retained": true,
+      "equal_old_stop_clock": false,
+      "old_equal_horizon_progress_qualified": false
+    },
+    {
+      "case": "reverse-counterflow64",
+      "historical": {
+        "sha256": "921b356279bafc9ca8bd1bff4e27f6532d3d6660f2ebb1be74e59034ade4739e",
+        "member": "replay/candidate/reverse-counterflow64/summary.json",
+        "passed": false,
+        "source_sha256": "87a304798748a04680b2295379133c6df46b605383505122431aa62a4f140771",
+        "steps": 449,
+        "arrived": 0,
+        "observed_terminals": 0
+      },
+      "current": {
+        "member": "baseline/reverse/counterflow64/scene.json",
+        "actors": 64,
+        "source_sha256": "87a304798748a04680b2295379133c6df46b605383505122431aa62a4f140771",
+        "report_sha256": "7f81e1e3bbb6035da4a77fd15f770fbf30b0264a1acf5db9b0b621acba3a6d2c",
+        "navigation": "failed",
+        "navigation_passed": false,
+        "steps": 449,
+        "simulation_s": 7.48333372361958,
+        "failure_codes": [
+          "stalled"
+        ],
+        "arrived": 0,
+        "observed_terminals": 0,
+        "terminal_without_arrival": 0,
+        "nonterminal": 64,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 1.0084057201042995e-05,
+          "closest_pair": {
+            "agents": [
+              4,
+              5
+            ],
+            "step": 386,
+            "fraction": 1.0
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 449,
+            "none": 0,
+            "reactive": 0,
+            "retained_forecast": 0
+          },
+          "forecast_steps": 2047717,
+          "last": {
+            "admission": "forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 0,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 449,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 4235777,
+          "peak_retained_bytes": 437328
+        },
+        "behavior_sha256": "6942895745b75a535dd05238dad9bd7421b8ed12206824e7486a285cddb6bf1f"
+      },
+      "windows_report_sha256": "8035ec8752167c4bc2d1bae8685f1675ff95eb4a937e22ad21f2837969a82a12",
+      "behavior_equal_across_os": true,
+      "old_positive_retained": true,
+      "equal_old_stop_clock": true,
+      "old_equal_horizon_progress_qualified": false
+    },
+    {
+      "case": "reverse-doorway64",
+      "historical": {
+        "sha256": "7a0ca9cf08b314a78fdffcae7aa76486e597d8252517d1cb9a686056cc9e9b3f",
+        "member": "replay/candidate/reverse-doorway64/summary.json",
+        "passed": false,
+        "source_sha256": "f15f5319da209e413772446909b09e237872737e716766313c3556740c920364",
+        "steps": 660,
+        "arrived": 18,
+        "observed_terminals": 18
+      },
+      "current": {
+        "member": "baseline/reverse/doorway64/scene.json",
+        "actors": 64,
+        "source_sha256": "f15f5319da209e413772446909b09e237872737e716766313c3556740c920364",
+        "report_sha256": "ff716fa26f9a65d91fe55cba43ce2b7b119ab21dde590848a271052027e9eeda",
+        "navigation": "failed",
+        "navigation_passed": false,
+        "steps": 658,
+        "simulation_s": 10.966667238622904,
+        "failure_codes": [
+          "stalled"
+        ],
+        "arrived": 5,
+        "observed_terminals": 5,
+        "terminal_without_arrival": 0,
+        "nonterminal": 59,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 3.586810495104231e-05,
+          "closest_pair": {
+            "agents": [
+              38,
+              39
+            ],
+            "step": 349,
+            "fraction": 0.27275569827819995
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 658,
+            "none": 0,
+            "reactive": 0,
+            "retained_forecast": 0
+          },
+          "forecast_steps": 3443079,
+          "last": {
+            "admission": "forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 0,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 658,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 10000597,
+          "peak_retained_bytes": 437328
+        },
+        "behavior_sha256": "11ce6b7e2f88a09f713b5948a30187fd08225e8c8f1e60950ba8034ddb382048"
+      },
+      "windows_report_sha256": "80eb5a42dfef14e38bc6b021bef4bbb26a803298f7e3076313ba5af083f9b6cb",
+      "behavior_equal_across_os": true,
+      "old_positive_retained": true,
+      "equal_old_stop_clock": false,
+      "old_equal_horizon_progress_qualified": false
+    },
+    {
+      "case": "reverse-ellipse128",
+      "historical": {
+        "sha256": "0f148fcb615a6c83ee0359f502fa0920cae3f1302ea5de539ebd524735fa6a85",
+        "member": "replay/candidate/reverse-ellipse128/summary.json",
+        "passed": true,
+        "source_sha256": "347fe038efbf973ef069e235c9a5ac1d1b876921bc8cb9db75893926c3318c89",
+        "steps": 449,
+        "arrived": 128,
+        "observed_terminals": 128
+      },
+      "current": {
+        "member": "baseline/reverse/ellipse128/scene.json",
+        "actors": 128,
+        "source_sha256": "347fe038efbf973ef069e235c9a5ac1d1b876921bc8cb9db75893926c3318c89",
+        "report_sha256": "70ee0741277fb2619542986cbf1da002bb8256f2745575a7be54e1fb1020e486",
+        "navigation": "succeeded",
+        "navigation_passed": true,
+        "steps": 540,
+        "simulation_s": 9.000000469386578,
+        "failure_codes": [],
+        "arrived": 128,
+        "observed_terminals": 128,
+        "terminal_without_arrival": 0,
+        "nonterminal": 0,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 1.1587969916293517e-05,
+          "closest_pair": {
+            "agents": [
+              29,
+              33
+            ],
+            "step": 332,
+            "fraction": 1.0
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 530,
+            "none": 0,
+            "reactive": 7,
+            "retained_forecast": 3
+          },
+          "forecast_steps": 3174116,
+          "last": {
+            "admission": "retained_forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 7,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 533,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 15569140,
+          "peak_retained_bytes": 873808
+        },
+        "behavior_sha256": "4a8fdb34a645222f9a77e77bad8635eeea52f509672389dd287cd38cbfe46c66"
+      },
+      "windows_report_sha256": "3afdb4772db4fa0e069a92b2b3c90645f97b437320e429f630055239e12c757e",
+      "behavior_equal_across_os": true,
+      "old_positive_retained": true,
+      "equal_old_stop_clock": false,
+      "old_equal_horizon_progress_qualified": false
+    },
+    {
+      "case": "reverse-flight64",
+      "historical": {
+        "sha256": "c36e96d64d045eed29b815c133dd33cc4ae8920822b066e7f524f11d5569f437",
+        "member": "replay/candidate/reverse-flight64/summary.json",
+        "passed": true,
+        "source_sha256": "eddc7cebc779d7d7d94475a15bb9eec9f92178ab47f1981c02a93073ee011e04",
+        "steps": 312,
+        "arrived": 64,
+        "observed_terminals": 64
+      },
+      "current": {
+        "member": "baseline/reverse/flight64/scene.json",
+        "actors": 64,
+        "source_sha256": "eddc7cebc779d7d7d94475a15bb9eec9f92178ab47f1981c02a93073ee011e04",
+        "report_sha256": "a5310be27cb7fcfa6d8f732350b832674784df570c11b25758bb648b69348419",
+        "navigation": "succeeded",
+        "navigation_passed": true,
+        "steps": 410,
+        "simulation_s": 6.8333336897194386,
+        "failure_codes": [],
+        "arrived": 64,
+        "observed_terminals": 64,
+        "terminal_without_arrival": 0,
+        "nonterminal": 0,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 5.7783175710701684e-05,
+          "closest_pair": {
+            "agents": [
+              24,
+              26
+            ],
+            "step": 337,
+            "fraction": 1.0
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 407,
+            "none": 0,
+            "reactive": 0,
+            "retained_forecast": 3
+          },
+          "forecast_steps": 1488140,
+          "last": {
+            "admission": "retained_forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 0,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 410,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 3395384,
+          "peak_retained_bytes": 437328
+        },
+        "behavior_sha256": "56bc85b0b277fd3935e1c30bcd6cd2d43fb296a0cff067bd10e52cee53ea287f"
+      },
+      "windows_report_sha256": "e32ce7b711971799ec2ef2df5de6601c11168170e5fe77b89e82016edd205de7",
+      "behavior_equal_across_os": true,
+      "old_positive_retained": true,
+      "equal_old_stop_clock": false,
+      "old_equal_horizon_progress_qualified": false
+    },
+    {
+      "case": "reverse-island64",
+      "historical": {
+        "sha256": "17747ee36e5969abf76211dfb63cbc82b8cd4968ec9ea087c41257748d3a4972",
+        "member": "replay/candidate/reverse-island64/summary.json",
+        "passed": false,
+        "source_sha256": "452dedd80100afe1c0f9da2436ccfec67e0587eb79bcf9e0c8e9e77a0407079c",
+        "steps": 326,
+        "arrived": 0,
+        "observed_terminals": 0
+      },
+      "current": {
+        "member": "baseline/reverse/island64/scene.json",
+        "actors": 64,
+        "source_sha256": "452dedd80100afe1c0f9da2436ccfec67e0587eb79bcf9e0c8e9e77a0407079c",
+        "report_sha256": "497880f4b0b19f126aa37ee7f6b42ff2b35c968c1b3b071a67355c40d819c442",
+        "navigation": "failed",
+        "navigation_passed": false,
+        "steps": 346,
+        "simulation_s": 5.76666696742177,
+        "failure_codes": [
+          "stalled"
+        ],
+        "arrived": 0,
+        "observed_terminals": 0,
+        "terminal_without_arrival": 0,
+        "nonterminal": 64,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 5.363856194051664e-05,
+          "closest_pair": {
+            "agents": [
+              9,
+              12
+            ],
+            "step": 313,
+            "fraction": 0.1050229647055642
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 346,
+            "none": 0,
+            "reactive": 0,
+            "retained_forecast": 0
+          },
+          "forecast_steps": 1756312,
+          "last": {
+            "admission": "forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 0,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 346,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 4701733,
+          "peak_retained_bytes": 426064
+        },
+        "behavior_sha256": "4d71c25cb8bf524665854a4ac8359f17028bf437eda18366ce1a69b60104cc46"
+      },
+      "windows_report_sha256": "4d7e36135a529487903d14e0ba8b9895ed9205811a6ef02ff5ddf676849fab38",
+      "behavior_equal_across_os": true,
+      "old_positive_retained": true,
+      "equal_old_stop_clock": false,
+      "old_equal_horizon_progress_qualified": false
+    },
+    {
+      "case": "reverse-mixed128",
+      "historical": {
+        "sha256": "014cc7f7310b7ec86e9df2d60cd01398fb77c0e9e57560a955607cedc7c776e9",
+        "member": "replay/candidate/reverse-mixed128/summary.json",
+        "passed": true,
+        "source_sha256": "58e9d49056d9e0cacbaa9b92843f1e3f430ec127926677e72544d6c6eab0a429",
+        "steps": 436,
+        "arrived": 128,
+        "observed_terminals": 128
+      },
+      "current": {
+        "member": "baseline/reverse/mixed128/scene.json",
+        "actors": 128,
+        "source_sha256": "58e9d49056d9e0cacbaa9b92843f1e3f430ec127926677e72544d6c6eab0a429",
+        "report_sha256": "8e0caabb3adfb7290e42b07d99c01216f0b87f1b8c95f1036863329cc194ea51",
+        "navigation": "succeeded",
+        "navigation_passed": true,
+        "steps": 706,
+        "simulation_s": 11.766667280346155,
+        "failure_codes": [],
+        "arrived": 128,
+        "observed_terminals": 128,
+        "terminal_without_arrival": 0,
+        "nonterminal": 0,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 1.786066053544033e-05,
+          "closest_pair": {
+            "agents": [
+              11,
+              20
+            ],
+            "step": 411,
+            "fraction": 1.0
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 703,
+            "none": 0,
+            "reactive": 0,
+            "retained_forecast": 3
+          },
+          "forecast_steps": 3406167,
+          "last": {
+            "admission": "retained_forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 0,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 706,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 16736483,
+          "peak_retained_bytes": 634448
+        },
+        "behavior_sha256": "98e11c3ba9f5db45f7e2a2905a4d574b66d2b5f61a51f3b4f78eef221ccb5586"
+      },
+      "windows_report_sha256": "b33cb93d9a21c2a0aba2e69983c53aae0328fb78d380a9d6186e7e51e6733b7a",
+      "behavior_equal_across_os": true,
+      "old_positive_retained": true,
+      "equal_old_stop_clock": false,
+      "old_equal_horizon_progress_qualified": false
+    },
+    {
+      "case": "reverse-ring64",
+      "historical": {
+        "sha256": "b9180f3c39e94e74e09d49ecc445a591abc633616f96517590f8306caba9ceae",
+        "member": "replay/candidate/reverse-ring64/summary.json",
+        "passed": true,
+        "source_sha256": "2e03c7c6c3cfd4ad7ac6d614eb455a5e98bc59beca57c437c773bcbcac498bf9",
+        "steps": 252,
+        "arrived": 64,
+        "observed_terminals": 64
+      },
+      "current": {
+        "member": "baseline/reverse/ring64/scene.json",
+        "actors": 64,
+        "source_sha256": "2e03c7c6c3cfd4ad7ac6d614eb455a5e98bc59beca57c437c773bcbcac498bf9",
+        "report_sha256": "085e294a6f4c6d8564290bec5d2be9029da241e9d145e9c03ed7ec36d9bde336",
+        "navigation": "succeeded",
+        "navigation_passed": true,
+        "steps": 370,
+        "simulation_s": 6.166666988283396,
+        "failure_codes": [],
+        "arrived": 64,
+        "observed_terminals": 64,
+        "terminal_without_arrival": 0,
+        "nonterminal": 0,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 9.937316261310336e-06,
+          "closest_pair": {
+            "agents": [
+              15,
+              22
+            ],
+            "step": 338,
+            "fraction": 1.0
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 367,
+            "none": 0,
+            "reactive": 0,
+            "retained_forecast": 3
+          },
+          "forecast_steps": 1292845,
+          "last": {
+            "admission": "retained_forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 0,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 370,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 2889071,
+          "peak_retained_bytes": 437328
+        },
+        "behavior_sha256": "4a69378cc6a5b552fefa88dde5c479644fefa9279ac09859456e518cbd36f2cc"
+      },
+      "windows_report_sha256": "90f88aa09d5da8243611b7b79d03e636a9180faed57e12b96308c67f05709f38",
+      "behavior_equal_across_os": true,
+      "old_positive_retained": true,
+      "equal_old_stop_clock": false,
+      "old_equal_horizon_progress_qualified": false
+    },
+    {
+      "case": "reverse-translated96",
+      "historical": {
+        "sha256": "e284e66720b8f8fe6bc75a6178098fd2bdcccc3783187753cf991c88af9a6357",
+        "member": "replay/candidate/reverse-translated96/summary.json",
+        "passed": true,
+        "source_sha256": "8b7181336e6062310057683d01297cd74031584a5fa18bf6b00e94a65d766cd4",
+        "steps": 223,
+        "arrived": 96,
+        "observed_terminals": 96
+      },
+      "current": {
+        "member": "baseline/reverse/translated96/scene.json",
+        "actors": 96,
+        "source_sha256": "8b7181336e6062310057683d01297cd74031584a5fa18bf6b00e94a65d766cd4",
+        "report_sha256": "6092bb862690fdfb57653eddd87c70aee186da01d5db784e08436168b4504052",
+        "navigation": "succeeded",
+        "navigation_passed": true,
+        "steps": 385,
+        "simulation_s": 6.416667001321912,
+        "failure_codes": [],
+        "arrived": 96,
+        "observed_terminals": 96,
+        "terminal_without_arrival": 0,
+        "nonterminal": 0,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 6.370553195600426e-05,
+          "closest_pair": {
+            "agents": [
+              58,
+              59
+            ],
+            "step": 334,
+            "fraction": 1.0
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 382,
+            "none": 0,
+            "reactive": 0,
+            "retained_forecast": 3
+          },
+          "forecast_steps": 1960690,
+          "last": {
+            "admission": "retained_forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 0,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 385,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 8428005,
+          "peak_retained_bytes": 655568
+        },
+        "behavior_sha256": "5e87695323a183089d9a78b5046f28ecd386de06f24a7996ec75f8c13e53ca6d"
+      },
+      "windows_report_sha256": "b1f24d0243e0f1c438c157ada210ca6cd709795d9073f37fcd7a8f438d0d815e",
+      "behavior_equal_across_os": true,
+      "old_positive_retained": true,
+      "equal_old_stop_clock": false,
+      "old_equal_horizon_progress_qualified": false
+    },
+    {
+      "case": "reverse-two-goals128",
+      "historical": {
+        "sha256": "7f99e7dac94331c5c502412911de6d4b968087df07fdddce4009b422ca53d5e0",
+        "member": "replay/candidate/reverse-two-goals128/summary.json",
+        "passed": true,
+        "source_sha256": "81050bc04291d43b45cb6d24b4ad5ca4007012737af4b1faa264742f27e58c4f",
+        "steps": 189,
+        "arrived": 128,
+        "observed_terminals": 128
+      },
+      "current": {
+        "member": "baseline/reverse/two-goals128/scene.json",
+        "actors": 128,
+        "source_sha256": "81050bc04291d43b45cb6d24b4ad5ca4007012737af4b1faa264742f27e58c4f",
+        "report_sha256": "e64be46708f0d67d32223e020bb181bb836431ae2b1047a27ef705df0f32b814",
+        "navigation": "succeeded",
+        "navigation_passed": true,
+        "steps": 276,
+        "simulation_s": 4.600000239908695,
+        "failure_codes": [],
+        "arrived": 128,
+        "observed_terminals": 128,
+        "terminal_without_arrival": 0,
+        "nonterminal": 0,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 8.793277151974976e-05,
+          "closest_pair": {
+            "agents": [
+              65,
+              127
+            ],
+            "step": 195,
+            "fraction": 1.0
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 273,
+            "none": 0,
+            "reactive": 0,
+            "retained_forecast": 3
+          },
+          "forecast_steps": 1710355,
+          "last": {
+            "admission": "retained_forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 0,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 276,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 8729462,
+          "peak_retained_bytes": 851280
+        },
+        "behavior_sha256": "60b37f961dcf175099b1889b8da9cc28cadb4406d670f71e71f9962ea5d6900d"
+      },
+      "windows_report_sha256": "6e53677e9c8ac27a52b2690c27456a6ac1fd6dfc9460c8b4ed230aad1525a57e",
+      "behavior_equal_across_os": true,
+      "old_positive_retained": true,
+      "equal_old_stop_clock": false,
+      "old_equal_horizon_progress_qualified": false
+    },
+    {
+      "case": "shuffle-19-counterflow64",
+      "historical": {
+        "sha256": "396f7932a7a9d08da0297604f5d89a0974ec138f802b13f71edebc699345d31e",
+        "member": "replay/candidate/shuffle-19-counterflow64/summary.json",
+        "passed": false,
+        "source_sha256": "47ac7ca7c05d4ccc68783887cface5f4198630c788a0c122c249e5dcfc36a75d",
+        "steps": 445,
+        "arrived": 0,
+        "observed_terminals": 0
+      },
+      "current": {
+        "member": "baseline/shuffle-19/counterflow64/scene.json",
+        "actors": 64,
+        "source_sha256": "47ac7ca7c05d4ccc68783887cface5f4198630c788a0c122c249e5dcfc36a75d",
+        "report_sha256": "124f5c76d705f90f6919522263a8b090e9ffb6fe5af85457d5599cdc4bd4c4d5",
+        "navigation": "failed",
+        "navigation_passed": false,
+        "steps": 449,
+        "simulation_s": 7.48333372361958,
+        "failure_codes": [
+          "stalled"
+        ],
+        "arrived": 0,
+        "observed_terminals": 0,
+        "terminal_without_arrival": 0,
+        "nonterminal": 64,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 1.1301509761363349e-05,
+          "closest_pair": {
+            "agents": [
+              12,
+              16
+            ],
+            "step": 448,
+            "fraction": 1.0
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 449,
+            "none": 0,
+            "reactive": 0,
+            "retained_forecast": 0
+          },
+          "forecast_steps": 2046198,
+          "last": {
+            "admission": "forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 0,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 449,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 4578083,
+          "peak_retained_bytes": 437328
+        },
+        "behavior_sha256": "4d4ae84fa7d05e2d3d5e1b169d98fcc95908336cf8dc5aca612fc981a314bda8"
+      },
+      "windows_report_sha256": "d2f0d6fc19da6cf2598e62fc11219cfc632870e8ce9135dd3bbf9dc988d28754",
+      "behavior_equal_across_os": true,
+      "old_positive_retained": true,
+      "equal_old_stop_clock": false,
+      "old_equal_horizon_progress_qualified": false
+    },
+    {
+      "case": "shuffle-19-doorway64",
+      "historical": {
+        "sha256": "85068b1e879759736258c994b0adeb6e65affaa430bcf592a98ed8856c57e379",
+        "member": "replay/candidate/shuffle-19-doorway64/summary.json",
+        "passed": false,
+        "source_sha256": "258ec45cc78afcec4fba49ec775a3b7adf82bbfcd9836d132d82d562b295edc8",
+        "steps": 687,
+        "arrived": 23,
+        "observed_terminals": 23
+      },
+      "current": {
+        "member": "baseline/shuffle-19/doorway64/scene.json",
+        "actors": 64,
+        "source_sha256": "258ec45cc78afcec4fba49ec775a3b7adf82bbfcd9836d132d82d562b295edc8",
+        "report_sha256": "2c9d6728145e6bf27fde9121fae64abf07fb62346b694fbd2c056b4a6f4b286c",
+        "navigation": "failed",
+        "navigation_passed": false,
+        "steps": 730,
+        "simulation_s": 12.16666730120778,
+        "failure_codes": [
+          "stalled"
+        ],
+        "arrived": 16,
+        "observed_terminals": 16,
+        "terminal_without_arrival": 0,
+        "nonterminal": 48,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 4.950247903900973e-05,
+          "closest_pair": {
+            "agents": [
+              13,
+              27
+            ],
+            "step": 439,
+            "fraction": 0.43619041707988543
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 730,
+            "none": 0,
+            "reactive": 0,
+            "retained_forecast": 0
+          },
+          "forecast_steps": 3785992,
+          "last": {
+            "admission": "forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 0,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 730,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 11227185,
+          "peak_retained_bytes": 437328
+        },
+        "behavior_sha256": "8de31d4ec1c4cd9ec68a578bc490550c135bd0beff300f6c38992bd03b8c11ab"
+      },
+      "windows_report_sha256": "999f161525db2e737b96aa57271c2042869ddbb5463b6f1c18a8d6e33638bca5",
+      "behavior_equal_across_os": true,
+      "old_positive_retained": true,
+      "equal_old_stop_clock": false,
+      "old_equal_horizon_progress_qualified": false
+    },
+    {
+      "case": "shuffle-19-ellipse128",
+      "historical": {
+        "sha256": "51f3cedb52d3fdc52671c1a150646cd5a81e362853a030171b2f484eabfe496e",
+        "member": "replay/candidate/shuffle-19-ellipse128/summary.json",
+        "passed": true,
+        "source_sha256": "eeb161bf806f50852787322452cf5c51f5796dfa0108595d3fc45157547cfbdf",
+        "steps": 415,
+        "arrived": 128,
+        "observed_terminals": 128
+      },
+      "current": {
+        "member": "baseline/shuffle-19/ellipse128/scene.json",
+        "actors": 128,
+        "source_sha256": "eeb161bf806f50852787322452cf5c51f5796dfa0108595d3fc45157547cfbdf",
+        "report_sha256": "839cf85b2ce6991149e757d8a2c5d7a9f8e8cbda9f2374b2bdca246f32dc0fca",
+        "navigation": "succeeded",
+        "navigation_passed": true,
+        "steps": 540,
+        "simulation_s": 9.000000469386578,
+        "failure_codes": [],
+        "arrived": 128,
+        "observed_terminals": 128,
+        "terminal_without_arrival": 0,
+        "nonterminal": 0,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 1.3736638539652013e-05,
+          "closest_pair": {
+            "agents": [
+              61,
+              121
+            ],
+            "step": 341,
+            "fraction": 1.0
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 537,
+            "none": 0,
+            "reactive": 0,
+            "retained_forecast": 3
+          },
+          "forecast_steps": 3215708,
+          "last": {
+            "admission": "retained_forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 0,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 540,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 16072622,
+          "peak_retained_bytes": 873808
+        },
+        "behavior_sha256": "63691000ce7781555cadfccb7da8f8e494ccc906a78e0db96a8e9fb786db3953"
+      },
+      "windows_report_sha256": "ad7d80723de488bab94b4a1fee80a1fbd8867742d81e0e51beaba7762f169f88",
+      "behavior_equal_across_os": true,
+      "old_positive_retained": true,
+      "equal_old_stop_clock": false,
+      "old_equal_horizon_progress_qualified": false
+    },
+    {
+      "case": "shuffle-19-flight64",
+      "historical": {
+        "sha256": "695bc972ae585f2c86c50e5a3883f58a81ac01d57eaf2f964b4635fdd8210f90",
+        "member": "replay/candidate/shuffle-19-flight64/summary.json",
+        "passed": true,
+        "source_sha256": "9f92f1feaddb97903c9a2bfba8891eaf69981bd1710d65258d4fc76859c7f279",
+        "steps": 312,
+        "arrived": 64,
+        "observed_terminals": 64
+      },
+      "current": {
+        "member": "baseline/shuffle-19/flight64/scene.json",
+        "actors": 64,
+        "source_sha256": "9f92f1feaddb97903c9a2bfba8891eaf69981bd1710d65258d4fc76859c7f279",
+        "report_sha256": "660de2ad4044a0b984fad190a0c31b9083b31dff06db2d54c5f1e51766de5133",
+        "navigation": "succeeded",
+        "navigation_passed": true,
+        "steps": 410,
+        "simulation_s": 6.8333336897194386,
+        "failure_codes": [],
+        "arrived": 64,
+        "observed_terminals": 64,
+        "terminal_without_arrival": 0,
+        "nonterminal": 0,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 5.447441527961505e-05,
+          "closest_pair": {
+            "agents": [
+              22,
+              52
+            ],
+            "step": 337,
+            "fraction": 1.0
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 407,
+            "none": 0,
+            "reactive": 0,
+            "retained_forecast": 3
+          },
+          "forecast_steps": 1486639,
+          "last": {
+            "admission": "retained_forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 0,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 410,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 3396342,
+          "peak_retained_bytes": 437328
+        },
+        "behavior_sha256": "bc1b98f5c14c64f4c8e20a3661ec2ab51c8573f6be0bb5e3fcbf91f87f1c14b7"
+      },
+      "windows_report_sha256": "12aeba1092425abb33f3901f65303e54900fde5d239aec4961a204d7df1b13c1",
+      "behavior_equal_across_os": true,
+      "old_positive_retained": true,
+      "equal_old_stop_clock": false,
+      "old_equal_horizon_progress_qualified": false
+    },
+    {
+      "case": "shuffle-19-island64",
+      "historical": {
+        "sha256": "ef41226f19d97dfe13b8c9d96936e7b8077265a26b35e1bc50e18c5163d8a223",
+        "member": "replay/candidate/shuffle-19-island64/summary.json",
+        "passed": false,
+        "source_sha256": "4b3c6c7ddb193d1a7b708ac998eb4a2648ba0fdeebcdd9498950d4fa7b7d897d",
+        "steps": 273,
+        "arrived": 0,
+        "observed_terminals": 0
+      },
+      "current": {
+        "member": "baseline/shuffle-19/island64/scene.json",
+        "actors": 64,
+        "source_sha256": "4b3c6c7ddb193d1a7b708ac998eb4a2648ba0fdeebcdd9498950d4fa7b7d897d",
+        "report_sha256": "bc3fd157c016bd8af258d5a23196d63667d10427e1b0a6c9f617bfe4b90cd644",
+        "navigation": "failed",
+        "navigation_passed": false,
+        "steps": 443,
+        "simulation_s": 7.383333718404174,
+        "failure_codes": [
+          "stalled"
+        ],
+        "arrived": 0,
+        "observed_terminals": 0,
+        "terminal_without_arrival": 0,
+        "nonterminal": 64,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 5.0377890361663624e-05,
+          "closest_pair": {
+            "agents": [
+              1,
+              20
+            ],
+            "step": 428,
+            "fraction": 1.0
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 443,
+            "none": 0,
+            "reactive": 0,
+            "retained_forecast": 0
+          },
+          "forecast_steps": 2344648,
+          "last": {
+            "admission": "forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 0,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 443,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 6860658,
+          "peak_retained_bytes": 426064
+        },
+        "behavior_sha256": "43728522b3f8fe3576e79c456a5bf3f752f5a45bceb54f72c817af575ef0473b"
+      },
+      "windows_report_sha256": "672a63bd4b104b36d325932e2633c8627c3e274f91e94fb2593f1bcee3cc5c86",
+      "behavior_equal_across_os": true,
+      "old_positive_retained": true,
+      "equal_old_stop_clock": false,
+      "old_equal_horizon_progress_qualified": false
+    },
+    {
+      "case": "shuffle-19-mixed128",
+      "historical": {
+        "sha256": "758598135f1cda9c980c5354418339ab6cf0051a03ec3c83e52a6f9f581999c4",
+        "member": "replay/candidate/shuffle-19-mixed128/summary.json",
+        "passed": true,
+        "source_sha256": "66273479ddca3376d6911118af4f21d6bd63fc1db8b3b9210480a08e33c654cf",
+        "steps": 442,
+        "arrived": 128,
+        "observed_terminals": 128
+      },
+      "current": {
+        "member": "baseline/shuffle-19/mixed128/scene.json",
+        "actors": 128,
+        "source_sha256": "66273479ddca3376d6911118af4f21d6bd63fc1db8b3b9210480a08e33c654cf",
+        "report_sha256": "179044add565050e0c947120f0aa5cc4bfe7bb625268e046bfcba67955bf34d8",
+        "navigation": "succeeded",
+        "navigation_passed": true,
+        "steps": 704,
+        "simulation_s": 11.733333945274353,
+        "failure_codes": [],
+        "arrived": 128,
+        "observed_terminals": 128,
+        "terminal_without_arrival": 0,
+        "nonterminal": 0,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 1.419475409358828e-05,
+          "closest_pair": {
+            "agents": [
+              22,
+              79
+            ],
+            "step": 467,
+            "fraction": 1.0
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 701,
+            "none": 0,
+            "reactive": 0,
+            "retained_forecast": 3
+          },
+          "forecast_steps": 3420111,
+          "last": {
+            "admission": "retained_forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 0,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 704,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 16799277,
+          "peak_retained_bytes": 634448
+        },
+        "behavior_sha256": "b863c6dd9bffa8870dac997a9b6bfe74cfc76f87ddd6532e6cfeef4ba7ecc18f"
+      },
+      "windows_report_sha256": "a44ca7142d73e0b971de669444c9e3134287e0d62d4f5bba221ee614a57e781b",
+      "behavior_equal_across_os": true,
+      "old_positive_retained": true,
+      "equal_old_stop_clock": false,
+      "old_equal_horizon_progress_qualified": false
+    },
+    {
+      "case": "shuffle-19-ring64",
+      "historical": {
+        "sha256": "85ed203a73af5cd5637d102218a428a5ae69c94de8f995ab19d29e08ff9d16c6",
+        "member": "replay/candidate/shuffle-19-ring64/summary.json",
+        "passed": true,
+        "source_sha256": "ad21af13f834873e003a19e574d5f70e1bb4210027ef29fd524aed70eed451bc",
+        "steps": 253,
+        "arrived": 64,
+        "observed_terminals": 64
+      },
+      "current": {
+        "member": "baseline/shuffle-19/ring64/scene.json",
+        "actors": 64,
+        "source_sha256": "ad21af13f834873e003a19e574d5f70e1bb4210027ef29fd524aed70eed451bc",
+        "report_sha256": "281836affb7152607a05b7aeb5d8ec68ee620acf34e503a37ae828d58609cd44",
+        "navigation": "succeeded",
+        "navigation_passed": true,
+        "steps": 372,
+        "simulation_s": 6.200000323355198,
+        "failure_codes": [],
+        "arrived": 64,
+        "observed_terminals": 64,
+        "terminal_without_arrival": 0,
+        "nonterminal": 0,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 1.6870328600093742e-05,
+          "closest_pair": {
+            "agents": [
+              5,
+              15
+            ],
+            "step": 347,
+            "fraction": 1.0
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 369,
+            "none": 0,
+            "reactive": 0,
+            "retained_forecast": 3
+          },
+          "forecast_steps": 1299703,
+          "last": {
+            "admission": "retained_forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 0,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 372,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 2924968,
+          "peak_retained_bytes": 437328
+        },
+        "behavior_sha256": "4d8545e265e47baf51cf4d634f0b4f08d37ea1995f40cfed92bbc1fb880c591d"
+      },
+      "windows_report_sha256": "904b78a34de711e4695bcef90bcb57e0c75d4b910f562e0cf942ef9c76b6d311",
+      "behavior_equal_across_os": true,
+      "old_positive_retained": true,
+      "equal_old_stop_clock": false,
+      "old_equal_horizon_progress_qualified": false
+    },
+    {
+      "case": "shuffle-19-translated96",
+      "historical": {
+        "sha256": "b18b7013284b45140dcdb24a6b42d04c5692511191e3c0c01977661a5fd14e1a",
+        "member": "replay/candidate/shuffle-19-translated96/summary.json",
+        "passed": true,
+        "source_sha256": "2619961112d2cbcc440f837d5593d2ebed24e89c5a33b80f85b557271c90efc4",
+        "steps": 220,
+        "arrived": 96,
+        "observed_terminals": 96
+      },
+      "current": {
+        "member": "baseline/shuffle-19/translated96/scene.json",
+        "actors": 96,
+        "source_sha256": "2619961112d2cbcc440f837d5593d2ebed24e89c5a33b80f85b557271c90efc4",
+        "report_sha256": "3ea65ed45a10745da416b8429f4328f46560f1065c46fc47822bea5d3be8dac1",
+        "navigation": "succeeded",
+        "navigation_passed": true,
+        "steps": 385,
+        "simulation_s": 6.416667001321912,
+        "failure_codes": [],
+        "arrived": 96,
+        "observed_terminals": 96,
+        "terminal_without_arrival": 0,
+        "nonterminal": 0,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 6.370553195600426e-05,
+          "closest_pair": {
+            "agents": [
+              51,
+              86
+            ],
+            "step": 334,
+            "fraction": 1.0
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 382,
+            "none": 0,
+            "reactive": 0,
+            "retained_forecast": 3
+          },
+          "forecast_steps": 1950601,
+          "last": {
+            "admission": "retained_forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 0,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 385,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 8272376,
+          "peak_retained_bytes": 655568
+        },
+        "behavior_sha256": "47c9fb363d1ec6e99ed1b6d9a9a3ff64dc3d03ef24d0b3da479ff6c7acd5df1a"
+      },
+      "windows_report_sha256": "b63bc6d136b419a77963f08a9b752898a5d750426c446e6da00f1c0619331150",
+      "behavior_equal_across_os": true,
+      "old_positive_retained": true,
+      "equal_old_stop_clock": false,
+      "old_equal_horizon_progress_qualified": false
+    },
+    {
+      "case": "shuffle-19-two-goals128",
+      "historical": {
+        "sha256": "85bc07164ec6975c37fac3181905569546554b6de24330a92b1d45a632654be5",
+        "member": "replay/candidate/shuffle-19-two-goals128/summary.json",
+        "passed": true,
+        "source_sha256": "ce7c555c66f4bd99559a647adbed7a9c48e851db6ffb3afe1df6efccc8e94f00",
+        "steps": 187,
+        "arrived": 128,
+        "observed_terminals": 128
+      },
+      "current": {
+        "member": "baseline/shuffle-19/two-goals128/scene.json",
+        "actors": 128,
+        "source_sha256": "ce7c555c66f4bd99559a647adbed7a9c48e851db6ffb3afe1df6efccc8e94f00",
+        "report_sha256": "70057b90b79c19e4f72fe0371272ab8f02ded45f3326692bf9e120646941f753",
+        "navigation": "succeeded",
+        "navigation_passed": true,
+        "steps": 278,
+        "simulation_s": 4.633333574980497,
+        "failure_codes": [],
+        "arrived": 128,
+        "observed_terminals": 128,
+        "terminal_without_arrival": 0,
+        "nonterminal": 0,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 9.639509057612905e-05,
+          "closest_pair": {
+            "agents": [
+              32,
+              102
+            ],
+            "step": 220,
+            "fraction": 1.0
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 275,
+            "none": 0,
+            "reactive": 0,
+            "retained_forecast": 3
+          },
+          "forecast_steps": 1726264,
+          "last": {
+            "admission": "retained_forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 0,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 278,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 8693353,
+          "peak_retained_bytes": 851280
+        },
+        "behavior_sha256": "1ce109e7ef7fce397a658008a13b6517755f7d259f476439cf2e7282bb41593e"
+      },
+      "windows_report_sha256": "3ab223608a171bbf8c33d7e004b1f5669dac7a86e3ddc28963e547a630e8fcbe",
+      "behavior_equal_across_os": true,
+      "old_positive_retained": true,
+      "equal_old_stop_clock": false,
+      "old_equal_horizon_progress_qualified": false
+    }
+  ],
+  "population": [
+    {
+      "case": "population-16-counterflow",
+      "current": {
+        "member": "baseline/population-16/counterflow/scene.json",
+        "actors": 16,
+        "source_sha256": "430e0d9d2b5af586d89aa8e161492a2cad327e9fa3d7c0eeee10a78bdc71532e",
+        "report_sha256": "0f6ac5b734bfaf80ea90b1008cf89356a2fe64ec87a8d387cccb9ed19c38c4de",
+        "navigation": "failed",
+        "navigation_passed": false,
+        "steps": 446,
+        "simulation_s": 7.433333721011877,
+        "failure_codes": [
+          "stalled"
+        ],
+        "arrived": 0,
+        "observed_terminals": 0,
+        "terminal_without_arrival": 0,
+        "nonterminal": 16,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 1.3548141742925068e-05,
+          "closest_pair": {
+            "agents": [
+              10,
+              11
+            ],
+            "step": 433,
+            "fraction": 0.3037985830770404
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 446,
+            "none": 0,
+            "reactive": 0,
+            "retained_forecast": 0
+          },
+          "forecast_steps": 527271,
+          "last": {
+            "admission": "forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 0,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 446,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 332631,
+          "peak_retained_bytes": 110160
+        },
+        "behavior_sha256": "8b92f2c9e3b9f515046826c7933a017838da4c24cf6eb4813b2122e22c8c0012"
+      },
+      "windows_report_sha256": "1063d70d5fb2856580d87a45f6a28595c13cb641cf028301cbf432f2eede7a95",
+      "behavior_equal_across_os": true
+    },
+    {
+      "case": "population-2-counterflow",
+      "current": {
+        "member": "baseline/population-2/counterflow/scene.json",
+        "actors": 2,
+        "source_sha256": "18239d4a8a8b116b4d537b01aa90925b0bf7d8cf7d9d879523afd98c3d9a9bc2",
+        "report_sha256": "40027763f23b4bfd3241d4bcb8a009373bba6ea7f20117c7ccc7f8aa0f1e53c6",
+        "navigation": "succeeded",
+        "navigation_passed": true,
+        "steps": 864,
+        "simulation_s": 14.400000751018524,
+        "failure_codes": [],
+        "arrived": 2,
+        "observed_terminals": 2,
+        "terminal_without_arrival": 0,
+        "nonterminal": 0,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 1.3615342010497855e-05,
+          "closest_pair": {
+            "agents": [
+              0,
+              1
+            ],
+            "step": 423,
+            "fraction": 1.0
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 597,
+            "none": 0,
+            "reactive": 266,
+            "retained_forecast": 1
+          },
+          "forecast_steps": 86883,
+          "last": {
+            "admission": "reactive",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 3,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "not_requested"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 266,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 598,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 12429,
+          "peak_retained_bytes": 14512
+        },
+        "behavior_sha256": "42adc4b904f7a3e44630fb4f7cd637d37295f0389cd76e53b537dd969f199b08"
+      },
+      "windows_report_sha256": "a1c3428e2bb74507afe585f2e5051bb653f335dd960e9818f4f377337af7d145",
+      "behavior_equal_across_os": true
+    },
+    {
+      "case": "population-4-counterflow",
+      "current": {
+        "member": "baseline/population-4/counterflow/scene.json",
+        "actors": 4,
+        "source_sha256": "25009388a2d73fef689e536ea7211299c3a6d1fd1171d05a8004d3eec41dc360",
+        "report_sha256": "256e6491b6d4de960e5b0b9dececd5e6f4a6e484cef7bcefceba917c3f5d38e2",
+        "navigation": "failed",
+        "navigation_passed": false,
+        "steps": 470,
+        "simulation_s": 7.833333741873503,
+        "failure_codes": [
+          "stalled"
+        ],
+        "arrived": 0,
+        "observed_terminals": 0,
+        "terminal_without_arrival": 0,
+        "nonterminal": 4,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 1.2094580115307174e-05,
+          "closest_pair": {
+            "agents": [
+              0,
+              1
+            ],
+            "step": 449,
+            "fraction": 0.25767382478615647
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 442,
+            "none": 0,
+            "reactive": 0,
+            "retained_forecast": 28
+          },
+          "forecast_steps": 129791,
+          "last": {
+            "admission": "forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 0,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 470,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 40804,
+          "peak_retained_bytes": 28176
+        },
+        "behavior_sha256": "b4308a83bb569f4f016328c32570a9c622db2ea99b837f68928cf2150f5e886e"
+      },
+      "windows_report_sha256": "4f7741d9e6d0450aca228957c74e03535b9325011ff38719766099879cbb5543",
+      "behavior_equal_across_os": true
+    },
+    {
+      "case": "population-4-quarter-turn-counterflow",
+      "current": {
+        "member": "baseline/population-4-quarter-turn/counterflow/scene.json",
+        "actors": 4,
+        "source_sha256": "e2593782a59c5ef4d082d926715c91c9417bed04cfaf3de7d8a64f12a82b0f42",
+        "report_sha256": "1edaa60b646eff30f92d3fa14f02877ea945ecf61849f2662e018e53f55835c4",
+        "navigation": "failed",
+        "navigation_passed": false,
+        "steps": 466,
+        "simulation_s": 7.7666670717298985,
+        "failure_codes": [
+          "stalled"
+        ],
+        "arrived": 0,
+        "observed_terminals": 0,
+        "terminal_without_arrival": 0,
+        "nonterminal": 4,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 0.00041520465936939477,
+          "closest_pair": {
+            "agents": [
+              0,
+              1
+            ],
+            "step": 463,
+            "fraction": 0.4959973823685266
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 438,
+            "none": 0,
+            "reactive": 0,
+            "retained_forecast": 28
+          },
+          "forecast_steps": 129774,
+          "last": {
+            "admission": "forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 0,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 466,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 35495,
+          "peak_retained_bytes": 28176
+        },
+        "behavior_sha256": "ad5a5f8874cbaa21aad654e0564c419829e9c7ffdac14ab8157d47a4a896919d"
+      },
+      "windows_report_sha256": "e78bb9ae07f718897503993fe6e4cc02bcc5ff34e8158ce867b5c1dce6ddc554",
+      "behavior_equal_across_os": true
+    },
+    {
+      "case": "population-4-reverse-counterflow",
+      "current": {
+        "member": "baseline/population-4-reverse/counterflow/scene.json",
+        "actors": 4,
+        "source_sha256": "653c08069d39b2e6501810804692eacf20d4c532143ed6ee13ca030e0a494097",
+        "report_sha256": "91e835727367d7225afa37a6591a9a137f0593b55f2a0267f2fd8dc9dd8b20e5",
+        "navigation": "failed",
+        "navigation_passed": false,
+        "steps": 470,
+        "simulation_s": 7.833333741873503,
+        "failure_codes": [
+          "stalled"
+        ],
+        "arrived": 0,
+        "observed_terminals": 0,
+        "terminal_without_arrival": 0,
+        "nonterminal": 4,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 1.2094580115307174e-05,
+          "closest_pair": {
+            "agents": [
+              0,
+              1
+            ],
+            "step": 449,
+            "fraction": 0.25767382478615647
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 442,
+            "none": 0,
+            "reactive": 0,
+            "retained_forecast": 28
+          },
+          "forecast_steps": 129791,
+          "last": {
+            "admission": "forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 0,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 470,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 40804,
+          "peak_retained_bytes": 28176
+        },
+        "behavior_sha256": "09212dd723d1aedd8a6e3af294e7cb57a7d972f809e9d94c5db73854faa0e071"
+      },
+      "windows_report_sha256": "b73d59a81c4229a00f453e663501fd8fa86568a615575ecacbd5ed81add7ad8b",
+      "behavior_equal_across_os": true
+    },
+    {
+      "case": "population-4-shuffle-19-counterflow",
+      "current": {
+        "member": "baseline/population-4-shuffle-19/counterflow/scene.json",
+        "actors": 4,
+        "source_sha256": "43c709a2065335336e606df164ed13af3f6472ac05c621bb506e089c3eab8905",
+        "report_sha256": "936444f89c3c0659f1ab6197915298ecb3483bd08d7b46113bbb6e89ac121fd5",
+        "navigation": "failed",
+        "navigation_passed": false,
+        "steps": 470,
+        "simulation_s": 7.833333741873503,
+        "failure_codes": [
+          "stalled"
+        ],
+        "arrived": 0,
+        "observed_terminals": 0,
+        "terminal_without_arrival": 0,
+        "nonterminal": 4,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 1.2094580115307174e-05,
+          "closest_pair": {
+            "agents": [
+              1,
+              2
+            ],
+            "step": 449,
+            "fraction": 0.25767382478615647
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 442,
+            "none": 0,
+            "reactive": 0,
+            "retained_forecast": 28
+          },
+          "forecast_steps": 130156,
+          "last": {
+            "admission": "forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 0,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 470,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 42218,
+          "peak_retained_bytes": 28176
+        },
+        "behavior_sha256": "7e8dd21f82dccba23af7f334dac869d7364d6687eca3ea3b49c1e433f08528a1"
+      },
+      "windows_report_sha256": "66a6cfbf126f5d046dc6a7abc2ea1a8068bb14f63cc604ba26e5f5211db51f7f",
+      "behavior_equal_across_os": true
+    },
+    {
+      "case": "population-8-counterflow",
+      "current": {
+        "member": "baseline/population-8/counterflow/scene.json",
+        "actors": 8,
+        "source_sha256": "d633a82ab2c7dcfb21143497e6db8ba551263079f8c493c05e4e14aeeb2a1e88",
+        "report_sha256": "0bf0edf571dd39fdf359ce838ad390bbe82ea4a14e2a6b98d157a24e7601950d",
+        "navigation": "failed",
+        "navigation_passed": false,
+        "steps": 470,
+        "simulation_s": 7.833333741873503,
+        "failure_codes": [
+          "stalled"
+        ],
+        "arrived": 0,
+        "observed_terminals": 0,
+        "terminal_without_arrival": 0,
+        "nonterminal": 8,
+        "audit": {
+          "safety_passed": true,
+          "errors": [],
+          "minimum_swept_clearance_m": 7.639103460133079e-06,
+          "closest_pair": {
+            "agents": [
+              4,
+              5
+            ],
+            "step": 451,
+            "fraction": 1.0
+          }
+        },
+        "runtime": {
+          "admissions": {
+            "forecast": 470,
+            "none": 0,
+            "reactive": 0,
+            "retained_forecast": 0
+          },
+          "forecast_steps": 272908,
+          "last": {
+            "admission": "forecast",
+            "agent": 0,
+            "conflict_seconds": 0.0,
+            "forecast_status": 0,
+            "other_agent": 0,
+            "reactive": {
+              "agent": 0,
+              "iterations": 0,
+              "status": "success"
+            },
+            "reused_refusal": false,
+            "status": "success"
+          },
+          "outcomes": {
+            "budget_exhausted": 0,
+            "conflict": 0,
+            "forecast_rejected": 0,
+            "interrupted": 0,
+            "invalid_input": 0,
+            "not_requested": 0,
+            "physical_rejected": 0,
+            "stale": 0,
+            "success": 470,
+            "unsupported_capability": 0
+          },
+          "paced_refusals": 0,
+          "pair_checks": 111144,
+          "peak_retained_bytes": 55504
+        },
+        "behavior_sha256": "3810e792134ee967b29feab027157669be93bb69a4ab534786cc810cfe0dadcd"
+      },
+      "windows_report_sha256": "4004198456823896c54bd5d73abc94711b1ba00210721d54f28d7513b3d7df7b",
+      "behavior_equal_across_os": true
+    }
+  ]
+}

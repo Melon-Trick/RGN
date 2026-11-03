@@ -712,8 +712,12 @@ LINT-002. La [qualification publique C/Java](../test/benchmarks/reports/nominal-
 identiques (états complets et comptes de travail/mémoire), quatre contre-épreuves
 rouges et restauration/recompilation exacte. Quatre seuls CTests et23 tests Python
 par OS, anciens contrats Java de préparation rejoués ; aucun changement de production.
-Suite : réexaminer les neuf refus Ground collectifs historiques à budgets
-conservés dans les propriétaires du pipeline, avant tout nouveau correctif.
+Le [rejeu des neuf refus Ground](../test/benchmarks/reports/ground-historical-current-20261103/README.md)
+conserve18/27 succès par OS :54 rejeux originaux,14 variantes réduites,
+68 audits sûrs et34 paires identiques hors CPU. Le témoin de travail est réduit
+à quatre agents (pas470 ; rotation466), deux agents passent au pas864.
+Suite : ablation de la sélection collective sur ce témoin, derrière les
+propriétaires existants ; conserver quotas, refus, certificats et18 témoins positifs.
 Les ports collectifs Service/Lab restent privés ; aucune physique hôte ou
 composition générale déduite de ces replays.
 ARCH-001/KIN-001 restent ouverts, aucun mode/API/ABI ou défaut nouveau.

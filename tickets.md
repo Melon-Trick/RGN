@@ -3,6 +3,11 @@
 État du **3 novembre 2026** ; migration RGN, suivi physique et consommation des
 conflits Studio [qualifiés dans leurs périmètres](test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
 **11 tickets actifs ; aucun clos par ces lots.**
+PLAN-001/ARCH-001/KIN-001 : le [rejeu Ground courant](test/benchmarks/reports/ground-historical-current-20261103/README.md)
+conserve18/27 réussites par OS et les neuf refus `stalled` ;68 audits sûrs,
+34 paires identiques hors CPU. Contre-exemple réduit à quatre agents sous ordre
+et rotation, deux agents passent. Suite : ablation de la sélection collective
+sur ce témoin, budgets/certificats inchangés ; aucune case globale close.
 ARCH-001/PUB-001 : [rétention Maven possédée](test/benchmarks/reports/java-publication-retention-20261030/README.md),
 un résultat validé et un candidat ; validation des cinq artefacts courants,
 verrou JVM/processus et refus des chemins non possédés. Aucun writer SDK ajouté.
