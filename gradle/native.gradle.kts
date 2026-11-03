@@ -95,8 +95,13 @@ val testNative = tasks.register<Exec>("testNative") {
     dependsOn(buildNative)
     doFirst {
         useCompilerRuntime()
-        commandLine(ctest(), "--test-dir", nativeDirectory.get().asFile.absolutePath,
+        val arguments = mutableListOf(ctest(), "--test-dir", nativeDirectory.get().asFile.absolutePath,
             "-C", configuration.get(), "--output-on-failure", "--no-tests=error")
+        providers.gradleProperty("rgn.testRegex").orNull?.let {
+            require(it.isNotBlank()) { "rgn.testRegex must be nonempty" }
+            arguments.addAll(listOf("--tests-regex", it))
+        }
+        commandLine(arguments)
     }
 }
 

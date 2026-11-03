@@ -66,6 +66,15 @@ compilateur : nécessaire aux outils enfants et binaires MinGW sous Windows.
 L'adaptateur conserve une seule entrée de chemin, y compris quand Windows
 fournit `Path` au lieu de `PATH` ; [refus puis validation ciblée](kernel.md#validation-ciblée).
 
+## Sélection ciblée des tests natifs
+
+`rgn.testRegex` transmet une expression CTest au seul sous-projet demandé :
+`./gradlew :rgn-kernel:check "-Prgn.testRegex=^rgn[.]kernel-build-contract$"`.
+Sous Windows, utiliser `gradlew.bat` et citer l'argument complet. Le filtre ne
+change pas le graphe de compilation ; il sélectionne les tests exécutés.
+Une expression vide ou ne sélectionnant aucun test est refusée. Ne pas utiliser
+un filtre de composant sur un `check` racine regroupant d'autres produits.
+
 ## Validation T03 — cinq catégories
 
 1. Graphe Gradle à un sous-projet utile ; consommateur C++20 compilé et CTest
