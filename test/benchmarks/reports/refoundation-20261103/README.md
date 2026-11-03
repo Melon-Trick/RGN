@@ -42,3 +42,11 @@ python tools/test/development.py --scope refoundation
 Les cinq catégories de contrôle ne constituent ni un test d’algorithme ni une
 validation des performances du futur produit. Résultats d’exécution ciblés dans
 `validation.txt` ; aucune exécution de CI distante déduite d’un passage local.
+
+Le nettoyage Markdown ultérieur demandé par l’utilisateur est décrit dans
+`markdown-cleanup.json` : liste exacte des documents retirés, référence Git et
+nouvel instantané des matériaux. Les règles utiles sont regroupées dans
+`AGENTS.md`, le suivi dans `remaining.md`, la provenance des fixtures dans leur
+README et les recettes de visualisation dans le guide de profilage. Les sources,
+données, licences et documents Foxglove sont conservés ; le manifeste initial
+ci-dessus n’est pas réécrit.

@@ -18,8 +18,7 @@ le support et les bindings seront définis **avec l’utilisateur**. Pas de nouv
 framework ou de générateur sélectionné par défaut. Chaque choix technique
 nécessite trois sources solides et une discussion de ses limites.
 
-Les [règles de travail](AGENTS.md), la [revue](CODE_REVIEW.md) et les
-[conventions de commits](convention.md) restent courtes et applicables à ce lot.
+Les [règles de travail et conventions](AGENTS.md) sont regroupées en un seul fichier.
 Le [travail restant](remaining.md) ne réutilise aucun ancien pourcentage.
 
 ## Matériaux conservés
@@ -45,4 +44,4 @@ python tools/test/development.py --scope refoundation
 
 Cinq contrôles structurels seulement, sans compilation ni validation de navigation.
 Les [scopes disponibles](tools/test/DEVELOPMENT.md) sont explicites ; le nouveau
-graphe de build sera décidé avec l’architecture. [Passation](docs/HANDOFF.md).
+graphe de build sera décidé avec l’architecture.

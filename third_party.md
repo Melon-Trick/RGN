@@ -31,7 +31,8 @@ future distribution. Les versions de l’ancien produit sont dans Git à `055843
 conservent leurs données et restent des entrées de validation.
 `test/integrations/foxglove` est conservé sans modification ; son snapshot et ses
 licences ne sont pas un produit actif de la refonte. Le snapshot JSON conservé
-sous `test/integrations/json` garde également ses notices. Aucun de ces snapshots
+sous `test/integrations/json` garde également ses sources et `LICENSE.MIT` ; sa
+documentation Markdown amont est omise. Aucun de ces snapshots
 n’est actuellement relié à un build racine. Jolt et Corrosion, devenus sans
 consommateur actif après retrait du laboratoire, sont supprimés.
 

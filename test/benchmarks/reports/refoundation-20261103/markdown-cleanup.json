@@ -1,0 +1,1215 @@
+{
+  "baseline": "4cef97cbca670b627286e851c8f553def8769642",
+  "scope": "Explicitly authorized Markdown-only pruning; necessary rules/provenance moved to retained documents; no navigation/source/data/licence removal.",
+  "removed_markdown": [
+    {
+      "path": "CODE_REVIEW.md",
+      "bytes": 3309
+    },
+    {
+      "path": "convention.md",
+      "bytes": 1965
+    },
+    {
+      "path": "debt.md",
+      "bytes": 1175
+    },
+    {
+      "path": "docs/HANDOFF.md",
+      "bytes": 1368
+    },
+    {
+      "path": "modules/README.md",
+      "bytes": 1091
+    },
+    {
+      "path": "reference/README.md",
+      "bytes": 734
+    },
+    {
+      "path": "reference/studio/include/rgn_editor/actors/README.md",
+      "bytes": 2979
+    },
+    {
+      "path": "reference/studio/include/rgn_editor/actors/behavior/README.md",
+      "bytes": 823
+    },
+    {
+      "path": "reference/studio/include/rgn_editor/avoidance/README.md",
+      "bytes": 1188
+    },
+    {
+      "path": "reference/studio/include/rgn_editor/jobs/README.md",
+      "bytes": 1772
+    },
+    {
+      "path": "reference/studio/include/rgn_editor/navigation/README.md",
+      "bytes": 1200
+    },
+    {
+      "path": "reference/studio/include/rgn_editor/rendering/README.md",
+      "bytes": 2131
+    },
+    {
+      "path": "reference/studio/include/rgn_editor/scene/README.md",
+      "bytes": 1253
+    },
+    {
+      "path": "reference/studio/serialization/README.md",
+      "bytes": 3411
+    },
+    {
+      "path": "reference/studio/src/runner/preparation/README.md",
+      "bytes": 1628
+    },
+    {
+      "path": "reference/studio/src/viewport/README.md",
+      "bytes": 1965
+    },
+    {
+      "path": "reference/studio/tests/CROWD_MATRIX.md",
+      "bytes": 10809
+    },
+    {
+      "path": "strat.md",
+      "bytes": 1333
+    },
+    {
+      "path": "test/README.md",
+      "bytes": 741
+    },
+    {
+      "path": "test/fixtures/coordination/reserved-ground-20261028/README.md",
+      "bytes": 2774
+    },
+    {
+      "path": "test/fixtures/engine-obstacles/evidence/README.md",
+      "bytes": 6574
+    },
+    {
+      "path": "test/fixtures/motion-loop/evidence/README.md",
+      "bytes": 2880
+    },
+    {
+      "path": "test/fixtures/recast-v1.6.0/ACTION_VALIDATION.md",
+      "bytes": 8467
+    },
+    {
+      "path": "test/fixtures/recast-v1.6.0/ORIGIN_VALIDATION.md",
+      "bytes": 6826
+    },
+    {
+      "path": "test/fixtures/recast-v1.6.0/README.md",
+      "bytes": 3403
+    },
+    {
+      "path": "test/fixtures/recast-v1.6.0/VALIDATION.md",
+      "bytes": 8846
+    },
+    {
+      "path": "test/fixtures/recast-v1.6.0/audit-20260911/README.md",
+      "bytes": 3776
+    },
+    {
+      "path": "test/fixtures/recast-v1.6.0/endpoint-projection-20260911/README.md",
+      "bytes": 7229
+    },
+    {
+      "path": "test/fixtures/recast-v1.6.0/evidence/README.md",
+      "bytes": 5432
+    },
+    {
+      "path": "test/fixtures/recast-v1.6.0/projection-contract-20260914/README.md",
+      "bytes": 4029
+    },
+    {
+      "path": "test/fixtures/recast-v1.6.0/support-audit-20260914/README.md",
+      "bytes": 6595
+    },
+    {
+      "path": "test/integrations/json/.github/CODE_OF_CONDUCT.md",
+      "bytes": 5507
+    },
+    {
+      "path": "test/integrations/json/.github/CONTRIBUTING.md",
+      "bytes": 10725
+    },
+    {
+      "path": "test/integrations/json/.github/PULL_REQUEST_TEMPLATE.md",
+      "bytes": 682
+    },
+    {
+      "path": "test/integrations/json/.github/SECURITY.md",
+      "bytes": 1420
+    },
+    {
+      "path": "test/integrations/json/ChangeLog.md",
+      "bytes": 344000
+    },
+    {
+      "path": "test/integrations/json/FILES.md",
+      "bytes": 8580
+    },
+    {
+      "path": "test/integrations/json/README.md",
+      "bytes": 112682
+    },
+    {
+      "path": "test/integrations/json/docs/README.md",
+      "bytes": 796
+    },
+    {
+      "path": "test/integrations/json/docs/docset/README.md",
+      "bytes": 699
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/adl_serializer/from_json.md",
+      "bytes": 2159
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/adl_serializer/index.md",
+      "bytes": 908
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/adl_serializer/to_json.md",
+      "bytes": 995
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/accept.md",
+      "bytes": 3327
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/array.md",
+      "bytes": 1614
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/array_t.md",
+      "bytes": 1744
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/at.md",
+      "bytes": 7587
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/back.md",
+      "bytes": 1332
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/basic_json.md",
+      "bytes": 15516
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/begin.md",
+      "bytes": 663
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/binary.md",
+      "bytes": 1902
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/binary_t.md",
+      "bytes": 3568
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/boolean_t.md",
+      "bytes": 930
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/cbegin.md",
+      "bytes": 641
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/cbor_tag_handler_t.md",
+      "bytes": 842
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/cend.md",
+      "bytes": 644
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/clear.md",
+      "bytes": 1257
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/contains.md",
+      "bytes": 3272
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/count.md",
+      "bytes": 1993
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/crbegin.md",
+      "bytes": 695
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/crend.md",
+      "bytes": 802
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/default_object_comparator_t.md",
+      "bytes": 863
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/diff.md",
+      "bytes": 1265
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/dump.md",
+      "bytes": 2611
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/emplace.md",
+      "bytes": 1754
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/emplace_back.md",
+      "bytes": 1646
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/empty.md",
+      "bytes": 1749
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/end.md",
+      "bytes": 664
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/end_pos.md",
+      "bytes": 1938
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/erase.md",
+      "bytes": 7465
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/error_handler_t.md",
+      "bytes": 950
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/exception.md",
+      "bytes": 2443
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/find.md",
+      "bytes": 2220
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/flatten.md",
+      "bytes": 1167
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/from_bjdata.md",
+      "bytes": 2699
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/from_bson.md",
+      "bytes": 3488
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/from_cbor.md",
+      "bytes": 4187
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/from_msgpack.md",
+      "bytes": 3837
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/from_ubjson.md",
+      "bytes": 3569
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/front.md",
+      "bytes": 1318
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/get.md",
+      "bytes": 4371
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/get_allocator.md",
+      "bytes": 502
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/get_binary.md",
+      "bytes": 745
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/get_ptr.md",
+      "bytes": 2467
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/get_ref.md",
+      "bytes": 1738
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/get_to.md",
+      "bytes": 1518
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/index.md",
+      "bytes": 18005
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/input_format_t.md",
+      "bytes": 847
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/insert.md",
+      "bytes": 7268
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/invalid_iterator.md",
+      "bytes": 2039
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/is_array.md",
+      "bytes": 657
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/is_binary.md",
+      "bytes": 666
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/is_boolean.md",
+      "bytes": 689
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/is_discarded.md",
+      "bytes": 2004
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/is_null.md",
+      "bytes": 662
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/is_number.md",
+      "bytes": 1316
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/is_number_float.md",
+      "bytes": 1050
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/is_number_integer.md",
+      "bytes": 1126
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/is_number_unsigned.md",
+      "bytes": 1068
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/is_object.md",
+      "bytes": 664
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/is_primitive.md",
+      "bytes": 1883
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/is_string.md",
+      "bytes": 662
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/is_structured.md",
+      "bytes": 1393
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/items.md",
+      "bytes": 2703
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/json_base_class_t.md",
+      "bytes": 1165
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/json_serializer.md",
+      "bytes": 875
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/max_size.md",
+      "bytes": 1806
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/merge_patch.md",
+      "bytes": 1537
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/meta.md",
+      "bytes": 3249
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/number_float_t.md",
+      "bytes": 2935
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/number_integer_t.md",
+      "bytes": 3202
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/number_unsigned_t.md",
+      "bytes": 3254
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/object.md",
+      "bytes": 1802
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/object_comparator_t.md",
+      "bytes": 816
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/object_t.md",
+      "bytes": 4226
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/operator+=.md",
+      "bytes": 3652
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/operator=.md",
+      "bytes": 1056
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/operator[].md",
+      "bytes": 8643
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/operator_ValueType.md",
+      "bytes": 2404
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/operator_eq.md",
+      "bytes": 4589
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/operator_ge.md",
+      "bytes": 2349
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/operator_gt.md",
+      "bytes": 2291
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/operator_le.md",
+      "bytes": 2337
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/operator_lt.md",
+      "bytes": 2600
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/operator_ne.md",
+      "bytes": 2545
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/operator_spaceship.md",
+      "bytes": 3045
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/operator_value_t.md",
+      "bytes": 1470
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/other_error.md",
+      "bytes": 2017
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/out_of_range.md",
+      "bytes": 2099
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/parse.md",
+      "bytes": 6339
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/parse_error.md",
+      "bytes": 2463
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/parse_event_t.md",
+      "bytes": 800
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/parser_callback_t.md",
+      "bytes": 3648
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/patch.md",
+      "bytes": 2538
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/patch_inplace.md",
+      "bytes": 2568
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/push_back.md",
+      "bytes": 3601
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/rbegin.md",
+      "bytes": 726
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/rend.md",
+      "bytes": 832
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/sax_parse.md",
+      "bytes": 3211
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/size.md",
+      "bytes": 1544
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/start_pos.md",
+      "bytes": 1991
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/std_hash.md",
+      "bytes": 777
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/std_swap.md",
+      "bytes": 782
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/string_t.md",
+      "bytes": 2187
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/swap.md",
+      "bytes": 4902
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/to_bjdata.md",
+      "bytes": 2474
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/to_bson.md",
+      "bytes": 1304
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/to_cbor.md",
+      "bytes": 1482
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/to_msgpack.md",
+      "bytes": 1435
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/to_string.md",
+      "bytes": 1161
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/to_ubjson.md",
+      "bytes": 1954
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/type.md",
+      "bytes": 1412
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/type_error.md",
+      "bytes": 2027
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/type_name.md",
+      "bytes": 1604
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/unflatten.md",
+      "bytes": 1608
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/update.md",
+      "bytes": 4101
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/value.md",
+      "bytes": 6181
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/value_t.md",
+      "bytes": 2632
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/basic_json/~basic_json.md",
+      "bytes": 329
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/byte_container_with_subtype/byte_container_with_subtype.md",
+      "bytes": 1034
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/byte_container_with_subtype/clear_subtype.md",
+      "bytes": 756
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/byte_container_with_subtype/has_subtype.md",
+      "bytes": 682
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/byte_container_with_subtype/index.md",
+      "bytes": 1247
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/byte_container_with_subtype/set_subtype.md",
+      "bytes": 767
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/byte_container_with_subtype/subtype.md",
+      "bytes": 1002
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/json.md",
+      "bytes": 472
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/json_pointer/back.md",
+      "bytes": 652
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/json_pointer/empty.md",
+      "bytes": 640
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/json_pointer/index.md",
+      "bytes": 2112
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/json_pointer/json_pointer.md",
+      "bytes": 1189
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/json_pointer/operator_eq.md",
+      "bytes": 3365
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/json_pointer/operator_ne.md",
+      "bytes": 3224
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/json_pointer/operator_slash.md",
+      "bytes": 1503
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/json_pointer/operator_slasheq.md",
+      "bytes": 1231
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/json_pointer/operator_string_t.md",
+      "bytes": 947
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/json_pointer/parent_pointer.md",
+      "bytes": 654
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/json_pointer/pop_back.md",
+      "bytes": 558
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/json_pointer/push_back.md",
+      "bytes": 663
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/json_pointer/string_t.md",
+      "bytes": 576
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/json_pointer/to_string.md",
+      "bytes": 651
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/json_sax/binary.md",
+      "bytes": 557
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/json_sax/boolean.md",
+      "bytes": 485
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/json_sax/end_array.md",
+      "bytes": 440
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/json_sax/end_object.md",
+      "bytes": 443
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/json_sax/index.md",
+      "bytes": 2080
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/json_sax/key.md",
+      "bytes": 536
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/json_sax/null.md",
+      "bytes": 423
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/json_sax/number_float.md",
+      "bytes": 597
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/json_sax/number_integer.md",
+      "bytes": 513
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/json_sax/number_unsigned.md",
+      "bytes": 534
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/json_sax/parse_error.md",
+      "bytes": 784
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/json_sax/start_array.md",
+      "bytes": 618
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/json_sax/start_object.md",
+      "bytes": 621
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/json_sax/string.md",
+      "bytes": 541
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/macros/index.md",
+      "bytes": 4596
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/macros/json_assert.md",
+      "bytes": 2097
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/macros/json_diagnostic_positions.md",
+      "bytes": 5136
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/macros/json_diagnostics.md",
+      "bytes": 2845
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/macros/json_disable_enum_serialization.md",
+      "bytes": 4125
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/macros/json_has_cpp_11.md",
+      "bytes": 1145
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/macros/json_has_filesystem.md",
+      "bytes": 1514
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/macros/json_has_ranges.md",
+      "bytes": 667
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/macros/json_has_static_rtti.md",
+      "bytes": 706
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/macros/json_has_three_way_comparison.md",
+      "bytes": 744
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/macros/json_no_io.md",
+      "bytes": 739
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/macros/json_noexception.md",
+      "bytes": 1085
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/macros/json_skip_library_version_check.md",
+      "bytes": 747
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/macros/json_skip_unsupported_compiler_check.md",
+      "bytes": 716
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/macros/json_throw_user.md",
+      "bytes": 2612
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/macros/json_use_global_udls.md",
+      "bytes": 2365
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/macros/json_use_implicit_conversions.md",
+      "bytes": 1733
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/macros/json_use_legacy_discarded_value_comparison.md",
+      "bytes": 2660
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/macros/nlohmann_define_derived_type.md",
+      "bytes": 8550
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/macros/nlohmann_define_type_intrusive.md",
+      "bytes": 8099
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/macros/nlohmann_define_type_non_intrusive.md",
+      "bytes": 8192
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/macros/nlohmann_json_namespace.md",
+      "bytes": 1115
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/macros/nlohmann_json_namespace_begin.md",
+      "bytes": 1732
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/macros/nlohmann_json_namespace_no_version.md",
+      "bytes": 1074
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/macros/nlohmann_json_serialize_enum.md",
+      "bytes": 2726
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/macros/nlohmann_json_version_major.md",
+      "bytes": 1072
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/operator_gtgt.md",
+      "bytes": 1655
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/operator_literal_json.md",
+      "bytes": 1447
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/operator_literal_json_pointer.md",
+      "bytes": 1653
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/operator_ltlt.md",
+      "bytes": 2868
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/ordered_json.md",
+      "bytes": 1012
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/api/ordered_map.md",
+      "bytes": 1855
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/community/code_of_conduct.md",
+      "bytes": 45
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/community/contribution_guidelines.md",
+      "bytes": 42
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/community/governance.md",
+      "bytes": 7467
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/community/index.md",
+      "bytes": 429
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/community/quality_assurance.md",
+      "bytes": 13597
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/community/security_policy.md",
+      "bytes": 38
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/features/arbitrary_types.md",
+      "bytes": 16869
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/features/assertions.md",
+      "bytes": 4359
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/features/binary_formats/bjdata.md",
+      "bytes": 11221
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/features/binary_formats/bson.md",
+      "bytes": 4245
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/features/binary_formats/cbor.md",
+      "bytes": 10325
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/features/binary_formats/index.md",
+      "bytes": 2734
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/features/binary_formats/messagepack.md",
+      "bytes": 7194
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/features/binary_formats/ubjson.md",
+      "bytes": 5745
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/features/binary_values.md",
+      "bytes": 11774
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/features/comments.md",
+      "bytes": 2942
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/features/element_access/checked_access.md",
+      "bytes": 3934
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/features/element_access/default_value.md",
+      "bytes": 2706
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/features/element_access/index.md",
+      "bytes": 275
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/features/element_access/unchecked_access.md",
+      "bytes": 5646
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/features/enum_conversion.md",
+      "bytes": 2340
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/features/iterators.md",
+      "bytes": 4116
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/features/json_patch.md",
+      "bytes": 1033
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/features/json_pointer.md",
+      "bytes": 4291
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/features/macros.md",
+      "bytes": 6899
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/features/merge_patch.md",
+      "bytes": 760
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/features/namespace.md",
+      "bytes": 4328
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/features/object_order.md",
+      "bytes": 2678
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/features/parsing/index.md",
+      "bytes": 159
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/features/parsing/json_lines.md",
+      "bytes": 1537
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/features/parsing/parse_exceptions.md",
+      "bytes": 3470
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/features/parsing/parser_callbacks.md",
+      "bytes": 3778
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/features/parsing/sax_interface.md",
+      "bytes": 3210
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/features/types/index.md",
+      "bytes": 12633
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/features/types/number_handling.md",
+      "bytes": 15087
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/home/architecture.md",
+      "bytes": 3025
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/home/customers.md",
+      "bytes": 26080
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/home/design_goals.md",
+      "bytes": 2414
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/home/exceptions.md",
+      "bytes": 28535
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/home/faq.md",
+      "bytes": 6846
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/home/license.md",
+      "bytes": 1995
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/home/releases.md",
+      "bytes": 101857
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/home/sponsors.md",
+      "bytes": 558
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/index.md",
+      "bytes": 44
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/integration/cmake.md",
+      "bytes": 6777
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/integration/index.md",
+      "bytes": 637
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/integration/migration_guide.md",
+      "bytes": 8380
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/integration/package_managers.md",
+      "bytes": 31059
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/docs/integration/pkg-config.md",
+      "bytes": 405
+    },
+    {
+      "path": "test/integrations/json/docs/mkdocs/includes/glossary.md",
+      "bytes": 1303
+    },
+    {
+      "path": "test/integrations/json/tests/fuzzing.md",
+      "bytes": 3187
+    },
+    {
+      "path": "test/integrations/json/tests/reports/2016-09-09-nativejson_benchmark/README.md",
+      "bytes": 994
+    },
+    {
+      "path": "test/integrations/json/tests/reports/2016-09-09-nativejson_benchmark/conformance_Nlohmann (C++11).md",
+      "bytes": 43054
+    },
+    {
+      "path": "test/integrations/json/tools/amalgamate/CHANGES.md",
+      "bytes": 432
+    },
+    {
+      "path": "test/integrations/json/tools/amalgamate/README.md",
+      "bytes": 2372
+    },
+    {
+      "path": "test/integrations/json/tools/gdb_pretty_printer/README.md",
+      "bytes": 2759
+    },
+    {
+      "path": "test/integrations/json/tools/generate_natvis/README.md",
+      "bytes": 191
+    },
+    {
+      "path": "test/integrations/json/tools/serve_header/README.md",
+      "bytes": 3930
+    },
+    {
+      "path": "tickets.md",
+      "bytes": 1103
+    },
+    {
+      "path": "tools/README.md",
+      "bytes": 3898
+    },
+    {
+      "path": "tools/visualization/README.md",
+      "bytes": 635
+    }
+  ],
+  "removed_count": 287,
+  "removed_working_copy_bytes": 1454396,
+  "preserved": [
+    {
+      "path": "reference/studio",
+      "files": 445,
+      "sha256_normalized_tree": "fa276e52aa84bfbb872b702407595b5d4d4a4a400577db3e1e92487ddf93e8db",
+      "bytes": 9652179
+    },
+    {
+      "path": "reference/licenses",
+      "files": 4,
+      "sha256_normalized_tree": "3b4207465049ef3839113d88714cc2c16e15f556c890029dd1cca7ec516dab0d",
+      "bytes": 15275
+    },
+    {
+      "path": "test/fixtures",
+      "files": 139,
+      "sha256_normalized_tree": "0865bf76b6be169fd9f61128343b29b6ce9062e3f3272fa3c094dfa90e5ce010",
+      "bytes": 12495983
+    },
+    {
+      "path": "test/integrations/foxglove",
+      "files": 1347,
+      "sha256_normalized_tree": "cb0678d06f52ccb0c63d9b083a5bffe65309c11dd3d41bddc5949b9a24577843",
+      "bytes": 25710692
+    },
+    {
+      "path": "test/integrations/json",
+      "files": 910,
+      "sha256_normalized_tree": "0109c7cc70836bdd787587e515803d84d231208f40ddaed886e48cd35b8e1e6b",
+      "bytes": 14624755
+    },
+    {
+      "path": "test/benchmarks/reports/ground-historical-current-20261103",
+      "files": 11,
+      "sha256_normalized_tree": "b6dc221dae9f40627a6d70cf3eaf9fccf3d2cb8ac300f9f7034826904758435b",
+      "bytes": 11531699
+    },
+    {
+      "path": "test/benchmarks/reports/ground-stall-causality-20261103",
+      "files": 6,
+      "sha256_normalized_tree": "159819f14191049ae0c6d87aa83596d5933b0475ce13dadbf33b0c7d9cd85fe3",
+      "bytes": 14168588
+    },
+    {
+      "path": "test/benchmarks/reports/hotspot-multitool-20261014",
+      "files": 7,
+      "sha256_normalized_tree": "cb06b46ab7aa46ea101d41dc9c48342ebd5183ec5fe460bfa1072cdb259872ff",
+      "bytes": 4836802
+    }
+  ],
+  "note": "Original retirement.json unchanged. All non-Markdown retained inputs must keep their original Git blob IDs; tools/test/development.py only updates documentation selection/snapshot.",
+  "validation": {
+    "windows_refoundation": "5/5 passed",
+    "wsl_ubuntu_refoundation": "5/5 passed",
+    "deletion_inventory": "287 deletions, all Markdown, exactly match the authorized list",
+    "non_document_inputs": "No code/data/licence deletions; retained inputs unchanged; validation entrypoint adapted only",
+    "git_diff_check": "passed",
+    "scope_limit": "No SDK/navigation/Studio/performance qualification; no bootstrap rerun because its scripts are unchanged."
+  }
+}

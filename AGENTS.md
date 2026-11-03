@@ -1,7 +1,7 @@
 # Repository instructions — refoundation
 
-Read [the requirements](cahier_des_charges.md), [the handoff](docs/HANDOFF.md)
-and the active tracking documents before work. The user's latest decisions
+Read [the requirements](cahier_des_charges.md), [the project status](README.md)
+and [the remaining work](remaining.md) before work. The user's latest decisions
 supersede all previous single-agent retirement and architecture mandates.
 
 ## Current authority
@@ -41,6 +41,12 @@ supersede all previous single-agent retirement and architecture mandates.
   Consumers depend on contracts; composition selects implementations. SOLID does
   not require a class/interface/file for every helper or per-call event buses.
   Prefer standard mechanisms and shared kernels to custom frameworks.
+  Check units, capabilities, errors, memory/work, concurrency and lifetimes when
+  substituting implementations. Steering compositions reuse their primitives;
+  smoothing and avoidance must preserve the physical movement contract.
+  Support owns technical mechanisms, not navigation algorithms.
+- Persisted keys belong to an owned format catalogue. Enums describe closed
+  sets, not a universal catalogue of strings or extensible strategies.
 - Keep runtime independent of Studio, profiling and host-specific adapters.
   Do not duplicate native algorithms in Java. Java package-qualified type names
   belong only in imports; nested types may use their imported owner. This does
@@ -58,12 +64,15 @@ supersede all previous single-agent retirement and architecture mandates.
   do not create reports/profiles/caches in runtime implicitly. Never erase user
   files, retained Git worktrees or unrelated build trees. Do not create an SDK
   copy on every retry. Verify canonical paths before recursive deletion.
+  Opted-in writers need owned locations, size/retention limits and explicit
+  disk-full failures.
 - Before removing an entry point, inspect builds, CI, scripts, documentation
   and tests. Remove obsolete registrations together; mark retained reference
   consumers explicitly. Do not leave launchers silently running stale binaries.
-- Keep tickets.md, remaining.md, debt.md and strat.md concise and current;
-  check only evidenced work. Old code deletion is not a solved old algorithm.
-  Remove closed tickets rather than maintaining a closed-ticket archive.
+- Keep remaining.md as the single active work list; requirements and unresolved
+  design questions belong in cahier_des_charges.md. Do not recreate parallel
+  ticket/debt/strategy/handoff documents. Check only evidenced work; old code
+  deletion is not a solved algorithm. Historical states remain in Git.
 - Communicate briefly in French. Continue authorized work without repeated
   permission questions. Ask substantive architecture questions as part of the
   current collaborative design, without implementing unapproved answers.

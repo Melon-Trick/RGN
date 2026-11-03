@@ -9,12 +9,10 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 REPORT = ROOT / "test/benchmarks/reports/refoundation-20261103/retirement.json"
-DOCUMENTS = ["README.md", "AGENTS.md", "CODE_REVIEW.md", "convention.md", "tickets.md",
-             "remaining.md", "debt.md", "strat.md", "cahier_des_charges.md", "third_party.md",
-             "docs/HANDOFF.md", "docs/research/refoundation_sources.md",
-             "reference/README.md", "reference/studio/README.md", "test/README.md",
+DOCUMENTS = ["README.md", "AGENTS.md", "remaining.md", "cahier_des_charges.md", "third_party.md",
+             "docs/research/refoundation_sources.md", "reference/studio/README.md",
              "test/fixtures/README.md", "test/benchmarks/README.md", "tools/profiling/README.md",
-             "tools/visualization/README.md", "tools/test/DEVELOPMENT.md",
+             "tools/test/DEVELOPMENT.md",
              "test/benchmarks/reports/refoundation-20261103/README.md"]
 REFERENCE_NOTES = {"reference/studio/README.md", "test/fixtures/README.md"}
 
@@ -49,9 +47,12 @@ def entrypoints():
 
 def preserved():
     # This frozen reference gate checks retirement only; replace it when approved
-    # implementation work supersedes the reference material, never relax it to
-    # disguise an accidental modification during the current cleanup.
-    for group in json.loads(REPORT.read_text(encoding="utf-8"))["preserved"]:
+    # implementation work supersedes the reference material. An explicitly
+    # authorized documentation pruning has its own snapshot; the original
+    # retirement manifest is retained unchanged as historical evidence.
+    documentation = REPORT.with_name("markdown-cleanup.json")
+    snapshot = documentation if documentation.exists() else REPORT
+    for group in json.loads(snapshot.read_text(encoding="utf-8"))["preserved"]:
         prefix = ROOT / group["path"]
         paths = sorted((p for p in prefix.rglob("*") if p.is_file()
                        and "__pycache__" not in p.parts

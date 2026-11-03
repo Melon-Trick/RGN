@@ -16,6 +16,8 @@ matériaux conservés, liens des documents actifs et traçabilité des propositi
 Cette porte de contrôle est un instantané de retrait ; elle devra être remplacée
 quand une implémentation approuvée prendra la place des matériaux de référence.
 Ce n’est pas un contrat interdisant éternellement de nouveaux modules/builds.
+Le nettoyage Markdown explicitement demandé a son propre inventaire et instantané
+`markdown-cleanup.json` ; le manifeste de retrait initial reste inchangé.
 
 Contrats déjà existants du bootstrap FlameGraph, sous Linux/WSL uniquement :
 
