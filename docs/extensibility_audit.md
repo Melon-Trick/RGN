@@ -117,7 +117,10 @@ actions et formations réellement admises, sans capture/publication physique.
 La [progression scalaire de formation](../test/benchmarks/reports/formation-progress-contract-20261103/README.md) est corrigée dans son propriétaire partagé :30 variantes/cinq catégories,
 neuf seuls CTests par OS et11 010 anciennes lignes Lab exactes ; assemblage de
 contournement retiré. Les frontières publiques C++/C/Java/Studio restent à qualifier ;
-ces preuves ne complètent pas la matrice stationnaire et ne livrent aucun mode public.
+ces preuves ne complètent pas la matrice stationnaire et ne livrent aucun mode public. La [composition du candidat de formation](../test/benchmarks/reports/formation-candidate-phases-20261103/README.md)
+est maintenant décomposée en phases privées dans son propriétaire ; quatre seuls
+contrats par OS et les anciennes sorties sont conservés, deux constats cognitifs
+53/32 résolus. Cette extraction ne rend pas public le port collectif Service.
 
 Première tranche : deux agents Ground aux routes croisées, CBS sur prévisions
 physiques puis exécution contrôlée. Garder les réglages et modes publics existants.

@@ -420,7 +420,9 @@ par OS, six actions actives et six formations de deux membres, zéro préparatio
 ou application physique du batch. Le [contrat de progression](../test/benchmarks/reports/formation-progress-contract-20261103/README.md) corrige le succès scalaire nul et retire
 cet assemblage de contournement :30 variantes/cinq catégories et neuf seuls CTests
 par OS,11 010 anciennes lignes Lab exactes. Support, dérivées, séparation, quotas
-et autorité de publication gardent leurs portes indépendantes. Frontières publiques C++/C/Java/Studio encore à qualifier. Le CSV des
+et autorité de publication gardent leurs portes indépendantes. Les [phases privées](../test/benchmarks/reports/formation-candidate-phases-20261103/README.md) séparent maintenant capture membres/support, layouts, exécution et scellement
+dans le même propriétaire, avec quatre seuls contrats directs par OS et sorties
+historiques exactes. Les stratégies et la publication ne sont pas déplacées. Frontières publiques C++/C/Java/Studio encore à qualifier. Le CSV des
 capacités stationnaires décrit une autre composition, sans qualifier ce raccord.
 Le scope `lab-physical-cohort` sélectionne ses cinq catégories ; le composer
 avec `lab-physics-branch` si les propriétaires communs changent. [Sélection

@@ -488,8 +488,11 @@ sans changer les défauts, profils ou budgets. L'assemblage de contournement et
 deux contrôles concurrents sont supprimés.30 variantes/cinq catégories par OS,
 neuf seuls CTests directs et11 010 anciennes lignes Lab exactes ; premier candidat
 régressant sur suivi continu conservé puis réduit. Cinq revues strictes passent ;
-`buildMovingFormation`53 et `supportedPlacement`32 sont hérités, corps inchangés,
-et restent sous ARCH-001/LINT-002. Pas de qualification générale de tous les
+les [phases privées du candidat](test/benchmarks/reports/formation-candidate-phases-20261103/README.md) et la décomposition de fixture résolvent désormais les deux constats cognitifs
+`buildMovingFormation`53 et `supportedPlacement`32, sans déplacement de stratégie
+ou nouveau propriétaire. Quatre seuls CTests par OS,34 anciennes lignes exactes
+et quatre revues strictes/cognitives propres. Les autres dettes ARCH-001/LINT-002
+restent ouvertes. Pas de qualification générale de tous les
 extrêmes flottants, ni de parité collective publique ou physique des formations.
 Suite : qualifier les frontières publiques et les parcours composés manquants.
 
@@ -1134,8 +1137,10 @@ aucun préfixe publié. Cinq seuls CTests finaux par OS, quatre revues propres e
 corrige maintenant le succès scalaire sans déplacement :30 variantes/cinq catégories
 et neuf seuls CTests par OS,11 010 anciennes lignes Lab exactes ; assemblage de
 contournement et deux contrôles concurrents supprimés. Cinq revues strictes passent ;
-complexités héritées53/32 inchangées sous ARCH-001/LINT-002. Suite : qualifier les
-frontières C++/C/Java/Studio avant exposition. Les ports Service restent
+les deux constats53/32 sont désormais [résolus par phases](test/benchmarks/reports/formation-candidate-phases-20261103/README.md) : capture membres/support, layouts, exécution puis scellement privés dans le
+même propriétaire. Quatre seuls contrats par OS,34 anciennes lignes exactes,
+quatre revues strictes/cognitives propres ; aucune allocation, stratégie ou API
+ajoutée. Suite : qualifier les frontières C++/C/Java/Studio avant exposition. Les ports Service restent
 privés ; aucune parité publique ou composition générale déduite.
 ARCH-001/KIN-001 restent ouverts, aucun mode/API/ABI ou défaut nouveau.
 Autres capacités/parités, formations/actions et observation avec replan restent ouvertes.

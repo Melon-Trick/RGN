@@ -680,8 +680,10 @@ aucun préfixe publié. Cinq seuls CTests finaux par OS, quatre revues propres e
 corrige maintenant le succès scalaire sans déplacement :30 variantes/cinq catégories
 et neuf seuls CTests par OS,11 010 anciennes lignes Lab exactes ; assemblage de
 contournement et deux contrôles concurrents supprimés. Cinq revues strictes passent ;
-complexités héritées53/32 inchangées sous ARCH-001/LINT-002. Suite : qualifier les
-frontières C++/C/Java/Studio avant exposition. Les ports Service restent
+les deux constats53/32 sont désormais [résolus par phases](../test/benchmarks/reports/formation-candidate-phases-20261103/README.md) : capture membres/support, layouts, exécution puis scellement privés dans le
+même propriétaire. Quatre seuls contrats par OS,34 anciennes lignes exactes,
+quatre revues strictes/cognitives propres ; aucune allocation, stratégie ou API
+ajoutée. Suite : qualifier les frontières C++/C/Java/Studio avant exposition. Les ports Service restent
 privés ; aucune parité publique ou composition générale déduite.
 ARCH-001/KIN-001 restent ouverts, aucun mode/API/ABI ou défaut nouveau.
 Autres capacités/parités, formations/actions et observation avec replan restent ouvertes.

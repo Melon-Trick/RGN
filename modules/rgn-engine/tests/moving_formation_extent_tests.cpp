@@ -51,66 +51,64 @@ public:
         return !blocked && inside(a) && inside(b);
     }
 };
-void supportedPlacement() {
+void supportedPlacementCase(float scale, Vec3 forward, float sign) {
     using namespace moving_formation_detail;
+    NavigationTransform frame{{}, forward, {0, 0, 1}};
+    auto terrain = std::make_shared<Window>(frame, scale);
+    std::vector<NavigationMovingFormationAgent> agents(3);
+    for (auto& agent : agents) {
+        agent.terrain = terrain;
+        agent.clearanceRadius = .1F * scale;
+    }
+    NavigationMovingFormationSettings settings;
+    settings.behavior(NavigationMovingFormationMode::adaptive);
+    settings.formation.separation(scale).clearanceMargin = 0;
+    QueryControl execution;
+    Work work{settings, execution, agents, NavigationMovingFormationResult{}, {}};
+    for (const auto& agent : agents)
+        work.stamps.push_back(agent.terrain->stamp());
+    auto targets = work.storage<Vec3>();
+    for (int i = 0; i < 3; ++i)
+        targets.push_back(frame.transformPoint({sign * float(i) * scale, 0, 0}));
+    const auto original = targets;
+    fitLayoutSupport(work, frame, .1F * scale, targets);
+    require(targets != original, "outside footprint translated onto retained support");
+    for (std::size_t i = 0; i < targets.size(); ++i) {
+        require(terrain->permitsSegment(targets[i], targets[i], agents[i].clearanceRadius),
+                "every member has body clearance");
+        require(distance(targets[i] - targets[0], original[i] - original[0]) < scale * 1.e-5F,
+                "identities and relative placement preserved");
+    }
+    const auto accepted = targets;
+    fitLayoutSupport(work, frame, .1F * scale, targets);
+    require(targets == accepted, "supported layout unchanged");
+    targets = original;
+    settings.mode = NavigationMovingFormationMode::rigid;
+    fitLayoutSupport(work, frame, .1F * scale, targets);
+    require(targets == original, "rigid guide placement unchanged");
+    settings.mode = NavigationMovingFormationMode::adaptive;
+    terrain->blocked = true;
+    bool refused{};
+    try {
+        fitLayoutSupport(work, frame, .1F * scale, targets);
+    } catch (const query_detail::QueryFailure& e) {
+        refused = e.status == PathStatus::noPath;
+    }
+    require(refused && targets == original, "unfit layout refused without partial mutation");
+    settings.maximumChecks = work.result.checks + 1;
+    refused = false;
+    try {
+        fitLayoutSupport(work, frame, .1F * scale, targets);
+    } catch (const query_detail::QueryFailure& e) {
+        refused = e.status == PathStatus::budgetExceeded;
+    }
+    require(refused && targets == original, "support search obeys common quota with rollback");
+}
+void supportedPlacement() {
     for (const float scale : {.01F, 1.F, 100.F})
         for (const auto forward : {Vec3{2, 0, 0}, Vec3{-2, 0, 0}, Vec3{0, 2, 0}})
-            for (const float sign : {1.F, -1.F}) {
-                NavigationTransform frame{{}, forward, {0, 0, 1}};
-                auto terrain = std::make_shared<Window>(frame, scale);
-                std::vector<NavigationMovingFormationAgent> agents(3);
-                for (auto& agent : agents) {
-                    agent.terrain = terrain;
-                    agent.clearanceRadius = .1F * scale;
-                }
-                NavigationMovingFormationSettings settings;
-                settings.behavior(NavigationMovingFormationMode::adaptive);
-                settings.formation.separation(scale).clearanceMargin = 0;
-                QueryControl execution;
-                Work work{settings, execution, agents, NavigationMovingFormationResult{}, {}};
-                for (const auto& agent : agents)
-                    work.stamps.push_back(agent.terrain->stamp());
-                auto targets = work.storage<Vec3>();
-                for (int i = 0; i < 3; ++i)
-                    targets.push_back(frame.transformPoint({sign * float(i) * scale, 0, 0}));
-                const auto original = targets;
-                fitLayoutSupport(work, frame, .1F * scale, targets);
-                require(targets != original, "outside footprint translated onto retained support");
-                for (std::size_t i = 0; i < targets.size(); ++i) {
-                    require(
-                        terrain->permitsSegment(targets[i], targets[i], agents[i].clearanceRadius),
-                        "every member has body clearance");
-                    require(distance(targets[i] - targets[0], original[i] - original[0])
-                                < scale * 1.e-5F,
-                            "identities and relative placement preserved");
-                }
-                const auto accepted = targets;
-                fitLayoutSupport(work, frame, .1F * scale, targets);
-                require(targets == accepted, "supported layout unchanged");
-                targets = original;
-                settings.mode = NavigationMovingFormationMode::rigid;
-                fitLayoutSupport(work, frame, .1F * scale, targets);
-                require(targets == original, "rigid guide placement unchanged");
-                settings.mode = NavigationMovingFormationMode::adaptive;
-                terrain->blocked = true;
-                bool refused{};
-                try {
-                    fitLayoutSupport(work, frame, .1F * scale, targets);
-                } catch (const query_detail::QueryFailure& e) {
-                    refused = e.status == PathStatus::noPath;
-                }
-                require(refused && targets == original,
-                        "unfit layout refused without partial mutation");
-                settings.maximumChecks = work.result.checks + 1;
-                refused = false;
-                try {
-                    fitLayoutSupport(work, frame, .1F * scale, targets);
-                } catch (const query_detail::QueryFailure& e) {
-                    refused = e.status == PathStatus::budgetExceeded;
-                }
-                require(refused && targets == original,
-                        "support search obeys common quota with rollback");
-            }
+            for (const float sign : {1.F, -1.F})
+                supportedPlacementCase(scale, forward, sign);
 }
 void generatedBounds() {
     const std::array directions{Vec3{1, 0, 0},

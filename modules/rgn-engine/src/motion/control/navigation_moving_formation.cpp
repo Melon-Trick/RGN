@@ -242,6 +242,160 @@ bool NavigationMovingFormationSettings::valid() const noexcept {
            && retimingScale > 0 && retimingScale < 1;
 }
 
+namespace {
+// These synchronous phases operate only on Work's unpublished candidate and
+// its admitted storage. Composition fixes their order: capture members, capture
+// guide support, prepare layouts, execute, then seal. Borrowed inputs stay alive
+// and serialized through the call; QueryFailure/host exceptions retain the same
+// outer classifier and consumed credits. No phase publishes or advances a body.
+float captureMembers(Work& work) {
+    const auto agents = work.agents;
+    const auto& settings = work.settings;
+    auto& result = work.result;
+    float radius = 0;
+    for (std::size_t i = 0; i < agents.size(); ++i) {
+        const auto& member = agents[i];
+        work.check();
+        result.failedAgent = member.id;
+        if (!member.id || !member.profile.valid() || !member.observed.valid()
+            || !std::isfinite(member.clearanceRadius) || member.clearanceRadius < 0
+            || !member.reservationOffset.finite() || !std::isfinite(member.reservationRadius)
+            || member.reservationRadius < member.profile.radius)
+            work.fail(PathStatus::invalidRequest, Reason::invalidInput);
+        if (!member.terrain || member.profile.moveOnlyInFacingDirection
+            || member.observed.velocity != Vec3{} || member.observed.acceleration != Vec3{})
+            work.fail(PathStatus::invalidRequest, Reason::unsupportedCapability);
+        for (std::size_t j = 0; j < i; ++j)
+            if (agents[j].id == member.id)
+                work.fail(PathStatus::invalidRequest, Reason::invalidInput);
+        const auto stamp = member.terrain->stamp();
+        if (!stamp.domain.valid() || !stamp.source || !member.profile.supports(stamp.domain))
+            work.fail(PathStatus::invalidRequest, Reason::unsupportedCapability);
+        work.stamps.push_back(stamp);
+        radius = std::max(radius, member.reservationRadius);
+        auto points = work.storage<NavigationTimedPoint>();
+        points.push_back({member.observed.position, settings.schedule.startSeconds});
+        result.tracks.push_back({member.id,
+                                 member.reservationRadius,
+                                 std::move(points),
+                                 stamp,
+                                 member.reservationOffset});
+    }
+    return radius;
+}
+SharedBudgetVector<double>
+captureGuide(Work& work, std::span<const NavigationTransform> guide, float radius) {
+    auto& result = work.result;
+    auto distances = work.storage<double>(guide.size());
+    for (std::size_t frame = 0; frame < guide.size(); ++frame) {
+        result.failedFrame = frame;
+        if (!guide[frame].valid())
+            work.fail(PathStatus::invalidRequest, Reason::invalidInput);
+        if (frame)
+            distances[frame] =
+                distances[frame - 1]
+                + double(distance(guide[frame - 1].translation, guide[frame].translation));
+        const auto measured = work.width(guide[frame], radius);
+        result.frames.push_back({guide[frame], measured, measured});
+    }
+    return distances;
+}
+// Width selection retains the original guide scan, check order and footprint
+// projection. It consumes Work credits but changes no layout or source.
+float selectLayoutWidth(Work& work,
+                        std::span<const NavigationTransform> guide,
+                        std::span<const double> distances,
+                        const moving_formation_detail::LayoutEnvelope& envelope,
+                        std::size_t frame) {
+    const auto& settings = work.settings;
+    const auto& result = work.result;
+    float width = result.frames[frame].measuredWidth;
+    // Expanding while the previous column tail is still inside the bottleneck can
+    // sweep a follower through the wall even when the next layout fits. Keep the
+    // restriction for the whole incoming leg, then expand from a cleared tail.
+    const double incoming = frame ? distances[frame] - distances[frame - 1] : 0;
+    // The slot frame can face against travel; its nominal tail then leads the guide.
+    const auto projectedLead = [&](Vec3 travel) { return envelope.extent(guide[frame], travel); };
+    double leading{}, trailing{};
+    if (frame) {
+        const auto travel = guide[frame].translation - guide[frame - 1].translation;
+        leading = projectedLead(travel);
+        trailing = projectedLead(travel * -1.F);
+    }
+    if (frame + 1 < guide.size()) {
+        const auto travel = guide[frame + 1].translation - guide[frame].translation;
+        leading = std::max(leading, projectedLead(travel));
+        trailing = std::max(trailing, projectedLead(travel * -1.F));
+    }
+    for (std::size_t other = 0; other < guide.size(); ++other) {
+        work.check();
+        const double delta = distances[other] - distances[frame];
+        if (delta >= -trailing - incoming && delta <= double(settings.lookAheadDistance) + leading)
+            width = std::min(width, result.frames[other].measuredWidth);
+    }
+    return width;
+}
+SharedBudgetVector<moving_formation_detail::Targets>
+prepareLayouts(Work& work,
+               std::span<const NavigationTransform> guide,
+               std::span<const double> distances,
+               float radius) {
+    const auto agents = work.agents;
+    const auto& settings = work.settings;
+    const auto& execution = work.execution;
+    auto& result = work.result;
+    const auto envelope = moving_formation_detail::layoutEnvelope(work, radius);
+    auto targets = work.storage<SharedBudgetVector<Vec3>>();
+    targets.reserve(guide.size());
+    for (std::size_t frame = 0; frame < guide.size(); ++frame)
+        targets.push_back(work.storage<Vec3>(agents.size()));
+    for (std::size_t frame = 0; frame < guide.size(); ++frame) {
+        result.failedFrame = frame;
+        auto& output = result.frames[frame];
+        const float width = selectLayoutWidth(work, guide, distances, envelope, frame);
+        auto layoutSettings = settings.formation;
+        output.selectedWidth = widthMode(settings.mode)(layoutSettings.corridorWidth, width);
+        layoutSettings.corridorWidth = output.selectedWidth;
+        const auto layoutMemory = work.scratch(agents.size(), sizeof(NavigationFormationSlot));
+        const auto layout =
+            generateFormationLayout(agents.size(), radius, guide[frame], layoutSettings, execution);
+        if (layout.status != PathStatus::success)
+            work.fail(layout.status, Reason::terrain);
+        output.shape = layout.shape;
+        output.columns = layout.columns;
+        output.narrowed = layout.narrowed;
+        for (std::size_t i = 0; i < agents.size(); ++i)
+            targets[frame][i] = layout.slots[i].position;
+        if (output.narrowed)
+            moving_formation_detail::fitLayoutSupport(work, guide[frame], radius, targets[frame]);
+    }
+    return targets;
+}
+// Append the existing terminal hold, then revalidate every captured support.
+// Failure leaves cleanup/classification to the outer transaction; success here
+// seals a private candidate, not reservation admission or host application.
+void sealCandidate(Work& work) {
+    const auto agents = work.agents;
+    const auto& settings = work.settings;
+    auto& result = work.result;
+    for (auto& track : result.tracks) {
+        work.check();
+        auto end = track.points.back();
+        end.seconds += settings.schedule.goalHoldSeconds;
+        if (!std::isfinite(end.seconds) || end.seconds <= track.points.back().seconds)
+            work.fail(PathStatus::invalidRequest, Reason::invalidInput);
+        track.points.push_back(end);
+    }
+    for (std::size_t i = 0; i < agents.size(); ++i)
+        if (agents[i].terrain->stamp() != work.stamps[i])
+            work.fail(PathStatus::staleVolume, Reason::terrain);
+    result.status = PathStatus::success;
+    result.failure = Reason::none;
+    result.failedAgent = 0;
+    result.failedFrame = 0;
+}
+} // namespace
+
 NavigationMovingFormationResult
 buildMovingFormation(std::span<const NavigationMovingFormationAgent> agents,
                      std::span<const NavigationTransform> guide,
@@ -265,115 +419,11 @@ buildMovingFormation(std::span<const NavigationMovingFormationAgent> agents,
         return result;
     }
     try {
-        float radius = 0;
-        for (std::size_t i = 0; i < agents.size(); ++i) {
-            const auto& member = agents[i];
-            work.check();
-            result.failedAgent = member.id;
-            if (!member.id || !member.profile.valid() || !member.observed.valid()
-                || !std::isfinite(member.clearanceRadius) || member.clearanceRadius < 0
-                || !member.reservationOffset.finite() || !std::isfinite(member.reservationRadius)
-                || member.reservationRadius < member.profile.radius)
-                work.fail(PathStatus::invalidRequest, Reason::invalidInput);
-            if (!member.terrain || member.profile.moveOnlyInFacingDirection
-                || member.observed.velocity != Vec3{} || member.observed.acceleration != Vec3{})
-                work.fail(PathStatus::invalidRequest, Reason::unsupportedCapability);
-            for (std::size_t j = 0; j < i; ++j)
-                if (agents[j].id == member.id)
-                    work.fail(PathStatus::invalidRequest, Reason::invalidInput);
-            const auto stamp = member.terrain->stamp();
-            if (!stamp.domain.valid() || !stamp.source || !member.profile.supports(stamp.domain))
-                work.fail(PathStatus::invalidRequest, Reason::unsupportedCapability);
-            work.stamps.push_back(stamp);
-            radius = std::max(radius, member.reservationRadius);
-            auto points = work.storage<NavigationTimedPoint>();
-            points.push_back({member.observed.position, settings.schedule.startSeconds});
-            result.tracks.push_back({member.id,
-                                     member.reservationRadius,
-                                     std::move(points),
-                                     stamp,
-                                     member.reservationOffset});
-        }
-        auto distances = work.storage<double>(guide.size());
-        for (std::size_t frame = 0; frame < guide.size(); ++frame) {
-            result.failedFrame = frame;
-            if (!guide[frame].valid())
-                work.fail(PathStatus::invalidRequest, Reason::invalidInput);
-            if (frame)
-                distances[frame] =
-                    distances[frame - 1]
-                    + double(distance(guide[frame - 1].translation, guide[frame].translation));
-            const auto measured = work.width(guide[frame], radius);
-            result.frames.push_back({guide[frame], measured, measured});
-        }
-        const auto envelope = moving_formation_detail::layoutEnvelope(work, radius);
-        auto targets = work.storage<SharedBudgetVector<Vec3>>();
-        targets.reserve(guide.size());
-        for (std::size_t frame = 0; frame < guide.size(); ++frame)
-            targets.push_back(work.storage<Vec3>(agents.size()));
-        for (std::size_t frame = 0; frame < guide.size(); ++frame) {
-            result.failedFrame = frame;
-            auto& output = result.frames[frame];
-            float width = output.measuredWidth;
-            // Expanding while the previous column tail is still inside the bottleneck can
-            // sweep a follower through the wall even when the next layout fits. Keep the
-            // restriction for the whole incoming leg, then expand from a cleared tail.
-            const double incoming = frame ? distances[frame] - distances[frame - 1] : 0;
-            // The slot frame can face against travel; its nominal tail then leads the guide.
-            const auto projectedLead = [&](Vec3 travel) {
-                return envelope.extent(guide[frame], travel);
-            };
-            double leading{}, trailing{};
-            if (frame) {
-                const auto travel = guide[frame].translation - guide[frame - 1].translation;
-                leading = projectedLead(travel);
-                trailing = projectedLead(travel * -1.F);
-            }
-            if (frame + 1 < guide.size()) {
-                const auto travel = guide[frame + 1].translation - guide[frame].translation;
-                leading = std::max(leading, projectedLead(travel));
-                trailing = std::max(trailing, projectedLead(travel * -1.F));
-            }
-            for (std::size_t other = 0; other < guide.size(); ++other) {
-                work.check();
-                const double delta = distances[other] - distances[frame];
-                if (delta >= -trailing - incoming
-                    && delta <= double(settings.lookAheadDistance) + leading)
-                    width = std::min(width, result.frames[other].measuredWidth);
-            }
-            auto layoutSettings = settings.formation;
-            output.selectedWidth = widthMode(settings.mode)(layoutSettings.corridorWidth, width);
-            layoutSettings.corridorWidth = output.selectedWidth;
-            const auto layoutMemory = work.scratch(agents.size(), sizeof(NavigationFormationSlot));
-            const auto layout = generateFormationLayout(
-                agents.size(), radius, guide[frame], layoutSettings, execution);
-            if (layout.status != PathStatus::success)
-                work.fail(layout.status, Reason::terrain);
-            output.shape = layout.shape;
-            output.columns = layout.columns;
-            output.narrowed = layout.narrowed;
-            for (std::size_t i = 0; i < agents.size(); ++i)
-                targets[frame][i] = layout.slots[i].position;
-            if (output.narrowed)
-                moving_formation_detail::fitLayoutSupport(
-                    work, guide[frame], radius, targets[frame]);
-        }
+        const float radius = captureMembers(work);
+        const auto distances = captureGuide(work, guide, radius);
+        const auto targets = prepareLayouts(work, guide, distances, radius);
         moving_formation_detail::executor(settings.executionMode)(work, guide, targets);
-        for (auto& track : result.tracks) {
-            work.check();
-            auto end = track.points.back();
-            end.seconds += settings.schedule.goalHoldSeconds;
-            if (!std::isfinite(end.seconds) || end.seconds <= track.points.back().seconds)
-                work.fail(PathStatus::invalidRequest, Reason::invalidInput);
-            track.points.push_back(end);
-        }
-        for (std::size_t i = 0; i < agents.size(); ++i)
-            if (agents[i].terrain->stamp() != work.stamps[i])
-                work.fail(PathStatus::staleVolume, Reason::terrain);
-        result.status = PathStatus::success;
-        result.failure = Reason::none;
-        result.failedAgent = 0;
-        result.failedFrame = 0;
+        sealCandidate(work);
     } catch (...) {
         moving_formation_detail::classifyCurrentFailure(result.status, result.failure);
     }
