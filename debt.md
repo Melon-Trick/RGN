@@ -27,10 +27,17 @@ conserve les neuf refus et leur témoin à quatre agents. Le
 rejette les profils en retrait intermédiaire malgré une première commande meilleure.
 Dix seuls CTests/25 tests Python par OS,76 audits sûrs ;18/27 grandes réussites
 et quatre capsules conservées par OS. Le petit témoin termine au pas869 sous
-trois ordres ; sa rotation refuse466. Neuf rapports réussis par OS restent exacts
+trois ordres ; son quart-de-tour avec translation refuse466. Neuf rapports réussis par OS restent exacts
 hors CPU ; les neuf autres trajectoires réussies sont modifiées et auditées.
 Les neuf grands refus restent ouverts ; ce défaut local ne constitue pas leur
 cause générale ni une preuve de progrès à horloge historique égale.
+Le [diagnostic du repère](test/benchmarks/reports/ground-frame-diagnosis-20261103/README.md)
+montre deux rotations réussies et six translations refusées ;16 audits sûrs et
+sorties identiques entre OS. Z+10 conserve routes XY et poses jusqu'au pas391,
+première divergence392. La réserve mondiale dépend de l'origine, sans preuve de
+cause unique ; formule conservée et documentée, huit objets SDK recompilés
+identiques par OS, cinq CTests finaux par OS. Suite : candidat/admission au contact
+avec la réserve certifiée ; marges, moniteur et neuf grands refus conservés.
 Les quatre anciennes capsules lentes sont corrigées dans le périmètre fini de
 la [coopération locale](test/benchmarks/reports/ground-cooperative-transaction-20261019/README.md).
 Le placement initial/réservations garde son

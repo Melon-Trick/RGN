@@ -673,10 +673,15 @@ La réduction échoue déjà à quatre agents, aussi sous permutations et rotati
 deux agents terminent. Le [mérite temporel](test/benchmarks/reports/ground-temporal-merit-20261103/README.md)
 est ensuite qualifié : aucun retrait intermédiaire sur la préférence figée,
 repos terminal prolongé sans stockage, O(P+Q) temps/O(1) mémoire. Trois ordres
-du témoin terminent869, la rotation refuse466 ;18/27 grandes réussites et quatre
+du témoin terminent869, le quart-de-tour avec translation refuse466 ;18/27 grandes réussites et quatre
 capsules conservées par OS,76 audits sûrs. Ni suppression des paires/détours,
-ni nouveau budget, moniteur ou mode. Suite : refus tourné derrière les mêmes
-contrats. Le profil Callgrind porte seulement sur le témoin final ; aucun gain CPU.
+ni nouveau budget, moniteur ou mode. Le profil Callgrind porte seulement sur le
+témoin final ; aucun gain CPU. Le [diagnostic du repère](test/benchmarks/reports/ground-frame-diagnosis-20261103/README.md)
+sépare deux rotations réussies et six translations refusées, mêmes sorties entre
+OS et16 audits sûrs. Réserve absolue nommée sans changement de formule, huit objets
+SDK recompilés identiques par OS et cinq CTests finaux par OS. Suite : comprendre
+la composition candidat/admission au contact avec sa réserve effective, sans
+réduction de marge ou nouvelle politique implicite. Neuf grands refus ouverts.
 Les ports collectifs Service/Lab restent privés ; aucune physique hôte ou
 composition générale déduite de ces replays.
 ARCH-001/KIN-001 restent ouverts, aucun mode/API/ABI ou défaut nouveau.

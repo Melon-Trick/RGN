@@ -731,9 +731,15 @@ Le [mérite temporel corrigé](../test/benchmarks/reports/ground-temporal-merit-
 préserve chaque projection sur le profil entier, en gardant le premier critère
 strict et le certificat collectif. Dix CTests/25 tests Python par OS ;76 audits
 finaux sûrs. Les18 grandes réussites et quatre capsules sont conservées par OS.
-Le témoin termine869 sous trois ordres ; la rotation refuse466 et les neuf grands
-cas restent ouverts. Suite : diagnostiquer ce refus tourné, sans modifier le
-moniteur, les quotas ou l'autorité. Un profil Callgrind du témoin est conservé,
+Le témoin termine869 sous trois ordres ; son quart-de-tour avec translation
+refuse466 et les neuf grands cas restent ouverts. Le [diagnostic du repère](../test/benchmarks/reports/ground-frame-diagnosis-20261103/README.md)
+sépare deux rotations réussies et six translations refusées ; mêmes sorties entre
+OS et16 audits sûrs. Z+10 conserve routes XY et poses jusqu'au pas391 inclus.
+La réserve absolue historique est nommée/documentée sans changer la formule,
+huit objets SDK recompilés identiques par OS et cinq seuls CTests finaux par OS.
+Suite : composition candidat/admission près du contact avec la réserve certifiée,
+sans réduire les marges ni modifier quotas/moniteur ; compteur128/222 inchangé.
+Un profil Callgrind du témoin précédent est conservé,
 comportement exact hors CPU, sans comparaison CPU au parent.
 Les ports collectifs Service/Lab restent privés ; aucune physique hôte ou
 composition générale déduite de ces replays.

@@ -15,10 +15,14 @@ au garde. La qualification ciblée reste distincte du candidat fonctionnel Groun
 PLAN-001/ARCH-001/KIN-001 : le [mérite temporel des paires](test/benchmarks/reports/ground-temporal-merit-20261103/README.md)
 est corrigé : première commande et profil complet doivent préserver la projection.
 Dix CTests/25 tests Python par OS ;18/27 grandes réussites conservées,76 audits
-finaux sûrs. Le témoin réduit termine dans trois ordres au pas869 ; sa rotation
-refuse encore466, ainsi que les neuf grands cas. Quatre capsules passent par OS.
-Suite : isoler le refus tourné derrière les mêmes contrats, sans modifier quotas,
-certificats ou fenêtre de progression ; aucune case globale close.
+finaux sûrs. Le témoin réduit termine dans trois ordres au pas869 ; son quart-de-tour
+avec translation refuse466, ainsi que les neuf grands cas. Quatre capsules passent par OS.
+Le [diagnostic du repère](test/benchmarks/reports/ground-frame-diagnosis-20261103/README.md)
+sépare rotation et translation : deux rotations terminent, six translations refusent,
+mêmes sorties entre OS et16 audits sûrs. La réserve numérique historique est nommée
+et documentée sans changement ; huit objets SDK recompilés identiques par OS,
+cinq seuls CTests finaux par OS. Suite : composition candidat/admission près du
+contact avec la réserve certifiée ; aucune réduction des marges ou case globale close.
 ARCH-001/PUB-001 : [rétention Maven possédée](test/benchmarks/reports/java-publication-retention-20261030/README.md),
 un résultat validé et un candidat ; validation des cinq artefacts courants,
 verrou JVM/processus et refus des chemins non possédés. Aucun writer SDK ajouté.

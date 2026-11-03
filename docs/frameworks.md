@@ -537,6 +537,13 @@ binary32, zéros signés, orientation et support, sans comparaison de padding ni
 fusion approximative. L'égalité de mouvement linéaire utilisée par l'admission
 d'intentions conserve sa sémantique distincte ; elle ne remplace pas cette identité.
 
+La [réserve de séparation](../modules/rgn-engine/internal/rgn/motion/constraints/separation_rounding.h)
+reste dans `motion/constraints` : coefficients numériques historiques nommés,
+magnitudes absolues et contrat pur O(1), partagés par évitement réciproque,
+certification des prévisions et guidage. Ce n'est ni un réglage physique ni une
+garantie de progression indépendante du repère ; les prévisions ajoutent leur
+propre réserve d'intégration. [Diagnostic borné et limites](../test/benchmarks/reports/ground-frame-diagnosis-20261103/README.md).
+
 La [transaction de remplacement de prévisions](../modules/rgn-engine/internal/rgn/motion/avoidance/intents/intent_forecast_replacement.h)
 appartient au même sous-package. `replaceIntentForecasts` reçoit K remplacements
 ordonnés empruntés dans un groupe complet ; l'appel par paire est son adaptateur

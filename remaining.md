@@ -648,9 +648,14 @@ conserve18/27 succès par OS :54 rejeux originaux,14 variantes réduites,
 reproduire le blocage ; deux terminent, permutations et rotation restent refusées.
 Le [mérite temporel corrigé](test/benchmarks/reports/ground-temporal-merit-20261103/README.md)
 conserve les18 réussites par OS et les quatre capsules ; trois ordres du petit
-témoin terminent869, sa rotation refuse466. Dix contrats/25 tests Python par OS,
-76 audits finaux sûrs. Suite : isoler ce refus tourné, sans augmenter les quotas,
-modifier le moniteur ou remplacer la certification collective.
+témoin terminent869, son quart-de-tour avec translation refuse466. Dix contrats/25
+tests Python par OS,76 audits finaux sûrs. Le [diagnostic du repère](test/benchmarks/reports/ground-frame-diagnosis-20261103/README.md)
+isole ensuite deux rotations réussies et six translations refusées, identiques entre
+OS,16 audits sûrs. La réserve dépend des coordonnées absolues ; contrat technique
+nommé sans changer la formule, huit objets SDK recompilés identiques par OS et cinq
+seuls CTests finaux par OS. Suite : composition des candidats/admission près du
+contact, sans réduire les marges, augmenter les quotas ou modifier le moniteur.
+Aucune nouvelle case composite close ; les neuf grands refus restent ouverts.
 Les ports collectifs Service/Lab restent privés ; aucune physique hôte ou
 composition générale déduite de ces replays.
 ARCH-001/KIN-001 restent ouverts, aucun mode/API/ABI ou défaut nouveau.

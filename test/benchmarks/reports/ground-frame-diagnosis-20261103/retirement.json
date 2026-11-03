@@ -1,0 +1,20 @@
+{
+  "windows": {
+    "owner": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-frame-diagnosis-20261103",
+    "files": 130,
+    "bytes": 14442573,
+    "archive_verified": true,
+    "removed": true
+  },
+  "linux": {
+    "checked_owners": [
+      "/tmp/rgn-ground-frame-diagnosis-20261103",
+      "/tmp/rgn-roundoff-contract-20261103",
+      "/tmp/rgn-roundoff-final-20261103",
+      "/tmp/rgn-guidance-range-20261103",
+      "/tmp/rgn-numeric-receipt-20261103"
+    ],
+    "all_absent_at_check": true,
+    "deleted_by_this_retirement": false
+  }
+}
