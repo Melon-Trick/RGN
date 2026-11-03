@@ -21,13 +21,29 @@ Les références ne constituent pas une décision d’intégration de bibliothè
 | S12 | Detour, [dtNavMesh](https://recastnav.com/classdtNavMesh.html) | Géométrie tuilée avec ajout/retrait ; ne fournit pas à lui seul la recherche hiérarchique globale proposée. |
 | S13 | Nav3D, [dépôt officiel](https://github.com/darbycostello/Nav3D) | Référence d’organisation volumique sparse et de navigation ; les performances annoncées ne sont pas une comparaison à RGN. |
 | S14 | Gregg, [FlameGraph](https://github.com/brendangregg/FlameGraph) | Visualisation de piles échantillonnées ; à distinguer du temps de bout en bout et des mesures mémoire. |
+| S15 | Gradle, [Multi-Project Builds](https://docs.gradle.org/current/userguide/multi_project_builds.html) | Racine et sous-projets déclarés ensemble ; ne définit pas les frontières métier de RGN. |
+| S16 | CMake, [Buildsystem](https://cmake.org/cmake/help/latest/manual/cmake-buildsystem.7.html) | Cibles natives et dépendances/usage requirements ; ne prouve pas que Gradle doit le piloter. |
+| S17 | Ninja, [manuel officiel](https://ninja-build.org/manual.html) | Séparation entre générateur et exécution incrémentale ; candidat de backend, pas dépendance retenue à ce stade. |
+| S18 | Stroustrup/Sutter et contributeurs, [C++ Core Guidelines](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines) | Interfaces explicites, ressources, headers et dépendances sans cycles ; pas une architecture clé en main ni une garantie du compilateur équivalente à Rust. |
+| S19 | Rust, [Ownership](https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html) | Vérifications d’ownership par le compilateur sans ramasse-miettes ; ne fixe pas le pic mémoire des données d’un solveur. |
+| S20 | Rustonomicon, [FFI](https://doc.rust-lang.org/nomicon/ffi.html) | Frontière native et obligations de sûreté du wrapper ; un pont externe n’est pas automatiquement sûr. |
+| S21 | Recast/Detour, [dépôt officiel](https://github.com/recastnavigation/recastnavigation) | Sources C++ et séparation génération/requête/streaming ; référence de conception, aucune dépendance ajoutée. |
+| S22 | RVO2, [dépôt officiel](https://github.com/snape/RVO2) | Implémentation C++ d’ORCA ; référence possible pour revue/intégration, pas une promesse de sûreté pour nos futurs mouvements. |
+| S23 | CXX, [documentation officielle](https://cxx.rs/) | Possibilité d’un pont Rust/C++ généré dans un périmètre typé ; outil non retenu, une telle frontière resterait à maintenir. |
+| S24 | Oracle, [JNI Design Overview](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html) | Références, threads, chargement et exceptions du transport Java/natif ; contrat distinct des algorithmes de navigation. |
+| S25 | Oracle, [Foreign Function and Memory API](https://docs.oracle.com/en/java/javase/25/core/foreign-function-and-memory-api.html) | Autre frontière Java/native et jextract ; version minimale, callbacks et durées de vie à qualifier avant choix. |
+| S26 | Recast, [licence source](https://raw.githubusercontent.com/recastnavigation/recastnavigation/main/License.txt) | Réutilisation possible sous conditions d’origine, de modifications et de conservation de la notice ; pas d’effacement de licence en closed source. |
+| S27 | Apache Software Foundation, [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | Conditions de licence, redistribution, modifications et NOTICE ; vérifier les obligations du code réellement repris. |
+| S28 | Open Source Initiative, [MIT](https://opensource.org/license/mit) | Conservation du copyright et du texte de permission ; la visibilité privée d’un dépôt ne modifie pas ces conditions. |
+| S29 | Gradle, [C++ Library Plugin](https://docs.gradle.org/current/userguide/cpp_library_plugin.html) | Alternative de build C++ direct et de variantes natives ; ne pas compter ce chapitre comme un troisième projet indépendant avec deux autres pages Gradle. |
 
 Les trois sources de chaque proposition désignent des travaux/projets distincts.
 S05 et S06 ne comptent donc jamais ensemble comme deux fondements indépendants
 d’une même proposition. Un même résultat mathématique doit être relu au niveau
 du papier avant de revendiquer sa garantie dans un futur contrat RGN.
 
-Les choix du support, du transport et du générateur de bindings sont **ouverts** :
-aucun outil n’est sélectionné sans comparaison dédiée et trois sources pertinentes.
+Les choix du support, du transport et du générateur de bindings restent **ouverts** :
+la proposition courante est dans `objectif.md`, à revoir avant réalisation.
+Aucun outil n’est sélectionné sans comparaison dédiée et trois sources pertinentes.
 Le fichier `docs/edgn/steering.txt` appartient à l’utilisateur ; son inventaire est
 une exigence de discussion, pas une preuve scientifique ni 126 algorithmes livrés.

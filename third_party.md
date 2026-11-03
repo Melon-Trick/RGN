@@ -4,6 +4,12 @@ L’ancien moteur et ses bindings sont retirés ; aucune nouvelle bibliothèque
 de navigation n’est intégrée par la refonte. Les références techniques du
 [cahier des charges](cahier_des_charges.md) ne sont pas des dépendances sélectionnées.
 
+La phase de refonte est privée/closed source. Aucun nouveau changement de licence
+n’est effectué ici. Le code repris doit conserver les droits et notices applicables,
+et la licence du nouveau code possédé sera définie avant sa première réalisation.
+Il n’y aura pas de dépendance de production récupérée depuis un projet GitHub :
+une éventuelle reprise de sources sera locale, sélective, revue et traçable.
+
 La licence racine conserve la provenance Nav3D et les auteurs RGN. Les sources
 Studio et les fixtures peuvent conserver des éléments dérivés : ne pas retirer
 leurs notices au motif que l’ancienne bibliothèque ne compile plus.

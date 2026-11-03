@@ -25,6 +25,12 @@ supersede all previous single-agent retirement and architecture mandates.
   already implemented, and compositions are not all independent algorithms.
 - Keep FlameGraph and useful profiling/Studio/fixture inputs. Keep licences and
   provenance for retained derived sources. Do not modify test/integrations/foxglove.
+- No production dependency on an external GitHub project, submodule or source
+  download during build/runtime. Reviewed source may be integrated locally with
+  revision, provenance, modification record and required licences/notices.
+  Closed-source development does not remove existing upstream rights. A future
+  open-source release is undecided. Do not change repository visibility or remove
+  existing licences; settle new-code licensing before its first implementation.
 - Every design/algorithm choice needs at least three solid relevant sources,
   with alternatives and limitations. Prefer primary sources. Three pages of
   one work are not three independent sources. Record user requirements separately

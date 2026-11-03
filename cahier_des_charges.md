@@ -58,6 +58,14 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
 - **U14 — Revue préalable.** Proposer l’organisation C++ pour revue utilisateur
   avant de la réaliser. La préférence pour des sous-projets Gradle est confirmée ;
   elle ne fixe ni l’architecture native, ni le support, ni les bindings.
+- **U15 — Sources et diffusion.** Pas de dépendance de production à un projet
+  GitHub externe, de sous-module ou de récupération de sources tierces pendant
+  le build/runtime. Du code sélectionné peut être intégré et maintenu dans le
+  dépôt après revue, avec révision, provenance, modifications et licence conservées.
+  Phase closed source ; une ouverture ultérieure reste une possibilité, pas une
+  décision de licence. Les droits du code et des notices existants sont conservés.
+  La chaîne d’outils et les sources documentaires ne sont pas des bibliothèques
+  de production ; leurs versions et installations restent explicites.
 
 ## 2. Propositions à discuter — aucune architecture figée
 
