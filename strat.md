@@ -7,6 +7,9 @@ pas un journal de livraison. [tickets.md](tickets.md) est l'état courant,
 La [référence numérique du reçu ABI](test/benchmarks/reports/receipt-numeric-baseline-20261103/README.md)
 classe uniquement les invariants de son initialiseur absent :165 déclarations,
 sans nouveau réglage manuscrit ni exception de scanner ;16 tests exacts par OS.
+Le [contrat de portée du guidage](test/benchmarks/reports/guidance-center-range-20261103/README.md)
+réutilise la norme vectorielle élargie ; les carrés hors portée ne rendent pas
+automatiquement un centre invalide. Trente variations qualifient le test corrigé.
 
 Support natif : la [comparaison de RFUI](docs/frameworks.md#support-natif) confirme
 la séparation entre mécanismes techniques, adaptation de transport et logique

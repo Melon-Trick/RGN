@@ -353,9 +353,71 @@ void directAndBudget() {
     require(refused, "a direct chord cannot silently accept an unsupported mode/backend pair");
     query.routing.compute(NavigationComputeBackend::cpu);
     query.target = {std::numeric_limits<float>::max(), 0, 0};
+    const auto largeAxis = proposeNavigationStationaryGroundRoute(query, output, work);
+    require(largeAxis.status == PathStatus::success && largeAxis.written == 2
+                && output.back() == query.target,
+            "a representable axis norm survives overflowing float squares");
+    query.target = {std::numeric_limits<float>::max(), std::numeric_limits<float>::max(), 0};
     const auto overflow = proposeNavigationStationaryGroundRoute(query, output, work);
     require(overflow.status == PathStatus::invalidRequest && overflow.written == 0,
             "nonrepresentable physical-center norm is refused");
+}
+void physicalCenterRange() {
+    struct Case {
+        Vec3 target, offset;
+        bool supported;
+    };
+    const float maximum = std::numeric_limits<float>::max();
+    const std::array cases{Case{{maximum, 0, 0}, {}, true},
+                           Case{{maximum / 2, maximum / 2, 0}, {}, true},
+                           Case{{maximum, maximum, 0}, {}, false},
+                           Case{{maximum, maximum, maximum}, {}, false},
+                           Case{{maximum, 0, 0}, {maximum, 0, 0}, false}};
+    const auto permute = [](Vec3 value, std::size_t axis) {
+        const std::array components{value.x, value.y, value.z};
+        return Vec3{components[axis],
+                    components[(axis + 1) % components.size()],
+                    components[(axis + 2) % components.size()]};
+    };
+    std::size_t variants{};
+    for (const auto& entry : cases)
+        for (std::size_t axis = 0; axis < 3; ++axis)
+            for (const float sign : {-1.F, 1.F}) {
+                auto budget = std::make_shared<RetainedMemoryBudget>(0);
+                NavigationIncrementalSettings routing;
+                routing.nodes(2).portals(1).expansions(1).memory(budget);
+                QueryControl execution;
+                execution.memoryBudget = budget;
+                Plane plane;
+                const auto offset = permute(entry.offset, axis) * sign;
+                const auto target = permute(entry.target, axis) * sign;
+                const auto center = target + offset;
+                const bool representable =
+                    center.finite()
+                    && std::hypot(double(center.x), double(center.y), double(center.z))
+                           <= double(maximum);
+                require(representable == entry.supported,
+                        "fixture distinguishes square overflow, norm overflow and center overflow");
+                const std::array sentinel{Vec3{7, 8, 9}, Vec3{10, 11, 12}};
+                auto output = sentinel;
+                NavigationStationaryGroundWork work;
+                NavigationStationaryGroundQuery query{
+                    body({}, .25F, offset), target, {}, plane, 0, 0, 1, 0, routing, execution};
+                const auto result = proposeNavigationStationaryGroundRoute(query, output, work);
+                if (entry.supported)
+                    require(result.status == PathStatus::success && result.written == 2
+                                && output.back() == target && work.terrainChecks == 1,
+                            "finite representable center retains the allocation-free direct path");
+                else
+                    require(result.status == PathStatus::invalidRequest && result.written == 0
+                                && output == sentinel && plane.calls == 0
+                                && work.terrainChecks == 0,
+                            "unrepresentable center refuses before callback or publication");
+                require(budget->used() == 0 && work.pairChecks == 0,
+                        "range validation creates no graph or hidden payload");
+                ++variants;
+            }
+    std::cout << "physical-center range variants=" << variants << '\n';
 }
 void ownedAdmissionAndPublication() {
     for (const bool same : {false, true}) {
@@ -561,6 +623,7 @@ int main() {
         variants();
         refusalAndControl();
         directAndBudget();
+        physicalCenterRange();
         ownedAdmissionAndPublication();
         std::cout << "stationary ground guidance passed\n";
     } catch (const std::exception& e) {

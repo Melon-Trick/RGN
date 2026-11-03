@@ -6,6 +6,9 @@ conflits Studio [qualifiés dans leurs périmètres](test/benchmarks/reports/stu
 ARCH-001/PUB-001 : le [garde numérique du reçu ABI](test/benchmarks/reports/receipt-numeric-baseline-20261103/README.md)
 classe uniquement son initialiseur structurel absent :165 entrées, aucun réglage
 comportemental ajouté ; garde et16 tests Python exacts par OS passent.
+ARCH-001/KIN-001/REG-002 : le [contrôle de portée du centre](test/benchmarks/reports/guidance-center-range-20261103/README.md)
+distingue carré débordant et norme hors portée : ancien input conservé positif,
+vrais refus et30 variations/cinq catégories ; un seul CTest par OS passe.
 ARCH-001/KIN-001 : [préparation pilotée privée regroupée](test/benchmarks/reports/driven-preparation-package-20261103/README.md)
 dans le sous-package existant, sans changement de corps/contrats ni exception
 au garde. La qualification ciblée reste distincte du candidat fonctionnel Ground.

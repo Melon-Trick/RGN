@@ -9,6 +9,9 @@ chroniques sont dans Git ; les rapports et régressions restent versionnés.
 Le [garde numérique du reçu ABI](test/benchmarks/reports/receipt-numeric-baseline-20261103/README.md)
 classe son seul initialiseur structurel manquant (165 entrées) ; zéro réglage
 comportemental admis. Garde et16 tests Python exacts par OS, tickets globaux ouverts.
+Le [test de portée du centre](test/benchmarks/reports/guidance-center-range-20261103/README.md)
+ne confond plus carré et norme : ancien input conservé,30 variations, vrais refus
+sans callback/publication. Un seul CTest par OS ; aucun code de production modifié.
 
 <a id="plan-001"></a>
 ## PLAN-001 — Coordination, routage retenu, formations et GPU

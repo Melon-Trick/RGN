@@ -6,6 +6,9 @@ qualifiés ; les mesures citées restent celles de leurs rapports datés.
 Le [garde numérique du reçu ABI](test/benchmarks/reports/receipt-numeric-baseline-20261103/README.md)
 est raccordé à son initialiseur structurel absent :165 entrées, aucune nouvelle
 valeur de comportement ;16 tests Python exacts par OS, aucune case composite close.
+Le [contrôle de norme du guidage](test/benchmarks/reports/guidance-center-range-20261103/README.md)
+est aligné sur le contrat vectoriel déjà livré :30 variations/cinq catégories,
+un seul CTest par OS ; les vrais dépassements gardent leur refus sans publication.
 
 Les [deux contrats privés de préparation pilotée](test/benchmarks/reports/driven-preparation-package-20261103/README.md)
 rejoignent `control/preparation`, avec imports directs et corps conservés.

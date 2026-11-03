@@ -1,7 +1,11 @@
 # Reprendre RGN
+
 Le [garde numérique du reçu ABI](../test/benchmarks/reports/receipt-numeric-baseline-20261103/README.md)
 inclut son seul initialiseur structurel absent :165 entrées, aucun réglage ajouté.
 Le garde et16 tests Python exacts par OS passent ; aucune qualification globale.
+Le [test de norme du guidage](../test/benchmarks/reports/guidance-center-range-20261103/README.md)
+est corrigé sans code de production :30 variations/cinq catégories et un seul
+CTest par OS. Les normes/centres réellement hors portée restent refusés avant publication.
 
 Les trois produits vivent dans `modules/rgn-engine`, `modules/rgn-java` et
 `modules/rgn-studio`, derrière le seul wrapper Gradle racine. Le
