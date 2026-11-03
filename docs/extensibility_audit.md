@@ -121,6 +121,13 @@ ces preuves ne complètent pas la matrice stationnaire et ne livrent aucun mode 
 est maintenant décomposée en phases privées dans son propriétaire ; quatre seuls
 contrats par OS et les anciennes sorties sont conservés, deux constats cognitifs
 53/32 résolus. Cette extraction ne rend pas public le port collectif Service.
+Le [corpus public C/Java](../test/benchmarks/reports/formation-progress-public-20261103/README.md) qualifie maintenant les opérations de formation déjà exposées :30 cas/cinq
+catégories par port/OS,12 programmes à deux membres rejoués après fermeture des
+entrées et18 refus typés. Six contre-épreuves par port/OS échouent avec l'ancien
+propriétaire puis passent après restauration/recompilation exacte. Deux seuls
+CTests et le main Gradle de formation par OS ;22 tests de scope. Cette preuve
+ne couvre pas le backend physique joint privé, le consommateur Studio ou la
+matrice stationnaire complète. Les replays n'appliquent aucune physique hôte.
 
 Première tranche : deux agents Ground aux routes croisées, CBS sur prévisions
 physiques puis exécution contrôlée. Garder les réglages et modes publics existants.

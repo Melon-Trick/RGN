@@ -1,0 +1,655 @@
+{
+  "scratch": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\formation-progress-public-20261103",
+  "logical_files": 471,
+  "logical_bytes": 8998260,
+  "canonical_files": 183,
+  "archive_bytes": 123216,
+  "windows_retired": true,
+  "linux": {
+    "path": "/tmp/rgn-formation-progress-public-20261103",
+    "verified_files": [
+      {
+        "path": "java-red-paired-linux/inputs.json",
+        "bytes": 1300,
+        "sha256": "a52a8ce469f07722cf7ad90eb775d51688f93a956f728895e96d9f2c1b2a5744"
+      },
+      {
+        "path": "java-red-paired-linux/command.json",
+        "bytes": 848,
+        "sha256": "b87798d214836e7bcf3aa0d33629debb4d71df9f55585cb5133d54761dd837f4"
+      },
+      {
+        "path": "java-red-paired-linux/libraries.json",
+        "bytes": 88,
+        "sha256": "b09b0581a96f8cac5e6efe3416482b08a302775d33f5016d909382fc0b59a431"
+      },
+      {
+        "path": "java-red-paired-linux/output.log",
+        "bytes": 4660,
+        "sha256": "bfa31c4a1af7f45090d09bb399f374fb6195bd5a32a41839290cd04bdf601178"
+      },
+      {
+        "path": "mpl/fontlist-v330.json",
+        "bytes": 48741,
+        "discarded_cache": true
+      },
+      {
+        "path": "final-paired-linux/inputs.json",
+        "bytes": 1300,
+        "sha256": "6ae9c75d1b19355b853022d8a4663b455b180c2dc6bd120c9e0ee47c30bdc5f1"
+      },
+      {
+        "path": "final-paired-linux/command.json",
+        "bytes": 1243,
+        "sha256": "d6ca2b1448d9378d8545158116d581c319cbfa2346222b5e29a087a1ee02d3d5"
+      },
+      {
+        "path": "final-paired-linux/development.log",
+        "bytes": 357,
+        "sha256": "97826e1fb7e762b815f42371909874b121398918173cc1186c5c89e0eed6420f"
+      },
+      {
+        "path": "final-paired-linux/native.log",
+        "bytes": 4517,
+        "sha256": "1f4da07274e6e451d0c5c647ba61212c5f9ec68dde5970fd8b9511dc7a7e0252"
+      },
+      {
+        "path": "final-paired-linux/compression.json",
+        "bytes": 178,
+        "sha256": "74520895bcc460d62a3719e5e99797191bf680c2878f7568ed56fe1782dd41b1"
+      },
+      {
+        "path": "final-paired-linux/libraries.json",
+        "bytes": 88,
+        "sha256": "029a959c858da5c7dd2fda415cd81a67f757bfcd27bb791cf93d574d157a8b13"
+      },
+      {
+        "path": "final-paired-linux/component-artifacts.json",
+        "bytes": 3,
+        "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+      },
+      {
+        "path": "java-final-linux/inputs.json",
+        "bytes": 1142,
+        "sha256": "8f3084b40f83501407ff4626cd96c3403ca792efc7c1cb18f5dd6a0ffceaa1a4"
+      },
+      {
+        "path": "java-final-linux/command.json",
+        "bytes": 829,
+        "sha256": "898b75308ba61e4851e75d1968cf17f168398c92cc54b36a94d996b0c3ae6246"
+      },
+      {
+        "path": "java-final-linux/libraries.json",
+        "bytes": 88,
+        "sha256": "029a959c858da5c7dd2fda415cd81a67f757bfcd27bb791cf93d574d157a8b13"
+      },
+      {
+        "path": "java-final-linux/output.log",
+        "bytes": 3524,
+        "sha256": "f3fa00667d1316b1ff1e888aaab9523da545f27a00e4e0009b97a77cdfb70fbf"
+      },
+      {
+        "path": "java-red-linux/inputs.json",
+        "bytes": 1142,
+        "sha256": "3b197a0d2fa9899d8687c11a02cf792f7a64bd35a970b9b387099e855b35b7a0"
+      },
+      {
+        "path": "java-red-linux/command.json",
+        "bytes": 829,
+        "sha256": "3cc06640475fb2be3ae3a978b570395052ecb9010595f9c8f692752cdc332cd3"
+      },
+      {
+        "path": "java-red-linux/libraries.json",
+        "bytes": 88,
+        "sha256": "d408cb5d5588f82dc02627fd01d24a8ff54d674fa2b02718336e86739a23f6d9"
+      },
+      {
+        "path": "java-red-linux/output.log",
+        "bytes": 4406,
+        "sha256": "822aa60e18ccf0e1fa1c2ea88cce1b4f44f9b5dd5e4b2ad12d47f972573e6034"
+      },
+      {
+        "path": "red-paired-linux/inputs.json",
+        "bytes": 1300,
+        "sha256": "a52a8ce469f07722cf7ad90eb775d51688f93a956f728895e96d9f2c1b2a5744"
+      },
+      {
+        "path": "red-paired-linux/command.json",
+        "bytes": 1241,
+        "sha256": "8b7693f4449599cc47507db79e62d883718f86295e95c3438a589d031fc9b023"
+      },
+      {
+        "path": "red-paired-linux/development.log",
+        "bytes": 485,
+        "sha256": "a6cb9146afcca54c434039ebfbb0c57d161a83cb345c589c3b210409ff986a59"
+      },
+      {
+        "path": "red-paired-linux/native.log",
+        "bytes": 4539,
+        "sha256": "28e36b95494c97355bc7f3e40e3e3099e83ab4efe5d5fb8613ccb6ed9fc7bd53"
+      },
+      {
+        "path": "red-paired-linux/compression.json",
+        "bytes": 178,
+        "sha256": "8674460293feb5b453222a1d450cb4401ebecba55a07ee0992fbe7d7476b52fc"
+      },
+      {
+        "path": "red-paired-linux/libraries.json",
+        "bytes": 88,
+        "sha256": "b09b0581a96f8cac5e6efe3416482b08a302775d33f5016d909382fc0b59a431"
+      },
+      {
+        "path": "red-paired-linux/component-artifacts.json",
+        "bytes": 3,
+        "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+      },
+      {
+        "path": "java-final-paired-linux/inputs.json",
+        "bytes": 1300,
+        "sha256": "6ae9c75d1b19355b853022d8a4663b455b180c2dc6bd120c9e0ee47c30bdc5f1"
+      },
+      {
+        "path": "java-final-paired-linux/command.json",
+        "bytes": 848,
+        "sha256": "fa10e4d8c959a332ffa14a68ada4748c1eadcf07997e16a562f43a2ea5e5cf3a"
+      },
+      {
+        "path": "java-final-paired-linux/libraries.json",
+        "bytes": 88,
+        "sha256": "029a959c858da5c7dd2fda415cd81a67f757bfcd27bb791cf93d574d157a8b13"
+      },
+      {
+        "path": "java-final-paired-linux/output.log",
+        "bytes": 3806,
+        "sha256": "d29817134ab771376989a49e8dbac7cfce6a9d8a0122e666648f815a1ecbef03"
+      },
+      {
+        "path": "final-linux/inputs.json",
+        "bytes": 1142,
+        "sha256": "8f3084b40f83501407ff4626cd96c3403ca792efc7c1cb18f5dd6a0ffceaa1a4"
+      },
+      {
+        "path": "final-linux/command.json",
+        "bytes": 1130,
+        "sha256": "5ccc5bb39f808830c4140e8ec0e3956b828473564cb26a45688c98caa9cbd203"
+      },
+      {
+        "path": "final-linux/development.log",
+        "bytes": 348,
+        "sha256": "23e52ad142df744a72b70934adf924836f16d1e9cc9c76e67b3e66d504dbcfcf"
+      },
+      {
+        "path": "final-linux/native.log",
+        "bytes": 4517,
+        "sha256": "ab680ae6597071e10875650d446fea15120a08d68d201d904d733dcef42b1323"
+      },
+      {
+        "path": "final-linux/compression.json",
+        "bytes": 178,
+        "sha256": "7e01e2fdc1ed7c55c285f2f585468e868bd86f02e47b99b46a71cdf77fccc049"
+      },
+      {
+        "path": "final-linux/libraries.json",
+        "bytes": 88,
+        "sha256": "029a959c858da5c7dd2fda415cd81a67f757bfcd27bb791cf93d574d157a8b13"
+      },
+      {
+        "path": "final-linux/component-artifacts.json",
+        "bytes": 3,
+        "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+      },
+      {
+        "path": "java-red-paired-linux/source/tools/test/test_development_scopes.py",
+        "bytes": 13942,
+        "sha256": "02f98b0c3e4e48c0b35f4e3dc23075f963b90c391b44f93ffb4293b1c27605dc"
+      },
+      {
+        "path": "java-red-paired-linux/source/tools/test/DEVELOPMENT.md",
+        "bytes": 99808,
+        "sha256": "1b9b4d784a7b550eae75530c956db77100841c343f3199f0517d9d471c076ab5"
+      },
+      {
+        "path": "java-red-paired-linux/source/tools/test/development.json",
+        "bytes": 101521,
+        "sha256": "ef6bbd7afd27d08f6902a7dfd5cdeb412e518b47ce064e37f525ad83f24425a5"
+      },
+      {
+        "path": "java-red-paired-linux/source/modules/rgn-java/src/test/resources/formation-progress.csv",
+        "bytes": 4488,
+        "sha256": "b82c67dd95a03f53709f8185b64d59435f8af51c74bbae36f7fcf1ef7406c7ee"
+      },
+      {
+        "path": "java-red-paired-linux/source/modules/rgn-java/src/test/java/fr/vriege/rgn/JavaMovingFormationProgressTest.java",
+        "bytes": 9886,
+        "sha256": "b878adf31d03ae6397f101a61134bd618509263b1d4a7a12c776b914cea6add1"
+      },
+      {
+        "path": "java-red-paired-linux/source/modules/rgn-java/src/test/java/fr/vriege/rgn/JavaMovingFormationTest.java",
+        "bytes": 11216,
+        "sha256": "ed841596aba21c222e8ba0cc640b493f4f9cf286680c0de02b190417b0ba100a"
+      },
+      {
+        "path": "java-red-paired-linux/source/modules/rgn-engine/tests/CMakeLists.txt",
+        "bytes": 77219,
+        "sha256": "5ed976fe89bc1fcd8f92197f937405c0fd5e3a01e0f561c620dc618a01c6d6a8"
+      },
+      {
+        "path": "java-red-paired-linux/source/modules/rgn-engine/tests/moving_formation_progress_api_tests.cpp",
+        "bytes": 11232,
+        "sha256": "7120f2a2901e95356fec9f6904225d0123f0e682cb01673486441194bcd3086f"
+      },
+      {
+        "path": "java-red-paired-linux/source/modules/rgn-engine/src/motion/control/navigation_moving_formation.cpp",
+        "bytes": 18678,
+        "sha256": "37792b6db0cb6fa1a0bcc80428437c6dc575ef10796c6b4d8d4d30c956c0b252"
+      },
+      {
+        "path": "java-red-paired-linux/source/modules/rgn-engine/internal/rgn/motion/control/formation/moving/progress_execution.h",
+        "bytes": 3330,
+        "sha256": "16a74c97d079cd352a327244018e4ea1b71bd89db39fde1e5d2b636461633577"
+      },
+      {
+        "path": "final-paired-linux/source/tools/test/test_development_scopes.py",
+        "bytes": 13942,
+        "sha256": "02f98b0c3e4e48c0b35f4e3dc23075f963b90c391b44f93ffb4293b1c27605dc"
+      },
+      {
+        "path": "final-paired-linux/source/tools/test/DEVELOPMENT.md",
+        "bytes": 99808,
+        "sha256": "1b9b4d784a7b550eae75530c956db77100841c343f3199f0517d9d471c076ab5"
+      },
+      {
+        "path": "final-paired-linux/source/tools/test/development.json",
+        "bytes": 101521,
+        "sha256": "ef6bbd7afd27d08f6902a7dfd5cdeb412e518b47ce064e37f525ad83f24425a5"
+      },
+      {
+        "path": "final-paired-linux/source/modules/rgn-java/src/test/resources/formation-progress.csv",
+        "bytes": 4488,
+        "sha256": "b82c67dd95a03f53709f8185b64d59435f8af51c74bbae36f7fcf1ef7406c7ee"
+      },
+      {
+        "path": "final-paired-linux/source/modules/rgn-java/src/test/java/fr/vriege/rgn/JavaMovingFormationProgressTest.java",
+        "bytes": 9886,
+        "sha256": "b878adf31d03ae6397f101a61134bd618509263b1d4a7a12c776b914cea6add1"
+      },
+      {
+        "path": "final-paired-linux/source/modules/rgn-java/src/test/java/fr/vriege/rgn/JavaMovingFormationTest.java",
+        "bytes": 11216,
+        "sha256": "ed841596aba21c222e8ba0cc640b493f4f9cf286680c0de02b190417b0ba100a"
+      },
+      {
+        "path": "final-paired-linux/source/modules/rgn-engine/tests/CMakeLists.txt",
+        "bytes": 77219,
+        "sha256": "5ed976fe89bc1fcd8f92197f937405c0fd5e3a01e0f561c620dc618a01c6d6a8"
+      },
+      {
+        "path": "final-paired-linux/source/modules/rgn-engine/tests/moving_formation_progress_api_tests.cpp",
+        "bytes": 11232,
+        "sha256": "7120f2a2901e95356fec9f6904225d0123f0e682cb01673486441194bcd3086f"
+      },
+      {
+        "path": "final-paired-linux/source/modules/rgn-engine/src/motion/control/navigation_moving_formation.cpp",
+        "bytes": 20667,
+        "sha256": "13adfc3ef253970ae51a2604ae10da21ecc682e2041e90e7d69ac7070e4954b1"
+      },
+      {
+        "path": "final-paired-linux/source/modules/rgn-engine/internal/rgn/motion/control/formation/moving/progress_execution.h",
+        "bytes": 3157,
+        "sha256": "78ecf61e7f2a53936dfdf0f1ac2c1fa9765ba79e4e15844dab9ef0532cb84481"
+      },
+      {
+        "path": "final-paired-linux/development/20261103-013813-a1f74dd4/tests.xml",
+        "bytes": 1705,
+        "sha256": "b2aa529cb584647ae71bcb89b43ce33463bb31ff7ff4a7a13231c9f46c565aa8"
+      },
+      {
+        "path": "final-paired-linux/development/20261103-013813-a1f74dd4/regression.json",
+        "bytes": 13521,
+        "sha256": "580e178fd47bd4cbfbba9160b8571dd88c1a26db9b96d357913df00d1228017f"
+      },
+      {
+        "path": "final-paired-linux/development/20261103-013813-a1f74dd4/revision.log",
+        "bytes": 41,
+        "sha256": "234b856f1fbabfb9fed5fe25cbc46ee8504b64f46bd37088d5723a53ada891f3"
+      },
+      {
+        "path": "final-paired-linux/development/20261103-013813-a1f74dd4/tests.log",
+        "bytes": 549,
+        "sha256": "7d15fb8e40b20be167f3e5f2bd142ecd0c6b73f6104b55fa557683e9ff4c19cb"
+      },
+      {
+        "path": "final-paired-linux/development/20261103-013813-a1f74dd4/diff.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "final-paired-linux/development/20261103-013813-a1f74dd4/build.log",
+        "bytes": 827,
+        "sha256": "ad8a98044f85faabe154414a96d288496e9c09ec703a756a6d7d5ec69c5e79fd"
+      },
+      {
+        "path": "final-paired-linux/development/20261103-013813-a1f74dd4/catalog.log.xz",
+        "bytes": 16388,
+        "sha256": "3c1992e120bf12bc8ff7513a2f7754b3ed458e5d0cf46656a52ec0f50d1a17db"
+      },
+      {
+        "path": "java-final-linux/source/tools/test/test_development_scopes.py",
+        "bytes": 13942,
+        "sha256": "02f98b0c3e4e48c0b35f4e3dc23075f963b90c391b44f93ffb4293b1c27605dc"
+      },
+      {
+        "path": "java-final-linux/source/tools/test/DEVELOPMENT.md",
+        "bytes": 99808,
+        "sha256": "1b9b4d784a7b550eae75530c956db77100841c343f3199f0517d9d471c076ab5"
+      },
+      {
+        "path": "java-final-linux/source/tools/test/development.json",
+        "bytes": 101521,
+        "sha256": "ef6bbd7afd27d08f6902a7dfd5cdeb412e518b47ce064e37f525ad83f24425a5"
+      },
+      {
+        "path": "java-final-linux/source/modules/rgn-java/src/test/resources/formation-progress.csv",
+        "bytes": 4488,
+        "sha256": "b82c67dd95a03f53709f8185b64d59435f8af51c74bbae36f7fcf1ef7406c7ee"
+      },
+      {
+        "path": "java-final-linux/source/modules/rgn-java/src/test/java/fr/vriege/rgn/JavaMovingFormationProgressTest.java",
+        "bytes": 9886,
+        "sha256": "b878adf31d03ae6397f101a61134bd618509263b1d4a7a12c776b914cea6add1"
+      },
+      {
+        "path": "java-final-linux/source/modules/rgn-java/src/test/java/fr/vriege/rgn/JavaMovingFormationTest.java",
+        "bytes": 11216,
+        "sha256": "ed841596aba21c222e8ba0cc640b493f4f9cf286680c0de02b190417b0ba100a"
+      },
+      {
+        "path": "java-final-linux/source/modules/rgn-engine/tests/CMakeLists.txt",
+        "bytes": 77219,
+        "sha256": "5ed976fe89bc1fcd8f92197f937405c0fd5e3a01e0f561c620dc618a01c6d6a8"
+      },
+      {
+        "path": "java-final-linux/source/modules/rgn-engine/tests/moving_formation_progress_api_tests.cpp",
+        "bytes": 11232,
+        "sha256": "7120f2a2901e95356fec9f6904225d0123f0e682cb01673486441194bcd3086f"
+      },
+      {
+        "path": "java-final-linux/source/modules/rgn-engine/src/motion/control/navigation_moving_formation.cpp",
+        "bytes": 20667,
+        "sha256": "13adfc3ef253970ae51a2604ae10da21ecc682e2041e90e7d69ac7070e4954b1"
+      },
+      {
+        "path": "java-red-linux/source/tools/test/test_development_scopes.py",
+        "bytes": 13942,
+        "sha256": "02f98b0c3e4e48c0b35f4e3dc23075f963b90c391b44f93ffb4293b1c27605dc"
+      },
+      {
+        "path": "java-red-linux/source/tools/test/DEVELOPMENT.md",
+        "bytes": 99808,
+        "sha256": "1b9b4d784a7b550eae75530c956db77100841c343f3199f0517d9d471c076ab5"
+      },
+      {
+        "path": "java-red-linux/source/tools/test/development.json",
+        "bytes": 101521,
+        "sha256": "ef6bbd7afd27d08f6902a7dfd5cdeb412e518b47ce064e37f525ad83f24425a5"
+      },
+      {
+        "path": "java-red-linux/source/modules/rgn-java/src/test/resources/formation-progress.csv",
+        "bytes": 4488,
+        "sha256": "b82c67dd95a03f53709f8185b64d59435f8af51c74bbae36f7fcf1ef7406c7ee"
+      },
+      {
+        "path": "java-red-linux/source/modules/rgn-java/src/test/java/fr/vriege/rgn/JavaMovingFormationProgressTest.java",
+        "bytes": 9886,
+        "sha256": "b878adf31d03ae6397f101a61134bd618509263b1d4a7a12c776b914cea6add1"
+      },
+      {
+        "path": "java-red-linux/source/modules/rgn-java/src/test/java/fr/vriege/rgn/JavaMovingFormationTest.java",
+        "bytes": 11216,
+        "sha256": "ed841596aba21c222e8ba0cc640b493f4f9cf286680c0de02b190417b0ba100a"
+      },
+      {
+        "path": "java-red-linux/source/modules/rgn-engine/tests/CMakeLists.txt",
+        "bytes": 77219,
+        "sha256": "5ed976fe89bc1fcd8f92197f937405c0fd5e3a01e0f561c620dc618a01c6d6a8"
+      },
+      {
+        "path": "java-red-linux/source/modules/rgn-engine/tests/moving_formation_progress_api_tests.cpp",
+        "bytes": 11232,
+        "sha256": "7120f2a2901e95356fec9f6904225d0123f0e682cb01673486441194bcd3086f"
+      },
+      {
+        "path": "java-red-linux/source/modules/rgn-engine/src/motion/control/navigation_moving_formation.cpp",
+        "bytes": 18678,
+        "sha256": "37792b6db0cb6fa1a0bcc80428437c6dc575ef10796c6b4d8d4d30c956c0b252"
+      },
+      {
+        "path": "red-paired-linux/source/tools/test/test_development_scopes.py",
+        "bytes": 13942,
+        "sha256": "02f98b0c3e4e48c0b35f4e3dc23075f963b90c391b44f93ffb4293b1c27605dc"
+      },
+      {
+        "path": "red-paired-linux/source/tools/test/DEVELOPMENT.md",
+        "bytes": 99808,
+        "sha256": "1b9b4d784a7b550eae75530c956db77100841c343f3199f0517d9d471c076ab5"
+      },
+      {
+        "path": "red-paired-linux/source/tools/test/development.json",
+        "bytes": 101521,
+        "sha256": "ef6bbd7afd27d08f6902a7dfd5cdeb412e518b47ce064e37f525ad83f24425a5"
+      },
+      {
+        "path": "red-paired-linux/source/modules/rgn-java/src/test/resources/formation-progress.csv",
+        "bytes": 4488,
+        "sha256": "b82c67dd95a03f53709f8185b64d59435f8af51c74bbae36f7fcf1ef7406c7ee"
+      },
+      {
+        "path": "red-paired-linux/source/modules/rgn-java/src/test/java/fr/vriege/rgn/JavaMovingFormationProgressTest.java",
+        "bytes": 9886,
+        "sha256": "b878adf31d03ae6397f101a61134bd618509263b1d4a7a12c776b914cea6add1"
+      },
+      {
+        "path": "red-paired-linux/source/modules/rgn-java/src/test/java/fr/vriege/rgn/JavaMovingFormationTest.java",
+        "bytes": 11216,
+        "sha256": "ed841596aba21c222e8ba0cc640b493f4f9cf286680c0de02b190417b0ba100a"
+      },
+      {
+        "path": "red-paired-linux/source/modules/rgn-engine/tests/CMakeLists.txt",
+        "bytes": 77219,
+        "sha256": "5ed976fe89bc1fcd8f92197f937405c0fd5e3a01e0f561c620dc618a01c6d6a8"
+      },
+      {
+        "path": "red-paired-linux/source/modules/rgn-engine/tests/moving_formation_progress_api_tests.cpp",
+        "bytes": 11232,
+        "sha256": "7120f2a2901e95356fec9f6904225d0123f0e682cb01673486441194bcd3086f"
+      },
+      {
+        "path": "red-paired-linux/source/modules/rgn-engine/src/motion/control/navigation_moving_formation.cpp",
+        "bytes": 18678,
+        "sha256": "37792b6db0cb6fa1a0bcc80428437c6dc575ef10796c6b4d8d4d30c956c0b252"
+      },
+      {
+        "path": "red-paired-linux/source/modules/rgn-engine/internal/rgn/motion/control/formation/moving/progress_execution.h",
+        "bytes": 3330,
+        "sha256": "16a74c97d079cd352a327244018e4ea1b71bd89db39fde1e5d2b636461633577"
+      },
+      {
+        "path": "red-paired-linux/development/20261103-013336-2766e954/tests.xml",
+        "bytes": 3484,
+        "sha256": "bd2d51141522257fea25e078f62a8449aa2221f8e50e1c55846eae65f93036c7"
+      },
+      {
+        "path": "red-paired-linux/development/20261103-013336-2766e954/regression.json",
+        "bytes": 13816,
+        "sha256": "1d67a08fbf998dc4f10b8d990adeb67cc001edc1c71e75c6ff1a99a4d3f47ae5"
+      },
+      {
+        "path": "red-paired-linux/development/20261103-013336-2766e954/revision.log",
+        "bytes": 41,
+        "sha256": "234b856f1fbabfb9fed5fe25cbc46ee8504b64f46bd37088d5723a53ada891f3"
+      },
+      {
+        "path": "red-paired-linux/development/20261103-013336-2766e954/tests.log",
+        "bytes": 3521,
+        "sha256": "74959ade01aaeacd1306178f9ac3751a8b20d197db539f26356c47c5e1f52621"
+      },
+      {
+        "path": "red-paired-linux/development/20261103-013336-2766e954/diff.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "red-paired-linux/development/20261103-013336-2766e954/build.log",
+        "bytes": 827,
+        "sha256": "ad8a98044f85faabe154414a96d288496e9c09ec703a756a6d7d5ec69c5e79fd"
+      },
+      {
+        "path": "red-paired-linux/development/20261103-013336-2766e954/catalog.log.xz",
+        "bytes": 16388,
+        "sha256": "3c1992e120bf12bc8ff7513a2f7754b3ed458e5d0cf46656a52ec0f50d1a17db"
+      },
+      {
+        "path": "java-final-paired-linux/source/tools/test/test_development_scopes.py",
+        "bytes": 13942,
+        "sha256": "02f98b0c3e4e48c0b35f4e3dc23075f963b90c391b44f93ffb4293b1c27605dc"
+      },
+      {
+        "path": "java-final-paired-linux/source/tools/test/DEVELOPMENT.md",
+        "bytes": 99808,
+        "sha256": "1b9b4d784a7b550eae75530c956db77100841c343f3199f0517d9d471c076ab5"
+      },
+      {
+        "path": "java-final-paired-linux/source/tools/test/development.json",
+        "bytes": 101521,
+        "sha256": "ef6bbd7afd27d08f6902a7dfd5cdeb412e518b47ce064e37f525ad83f24425a5"
+      },
+      {
+        "path": "java-final-paired-linux/source/modules/rgn-java/src/test/resources/formation-progress.csv",
+        "bytes": 4488,
+        "sha256": "b82c67dd95a03f53709f8185b64d59435f8af51c74bbae36f7fcf1ef7406c7ee"
+      },
+      {
+        "path": "java-final-paired-linux/source/modules/rgn-java/src/test/java/fr/vriege/rgn/JavaMovingFormationProgressTest.java",
+        "bytes": 9886,
+        "sha256": "b878adf31d03ae6397f101a61134bd618509263b1d4a7a12c776b914cea6add1"
+      },
+      {
+        "path": "java-final-paired-linux/source/modules/rgn-java/src/test/java/fr/vriege/rgn/JavaMovingFormationTest.java",
+        "bytes": 11216,
+        "sha256": "ed841596aba21c222e8ba0cc640b493f4f9cf286680c0de02b190417b0ba100a"
+      },
+      {
+        "path": "java-final-paired-linux/source/modules/rgn-engine/tests/CMakeLists.txt",
+        "bytes": 77219,
+        "sha256": "5ed976fe89bc1fcd8f92197f937405c0fd5e3a01e0f561c620dc618a01c6d6a8"
+      },
+      {
+        "path": "java-final-paired-linux/source/modules/rgn-engine/tests/moving_formation_progress_api_tests.cpp",
+        "bytes": 11232,
+        "sha256": "7120f2a2901e95356fec9f6904225d0123f0e682cb01673486441194bcd3086f"
+      },
+      {
+        "path": "java-final-paired-linux/source/modules/rgn-engine/src/motion/control/navigation_moving_formation.cpp",
+        "bytes": 20667,
+        "sha256": "13adfc3ef253970ae51a2604ae10da21ecc682e2041e90e7d69ac7070e4954b1"
+      },
+      {
+        "path": "java-final-paired-linux/source/modules/rgn-engine/internal/rgn/motion/control/formation/moving/progress_execution.h",
+        "bytes": 3157,
+        "sha256": "78ecf61e7f2a53936dfdf0f1ac2c1fa9765ba79e4e15844dab9ef0532cb84481"
+      },
+      {
+        "path": "final-linux/source/tools/test/test_development_scopes.py",
+        "bytes": 13942,
+        "sha256": "02f98b0c3e4e48c0b35f4e3dc23075f963b90c391b44f93ffb4293b1c27605dc"
+      },
+      {
+        "path": "final-linux/source/tools/test/DEVELOPMENT.md",
+        "bytes": 99808,
+        "sha256": "1b9b4d784a7b550eae75530c956db77100841c343f3199f0517d9d471c076ab5"
+      },
+      {
+        "path": "final-linux/source/tools/test/development.json",
+        "bytes": 101521,
+        "sha256": "ef6bbd7afd27d08f6902a7dfd5cdeb412e518b47ce064e37f525ad83f24425a5"
+      },
+      {
+        "path": "final-linux/source/modules/rgn-java/src/test/resources/formation-progress.csv",
+        "bytes": 4488,
+        "sha256": "b82c67dd95a03f53709f8185b64d59435f8af51c74bbae36f7fcf1ef7406c7ee"
+      },
+      {
+        "path": "final-linux/source/modules/rgn-java/src/test/java/fr/vriege/rgn/JavaMovingFormationProgressTest.java",
+        "bytes": 9886,
+        "sha256": "b878adf31d03ae6397f101a61134bd618509263b1d4a7a12c776b914cea6add1"
+      },
+      {
+        "path": "final-linux/source/modules/rgn-java/src/test/java/fr/vriege/rgn/JavaMovingFormationTest.java",
+        "bytes": 11216,
+        "sha256": "ed841596aba21c222e8ba0cc640b493f4f9cf286680c0de02b190417b0ba100a"
+      },
+      {
+        "path": "final-linux/source/modules/rgn-engine/tests/CMakeLists.txt",
+        "bytes": 77219,
+        "sha256": "5ed976fe89bc1fcd8f92197f937405c0fd5e3a01e0f561c620dc618a01c6d6a8"
+      },
+      {
+        "path": "final-linux/source/modules/rgn-engine/tests/moving_formation_progress_api_tests.cpp",
+        "bytes": 11232,
+        "sha256": "7120f2a2901e95356fec9f6904225d0123f0e682cb01673486441194bcd3086f"
+      },
+      {
+        "path": "final-linux/source/modules/rgn-engine/src/motion/control/navigation_moving_formation.cpp",
+        "bytes": 20667,
+        "sha256": "13adfc3ef253970ae51a2604ae10da21ecc682e2041e90e7d69ac7070e4954b1"
+      },
+      {
+        "path": "final-linux/development/20261103-011640-20f8fc6b/tests.xml",
+        "bytes": 1705,
+        "sha256": "88f92999d82aa6206274f0d3ac279ecd53dbbe1cbbb10aabfde1dc04f6443ae4"
+      },
+      {
+        "path": "final-linux/development/20261103-011640-20f8fc6b/regression.json",
+        "bytes": 13305,
+        "sha256": "ea346c1ef52d674a25a80778c52b3d37e0d1426de18c466693f1a3fbb6109c21"
+      },
+      {
+        "path": "final-linux/development/20261103-011640-20f8fc6b/revision.log",
+        "bytes": 41,
+        "sha256": "234b856f1fbabfb9fed5fe25cbc46ee8504b64f46bd37088d5723a53ada891f3"
+      },
+      {
+        "path": "final-linux/development/20261103-011640-20f8fc6b/tests.log",
+        "bytes": 549,
+        "sha256": "7d15fb8e40b20be167f3e5f2bd142ecd0c6b73f6104b55fa557683e9ff4c19cb"
+      },
+      {
+        "path": "final-linux/development/20261103-011640-20f8fc6b/diff.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "final-linux/development/20261103-011640-20f8fc6b/build.log",
+        "bytes": 483,
+        "sha256": "2f0a8458a81fd46a84998bf2c6b458112764a06c5aabd3f441fd17a47f076ba8"
+      },
+      {
+        "path": "final-linux/development/20261103-011640-20f8fc6b/catalog.log.xz",
+        "bytes": 16388,
+        "sha256": "3c1992e120bf12bc8ff7513a2f7754b3ed458e5d0cf46656a52ec0f50d1a17db"
+      }
+    ],
+    "present": false,
+    "free_bytes": 839018897408,
+    "configured_component_output": {
+      "path": "/tmp/rgn-lab-direct-rgn/lab-output",
+      "modified": false,
+      "policy": "No common output family produced or retired by this two-test transport unit"
+    },
+    "scope": "Final scratch absent; completed phases copied earlier. No assertion of complete historical /tmp retention from this final check."
+  },
+  "policy": "Verify every owned workspace file against the archive, then retire only this exact scratch. Configured builds and active references retained. No SDK/worktree or binary copy.",
+  "planned_scratch_bytes": 16777216,
+  "observed_bytes_before_archive": 8973017,
+  "overrun": false
+}

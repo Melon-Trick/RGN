@@ -1,6 +1,18 @@
 {
   "version": 1,
   "scopes": {
+    "moving-formation-api": {
+      "targets": [
+        "rgn.moving-formation-api",
+        "rgn.moving-formation-progress-api"
+      ],
+      "tests": [
+        "moving-formation-api",
+        "moving-formation-progress-api"
+      ],
+      "java": false,
+      "python": false
+    },
     "lab-shared-scene": {
       "targets": ["rgn.lab-shared-scene"],
       "tests": ["lab-shared-scene-0", "lab-shared-scene-1", "lab-shared-scene-2", "lab-shared-scene-3", "lab-shared-scene-4"],

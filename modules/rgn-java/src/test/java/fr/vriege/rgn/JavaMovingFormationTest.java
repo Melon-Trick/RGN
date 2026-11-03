@@ -29,8 +29,13 @@ final class JavaMovingFormationTest {
         if (!condition) throw new AssertionError(why);
     }
 
+    public static void main(String[] arguments) {
+        run();
+    }
+
     static void run() {
         var sdk = RGN.loadDefault();
+        JavaMovingFormationProgressTest.run(sdk);
         JavaEngineMovingFormationTest.run(sdk);
         var fail = new AtomicBoolean();
         var oracle = new TrajectoryConstraint() {

@@ -18,6 +18,10 @@ class ScopeCompositionTests(unittest.TestCase):
     def setUp(self):
         self.policy = development.load_policy(development.POLICY)
 
+    def test_moving_formation_api_keeps_only_its_transport(self):
+        _, selected = compose_scopes(self.policy, ["moving-formation-api"], [])
+        self.assertEqual(selected, {"targets": ["rgn.moving-formation-api", "rgn.moving-formation-progress-api"], "tests": ["moving-formation-api", "moving-formation-progress-api"], "java": False, "python": False})
+
     def test_service_destination_keeps_only_completion_owners(self):
         _, selected = compose_scopes(self.policy, ["service-destination"], [])
         self.assertEqual(selected["targets"], ["rgn.navigation-service", "rgn.movement-controller", "rgn.engine-driven", "rgn.engine-driven-interruption", "rgn.lab-physics-branch"])

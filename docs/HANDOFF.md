@@ -683,8 +683,14 @@ contournement et deux contrôles concurrents supprimés. Cinq revues strictes pa
 les deux constats53/32 sont désormais [résolus par phases](../test/benchmarks/reports/formation-candidate-phases-20261103/README.md) : capture membres/support, layouts, exécution puis scellement privés dans le
 même propriétaire. Quatre seuls contrats par OS,34 anciennes lignes exactes,
 quatre revues strictes/cognitives propres ; aucune allocation, stratégie ou API
-ajoutée. Suite : qualifier les frontières C++/C/Java/Studio avant exposition. Les ports Service restent
-privés ; aucune parité publique ou composition générale déduite.
+ajoutée. Le [corpus public C/Java](../test/benchmarks/reports/formation-progress-public-20261103/README.md) qualifie maintenant trente cas/cinq catégories par port et OS, avec deux membres,
+fermeture des entrées puis rejeu exact de douze programmes ;18 refus gardent
+leurs causes. Six petites corrections échouent avec l'ancien propriétaire sur
+chaque port/OS, puis passent après restauration/recompilation exacte. Deux seuls
+CTests et le main Java de formation par OS,22 tests de scope et revues ciblées.
+Suite : qualifier le consommateur Studio de formation et ses corrections initiales.
+Les ports collectifs Service/Lab restent privés ; aucune physique hôte ou
+composition générale déduite de ces replays.
 ARCH-001/KIN-001 restent ouverts, aucun mode/API/ABI ou défaut nouveau.
 Autres capacités/parités, formations/actions et observation avec replan restent ouvertes.
 L’instant déclaré reste fourni par l’hôte, sans preuve de son temps externe.

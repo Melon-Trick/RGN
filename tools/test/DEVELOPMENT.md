@@ -220,6 +220,13 @@ ne qualifie que ce parcours minimal ; utiliser le main `JavaDrivenReceiptTest`
 pour l'API Java publique du reçu. Pour le scope,
 ajouter uniquement `--scope tools --python-test test_development_scopes.py`.
 
+`moving-formation-api` construit et exécute seulement les deux ports C de formation
+mobile, historique et corpus de progression partagé. Aucun Java/Studio, Lab ou
+benchmark implicite. Le main ciblé `fr.vriege.rgn.JavaMovingFormationTest` se lance
+séparément avec `:rgn-java:nativeTest -PnativeTestMain=...`, en réutilisant les
+sorties Gradle de l'OS ; il conserve les anciens consommateurs de formation Java.
+Pour la sélection, ajouter uniquement `--scope tools --python-test test_development_scopes.py`.
+
 `driven-work` sélectionne seulement le mouvement piloté natif et son port C :
 comptage des évaluations réellement effectuées, refus sans mouvement applicable,
 attentes sans modèle et prévalidation. Combiner `driven-provenance` pour vérifier

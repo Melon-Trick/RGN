@@ -422,7 +422,11 @@ cet assemblage de contournement :30 variantes/cinq catégories et neuf seuls CTe
 par OS,11 010 anciennes lignes Lab exactes. Support, dérivées, séparation, quotas
 et autorité de publication gardent leurs portes indépendantes. Les [phases privées](../test/benchmarks/reports/formation-candidate-phases-20261103/README.md) séparent maintenant capture membres/support, layouts, exécution et scellement
 dans le même propriétaire, avec quatre seuls contrats directs par OS et sorties
-historiques exactes. Les stratégies et la publication ne sont pas déplacées. Frontières publiques C++/C/Java/Studio encore à qualifier. Le CSV des
+historiques exactes. Les stratégies et la publication ne sont pas déplacées. Le [corpus public C/Java](../test/benchmarks/reports/formation-progress-public-20261103/README.md) qualifie les opérations de formation existantes :30 cas/cinq catégories par port
+et OS, fermeture des entrées puis rejeu exact de12 programmes à deux membres,
+18 refus natifs conservés. Scope `moving-formation-api` et main Gradle
+`JavaMovingFormationTest` directs ; consommateur Studio encore à qualifier.
+Le port collectif Service/Lab demeure privé et n'est pas une nouvelle capacité SDK. Le CSV des
 capacités stationnaires décrit une autre composition, sans qualifier ce raccord.
 Le scope `lab-physical-cohort` sélectionne ses cinq catégories ; le composer
 avec `lab-physics-branch` si les propriétaires communs changent. [Sélection
