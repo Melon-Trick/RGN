@@ -17,6 +17,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [Contrats approuvés](docs/navigation.md), [premières valeurs communes qualifiées](docs/kernel.md).
   [Recherche A*/ressources partagées qualifiées sur graphes](docs/kernel.md#recherche-et-ressources-communes-t07).
   Builders Ground/Volume, mouvements et parcours complets restent à réaliser.
+  Le backend privé de génération Ground et son propriétaire mémoire sont
+  [validés dans leur périmètre](docs/kernel.md#backend-ground-prive-t08-en-cours) ;
+  façade publique, adaptation à A* et qualification de T08 restent ouvertes.
 - [ ] Choisir ensemble le contrat et la génération des bindings, leurs coûts,
   durées de vie, callbacks et garanties de parité.
 - [ ] Arbitrer configuration commune/profils/requêtes et mouvements hôtes.

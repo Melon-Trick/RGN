@@ -35,3 +35,4 @@ test/fixtures/recast-v1.6.0/*.obj -text -whitespace
 test/fixtures/recast-v1.6.0/License.txt -text -whitespace
 reference/studio/vendor/** -text -whitespace
 modules/rgn-studio/vendor/** -text -whitespace
+modules/rgn-kernel/vendor/** -text -whitespace

@@ -13,6 +13,17 @@ un argument au wrapper batch Windows sans échappement propre au shell.
 Les graphes de contrat ne qualifient pas encore Ground/Volume ni les mouvements.
 Voir [la portée](../../docs/kernel.md).
 
+Backend Ground privé : `^rgn[.]backend-` sélectionne ses cinq catégories.
+Pour le lot qui extrait la ressource mémoire partagée, utiliser
+`./gradlew :rgn-kernel:check "-Prgn.testRegex=^rgn[.][bks]"` : backend,
+régressions A* et package seulement (onze tests). Ces catégories ne qualifient
+pas encore un builder public Ground ou une trajectoire physique.
+Sous Linux/GCC ou Clang, la cible explicite `rgn.backend-sanitized` est exclue
+du build par défaut. La construire dans l'arbre kernel existant avec CMake,
+puis exécuter ses catégories `generation ownership aborts isolation contracts`
+avec ASan/UBSan ; elle n'est pas enregistrée comme CTest avant compilation.
+Conserver les erreurs initiales et les résultats finaux, sans nouveau SDK/tree.
+
 Vérification ciblée de cette suppression, sans build, réseau ni rapport implicite :
 
 ```text

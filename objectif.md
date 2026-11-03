@@ -57,11 +57,47 @@ Les sources sont dans [le catalogue](docs/research/refoundation_sources.md).
 Ces décisions appliquent l'accord T05 ; aucune nouvelle approbation du même
 socle n'est nécessaire. Le projet final garde les deux domaines et le multi-agent.
 
+### Adaptation du backend après lecture des sources
+
+La révision Recast v1.6.0 est `6dc1667f580357e8a2154c28b7867bea7e8ad3a7`.
+Ses allocations n'ont pas de userdata et son contexte ne porte que log/timers.
+Retenir les sept sources nécessaires à la génération poly ; exclure Detour,
+layers, detail mesh et les implémentations de hooks globaux d'allocation/assertion.
+Namespaces et sorties restent privés au kernel, avec notice d'altération et
+empreintes amont/adaptées. La vérification des blobs précède la reprise.
+
+Un scope de thread privé lie l'appel natif au budget/ressource reçus explicitement
+par le propriétaire du build ; il ne sélectionne ni comportement ni état publié.
+Pas de `rcAllocSetCustom`, de fallback malloc ou d'allocator partagé entre builds.
+Les blocs gardent leur propriétaire pour libérer correctement après le scope.
+Les appels imbriqués sont refusés ; deux threads gardent des contextes distincts.
+Alternative : propager un nouveau paramètre dans toutes les API et conteneurs
+Recast, un fork plus invasif. Ce pont est limité au backend privé, pas un service
+global de navigation. Fondements : S21/S18/S03 ; contrat mémoire S45, durée de
+stockage de thread S46 ; API amont relue S47.
+
+Les conditions de boucle des `.cpp` adaptées consomment des crédits ; destruction
+et libération restent inconditionnelles, hors crédit de calcul. Les allocations
+facturent aussi leurs octets demandés. Un propriétaire de blocs récupère les
+allocations brutes laissées par un abort ; ne pas lancer d'exception depuis les
+destructeurs upstream. Les helpers inline et coûts de bibliothèque ne sont pas
+des cycles CPU comptés. Qualifier épuisement au milieu du build et cleanup avant
+de prétendre disposer d'une construction Ground bornée. S18/S07/S03/S45.
+
+L'injection d'échec à chaque allocation a révélé un contour compté avant que
+ses pointeurs de nettoyage soient initialisés. La reprise initialise l'entrée
+avant d'incrémenter son compteur publié, sans changer la géométrie. Conserver le
+premier crash et sa trace UBSan ; valider la correction avec la même injection,
+puis ASan/UBSan. Aucun quota ni test n'est affaibli pour admettre ce cas.
+
 ### Prochaine action
 
-Inspecter les sources Recast épinglables et leur cycle allocation/contexte,
-choisir la tranche minimale de génération et déclarer son adaptateur propriétaire.
-Implémenter triangle → topologie Ground → requête A* ; qualifier puis documenter
+La sélection privée et son propriétaire mémoire sont validés dans leur périmètre
+(onze tests ciblés sur deux OS, cinq catégories ASan/UBSan). Le crash de contour
+et la correction restent dans les preuves. Terminer la vérification des packages,
+commiter/pousser cette unité ; T08 demeure ouvert.
+Implémenter ensuite la façade publique triangle → topologie Ground → requête A*,
+avec repère/precision/configuration/revision explicites ; qualifier puis documenter
 les preuves dans `docs/kernel.md`, commiter/pousser chaque unité cohérente.
 Ne pas commencer un framework ou copier l'ensemble du dépôt amont par commodité.
 

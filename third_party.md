@@ -1,7 +1,7 @@
 # Provenance et notices conservées
 
-L’ancien moteur et ses bindings sont retirés ; aucune nouvelle bibliothèque
-de navigation n’est intégrée par la refonte. Les références techniques du
+L’ancien moteur et ses bindings sont retirés. Le nouveau kernel reprend une
+sélection locale de génération Recast décrite ci-dessous. Les références techniques du
 [cahier des charges](cahier_des_charges.md) ne sont pas des dépendances sélectionnées.
 
 La phase de refonte est privée/closed source. Le code original nouveau sous
@@ -10,11 +10,29 @@ historique racine ; aucune permission antérieure n’est révoquée. Le code re
 conserve les droits et notices applicables. Une licence de distribution future
 n’est pas décidée par ce socle.
 Il n’y aura pas de dépendance de production récupérée depuis un projet GitHub :
-une éventuelle reprise de sources sera locale, sélective, revue et traçable.
+la reprise de sources est locale, sélective, revue et traçable.
 
 La licence racine conserve la provenance Nav3D et les auteurs RGN. Les sources
 Studio et les fixtures peuvent conserver des éléments dérivés : ne pas retirer
 leurs notices au motif que l’ancienne bibliothèque ne compile plus.
+
+## Backend Ground local
+
+`modules/rgn-kernel/vendor/recast` reprend Recast Navigation v1.6.0, commit
+`6dc1667f580357e8a2154c28b7867bea7e8ad3a7`, licence zlib conservée dans
+`License.txt` et installée avec le SDK. Sept sources de génération polygonale
+et trois headers sont retenus ; Detour, layers, detail mesh et les implémentations
+amont des hooks globaux d'allocation/assertion sont exclus. Aucun téléchargement
+ne fait partie du build ou du runtime.
+
+Le manifeste enregistre blobs Git et SHA-256 amont, empreintes adaptées et
+modifications. `tools/vendor/adapt_recast.py` reproduit l'adaptation depuis des
+blobs explicitement fournis et vérifiés, sans réseau. Namespace/guards privés,
+placement new standard, checkpoints de travail et initialisation du contour
+avant publication de son compteur sont signalés comme modifications ; les notices
+amont restent présentes. Le pont mémoire privé reçoit ses ressources du propriétaire
+Ground, sans `rcAllocSetCustom` ni fallback malloc. Ce code n'est pas une API
+Recast publique ; voir [les limites et validations](docs/kernel.md#backend-ground-prive-t08-en-cours).
 
 ## Matériaux Studio et provenance du moteur retiré
 

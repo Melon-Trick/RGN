@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "builtins.h"
-#include "workspace.h"
+#include "../../support/quota_resource.h"
 #include <algorithm>
 #include <cassert>
 #include <cmath>
@@ -211,7 +211,7 @@ private:
     SearchState start_;
     WorkBudget& work_;
     SearchLimits limits_;
-    Workspace memory_;
+    rgn::detail::QuotaResource memory_;
     std::pmr::unordered_map<std::uint64_t, Record> records_;
     std::pmr::vector<Entry> frontier_;
     std::pmr::vector<SearchTransition> scratch_;

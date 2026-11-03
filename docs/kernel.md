@@ -172,3 +172,66 @@ et ne se transposent pas à une carte ou à un nombre d'agents. Pas de mesure
 comparative CPU, ni de flamme représentative d'un monde : profilage conservé
 pour les providers et scénarios suivants. Les arbres et préfixes existants sont
 réutilisés ; seuls logs/identités sont archivés.
+
+## Backend Ground privé (T08 en cours)
+
+### Intégration locale et propriété
+
+Le kernel compile sept sources de génération Recast v1.6.0 sélectionnées,
+adaptées et épinglées localement. Aucun Detour, téléchargement, hook global
+d'allocateur ou second pathfinder. Le manifeste sépare les sources reprises
+de nos propriétaires ; [provenance, licence et changements](../third_party.md#backend-ground-local).
+Le SDK installe la notice zlib, pas les headers privés Recast.
+
+`RecastMemory` reçoit explicitement budget, quota d'octets et ressource PMR.
+La ressource de quota est partagée avec A*, sans déplacer les algorithmes dans
+le support. Un scope TLS privé route les fonctions upstream sans userdata ;
+il ne contient aucun monde, choix de navigation ou autorité de publication.
+L'imbrication refuse, deux threads possèdent des scopes indépendants. Le budget
+et l'amont doivent survivre au propriétaire, qui n'est pas utilisé simultanément.
+
+Chaque allocation garde sa provenance ; libérer avec un autre scope actif
+ne change pas son attribution. Le quota inclut les headers de blocs et la
+croissance transitoire, hors métadonnées de l'amont/RSS. Le propriétaire récupère
+les blocs bruts orphelins après déroulement des objets automatiques ; aucun
+remboursement de travail. Les ressources natives sélectionnées ne portent pas
+d'autres handles à fermer dans ces blocs. Comptabilité O(1) par bloc, O(A)
+headers retenus et O(A) nettoyage pour A blocs ; coût de l'amont exclu.
+
+Les 282 conditions de boucle des `.cpp` consomment des crédits, ainsi que les
+octets alloués. Destruction/libération restent inconditionnelles. Les helpers
+inline et opérations de bibliothèque ne sont pas des cycles CPU comptés ; ce
+n'est pas une garantie de délai temps réel. Fondements S21/S18/S03 et S18/S07/S03
+pour les ressources, détails normatifs S45/S46 et API relue S47, dans
+[le catalogue](research/refoundation_sources.md).
+
+### Validation privée et limites
+
+[Preuves retenues](evidence/ground-backend.zip) : cinq catégories backend
+(génération, propriété, interruptions, isolation, contrats), plus les cinq
+régressions A* et le contrat de package passent sous Windows/GCC 13.1 et
+Linux/GCC 13.3 : onze tests ciblés par OS. Les cinq catégories backend passent
+aussi sous ASan/UBSan Linux, avec détection de fuites. L'isolation concurrente
+qualifie les scopes/allocations ; ce n'est pas un stress de builds complets.
+Les consommateurs CMake installés passent sur les deux OS ; Studio est relinké
+et son aide exécutée, sans campagne graphique.
+
+L'injection à chacune des 161 allocations du pipeline a révélé un vrai défaut :
+un contour devenait visible au destructeur avant initialisation de ses pointeurs.
+L'adaptation initialise l'entrée avant d'incrémenter son compteur. Les premiers
+crashes Windows/Linux et la trace UBSan restent avec les passages finaux, sans
+hausse de quotas ni suppression du cas. Les limites de travail et de mémoire,
+allocation amont refusée, hors scope, débordement de taille et cleanup sont vérifiés.
+
+Sur le seul sol synthétique de ce pipeline privé : neuf polygones, seize sommets,
+73 804 octets au pic demandé et 425 237 crédits par build, sur les deux OS.
+Ce n'est ni un benchmark comparatif ni un budget produit recommandé. Les objets
+du mesh sont encore détruits dans le test : **pas encore de builder/résultat
+Ground public, d'adaptateur Ground vers A*, de mouvement ou de parcours Studio**.
+La conformité géométrique externe, le repère double/local, les paramètres publics
+et leurs cinq catégories T08 restent à réaliser ; T08 reste ouvert.
+
+Les arbres/SDK existants sont réutilisés. L'instrumentation est une cible optée
+du même arbre Linux, hors build produit. L'audit amont sélectionné est conservé
+comme entrée de comparaison T08 ; l'archive contient logs et identités, pas de
+SDK, binaire ou clone complet.

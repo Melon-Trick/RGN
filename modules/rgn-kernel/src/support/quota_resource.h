@@ -5,14 +5,14 @@
 #include <memory_resource>
 #include <new>
 
-namespace rgn::search_detail {
+namespace rgn::detail {
 // Standard resource adapter, not a general allocator. O(1) accounting and O(1)
 // retained counters per allocation; upstream allocation/deallocation costs and
 // metadata are excluded. Counts requested live bytes, including transient vector
 // growth, not just logical elements. Identity equality prevents cross-quota frees.
-class Workspace final : public std::pmr::memory_resource {
+class QuotaResource final : public std::pmr::memory_resource {
 public:
-    Workspace(std::size_t limit, std::pmr::memory_resource& upstream)
+    QuotaResource(std::size_t limit, std::pmr::memory_resource& upstream)
         : limit_(limit), upstream_(upstream) {}
     std::size_t resident() const noexcept { return resident_; }
     std::size_t peak() const noexcept { return peak_; }
@@ -37,4 +37,4 @@ private:
     std::pmr::memory_resource& upstream_;
     bool exhausted_{}, allocationFailed_{};
 };
-} // namespace rgn::search_detail
+} // namespace rgn::detail

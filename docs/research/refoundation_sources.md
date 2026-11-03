@@ -53,6 +53,8 @@ Les références ne constituent pas une décision d’intégration de bibliothè
 | S43 | Projet de norme C++, [numeric_limits members](https://eel.is/c++draft/numeric.limits.members) | Capacités numériques et epsilon à distinguer des tolérances physiques configurées ; le type double ne suffit pas à qualifier une distance universelle. |
 | S44 | Projet de norme C++, [midpoint](https://eel.is/c++draft/numeric.ops.midpoint) | Milieu arithmétique sans débordement de la somme intermédiaire ; même travail que S43, pas un troisième fondement indépendant. |
 | S45 | Projet de norme C++, [memory resources](https://eel.is/c++draft/mem.res) | Contrat standard d'allocation/libération et d'égalité de ressource ; l'adaptateur de quota mesure les octets demandés, pas les métadonnées du système. Même travail que S43/S44. |
+| S46 | Projet de norme C++, [thread storage duration](https://eel.is/c++draft/basic.stc.thread) | Un objet distinct par thread ; ne prouve pas à lui seul la réentrance ni la sûreté des données d'un backend. Même travail que S43–S45. |
+| S47 | Recast 1.6.0, [allocations à la révision retenue](https://github.com/recastnavigation/recastnavigation/blob/6dc1667f580357e8a2154c28b7867bea7e8ad3a7/Recast/Source/RecastAlloc.cpp) | Callbacks globaux sans userdata dans l'amont ; le kernel emploie son pont privé borné et n'intègre pas ces setters. Même projet que S21, pas une source indépendante supplémentaire. |
 
 Les trois sources de chaque proposition désignent des travaux/projets distincts.
 S05 et S06 ne comptent donc jamais ensemble comme deux fondements indépendants
