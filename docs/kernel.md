@@ -179,9 +179,14 @@ réutilisés ; seuls logs/identités sont archivés.
 
 Le kernel compile sept sources de génération Recast v1.6.0 sélectionnées,
 adaptées et épinglées localement. Aucun Detour, téléchargement, hook global
-d'allocateur ou second pathfinder. Le manifeste sépare les sources reprises
-de nos propriétaires ; [provenance, licence et changements](../third_party.md#backend-ground-local).
+d'allocateur ou second pathfinder. Les sources sont intégrées sous
+`src/world/ground/recast`, à la demande de l'utilisateur, avec leur manifeste et
+leur licence ; pas de dossier vendor kernel ni de seconde bibliothèque de navigation
+à distribuer. [Provenance et changements](../third_party.md#backend-ground-local).
 Le SDK installe la notice zlib, pas les headers privés Recast.
+Le [rejeu du déplacement](evidence/ground-source-integration.zip) vérifie les
+empreintes inchangées des sources et les cinq catégories backend sous Windows
+et Linux. Les anciens chemins restent uniquement dans les preuves historiques.
 
 `RecastMemory` reçoit explicitement budget, quota d'octets et ressource PMR.
 La ressource de quota est partagée avec A*, sans déplacer les algorithmes dans

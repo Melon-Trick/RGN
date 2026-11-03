@@ -2,7 +2,7 @@
   "repository": "https://github.com/recastnavigation/recastnavigation",
   "revision": "6dc1667f580357e8a2154c28b7867bea7e8ad3a7",
   "tag": "v1.6.0",
-  "adapter": "tools/vendor/adapt_recast.py",
+  "adapter": "tools/ground/adapt_recast.py",
   "files": [
     {
       "path": "Recast.h",

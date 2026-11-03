@@ -103,7 +103,7 @@ def main():
     source = args.source.resolve(strict=True)
     spec = json.loads((source / "source.json").read_text(encoding="utf-8"))
     assert spec["revision"] == REVISION
-    destination = ROOT / "modules/rgn-kernel/vendor/recast"
+    destination = ROOT / "modules/rgn-kernel/src/world/ground/recast"
     assert destination.resolve().is_relative_to(ROOT)
     destination.mkdir(parents=True, exist_ok=True)
     previous = (json.loads((destination / "manifest.json").read_text(encoding="utf-8"))
@@ -135,7 +135,7 @@ def main():
     records.append({"path": "License.txt", "upstream_blob": spec["license_blob"],
                     "sha256": hashlib.sha256(licence).hexdigest(), "loop_checkpoints": 0})
     manifest = {"repository": "https://github.com/recastnavigation/recastnavigation", "revision": REVISION,
-        "tag": "v1.6.0", "adapter": "tools/vendor/adapt_recast.py", "files": records,
+        "tag": "v1.6.0", "adapter": "tools/ground/adapt_recast.py", "files": records,
         "excluded": ["Detour", "RecastLayers.cpp", "RecastMeshDetail.cpp", "RecastAlloc.cpp", "RecastAssert.cpp"],
         "changes": ["Private namespace and include guards", "Standard placement new",
                     "No global allocator/assert override APIs", "Loop credits in cpp, cleanup excluded",

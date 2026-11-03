@@ -38,6 +38,9 @@ supersede all previous single-agent retirement and architecture mandates.
 - No production dependency on an external GitHub project, submodule or source
   download during build/runtime. Reviewed source may be integrated locally with
   revision, provenance, modification record and required licences/notices.
+  Integrate retained navigation implementations into their owning feature's
+  source package, not a kernel vendor tree. Keep upstream rights/provenance
+  identifiable there; moving source never removes licence obligations.
   Closed-source development does not remove existing upstream rights. A future
   open-source release is undecided. Do not change repository visibility or remove
   existing licences; settle new-code licensing before its first implementation.

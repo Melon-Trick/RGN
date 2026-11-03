@@ -18,7 +18,7 @@ leurs notices au motif que l’ancienne bibliothèque ne compile plus.
 
 ## Backend Ground local
 
-`modules/rgn-kernel/vendor/recast` reprend Recast Navigation v1.6.0, commit
+`modules/rgn-kernel/src/world/ground/recast` reprend Recast Navigation v1.6.0, commit
 `6dc1667f580357e8a2154c28b7867bea7e8ad3a7`, licence zlib conservée dans
 `License.txt` et installée avec le SDK. Sept sources de génération polygonale
 et trois headers sont retenus ; Detour, layers, detail mesh et les implémentations
@@ -26,13 +26,14 @@ amont des hooks globaux d'allocation/assertion sont exclus. Aucun téléchargeme
 ne fait partie du build ou du runtime.
 
 Le manifeste enregistre blobs Git et SHA-256 amont, empreintes adaptées et
-modifications. `tools/vendor/adapt_recast.py` reproduit l'adaptation depuis des
+modifications. `tools/ground/adapt_recast.py` reproduit l'adaptation depuis des
 blobs explicitement fournis et vérifiés, sans réseau. Namespace/guards privés,
 placement new standard, checkpoints de travail et initialisation du contour
 avant publication de son compteur sont signalés comme modifications ; les notices
 amont restent présentes. Le pont mémoire privé reçoit ses ressources du propriétaire
 Ground, sans `rcAllocSetCustom` ni fallback malloc. Ce code n'est pas une API
-Recast publique ; voir [les limites et validations](docs/kernel.md#backend-ground-prive-t08-en-cours).
+Recast publique. À la demande de l'utilisateur, il appartient aux sources Ground,
+sans dossier vendor kernel ; licence et provenance restent conservées. Voir [les limites et validations](docs/kernel.md#backend-ground-prive-t08-en-cours).
 
 ## Matériaux Studio et provenance du moteur retiré
 

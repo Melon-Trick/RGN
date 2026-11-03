@@ -6,12 +6,12 @@ include(CMakePackageConfigHelpers)
 
 # Private, locally retained generation only: no Detour search or remote fetch.
 set(recastSources
-    vendor/recast/Recast.cpp vendor/recast/RecastArea.cpp vendor/recast/RecastContour.cpp
-    vendor/recast/RecastFilter.cpp vendor/recast/RecastMesh.cpp
-    vendor/recast/RecastRasterization.cpp vendor/recast/RecastRegion.cpp)
+    src/world/ground/recast/Recast.cpp src/world/ground/recast/RecastArea.cpp src/world/ground/recast/RecastContour.cpp
+    src/world/ground/recast/RecastFilter.cpp src/world/ground/recast/RecastMesh.cpp
+    src/world/ground/recast/RecastRasterization.cpp src/world/ground/recast/RecastRegion.cpp)
 add_library(rgn_ground_backend OBJECT ${recastSources})
 target_compile_features(rgn_ground_backend PRIVATE cxx_std_20)
-target_include_directories(rgn_ground_backend PRIVATE vendor/recast src/world/ground include)
+target_include_directories(rgn_ground_backend PRIVATE src/world/ground/recast src/world/ground include)
 set_target_properties(rgn_ground_backend PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 # One native owner for the shared world geometry. Domain builders and consumers
@@ -19,7 +19,7 @@ set_target_properties(rgn_ground_backend PROPERTIES POSITION_INDEPENDENT_CODE ON
 add_library(rgn_kernel STATIC src/world/geometry.cpp
     src/planning/search/a_star.cpp src/planning/search/registry.cpp
     src/world/ground/recast_context.cpp $<TARGET_OBJECTS:rgn_ground_backend>)
-target_include_directories(rgn_kernel PRIVATE vendor/recast)
+target_include_directories(rgn_kernel PRIVATE src/world/ground/recast)
 add_library(RGN::Kernel ALIAS rgn_kernel)
 set_target_properties(rgn_kernel PROPERTIES EXPORT_NAME Kernel)
 target_compile_features(rgn_kernel PUBLIC cxx_std_20)
@@ -47,7 +47,7 @@ install(FILES "${CMAKE_CURRENT_BINARY_DIR}/RGNKernelConfig.cmake"
     "${CMAKE_CURRENT_BINARY_DIR}/RGNKernelConfigVersion.cmake"
     DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/RGNKernel")
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../LICENSE" DESTINATION "${CMAKE_INSTALL_DATADIR}/rgn")
-install(FILES vendor/recast/License.txt DESTINATION "${CMAKE_INSTALL_DATADIR}/rgn/recast")
+install(FILES src/world/ground/recast/License.txt DESTINATION "${CMAKE_INSTALL_DATADIR}/rgn/recast")
 export(EXPORT RGNKernelTargets NAMESPACE RGN::
     FILE "${CMAKE_CURRENT_BINARY_DIR}/RGNKernelTargets.cmake")
 
@@ -70,7 +70,7 @@ if(BUILD_TESTING)
     endforeach()
     find_package(Threads REQUIRED)
     add_executable(rgn.recast-contracts tests/recast_backend_tests.cpp)
-    target_include_directories(rgn.recast-contracts PRIVATE vendor/recast src/world/ground)
+    target_include_directories(rgn.recast-contracts PRIVATE src/world/ground/recast src/world/ground)
     target_link_libraries(rgn.recast-contracts PRIVATE RGN::Kernel Threads::Threads)
     set(RGN_BACKEND_TEST_TIMEOUT 30 CACHE STRING "Seconds allowed for each private backend contract")
     foreach(category generation ownership aborts isolation contracts)
@@ -83,7 +83,7 @@ if(BUILD_TESTING)
         add_executable(rgn.backend-sanitized EXCLUDE_FROM_ALL tests/recast_backend_tests.cpp
             src/world/ground/recast_context.cpp ${recastSources})
         target_compile_features(rgn.backend-sanitized PRIVATE cxx_std_20)
-        target_include_directories(rgn.backend-sanitized PRIVATE include vendor/recast src/world/ground)
+        target_include_directories(rgn.backend-sanitized PRIVATE include src/world/ground/recast src/world/ground)
         target_compile_options(rgn.backend-sanitized PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(rgn.backend-sanitized PRIVATE -fsanitize=address,undefined)
         target_link_libraries(rgn.backend-sanitized PRIVATE Threads::Threads)

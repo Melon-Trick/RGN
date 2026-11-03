@@ -96,16 +96,16 @@ def documents():
 
 
 def grounding():
-    vendor = ROOT / "modules/rgn-kernel/vendor/recast"
-    if vendor.exists():
-        manifest = json.loads((vendor / "manifest.json").read_text(encoding="utf-8"))
+    backend = ROOT / "modules/rgn-kernel/src/world/ground/recast"
+    if backend.exists():
+        manifest = json.loads((backend / "manifest.json").read_text(encoding="utf-8"))
         listed = set()
         for item in manifest["files"]:
             name = item["path"]
-            assert Path(name).name == name and name not in listed, "Invalid/duplicate vendor path"
+            assert Path(name).name == name and name not in listed, "Invalid/duplicate backend path"
             listed.add(name)
-            assert hashlib.sha256((vendor / name).read_bytes()).hexdigest() == item["sha256"], name
-        assert {p.name for p in vendor.iterdir() if p.is_file()} == listed | {"manifest.json"}
+            assert hashlib.sha256((backend / name).read_bytes()).hexdigest() == item["sha256"], name
+        assert {p.name for p in backend.iterdir() if p.is_file()} == listed | {"manifest.json"}
     sources = (ROOT / "docs/research/refoundation_sources.md").read_text(encoding="utf-8")
     proposals = []
     for line in (ROOT / "cahier_des_charges.md").read_text(encoding="utf-8").splitlines():

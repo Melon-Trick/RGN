@@ -22,7 +22,7 @@ de test T07 ou qualifier une exécution physique à partir de seule connectivit�
   correspondant au corpus Recast retenu, puis sélectionner le code de génération
   utile après revue des licences, symboles et allocateurs. Intégration locale
   épinglée, sans téléchargement au build/runtime, sans second solveur Detour
-  concurrençant A*. Les vendors restent distincts du code propriétaire.
+  concurrençant A*. Les sources reprises restent identifiables par leur provenance.
   Réutiliser les matériaux existants quand pertinents, pas l'ancien moteur.
   Sources : S21/S03/S18 ; provenance/licence : S26/S27/S28.
 - **D02 — Géométrie partagée et précision explicite.** Entrées en triangles
@@ -92,14 +92,45 @@ puis ASan/UBSan. Aucun quota ni test n'est affaibli pour admettre ce cas.
 
 ### Prochaine action
 
-La sélection privée et son propriétaire mémoire sont validés dans leur périmètre
-(onze tests ciblés sur deux OS, cinq catégories ASan/UBSan). Le crash de contour
-et la correction restent dans les preuves. Terminer la vérification des packages,
-commiter/pousser cette unité ; T08 demeure ouvert.
+La sélection privée et son propriétaire mémoire sont validés et poussés dans
+leur périmètre (onze tests ciblés sur deux OS, cinq catégories ASan/UBSan).
+Le crash de contour et la correction restent dans les preuves. Qualifier et
+commiter séparément l'intégration demandée sous les sources Ground ; T08 reste ouvert.
 Implémenter ensuite la façade publique triangle → topologie Ground → requête A*,
 avec repère/precision/configuration/revision explicites ; qualifier puis documenter
 les preuves dans `docs/kernel.md`, commiter/pousser chaque unité cohérente.
 Ne pas commencer un framework ou copier l'ensemble du dépôt amont par commodité.
+
+### Façade Ground à réaliser dans cette tâche
+
+Le builder reçoit triangles doubles empruntés, origine et axe vertical déclarés,
+bounds locaux, réglages complets et quotas temporaires/retenus distincts. Le
+premier repère accepte les six axes cardinaux, par permutation/signement sans
+normalisation implicite ; les repères arbitraires resteront non exposés jusqu'à
+qualification. Refuser la conversion float si son erreur dépasse la limite
+publique ; distinguer cette erreur de la discrétisation voxel/contour.
+Le candidat est immuable et possède sommets, coins/voisins, centres et provenance,
+sans garder les entrées ou les temporaires Recast. Un contrat GroundBuilder
+substituable possède la construction ; le backend Recast est son implémentation.
+La ressource amont survit au candidat, le budget seulement à l'appel de build.
+Les octets dynamiques retenus sont plafonnés séparément du contrôle fixe, mesuré.
+
+L'adaptateur SearchSpace emprunte ce candidat et un but polygonal, sans recherche
+ou géométrie copiée. Coût métrique entre centres, borne heuristique nulle
+explicite, connexions uniquement issues du mesh : ceci teste la connectivité,
+pas une marche physique. La révision composite du problème reste fournie par
+son propriétaire (mesh/but/modèles/coûts) selon le contrat commun. Une nouvelle
+géométrie produit un nouveau candidat ; aucune mutation du mesh emprunté.
+Alternatives écartées : garder les temporaires/budget dans chaque résultat,
+exposer les pointeurs Recast, cacher des coordonnées absolues float ou ajouter
+Detour. Application D02–D05 ; fondements S21/S18/S03, précision S41/S42/S43,
+recherche S07/S36/S40. Aucun nouveau contrat de mouvement physique n'est déduit.
+
+L'utilisateur demande l'intégration du code repris dans les sources, sans dossier
+vendor kernel. `src/world/ground/recast` appartient au propriétaire Ground ; le
+manifeste/licence et les avis d'altération restent conservés. L'outil suit ce
+propriétaire sous `tools/ground`. Le déplacement ne change pas les octets des
+algorithmes : vérifier les empreintes et requalifier le graphe de build.
 
 ### Cinq catégories ciblées
 
