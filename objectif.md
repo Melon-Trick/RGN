@@ -1,76 +1,67 @@
 # Objectif RGN
 
 Conduire la refonte définie dans le [cahier des charges](cahier_des_charges.md),
-selon [l’organisation approuvée](docs/architecture.md), avec un petit noyau,
+selon [l'organisation approuvée](docs/architecture.md), avec un petit noyau,
 des sous-projets Gradle et une première tranche verticale qualifiée.
 
-## Tâche courante — T04 : reprendre les bases utiles du Studio de test
+## Tâche courante — T05 : définir les contrats de la première tranche navigable
 
 ### Contexte et périmètre
 
-L’utilisateur demande de reprendre l’ancien Studio et de l’adapter au nouveau
-produit. Le [socle Gradle/CMake](docs/build.md) est qualifié ; le kernel ne porte
-encore que son identité de build, aucune navigation. La première tranche Studio
-doit être exécutable et reconnaître honnêtement cette limite, sans rattacher
-les anciens runners, contrôleurs, CBS ou réservations.
+Le [build](docs/build.md) et le [shell Studio](docs/studio.md) sont réalisés
+dans leurs périmètres documentés. Le kernel ne possède encore aucun graphe,
+mouvement ou solveur ; Studio n'affiche pas de scène 3D. L'organisation approuvée
+ne suffit pas à choisir les contrats publics. Définir une petite tranche concrète
+avec l'utilisateur avant d'implémenter les propriétaires métier ou bindings.
 
-### Décisions et raisons
+### Contraintes et décisions autorisées
 
-- **D01 — Reprise sélective.** Reprendre fenêtre, docking et fondations de rendu
-  utiles ; examiner les sources conservées avant portage. Conserver licences et
-  provenance des adaptations. Demande utilisateur ; frontières : S18/S21/S03.
-- **D02 — Nouveau kernel comme dépendance.** Ajouter `rgn-studio` au graphe avec
-  sa première cible fonctionnelle. Réutiliser l’adaptateur Gradle/CMake et le
-  nouveau target kernel ; aucun SDK parallèle caché. Accord T02, S15/S16/S17.
-- **D03 — Adaptateur graphique distinct de l’application.** Un propriétaire
-  applicatif porte état et cycle init/frame/event/cleanup, sans singleton
-  d’autorité. Les snapshots locaux ImGui/Sokol restent épinglés et leurs headers
-  ne sont pas modifiés. Source S18 ; relever les contrats et exemples des snapshots
-  et ajouter leurs références précises avant l’intégration.
-- **D04 — Capacités réelles.** Pas de fausses routes ni d’anciennes capacités
-  affichées comme opérationnelles. Porter shell/rendu/inspection, puis raccorder
-  édition et scénarios aux contrats nouveaux. Une fenêtre ouverte ne qualifie
-  pas un Studio de navigation entièrement porté.
-- **D05 — Stockage et retrait.** Une seule copie des vendors actifs : déplacer
-  plutôt que dupliquer. Les autres références restent des matériaux de portage.
-  Supprimer les chemins remplacés après validation et actualiser explicitement
-  la conservation sans masquer de modifications de code.
+- Kernel générique ; Minecraft est un premier hôte, pas son modèle interne
+  imposé. Mouvements fournis par l'hôte, avec validation géométrique/physique
+  explicitée. L'hôte garde l'exécution physique.
+- Séparer description, prédiction/validation, choix d'un parcours et application
+  observée. Une suite d'endpoints ne garantit pas la validité entre ceux-ci.
+  Fondements : S01/S02/S03.
+- Registres par famille et configuration commune/profil/requête demandés ;
+  ownership, précision, révisions et quotas à proposer sans restaurer l'ancienne
+  ABI ni imposer l'ancien framework.
+- Studio consomme ces contrats, sans solveur alternatif. Garder son propriétaire
+  de fenêtre et sa frontière de vue. Fondements : S18/S21/S03.
+- Démonstration complète et mesurée avant multiplication des modes. Multi-agent
+  et très longue distance restent des exigences globales, sans imposer leur
+  réalisation complète à ce premier incrément.
 
-- **D06 — Dépendance native explicite.** Exposer le package CMake kernel comme
-  artifact Gradle construit par son producteur. Studio le consommera sans chemin
-  de cache deviné, second kernel ou copie de SDK. L’adaptateur partage un port
-  typé de définitions CMake. Sources S15/S16/S18 et la documentation Gradle des
-  artifacts inter-projets ; qualifier un consommateur CMake réel avant Studio.
+### Choix à proposer, pas encore implémentés
 
-Les identifiants de sources renvoient au [dossier de recherche](docs/research/refoundation_sources.md).
+1. Géométrie/révisions : comparer snapshot immuable borné et vue empruntée à
+   l'hôte, sans copie complète obligatoire par requête. Sources S03/S12/S18.
+2. Mouvement extensible : état requis, possibilités, coût/durée, validation du
+   trajet continu, refus typés et travail limité. Examiner S01/S02/S03 ; ne pas
+   confondre liens statiques et simulateur universel.
+3. Résultats inspectables : parcours, refus, métriques et provenance sans format
+   disque imposé au runtime. Précision longue distance à discuter. S03/S07/S18.
+4. Premier scénario : mouvements, édition géométrique, changement du monde,
+   ressources et réponse aux limites. Ne pas inventer d'objectifs approuvés.
 
-Précisions de réalisation : le propriétaire de fenêtre emprunte une `IStudioView`
-pendant l’appel synchrone (Windows/Linux), sans singleton. Les commandes de la vue
-restent typées. Les réglages de fenêtre/police/capture viennent de l’unique
-`modules/rgn-studio/config/settings.json`, générés en C++ et surchargeables par
-CLI ; aucun défaut comportemental n’est recopié dans les consommateurs.
-Les captures sont optionnelles, bornées en CPU/fichier séparément (driver exclu),
-et imposent une fin automatique explicite. Sources D03 : S18/S33/S34 ; le contrat
-exact est celui des snapshots locaux. Le backend Metal n’est pas prétendu porté.
+Les sources sont dans [le catalogue](docs/research/refoundation_sources.md).
+Relire les travaux pertinents et alternatives avant de figer une proposition.
+Expliquer chaque nouveau choix ici et obtenir la revue demandée.
 
 ### Prochaine action
 
-La première tranche est réalisée et [documentée](docs/studio.md). Les essais ont
-révélé puis vérifié deux corrections : runtimes du compilateur exact présents
-auprès du binaire Windows (sources S16/S31/S33), fermeture asynchrone interdisant
-une seconde capture (contrats locaux S18/S33/S34). Timeout des tests configurable,
-aucun budget de navigation changé. Le lanceur construit avant lancement.
-Archiver les preuves finales, vérifier la préservation des vendors et commiter
-cette unité avant de remplacer ce contexte par les contrats de la prochaine tranche.
+Préparer une proposition courte Studio → kernel → résultat → inspection,
+avec les données possédées/empruntées à chaque frontière. Examiner les matériaux
+de rendu/édition pour reprendre les calculs utiles et retirer les chemins
+remplacés, sans reconnecter les anciens runners. Faire revoir les contrats,
+puis implémenter la tranche approuvée.
 
-### Critères de validation ciblés
+### Critères de fin de conception
 
-1. Cible Studio compilée contre le nouveau kernel, avec sources tierces locales.
-2. Démarrage, rendu et fermeture réels ; absence de référence à l’ancien Engine.
-3. Capacités non portées explicites et erreurs de lancement honnêtes.
-4. Aucun fichier/cache de navigation implicite ; sorties de test optées et bornées.
-5. Licences, fixtures et profilage conservés ; pas de double vendor.
+1. Contrats et responsabilités compris et revus avec l'utilisateur.
+2. Parcours concret, hypothèses physiques et refus définis.
+3. Ownership, révisions, unités, quotas et callbacks explicités.
+4. Trois à cinq catégories de validation ciblée et mesures choisies.
+5. Aucun nouveau framework, binding ou algorithme créé avant cet arbitrage.
 
-Cette première tranche ne qualifiera pas les scénarios de navigation, l’édition
-complète, les bindings ou les performances. Documenter les éléments portés et
-limites dans `docs/`, puis remplacer ce contexte par la prochaine tâche utile.
+Documenter la décision retenue dans `docs/`, puis remplacer cette tâche par
+sa réalisation. Le backlog global reste dans [remaining.md](remaining.md).
