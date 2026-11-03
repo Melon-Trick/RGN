@@ -1,5 +1,12 @@
 # Mandat permanent de revue et de refactorisation
 
+Décision produit prioritaire du **3 novembre2026** : [V1 à agent unique](docs/v1_single_agent.md).
+Les anciennes obligations de livraison multi-agent sont retirées, sans devenir
+des réussites. Supprimer leur code et leurs consommateurs ; garder les contrats
+individuels précis et les mécanismes génériques effectivement utilisés. Les cinq
+contrats ci-dessous restent obligatoires pour la navigation individuelle. Les
+descriptions collectives antérieures ne justifient plus de conserver du code V2.
+
 Décision utilisateur du **29 septembre 2026**, suivie sous **ARCH-001**.
 Ce document fixe les exigences du développement courant et de la remise en ordre
 du projet. Il ne certifie pas que le code existant les respecte déjà.

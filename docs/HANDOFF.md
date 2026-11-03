@@ -1,5 +1,12 @@
 # Reprendre RGN
 
+**Priorité nouvelle : [V1 à agent unique](v1_single_agent.md)**, décision du3novembre2026.
+Le retrait C++/C/Java/Studio de CBS, réservations, formations, trafic et foules
+est en cours. Arrêter les anciennes campagnes collectives ; ne pas confondre
+retrait de périmètre et résolution. Les états ci-dessous sont à réconcilier.
+Le dernier diagnostic scratch multi-agent a été retiré après vérification de la
+restitution exacte des sources/objets ; aucune hypothèse n'a été intégrée.
+
 Le [garde numérique du reçu ABI](../test/benchmarks/reports/receipt-numeric-baseline-20261103/README.md)
 inclut son seul initialiseur structurel absent :165 entrées, aucun réglage ajouté.
 Le garde et16 tests Python exacts par OS passent ; aucune qualification globale.

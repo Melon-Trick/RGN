@@ -1,5 +1,10 @@
 # Diagnostics ouverts
 
+Priorité du3novembre2026 : [retrait multi-agent pour V1](docs/v1_single_agent.md),
+en cours. Les constats CBS/foules et leurs seuils ci-dessous sont historiques et
+ne conditionnent plus la livraison V1 ; ils ne sont pas déclarés corrigés. Les
+dettes individuelles et celles du retrait restent à qualifier sous ARCH-001.
+
 État du **3 novembre 2026**, avec les
 [résultats Studio limités](test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
 Ce document distingue défaut reproduit, limite contractuelle et validation

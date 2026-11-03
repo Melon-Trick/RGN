@@ -13,6 +13,20 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
 
 ## Working agreement
 
+- Current product scope (3 November, explicit user decision): V1 navigates one
+  agent. Remove CBS/MAPF, reservations, formations, traffic, crowds, collective
+  preparation/publication and their C/C++/Java/Studio consumers, controls, schemas,
+  tools and obsolete tests. Do not retain disabled implementations or public stubs
+  for V2. This supersedes the previous multi-agent delivery order and CBS closure
+  criteria. Retired requirements are withdrawn, never reported as solved.
+  Keep precise individual navigation, world/source validity, typed refusals,
+  explicit budgets, atomic admission and host acknowledgement. Preserve reusable
+  contracts and mechanisms only where individual consumers still use them.
+  Cardinality belongs to runtime admission/composition, not search or geometry
+  algorithms. Future V2 coordination must compose these services independently;
+  do not implement it or add speculative extension scaffolding during this removal.
+  See [the V1 scope](docs/v1_single_agent.md). Finish the removal across products
+  before claiming that V1 is single-agent; admission guards alone are insufficient.
 - Hard-coded behavioral settings are forbidden. Users choose speeds, tolerances,
   distances, weights, horizons and budgets through the owning public configuration;
   omitted values use defaults from `config/navigation.schema.json` and its generated
@@ -91,20 +105,11 @@ do not maintain a separate closed-ticket archive. Preserve useful regression tes
 - Communicate briefly in French. Continue authorized work without repeatedly asking to proceed.
 - Work with a single agent. Do not restart delegation or parallel agents unless the user
   explicitly asks again. Prefer small, validated commits and bounded validation scopes.
-- Current user priority (22 October): restructure production architecture first,
-  without new features until the requested composition/ownership restructuring
-  is qualified. This supersedes the 30 September feature-first order. Work alone;
-  preserve existing semantics, budgets, C++/C/Java/Studio parity and useful regressions.
-  Park pending functional changes separately. After this restructuring, resume
-  PLAN-001 one workstream at a time: congestion/reservations, incremental routing/
-  flow fields, formations/CBS, GPU. ARCH-001/PLAN-001 remain open until evidenced.
-- CBS delivery scope (14 October): the user accepts the validated bounded mode
-  as the operational qualification. Solving the eight large exact optima and
-  exhausting every optimization are no longer closure requirements. Preserve
-  exact-mode contracts/tests and recorded refusals; do not report those cases as
-  solved, silently fall back, raise defaults or weaken collision/quality checks.
-  See [docs/cbs_delivery_scope.md](docs/cbs_delivery_scope.md). Resume the other
-  PLAN-001 workstreams in the agreed order; PLAN-001/ARCH-001 remain partial.
+- Current priority: perform the V1 single-agent retirement alone, in coherent
+  validated commits. Preserve individual semantics, budgets, C++/C/Java/Studio
+  parity and useful individual regressions. Do not resume congestion, CBS or crowd
+  optimization campaigns. Prior CBS qualification is historical, not V1 scope.
+  ARCH-001 remains open until the removal and individual contracts are evidenced.
 - Use [docs/frameworks.md](docs/frameworks.md) to find shared services and their
   owning helpers. Keep that map current when moving a framework. C transport code
   belongs to the feature subpackages documented in [modules/rgn-engine/src/ffi/readme.md](modules/rgn-engine/src/ffi/readme.md);

@@ -1,5 +1,11 @@
 # Tickets actifs
 
+Priorité produit du3novembre2026 : [V1 à agent unique](docs/v1_single_agent.md).
+Le retrait multi-agent est en cours sous ARCH-001/PLAN-001 ; CBS, réservations,
+formations, foules et coordinations ne sont plus des livrables V1. Les états
+collectifs ci-dessous sont historiques pendant la réconciliation, pas des
+exigences à continuer ni des points résolus. Le code n'est pas encore retiré.
+
 État du **3 novembre 2026** ; migration RGN, suivi physique et consommation des
 conflits Studio [qualifiés dans leurs périmètres](test/benchmarks/reports/studio-coordination-maps-20261003/README.md).
 **11 tickets actifs ; aucun clos par ces lots.**

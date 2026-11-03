@@ -1,5 +1,11 @@
 # Stratégie et décisions de développement
 
+Décision prioritaire du3novembre2026 : [V1 à agent unique](docs/v1_single_agent.md).
+Retirer les couches multi-agent et leurs consommateurs ; conserver les contrats
+individuels précis, les budgets explicites et les propriétaires substituables
+utiles à une future V2. Ne pas reprendre l'ancien ordre congestion/CBS/foules.
+Le retrait est en cours ; aucun code collectif n'est conservé comme objectif V1.
+
 Consolidation du **3 novembre 2026**. Ce document porte les décisions et objectifs,
 pas un journal de livraison. [tickets.md](tickets.md) est l'état courant,
 [remaining.md](remaining.md) les actions, [debt.md](debt.md) les diagnostics.

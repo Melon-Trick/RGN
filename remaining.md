@@ -1,5 +1,12 @@
 # Travail restant — RGN
 
+Périmètre remplacé par décision utilisateur du3novembre2026 :
+[V1 à agent unique](docs/v1_single_agent.md). Le retrait de CBS et des fonctions
+collectives est une migration en cours, pas une clôture de leurs anciens échecs.
+Le compteur128/222 ci-dessous est historique ; la liste est à réconcilier avec
+les retraits effectifs et les obligations individuelles conservées. Ne plus
+reprendre les optimisations de foules ou les anciens objectifs collectifs.
+
 État du **3 novembre 2026**. Ce document suit des actions et des périmètres
 qualifiés ; les mesures citées restent celles de leurs rapports datés.
 [Prise en main et rejeux](docs/HANDOFF.md).
