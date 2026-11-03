@@ -12,8 +12,9 @@ moteur, créer de solveur factice ou sélectionner prématurément un binding.
 - Un adaptateur natif commun vit dans `gradle/native.gradle.kts`. Il réutilise
   `CMAKE_COMMAND`, le générateur et le compilateur du cache ; les surcharges
   explicites servent à l’initialisation ou à une migration volontaire.
-- C++20 est propagé par `RGN::Kernel`. La cible est pour l’instant une interface
-  de build et de headers, pas une bibliothèque de navigation. Son consommateur
+- C++20 est propagé par `RGN::Kernel`. À T03, la cible était une interface
+  de build et de headers. [Depuis T06](kernel.md), elle compile la géométrie
+  commune, sans encore livrer de navigation. Son consommateur
   utilise `std::span` sans demander lui-même le standard. Sources S18/S31/S32.
 - L’identité privée initiale `0.1.0` appartient au projet CMake ; `version.h` est
   généré depuis cette unique déclaration. Aucun réglage de navigation n’est ajouté.
@@ -62,6 +63,8 @@ Racine Gradle : `build/gradle/root`. Produit :
 externe. Les échecs ne déclenchent aucune suppression ou copie de sources.
 La configuration, la compilation et CTest partagent l’environnement runtime du
 compilateur : nécessaire aux outils enfants et binaires MinGW sous Windows.
+L'adaptateur conserve une seule entrée de chemin, y compris quand Windows
+fournit `Path` au lieu de `PATH` ; [refus puis validation ciblée](kernel.md#validation-ciblée).
 
 ## Validation T03 — cinq catégories
 

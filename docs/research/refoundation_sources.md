@@ -1,8 +1,9 @@
 # Sources du cahier des charges
 
 Consultation du 3 novembre 2026. Les groupes P01–P06 du
-[cahier des charges](../../cahier_des_charges.md) sont des propositions de synthèse,
-pas des architectures approuvées. Une source prouve seulement les faits indiqués.
+[cahier des charges](../../cahier_des_charges.md) sont des propositions de synthèse ;
+le périmètre retenu est dans [les contrats approuvés](../navigation.md).
+Une source prouve seulement les faits indiqués.
 Les références ne constituent pas une décision d’intégration de bibliothèque.
 
 | ID | Source primaire | Apport et limite |
@@ -50,6 +51,7 @@ Les références ne constituent pas une décision d’intégration de bibliothè
 | S41 | Godot, [Large world coordinates](https://docs.godotengine.org/en/stable/tutorials/physics/large_world_coordinates.html) | Perte de précision avec l'éloignement et compromis des coordonnées doubles ; les coûts annoncés dans Godot ne sont pas des mesures RGN. |
 | S42 | Epic, [Large World Coordinates](https://dev.epicgames.com/documentation/en-us/unreal-engine/large-world-coordinates-in-unreal-engine-5) | Frontières de précision double/float dans un moteur ; aucune dépendance Unreal ni garantie de précision illimitée pour RGN. |
 | S43 | Projet de norme C++, [numeric_limits members](https://eel.is/c++draft/numeric.limits.members) | Capacités numériques et epsilon à distinguer des tolérances physiques configurées ; le type double ne suffit pas à qualifier une distance universelle. |
+| S44 | Projet de norme C++, [midpoint](https://eel.is/c++draft/numeric.ops.midpoint) | Milieu arithmétique sans débordement de la somme intermédiaire ; même travail que S43, pas un troisième fondement indépendant. |
 
 Les trois sources de chaque proposition désignent des travaux/projets distincts.
 S05 et S06 ne comptent donc jamais ensemble comme deux fondements indépendants
@@ -57,7 +59,7 @@ d’une même proposition. Un même résultat mathématique doit être relu au n
 du papier avant de revendiquer sa garantie dans un futur contrat RGN.
 
 Les choix du support, du transport et du générateur de bindings restent **ouverts** :
-la proposition courante est dans `objectif.md`, à revoir avant réalisation.
+ces arbitrages sont dans le cahier des charges, à revoir avant réalisation.
 Aucun outil n’est sélectionné sans comparaison dédiée et trois sources pertinentes.
 Le fichier `docs/edgn/steering.txt` appartient à l’utilisateur ; son inventaire est
 une exigence de discussion, pas une preuve scientifique ni 126 algorithmes livrés.

@@ -4,13 +4,15 @@ project(RGNKernel VERSION 0.1.0 LANGUAGES CXX)
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 
-# The first kernel target carries build/public-header contracts only. It does
-# not advertise navigation capabilities or manufacture a dummy runtime library.
-add_library(rgn_kernel INTERFACE)
+# One native owner for the shared world geometry. Domain builders and consumers
+# link this target; they do not compile their own copies of kernel sources.
+add_library(rgn_kernel STATIC src/world/geometry.cpp)
 add_library(RGN::Kernel ALIAS rgn_kernel)
 set_target_properties(rgn_kernel PROPERTIES EXPORT_NAME Kernel)
-target_compile_features(rgn_kernel INTERFACE cxx_std_20)
-target_include_directories(rgn_kernel INTERFACE
+target_compile_features(rgn_kernel PUBLIC cxx_std_20)
+set_target_properties(rgn_kernel PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_include_directories(rgn_kernel PUBLIC
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
     "$<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/include>"
     "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
 
@@ -24,6 +26,7 @@ write_basic_package_version_file("${CMAKE_CURRENT_BINARY_DIR}/RGNKernelConfigVer
 install(TARGETS rgn_kernel EXPORT RGNKernelTargets)
 install(EXPORT RGNKernelTargets NAMESPACE RGN:: DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/RGNKernel")
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/include/rgn/version.h" DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn")
+install(FILES include/rgn/world/geometry.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/world")
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/RGNKernelConfig.cmake"
     "${CMAKE_CURRENT_BINARY_DIR}/RGNKernelConfigVersion.cmake"
     DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/RGNKernel")
@@ -38,4 +41,9 @@ if(BUILD_TESTING)
     add_executable(rgn.kernel-build-contract tests/package/main.cpp)
     target_link_libraries(rgn.kernel-build-contract PRIVATE RGN::Kernel)
     add_test(NAME rgn.kernel-build-contract COMMAND rgn.kernel-build-contract)
+    add_executable(rgn.geometry-contracts tests/geometry_tests.cpp)
+    target_link_libraries(rgn.geometry-contracts PRIVATE RGN::Kernel)
+    foreach(category vectors admission bounds triangles numerics)
+        add_test(NAME "rgn.geometry-${category}" COMMAND rgn.geometry-contracts "${category}")
+    endforeach()
 endif()

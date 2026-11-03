@@ -34,23 +34,30 @@ ou une navigation à partir de ces seules primitives.
   mémoire bornée par les valeurs. Toute opération arithmétique conserve ses
   limites de représentation ; ne pas promettre une géométrie exacte universelle.
   Alternatives : types de rendu float ou copies par domaine. S18/S41/S42/S43.
+  `std::hypot` et une mise à l'échelle calculent norme/direction sans former les
+  carrés bruts ; `std::midpoint` évite la somme débordante (contrat S44). Ce sont
+  des choix de robustesse numérique, sans gain de performance mesuré revendiqué.
 - **D04 — Un vrai package natif.** La première implémentation rend `RGN::Kernel`
   compilable/livable, avec les mêmes exports et usages C++20. Qualifier le
   consommateur installé et le lien direct Studio après cette évolution de cible,
   sans lancer leurs campagnes fonctionnelles. Sources : S15/S16/S17.
+  Le premier essai Windows a exposé le conflit d'environnement `Path`/`PATH`.
+  L'adaptateur partagé conserve désormais une seule entrée avec le compilateur
+  en tête ; preuve avant/après dans les logs ciblés, sans copie de runtime par test.
 
 ### Prochaine action
 
-Implémenter ces valeurs et leur admission, puis vérifier les contrats numériques
-et les consommateurs directs. Réutiliser les arbres Windows/Linux existants.
-Documenter preuves/limites, commiter/pousser ce lot, puis passer au propriétaire
-commun des ressources et de la recherche A* ; aucun moteur Ground/Volume parallèle.
+Les valeurs et leurs cinq catégories passent sous Windows et Linux, ainsi que
+les consommateurs installés ; Studio est reconstruit et son aide exécutée.
+[Réalisation et preuves](docs/kernel.md). Commiter/pousser ce lot, puis remplacer
+ce contexte par le propriétaire commun des ressources et de la recherche A*,
+sans moteur Ground/Volume parallèle. Aucun parcours navigable n'est encore qualifié.
 
 ### Cinq catégories ciblées
 
 1. Opérations vectorielles et norme/unité sans seuil comportemental implicite.
 2. Admission des bornes : ordonnées, dégénérées, inversées, NaN/inf.
-3. Centre, fusion, inclusion et expansion sous contrat explicite.
+3. Centre, fusion, inclusion et contact des enveloppes sous contrat explicite.
 4. Enveloppes de triangles : transformations, dégénérescence et données invalides.
 5. Précision : grandes translations, très grandes/petites normes, dépassements
    explicites ; build/lien du package et consommateurs directs sur les OS disponibles.

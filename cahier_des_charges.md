@@ -83,10 +83,12 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
   de domaine cohésives. Cette approbation autorise la réalisation ; elle ne
   certifie ni les futurs algorithmes ni leurs performances.
 
-## 2. Propositions à discuter — aucune architecture figée
+## 2. Propositions initiales et périmètre retenu
 
-Les propositions suivantes synthétisent les sources ; aucune publication ne
-valide à elle seule l’architecture de RGN. Les références détaillées et leurs
+Les propositions suivantes synthétisent les sources. L'organisation T02 et les
+[contrats T05](docs/navigation.md) ont depuis été approuvés dans leur périmètre ;
+les autres arbitrages restent ouverts. Aucune publication ne valide à elle seule
+l’architecture de RGN. Les références détaillées et leurs
 limites sont dans le [dossier de recherche](docs/research/refoundation_sources.md).
 
 | ID | Proposition, sans décision d’implémentation | Fondements distincts |

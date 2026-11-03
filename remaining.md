@@ -14,6 +14,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   package autonome sur deux OS, incrémentalité, refus sans perte et clean borné.
 - [ ] Définir et qualifier les contrats d’exécution, de ressources et d’extensions
   de ces propriétaires ; l’organisation des dossiers ne les prouve pas.
+  [Contrats approuvés](docs/navigation.md), [premières valeurs communes qualifiées](docs/kernel.md).
+  Ressources, recherche, mouvements et parcours complets restent à réaliser.
 - [ ] Choisir ensemble le contrat et la génération des bindings, leurs coûts,
   durées de vie, callbacks et garanties de parité.
 - [ ] Arbitrer configuration commune/profils/requêtes et mouvements hôtes.

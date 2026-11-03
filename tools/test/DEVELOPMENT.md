@@ -4,6 +4,8 @@ Le moteur et les bindings anciens sont retirés. Le premier contrat de build C++
 est disponible, sans navigation : `./gradlew :rgn-kernel:check` (Windows :
 `gradlew.bat`). Ne pas exécuter les anciens scopes ou des binaires restés dans
 un cache. Les arbres locaux et références Git ne sont pas effacés.
+Le kernel compile désormais sa géométrie commune : cinq catégories de valeurs
+et son consommateur de package, sans test de navigation. Voir [sa portée](../../docs/kernel.md).
 
 Vérification ciblée de cette suppression, sans build, réseau ni rapport implicite :
 

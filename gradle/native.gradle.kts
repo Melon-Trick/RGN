@@ -37,7 +37,17 @@ fun Exec.useCompilerRuntime() {
     // see the same toolchain runtime (not only CTest on Windows/MinGW).
     val compiler = providers.gradleProperty("rgn.cxxCompiler").orNull ?: cached("CMAKE_CXX_COMPILER")
     compiler?.let {
-        environment("PATH", java.io.File(it).parent + java.io.File.pathSeparator + System.getenv("PATH"))
+        // Windows can inherit "Path" while Gradle adds "PATH". Keep one entry:
+        // duplicate case variants can make a child retain the unmodified path.
+        val inherited = environment.toMutableMap()
+        val pathKeys = inherited.keys.filter { key ->
+            key == "PATH" || (hostSystem == "Windows" && key.equals("PATH", ignoreCase = true))
+        }
+        val pathKey = pathKeys.firstOrNull() ?: "PATH"
+        val previousPath = inherited[pathKey]?.toString().orEmpty()
+        pathKeys.forEach { key -> inherited.remove(key) }
+        inherited[pathKey] = java.io.File(it).parent + java.io.File.pathSeparator + previousPath
+        setEnvironment(inherited)
     }
 }
 

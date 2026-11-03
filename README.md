@@ -7,7 +7,8 @@ Minecraft sera le premier hôte d’essai ; le noyau restera générique.
 
 **L’ancien moteur et ses bindings Java sont supprimés. Le socle de build est
 [qualifié dans son périmètre](docs/build.md) ; le [shell Studio](docs/studio.md)
-est exécutable, mais aucune navigation nouvelle n’est encore livrée.** Les anciens binaires locaux ne représentent
+est exécutable et la [géométrie native commune](docs/kernel.md) est disponible,
+mais aucune navigation nouvelle n’est encore livrée.** Les anciens binaires locaux ne représentent
 pas un produit reconstruit depuis ces sources. Les anciens builds, ABI, schémas
 et scores de validation ne sont pas reconduits.
 
@@ -50,4 +51,4 @@ Sous Windows : `gradlew.bat`. Le contrat de build compile un consommateur C++20
 des métadonnées publiques ; cinq contrôles structurels protègent les sources.
 Aucun de ces passages ne qualifie une navigation.
 Les [scopes disponibles](tools/test/DEVELOPMENT.md) sont explicites ; le nouveau
-graphe de build sera décidé avec l’architecture.
+graphe Gradle/CMake suit l'organisation approuvée.
