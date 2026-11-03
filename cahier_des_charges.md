@@ -1,0 +1,200 @@
+# RGN — Cahier des charges de la refonte
+
+Version de travail du **3 novembre 2026**, à construire avec l’utilisateur.
+Ce document distingue les exigences décidées des propositions à arbitrer.
+Il ne certifie aucune fonctionnalité du futur moteur.
+
+## 1. But et décisions utilisateur
+
+RGN doit être un petit kernel de navigation multi-agent, générique vis-à-vis
+du jeu et du moteur physique. Les premiers essais d’intégration seront dans
+Minecraft. Le kernel reçoit la géométrie accessible, l’état observé des agents,
+leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
+
+- **U01 — Repartir de zéro.** Supprimer maintenant l’ancien moteur et ses
+  bindings ; suspendre les produits dépendants plutôt que conserver un runtime
+  désactivé ou des API factices. Définir ensemble la nouvelle architecture,
+  les règles de développement, le support et les bindings avant leur réalisation.
+- **U02 — Multi-agent.** Choisir des déplacements cohérents et naturels, avec
+  une approche traditionnelle aussi simple que possible. Ce besoin ne désigne
+  pas un éditeur d’arbres de comportement ni une IA de jeu générale.
+- **U03 — Mouvements hôtes.** Accepter des mouvements fournis par l’utilisateur :
+  marche, saut, dash, wall-run ou autres modèles, avec coûts/priorités proposés.
+  Leur faisabilité dépend du corps, de l’état, des capacités et de la géométrie.
+- **U04 — Configurations.** Une configuration commune et des configurations
+  différentes par profil doivent coexister. Aucun profil global imposé à tous.
+  Les vitesses, distances, tolérances, poids, horizons et budgets sont publics,
+  configurables et validés ; pas de réglages comportementaux cachés.
+- **U05 — Familles extensibles.** Conserver le principe des registries pour la
+  recherche statique, la recherche/réparation dynamique et incrémentale, le
+  smoothing et le steering. Les algorithmes restent natifs, sans copie en Java.
+- **U06 — Steering complet et composable.** Le [document utilisateur](docs/edgn/steering.txt)
+  est une entrée du cahier des charges, pas une implémentation existante.
+  Il inventorie 126 entrées et propose des axes combinables, notamment distance,
+  mouvement tangentiel et orientation. Prévoir l’implémentation et le builder
+  en C++ ; exposer ensuite les mêmes capacités aux bindings retenus.
+- **U07 — Sobriété.** Faible mémoire, peu d’allocations et petit socle de code.
+  Aucune cible artificielle de fichiers ou de lignes ne remplace les mesures.
+- **U08 — Très longue distance.** Prévoir des destinations éloignées sans charger
+  le monde entier ni détailler tout le déplacement dans la mémoire de chaque agent.
+- **U09 — Studio et profilage.** Conserver les matériaux utiles de Studio,
+  les fixtures et FlameGraph. Le futur moteur ne dépend pas de ces consommateurs.
+- **U10 — Production et fichiers.** La reconstruction à partir de fichiers pour
+  les tests Studio relève du mode développement. Aucune reconstruction de projet,
+  compilation, collecte de rapports ou écriture persistante implicite en production.
+  Préciser ensemble les mises à jour de navigation en mémoire et les données
+  précompilées éventuellement fournies explicitement par l’application.
+- **U11 — Justification.** Chaque choix de conception/algorithme proposé doit
+  avoir au moins trois sources solides, avec apport, limites et alternatives.
+  Une exigence utilisateur est tracée comme telle, sans inventer trois preuves
+  scientifiques pour une préférence produit. Ne pas compter trois pages d’une
+  même publication comme trois travaux indépendants.
+- **U12 — Livraison.** Petits commits cohérents, titres classiques `docs`,
+  `chore`, `feat`, `fix`, `perf`, etc. ; push des unités terminées. Supprimer les
+  chemins remplacés et les dossiers devenus vides. Travailler avec un seul agent.
+
+## 2. Propositions à discuter — aucune architecture figée
+
+Les propositions suivantes synthétisent les sources ; aucune publication ne
+valide à elle seule l’architecture de RGN. Les références détaillées et leurs
+limites sont dans le [dossier de recherche](docs/research/refoundation_sources.md).
+
+| ID | Proposition, sans décision d’implémentation | Fondements distincts |
+| --- | --- | --- |
+| P01 | Séparer choix du trajet, validation des mouvements et suivi/steering, avec petits contrats substituables. | S01, S02, S03 |
+| P02 | Distinguer contraintes physiques impératives et préférences/coûts configurables par profil. | S02, S04, S11 |
+| P03 | Représenter un mouvement par ses conditions, une évolution prévue, sa durée et son état final ; revalider après modification. | S02, S03, S01 |
+| P04 | Combiner navigation globale et évitement local compatible avec la locomotion ; traiter explicitement les blocages. | S01, S05, S10 |
+| P05 | Partager le monde, borner les recherches et conserver seulement l’état incrémental utile, sans prétendre à une mémoire globale O(1). | S06, S07, S08 |
+| P06 | Pour la longue distance : représentation globale compacte, détail local progressif et résidence contrôlée. | S09, S12, S13 |
+
+Pipeline de discussion, **pas un nouveau framework à implémenter tel quel** :
+
+```text
+Objectif + état observé + configuration effective du profil
+  → possibilités de déplacement et navigation globale
+  → mouvements validés et chemin local
+  → smoothing compatible
+  → suivi / steering / évitement autorisé
+  → commandes à l’hôte → observations réelles
+```
+
+Les cinq anciens rôles Intent/Candidate/Certificate/Admission/ExecutionAuthority
+ne sont pas imposés comme structure de la refonte. Les obligations utiles
+(validité, publication cohérente, propriétaire du mouvement) restent à exprimer
+simplement ; aucun propriétaire, wrapper ou type n’est conservé par son seul nom.
+
+## 3. Contrats fonctionnels à préciser
+
+### Profils et configuration commune
+
+Définir la priorité entre valeurs communes, profil et requête, les règles de
+fusion, les paramètres surchargeables et le moment d’application d’une modification.
+Le résultat doit être observable : valeur effective, provenance et révision.
+Deux agents peuvent partager un profil sans partager leur état mutable.
+Les contraintes de sécurité ne deviennent pas négociables par un poids de coût.
+Le choix entre score pondéré, priorité stricte et départage reste à arbitrer.
+
+### Mouvements et exécution hôte
+
+Décrire les entrées nécessaires : position, orientation, vitesse, corps, contacts,
+capacités et ressources pertinentes. Une extension déclare préconditions,
+prédiction bornée, coût, durée, terminaison, interruption et commandes exécutables.
+La validation vérifie le mouvement du corps, pas seulement ses deux extrémités.
+L’hôte applique la physique ; une prédiction n’est pas une garantie d’exécution.
+Observer les écarts et définir leur conséquence : continuer, réparer, replanifier,
+attendre ou refuser. Pas de téléportation ou de succès fabriqué pour masquer l’écart.
+
+### Steering et smoothing
+
+Classer les 126 entrées de `docs/edgn/steering.txt` en primitives, compositions,
+objectifs de navigation et comportements relevant de l’application. Ne pas créer
+126 implémentations indépendantes ni figer cet inventaire en enum géant.
+La couverture de chaque entrée sera explicite : native, composée, hôte ou différée.
+Définir les combinaisons translation/orientation, priorités et incompatibilités.
+Une modification de courbe respecte contacts, transitions et dynamique ; un saut,
+un dash engagé ou un wall-run n’accepte pas toute correction de vitesse ORCA.
+Mesurer continuité, variations de vitesse/accélération et oscillations ;
+« humain » nécessite aussi une appréciation visuelle, pas seulement un statut réussi.
+
+### Multi-agent
+
+Distinguer agents coopératifs, acteurs externes observés et obstacles statiques.
+Un mob inconnu est pris en compte selon son observation et le modèle d’incertitude
+retenu, sans supposer sa coopération. Définir le voisinage pertinent, la priorité,
+l’attente et le traitement des passages étroits. ORCA est un candidat, pas une
+preuve d’arrivée générale ; CBS n’est ni reconduit ni exigé dans cette refonte.
+Documenter les hypothèses, cas non pris en charge et refus sous budget.
+
+### Très longue distance
+
+La destination peut être hors de la zone détaillée résidente. Définir les données
+globales disponibles et distinguer trajet confirmé, corridor partiel, information
+manquante et absence de chemin. Sans topologie disponible, ne pas promettre de
+trouver un passage inconnu. Définir acquisition, anticipation, éviction et invalidation
+des régions et liens ; borner mémoire et travail sans conserver toutes les étapes.
+Traiter changements de profil, transitions de domaine et modifications lointaines.
+Qualifier la précision des coordonnées éloignées et la continuité entre repères
+sans choisir aujourd’hui une représentation numérique par habitude.
+La distance cible, les dimensions de monde, les budgets et la qualité attendue
+doivent être fixés ensemble avant toute revendication de performance.
+
+## 4. Architecture, support et bindings — arbitrages ouverts
+
+| Sujet | Questions à résoudre ensemble avant implémentation |
+| --- | --- |
+| Petit kernel C++ | Responsabilités minimales, dépendances autorisées, formes des contrats, ownership et modèle d’exécution ? |
+| Support technique | Quels mécanismes réellement partagés : mémoire, erreurs, identités, tâches, diagnostics ? Préférer la bibliothèque standard ; extraire un helper lorsqu’un usage réel le justifie, sans méga-package `support`. |
+| Extensions | Registrations natives et hôtes, cycle de vie, annulation, capacités, concurrence et coût des callbacks ? |
+| Bindings Java | Frontière C ou autre transport, génération, gestion mémoire, exceptions, callbacks, batching et coût des traversées ? Pas de reprise automatique de l’ancienne ABI/FFM. |
+| Génération | Quelle source d’autorité pour identifiants, configuration et ABI ? Quelles sorties générées et contrôles de dérive ? Outil à comparer avant sélection. |
+| Build et organisation | Produits livrables et modules minimaux ; rôle de Gradle/CMake et support des plateformes à convenir. Ne pas réintroduire un module par helper. |
+| Mondes | Partage des contrats Ground/Volume/Surface, propriétés spécifiques et stratégies de représentation réellement nécessaires à la première livraison ? |
+| Studio | Quelles parties du rendu, de l’édition et du replay reprendre ? Nouveau raccord au kernel sans conserver sa logique de navigation ancienne. |
+
+Le support et les bindings servent les contrats décidés ; ils ne dictent pas une
+seconde implémentation des algorithmes. Le futur développement doit permettre
+d’ajouter une stratégie sans modifier tous les consommateurs.
+
+## 5. Ressources, mesures et critères d’acceptation
+
+Chaque famille possède des limites publiques : travail, mémoire temporaire,
+mémoire retenue et annulation. Distinguer mémoire du monde, par profil, par agent
+et par recherche, ainsi que pic et régime établi. Les tailles des entrées et
+coûts des callbacks font partie des mesures. Ne pas inventer ici des plafonds
+universels ni augmenter des défauts pour faire passer une scène.
+
+Conserver FlameGraph pour les coûts CPU, compléter par allocations/pic mémoire
+et mesures non instrumentées. Comparer à travail, résultat, machine et
+configuration identiques ; une flamme réduite seule n’est pas un gain prouvé.
+Les sorties de développement sont explicites, possédées et bornées ; pas de
+copies de SDK par essai ni d’écriture automatique du runtime.
+
+Chaque lot qualifie **trois à cinq catégories pertinentes**, avec variations
+utiles, sans lancer les campagnes de composants non modifiés. Exemples à adapter :
+
+- Profils : commun seul, surcharge valide, surcharge refusée, changement en cours.
+- Mouvements : réalisable, impossible, source modifiée, interruption, écart hôte.
+- Steering : primitives, axes composés, limites physiques, interaction locale,
+  transitions ; apprécier aussi stabilité et qualité visuelle.
+- Multi-agent : croisement, contre-flux, passage étroit, acteur non coopératif,
+  insuffisance de budget ; distinguer sécurité et arrivée effective.
+- Longue distance : régions absentes, chargement/éviction, modification lointaine,
+  changement de repère, trajet aller/retour sous mémoire bornée.
+
+Le corpus nouveau reprend des fixtures utiles et des cas externes ; les anciens
+résultats ne qualifient pas le nouveau kernel. Une impossibilité ou un manque
+de données reste un résultat explicite, pas un test à contourner.
+
+## 6. Ordre de travail
+
+1. Retirer l’ancien moteur, les bindings et les automatismes devenus obsolètes ;
+   garder les matériaux de reprise utiles, leurs licences et leur statut explicite.
+2. Arbitrer ensemble le noyau minimal, le support, les bindings, les profils et
+   les objectifs mesurables. Documenter alternatives et trois sources par choix.
+3. Réaliser une petite tranche verticale exécutable, choisie ensemble, avant
+   d’élargir le catalogue ou d’intégrer tous les domaines.
+4. Valider cette tranche sur l’hôte, dans Studio et sous profilage lorsque leurs
+   nouveaux raccords existent ; enlever les références remplacées.
+
+La suppression de l’ancien produit n’est pas une livraison du nouveau.
