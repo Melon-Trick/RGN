@@ -13,7 +13,7 @@ sont conservées. Lancer Studio avec `modules/rgn-studio/run.ps1` ou `run.sh`.
 Les [contrats privés de préparation pilotée](../test/benchmarks/reports/driven-preparation-package-20261103/README.md)
 sont maintenant dans `motion/control/preparation` : `driven_step.h` et
 `driven_response.h`, avec corps/imports raccordés et garde strict. Le correctif
-de sélection Ground reste sauvegardé séparément pendant cette relocation.
+de sélection Ground est qualifié séparément dans le lot de mérite temporel ci-dessous.
 Le [formatter Bash](../test/benchmarks/reports/engine-bash-format-owner-20261030/README.md)
 et le [chemin du garde de parité Studio](../test/benchmarks/reports/gui-parity-module-owner-20261103/README.md)
 sont raccordés aux modules déplacés ; deux tests Python exacts Windows/WSL
@@ -720,8 +720,14 @@ Le [rejeu des neuf refus Ground](../test/benchmarks/reports/ground-historical-cu
 conserve18/27 succès par OS :54 rejeux originaux,14 variantes réduites,
 68 audits sûrs et34 paires identiques hors CPU. Le témoin de travail est réduit
 à quatre agents (pas470 ; rotation466), deux agents passent au pas864.
-Suite : ablation de la sélection collective sur ce témoin, derrière les
-propriétaires existants ; conserver quotas, refus, certificats et18 témoins positifs.
+Le [mérite temporel corrigé](../test/benchmarks/reports/ground-temporal-merit-20261103/README.md)
+préserve chaque projection sur le profil entier, en gardant le premier critère
+strict et le certificat collectif. Dix CTests/25 tests Python par OS ;76 audits
+finaux sûrs. Les18 grandes réussites et quatre capsules sont conservées par OS.
+Le témoin termine869 sous trois ordres ; la rotation refuse466 et les neuf grands
+cas restent ouverts. Suite : diagnostiquer ce refus tourné, sans modifier le
+moniteur, les quotas ou l'autorité. Un profil Callgrind du témoin est conservé,
+comportement exact hors CPU, sans comparaison CPU au parent.
 Les ports collectifs Service/Lab restent privés ; aucune physique hôte ou
 composition générale déduite de ces replays.
 ARCH-001/KIN-001 restent ouverts, aucun mode/API/ABI ou défaut nouveau.

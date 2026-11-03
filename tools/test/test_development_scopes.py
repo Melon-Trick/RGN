@@ -18,6 +18,11 @@ class ScopeCompositionTests(unittest.TestCase):
     def setUp(self):
         self.policy = development.load_policy(development.POLICY)
 
+    def test_intent_progress_selects_only_its_native_contract(self):
+        _, selected = compose_scopes(self.policy, ["intent-progress"], [])
+        self.assertEqual(selected, {"targets": ["rgn.intent-progress"],
+                                    "tests": ["intent-progress"], "java": False, "python": False})
+
     def test_driven_preparation_covers_direct_header_consumers_once(self):
         _, selected = compose_scopes(self.policy, ["driven-preparation"], [])
         self.assertEqual(selected["targets"], [

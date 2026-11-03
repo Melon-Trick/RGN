@@ -790,6 +790,12 @@ décrits ci-dessous. La propriété choisit un seul main de test ; son omission
 conserve `JavaBindingTestSuite`. Un passage de ce main n'est pas un passage de
 la suite FFM complète, de `check` ou de la publication Maven.
 
+`intent-progress` construit un seul contrat natif : mérite des profils de repos
+sur une horloge commune et parcours publics à deux/quatre agents sous changement
+de repère, échelle et ordre. Il ne qualifie pas les grands cas Studio, qui se
+rejouent séparément. Aucun Java/Python implicite ; composer
+`intent-preparation-core` pour modifier la politique de sélection des paires.
+
 `intent-preparation-core` construit quatre exécutables : capture/préparation,
 copie de contrôleur, remplacement de prévision et transport C. Il rejoue leurs
 contrats de worker, durée de vie, quota, read-set et publication, ainsi que quatre

@@ -737,6 +737,12 @@
       "java": true,
       "python": false
     },
+    "intent-progress": {
+      "targets": ["rgn.intent-progress"],
+      "tests": ["intent-progress"],
+      "java": false,
+      "python": false
+    },
     "intent-preparation-core": {
       "targets": [
         "rgn.intent-preparation",

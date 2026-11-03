@@ -6,11 +6,13 @@ conflits Studio [qualifiés dans leurs périmètres](test/benchmarks/reports/stu
 ARCH-001/KIN-001 : [préparation pilotée privée regroupée](test/benchmarks/reports/driven-preparation-package-20261103/README.md)
 dans le sous-package existant, sans changement de corps/contrats ni exception
 au garde. La qualification ciblée reste distincte du candidat fonctionnel Ground.
-PLAN-001/ARCH-001/KIN-001 : le [rejeu Ground courant](test/benchmarks/reports/ground-historical-current-20261103/README.md)
-conserve18/27 réussites par OS et les neuf refus `stalled` ;68 audits sûrs,
-34 paires identiques hors CPU. Contre-exemple réduit à quatre agents sous ordre
-et rotation, deux agents passent. Suite : ablation de la sélection collective
-sur ce témoin, budgets/certificats inchangés ; aucune case globale close.
+PLAN-001/ARCH-001/KIN-001 : le [mérite temporel des paires](test/benchmarks/reports/ground-temporal-merit-20261103/README.md)
+est corrigé : première commande et profil complet doivent préserver la projection.
+Dix CTests/25 tests Python par OS ;18/27 grandes réussites conservées,76 audits
+finaux sûrs. Le témoin réduit termine dans trois ordres au pas869 ; sa rotation
+refuse encore466, ainsi que les neuf grands cas. Quatre capsules passent par OS.
+Suite : isoler le refus tourné derrière les mêmes contrats, sans modifier quotas,
+certificats ou fenêtre de progression ; aucune case globale close.
 ARCH-001/PUB-001 : [rétention Maven possédée](test/benchmarks/reports/java-publication-retention-20261030/README.md),
 un résultat validé et un candidat ; validation des cinq artefacts courants,
 verrou JVM/processus et refus des chemins non possédés. Aucun writer SDK ajouté.

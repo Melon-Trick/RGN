@@ -14,7 +14,7 @@ migration supplémentaire et ne change pas les obligations ouvertes d'ARCH-001.
 Les [contrats privés de préparation pilotée](test/benchmarks/reports/driven-preparation-package-20261103/README.md)
 rejoignent le propriétaire `control/preparation` existant ; imports directs,
 corps conservés et garde strict. La relocation se qualifie séparément du
-candidat fonctionnel de progression Ground, sauvegardé pendant ce lot.
+candidat fonctionnel de progression Ground, qualifié séparément ci-dessous.
 
 Construction : un seul graphe Gradle à trois produits Engine/Java/Studio, CMake
 gardant le graphe natif et le SDK autonome. [Java est déplacé dans `modules/`](test/benchmarks/reports/java-module-layout-20261030/README.md); [Engine est également déplacé](test/benchmarks/reports/engine-module-layout-20261030/README.md) avec SDK CMake autonome et namespace binaire conservés ; [Studio est regroupé dans son propre module](test/benchmarks/reports/studio-module-layout-20261030/README.md), avec namespaces binaires, SDK et lanceurs conservés. Le [writer Maven de vérification](test/benchmarks/reports/java-publication-retention-20261030/README.md) a son propriétaire borné ;
@@ -664,8 +664,13 @@ par OS, anciens contrats Java de préparation rejoués ; aucun changement de pro
 Le [rejeu des neuf refus Ground](test/benchmarks/reports/ground-historical-current-20261103/README.md)
 conserve18/27 succès par OS,68 audits sûrs et34 paires identiques hors CPU.
 La réduction échoue déjà à quatre agents, aussi sous permutations et rotation ;
-deux agents terminent. Suite : ablation de la sélection collective sur ce
-témoin réduit, avec les mêmes contrats/budgets et les18 témoins positifs conservés.
+deux agents terminent. Le [mérite temporel](test/benchmarks/reports/ground-temporal-merit-20261103/README.md)
+est ensuite qualifié : aucun retrait intermédiaire sur la préférence figée,
+repos terminal prolongé sans stockage, O(P+Q) temps/O(1) mémoire. Trois ordres
+du témoin terminent869, la rotation refuse466 ;18/27 grandes réussites et quatre
+capsules conservées par OS,76 audits sûrs. Ni suppression des paires/détours,
+ni nouveau budget, moniteur ou mode. Suite : refus tourné derrière les mêmes
+contrats. Le profil Callgrind porte seulement sur le témoin final ; aucun gain CPU.
 Les ports collectifs Service/Lab restent privés ; aucune physique hôte ou
 composition générale déduite de ces replays.
 ARCH-001/KIN-001 restent ouverts, aucun mode/API/ABI ou défaut nouveau.

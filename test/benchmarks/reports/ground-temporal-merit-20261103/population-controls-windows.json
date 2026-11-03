@@ -1,0 +1,155 @@
+{
+  "image_sha256": "0d2881f5a3192d9b2bc5b7206fce823bdcce58e49db22f8931c62342706fe984",
+  "archive_sha256": "ed81286bad08e3b6f3dc51641fdc6a498a21990a7ae612667f5db9844e847a33",
+  "entries": [
+    {
+      "path": "2/report.json",
+      "bytes": 566525,
+      "sha256": "b2091916680e9cb97fee0ca11d3abfe1f214d07ad20cd1fc7e3fe06be79ae269"
+    },
+    {
+      "path": "2/run.log",
+      "bytes": 34,
+      "sha256": "1725ec9effedeb1f6025b76222ed7e2e7ebc917f5b810ae6a323e6c2d63ecb3a"
+    },
+    {
+      "path": "2/scene.json",
+      "bytes": 431223,
+      "sha256": "18239d4a8a8b116b4d537b01aa90925b0bf7d8cf7d9d879523afd98c3d9a9bc2"
+    },
+    {
+      "path": "2/summary.json",
+      "bytes": 1047,
+      "sha256": "77a952ee03fa3e94b4ae67e5d0f023782b3a37bc4408a1bb4f7e8dd3b435b37c"
+    },
+    {
+      "path": "8/report.json",
+      "bytes": 778613,
+      "sha256": "95ede6affd37ec3867444ad328619eeff9eff90925b7d224e82a0682939df301"
+    },
+    {
+      "path": "8/run.log",
+      "bytes": 31,
+      "sha256": "01b4247ae4c7bcc6d8aaa83ea3516e1686c0fc8110ebef5fd3bc3ea3ab4d8c5c"
+    },
+    {
+      "path": "8/scene.json",
+      "bytes": 455741,
+      "sha256": "d633a82ab2c7dcfb21143497e6db8ba551263079f8c493c05e4e14aeeb2a1e88"
+    },
+    {
+      "path": "8/summary.json",
+      "bytes": 1043,
+      "sha256": "1a2f52e0281ac660fd6c071360a5e17e6bc8a003852486bf00d78474f90f40a4"
+    },
+    {
+      "path": "16/report.json",
+      "bytes": 1101679,
+      "sha256": "2f2571066ebf953ca274a71651da1f8d3f067e84d1985e85bfe0b84203d82a38"
+    },
+    {
+      "path": "16/run.log",
+      "bytes": 31,
+      "sha256": "01b4247ae4c7bcc6d8aaa83ea3516e1686c0fc8110ebef5fd3bc3ea3ab4d8c5c"
+    },
+    {
+      "path": "16/scene.json",
+      "bytes": 488433,
+      "sha256": "430e0d9d2b5af586d89aa8e161492a2cad327e9fa3d7c0eeee10a78bdc71532e"
+    },
+    {
+      "path": "16/summary.json",
+      "bytes": 1062,
+      "sha256": "15910c2f17845b226120baf960539921f0e875ceb4afaba73c84c4df3e2180dd"
+    }
+  ],
+  "rows": [
+    {
+      "count": 2,
+      "image_sha256": "0d2881f5a3192d9b2bc5b7206fce823bdcce58e49db22f8931c62342706fe984",
+      "source_sha256": "18239d4a8a8b116b4d537b01aa90925b0bf7d8cf7d9d879523afd98c3d9a9bc2",
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-selection-ablation-20261103\\population-final-windows\\2\\scene.json",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-selection-ablation-20261103\\population-final-windows\\2\\report.json",
+        "1800"
+      ],
+      "returncode": 3,
+      "navigation": "succeeded",
+      "steps": 864,
+      "safety_passed": true,
+      "errors": [],
+      "minimum_swept_clearance_m": 1.3615342010497855e-05,
+      "closest_pair": {
+        "agents": [
+          0,
+          1
+        ],
+        "step": 423,
+        "fraction": 1.0
+      },
+      "arrived": 2,
+      "observed_terminals": 2,
+      "terminal_without_arrival": 0,
+      "nonterminal": 0
+    },
+    {
+      "count": 8,
+      "image_sha256": "0d2881f5a3192d9b2bc5b7206fce823bdcce58e49db22f8931c62342706fe984",
+      "source_sha256": "d633a82ab2c7dcfb21143497e6db8ba551263079f8c493c05e4e14aeeb2a1e88",
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-selection-ablation-20261103\\population-final-windows\\8\\scene.json",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-selection-ablation-20261103\\population-final-windows\\8\\report.json",
+        "1800"
+      ],
+      "returncode": 1,
+      "navigation": "failed",
+      "steps": 470,
+      "safety_passed": true,
+      "errors": [],
+      "minimum_swept_clearance_m": 7.639103460133079e-06,
+      "closest_pair": {
+        "agents": [
+          4,
+          5
+        ],
+        "step": 451,
+        "fraction": 1.0
+      },
+      "arrived": 0,
+      "observed_terminals": 0,
+      "terminal_without_arrival": 0,
+      "nonterminal": 8
+    },
+    {
+      "count": 16,
+      "image_sha256": "0d2881f5a3192d9b2bc5b7206fce823bdcce58e49db22f8931c62342706fe984",
+      "source_sha256": "430e0d9d2b5af586d89aa8e161492a2cad327e9fa3d7c0eeee10a78bdc71532e",
+      "command": [
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\Windows\\editor\\tools\\editor\\rgn.editor-report.exe",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-selection-ablation-20261103\\population-final-windows\\16\\scene.json",
+        "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\ground-selection-ablation-20261103\\population-final-windows\\16\\report.json",
+        "1800"
+      ],
+      "returncode": 1,
+      "navigation": "failed",
+      "steps": 446,
+      "safety_passed": true,
+      "errors": [],
+      "minimum_swept_clearance_m": 1.3045191360361308e-05,
+      "closest_pair": {
+        "agents": [
+          4,
+          5
+        ],
+        "step": 445,
+        "fraction": 0.501090731789417
+      },
+      "arrived": 0,
+      "observed_terminals": 0,
+      "terminal_without_arrival": 0,
+      "nonterminal": 16
+    }
+  ]
+}

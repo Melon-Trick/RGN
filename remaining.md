@@ -640,8 +640,11 @@ Le [rejeu des neuf refus Ground](test/benchmarks/reports/ground-historical-curre
 conserve18/27 succès par OS :54 rejeux originaux,14 variantes réduites,
 68 audits sûrs et34 paires identiques hors CPU. Quatre agents suffisent à
 reproduire le blocage ; deux terminent, permutations et rotation restent refusées.
-Suite : ablation de la sélection collective sur ce témoin réduit, dans les
-propriétaires existants, en conservant budgets, certificats et les18 témoins positifs.
+Le [mérite temporel corrigé](test/benchmarks/reports/ground-temporal-merit-20261103/README.md)
+conserve les18 réussites par OS et les quatre capsules ; trois ordres du petit
+témoin terminent869, sa rotation refuse466. Dix contrats/25 tests Python par OS,
+76 audits finaux sûrs. Suite : isoler ce refus tourné, sans augmenter les quotas,
+modifier le moniteur ou remplacer la certification collective.
 Les ports collectifs Service/Lab restent privés ; aucune physique hôte ou
 composition générale déduite de ces replays.
 ARCH-001/KIN-001 restent ouverts, aucun mode/API/ABI ou défaut nouveau.
@@ -1170,11 +1173,11 @@ blocages locaux Ground ci-dessous.
   [Frontière partagée, preuves et limites](test/benchmarks/reports/stationary-intent-publication-20261017/README.md).
 - [ ] Améliorer la progression réactive Ground et l’ordre d’accès au-delà
   de ce périmètre ; résoudre les neuf refus historiques conservés.
-  Le [rejeu actuel et sa réduction](test/benchmarks/reports/ground-historical-current-20261103/README.md)
-  gardent18/27 réussites Windows/Linux,68 audits sûrs et aucun réglage modifié.
-  Contre-exemple de travail : quatre acteurs, pas470 ; deux acteurs passent,
-  inversion/mélange et rotation/translation conservent le refus. Ablation de
-  sélection avant la prochaine correction ; aucune clôture de cette case.
+  Le [mérite temporel des paires](test/benchmarks/reports/ground-temporal-merit-20261103/README.md)
+  conserve18/27 réussites Windows/Linux,76 audits sûrs et aucun réglage modifié.
+  Le témoin de quatre acteurs termine869 sous trois ordres ; la rotation refuse466.
+  Dix CTests/25 tests Python par OS ; quatre capsules conservées par OS.
+  Les neuf grands refus restent ouverts ; aucune clôture de cette case.
   Le diagnostic grille64/préparation3Mio à60s compte36 événements,40 fins
   observées au repos et24 non terminés après raffinement, alertes conservées. Le mode9
   explicite compte38 événements/58 fins/six non terminés. Trois prototypes

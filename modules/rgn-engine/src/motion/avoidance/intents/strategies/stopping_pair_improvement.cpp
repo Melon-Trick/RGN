@@ -9,11 +9,46 @@
 #include <rgn/navigation/foundation/navigation_types.h>
 #include <rgn/planning/core/navigation_pathing_types.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <new>
 #include <stdexcept>
 
 namespace rgn::avoidance_detail {
+bool preservesForecastAdvance(const IntentForecast& candidate,
+                              const IntentForecast& baseline) noexcept {
+    if (candidate.states.empty() || baseline.states.empty()
+        || candidate.states.front().position != baseline.states.front().position
+        || !baseline.observation.preferred.finite() || candidate.states.back().velocity != Vec3{}
+        || candidate.states.back().acceleration != Vec3{}
+        || baseline.states.back().velocity != Vec3{}
+        || baseline.states.back().acceleration != Vec3{})
+        return false;
+    const auto preferred = baseline.observation.preferred;
+    const auto count = std::max(candidate.states.size(), baseline.states.size());
+    // P/Q already computed states share the cache's fixed step. Checking their
+    // union of knots, with exact terminal holds, bounds the linear projected
+    // displacement difference throughout that horizon. O(P+Q) arithmetic and
+    // O(1) auxiliary/retained storage replace a first-command-only merit check;
+    // this is a stronger quality check, not a speedup. No callbacks, captures,
+    // allocation or reclamation occur here. Existing rollout/pair work limits
+    // bound the supplied profiles; their separate costs and the final group
+    // certificate remain unchanged. Double subtraction avoids rounding a world
+    // translation into a float displacement before projecting it. A frozen local
+    // preference does not establish arrival or progress after future replanning.
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto next = candidate.states[std::min(i, candidate.states.size() - 1)].position;
+        const auto old = baseline.states[std::min(i, baseline.states.size() - 1)].position;
+        if (!next.finite() || !old.finite())
+            return false;
+        const double change = (double(next.x) - double(old.x)) * double(preferred.x)
+                              + (double(next.y) - double(old.y)) * double(preferred.y)
+                              + (double(next.z) - double(old.z)) * double(preferred.z);
+        if (change < 0)
+            return false;
+    }
+    return true;
+}
 namespace {
 Vec3 firstVelocity(const IntentForecast& actor) {
     return actor.states.size() > 1 ? actor.states[1].velocity : Vec3{};
@@ -26,6 +61,11 @@ bool failed(const AvoidanceIntentResult& result) {
     return result.status == AvoidanceIntentStatus::interrupted
            || result.status == AvoidanceIntentStatus::invalidInput;
 }
+bool pairIneligible(const IntentForecast& first, const IntentForecast& second, double oldFirst) {
+    return !first.capture || !second.capture || first.braking || second.braking
+           || first.observation.preferred == Vec3{} || second.observation.preferred == Vec3{}
+           || preferredAdvance(first.observation.preferred, first.observation.preferred) < oldFirst;
+}
 bool tryPair(MotionIntentCache& cache,
              IntentForecastPair pair,
              const AvoidanceIntentSettings& settings,
@@ -33,9 +73,7 @@ bool tryPair(MotionIntentCache& cache,
     const auto& first = cache.actors[pair.first];
     const auto& second = cache.actors[pair.second];
     const double oldFirst = preferredAdvance(firstVelocity(first), first.observation.preferred);
-    if (!first.capture || !second.capture || first.braking || second.braking
-        || first.observation.preferred == Vec3{} || second.observation.preferred == Vec3{}
-        || preferredAdvance(first.observation.preferred, first.observation.preferred) < oldFirst)
+    if (pairIneligible(first, second, oldFirst))
         return true;
     // Only this ordered conflict is borrowed; no O(N) edge/source snapshot array.
     // Two immutable owners add O(I1+I2) identifier storage/copy work, plus the
@@ -77,6 +115,8 @@ bool tryPair(MotionIntentCache& cache,
             continue;
         if (forecastIntentActor(
                 partner, &*secondSource, cache, settings, result, true, proposal.velocity)
+            && preservesForecastAdvance(candidate, first)
+            && preservesForecastAdvance(partner, second)
             && replaceIntentForecastPair(cache, pair, candidate, partner, settings, result))
             return true;
         if (failed(result))
