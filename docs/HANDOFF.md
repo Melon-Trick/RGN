@@ -670,10 +670,17 @@ six publications/Updates et24 refus avant préparation ; zéro crédit sur refus
 Cinq seuls CTests finaux par OS, quatre revues propres et10 950 anciennes lignes
 exactes ; référence compilée précédente réutilisée après contrôle des sources.
 Le garde reste unique dans Service, sans allowlist recopiée dans les consommateurs.
-Ce nouveau témoin porte sur une cohorte à un membre ; les groupes historiques
-restent inchangés. Suite : qualifier les cohortes mixtes observation/action/formation
-et leurs refus, puis les frontières C++/C/Java/Studio avant exposition. Les ports
-Service restent privés ; aucune parité publique ou composition générale déduite.
+Les [cohortes mixtes](../test/benchmarks/reports/mixed-service-capabilities-20261103/README.md)
+sont désormais exercées : trente groupes/trois membres chacun par OS, six ordres
+de requêtes et inscription dans les deux sens ; observation, déviation, action
+active, formation admise et réglage invalide refusent tout le groupe avant
+préparation physique. Six actions et douze membres formés conservent leur autorité ;
+aucun préfixe publié. Cinq seuls CTests finaux par OS, quatre revues propres et
+10 980 anciennes lignes exactes. La formation de référence reçoit un assemblage
+explicite ; le refus original de correction initiale sous la résolution du suivi
+est conservé et ouvert sous KIN-001. Suite : qualifier ce contrat de progression,
+puis les frontières C++/C/Java/Studio avant exposition. Les ports Service restent
+privés ; aucune parité publique ou composition générale déduite.
 ARCH-001/KIN-001 restent ouverts, aucun mode/API/ABI ou défaut nouveau.
 Autres capacités/parités, formations/actions et observation avec replan restent ouvertes.
 L’instant déclaré reste fourni par l’hôte, sans preuve de son temps externe.

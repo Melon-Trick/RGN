@@ -414,8 +414,12 @@ de6 912 à2 304 octets sans l’historique attendu, worker/payload distincts.
 Les [portes de composition](../test/benchmarks/reports/service-cohort-capabilities-20261102/README.md)
 sont exercées avec ce producteur : trente cas à un membre par OS, six
 publications/Updates et24 refus avant préparation. Le garde natif reste unique ;
-aucune allowlist n’est recopiée dans Java ou Studio. Cohortes mixtes et frontières
-publiques C++/C/Java/Studio restent à qualifier avant exposition. Le CSV des
+aucune allowlist n’est recopiée dans Java ou Studio. Les [groupes mixtes](../test/benchmarks/reports/mixed-service-capabilities-20261103/README.md)
+conservent désormais leurs propriétaires après refus :30 cohortes/trois membres
+par OS, six actions actives et six formations de deux membres, zéro préparation
+ou application physique du batch. La formation de référence choisit un assemblage
+explicite ; le refus d'une correction initiale sous la résolution du suivi reste
+ouvert sous KIN-001. Frontières publiques C++/C/Java/Studio encore à qualifier. Le CSV des
 capacités stationnaires décrit une autre composition, sans qualifier ce raccord.
 Le scope `lab-physical-cohort` sélectionne ses cinq catégories ; le composer
 avec `lab-physics-branch` si les propriétaires communs changent. [Sélection

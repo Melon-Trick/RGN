@@ -111,9 +111,12 @@ cas à un membre par OS, six publications/Updates et24 refus avant préparation.
 Le garde unique `ServiceUpdate::MovementBatch::bind/prepareIntent` reste propriétaire
 des capacités ; aucun enum ou catalogue de consommateurs parallèle n'est ajouté.
 Les ports `IServiceCohortPreparation`/`IServiceCohortAdmission` restent privés.
-Les cohortes mixtes observation/action/formation et les frontières publiques
-C++/C/Java/Studio sont encore à qualifier ; cette preuve ne complète pas la
-matrice stationnaire ci-dessus et ne revendique aucun nouveau mode public.
+Les [cohortes mixtes à trois membres](../test/benchmarks/reports/mixed-service-capabilities-20261103/README.md)
+complètent les portes négatives :30 groupes/90 membres par OS, ordres permutés,
+actions et formations réellement admises, sans capture/publication physique.
+Les frontières publiques C++/C/Java/Studio et la correction initiale de formation
+sous la résolution du suivi restent à qualifier ; ces preuves ne complètent pas
+la matrice stationnaire ci-dessus et ne revendiquent aucun nouveau mode public.
 
 Première tranche : deux agents Ground aux routes croisées, CBS sur prévisions
 physiques puis exécution contrôlée. Garder les réglages et modes publics existants.

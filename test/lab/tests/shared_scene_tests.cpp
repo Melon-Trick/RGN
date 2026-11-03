@@ -41,6 +41,7 @@
 #include "support/jolt_context_access.h"
 #include "support/shared_scene/capture.h"
 #include "support/shared_scene/journey.h"
+#include "support/shared_scene/mixed_service_capability_contract.h"
 #include "support/shared_scene/native.h"
 #include "support/shared_scene/providers.h"
 #include "support/shared_scene/service.h"
@@ -476,6 +477,17 @@ public:
         serviceCapabilityContract(
             scope.source, scope.counter, input_.scenario.agent, input_.scale, category, variant);
     }
+    void mixedCapabilityContract(int category, std::size_t variant) {
+        MixedServiceCapabilityFixture contract{context_,
+                                               counter_,
+                                               ids_,
+                                               input_.masses,
+                                               input_.scenario.agent,
+                                               input_.scale,
+                                               category,
+                                               variant};
+        contract.probe();
+    }
     void unsupportedCapture() {
         const auto quote = joltWorkerRequirements(context_, 0);
         auto memory =
@@ -862,19 +874,29 @@ int main(int argc, char** argv) {
             serviceCase(category, variant);
             if (variant % 4 == 0) {
                 journeyCase(category, variant);
-                const auto groundInput = fixture(4, variant);
-                SharedScene groundScene{groundInput};
-                groundScene.initialize(true);
-                groundScene.serviceJourney(category, variant, true);
-                const auto fitInput = fixture(category, variant);
-                SharedScene fitScene{fitInput};
-                fitScene.initialize(true);
-                fitScene.captureOwnerContract(category, variant);
-                fitScene.nativeBranchContract(category, variant);
-                fitScene.nativeDriverContract(category, variant);
-                fitScene.fittingContract(category, variant);
-                fitScene.nativeServiceAttemptContract(category, variant);
-                fitScene.nativeServiceCapabilityContract(category, variant);
+                {
+                    const auto groundInput = fixture(4, variant);
+                    SharedScene groundScene{groundInput};
+                    groundScene.initialize(true);
+                    groundScene.serviceJourney(category, variant, true);
+                }
+                {
+                    const auto fitInput = fixture(category, variant);
+                    SharedScene fitScene{fitInput};
+                    fitScene.initialize(true);
+                    fitScene.captureOwnerContract(category, variant);
+                    fitScene.nativeBranchContract(category, variant);
+                    fitScene.nativeDriverContract(category, variant);
+                    fitScene.fittingContract(category, variant);
+                    fitScene.nativeServiceAttemptContract(category, variant);
+                    fitScene.nativeServiceCapabilityContract(category, variant);
+                }
+                {
+                    const auto mixedInput = fixture(category, variant);
+                    SharedScene mixed{mixedInput};
+                    mixed.initialize(true);
+                    mixed.mixedCapabilityContract(category, variant);
+                }
             }
         }
         std::cout << "shared_scene_summary category=" << category
