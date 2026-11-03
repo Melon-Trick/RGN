@@ -1,4 +1,0 @@
-Observed invocation refusal (not a test failure):
-python tools/test/development.py --scope docs --build-dir build/Windows/editor
-Exit code: 2
-development.py: error: unrecognized arguments: --build-dir build/Windows/editor

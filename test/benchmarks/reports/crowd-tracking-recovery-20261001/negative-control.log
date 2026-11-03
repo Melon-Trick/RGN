@@ -1,5 +1,0 @@
-[0/2] Re-checking globbed directories...
-[1/4] Building CXX object native/CMakeFiles/bts_motion.dir/src/motion/control/movement_prediction.cpp.obj
-[2/4] Linking CXX static library native\libbeyond_the_stars_native.a
-[3/4] Linking CXX executable native\tests\beyond-the-stars.movement-controller.exe
-Physical tracking recovery failed: axis=0 sign=-1 scale=0.5

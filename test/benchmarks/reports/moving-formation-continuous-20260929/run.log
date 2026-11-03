@@ -1,9 +1,0 @@
-ground-original-out arrival=8.88333 checks=1824 steps=533 memory=76688
-ground-original-return arrival=8.88333 checks=1824 steps=533 memory=76688
-ground-edited-out arrival=31.95 checks=6997 steps=4512 memory=192272
-ground-edited-return arrival=49.0833 checks=9576 steps=7457 memory=339920
-volume-original-out arrival=8.88333 checks=1824 steps=533 memory=76688
-volume-original-return arrival=8.88333 checks=1824 steps=533 memory=76688
-volume-edited-out arrival=31.95 checks=6840 steps=4512 memory=192272
-volume-edited-return arrival=49.0833 checks=10549 steps=7457 memory=339920
-fixed external formation executions=8

@@ -1,0 +1,641 @@
+{
+  "baseline": "b8ed19b6cffc0bc5c525f44368941a3ec59069ab",
+  "old_product_reference": "0558433dc",
+  "relocated": [
+    {
+      "source": "modules/rgn-studio",
+      "destination": "reference/studio"
+    },
+    {
+      "source": "modules/rgn-engine/licenses",
+      "destination": "reference/licenses/engine"
+    },
+    {
+      "source": "modules/rgn-java/src/test/resources",
+      "destination": "test/fixtures/legacy-java"
+    },
+    {
+      "source": "test/lab/scenarios",
+      "destination": "test/fixtures/legacy-lab"
+    },
+    {
+      "source": "test/benchmarks/catalogs",
+      "destination": "test/fixtures/legacy-benchmarks"
+    },
+    {
+      "source": "test/benchmarks/scenario.schema.json",
+      "destination": "test/fixtures/legacy-benchmarks/scenario.schema.json"
+    }
+  ],
+  "preserved": [
+    {
+      "path": "reference/studio",
+      "files": 456,
+      "sha256_normalized_tree": "5f93516e8ab2aacb0cccb9cf92aa99ed61284c47826ed1b8f858eb28a08254e0",
+      "bytes": 9681338
+    },
+    {
+      "path": "reference/licenses",
+      "files": 4,
+      "sha256_normalized_tree": "3b4207465049ef3839113d88714cc2c16e15f556c890029dd1cca7ec516dab0d",
+      "bytes": 15275
+    },
+    {
+      "path": "test/fixtures",
+      "files": 151,
+      "sha256_normalized_tree": "36f3b9254e943874e72e130334a0cec0322465afe44060fa79884606eaf7223c",
+      "bytes": 12562814
+    },
+    {
+      "path": "test/integrations/foxglove",
+      "files": 1347,
+      "sha256_normalized_tree": "cb0678d06f52ccb0c63d9b083a5bffe65309c11dd3d41bddc5949b9a24577843",
+      "bytes": 25710692
+    },
+    {
+      "path": "test/integrations/json",
+      "files": 1163,
+      "sha256_normalized_tree": "fb46bd5c121f97aa6b68ca5a6a4aab21edd24540c28dcfc9962c95a5a28d6984",
+      "bytes": 15965809
+    },
+    {
+      "path": "test/benchmarks/reports/ground-historical-current-20261103",
+      "files": 11,
+      "sha256_normalized_tree": "b6dc221dae9f40627a6d70cf3eaf9fccf3d2cb8ac300f9f7034826904758435b",
+      "bytes": 11531699
+    },
+    {
+      "path": "test/benchmarks/reports/ground-stall-causality-20261103",
+      "files": 6,
+      "sha256_normalized_tree": "159819f14191049ae0c6d87aa83596d5933b0475ce13dadbf33b0c7d9cd85fe3",
+      "bytes": 14168588
+    },
+    {
+      "path": "test/benchmarks/reports/hotspot-multitool-20261014",
+      "files": 7,
+      "sha256_normalized_tree": "cb06b46ab7aa46ea101d41dc9c48342ebd5183ec5fe460bfa1072cdb259872ff",
+      "bytes": 4836802
+    }
+  ],
+  "user_steering_preserved_locally": true,
+  "removed_files": 11812,
+  "removed_bytes": 5877818577,
+  "size_scope": "Tracked Git blob bytes, excluding relocations; not .git size or a measurement of physically freed blocks.",
+  "tree_order": "Case-sensitive relative POSIX path, UTF-8 textual CRLF normalized to LF; binary bytes unchanged.",
+  "removed_by_area": {
+    ".cbmignore": {
+      "files": 1,
+      "git_blob_bytes": 210
+    },
+    ".clang-format-ignore": {
+      "files": 1,
+      "git_blob_bytes": 433
+    },
+    ".clang-tidy": {
+      "files": 1,
+      "git_blob_bytes": 2892
+    },
+    ".clangd": {
+      "files": 1,
+      "git_blob_bytes": 276
+    },
+    ".github/workflows": {
+      "files": 5,
+      "git_blob_bytes": 18082
+    },
+    ".jscpd.json": {
+      "files": 1,
+      "git_blob_bytes": 201
+    },
+    "CHANGELOG.md": {
+      "files": 1,
+      "git_blob_bytes": 6226
+    },
+    "CMakeLists.txt": {
+      "files": 1,
+      "git_blob_bytes": 5017
+    },
+    "CMakePresets.json": {
+      "files": 1,
+      "git_blob_bytes": 7579
+    },
+    "build.gradle.kts": {
+      "files": 1,
+      "git_blob_bytes": 536
+    },
+    "buildSrc/build.gradle.kts": {
+      "files": 1,
+      "git_blob_bytes": 584
+    },
+    "buildSrc/src": {
+      "files": 6,
+      "git_blob_bytes": 38279
+    },
+    "cmake/clang_format.cmake": {
+      "files": 1,
+      "git_blob_bytes": 1253
+    },
+    "cmake/clang_tidy.cmake": {
+      "files": 1,
+      "git_blob_bytes": 3120
+    },
+    "cmake/documentation.cmake": {
+      "files": 1,
+      "git_blob_bytes": 647
+    },
+    "cmake/jolt.cmake": {
+      "files": 1,
+      "git_blob_bytes": 1188
+    },
+    "config/navigation.schema.json": {
+      "files": 1,
+      "git_blob_bytes": 115836
+    },
+    "config/numeric-defaults-baseline.json": {
+      "files": 1,
+      "git_blob_bytes": 46451
+    },
+    "development_plan.md": {
+      "files": 1,
+      "git_blob_bytes": 22780
+    },
+    "docs/Doxyfile.in": {
+      "files": 1,
+      "git_blob_bytes": 1919
+    },
+    "docs/action_trajectories.md": {
+      "files": 1,
+      "git_blob_bytes": 19995
+    },
+    "docs/algorithm_strategies.md": {
+      "files": 1,
+      "git_blob_bytes": 27897
+    },
+    "docs/api_stability.md": {
+      "files": 1,
+      "git_blob_bytes": 47435
+    },
+    "docs/architecture_refactor.md": {
+      "files": 1,
+      "git_blob_bytes": 12563
+    },
+    "docs/architecture_review_findings.md": {
+      "files": 1,
+      "git_blob_bytes": 42980
+    },
+    "docs/arrival_placement.md": {
+      "files": 1,
+      "git_blob_bytes": 12829
+    },
+    "docs/arrival_subregions.md": {
+      "files": 1,
+      "git_blob_bytes": 7905
+    },
+    "docs/audits": {
+      "files": 1,
+      "git_blob_bytes": 51816
+    },
+    "docs/autonomous_navigation.md": {
+      "files": 1,
+      "git_blob_bytes": 3161
+    },
+    "docs/cbs_delivery_scope.md": {
+      "files": 1,
+      "git_blob_bytes": 4635
+    },
+    "docs/cbs_research_diagnosis.md": {
+      "files": 1,
+      "git_blob_bytes": 29337
+    },
+    "docs/cbs_scalability.md": {
+      "files": 1,
+      "git_blob_bytes": 39156
+    },
+    "docs/coarse_routing.md": {
+      "files": 1,
+      "git_blob_bytes": 2889
+    },
+    "docs/compiled_query_pipelines.md": {
+      "files": 1,
+      "git_blob_bytes": 1362
+    },
+    "docs/configuration_architecture.md": {
+      "files": 1,
+      "git_blob_bytes": 5807
+    },
+    "docs/configuration_reference.md": {
+      "files": 1,
+      "git_blob_bytes": 63756
+    },
+    "docs/consumer_contracts.md": {
+      "files": 1,
+      "git_blob_bytes": 2325
+    },
+    "docs/cpp_api_documentation.md": {
+      "files": 1,
+      "git_blob_bytes": 2493
+    },
+    "docs/cpp_style.md": {
+      "files": 1,
+      "git_blob_bytes": 2106
+    },
+    "docs/crowd_navigation_research.md": {
+      "files": 1,
+      "git_blob_bytes": 9478
+    },
+    "docs/driven_motion.md": {
+      "files": 1,
+      "git_blob_bytes": 21897
+    },
+    "docs/dynamic_occlusion.md": {
+      "files": 1,
+      "git_blob_bytes": 3100
+    },
+    "docs/editor_dynamics.md": {
+      "files": 1,
+      "git_blob_bytes": 5321
+    },
+    "docs/extensibility_audit.md": {
+      "files": 1,
+      "git_blob_bytes": 46603
+    },
+    "docs/formations.md": {
+      "files": 1,
+      "git_blob_bytes": 7457
+    },
+    "docs/frameworks.md": {
+      "files": 1,
+      "git_blob_bytes": 247493
+    },
+    "docs/gpu_routing.md": {
+      "files": 1,
+      "git_blob_bytes": 7032
+    },
+    "docs/gradle_build.md": {
+      "files": 1,
+      "git_blob_bytes": 7157
+    },
+    "docs/group_navigation.md": {
+      "files": 1,
+      "git_blob_bytes": 6231
+    },
+    "docs/host_navigation_planners.md": {
+      "files": 1,
+      "git_blob_bytes": 3502
+    },
+    "docs/host_navigation_providers.md": {
+      "files": 1,
+      "git_blob_bytes": 4196
+    },
+    "docs/host_path_results.md": {
+      "files": 1,
+      "git_blob_bytes": 2633
+    },
+    "docs/host_provider_services.md": {
+      "files": 1,
+      "git_blob_bytes": 3724
+    },
+    "docs/immutable_volume_views.md": {
+      "files": 1,
+      "git_blob_bytes": 1861
+    },
+    "docs/incremental_routes.md": {
+      "files": 1,
+      "git_blob_bytes": 25466
+    },
+    "docs/initial_braking_cohort.md": {
+      "files": 1,
+      "git_blob_bytes": 5342
+    },
+    "docs/motion_driver.md": {
+      "files": 1,
+      "git_blob_bytes": 3145
+    },
+    "docs/motion_models.md": {
+      "files": 1,
+      "git_blob_bytes": 7337
+    },
+    "docs/movement_continuation.md": {
+      "files": 1,
+      "git_blob_bytes": 6602
+    },
+    "docs/movement_prediction.md": {
+      "files": 1,
+      "git_blob_bytes": 9703
+    },
+    "docs/movement_preparation.md": {
+      "files": 1,
+      "git_blob_bytes": 3063
+    },
+    "docs/moving_formations.md": {
+      "files": 1,
+      "git_blob_bytes": 11173
+    },
+    "docs/multi_agent_planning.md": {
+      "files": 1,
+      "git_blob_bytes": 9163
+    },
+    "docs/native_architecture.md": {
+      "files": 1,
+      "git_blob_bytes": 7929
+    },
+    "docs/navigation_coordination.md": {
+      "files": 1,
+      "git_blob_bytes": 31965
+    },
+    "docs/navigation_corridors.md": {
+      "files": 1,
+      "git_blob_bytes": 4660
+    },
+    "docs/navigation_engine.md": {
+      "files": 1,
+      "git_blob_bytes": 17870
+    },
+    "docs/navigation_inspection.md": {
+      "files": 1,
+      "git_blob_bytes": 6910
+    },
+    "docs/navigation_modifiers.md": {
+      "files": 1,
+      "git_blob_bytes": 2866
+    },
+    "docs/navigation_observation.md": {
+      "files": 1,
+      "git_blob_bytes": 4307
+    },
+    "docs/path_batches.md": {
+      "files": 1,
+      "git_blob_bytes": 4350
+    },
+    "docs/path_data.md": {
+      "files": 1,
+      "git_blob_bytes": 2547
+    },
+    "docs/path_post_processing.md": {
+      "files": 1,
+      "git_blob_bytes": 2341
+    },
+    "docs/physical_avoidance.md": {
+      "files": 1,
+      "git_blob_bytes": 24507
+    },
+    "docs/physical_cbs.md": {
+      "files": 1,
+      "git_blob_bytes": 19607
+    },
+    "docs/plugin_query_contract.md": {
+      "files": 1,
+      "git_blob_bytes": 3771
+    },
+    "docs/plugin_sdk.md": {
+      "files": 1,
+      "git_blob_bytes": 8942
+    },
+    "docs/product_identity.md": {
+      "files": 1,
+      "git_blob_bytes": 2644
+    },
+    "docs/provider_services.md": {
+      "files": 1,
+      "git_blob_bytes": 3516
+    },
+    "docs/query_capabilities.md": {
+      "files": 1,
+      "git_blob_bytes": 7631
+    },
+    "docs/query_observers.md": {
+      "files": 1,
+      "git_blob_bytes": 2229
+    },
+    "docs/query_policies.md": {
+      "files": 1,
+      "git_blob_bytes": 6572
+    },
+    "docs/query_services.md": {
+      "files": 1,
+      "git_blob_bytes": 3355
+    },
+    "docs/raycast_queries.md": {
+      "files": 1,
+      "git_blob_bytes": 3489
+    },
+    "docs/reachability_queries.md": {
+      "files": 1,
+      "git_blob_bytes": 3682
+    },
+    "docs/reactive_arrival_placement.md": {
+      "files": 1,
+      "git_blob_bytes": 6497
+    },
+    "docs/regional_resolution.md": {
+      "files": 1,
+      "git_blob_bytes": 3629
+    },
+    "docs/route_repair.md": {
+      "files": 1,
+      "git_blob_bytes": 2483
+    },
+    "docs/runtime_events.md": {
+      "files": 1,
+      "git_blob_bytes": 1849
+    },
+    "docs/sdk_development.md": {
+      "files": 1,
+      "git_blob_bytes": 67018
+    },
+    "docs/semantic_areas.md": {
+      "files": 1,
+      "git_blob_bytes": 3025
+    },
+    "docs/smoothing_algorithms.md": {
+      "files": 1,
+      "git_blob_bytes": 7516
+    },
+    "docs/smoothing_strategies.md": {
+      "files": 1,
+      "git_blob_bytes": 7576
+    },
+    "docs/spatial_queries.md": {
+      "files": 1,
+      "git_blob_bytes": 3066
+    },
+    "docs/stationary_cohort_preparation.md": {
+      "files": 1,
+      "git_blob_bytes": 9217
+    },
+    "docs/stationary_ground_guidance.md": {
+      "files": 1,
+      "git_blob_bytes": 6080
+    },
+    "docs/storage_lifecycle.md": {
+      "files": 1,
+      "git_blob_bytes": 10982
+    },
+    "docs/studio_formations.md": {
+      "files": 1,
+      "git_blob_bytes": 7866
+    },
+    "docs/studio_reserved_execution.md": {
+      "files": 1,
+      "git_blob_bytes": 8190
+    },
+    "docs/studio_stationary_cohort.md": {
+      "files": 1,
+      "git_blob_bytes": 9636
+    },
+    "docs/studio_stationary_guidance.md": {
+      "files": 1,
+      "git_blob_bytes": 11346
+    },
+    "docs/surface_streaming.md": {
+      "files": 1,
+      "git_blob_bytes": 3673
+    },
+    "docs/tactical_queries.md": {
+      "files": 1,
+      "git_blob_bytes": 3747
+    },
+    "docs/team_workflow.md": {
+      "files": 1,
+      "git_blob_bytes": 3948
+    },
+    "docs/terrain_residency.md": {
+      "files": 1,
+      "git_blob_bytes": 4415
+    },
+    "docs/traffic_routing.md": {
+      "files": 1,
+      "git_blob_bytes": 11721
+    },
+    "docs/trajectory_query_status.md": {
+      "files": 1,
+      "git_blob_bytes": 3497
+    },
+    "docs/trajectory_tracking.md": {
+      "files": 1,
+      "git_blob_bytes": 3229
+    },
+    "docs/traversal_costs.md": {
+      "files": 1,
+      "git_blob_bytes": 1437
+    },
+    "docs/v1_single_agent.md": {
+      "files": 1,
+      "git_blob_bytes": 3637
+    },
+    "docs/volume_streaming.md": {
+      "files": 1,
+      "git_blob_bytes": 2907
+    },
+    "docs/world_archives.md": {
+      "files": 1,
+      "git_blob_bytes": 3768
+    },
+    "gradle/cmake-module.gradle": {
+      "files": 1,
+      "git_blob_bytes": 2822
+    },
+    "gradle/wrapper": {
+      "files": 3,
+      "git_blob_bytes": 59202
+    },
+    "gradlew": {
+      "files": 1,
+      "git_blob_bytes": 8678
+    },
+    "gradlew.bat": {
+      "files": 1,
+      "git_blob_bytes": 2788
+    },
+    "modules/rgn-engine": {
+      "files": 1860,
+      "git_blob_bytes": 13480164
+    },
+    "modules/rgn-java": {
+      "files": 728,
+      "git_blob_bytes": 3468208
+    },
+    "modules/rgn-studio": {
+      "files": 8,
+      "git_blob_bytes": 102112
+    },
+    "plan.md": {
+      "files": 1,
+      "git_blob_bytes": 25919
+    },
+    "qodana.yaml": {
+      "files": 1,
+      "git_blob_bytes": 126
+    },
+    "settings.gradle.kts": {
+      "files": 1,
+      "git_blob_bytes": 343
+    },
+    "test/CMakeLists.txt": {
+      "files": 1,
+      "git_blob_bytes": 273
+    },
+    "test/benchmarks": {
+      "files": 7411,
+      "git_blob_bytes": 5821160141
+    },
+    "test/integrations": {
+      "files": 1312,
+      "git_blob_bytes": 34723953
+    },
+    "test/lab": {
+      "files": 139,
+      "git_blob_bytes": 1449082
+    },
+    "test/runtime": {
+      "files": 5,
+      "git_blob_bytes": 17453
+    },
+    "tools/build": {
+      "files": 1,
+      "git_blob_bytes": 4061
+    },
+    "tools/codebase-memory-mcp": {
+      "files": 8,
+      "git_blob_bytes": 22056
+    },
+    "tools/config": {
+      "files": 2,
+      "git_blob_bytes": 15744
+    },
+    "tools/docs": {
+      "files": 1,
+      "git_blob_bytes": 2946
+    },
+    "tools/format": {
+      "files": 3,
+      "git_blob_bytes": 6787
+    },
+    "tools/gpu": {
+      "files": 1,
+      "git_blob_bytes": 3224
+    },
+    "tools/lint": {
+      "files": 23,
+      "git_blob_bytes": 819425
+    },
+    "tools/profiling": {
+      "files": 2,
+      "git_blob_bytes": 7496
+    },
+    "tools/test": {
+      "files": 57,
+      "git_blob_bytes": 490948
+    },
+    "tools/visualization": {
+      "files": 120,
+      "git_blob_bytes": 444346
+    }
+  },
+  "old_products": {
+    "baseline_files": 3063,
+    "retired_engine_and_java_files_excluding_retained_notices_and_csv": 2588,
+    "retired_share_percent": 84.49,
+    "denominator": "All tracked files of the three old product modules, including retained Studio; not a count of algorithms or a maturity score."
+  }
+}

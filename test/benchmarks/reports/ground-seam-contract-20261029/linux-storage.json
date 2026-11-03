@@ -1,7 +1,0 @@
-{
-  "scope": "Read-only WSL audit of campaign scratch prefixes after all child processes terminated",
-  "prefixes": ["/tmp/rgn-ground-seam-*", "/tmp/rgn-restored-consumers-*"],
-  "remaining": [],
-  "all_retired": true,
-  "vhd_contraction_claimed": false
-}

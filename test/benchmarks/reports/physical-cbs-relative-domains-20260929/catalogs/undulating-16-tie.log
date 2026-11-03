@@ -1,3 +1,0 @@
-external fixed reference count=16 status=0
-external catalog count=16 status=4 queries=64 prepared=64 admissions=3774 expansions=16000000 conflicts=101687 preparation_bytes=4776660 search_bytes=13784976 predicted_cost=0
-external native fine catalog selected every profile

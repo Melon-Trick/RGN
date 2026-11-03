@@ -1,8 +1,0 @@
-snapshot_ms=0.001664
-async_queries=24
-async_completed=24
-async_total_ms=1799.52
-crowd_agents=200
-crowd_steps=10
-crowd_total_ms=301.046
-crowd_checksum=407.158

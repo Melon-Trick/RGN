@@ -1,9 +1,0 @@
-{
-  "linux_elapsed_ms": 3004.4001270000535,
-  "linux_cpu_ms": 3271.441,
-  "exit_code": 0,
-  "openssl_output": "version: 3.0.13\nbuilt on: Tue Aug 18 12:10:36 2026 UTC\noptions: bn(64,64)\ncompiler: gcc -fPIC -pthread -Wa,--noexecstack -Wall -fzero-call-used-regs=used-gpr -DOPENSSL_TLS_SECURITY_LEVEL=2 -Wa,--noexecstack -g -O2 -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer -ffile-prefix-map=/build/openssl-QmJUqq/openssl-3.0.13=. -fstack-protector-strong -fstack-clash-protection -Wformat -Werror=format-security -mbranch-protection=standard -fdebug-prefix-map=/build/openssl-QmJUqq/openssl-3.0.13=/usr/src/openssl-3.0.13-0ubuntu3.15 -DOPENSSL_USE_NODELETE -DOPENSSL_PIC -DOPENSSL_BUILDING_OPENSSL -DNDEBUG -Wdate-time -D_FORTIFY_SOURCE=3\nCPUINFO: OPENSSL_armcap=0xfd\nThe 'numbers' are in 1000s of bytes per second processed.\ntype          16384 bytes\nsha256         2131225.26k\nYou have chosen to measure elapsed time instead of user CPU time.\nDoing sha256 for 3s on 16384 size blocks: 390239 sha256's in 3.00s\n",
-  "windows_elapsed_ms": 3274.294,
-  "windows_stopwatch_frequency": 10000000,
-  "scope": "One marker-delimited run, excluding WSL startup; includes pipe delivery uncertainty."
-}

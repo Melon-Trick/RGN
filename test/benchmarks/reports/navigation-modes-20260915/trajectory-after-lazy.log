@@ -1,8 +1,0 @@
-iterations=100
-build_and_sample_ms=776.781
-mean_samples=1455
-checksum=200808
-ground_certified_plans=20
-ground_mean_build_ms=1.73042
-ground_corridor_triangles=128
-ground_corridor_bytes=9832

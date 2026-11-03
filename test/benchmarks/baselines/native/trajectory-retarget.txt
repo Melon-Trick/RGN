@@ -1,6 +1,0 @@
-retarget_updates==10000
-retargeted==3000
-replan_required==3000
-current==4000
-failures==0
-mean_update_us>=0

@@ -1,7 +1,0 @@
-{
-  "file": "tools/editor/src/coordination/arrival/rested_retarget.cpp",
-  "before_sha256": "7e77d63019f1b37178d376f7e608b0fed4f42905569ebb150cec969cacf9edf7",
-  "after_sha256": "78b63d6fdd11ad5552d5704448fdd96a0f28ba29e399d9956410fcadea3a93ce",
-  "only_leading_whitespace_changed": true,
-  "line_count_unchanged": true
-}

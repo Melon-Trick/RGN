@@ -1,6 +1,0 @@
-Qualcomm(R) Adreno(TM) X1-45 GPU
-additions=202036 failures=0
-grid=8 nodes=64 edges=224 converged=1 iterations=16 bytes=4848896 upload_ms=0.0005 build_gpu_ms=0.00630208318 search_gpu_ms=0.141666663 readback_ms=0.0025 total_ms=47.2456
-grid=32 nodes=1024 edges=3968 converged=1 iterations=64 bytes=4848896 upload_ms=0.0044 build_gpu_ms=0.00749999982 search_gpu_ms=0.587343736 readback_ms=0.006 total_ms=141.155
-grid=64 nodes=4096 edges=16128 converged=1 iterations=128 bytes=4848896 upload_ms=0.0138 build_gpu_ms=0.0132291663 search_gpu_ms=2.46088536 readback_ms=0.0084 total_ms=266.6869
-grid=128 nodes=16384 edges=65024 converged=1 iterations=256 bytes=4848896 upload_ms=0.0527 build_gpu_ms=0.0372395824 search_gpu_ms=15.0051559 readback_ms=0.0802 total_ms=516.8019

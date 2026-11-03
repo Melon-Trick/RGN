@@ -1,8 +1,0 @@
-{
-  "retired_files": 43,
-  "retired_logical_bytes": 1756548,
-  "retained_archive_bytes": 130084,
-  "free_C_before": 163504750592,
-  "free_C_after": 163506610176,
-  "scope": "Closed driven-body owner only; verified archive retained; configured builds and references unchanged; no VHD compaction claim."
-}

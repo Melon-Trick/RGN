@@ -1,5 +1,0 @@
-warning: in the working copy of 'native/internal/rgn/motion/control/cbs/search/contract.h', CRLF will be replaced by LF the next time Git touches it
-warning: in the working copy of 'native/src/motion/control/navigation_cbs_reservations.cpp', CRLF will be replaced by LF the next time Git touches it
-warning: in the working copy of 'tools/lint/check_motion_control_packages.py', LF will be replaced by CRLF the next time Git touches it
-warning: in the working copy of 'tools/test/development.json', CRLF will be replaced by LF the next time Git touches it
-warning: in the working copy of 'tools/test/test_motion_control_packages.py', LF will be replaced by CRLF the next time Git touches it

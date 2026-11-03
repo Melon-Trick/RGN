@@ -1,9 +1,0 @@
-{
-  "roots": [
-    "build/ground-compact-body-20261029",
-    "build/Windows/editor/test/lab/ground-physics-contracts",
-    "build/Windows/editor/test/lab/artifacts/procedural_hills"
-  ],
-  "logical_retired_bytes": 9611797,
-  "retention": "Archive/hash/verify before deletion; Linux scratch archived and removed in its live wrapper; active linear physical/historical references preserved."
-}

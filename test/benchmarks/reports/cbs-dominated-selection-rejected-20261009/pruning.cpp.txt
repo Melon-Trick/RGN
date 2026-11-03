@@ -1,4 +1,0 @@
-#include "cbs_conflict_rank_selector_fixture.h"
-#include <exception>
-#include <iostream>
-int main(){try{cbs_test::conflict_rank::rankPruning();}catch(const std::exception& e){std::cerr<<e.what();return 1;}}

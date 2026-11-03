@@ -1,8 +1,0 @@
-Running spotlessCheck in C:\Users\vriegert\v\BeyondTheStars\bindings\java...
-> Task :spotlessJava
-> Task :spotlessJavaCheck
-> Task :spotlessCheck
-
-BUILD SUCCESSFUL in 1s
-2 actionable tasks: 2 executed
-Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html

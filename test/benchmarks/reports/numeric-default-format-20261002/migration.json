@@ -1,8 +1,0 @@
-{
-  "reviewed_baseline_rows_before": 91,
-  "canonical_complete_declarations_after": 168,
-  "source": "unformatted headers in retained WSL validation snapshot",
-  "snapshot_head": "8e9ead9128cc053096ff070f4951f1efd18d1e51",
-  "baseline_sha256": "228bb23a77be7e4fd7adc2d2f78821ffdd9f657d78403b1b017073523281ba35",
-  "classification": "Formatting-independent full declaration capture; no header token changed"
-}

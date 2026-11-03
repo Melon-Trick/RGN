@@ -13,7 +13,7 @@ selected_tools=()
 
 usage() {
     echo "Usage: $0 [--fetch-only] [--install-system] [--tool NAME ... | --all] [--list]"
-    echo "Default: fetch only FlameGraph, used by run_flamegraphs.sh."
+    echo "Default: fetch only FlameGraph for explicit development captures."
 }
 
 while (($# > 0)); do

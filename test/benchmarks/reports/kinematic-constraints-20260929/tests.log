@@ -1,9 +1,0 @@
-Test project C:/Users/vriegert/v/BeyondTheStars/build/Windows/native-dev
-    Start 40: beyond-the-stars.physical-avoidance
-    Start 39: beyond-the-stars.velocity-envelope
-1/2 Test #39: beyond-the-stars.velocity-envelope ....   Passed    0.04 sec
-2/2 Test #40: beyond-the-stars.physical-avoidance ...   Passed    0.07 sec
-
-100% tests passed out of 2
-
-Total Test time (real) =   0.08 sec

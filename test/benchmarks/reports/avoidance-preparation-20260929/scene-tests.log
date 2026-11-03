@@ -1,6 +1,0 @@
-capture_allocation_failures=6 wrapper_failure_covered=1 ledger_leaks=0
-prime status=1 forecast=0 steps=404
-flight=0 owner_heartbeats=2 submit_ms=0.1852 full_equivalence=1 unprimed_equivalence=1 members=2 seconds=3.38333
-prime status=1 forecast=0 steps=404
-flight=1 owner_heartbeats=30 submit_ms=0.2007 full_equivalence=1 unprimed_equivalence=1 members=2 seconds=3.38333
-cancel_to_ready_ms=17.8878 owner_polls=2 stale_publications=0

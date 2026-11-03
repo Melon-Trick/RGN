@@ -1,9 +1,0 @@
-{
-  "base": "a2c7dfaed7e2501e4838ff5551492a2145d2669a",
-  "files": {
-    "tools/editor/campaign/progress.py": "41e03cae524da2bbbc4d7a4a98594251cb6e246e8798aac2e771c93a6f795e29",
-    "tools/editor/compare_crowd_progress.py": "3d8933a1ac50548b544b71b3dabc3ff36b54e12e122631dc4645578344dd5612",
-    "tools/editor/tests/crowd_matrix_contracts.py": "9442002355bcfe0127ed7043a1624c45c4e4adc1c3e159042fb82b65fc52d7b3"
-  },
-  "scope": "Python cohort comparison only; native visibility work is unqualified"
-}

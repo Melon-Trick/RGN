@@ -1,2 +1,0 @@
-CMake Error at native/benchmarks/run_benchmark_contract.cmake:98 (message):
-  Benchmark ceiling failed: query_total_ms=514.78, maximum 320

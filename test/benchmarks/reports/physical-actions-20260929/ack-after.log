@@ -1,8 +1,0 @@
-ack flight=0 reverse=0 displacement=0.0341797 speed=1.09375 dt=0.03125 modelSteps=541
-ack flight=0 reverse=0 displacement=0.0341797 speed=1.09375 dt=0.03125 modelSteps=541
-ack flight=0 reverse=1 displacement=0.0341797 speed=1.09375 dt=0.03125 modelSteps=541
-ack flight=0 reverse=1 displacement=0.0341797 speed=1.09375 dt=0.03125 modelSteps=541
-ack flight=1 reverse=0 displacement=0.0341797 speed=1.09375 dt=0.03125 modelSteps=531
-ack flight=1 reverse=0 displacement=0.0341797 speed=1.09375 dt=0.03125 modelSteps=531
-ack flight=1 reverse=1 displacement=0.0341797 speed=1.09375 dt=0.03125 modelSteps=531
-ack flight=1 reverse=1 displacement=0.0341797 speed=1.09375 dt=0.03125 modelSteps=531

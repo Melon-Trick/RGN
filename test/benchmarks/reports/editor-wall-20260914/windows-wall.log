@@ -1,8 +1,0 @@
-native arrival steps=3068
-wall-0-0 arrival steps=3069
-native arrival steps=3075
-wall-0-1 arrival steps=3076
-native arrival steps=3068
-wall-1-0 arrival steps=3069
-native arrival steps=3075
-wall-1-1 arrival steps=3076

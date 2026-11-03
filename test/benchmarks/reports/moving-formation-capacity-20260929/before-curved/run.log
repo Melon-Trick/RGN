@@ -1,8 +1,0 @@
-ground-original-out arrival=8.88333 checks=1824 steps=533 memory=76688
-ground-original-return arrival=8.88333 checks=1824 steps=533 memory=76688
-ground-edited-out arrival=32.0333 checks=7036 steps=4523 memory=192512
-ground-edited-return arrival=49.2 checks=10752 steps=7475 memory=340256
-volume-original-out arrival=8.88333 checks=1824 steps=533 memory=76688
-volume-original-return arrival=8.88333 checks=1824 steps=533 memory=76688
-volume-edited-out arrival=32.0333 checks=7789 steps=4525 memory=192512
-fixed external room admits this exact formation

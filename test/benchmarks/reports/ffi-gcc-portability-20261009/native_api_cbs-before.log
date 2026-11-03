@@ -1,8 +1,0 @@
-C:\Users\riege\Documents\perso\MelonTrick\BeyondTheStars\build\cbs-clean-foundation-20261009\before-native_api_cbs.cpp: In lambda function:
-C:\Users\riege\Documents\perso\MelonTrick\BeyondTheStars\build\cbs-clean-foundation-20261009\before-native_api_cbs.cpp:16:58: error: declaration of 'auto:49& table' shadows a parameter [-Werror=shadow]
-   16 |         table, agents, count, settings, output, [](auto& table, auto group, const auto& config) {
-      |                                                    ~~~~~~^~~~~
-C:\Users\riege\Documents\perso\MelonTrick\BeyondTheStars\build\cbs-clean-foundation-20261009\before-native_api_cbs.cpp:10:53: note: shadowed declaration is here
-   10 | rgn_reservations_preview_cbs(const RgnReservations* table,
-      |                              ~~~~~~~~~~~~~~~~~~~~~~~^~~~~
-cc1plus.exe: all warnings being treated as errors

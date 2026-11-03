@@ -1,5 +1,0 @@
-{
-  "agents": 128,
-  "same_agent_payload_excluding_times_and_first_failure": true,
-  "diagnostic_change": "Refused forecast now identifies conflicting agent 2 instead of budget-exhausted agent 50."
-}

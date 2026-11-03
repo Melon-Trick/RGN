@@ -1,7 +1,0 @@
-{
-  "base": "f736d1cb",
-  "source": "native/internal/rgn/motion/constraints/kinematic_velocity_bounds.h",
-  "source_sha256": "88a7139aba225ff608058aba90a46df7f36a468ad8dc30bdddd4e472b7fb9911",
-  "archive_sha256": "4d0e2fa563affc10a56ead04e0959f735e213f51f1445f143865dcac52551b08",
-  "scope": "six exact widening casts; two direct contracts per OS, SDK bit-identical; no global qualification"
-}

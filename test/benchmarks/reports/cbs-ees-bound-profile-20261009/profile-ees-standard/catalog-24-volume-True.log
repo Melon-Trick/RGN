@@ -1,2 +1,0 @@
-failed; physics=not_simulated
-RGN_CBS_BOUND_PROFILE{"total_charges":1000000,"domains":1,"bound_calls":267,"bound_charges":574282,"admitted_calls":239,"admitted_charges":547413,"popped_calls":223,"popped_charges":537677,"queued_calls":16,"queued_charges":9736,"duplicate_calls":0,"duplicate_charges":0,"incomplete_calls":28,"incomplete_charges":26869,"enqueue_refused_calls":1,"enqueue_refused_charges":667}

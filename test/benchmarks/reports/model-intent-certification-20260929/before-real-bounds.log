@@ -1,7 +1,0 @@
-ladder-loading-dock-forward seconds=9.5 actions=1
-ladder-loading-dock-reverse seconds=9.5 actions=1
-real bounds pos=-18.9997,0 v=0.0921871 a=4.51453 j=209.869 limits=3,8,64
-real bounds pos=-18.9982,-1.09948e-07 v=0.197187 a=6.3 j=107.129 limits=3,8,64
-parkour-islands-forward build=1 Prevision du trajet physique refusee
-reservation_preview_failed Prevision du trajet physique refusee
-composed physical scene admitted

@@ -1,7 +1,0 @@
-{
-  "native/include/rgn/planning/coordination/navigation_reservations.h": "82f5efd32e96e5354092456247a04e078de8525430a3863adfc5d469135b808d",
-  "native/include/rgn/native_api.h": "f6de612dbdbfc521c8d02847d3d7c8868b5692dbfa3e1cb54a5c2825480f773a",
-  "bindings/java/src/main/java/fr/vriege/rgn/navigation/coordination/ReservationConfig.java": "f13b8cc7067a8d2e3d371953f1a8ae66c33710303cdba50ac56b8bc91d6bbcf6",
-  "bindings/java/src/main/java/fr/vriege/rgn/navigation/coordination/ReservationSetup.java": "43675acfbb05524fecaf5fde8d2da355658a664339b8e1cd7cdda38da5e5c065",
-  "config/navigation.schema.json": "8a8cdd11f398616a80e34669ed4488a406369b229659380fb7cb97fe6bb3954a"
-}

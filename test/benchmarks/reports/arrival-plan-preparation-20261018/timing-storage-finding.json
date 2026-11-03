@@ -1,6 +1,0 @@
-{
-  "initial_report": "paired-replay-unmatched-storage/regression.json",
-  "functional_facts_preserved": true,
-  "performance_attribution_rejected": "reference executable on NTFS, candidate on Linux tmp; compare both frozen artifacts on the same Linux filesystem instead",
-  "old_raw_verdict_retained": true
-}

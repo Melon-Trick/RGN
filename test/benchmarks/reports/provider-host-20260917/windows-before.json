@@ -1,7 +1,0 @@
-{
-  "binary": "build\\provider-host-engine-setup-before.exe",
-  "sha256": "8702e7eed49150255edf2a32d9aeae208240e32dcac25b042399d93f5daf58c8",
-  "winerror": 740,
-  "errno": 22,
-  "message": "[WinError 740] L\u2019op\u00e9ration demand\u00e9e n\u00e9cessite une \u00e9l\u00e9vation"
-}

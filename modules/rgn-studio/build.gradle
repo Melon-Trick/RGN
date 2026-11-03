@@ -1,2 +1,0 @@
-ext.rgnNativeTargets = ['rgn.editor']
-apply from: rootProject.file('gradle/cmake-module.gradle')

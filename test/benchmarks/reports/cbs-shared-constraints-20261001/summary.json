@@ -1,9 +1,0 @@
-{
-  "passed": true,
-  "reference": "4cab6be5",
-  "scope": "immutable relative CBS constraint matrices; no formation geometry change",
-  "sha256": {
-    "native/internal/beyond_the_stars/motion/control/reservation_cbs_relative_domain.h": "a4d66b5eebdfa297446b689abd5043e45ac51d6f4e0ab636e10754190454fa31",
-    "native/tests/cbs_catalog_tests.cpp": "f28ee6e60e933f2990938809f8faa03ab826d95d73eda979529f257eefe09879"
-  }
-}

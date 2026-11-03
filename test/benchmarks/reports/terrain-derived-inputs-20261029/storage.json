@@ -1,9 +1,0 @@
-{
-  "retired_files": 161,
-  "retired_logical_bytes": 18080676,
-  "retained_archive_bytes": 2865708,
-  "free_C_before": 167762497536,
-  "free_C_after": 167781023744,
-  "scope": "Closed owner and three owned test outputs only; verified archives/aliases retained; configured builds and references unchanged; no VHD compaction claim.",
-  "wsl_owned_scratch_audit": []
-}

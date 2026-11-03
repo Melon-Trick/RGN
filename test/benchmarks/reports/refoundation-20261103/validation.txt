@@ -1,0 +1,44 @@
+Scope: retirement and retained inputs only. No new runtime or SDK qualification.
+
+Windows / Python 3.12.10
+  python tools/test/development.py --scope refoundation --plan
+  python tools/test/development.py --scope refoundation
+  PASS 5/5 categories: retired implementation, retired entry points,
+       preserved references, active links, proposal grounding and FlameGraph pin.
+
+WSL Ubuntu / Python 3
+  python3 tools/test/development.py --scope refoundation
+  PASS the same 5/5 categories.
+  An initial Linux replay detected a case-sensitive vs Windows path-order
+  difference in the preservation checker. Corrected the check and manifest to
+  sort relative POSIX path strings identically; retained file counts/content
+  unchanged. The final replay above passed. Textual CRLF is normalized for the
+  cross-platform digest; binary bytes are preserved.
+
+Profiling bootstrap / WSL Ubuntu
+  python3 tools/test/development.py --scope profiling-bootstrap --python-test test_analysis_bootstrap.py
+  Ran 6 existing tests in 1.418s: OK. No network or package installation.
+
+Real FlameGraph renderer smoke / WSL Ubuntu
+  Cached checkout: tools/profiling/.cache/sources/FlameGraph
+  HEAD: d9fcc272b6a08c3e3e5b7919040f0ab5f8952d65 (matches analysis-tools.lock)
+  perl flamegraph.pl --title RGN-tooling-smoke <explicit fixture.folded>
+  Fixture stacks: fixture;query 3 and fixture;steering 2.
+  PASS: SVG parsed, title and both stack names present.
+  Retained output: flamegraph-smoke.svg. These are fixture counts, not samples
+  collected from a new engine, and not performance evidence.
+
+Preservation at retirement
+  Moved retained Studio, notices, CSV/scenario data compared against Git blobs
+  at b8ed19b6c with textual checkout line-ending normalization.
+  Original fixture and Foxglove working-copy bytes checked before/after removal.
+  User's edited docs/edgn/steering.txt preserved exactly and excluded from staging.
+  No runtime builds or other component campaigns run after retirement.
+  No reference worktree, repository history, SDK/build cache or tool clone erased.
+
+Index provenance before commit
+  PASS: 482 relocated index blobs exactly equal the original blobs at b8ed19b6c,
+  including vendor files. Updated the raw-vendor Git attribute to the new path
+  before staging, preserving vendor manifest checksums and byte identities.
+  Foxglove and the user steering file have unchanged index blobs.
+  git diff --cached --check: passed.

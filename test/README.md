@@ -1,18 +1,13 @@
-# Validation laboratory
+# Matériaux de validation
 
-`test` contains product-level validation infrastructure, not installed library
-code. Unit and focused integration tests remain in `modules/rgn-engine/tests`.
+L’ancien laboratoire, ses exécutables et ses inscriptions CMake sont retirés
+avec le moteur. Aucun test de navigation du nouveau produit n’est encore livré.
 
-```text
-test/
-├── lab/             closed-loop navigation and physics runner
-└── integrations/    pinned, source-integrated test infrastructure
-```
+- [Fixtures](fixtures/README.md) : corpus et scènes à reprendre.
+- [Rapports retenus](benchmarks/README.md) : preuves négatives et mesures historiques.
+- `integrations/foxglove` et `integrations/json` : snapshots indépendants, hors build.
 
-The laboratory runs the production `RGN::Native` target against a
-deterministically generated 3D terrain. Jolt supplies an independent physical
-world; JSON/NDJSON records the geometry, paths, physical states and metrics.
-Navigation Studio under `modules/rgn-studio` is the visual workbench.
-Nothing in this directory is linked into the installed native package.
-
-See [lab/README.md](lab/README.md) for execution and pass/fail semantics.
+Les futurs contrats seront ciblés sur les composants définis ensemble, avec
+trois à cinq catégories pertinentes par lot. Les anciens passages ne sont pas
+des validations du nouveau kernel. Voir les [scopes courants](../tools/test/DEVELOPMENT.md)
+et le [cahier des charges](../cahier_des_charges.md).

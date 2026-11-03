@@ -1,8 +1,0 @@
-CompileFlags:
-  # CMake emits this GCC/MinGW-specific flag for hidden-visibility targets.
-  # CLion's LLVM frontend does not recognize it, although the real compiler does.
-  Remove: [-fno-keep-inline-dllexport]
-
-Diagnostics:
-  UnusedIncludes: Strict
-  MissingIncludes: Strict

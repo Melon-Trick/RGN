@@ -1,6 +1,0 @@
-[1/2] Processing file C:/Users/vriegert/v/BeyondTheStars/native/src/motion/avoidance/reciprocal/orca_motion.cpp.
-27 warnings generated.
-[2/2] Processing file C:/Users/vriegert/v/BeyondTheStars/native/tests/orca_intent_tests.cpp.
-56 warnings generated.
-Suppressed 56 warnings (56 in non-user code).
-Use -header-filter=.* or leave it as default to display errors from all non-system headers. Use -system-headers to display errors from system headers as well.

@@ -5,8 +5,10 @@ Lire [le cahier des charges](../cahier_des_charges.md), puis [AGENTS.md](../AGEN
 et [strat.md](../strat.md). Le backlog ancien et la restriction mono-agent sont
 remplacés par la décision explicite de repartir de zéro, en multi-agent.
 
-Le lot de suppression est en cours : aucune nouvelle architecture n’est encore
-approuvée. Définir avec l’utilisateur le noyau minimal, le support, les bindings,
+Le [lot de suppression](../test/benchmarks/reports/refoundation-20261103/README.md)
+est effectué : cinq contrôles Windows/Linux, six tests bootstrap Linux et rendu
+SVG FlameGraph. Aucune nouvelle architecture n’est approuvée.
+Définir avec l’utilisateur le noyau minimal, le support, les bindings,
 les profils et les objectifs mesurables. Ne pas programmer les propositions
 P01–P06 comme si elles étaient validées. Trois sources solides par choix.
 

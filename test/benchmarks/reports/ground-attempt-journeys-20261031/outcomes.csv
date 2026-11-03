@@ -1,9 +1,0 @@
-platform,category,cases,driver,support,limit,round_trips,outward,updates
-windows,flat-linear,12,3,0,9,0,1,19268
-windows,barrier-linear,12,2,6,4,0,0,11035
-windows,barrier-spline,12,10,2,0,0,0,844
-windows,barrier-natural,12,10,0,2,0,0,4253
-linux,flat-linear,12,3,0,9,0,1,19268
-linux,barrier-linear,12,2,6,4,0,0,11035
-linux,barrier-spline,12,10,2,0,0,0,844
-linux,barrier-natural,12,10,0,2,0,0,4253

@@ -1,5 +1,0 @@
-# Keep the graph focused on project code, including its regression tests.
-/tools/codebase-memory-mcp/source/
-/tools/codebase-memory-mcp/bin/
-/tools/codebase-memory-mcp/.cache/
-/tools/codebase-memory-mcp/state/

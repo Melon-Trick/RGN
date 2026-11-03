@@ -1,1 +1,0 @@
-{"passed": false, "kind": "Private harness initially allowed success exits only; actual reference exit 1 and status budgetExceeded at original 1000000 accepted work. Harness now recognizes this explicit refusal; caps and report unchanged."}

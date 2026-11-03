@@ -1,9 +1,0 @@
-{
-  "reference": "ea907b5e",
-  "compiler": "Clang 22, libstdc++ 13",
-  "scope": "strict C++20 syntax compilation",
-  "before_exit": 1,
-  "after_exit": 0,
-  "behavior_changed": false,
-  "performance_gate": false
-}

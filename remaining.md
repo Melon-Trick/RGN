@@ -4,8 +4,10 @@
 Les anciens compteurs 128/222 et 95 actions ne décrivent plus le périmètre.
 Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
 
-- [ ] Retirer l’ancien moteur, les bindings et les automatismes obsolètes ;
+- [x] Retirer l’ancien moteur, les bindings et les automatismes obsolètes ;
   vérifier la préservation du steering utilisateur, des fixtures et du profilage.
+  [Preuve ciblée](test/benchmarks/reports/refoundation-20261103/README.md) :
+  cinq contrôles Windows/Linux, six tests bootstrap Linux et rendu SVG FlameGraph.
 - [ ] Définir ensemble les règles et l’architecture minimales : responsabilités,
   ownership, support et extensions ; trois sources pertinentes par choix.
 - [ ] Choisir ensemble le contrat et la génération des bindings, leurs coûts,

@@ -1,7 +1,0 @@
-volumes=128
-progressive_publish_total_us=3770.75
-progressive_publish_mean_us=29.459
-batch_publish_us=68.677
-spatial_lookup_mean_ns=89.7696
-snapshot_capture_us=130.314
-checksum=64

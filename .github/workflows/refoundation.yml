@@ -1,0 +1,22 @@
+name: Refoundation inputs
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  retained-inputs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check retirement and retained inputs only
+        run: python tools/test/development.py --scope refoundation
+      - name: Check pinned profiling bootstrap without network
+        run: python tools/test/development.py --scope profiling-bootstrap --python-test test_analysis_bootstrap.py

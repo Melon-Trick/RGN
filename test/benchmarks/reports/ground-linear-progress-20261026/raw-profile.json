@@ -1,9 +1,0 @@
-{
-  "path": "build/ground-linear-following-20261026/raw-profile.zip",
-  "bytes": 13478770,
-  "sha256": "36954c191e5ac029728aa9a5f17d878c06268fedfea37959233272e5bfa99f74",
-  "members": [
-    "profile/perf.data",
-    "profile/stacks.perf"
-  ]
-}

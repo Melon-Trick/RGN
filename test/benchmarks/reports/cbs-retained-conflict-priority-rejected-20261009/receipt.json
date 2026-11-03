@@ -1,8 +1,0 @@
-{
-  "rejected": true,
-  "arrival_regressions": 1,
-  "cases": 4,
-  "safe_refusals": 4,
-  "production_changed": false,
-  "CPU_qualification": false
-}

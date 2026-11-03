@@ -1,7 +1,0 @@
-50 warnings generated.
-/mnt/c/Users/riege/Documents/perso/MelonTrick/BeyondTheStars/native/tests/cbs_ees_tests.cpp:141:47: error: no header providing "rgn::PathStatus" is directly included [misc-include-cleaner,-warnings-as-errors]
-   23 |             rejected = failure.status == rgn::PathStatus::invalidRequest;
-      |                                               ^
-Suppressed 49 warnings (49 in non-user code).
-Use -header-filter=.* or leave it as default to display errors from all non-system headers. Use -system-headers to display errors from system headers as well.
-1 warning treated as error

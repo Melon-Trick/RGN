@@ -1,9 +1,0 @@
-{
-  "archive_sha256": "4699ec3d20ecd9087b9bcd19b605b40dfc6b769216eaf69cfa05190866bd2d93",
-  "manifest_sha256": "7841829e7438209ccb3e9b25abb1d54b8b05e28f39ec75d22821fa040e1f45cd",
-  "removed_bytes": 53866710,
-  "removed_files": 341,
-  "free_bytes_after_cleanup": 175323660288,
-  "wsl": "No owned rgn-discrete-approach-* scratch or source/build/test/static process remained at closing inventory. /tmp free:839108280320 bytes.",
-  "retained": "Configured SDKs and active references intact; compact post-action observation/leaf retained in report. NEXT.json and cleanup.py only remain in owner."
-}

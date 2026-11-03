@@ -1,8 +1,0 @@
-{
-  "retired_files": 26,
-  "retired_logical_bytes": 1149325,
-  "retained_archive_bytes": 91592,
-  "free_C_before": 163828826112,
-  "free_C_after": 163830013952,
-  "scope": "Closed parking-contract owner only; verified archive retained; configured builds and references unchanged; no VHD compaction claim."
-}

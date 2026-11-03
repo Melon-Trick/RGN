@@ -1,8 +1,0 @@
-{
-  "archive": "evidence.tar.xz",
-  "archive_sha256": "623a507d366f9493f80cb1bd62d6825f600631524138da4da1240f40b84ef2a3",
-  "archive_bytes": 24225252,
-  "members": 291,
-  "uncompressed_bytes": 284420305,
-  "every_member_reread_and_sha256_verified": true
-}

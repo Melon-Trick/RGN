@@ -1,6 +1,0 @@
-{
-  "base": "3a21e380dc3cfc829190de7830b00123f10c890e",
-  "guarded_source_sha256_lf": "cc1df71616c4400a66b8d326ee98a92e3184ce17ef54651c74645e3df8142a68",
-  "archive_sha256": "5c6d3bf523900fdf135334dc6bd8e6fb04696880cc61e947eb388121924f9e39",
-  "scope": "Original parent BodyAudit object replay, Windows only; unchanged historical contact test; Native archive from current configured tree uses robust norm from cfa6731a. No runtime lease source in replayed BodyAudit."
-}

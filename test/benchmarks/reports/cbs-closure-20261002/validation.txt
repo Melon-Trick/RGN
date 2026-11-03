@@ -1,2 +1,0 @@
-64-agent matrix update=4097 charged operations; full closure=262144
-2688 constraint insertions match full closure, including refusals

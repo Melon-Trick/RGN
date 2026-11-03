@@ -1,6 +1,0 @@
-[1/2] Processing file C:/Users/vriegert/v/BeyondTheStars/native/src/planning/core/path_composer.cpp.
-39 warnings generated.
-[2/2] Processing file C:/Users/vriegert/v/BeyondTheStars/native/tests/path_composition_tests.cpp.
-78 warnings generated.
-Suppressed 78 warnings (78 in non-user code).
-Use -header-filter=.* or leave it as default to display errors from all non-system headers. Use -system-headers to display errors from system headers as well.

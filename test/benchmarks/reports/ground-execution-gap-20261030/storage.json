@@ -1,8 +1,0 @@
-{
-  "retired_files": 139,
-  "retired_logical_bytes": 64737667,
-  "retained_archive_bytes": 4109892,
-  "free_C_before": 165699198976,
-  "free_C_after": 165764255744,
-  "scope": "Closed diagnostic owner and one owned CTest output only; verified archives/aliases retained; configured builds and references unchanged; no VHD compaction claim."
-}

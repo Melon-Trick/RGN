@@ -1,6 +1,0 @@
-physical catalog agents=2 reverse=0
-physical catalog agents=2 reverse=1
-physical catalog agents=16 reverse=0
-physical catalog agents=16 reverse=1
-physical catalog agents=64 reverse=0
-physical catalog agents=64 reverse=1

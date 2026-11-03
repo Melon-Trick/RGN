@@ -1,4 +1,0 @@
-# Preserve receipt bytes and their SHA-256 across platform checkouts.
-* -text
-.gitattributes text eol=lf
-README.md text eol=lf

@@ -1,7 +1,0 @@
-{
-  "standalone_probe": "The first Windows compiler invocation lacked the MinGW runtime PATH and failed before diagnostics; the successful invocation set that PATH. No native product source or test configuration changed.",
-  "inspected_images": [
-    "capsule-coordination.png",
-    "simulation-horizon.png"
-  ]
-}
