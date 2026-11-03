@@ -5,62 +5,75 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un petit noyau unifié, des sous-projets Gradle et une première tranche
 verticale qualifiée. [Backlog global](remaining.md).
 
-## Tâche courante — T06 : géométrie commune du kernel
+## Tâche courante — T07 : ressources et recherche A* communes
 
 ### Contexte et périmètre
 
-L'utilisateur approuve les contrats de navigation et demande un produit unifié.
-Ground, Volume, les mouvements et Studio doivent partager une géométrie native,
-plutôt que réimporter les anciens Vec3 float et helpers dans chaque domaine.
-Première dépendance concrète des builders : valeurs 3D double, boîtes englobantes
-et enveloppes de triangles. Ne pas annoncer une collision continue, un chemin
-ou une navigation à partir de ces seules primitives.
+La [géométrie double commune](docs/kernel.md) est réalisée et qualifiée comme
+ensemble de valeurs, pas comme moteur de collision. L'accord T05 autorise A*
+partagé entre Ground et Volume. Le prochain composant doit effectivement
+chercher sur des transitions substituables, sous quotas, sans introduire deux
+moteurs ou remettre un ancien framework en place.
 
 ### Décisions de réalisation
 
-- **D01 — Un propriétaire de géométrie.** Header public `rgn/world/geometry.h`,
-  implémentation sous `src/world`, sans dépendance Studio/host. Les repères/unités
-  appartiennent au contexte qui utilise ces valeurs ; pas d'identité de repère
-  répétée dans chaque sommet. Une requête future vérifiera son contexte.
-  Sources : S18/S21/S03, précision retenue T05 : S41/S42/S43.
-- **D02 — Valeurs et contrats numériques.** Vecteurs double, opérations explicites,
-  détection des non-finis. Une AABB n'est créée qu'avec des bornes finies et
-  ordonnées ; elle peut être dégénérée comme enveloppe, sans devenir un volume
-  physique validé. L'enveloppe d'un triangle n'en prouve ni l'aire ni la collision.
-  Pas de tolérance cachée ou clamp. Identités mathématiques uniquement.
-  Sources : S18/S43/S03 ; distinctions de représentation : S21.
-- **D03 — Robustesse et taille.** Utiliser les mécanismes standard pour norme et
-  milieu, sans conteneur/allocateur maison. Calculs sans allocation ni callbacks,
-  mémoire bornée par les valeurs. Toute opération arithmétique conserve ses
-  limites de représentation ; ne pas promettre une géométrie exacte universelle.
-  Alternatives : types de rendu float ou copies par domaine. S18/S41/S42/S43.
-  `std::hypot` et une mise à l'échelle calculent norme/direction sans former les
-  carrés bruts ; `std::midpoint` évite la somme débordante (contrat S44). Ce sont
-  des choix de robustesse numérique, sans gain de performance mesuré revendiqué.
-- **D04 — Un vrai package natif.** La première implémentation rend `RGN::Kernel`
-  compilable/livable, avec les mêmes exports et usages C++20. Qualifier le
-  consommateur installé et le lien direct Studio après cette évolution de cible,
-  sans lancer leurs campagnes fonctionnelles. Sources : S15/S16/S17.
-  Le premier essai Windows a exposé le conflit d'environnement `Path`/`PATH`.
-  L'adaptateur partagé conserve désormais une seule entrée avec le compilateur
-  en tête ; preuve avant/après dans les logs ciblés, sans copie de runtime par test.
+- **D01 — Recherche sur états, pas sur coordonnées.** Un contrat de source
+  décrit identité/révision du problème, état-but, heuristique et transitions
+  (état d'arrivée, action, coût, priorité). Les clés identifient les états
+  sémantiques du domaine, jamais seulement leur position ; leur propriétaire
+  garantit leur validité pendant la révision. Les sources de test seront
+  substituées sans changer A*. Fondements : S02/S03/S40 ; opérations S39.
+- **D02 — Un moteur derrière son contrat.** Implémentation A* séparée du contrat
+  de requête et de la sélection par registre. Les consommateurs ne branchent
+  pas par domaine ou algorithme. Coûts finis/non négatifs ; heuristique déclarée
+  admissible, borne nulle explicitement possible. États rouverts si nécessaire,
+  entrées de file périmées reconnues. Aucun optimal physique universel annoncé.
+  Sources : S07/S36/S40 ; droits et provenance avant toute reprise de code.
+- **D03 — Quotas réels et explicites.** Limites publiques obligatoires à cette
+  étape, sans défaut numérique copié. Borner états, file, mémoire allouée et
+  travail cumulé. Compter appels de source/transitions et travail interne déclaré,
+  pas seulement expansions. Réutiliser les mécanismes standard ; pas d'allocateur
+  général maison. Les surcoûts du système et allocations hôtes non déclarées ne
+  deviennent pas magiquement mesurables : documenter le périmètre exact.
+  Libérer de la mémoire ne rembourse pas de travail. S18/S07/S06.
+- **D04 — Cycle et échecs.** Fractionner une recherche statique avec un nombre
+  explicite d'expansions par appel, en conservant la même enveloppe de travail.
+  Cela n'est pas une réparation incrémentale D* Lite. Aucun callback imbriqué
+  inattendu ni thread caché ; un callback doit coopérer aux limites.
+  Révision changée, données absentes, annulation, exception hôte ou quota atteint
+  sont des résultats explicites. Pas de relance silencieuse. S18/S12/S03.
+- **D05 — Résultat borné.** Le chemin de recherche expose états/actions et
+  provenance, sans géométrie copiée par agent. Prévoir copie vers un stockage
+  possédé par le consommateur, valide après destruction de la requête. Ce chemin
+  n'est pas encore la route physique matérialisée par navigation/movement.
+  Ne jamais annoncer complet un buffer tronqué. La source reste propriétaire
+  de la signification des identités référencées. S18/S07/S03.
+
+Les sources et leurs limites figurent dans [le catalogue](docs/research/refoundation_sources.md).
+L'unité demandée ne signifie pas un état géant ou une physique unique imposée
+aux deux domaines. Leurs builders et mouvements arrivent après ce composant.
 
 ### Prochaine action
 
-Les valeurs et leurs cinq catégories passent sous Windows et Linux, ainsi que
-les consommateurs installés ; Studio est reconstruit et son aide exécutée.
-[Réalisation et preuves](docs/kernel.md). Commiter/pousser ce lot, puis remplacer
-ce contexte par le propriétaire commun des ressources et de la recherche A*,
-sans moteur Ground/Volume parallèle. Aucun parcours navigable n'est encore qualifié.
+Implémenter le contrat, les ressources de requête et A*, puis les exercer avec
+deux sources de transitions natives distinctes. Comparer aux coûts attendus
+sur petits graphes et varier source/révision/quotas ; aucun nom de scène dans
+le code de production. Conserver l'évidence ciblée, documenter dans `docs/kernel.md`,
+commiter/pousser le lot validé et remplacer cette tâche par son prochain consommateur.
 
 ### Cinq catégories ciblées
 
-1. Opérations vectorielles et norme/unité sans seuil comportemental implicite.
-2. Admission des bornes : ordonnées, dégénérées, inversées, NaN/inf.
-3. Centre, fusion, inclusion et contact des enveloppes sous contrat explicite.
-4. Enveloppes de triangles : transformations, dégénérescence et données invalides.
-5. Précision : grandes translations, très grandes/petites normes, dépassements
-   explicites ; build/lien du package et consommateurs directs sur les OS disponibles.
+1. Chemins/coûts : sources substituées, cycles, coûts nuls, meilleur parent,
+   réouverture, état-but initial et véritable absence de chemin.
+2. Identités/action : même position avec états différents, provenance, priorités
+   de départage, chemin complet et stockage de sortie insuffisant.
+3. Ressources : limites zéro/bord/excédées, mémoire et file, travail cumulé
+   entre appels, refus de génération incomplet, absence de remboursement.
+4. Invalidation : révision modifiée avant/pendant une requête, besoin de données,
+   exception, non-finis/coûts négatifs et annulation, sans publication trompeuse.
+5. Propriété/intégration : cycle de vie des sources/queries/résultats, allocations
+   comptées, consommateurs CMake directs ; Windows/Linux sur les caches existants.
 
-Les fixtures numériques ne sont pas des défauts de navigation. Aucun scope
-global ni benchmark historique d'un ancien moteur n'est une preuve de ce lot.
+Ne pas qualifier par ces graphes les scénarios physiques Studio, Ground/SVO,
+le multi-agent ou la très longue distance. Mesurer avant toute revendication
+de performance ; commenter les optimisations et leurs coûts exclus à l'implémentation.

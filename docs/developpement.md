@@ -46,6 +46,7 @@ réalisation T03 du build dans [son propriétaire](build.md).
 La première reprise T04 du shell graphique et ses limites sont documentées
 dans [Studio](studio.md). Les contrats T05 sont désormais
 [approuvés](navigation.md) ; le parcours navigable reste à réaliser et qualifier.
+La géométrie commune T06 est [qualifiée comme valeurs](kernel.md), sans navigation.
 Le dépôt distant est privé, constaté avec `gh repo view Melon-Trick/RGN
 --json isPrivate,visibility,url`. Ce constat de visibilité ne modifie aucune
 licence existante et ne publie pas un nouveau kernel.
