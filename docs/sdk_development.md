@@ -417,9 +417,10 @@ publications/Updates et24 refus avant préparation. Le garde natif reste unique 
 aucune allowlist n’est recopiée dans Java ou Studio. Les [groupes mixtes](../test/benchmarks/reports/mixed-service-capabilities-20261103/README.md)
 conservent désormais leurs propriétaires après refus :30 cohortes/trois membres
 par OS, six actions actives et six formations de deux membres, zéro préparation
-ou application physique du batch. La formation de référence choisit un assemblage
-explicite ; le refus d'une correction initiale sous la résolution du suivi reste
-ouvert sous KIN-001. Frontières publiques C++/C/Java/Studio encore à qualifier. Le CSV des
+ou application physique du batch. Le [contrat de progression](../test/benchmarks/reports/formation-progress-contract-20261103/README.md) corrige le succès scalaire nul et retire
+cet assemblage de contournement :30 variantes/cinq catégories et neuf seuls CTests
+par OS,11 010 anciennes lignes Lab exactes. Support, dérivées, séparation, quotas
+et autorité de publication gardent leurs portes indépendantes. Frontières publiques C++/C/Java/Studio encore à qualifier. Le CSV des
 capacités stationnaires décrit une autre composition, sans qualifier ce raccord.
 Le scope `lab-physical-cohort` sélectionne ses cinq catégories ; le composer
 avec `lab-physics-branch` si les propriétaires communs changent. [Sélection

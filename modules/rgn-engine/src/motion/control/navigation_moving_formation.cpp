@@ -1,14 +1,14 @@
 #include <rgn/framework/memory/retained_memory_budget.h>
 #include <rgn/framework/memory/shared_budget_allocator.h>
 #include <rgn/motion/agent/agent_profile.h>
-#include <rgn/motion/control/schedule/motion_rollout.h>
-#include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/formation/moving/failure.h>
-#include <rgn/motion/control/formation/moving/modes.h>
-#include <rgn/motion/control/formation/moving/work.h>
 #include <rgn/motion/control/formation/moving/layout_envelope.h>
 #include <rgn/motion/control/formation/moving/layout_support.h>
+#include <rgn/motion/control/formation/moving/modes.h>
+#include <rgn/motion/control/formation/moving/work.h>
+#include <rgn/motion/control/movement_controller.h>
 #include <rgn/motion/control/navigation_moving_formation.h>
+#include <rgn/motion/control/schedule/motion_rollout.h>
 #include <rgn/motion/trajectory/motion_plan.h>
 #include <rgn/motion/trajectory/smoothing_mode.h>
 #include <rgn/navigation/foundation/navigation_action.h>
@@ -133,8 +133,16 @@ float Work::width(const NavigationTransform& frame, float radius) {
 NavigationMotionSchedule Work::progress(float length,
                                         const NavigationAgentProfile& driver,
                                         SharedBudgetVector<NavigationTimedPoint>& forecastPoints) {
+    if (!std::isfinite(length) || length <= 0)
+        fail(PathStatus::noPath, Reason::dynamics);
+    // This axis measures exact synthetic progress, not world-space arrival slack.
+    // A positive representable leg must reach its endpoint before mapping to members;
+    // an absolute tolerance can otherwise certify rest at the unchanged origin.
+    // Keep the existing generated tracking defaults and physical driver limits;
+    // world certification remains independent of this exact scalar identity.
     MovementControllerSettings tracking;
-    tracking.waypointTolerance = std::max(1.e-6F, length * 1.e-5F);
+    tracking.waypointTolerance = 0;
+    tracking.arrivalTolerance = 0;
     tracking.maximumPredictionSteps = 0;
     tracking.motionPlan.smoothing.mode = SmoothingMode::linear;
     tracking.motionPlan.fitting.agentRadius = 0;
@@ -165,6 +173,8 @@ NavigationMotionSchedule Work::progress(float length,
                  ? Reason::interrupted
                  : Reason::dynamics);
     }
+    if (forecast.terminal.position.x != length || forecastPoints.size() < 2)
+        fail(PathStatus::noPath, Reason::dynamics);
     return forecast;
 }
 
@@ -210,8 +220,6 @@ void Work::leg(std::span<const Vec3> targets) {
     auto forecastPoints = storage<NavigationTimedPoint>();
     const auto forecast = progress(length, driver, forecastPoints);
     const float end = forecast.terminal.position.x;
-    if (end <= 0 || forecastPoints.size() < 2)
-        fail(PathStatus::noPath, Reason::dynamics);
     if (!append(forecastPoints, end, [&](std::size_t member, float phase) {
             return std::optional{phase == 1 ? targets[member]
                                             : origins[member] + displacements[member] * phase};

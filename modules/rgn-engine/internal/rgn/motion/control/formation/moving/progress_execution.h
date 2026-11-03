@@ -50,8 +50,6 @@ SharedBudgetVector<NavigationTimedPoint> executeRetimed(Work& work, Timing& timi
         auto forecast = work.storage<NavigationTimedPoint>();
         const auto prediction = work.progress(timing.begin(driver), driver, forecast);
         const float end = prediction.terminal.position.x;
-        if (end <= 0 || forecast.size() < 2)
-            work.fail(PathStatus::noPath, Reason::dynamics);
         if (work.append(forecast, end, [&](std::size_t member, float phase) {
                 return timing.position(member, phase);
             })) {

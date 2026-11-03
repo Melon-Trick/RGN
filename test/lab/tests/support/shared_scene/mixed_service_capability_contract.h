@@ -243,11 +243,6 @@ private:
         const auto side =
             (members[1].observed.position - members[0].observed.position).normalized();
         guide[0].forward = {side.y, -side.x, 0};
-        // Explicit host assembly intent. This ownership test needs an admitted
-        // moving formation, not a sub-resolution correction of rounded slots.
-        // The original zero-assembly refusal and native progress probe are
-        // retained in mixed-service-capabilities-20261103 under KIN-001.
-        guide[0].translation += guide[0].forward * (2 * scale_);
         guide[1] = guide[0];
         guide[1].translation += guide[0].forward * (4 * scale_);
         const auto settings =

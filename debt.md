@@ -481,16 +481,17 @@ diagnostic ; les corpus Recast versionnés permettent de poursuivre indépendamm
 <a id="kin-001"></a>
 ## KIN-001 — Continuité dynamique et certification corporelle
 
-Le [montage de formation mixte](test/benchmarks/reports/mixed-service-capabilities-20261103/README.md)
-a révélé une limite de progression initiale : slots reconstruits à2,98023224e-8
-des observations, planning scalaire réussi en un pas mais déplacement terminal nul ;
-`Work::leg` refuse alors `noPath/dynamics`. Le déplacement scalaire de2 unités
-et ses voisins binary32 passent dans la sonde native conservée. Aucun défaut,
-profil, seuil ou budget de production modifié. Le test d'autorité utilise un
-assemblage explicitement non nul ; cette adaptation ne corrige pas la limite
-initiale et ne démontre aucune infaisabilité physique. À qualifier/traiter dans
-le propriétaire commun de progression avant généralisation ; sources/commandes,
-refus Windows/Linux et sondes Windows sont conservés, instrumentation retirée.
+Le [contrat de progression de formation](test/benchmarks/reports/formation-progress-contract-20261103/README.md) corrige le succès scalaire nul du témoin mixte :2,98023224e-8 atteints au repos
+en trois pas, au lieu d'un succès en un pas à l'origine. Les tolérances absolues
+recopiées sont retirées de l'axe synthétique ; endpoint exact ou refus partagé,
+sans changer les défauts, profils ou budgets. L'assemblage de contournement et
+deux contrôles concurrents sont supprimés.30 variantes/cinq catégories par OS,
+neuf seuls CTests directs et11 010 anciennes lignes Lab exactes ; premier candidat
+régressant sur suivi continu conservé puis réduit. Cinq revues strictes passent ;
+`buildMovingFormation`53 et `supportedPlacement`32 sont hérités, corps inchangés,
+et restent sous ARCH-001/LINT-002. Pas de qualification générale de tous les
+extrêmes flottants, ni de parité collective publique ou physique des formations.
+Suite : qualifier les frontières publiques et les parcours composés manquants.
 
 Le [compte du mouvement réservé](test/benchmarks/reports/reserved-driven-work-20261030/README.md)
 ne perd plus les évaluations réelles sur refus de commande/support/réservation :
@@ -1129,10 +1130,12 @@ de requêtes et inscription dans les deux sens ; observation, déviation, action
 active, formation admise et réglage invalide refusent tout le groupe avant
 préparation physique. Six actions et douze membres formés conservent leur autorité ;
 aucun préfixe publié. Cinq seuls CTests finaux par OS, quatre revues propres et
-10 980 anciennes lignes exactes. La formation de référence reçoit un assemblage
-explicite ; le refus original de correction initiale sous la résolution du suivi
-est conservé et ouvert sous KIN-001. Suite : qualifier ce contrat de progression,
-puis les frontières C++/C/Java/Studio avant exposition. Les ports Service restent
+10 980 anciennes lignes exactes dans ce lot. Le [contrat de progression](test/benchmarks/reports/formation-progress-contract-20261103/README.md)
+corrige maintenant le succès scalaire sans déplacement :30 variantes/cinq catégories
+et neuf seuls CTests par OS,11 010 anciennes lignes Lab exactes ; assemblage de
+contournement et deux contrôles concurrents supprimés. Cinq revues strictes passent ;
+complexités héritées53/32 inchangées sous ARCH-001/LINT-002. Suite : qualifier les
+frontières C++/C/Java/Studio avant exposition. Les ports Service restent
 privés ; aucune parité publique ou composition générale déduite.
 ARCH-001/KIN-001 restent ouverts, aucun mode/API/ABI ou défaut nouveau.
 Autres capacités/parités, formations/actions et observation avec replan restent ouvertes.

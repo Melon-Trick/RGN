@@ -1,8 +1,11 @@
-#include <rgn/motion/control/formation/moving/work.h>
+#include <rgn/motion/agent/agent_profile.h>
 #include <rgn/motion/control/formation/moving/layout_envelope.h>
 #include <rgn/motion/control/formation/moving/layout_support.h>
+#include <rgn/motion/control/formation/moving/work.h>
+#include <rgn/motion/control/navigation_motion_schedule.h>
 #include <rgn/motion/control/navigation_moving_formation.h>
 #include <rgn/navigation/foundation/navigation_domain.h>
+#include <rgn/planning/coordination/navigation_reservations.h>
 #include <rgn/planning/core/query_failure.h>
 #include <rgn/planning/core/query_options.h>
 #include <rgn/world/geometry/trajectory_constraint.h>
@@ -175,11 +178,115 @@ void generatedBounds() {
     require(column.extent({}, Vec3{1, 0, 0}) == 0, "forward column retains existing anticipation");
     std::cout << "generated footprint projections=" << checks << '\n';
 }
+// Synthetic progress and mapped world motion share this suite. World support,
+// derivatives and separation remain certified independently of scalar arrival.
+float scalarEndpoint(moving_formation_detail::Work& work,
+                     float length,
+                     const NavigationAgentProfile& driver) {
+    auto points = work.storage<NavigationTimedPoint>();
+    const auto forecast = work.progress(length, driver, points);
+    require(forecast.status == PathStatus::success && forecast.terminal.position.x == length
+                && forecast.terminal.velocity == Vec3{} && forecast.terminal.acceleration == Vec3{}
+                && points.size() >= 2 && points.back().seconds > points.front().seconds,
+            "positive scalar length reaches its exact endpoint and rest without spatial slack");
+    return forecast.terminal.position.x;
+}
+void progressQuota(moving_formation_detail::Work& work,
+                   float length,
+                   const NavigationAgentProfile& driver) {
+    auto points = work.storage<NavigationTimedPoint>();
+    bool refused{};
+    try {
+        static_cast<void>(work.progress(length, driver, points));
+    } catch (const query_detail::QueryFailure& error) {
+        refused = error.status == PathStatus::budgetExceeded;
+    }
+    require(refused && work.result.steps == 1,
+            "progress exhaustion preserves its exact spent step and typed quota refusal");
+}
+void blockedLeg(moving_formation_detail::Work& work, Window& support, Vec3 origin) {
+    std::array targets{origin};
+    work.leg(targets);
+    require(work.result.steps == 0 && work.result.tracks[0].points.size() == 1,
+            "zero world displacement never creates a synthetic forecast");
+    support.blocked = true;
+    targets[0] += support.frame.forward * (.5F * support.scale);
+    bool refused{};
+    try {
+        work.leg(targets);
+    } catch (const query_detail::QueryFailure& error) {
+        refused = error.status == PathStatus::noPath
+                  && work.result.failure == NavigationMovingFormationFailure::terrain;
+    }
+    require(refused && work.result.steps == 0 && work.result.tracks[0].points.size() == 1,
+            "world support refusal precedes scalar progress and publishes no track prefix");
+}
+float adjacentLeg(moving_formation_detail::Work& work, Vec3 origin, std::size_t variant) {
+    std::array targets{origin};
+    const auto axis = variant % 3;
+    float& coordinate = axis == 0 ? targets[0].x : axis == 1 ? targets[0].y : targets[0].z;
+    coordinate = std::nextafter(coordinate,
+                                variant >= 3 ? -std::numeric_limits<float>::infinity()
+                                             : std::numeric_limits<float>::infinity());
+    work.leg(targets);
+    require(work.result.tracks[0].points.back().position == targets[0] && work.result.steps > 0,
+            "translated one-ULP world corrections keep their exact endpoint and finite time");
+    return distance(targets[0], origin);
+}
+void progressCase(int category, std::size_t variant) {
+    using namespace moving_formation_detail;
+    const float scale = std::array{.5F, 1.F, 2.F}[variant % 3];
+    NavigationTransform frame;
+    frame.translation = {scale, -2 * scale, .25F * scale};
+    if (variant >= 3)
+        frame.forward = {0, 1, 0};
+    auto support = std::make_shared<Window>(frame, 4 * scale);
+    std::array<NavigationMovingFormationAgent, 1> agents;
+    auto& member = agents[0];
+    member.id = 1;
+    member.profile.domains = {navigation_domains::volume};
+    member.profile.radius = 0;
+    member.profile.maximumSpeed = 2 * scale;
+    member.profile.maximumAcceleration = member.profile.maximumDeceleration = 8 * scale;
+    member.profile.maximumJerk = 64 * scale;
+    member.observed.position = frame.translation;
+    member.terrain = support;
+    member.clearanceRadius = member.reservationRadius = 0;
+    auto config = NavigationMovingFormationSettings{}.timing(
+        NavigationMotionScheduleSettings{}.step(.125F).steps(category == 2 ? 1 : 128).hold(.25));
+    QueryControl control;
+    Work work{config, control, agents, NavigationMovingFormationResult{}, {}};
+    work.stamps.push_back(support->stamp());
+    work.result.tracks.push_back(
+        {1, 0, work.storage<NavigationTimedPoint>(), support->stamp(), {}});
+    work.result.tracks.back().points.push_back({member.observed.position, 0});
+    float terminal{};
+    if (category == 0)
+        terminal =
+            scalarEndpoint(work, std::ldexp(1.F, -25 + static_cast<int>(variant)), member.profile);
+    else if (category == 1)
+        terminal = scalarEndpoint(work, 2 * scale, member.profile);
+    else if (category == 2)
+        progressQuota(work, 8 * scale, member.profile);
+    else if (category == 3)
+        blockedLeg(work, *support, member.observed.position);
+    else
+        terminal = adjacentLeg(work, member.observed.position, variant);
+    std::cout << "formation_progress category=" << category << " variant=" << variant
+              << " steps=" << work.result.steps << " terminal=" << terminal
+              << " refused=" << (category == 2 || category == 3) << '\n';
+}
+void progressContract() {
+    for (int category = 0; category < 5; ++category)
+        for (std::size_t variant = 0; variant < 6; ++variant)
+            progressCase(category, variant);
+}
 } // namespace
 int main() {
     try {
         generatedBounds();
         supportedPlacement();
+        progressContract();
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

@@ -676,10 +676,12 @@ de requêtes et inscription dans les deux sens ; observation, déviation, action
 active, formation admise et réglage invalide refusent tout le groupe avant
 préparation physique. Six actions et douze membres formés conservent leur autorité ;
 aucun préfixe publié. Cinq seuls CTests finaux par OS, quatre revues propres et
-10 980 anciennes lignes exactes. La formation de référence reçoit un assemblage
-explicite ; le refus original de correction initiale sous la résolution du suivi
-est conservé et ouvert sous KIN-001. Suite : qualifier ce contrat de progression,
-puis les frontières C++/C/Java/Studio avant exposition. Les ports Service restent
+10 980 anciennes lignes exactes dans ce lot. Le [contrat de progression](../test/benchmarks/reports/formation-progress-contract-20261103/README.md)
+corrige maintenant le succès scalaire sans déplacement :30 variantes/cinq catégories
+et neuf seuls CTests par OS,11 010 anciennes lignes Lab exactes ; assemblage de
+contournement et deux contrôles concurrents supprimés. Cinq revues strictes passent ;
+complexités héritées53/32 inchangées sous ARCH-001/LINT-002. Suite : qualifier les
+frontières C++/C/Java/Studio avant exposition. Les ports Service restent
 privés ; aucune parité publique ou composition générale déduite.
 ARCH-001/KIN-001 restent ouverts, aucun mode/API/ABI ou défaut nouveau.
 Autres capacités/parités, formations/actions et observation avec replan restent ouvertes.

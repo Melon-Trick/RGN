@@ -114,9 +114,10 @@ Les ports `IServiceCohortPreparation`/`IServiceCohortAdmission` restent privés.
 Les [cohortes mixtes à trois membres](../test/benchmarks/reports/mixed-service-capabilities-20261103/README.md)
 complètent les portes négatives :30 groupes/90 membres par OS, ordres permutés,
 actions et formations réellement admises, sans capture/publication physique.
-Les frontières publiques C++/C/Java/Studio et la correction initiale de formation
-sous la résolution du suivi restent à qualifier ; ces preuves ne complètent pas
-la matrice stationnaire ci-dessus et ne revendiquent aucun nouveau mode public.
+La [progression scalaire de formation](../test/benchmarks/reports/formation-progress-contract-20261103/README.md) est corrigée dans son propriétaire partagé :30 variantes/cinq catégories,
+neuf seuls CTests par OS et11 010 anciennes lignes Lab exactes ; assemblage de
+contournement retiré. Les frontières publiques C++/C/Java/Studio restent à qualifier ;
+ces preuves ne complètent pas la matrice stationnaire et ne livrent aucun mode public.
 
 Première tranche : deux agents Ground aux routes croisées, CBS sur prévisions
 physiques puis exécution contrôlée. Garder les réglages et modes publics existants.

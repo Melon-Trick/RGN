@@ -1,0 +1,24 @@
+{
+  "scratch": "C:\\Users\\riege\\Documents\\perso\\MelonTrick\\BeyondTheStars\\build\\formation-progress-contract-20261103",
+  "logical_files": 198,
+  "logical_bytes": 2020659,
+  "canonical_files": 123,
+  "archive_bytes": 902368,
+  "windows_retired": true,
+  "linux": {
+    "path": "/tmp/rgn-formation-progress-contract-20261103",
+    "verified_files": [],
+    "present": false,
+    "free_bytes": 839007719424,
+    "configured_component_output": {
+      "path": "/tmp/rgn-lab-direct-rgn/lab-output",
+      "modified": false,
+      "policy": "No common output family produced or retired by this nine-test unit"
+    },
+    "scope": "Final scratch absent; completed phases copied earlier. No assertion of complete historical /tmp retention from this final check."
+  },
+  "policy": "Verify every owned workspace file against the archive, then retire only this exact scratch. Configured builds and active references retained. No SDK/worktree or binary copy.",
+  "planned_scratch_bytes": 33554432,
+  "observed_bytes_before_archive": 2020229,
+  "overrun": false
+}
