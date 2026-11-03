@@ -6,6 +6,9 @@ conflits Studio [qualifiés dans leurs périmètres](test/benchmarks/reports/stu
 ARCH-001/PUB-001 : [rétention Maven possédée](test/benchmarks/reports/java-publication-retention-20261030/README.md),
 un résultat validé et un candidat ; validation des cinq artefacts courants,
 verrou JVM/processus et refus des chemins non possédés. Aucun writer SDK ajouté.
+Le [garde de parité des rapports Studio](test/benchmarks/reports/gui-parity-module-owner-20261103/README.md)
+utilise le chemin du module déplacé ; rouge puis deux tests exacts Windows/WSL,
+assertions conservées et REG-002/ARCH-001 ouverts.
 Le [garde headless](test/benchmarks/reports/headless-retention-20261030/README.md) conserve une seule
 archive vérifiée ; concurrence et échecs d’archivage/timeout qualifiés dans leur
 périmètre. ARCH-001/KIN-001 : [certificat du pas préparé](test/benchmarks/reports/driven-step-stamp-20261030/README.md)

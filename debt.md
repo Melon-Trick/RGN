@@ -2631,6 +2631,11 @@ prototypes stricts, exports et portabilité ; pas de suppressions générales.
 <a id="reg-002"></a>
 ## REG-002 — Mesures et qualification multiplateforme
 
+Le [garde de parité des rapports Studio](test/benchmarks/reports/gui-parity-module-owner-20261103/README.md)
+importe son propriétaire déplacé dans `modules/rgn-studio` : ancien chemin
+reproduit en échec, deux tests exacts passants Windows/WSL. Assertions conservées,
+aucune qualification globale ou clôture d'ARCH-001/REG-002.
+
 La [restauration des sources de validation](test/benchmarks/reports/support-refusal-20261031/README.md#restauration--un-binaire-périmé-détecté)
 a laissé une image Windows instrumentée avec un CTest vert : timestamp ancien
 conservé, aucune recompilation Ninja. La compilation Lab ciblée et les quatre

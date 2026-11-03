@@ -13,7 +13,9 @@ migration supplémentaire et ne change pas les obligations ouvertes d'ARCH-001.
 
 Construction : un seul graphe Gradle à trois produits Engine/Java/Studio, CMake
 gardant le graphe natif et le SDK autonome. [Java est déplacé dans `modules/`](test/benchmarks/reports/java-module-layout-20261030/README.md); [Engine est également déplacé](test/benchmarks/reports/engine-module-layout-20261030/README.md) avec SDK CMake autonome et namespace binaire conservés ; [Studio est regroupé dans son propre module](test/benchmarks/reports/studio-module-layout-20261030/README.md), avec namespaces binaires, SDK et lanceurs conservés. Le [writer Maven de vérification](test/benchmarks/reports/java-publication-retention-20261030/README.md) a son propriétaire borné ;
-le [garde headless](test/benchmarks/reports/headless-retention-20261030/README.md) possède aussi sa
+le [garde de parité Studio](test/benchmarks/reports/gui-parity-module-owner-20261103/README.md)
+importe le propriétaire déplacé (deux tests exacts Windows/WSL), et le
+[garde headless](test/benchmarks/reports/headless-retention-20261030/README.md) possède aussi sa
 rétention vérifiée. Le [certificat par pas](test/benchmarks/reports/driven-step-stamp-20261030/README.md)
 vient du propriétaire de préparation ; aucun compteur de travail ne sélectionne
 sa source. Raccorder ensuite l’origine d’actionnement au consommateur physique,

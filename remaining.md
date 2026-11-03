@@ -3,6 +3,10 @@
 État du **3 novembre 2026**. Ce document suit des actions et des périmètres
 qualifiés ; les mesures citées restent celles de leurs rapports datés.
 [Prise en main et rejeux](docs/HANDOFF.md).
+
+Le [chemin du garde de parité Studio](test/benchmarks/reports/gui-parity-module-owner-20261103/README.md)
+est corrigé après migration : deux tests Python exacts Windows/WSL, assertions
+conservées ; aucune case composite close, compteur128/222 inchangé.
 [Revue du suivi avant reprise de l’objectif](test/benchmarks/reports/remaining-conformity-20261023/README.md).
 
 Le [coût des refus de mouvement réservé](test/benchmarks/reports/reserved-driven-work-20261030/README.md)

@@ -11,6 +11,9 @@ bibliothèques, outils et recettes SDK sont identiques avant/après sur les deux
 CMake reste autonome ; les sorties `<build>/native` et `<build>/tools/editor`
 sont conservées. Lancer Studio avec `modules/rgn-studio/run.ps1` ou `run.sh`.
 Le [formatter Bash](../test/benchmarks/reports/engine-bash-format-owner-20261030/README.md)
+et le [chemin du garde de parité Studio](../test/benchmarks/reports/gui-parity-module-owner-20261103/README.md)
+sont raccordés aux modules déplacés ; deux tests Python exacts Windows/WSL
+pour ce dernier, sans rejeu GUI. Le formatter Bash
 est corrigé dans un commit distinct ; Bash/PowerShell sélectionnent les2094
 mêmes inputs actuels sans formater le projet.1083 décisions de revue conservées,
 sans nouveau scan global. Les [qualifications Java](../test/benchmarks/reports/java-module-layout-20261030/README.md),
