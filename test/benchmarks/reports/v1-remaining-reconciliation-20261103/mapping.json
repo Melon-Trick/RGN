@@ -1,0 +1,572 @@
+{
+  "baseline_revision": "a29a45ca0",
+  "baseline_path": "remaining.md",
+  "baseline_lf_sha256": "4531d45316a7b6f1ef810ac16810029e8198472d8d1f8c12c7077ec8d9378416",
+  "old_total": 222,
+  "old_checked": 128,
+  "old_open": 94,
+  "withdrawn_open": 6,
+  "retained_or_rescoped_open": 88,
+  "new_retirement_actions": 7,
+  "new_open": 95,
+  "mapping": [
+    {
+      "old_line": 989,
+      "disposition": "withdrawn_by_user",
+      "reason": "Caches et bornes spécifiques au CBS"
+    },
+    {
+      "old_line": 1196,
+      "disposition": "withdrawn_by_user",
+      "reason": "Progression réactive des foules et neuf refus collectifs"
+    },
+    {
+      "old_line": 1603,
+      "disposition": "withdrawn_by_user",
+      "reason": "Réorganisation des formations"
+    },
+    {
+      "old_line": 1639,
+      "disposition": "rescoped_individual",
+      "action": "M01",
+      "requirement": "Assurer la continuité dynamique entre déplacement, lancement et réception des actions individuelles : contacts, conservation de l’élan et modèle physique ; ne pas appliquer une remise à zéro cinématique aux modèles physiques."
+    },
+    {
+      "old_line": 1643,
+      "disposition": "rescoped_individual",
+      "action": "G01",
+      "requirement": "Isoler les divergences streaming/monolithique restantes : jonctions, arrondis, coutures/portails, corridor, connectivité et actions ; préserver les refus établis et les corpus versionnés. STREAM-001."
+    },
+    {
+      "old_line": 1644,
+      "disposition": "rescoped_individual",
+      "action": "G02",
+      "requirement": "Corriger les contre-exemples individuels streaming restants et garder leurs régressions ; aucun remplacement silencieux du streaming par le monolithique."
+    },
+    {
+      "old_line": 1647,
+      "disposition": "rescoped_individual",
+      "action": "G03",
+      "requirement": "Qualifier les configurations de coutures avec actions, les routes supplémentaires et les différences d’actions ; vérifier le corps sur la route complète et son exécution physique. STREAM-001."
+    },
+    {
+      "old_line": 1653,
+      "disposition": "retained_individual",
+      "action": "S01",
+      "requirement": "Réduire les deux constructions de maillage détaillé du port, mesurer les très gros imports et permettre l'annulation ; la copie de géométrie reste synchrone."
+    },
+    {
+      "old_line": 1654,
+      "disposition": "retained_individual",
+      "action": "S02",
+      "requirement": "Proposer dans l'éditeur les transitions automatiques entre marche et vol avec décollage/atterrissage ; le programme choisit actuellement un domaine autorisé."
+    },
+    {
+      "old_line": 1655,
+      "disposition": "rescoped_individual",
+      "action": "A01",
+      "requirement": "Achever la recherche de code inutilisé sur les configurations V1 possédées, en distinguant API publiques, dépendances et limites des outils ; supprimer seulement après découverte des consommateurs."
+    },
+    {
+      "old_line": 1656,
+      "disposition": "rescoped_individual",
+      "action": "M02",
+      "requirement": "Mesurer la fluidité individuelle des actions, des contraintes du monde et de la simulation physique : vitesse, accélération, jerk et contacts ; un statut SUCCESS ne suffit pas."
+    },
+    {
+      "old_line": 1657,
+      "disposition": "rescoped_individual",
+      "action": "P01",
+      "requirement": "Fermer la non-régression individuelle historique streaming/monolithique : comparaison stricte des routes et temps encore refusés, référence424,121ms ; ne pas relever les seuils pour obtenir un passage. REG-002."
+    },
+    {
+      "old_line": 1659,
+      "disposition": "rescoped_individual",
+      "action": "M03",
+      "requirement": "Qualifier continuité de tangente, ruptures, courbures, cusps et jerk ; préserver les spans à petite échelle déjà corrigés, et couvrir fitting, transitions/actions et physique hors du corpus qualifié."
+    },
+    {
+      "old_line": 1663,
+      "disposition": "rescoped_individual",
+      "action": "M04",
+      "requirement": "Qualifier les lacunes physiques individuelles conservées : contacts, corps autres que les témoins, mutations après publication, réponse du modèle et reprise observée. Retirer le corpus de réservations collectives sans déclarer ses anciens écarts corrigés. KIN-001."
+    },
+    {
+      "old_line": 1666,
+      "disposition": "rescoped_individual",
+      "action": "G04",
+      "requirement": "Définir et implémenter le contrat corporel Surface : rayon positif, support, plis, bords, trous et captureMotionConstraint retenu/révisionné. SURF-001."
+    },
+    {
+      "old_line": 1667,
+      "disposition": "rescoped_individual",
+      "action": "G05",
+      "requirement": "Qualifier le suivi Surface et Volume jusqu’à Engine/C/Java ; distinguer corps certifié et navigation de point-agent."
+    },
+    {
+      "old_line": 1671,
+      "disposition": "retained_individual",
+      "action": "S03",
+      "requirement": "Vérifier dans l’éditeur que corridor, route source, courbe affichée et action appartiennent à la même requête/génération."
+    },
+    {
+      "old_line": 1672,
+      "disposition": "retained_individual",
+      "action": "S04",
+      "requirement": "Vérifier le rafraîchissement du visuel après replanification, mutation, raffinement et changement de segment ; retirer les anciens snapshots au bon moment."
+    },
+    {
+      "old_line": 1673,
+      "disposition": "retained_individual",
+      "action": "S05",
+      "requirement": "Vérifier la fidélité géométrique des cordes d'affichage sur les virages étroits : les échantillons natifs ne certifient pas automatiquement chaque corde dessinée."
+    },
+    {
+      "old_line": 1674,
+      "disposition": "retained_individual",
+      "action": "S06",
+      "requirement": "Distinguer clairement courbe certifiée, fallback discret et connexion d'action ; ne pas dessiner un arc physique sans données natives correspondantes."
+    },
+    {
+      "old_line": 1675,
+      "disposition": "retained_individual",
+      "action": "S07",
+      "requirement": "Couvrir les niveaux de détail, preview sans mouvement, annulation et troncature avec absence de jonction artificielle entre spans."
+    },
+    {
+      "old_line": 1676,
+      "disposition": "retained_individual",
+      "action": "S08",
+      "requirement": "Mesurer coût de capture, allocations et coût de rendu sur les grandes routes ; utiliser un transport bulk si les appels d'échantillonnage individuels deviennent dominants."
+    },
+    {
+      "old_line": 1677,
+      "disposition": "retained_individual",
+      "action": "S09",
+      "requirement": "Vérifier que le budget visuel ne dégrade jamais le plan exécuté et que les rapports restent exploitables sous troncature."
+    },
+    {
+      "old_line": 1686,
+      "disposition": "rescoped_individual",
+      "action": "E01",
+      "requirement": "Achever la matrice sémantique C++/C/Java des fonctions individuelles : configuration, régions, agent, requêtes, MotionPlan, actions, corridors, diagnostics et budgets ; retirer les lignes collectives."
+    },
+    {
+      "old_line": 1687,
+      "disposition": "retained_individual",
+      "action": "E02",
+      "requirement": "Fermer les écarts réels de cette matrice et leurs tests de layout, ownership, fermeture, exceptions, annulation et durée de vie des snapshots."
+    },
+    {
+      "old_line": 1688,
+      "disposition": "retained_individual",
+      "action": "E03",
+      "requirement": "Décider explicitement de l'exposition du générateur balistique avec son oracle complet ; ne pas exposer un helper partiellement sûr comme une garantie d'exécution."
+    },
+    {
+      "old_line": 1689,
+      "disposition": "retained_individual",
+      "action": "E04",
+      "requirement": "Vérifier que les bindings transportent les contrats sans refaire recherche, fitting, progression, déviation ou replanification générique."
+    },
+    {
+      "old_line": 1690,
+      "disposition": "retained_individual",
+      "action": "E05",
+      "requirement": "Requêtes Engine asynchrones, annulation et résultat périmé."
+    },
+    {
+      "old_line": 1691,
+      "disposition": "retained_individual",
+      "action": "G06",
+      "requirement": "Vérifier la réparation incrémentale et le recalcul automatique après édition locale, avec validité et réutilisation du préfixe/suffixe retenu ; comparer au recalcul complet."
+    },
+    {
+      "old_line": 1692,
+      "disposition": "rescoped_individual",
+      "action": "E06",
+      "requirement": "Qualifier l’ordonnancement commun build/query, les priorités autour de l’agent unique et l’absence de famine ; les files de travail ne coordonnent pas plusieurs agents."
+    },
+    {
+      "old_line": 1693,
+      "disposition": "retained_individual",
+      "action": "G07",
+      "requirement": "LOD superposés : choix selon l'agent, changement de LOD et validité des caches."
+    },
+    {
+      "old_line": 1694,
+      "disposition": "retained_individual",
+      "action": "G08",
+      "requirement": "Streaming hiérarchique longue distance et continuité lors du chargement/déchargement."
+    },
+    {
+      "old_line": 1695,
+      "disposition": "retained_individual",
+      "action": "G09",
+      "requirement": "Obstacles temporairement immobiles : insertion, déplacement, retrait et reconstruction Ground cohérente."
+    },
+    {
+      "old_line": 1696,
+      "disposition": "retained_individual",
+      "action": "E07",
+      "requirement": "Multi-waypoints jusqu'à C/Java, remplacement et annulation sans résurrection de destinations."
+    },
+    {
+      "old_line": 1709,
+      "disposition": "rescoped_individual",
+      "action": "P02",
+      "requirement": "Qualifier les comparaisons temporelles et configurations V1 conservées : refus historique streaming363,485ms>320, autres plateformes et laboratoire ; ne pas déduire une qualification globale des passages ciblés. REG-002."
+    },
+    {
+      "old_line": 1732,
+      "disposition": "rescoped_individual",
+      "action": "A02",
+      "requirement": "Résoudre les constats statiques individuels de LINT-002 : conversions, champs/identités, parité Java, constats C++ et portées non scannées ; préserver le refus perturbé de continuation et le contrôle temporel world-state encore ouverts."
+    },
+    {
+      "old_line": 1894,
+      "disposition": "retained_individual",
+      "action": "A03",
+      "requirement": "Corriger la disponibilité de l'index Codebase Memory et qualifier ses relations C++ heuristiques (TOOL-001) ; ne pas en déduire l'absence de code mort ou de duplication. [Reproduction](debt.md#tool-001)."
+    },
+    {
+      "old_line": 1898,
+      "disposition": "rescoped_individual",
+      "action": "A04",
+      "requirement": "Appliquer SOLID et les cinq contrats individuels aux lots actifs, cartographier les dépendances restantes, qualifier les substitutions et automatiser les frontières ; aucune conformité globale déduite des extractions passées. ARCH-001."
+    },
+    {
+      "old_line": 2018,
+      "disposition": "rescoped_individual",
+      "action": "A05",
+      "requirement": "Migrer les préréglages/fallbacks individuels Studio et classer les coefficients techniques ; tous les réglages métier viennent du schéma utilisateur et de ses constantes générées, sans élargir le baseline pour des réglages manuels."
+    },
+    {
+      "old_line": 2033,
+      "disposition": "rescoped_individual",
+      "action": "A06",
+      "requirement": "Auditer les chemins qui reconstruisent un monde ou un Engine par requête ; préserver réutilisation, invalidation et oracle monolithique de test."
+    },
+    {
+      "old_line": 2034,
+      "disposition": "rescoped_individual",
+      "action": "A07",
+      "requirement": "Finir l’audit des réglages individuels : budgets, subdivisions, réparations, coutures, traitement des requêtes et tolérances ; conserver uniquement les constantes mathématiques/structurelles justifiées."
+    },
+    {
+      "old_line": 2039,
+      "disposition": "retained_individual",
+      "action": "E08",
+      "requirement": "Remplacer le vocabulaire fermé de `NavSemantic` par des identités extensibles et des règles de composition déterministes, sans allocation par expansion (SEM-001)."
+    },
+    {
+      "old_line": 2040,
+      "disposition": "retained_individual",
+      "action": "E09",
+      "requirement": "Migrer les consommateurs C++/C/Java et tester catégories personnalisées, combinaisons, restrictions, priorités, coûts et limites de ressources."
+    },
+    {
+      "old_line": 2041,
+      "disposition": "retained_individual",
+      "action": "A08",
+      "requirement": "Lire et traiter le résultat complet du linter sur le périmètre first-party, pas seulement les fichiers du dernier patch ; justifier toute suppression ciblée."
+    },
+    {
+      "old_line": 2042,
+      "disposition": "retained_individual",
+      "action": "A09",
+      "requirement": "Documenter chaque stratégie dans le code propriétaire : invariant, coût, borne, hypothèses et condition de fallback."
+    },
+    {
+      "old_line": 2071,
+      "disposition": "retained_individual",
+      "action": "B01",
+      "requirement": "Cartographier allocations persistantes, scratch, copies et générations simultanées par pipeline ; distinguer payload admis et mémoire totale du processus."
+    },
+    {
+      "old_line": 2072,
+      "disposition": "retained_individual",
+      "action": "B02",
+      "requirement": "Admettre le scratch profond de publication/reconstruction Volume et le chevauchement de ses générations ; ne pas le confondre avec les ensembles de voxels des propriétaires."
+    },
+    {
+      "old_line": 2073,
+      "disposition": "retained_individual",
+      "action": "B03",
+      "requirement": "Fermer l'admission des préparations/reconstructions Volume et Ground restantes, y compris le chevauchement ancien/nouveau et les propriétaires différés."
+    },
+    {
+      "old_line": 2074,
+      "disposition": "rescoped_individual",
+      "action": "B04",
+      "requirement": "Auditer caches de clearance, sélection temporaire des volumes, post-processing, résultats et copies sous mutation concurrente ; retirer les propriétaires de lots uniquement collectifs."
+    },
+    {
+      "old_line": 2075,
+      "disposition": "retained_individual",
+      "action": "B05",
+      "requirement": "Auditer les allocations imbriquées et les getters/retours publics encore hors couverture ; tenir compte des objets et control blocks, pas seulement des tableaux principaux."
+    },
+    {
+      "old_line": 2076,
+      "disposition": "retained_individual",
+      "action": "B06",
+      "requirement": "Définir et mesurer séparément la mémoire Java : captures, conversions, snapshots visuels, rapports et files de résultats."
+    },
+    {
+      "old_line": 2077,
+      "disposition": "retained_individual",
+      "action": "B07",
+      "requirement": "Prouver l'éviction sous pression, le maintien des entrées actives et la libération après fermeture des dernières vues, y compris après destruction de l'Engine."
+    },
+    {
+      "old_line": 2078,
+      "disposition": "retained_individual",
+      "action": "B08",
+      "requirement": "Vérifier les refus de budget et leur rollback sur les chemins nouvellement couverts, sans repartir dans un audit illimité de tous les cas d'OOM au détriment du produit."
+    },
+    {
+      "old_line": 2079,
+      "disposition": "rescoped_individual",
+      "action": "B09",
+      "requirement": "Mesurer le pic réel avec un agent, streaming prolongé, éditions répétées et millions de triangles ; expliquer budget admis, RSS et working set séparément."
+    },
+    {
+      "old_line": 2090,
+      "disposition": "retained_individual",
+      "action": "P03",
+      "requirement": "Vérifier l'état réel du full build SVO Morton/radix prévu ; conserver les réparations incrémentales et comparer les résultats sur le même corpus."
+    },
+    {
+      "old_line": 2091,
+      "disposition": "retained_individual",
+      "action": "P04",
+      "requirement": "Vérifier binning spatial, buffers réutilisés, rejet par révision/hash et travail limité aux tuiles sales, sans éliminer de géométrie nécessaire."
+    },
+    {
+      "old_line": 2092,
+      "disposition": "retained_individual",
+      "action": "P05",
+      "requirement": "Auditer les prédicats topologiques sensibles aux epsilon ; introduire le repli adaptatif/exact là où une reproduction le justifie."
+    },
+    {
+      "old_line": 2093,
+      "disposition": "rescoped_individual",
+      "action": "P06",
+      "requirement": "Actualiser les benchmarks individuels Ground, Surface, SVO/vol et multi-domain ; vérifier validité et fonctionnalités du résultat. Retirer les benchmarks de foule et d’évitement entre agents."
+    },
+    {
+      "old_line": 2094,
+      "disposition": "rescoped_individual",
+      "action": "P07",
+      "requirement": "Maintenir les corpus individuels : millions de triangles, longues distances, coutures, canopée, diagonales, goulets, LOD et éditions locales. Les foules sont retirées."
+    },
+    {
+      "old_line": 2095,
+      "disposition": "retained_individual",
+      "action": "P08",
+      "requirement": "Séparer capture → normalisation → rasterisation → régions → contours → polymesh → detail mesh → links → query → corridor → MotionPlan → publication."
+    },
+    {
+      "old_line": 2096,
+      "disposition": "retained_individual",
+      "action": "P09",
+      "requirement": "Mesurer p50/p95/p99, débit, allocations, octets copiés, mémoire persistante et pic scratch sur une machine/configuration identifiée, avec cold/warm/dirty séparés."
+    },
+    {
+      "old_line": 2097,
+      "disposition": "retained_individual",
+      "action": "P10",
+      "requirement": "Vérifier zéro rebuild sur monde inchangé et travail proportionnel à la zone modifiée sur le chemin dirty."
+    },
+    {
+      "old_line": 2098,
+      "disposition": "retained_individual",
+      "action": "P11",
+      "requirement": "Démontrer les cibles de `strat.md` sur les scénarios définis : dirty-tile < 20 ms p95, query locale < 2 ms p95, MotionPlan < 1 ms p95."
+    },
+    {
+      "old_line": 2099,
+      "disposition": "retained_individual",
+      "action": "P12",
+      "requirement": "Mesurer explicitement l'objectif 250 000 triangles / pipeline < 20 ms ; ne pas confondre cache hit, temps de requête et premier build complet."
+    },
+    {
+      "old_line": 2100,
+      "disposition": "retained_individual",
+      "action": "P13",
+      "requirement": "Publier octets/m² Ground, octets/nœud SVO, octets/route et pic global ; inclure la durée de vie des snapshots retenus."
+    },
+    {
+      "old_line": 2101,
+      "disposition": "rescoped_individual",
+      "action": "P14",
+      "requirement": "Profiler les goulets individuels mesurés ; qualifier chaque optimisation à fonctionnalités égales, commenter temps/mémoire/hypothèses et conserver la preuve avant/après selon convention.md."
+    },
+    {
+      "old_line": 2102,
+      "disposition": "retained_individual",
+      "action": "P15",
+      "requirement": "Établir une horloge de référence fiable pour cette machine avant d'attribuer les pics streaming à l'ordonnancement, au CPU ou à la virtualisation."
+    },
+    {
+      "old_line": 2103,
+      "disposition": "retained_individual",
+      "action": "P16",
+      "requirement": "Ajouter des seuils de régression appropriés aux machines de référence ; un schéma de benchmark valide n'est pas une preuve de performance."
+    },
+    {
+      "old_line": 2112,
+      "disposition": "rescoped_individual",
+      "action": "F01",
+      "requirement": "Conserver un rejeu déterministe pour chaque rapport individuel exploitable et une régression minimisée pour chaque défaut corrigé."
+    },
+    {
+      "old_line": 2113,
+      "disposition": "rescoped_individual",
+      "action": "F02",
+      "requirement": "Couvrir déterminisme, diagonales, descentes, escaliers, chunks, coutures, LOD, révisions, actions et destinations mobiles de l’agent unique."
+    },
+    {
+      "old_line": 2114,
+      "disposition": "retained_individual",
+      "action": "F03",
+      "requirement": "Les tests vérifient qualité du chemin et exécution, pas seulement `SUCCESS` : sortie de corridor, boucles, demi-tours, actions, vitesse et progression."
+    },
+    {
+      "old_line": 2115,
+      "disposition": "rescoped_individual",
+      "action": "F04",
+      "requirement": "Sur le commit V1 final applicable, qualifier les suites natives V1 complète/minimale Windows/Linux et les contrats C/ABI/Java, après retrait des suites collectives obsolètes."
+    },
+    {
+      "old_line": 2116,
+      "disposition": "rescoped_individual",
+      "action": "F05",
+      "requirement": "Sur le périmètre V1 final, qualifier format, lint, documentation, frontières et contrôles mémoire/concurrence appropriés ; aucun passage ancien ne remplace cet audit."
+    },
+    {
+      "old_line": 2117,
+      "disposition": "rescoped_individual",
+      "action": "F06",
+      "requirement": "Réactiver et qualifier les gates CI V1 quand le quota le permet ; distinguer impossibilité d’exécution et échec du code."
+    },
+    {
+      "old_line": 2118,
+      "disposition": "rescoped_individual",
+      "action": "F07",
+      "requirement": "Supprimer les chemins remplacés et les dossiers/packages vides ; fermer uniquement les dettes individuelles prouvées résolues et expliciter les limites restantes."
+    },
+    {
+      "old_line": 2119,
+      "disposition": "rescoped_individual",
+      "action": "F08",
+      "requirement": "Committer et pousser les lots validés séparément ; vérifier l’état Git final et exclure sorties temporaires, SDK dupliqués et modifications utilisateur étrangères."
+    },
+    {
+      "old_line": 2120,
+      "disposition": "rescoped_individual",
+      "action": "F09",
+      "requirement": "Auditer la V1 exigence par exigence avant clôture ; aucune revendication non mesurée de perfection ou de supériorité sur Mercuna/Nav3D."
+    },
+    {
+      "old_line": 2156,
+      "disposition": "rescoped_individual",
+      "action": "P17",
+      "requirement": "Qualifier les graphes fins des grands volumes avec des budgets explicitement choisis ; mesurer capacité, mémoire et coût au-delà du plafond ordinaire65536nœuds."
+    },
+    {
+      "old_line": 2159,
+      "disposition": "retained_individual",
+      "action": "S10",
+      "requirement": "Reproduire ou qualifier l'échec intermittent Windows de remplacement de `permission-roundtrip.json` ; le diagnostic a été enrichi, mais la cause initiale n'est pas établie. [Preuve](test/benchmarks/reports/scene-save-diagnostic-20260918/README.md)."
+    },
+    {
+      "old_line": 2163,
+      "disposition": "retained_individual",
+      "action": "S11",
+      "requirement": "Raccorder streaming/chunks et hiérarchie détaillée, physique/actions et obstacles mobiles."
+    },
+    {
+      "old_line": 2164,
+      "disposition": "retained_individual",
+      "action": "S12",
+      "requirement": "Reprendre les télémétries et scénarios physiques du laboratoire dans l'éditeur ; les exports JSON/NDJSON existent et [Rerun est retiré](test/benchmarks/reports/rerun-removal-20260914/README.md)."
+    },
+    {
+      "old_line": 2165,
+      "disposition": "retained_individual",
+      "action": "S13",
+      "requirement": "Raccorder réponse aux contacts et support physique, reconnaissance des prises et dégagement des départs de chute ; élargir le filtre pour rechercher les alternatives autorisées et l'inspection des télémétries physiques."
+    },
+    {
+      "old_line": 2166,
+      "disposition": "retained_individual",
+      "action": "S14",
+      "requirement": "Exécuter la matrice macOS et préparer des distributions autonomes pour chaque PC."
+    },
+    {
+      "old_line": 2167,
+      "disposition": "retained_individual",
+      "action": "S15",
+      "requirement": "Accélérer le picking et valider l'UX sur très grands imports."
+    },
+    {
+      "old_line": 2173,
+      "disposition": "rescoped_individual",
+      "action": "E10",
+      "requirement": "Qualifier les requêtes individuelles traitées par lots lorsqu’un consommateur V1 les utilise : Engine, contrôles/rapports, débit, workers et pic mémoire ; retirer les consommateurs de foules."
+    },
+    {
+      "old_line": 2174,
+      "disposition": "retained_individual",
+      "action": "G10",
+      "requirement": "Raccorder les leases automatiques des corridors, le cache de build Ground et les contrôles/persistance éditeur à la résidence ; vérifier priorité, anticipation, coût de reconstruction et éviction sous budgets sur ces consommateurs, puis mesurer débit et allocations sous pression prolongée."
+    },
+    {
+      "old_line": 2175,
+      "disposition": "rescoped_individual",
+      "action": "M05",
+      "requirement": "Couvrir les capacités et échecs hôtes restants des actions individuelles : interruption, reprise, approches obliques, arbitrage et physique de contact, avec parité C++/C/Java/Studio. Retirer leur réservation entre agents."
+    },
+    {
+      "old_line": 2176,
+      "disposition": "rescoped_individual",
+      "action": "B10",
+      "requirement": "Qualifier grands volumes fins et postes mémoire hors buffers retenus avec un agent ; maintenir les oracles topologiques et la libération des captures. Retirer les mesures de foule."
+    },
+    {
+      "old_line": 2177,
+      "disposition": "withdrawn_by_user",
+      "reason": "Champs de foule et prévisions collectives"
+    },
+    {
+      "old_line": 2178,
+      "disposition": "withdrawn_by_user",
+      "reason": "Formations mixtes avec tiers mobiles"
+    },
+    {
+      "old_line": 2179,
+      "disposition": "withdrawn_by_user",
+      "reason": "CBS physique de grands groupes"
+    },
+    {
+      "old_line": 2180,
+      "disposition": "retained_individual",
+      "action": "G11",
+      "requirement": "Définir puis livrer la découpe géométrique dynamique des arêtes/polygones : topologie, rayons, générations et réversibilité ; distinguer carving, raccourcis et marge de confort."
+    },
+    {
+      "old_line": 2181,
+      "disposition": "rescoped_individual",
+      "action": "P18",
+      "requirement": "Déterminer les consommateurs individuels réels du backend GPU ; retirer ses intégrations collectives et qualifier les charges/plateformes V1 conservées, transferts compris, sans gain non mesuré."
+    },
+    {
+      "old_line": 2185,
+      "disposition": "rescoped_individual",
+      "action": "S16",
+      "requirement": "Décider l’exposition Studio du mode individuel d’observation sans locomotion ; s’il est exposé, qualifier contrôle, persistance, rapport et headless sous le contrat SDK commun."
+    }
+  ]
+}

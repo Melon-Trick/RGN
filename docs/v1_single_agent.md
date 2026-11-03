@@ -54,5 +54,6 @@ réussir une validation ; conserver les limites de domaine et de budget.
 Pendant la migration, un garde d'admission seul ne prouve pas que le code
 collectif est supprimé. Les tests individuels pertinents restent des régressions ;
 les anciens tests collectifs ne doivent pas devenir les critères de la V1.
-Le compteur historique128/222 ne mesure plus ce nouveau périmètre : sa
-réconciliation ne doit jamais compter un retrait comme une résolution.
+Le compteur historique128/222 ne mesure plus ce nouveau périmètre. Le backlog
+réconcilié contient95 actions ouvertes :88 obligations individuelles et sept
+étapes de retrait. Cette réconciliation ne compte aucun retrait comme une résolution.
