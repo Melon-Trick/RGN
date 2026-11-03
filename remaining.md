@@ -10,6 +10,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   cinq contrôles Windows/Linux, six tests bootstrap Linux et rendu SVG FlameGraph.
 - [ ] Définir ensemble les règles et l’architecture minimales : responsabilités,
   ownership, support et extensions ; trois sources pertinentes par choix.
+  Organisation des produits et propriétaires C++ [approuvée](docs/architecture.md) ;
+  build en cours, contrats d’exécution et d’extensions encore à qualifier.
 - [ ] Choisir ensemble le contrat et la génération des bindings, leurs coûts,
   durées de vie, callbacks et garanties de parité.
 - [ ] Arbitrer configuration commune/profils/requêtes et mouvements hôtes.
@@ -18,7 +20,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   très longue distance, précision et domaine de la première tranche.
 - [ ] Implémenter seulement ensuite la tranche verticale choisie ensemble,
   avec trois à cinq catégories ciblées et mesures CPU/mémoire pertinentes.
-- [ ] Rebrancher Studio et qualifier l’intégration Minecraft sur ce nouveau socle.
+- [ ] Reprendre les bases du Studio de test existant sur ce nouveau socle,
+  qualifier ses nouveaux parcours puis l’intégration Minecraft.
 
 Les actions de conception sont des portes de décision, pas huit fonctionnalités
 équivalentes. Aucun pourcentage de maturité n’est déduit de cette liste.

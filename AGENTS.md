@@ -7,15 +7,20 @@ supersede all previous single-agent retirement and architecture mandates.
 
 ## Current authority
 
-- Start RGN again from zero. Remove the old Engine and Java bindings now;
-  do not keep disabled runtime implementations, old ABI stubs or competing paths.
+- RGN restarts from zero. The old Engine and Java bindings have been removed;
+  do not restore disabled runtime implementations, old ABI stubs or competing paths.
   Studio and profiling materials may be retained explicitly as reference inputs.
   This is not a working SDK release. Do not publish old artifacts as the new product.
 - Design the new architecture, support and bindings WITH the user before coding
   a replacement kernel. No automatic reuse of the old five-contract framework,
   registries' implementation, ABI, module graph or support classes.
-  Present the C++ organisation for user review before implementing it. A request
-  for a recommendation is not approval of its proposed directories/contracts.
+  The user approved [the C++/Gradle organisation](docs/architecture.md) and
+  authorized implementation. Apply it without repeatedly asking to proceed.
+  New major choices outside that agreement still require an explicit proposal;
+  a request for a recommendation alone is not approval of new public contracts.
+- Reuse the old test Studio's useful window, rendering, editing and inspection
+  foundations for the new product. Port one working slice at a time; never
+  reconnect its removed navigation/CBS runners merely to restore compilation.
 - Product: multi-agent, host-supplied executable movements, common and per-profile
   configuration, selectable search/incremental search/smoothing/steering,
   low memory, very long distance, generic C++ with future Java bindings.

@@ -57,7 +57,8 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
   réalisation dans `docs/`, puis remplacer entièrement son contexte actif.
 - **U14 — Revue préalable.** Proposer l’organisation C++ pour revue utilisateur
   avant de la réaliser. La préférence pour des sous-projets Gradle est confirmée ;
-  elle ne fixe ni l’architecture native, ni le support, ni les bindings.
+  [l’organisation détaillée](docs/architecture.md) a ensuite été approuvée et sa
+  réalisation autorisée. Les choix d’API et de bindings restent à qualifier.
 - **U15 — Sources et diffusion.** Pas de dépendance de production à un projet
   GitHub externe, de sous-module ou de récupération de sources tierces pendant
   le build/runtime. Du code sélectionné peut être intégré et maintenu dans le
@@ -66,6 +67,10 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
   décision de licence. Les droits du code et des notices existants sont conservés.
   La chaîne d’outils et les sources documentaires ne sont pas des bibliothèques
   de production ; leurs versions et installations restent explicites.
+- **U16 — Reprise Studio.** Reprendre les bases utiles du Studio de test ancien,
+  les adapter au nouveau kernel et requalifier ses scénarios. Conserver son
+  intérêt pour l’édition, le rendu et le profilage sans réintroduire ses anciennes
+  politiques de navigation ou afficher comme disponibles les capacités non portées.
 
 ## 2. Propositions à discuter — aucune architecture figée
 

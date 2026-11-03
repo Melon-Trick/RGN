@@ -1,0 +1,197 @@
+# Architecture RGN approuvée — T02
+
+L’utilisateur a revu l’organisation détaillée puis autorisé sa réalisation le
+3 novembre 2026 : « niveau archi c’est très bien tu peux commencer ».
+Il demande aussi de reprendre les bases de l’ancien Studio de test et de les
+adapter au nouveau kernel, sans restaurer l’ancienne navigation.
+
+## Portée de l’accord
+
+Noyau C++, trois produits Gradle, propriétaires internes par fonctionnalité,
+support générique distinct du transport et compilation native possédée par CMake.
+Les dossiers sont créés avec leur contenu utile. Les bindings, modèles physiques,
+algorithmes retenus et objectifs chiffrés ne sont pas décidés par cet accord.
+
+La proposition sourcée ci-dessous devient le cadre d’organisation. Elle ne
+certifie pas une implémentation. La reprise du Studio sera qualifiée par tranches :
+fenêtre/rendu/édition puis inspection des résultats des nouvelles interfaces.
+Ses anciens runners CBS, réservations et contrôleurs ne sont pas des dépendances.
+
+## Décisions et alternatives examinées
+
+### P-L — Recommandation de langage : C++ pour le noyau
+
+**Pourquoi.** Le kernel et ses modèles/builder natifs étaient déjà envisagés
+en C++. Recast/Detour et RVO2 offrent des références C++ directement lisibles,
+dont des parties pourraient être revues et adaptées localement. Cette raison
+reste valable après suppression de notre ancien moteur ; elle ne justifie pas
+de conserver son code ni d’ajouter une dépendance à ces bibliothèques.
+
+**Alternative réelle.** Rust apporte des vérifications d’ownership à la compilation,
+sans ramasse-miettes. C++ ne fournit pas la même garantie ; il demande ownership
+explicite, RAII et vérifications adaptées. Rust pourrait convenir à un kernel
+entièrement réécrit. Réutiliser des éléments C++ dans cette option introduirait
+une frontière supplémentaire ou un effort de portage à maintenir et qualifier.
+Le faible pic mémoire et les performances des algorithmes restent à mesurer
+dans les deux langages : aucun gain automatique n’est affirmé.
+
+**Choix retenu.** Un seul langage de kernel, C++, sans mélange Rust/C++
+dans cette première tranche. Standard C++, compilateurs et options à arrêter
+après revue de l’organisation et inspection des plateformes nécessaires.
+Fondements : **S18, S19, S21, S22** ; frontière de l’alternative : **S20, S23**.
+
+### P-O — Trois produits Gradle, responsabilités dans le noyau
+
+Arborescence cible indicative ; créer un dossier seulement avec du contenu utile :
+
+```text
+settings.gradle.kts
+build.gradle.kts
+modules/
+  rgn-kernel/
+    build.gradle.kts
+    CMakeLists.txt
+    include/rgn/                 API C++ réellement publique
+    src/
+      support/                   mécanismes techniques partagés
+      world/
+        ground/
+        volume/
+        surface/
+        streaming/
+      movement/                  capacités et modèles de mouvements exécutables
+      planning/
+        search/
+        incremental/
+        hierarchy/
+      motion/
+        smoothing/
+        steering/
+        avoidance/
+      navigation/                composition et suivi des agents
+    tests/
+  rgn-java/
+    build.gradle.kts
+    src/main/java/               package Java à définir
+    src/main/cpp/                seulement si le transport choisi l’exige
+      transport/
+      support/
+    src/test/java/
+  rgn-studio/
+    build.gradle.kts             consommateur natif du kernel
+    src/
+    tests/
+docs/                            réalisations, décisions et sources
+tools/
+  profiling/
+  visualization/
+  test/
+test/fixtures/                   corpus réutilisables, hors produits
+reference/studio/                matériau existant, retiré après portage utile
+```
+
+**Pourquoi.** Trois frontières de livraison, sans sous-projet Gradle par algorithme,
+helper ou mécanisme support. Une API publique limitée ; les headers privés
+restent près des `.cpp`, sans troisième arborescence `internal/` miroir.
+Les six zones `src/` sont des propriétaires de responsabilités, pas six frameworks
+ni six bibliothèques à reconstruire indépendamment. La première tranche ne doit
+pas créer des modules Java/Studio vides pour faire apparaître trois produits.
+Les sous-dossiers détaillent les familles déjà proposées, sans sélectionner
+d’algorithmes ni imposer des domaines implémentés immédiatement. Le nom du
+package Java et les sous-packages de son API seront revus avec les bindings.
+Les dossiers `transport`/`support` natifs Java sont conditionnels au transport ;
+ils ne justifient pas un pont JNI si FFM est finalement choisi. Cette précision
+d’organisation reprend les mêmes fondements **S18, S21, S03**, sans créer de code.
+
+**Frontières.** `movement` décrit et valide les possibilités physiques ;
+`planning` choisit une suite de possibilités, sans exécuter l’hôte ; `motion`
+prépare/suit ce trajet avec ses stratégies ; `navigation` observe, compose,
+publie les commandes et suit leur résultat. L’hôte garde l’exécution physique.
+Les implémentations ne rappellent pas le propriétaire de navigation pour obtenir
+leurs dépendances. Les types de résultats sont partagés par contrat, sans cycle
+entre recherche et steering. Le graphe d’objets précis reste à définir avec l’API.
+
+**Extensibilité.** Les familles recherche/incrémental/smoothing/steering/évitement
+ont chacune un contrat propriétaire et un registre de stratégies. Une stratégie
+possède son fichier ; ses calculs communs ne sont pas dupliqués. Les modèles
+hôtes sont enregistrés via un contrat de mouvement, pas copiés dans chaque moteur
+de recherche. Aucun enum géant ni orchestrateur avec une branche par algorithme.
+
+**Longue distance.** Résidence et révisions dans `world`, navigation globale
+hiérarchique et réparation dans `planning`, détail utile seulement autour du
+parcours exécutable. Représentation, précision et quotas restent à discuter.
+Le multi-agent compose ces services et les observations locales ; aucun dossier
+CBS ou nouvelle stratégie de coordination exacte n’est créé par anticipation.
+
+**Alternative écartée dans la proposition.** Modules Gradle par fonctionnalité
+ou trois arbres publics/privés/implémentation miroirs : davantage de frontières
+à maintenir sans besoin de livraison indépendant démontré.
+Fondements : **S18, S21, S03** ; pipeline/locomotion : **S01, S02, S03**.
+
+### P-S — Support technique distinct du support de binding
+
+`rgn-kernel/src/support` ne contient que les mécanismes techniques effectivement
+partagés : ressources, identités, diagnostics ou calculs communs justifiés.
+Préférer la bibliothèque standard ; ne pas recréer conteneurs, allocateur, bus
+d’événements ou scheduler sans besoin démontré. Les budgets et réglages métier
+gardent leur propriétaire public, pas des constantes cachées dans le support.
+
+Les utilitaires JNI/FFM, conversions, buffers et callbacks vivent du côté du
+transport. L’inspection locale de RFUI montre justement de nombreux helpers JNI
+dans son support natif : retenir cette cohésion, pas placer du JNI dans notre
+kernel. Aucun support n’héberge du pathfinding ou du steering.
+
+**Bindings encore ouverts.** JNI et FFM/génération seront comparés selon JDK,
+durées de vie, callbacks, batching, erreurs et coût mesuré. Une éventuelle façade
+C générique reste indépendante de Java ; les helpers propres à JNI appartiennent
+à l’adaptateur Java. Aucune ABI ou signature n’est arrêtée dans cette tâche.
+Alternative écartée : une grosse bibliothèque `support` publique imposée à tous
+ou une seconde implémentation des algorithmes en Java.
+Fondements : **S18, S03, S24** ; alternatives transport : **S18, S24, S25**.
+
+### P-B — Gradle compose, CMake possède la compilation native
+
+Un point d’entrée Gradle avec sous-projets ; CMake décrit une seule fois les
+sources/cibles C++, et Gradle pilote ce graphe pour kernel/Studio. Java et sa
+publication restent du côté Gradle. Le kernel pourrait aussi être compilé et
+consommé par CMake sans obliger un utilisateur C++ à installer Gradle.
+
+**Pourquoi.** Garder l’ergonomie demandée tout en évitant deux graphes natifs
+concurrents. Réutiliser les outils et arbres configurés ; pas de copie du SDK
+par essai. Le backend, les versions et les conventions de sortie/clean seront
+qualifiés dans la tâche de build ; aucun changement de toolchain n’est présumé.
+
+**Alternative.** Le plugin `cpp-library` de Gradle est une option réelle de build
+C++ direct. Il évite un adaptateur CMake, mais ferait porter à Gradle le graphe
+natif et demanderait une autre solution si l’on conserve aussi un SDK CMake.
+Ne pas déduire de cette comparaison une performance de compilation mesurée.
+Fondements distincts : **S15, S16, S17** ; alternative documentée : **S29**.
+
+### Contraintes déjà décidées par l’utilisateur
+
+- Le code de production ne dépend pas d’un projet GitHub distant. Pas de
+  sous-module ou de récupération de sources pendant son build/runtime.
+- Une reprise locale de code demande revue, provenance, révision, modifications
+  et licence conservées. Les sources documentaires ci-dessus ne sont pas des
+  dépendances ; aucun code tiers nouveau n’est intégré dans cette proposition.
+- Phase closed source ; ouverture future non décidée. Le dépôt est privé.
+  Les licences existantes restent intactes ; celle du nouveau code doit être
+  définie avant sa première réalisation. Textes pertinents : **S26, S27, S28**.
+- FlameGraph, fixtures et matériaux Studio restent conservés. Profilage CPU
+  et mémoire ciblé lorsque les exécutables nouveaux existent.
+
+Les sources **S01–S29** et leurs limites figurent dans le
+[dossier de recherche](research/refoundation_sources.md). Les groupes
+de références motivent une synthèse ; ils ne prouvent pas que cet arbre serait
+universellement optimal. RFUI est une observation locale complémentaire, sans
+copie de code ni ajout de dépendance.
+
+
+## Validation et limites de T02
+
+Proposition présentée dans la conversation, y compris sur téléphone, puis accord
+explicite de l’utilisateur. Les cinq contrôles documentaires et de conservation
+passaient avant implémentation ; aucune compilation ou performance n’en est déduite.
+Les références S01–S29 sont dans [le dossier de recherche](research/refoundation_sources.md).
+Le contrat de réalisation du socle et ses validations est désormais dans
+[la tâche courante](../objectif.md).
