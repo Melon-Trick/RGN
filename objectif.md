@@ -4,59 +4,54 @@ Conduire la refonte définie dans le [cahier des charges](cahier_des_charges.md)
 selon [l’organisation approuvée](docs/architecture.md), avec un petit noyau,
 des sous-projets Gradle et une première tranche verticale qualifiée.
 
-## Tâche courante — T03 : établir le build Gradle/C++ minimal
+## Tâche courante — T04 : reprendre les bases utiles du Studio de test
 
 ### Contexte et périmètre
 
-L’utilisateur approuve l’organisation C++/Gradle et autorise sa réalisation.
-Il souhaite reprendre le Studio existant comme base de test du nouveau produit.
-Les anciennes sources de navigation restent retirées ; aucune bibliothèque
-GitHub n’est récupérée. Le premier lot rétablit le build avant le portage du
-Studio. Il n’expose pas de faux solveur ou de capacité de navigation factice.
+L’utilisateur demande de reprendre l’ancien Studio et de l’adapter au nouveau
+produit. Le [socle Gradle/CMake](docs/build.md) est qualifié ; le kernel ne porte
+encore que son identité de build, aucune navigation. La première tranche Studio
+doit être exécutable et reconnaître honnêtement cette limite, sans rattacher
+les anciens runners, contrôleurs, CBS ou réservations.
 
-### Décisions de cette tâche
+### Décisions et raisons
 
-- **D01 — Gradle compose, CMake possède le natif.** Accord T02, sources
-  S15/S16/S17. Réutiliser la distribution Gradle déjà installée et les outils
-  CMake/Ninja/compilateur relevés dans les caches locaux, sans les recopier.
-  Versions et checksum du wrapper explicitement retenus après inspection.
-- **D02 — Seulement les propriétaires utiles.** Créer le premier sous-projet
-  `rgn-kernel`. Java reste absent jusqu’au choix du transport ; le sous-projet
-  Studio sera ajouté dès sa première tranche exécutable. Pas de projets vides
-  donnant une impression de SDK/Studio déjà livrés. Accord T02, S18/S21/S03.
-- **D03 — Contrat de build minimal, pas d’algorithme prématuré.** Une cible CMake
-  publique de kernel portant standard C++, métadonnées de version générées et
-  package consommable. Compiler un vrai consommateur de ce contrat ; ne pas
-  inventer une fonction de navigation pour forcer une bibliothèque compilée.
-  Les métadonnées sont structurelles, sans réglage comportemental. S16/S18/S21.
-- **D04 — Sorties possédées.** Gradle nettoie uniquement ses sorties ; jamais
-  tout `build/`, une référence Git ou un SDK utilisateur. Les arbres configurés
-  sont réutilisés après échec et entre essais. La campagne reste courte et
-  l’espace disque est mesuré. Exigence utilisateur, S15/S16/S17.
-- **D05 — Code nouveau privé, notices historiques conservées.** Appliquer un
-  avis de droits réservé au code original nouveau sous `modules/`, distinct des
-  licences historiques/amont. Aucun changement de visibilité ou révocation de
-  droits anciens. Pas de code tiers intégré par ce lot. Exigence utilisateur,
-  textes S26/S27/S28 ; pas une nouvelle licence de distribution commerciale.
-- **D06 — Adapter la validation au produit réintroduit.** Remplacer la porte
-  temporaire interdisant tout build par une porte de fondation ; garder la
-  protection contre le retour de l’ancien Engine, des vieux bindings et de
-  ses lanceurs. Préserver les preuves historiques et les entrées utiles.
+- **D01 — Reprise sélective.** Reprendre fenêtre, docking et fondations de rendu
+  utiles ; examiner les sources conservées avant portage. Conserver licences et
+  provenance des adaptations. Demande utilisateur ; frontières : S18/S21/S03.
+- **D02 — Nouveau kernel comme dépendance.** Ajouter `rgn-studio` au graphe avec
+  sa première cible fonctionnelle. Réutiliser l’adaptateur Gradle/CMake et le
+  nouveau target kernel ; aucun SDK parallèle caché. Accord T02, S15/S16/S17.
+- **D03 — Adaptateur graphique distinct de l’application.** Un propriétaire
+  applicatif porte état et cycle init/frame/event/cleanup, sans singleton
+  d’autorité. Les snapshots locaux ImGui/Sokol restent épinglés et leurs headers
+  ne sont pas modifiés. Source S18 ; relever les contrats et exemples des snapshots
+  et ajouter leurs références précises avant l’intégration.
+- **D04 — Capacités réelles.** Pas de fausses routes ni d’anciennes capacités
+  affichées comme opérationnelles. Porter shell/rendu/inspection, puis raccorder
+  édition et scénarios aux contrats nouveaux. Une fenêtre ouverte ne qualifie
+  pas un Studio de navigation entièrement porté.
+- **D05 — Stockage et retrait.** Une seule copie des vendors actifs : déplacer
+  plutôt que dupliquer. Les autres références restent des matériaux de portage.
+  Supprimer les chemins remplacés après validation et actualiser explicitement
+  la conservation sans masquer de modifications de code.
 
-### Validation attendue — cinq catégories ciblées
-
-1. Graphe Gradle et compilation d’un consommateur C++ du kernel.
-2. Package CMake autonome installé et consommé hors graphe Gradle.
-3. Réutilisation incrémentale du même arbre et absence de copie de SDK.
-4. Configuration invalide refusée sans effacer le dernier arbre valide.
-5. Clean borné et conservation des références/fixtures/profilage.
-
-Les preuves ne qualifieront pas une recherche, des agents, un binding ou Studio.
-Conserver les commandes et limites dans la documentation de réalisation.
+Les identifiants de sources renvoient au [dossier de recherche](docs/research/refoundation_sources.md).
 
 ### Prochaine action
 
-Relever outils/caches et versions, écrire le petit graphe Gradle/CMake, générer
-le wrapper depuis la distribution locale, puis qualifier ces cinq catégories.
-Après clôture : documenter le résultat dans `docs/` et remplacer ce contexte par
-la tâche de reprise des bases Studio (rendu/édition sans ancien runtime).
+Identifier le sous-ensemble graphique indépendant de l’ancien SDK, établir ses
+contrats de cycle de vie et monter le premier exécutable. Inspecter le rendu réel.
+Conserver les scénarios utiles pour les raccords suivants.
+
+### Critères de validation ciblés
+
+1. Cible Studio compilée contre le nouveau kernel, avec sources tierces locales.
+2. Démarrage, rendu et fermeture réels ; absence de référence à l’ancien Engine.
+3. Capacités non portées explicites et erreurs de lancement honnêtes.
+4. Aucun fichier/cache de navigation implicite ; sorties de test optées et bornées.
+5. Licences, fixtures et profilage conservés ; pas de double vendor.
+
+Cette première tranche ne qualifiera pas les scénarios de navigation, l’édition
+complète, les bindings ou les performances. Documenter les éléments portés et
+limites dans `docs/`, puis remplacer ce contexte par la prochaine tâche utile.

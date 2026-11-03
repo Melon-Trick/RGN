@@ -5,17 +5,18 @@ par l’hôte, comportements naturels, configuration commune et par profil,
 stratégies enregistrables et faible mémoire, y compris à très longue distance.
 Minecraft sera le premier hôte d’essai ; le noyau restera générique.
 
-**L’ancien moteur et ses bindings Java sont supprimés. Aucun SDK n’est livré
-actuellement ; Studio est suspendu.** Les anciens binaires locaux ne représentent
+**L’ancien moteur et ses bindings Java sont supprimés. Le socle de build est
+[qualifié dans son périmètre](docs/build.md) ; aucune navigation nouvelle n’est encore livrée et Studio
+est en cours de reprise.** Les anciens binaires locaux ne représentent
 pas un produit reconstruit depuis ces sources. Les anciens builds, ABI, schémas
 et scores de validation ne sont pas reconduits.
 
 ## Définir avant de reconstruire
 
 Le [cahier des charges](cahier_des_charges.md) sépare les exigences décidées et
-les propositions. L’architecture, les règles détaillées de développement,
-le support et les bindings seront définis **avec l’utilisateur**. Pas de nouveau
-framework ou de générateur sélectionné par défaut. Chaque choix technique
+les propositions. [L’organisation C++/Gradle](docs/architecture.md) est approuvée.
+Les contrats du support, de navigation et des bindings restent à qualifier ; pas
+de framework ou de générateur sélectionné par défaut. Chaque choix technique
 nécessite trois sources solides et une discussion de ses limites.
 
 Les [règles de travail et conventions](AGENTS.md) sont regroupées en un seul fichier.
@@ -41,9 +42,12 @@ Les arbres locaux de build et références Git ne sont pas effacés par ce lot.
 ## Vérifier cette transition
 
 ```text
-python tools/test/development.py --scope refoundation
+./gradlew :rgn-kernel:check
+python tools/test/development.py --scope foundation
 ```
 
-Cinq contrôles structurels seulement, sans compilation ni validation de navigation.
+Sous Windows : `gradlew.bat`. Le contrat de build compile un consommateur C++20
+des métadonnées publiques ; cinq contrôles structurels protègent les sources.
+Aucun de ces passages ne qualifie une navigation.
 Les [scopes disponibles](tools/test/DEVELOPMENT.md) sont explicites ; le nouveau
 graphe de build sera décidé avec l’architecture.

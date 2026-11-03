@@ -1,0 +1,10 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#pragma once
+
+namespace rgn::version {
+// Structural build identity, generated from the owning CMake project version.
+inline constexpr unsigned major = @PROJECT_VERSION_MAJOR@;
+inline constexpr unsigned minor = @PROJECT_VERSION_MINOR@;
+inline constexpr unsigned patch = @PROJECT_VERSION_PATCH@;
+inline constexpr char text[] = "@PROJECT_VERSION@";
+} // namespace rgn::version

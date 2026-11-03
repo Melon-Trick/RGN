@@ -40,8 +40,9 @@ elles ne choisissent ni l’organisation C++, ni un binding, ni un algorithme.
 contrôle structurel, sans compilation du moteur ou campagne de navigation.
 La création réelle de l’objectif est vérifiée par l’outil d’objectif Codex.
 
-**Limites.** Le langage et l’organisation C++/Gradle, le support et les bindings
-restent à présenter en proposition et à faire revoir avant implémentation.
+**Limites.** Ce pilotage ne qualifie pas à lui seul l’architecture ou les bindings.
+L’accord T02 est documenté dans [l’architecture](architecture.md), et la
+réalisation T03 du build dans [son propriétaire](build.md).
 Le dépôt distant est privé, constaté avec `gh repo view Melon-Trick/RGN
 --json isPrivate,visibility,url`. Ce constat de visibilité ne modifie aucune
 licence existante et ne publie pas un nouveau kernel.

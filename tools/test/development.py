@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 REPORT = ROOT / "test/benchmarks/reports/refoundation-20261103/retirement.json"
 DOCUMENTS = ["README.md", "AGENTS.md", "remaining.md", "objectif.md", "docs/developpement.md",
              "docs/architecture.md",
+             "docs/build.md",
              "cahier_des_charges.md", "third_party.md",
              "docs/research/refoundation_sources.md", "reference/studio/README.md",
              "test/fixtures/README.md", "test/benchmarks/README.md", "tools/profiling/README.md",
@@ -31,20 +32,21 @@ def normalized(data):
 
 
 def retirement():
-    for name in ("modules/rgn-engine", "modules/rgn-java", "buildSrc", "config",
+    for name in ("modules/rgn-engine", "config",
                  "test/lab", "test/runtime", "test/benchmarks/src"):
         assert not (ROOT / name).exists(), f"Old implementation still present: {name}"
     assert (ROOT / "docs/edgn/steering.txt").is_file(), "Missing user steering input"
 
 
 def entrypoints():
-    for name in ("CMakeLists.txt", "CMakePresets.json", "build.gradle.kts", "settings.gradle.kts",
-                 "reference/studio/CMakeLists.txt", "reference/studio/build.gradle",
+    for name in ("reference/studio/CMakeLists.txt", "reference/studio/build.gradle",
                  "reference/studio/run.ps1", "reference/studio/run.sh",
                  "tools/profiling/run_flamegraphs.sh", "tools/profiling/run_flamegraphs.ps1"):
         assert not (ROOT / name).exists(), f"Retired product entry point: {name}"
     workflows = sorted(p.name for p in (ROOT / ".github/workflows").glob("*.yml"))
     assert workflows == ["refoundation.yml"], f"Unexpected active workflows: {workflows}"
+    for name in ("settings.gradle.kts", "build.gradle.kts", "modules/rgn-kernel/CMakeLists.txt"):
+        assert (ROOT / name).is_file(), f"Missing approved foundation: {name}"
 
 
 def preserved():
@@ -92,14 +94,14 @@ def grounding():
                      lock, re.MULTILINE), "FlameGraph must remain pinned"
 
 
-CHECKS = {"retired-implementation": retirement, "retired-entrypoints": entrypoints,
+CHECKS = {"retired-implementation": retirement, "approved-foundation-entrypoints": entrypoints,
           "preserved-reference-inputs": preserved, "active-document-links": documents,
           "proposal-grounding-and-flamegraph": grounding}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--scope", required=True, choices=("refoundation", "profiling-bootstrap"))
+    parser.add_argument("--scope", required=True, choices=("refoundation", "foundation", "profiling-bootstrap"))
     parser.add_argument("--python-test", action="append", default=[])
     parser.add_argument("--plan", action="store_true")
     args = parser.parse_args()
@@ -121,7 +123,7 @@ def main():
     for name, check in CHECKS.items():
         check()
         print(f"PASS {name}")
-    print("5/5 retirement checks; no navigation, SDK, Studio or performance qualification.")
+    print("5/5 source foundation checks; no compiled navigation, Studio or performance qualification.")
     return 0
 
 

@@ -4,9 +4,11 @@ L’ancien moteur et ses bindings sont retirés ; aucune nouvelle bibliothèque
 de navigation n’est intégrée par la refonte. Les références techniques du
 [cahier des charges](cahier_des_charges.md) ne sont pas des dépendances sélectionnées.
 
-La phase de refonte est privée/closed source. Aucun nouveau changement de licence
-n’est effectué ici. Le code repris doit conserver les droits et notices applicables,
-et la licence du nouveau code possédé sera définie avant sa première réalisation.
+La phase de refonte est privée/closed source. Le code original nouveau sous
+`modules/` porte [son avis de droits](modules/LICENSE), distinct de la licence
+historique racine ; aucune permission antérieure n’est révoquée. Le code repris
+conserve les droits et notices applicables. Une licence de distribution future
+n’est pas décidée par ce socle.
 Il n’y aura pas de dépendance de production récupérée depuis un projet GitHub :
 une éventuelle reprise de sources sera locale, sélective, revue et traçable.
 
@@ -48,3 +50,10 @@ FlameGraph et les outils complémentaires sont épinglés dans
 `tools/profiling/analysis-tools.lock`. Le bootstrap les obtient seulement sur
 demande de développement ; leurs licences restent avec les checkouts.
 Ils ne sont pas des dépendances du futur runtime.
+
+## Wrapper de build
+
+Le wrapper Gradle 9.7.1 est généré par la distribution locale vérifiée et son
+checksum de distribution est épinglé. Ses textes `LICENSE` et `NOTICE` sont
+conservés dans `gradle/wrapper`. Ce composant relève de l’outillage de
+développement, pas des bibliothèques de navigation distribuées au runtime.

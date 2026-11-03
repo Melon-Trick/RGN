@@ -36,6 +36,9 @@ Les références ne constituent pas une décision d’intégration de bibliothè
 | S27 | Apache Software Foundation, [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | Conditions de licence, redistribution, modifications et NOTICE ; vérifier les obligations du code réellement repris. |
 | S28 | Open Source Initiative, [MIT](https://opensource.org/license/mit) | Conservation du copyright et du texte de permission ; la visibilité privée d’un dépôt ne modifie pas ces conditions. |
 | S29 | Gradle, [C++ Library Plugin](https://docs.gradle.org/current/userguide/cpp_library_plugin.html) | Alternative de build C++ direct et de variantes natives ; ne pas compter ce chapitre comme un troisième projet indépendant avec deux autres pages Gradle. |
+| S30 | Gradle, [Compatibility Matrix](https://docs.gradle.org/current/userguide/compatibility.html) | Compatibilité des outils à distinguer du JDK minimal des futurs bindings ; la distribution locale 9.7.1 est vérifiée par son exécutable, sans revendiquer le contenu d’une page versionnée inaccessible. |
+| S31 | GCC, [C++ Standards Support](https://gcc.gnu.org/projects/cxx-status.html) | État du support des standards ; les compilateurs réellement utilisés restent à tester sur nos consommateurs. |
+| S32 | Projet de norme C++, [span.overview](https://eel.is/c++draft/span.overview) | Vue contiguë non propriétaire ; ne remplace pas un contrat de durée de vie ni une limite de mémoire globale. |
 
 Les trois sources de chaque proposition désignent des travaux/projets distincts.
 S05 et S06 ne comptent donc jamais ensemble comme deux fondements indépendants

@@ -1,21 +1,23 @@
 # Validation pendant la conception de la refonte
 
-Le moteur et les bindings anciens sont retirés. Aucune compilation du nouveau
-produit n’est disponible ; ne pas exécuter les anciens scopes ou des binaires
-restés dans un cache. Les arbres locaux et références Git ne sont pas effacés.
+Le moteur et les bindings anciens sont retirés. Le premier contrat de build C++
+est disponible, sans navigation : `./gradlew :rgn-kernel:check` (Windows :
+`gradlew.bat`). Ne pas exécuter les anciens scopes ou des binaires restés dans
+un cache. Les arbres locaux et références Git ne sont pas effacés.
 
 Vérification ciblée de cette suppression, sans build, réseau ni rapport implicite :
 
 ```text
-python tools/test/development.py --scope refoundation --plan
-python tools/test/development.py --scope refoundation
+python tools/test/development.py --scope foundation --plan
+python tools/test/development.py --scope foundation
 ```
 
-Cinq catégories : retrait du runtime, retrait des points d’entrée, identité des
+Cinq catégories : retrait de l’ancien runtime, points d’entrée approuvés, identité des
 matériaux conservés, liens des documents actifs et traçabilité des propositions.
-Cette porte de contrôle est un instantané de retrait ; elle devra être remplacée
-quand une implémentation approuvée prendra la place des matériaux de référence.
-Ce n’est pas un contrat interdisant éternellement de nouveaux modules/builds.
+La porte initiale de retrait est adaptée à l’organisation approuvée ; l’alias
+`refoundation` est conservé pour rejouer les anciennes commandes documentaires.
+Le manifeste de conservation sera remplacé explicitement lorsque des matériaux
+seront portés, sans affaiblir leur protection contre les changements accidentels.
 Le nettoyage Markdown explicitement demandé a son propre inventaire et instantané
 `markdown-cleanup.json` ; le manifeste de retrait initial reste inchangé.
 

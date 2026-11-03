@@ -16,7 +16,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Check retirement and retained inputs only
-        run: python tools/test/development.py --scope refoundation
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Check the kernel build contract and retained inputs only
+        run: ./gradlew --no-daemon check --console=plain
       - name: Check pinned profiling bootstrap without network
         run: python tools/test/development.py --scope profiling-bootstrap --python-test test_analysis_bootstrap.py

@@ -1,0 +1,96 @@
+// Shared native adapter: CMake alone owns source discovery and incremental objects.
+apply(plugin = "base")
+
+layout.buildDirectory = rootProject.layout.projectDirectory.dir("build/gradle/products/${project.name}")
+val hostSystem = when {
+    System.getProperty("os.name").startsWith("Windows") -> "Windows"
+    System.getProperty("os.name").startsWith("Mac") -> "Darwin"
+    else -> "Linux"
+}
+val nativeDirectory = layout.buildDirectory.dir("native/$hostSystem")
+val configuration = providers.gradleProperty("rgn.configuration").orElse("Debug")
+
+fun cached(key: String): String? {
+    val cache = nativeDirectory.get().file("CMakeCache.txt").asFile
+    if (!cache.isFile) return null
+    return cache.useLines { lines ->
+        lines.firstOrNull { it.startsWith("$key:") }?.substringAfter('=')
+    }
+}
+
+fun cmake(): String = providers.gradleProperty("rgn.cmake").orNull
+    ?: cached("CMAKE_COMMAND") ?: "cmake"
+
+fun ctest(): String = providers.gradleProperty("rgn.ctest").orNull ?: run {
+    val command = java.io.File(cmake())
+    if (command.parentFile == null) "ctest" else java.io.File(command.parentFile,
+        if (System.getProperty("os.name").startsWith("Windows")) "ctest.exe" else "ctest").path
+}
+
+fun Exec.useCompilerRuntime() {
+    // The compiler driver, its child tools and the produced test binary must
+    // see the same toolchain runtime (not only CTest on Windows/MinGW).
+    val compiler = providers.gradleProperty("rgn.cxxCompiler").orNull ?: cached("CMAKE_CXX_COMPILER")
+    compiler?.let {
+        environment("PATH", java.io.File(it).parent + java.io.File.pathSeparator + System.getenv("PATH"))
+    }
+}
+
+val configureNative = tasks.register<Exec>("configureNative") {
+    group = "build"
+    description = "Configure this product's retained native tree; never copy its sources."
+    doFirst {
+        useCompilerRuntime()
+        val arguments = mutableListOf(cmake(), "-S", projectDir.absolutePath,
+            "-B", nativeDirectory.get().asFile.absolutePath,
+            "-DCMAKE_BUILD_TYPE=${configuration.get()}", "-DBUILD_TESTING=ON")
+        val generator = providers.gradleProperty("rgn.generator").orNull
+            ?: cached("CMAKE_GENERATOR") ?: "Ninja"
+        arguments.addAll(listOf("-G", generator))
+        for ((property, setting) in mapOf(
+            "rgn.makeProgram" to "CMAKE_MAKE_PROGRAM",
+            "rgn.cxxCompiler" to "CMAKE_CXX_COMPILER")) {
+            providers.gradleProperty(property).orNull?.let { arguments.add("-D$setting=$it") }
+        }
+        commandLine(arguments)
+    }
+}
+
+val buildNative = tasks.register<Exec>("buildNative") {
+    group = "build"
+    dependsOn(configureNative)
+    doFirst {
+        useCompilerRuntime()
+        val arguments = mutableListOf(cmake(), "--build", nativeDirectory.get().asFile.absolutePath,
+            "--config", configuration.get())
+        providers.gradleProperty("rgn.jobs").orNull?.let {
+            require(it.toIntOrNull()?.let { count -> count > 0 } == true) { "rgn.jobs must be positive" }
+            arguments.addAll(listOf("--parallel", it))
+        }
+        commandLine(arguments)
+    }
+}
+
+val testNative = tasks.register<Exec>("testNative") {
+    group = "verification"
+    dependsOn(buildNative)
+    doFirst {
+        useCompilerRuntime()
+        commandLine(ctest(), "--test-dir", nativeDirectory.get().asFile.absolutePath,
+            "-C", configuration.get(), "--output-on-failure", "--no-tests=error")
+    }
+}
+
+tasks.register<Exec>("installNative") {
+    group = "distribution"
+    dependsOn(buildNative)
+    doFirst {
+        val prefix = providers.gradleProperty("rgn.installPrefix").orNull
+            ?: throw GradleException("installNative requires an explicit -Prgn.installPrefix=<owned location>")
+        commandLine(cmake(), "--install", nativeDirectory.get().asFile.absolutePath,
+            "--config", configuration.get(), "--prefix", file(prefix).absolutePath)
+    }
+}
+
+tasks.named("assemble") { dependsOn(buildNative) }
+tasks.named("check") { dependsOn(testNative) }
