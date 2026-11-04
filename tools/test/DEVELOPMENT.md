@@ -310,3 +310,6 @@ sélectionne cinq catégories catalogue, cinq régressions de l'interpréteur et
 package (onze CTests). Les cinq catégories de `rgn.catalogue-sanitized` sont
 optées sous Linux. Réutiliser les arbres Windows/Linux et SDK configurés ; aucun
 parcours Studio ou campagne Ground/Volume complète pour ce propriétaire ajouté.
+Le seul déplacement de MovementChoice de planning vers movement utilise
+`^rgn[.][ck]` (cinq catalogue et package) puis les consommateurs installés, sans
+nouvelle campagne physique puisque type, représentation et comportement restent identiques.

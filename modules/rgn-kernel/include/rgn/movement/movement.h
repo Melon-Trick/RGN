@@ -4,7 +4,9 @@
 #include <rgn/support/source_revision.h>
 #include <rgn/support/work_context.h>
 #include <cstdint>
+#include <memory>
 #include <optional>
+#include <span>
 
 namespace rgn {
 struct MovementSupport { std::uint64_t value{}; friend bool operator==(MovementSupport,MovementSupport)=default; };
@@ -38,6 +40,14 @@ struct MovementProgram {
 };
 struct MovementPrediction { MovementStatus status; MovementRefusal refusal; MovementProgram program; };
 class MovementModel;
+// Finite model/duration generation choices, independent of Ground/Volume or
+// search. Horizon does not replace physical model/body validation. Builders
+// copy choices/durations; configured models stay immutable while used.
+struct MovementChoice {
+    std::shared_ptr<const MovementModel> model;
+    double maximumDistance;
+    std::span<const double> durations;
+};
 class MovementWorld;
 struct MovementChecks;
 struct MovementPreparation;

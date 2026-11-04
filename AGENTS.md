@@ -23,6 +23,11 @@ supersede all previous single-agent retirement and architecture mandates.
   coordinates, public configuration/quotas), asking for one unified product.
   Implement this agreement without requesting approval again; preserve shared
   geometry/resources/search/results rather than separate engines per domain.
+- The user approved T13's sourced movement catalogue/profile recommendations
+  R1–R4 in docs/navigation.md and requested implementation. Apply typed atomic
+  resolution, cost/permission separation, immutable versions with observed
+  interruption, and bounded sharing through existing owners. Do not reopen
+  these principles; catalogue implementation alone does not close profile work.
 - Reuse the old test Studio's useful window, rendering, editing and inspection
   foundations for the new product. Port one working slice at a time; never
   reconnect its removed navigation/CBS runners merely to restore compilation.

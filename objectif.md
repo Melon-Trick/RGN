@@ -147,6 +147,9 @@ périmètre. Réutiliser ce propriétaire pour le résolveur, sans second regist
 Les entrées héritées gardent leur propriétaire d'allocation : l'amont commun
 borne les versions vivantes, les octets locaux ne sont pas une mémoire totale.
 L'ancien MovementRegistry reste utilisé jusqu'à migration de ses consommateurs.
+MovementChoice appartient aux valeurs communes de movement ; le catalogue
+n'inclut pas planning pour accéder à ce descripteur. Réutiliser cette direction
+de dépendance dans le raccord au résolveur (contrats/cohésion : S18/S03/S68).
 
 **P01 — Un catalogue et le résolveur de configuration existant.** Réutiliser le
 catalogue immuable de définitions nommées par l'hôte et de leurs options de

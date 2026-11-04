@@ -1,7 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include <rgn/movement/movement_builder.h>
-#include <rgn/planning/movement_search.h>
 #include <memory_resource>
 #include <string>
 #include <string_view>

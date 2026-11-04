@@ -1769,6 +1769,9 @@ résultats et empreintes des sources/bibliothèques, sans binaire ou SDK dupliqu
 inscription puis la reprise de l'objectif. `movement_catalogue.h` matérialise
 la disponibilité commune, distincte de la sélection explicite par profil.
 Le raccord au résolveur et la migration Studio ne sont pas encore effectués.
+MovementChoice appartient aux valeurs de mouvement dans `movement.h` ; recherche
+et catalogue le consomment. Le catalogue ne dépend pas des contrats du solveur.
+Ce déplacement conserve le type et ses règles de copie/vie, sans alias parallèle.
 
 **Composition.** `MovementCatalogueBuilder::entries(span)` ajoute des clés
 extensibles ; `base(catalogue).replace(span)` construit une nouvelle version.
@@ -1838,6 +1841,9 @@ Windows/GCC 13.1 et Linux/GCC 13.3. Les cinq catégories catalogue passent sous
 ASan/UBSan Linux ; après enrichissement, seules ressources/intégration sont
 rejouées sur les deux OS et instrumentées. Les SDK installés existants sont mis
 à jour et leurs consommateurs CMake compilés/exécutés sur les deux OS.
+Le déplacement de MovementChoice vers movement est ensuite contrôlé par les cinq
+catégories catalogue et le package sur les deux OS, puis leurs consommateurs
+installés ; aucun changement de représentation ou d'algorithme.
 Sur le banc Linux à deux entrées/quatre durées : 42 crédits, 1 320 o locaux
 retenus, pic local 1 368 o, 48 o d'objet quota séparé, 1 392 o amont retenus,
 14 allocations amont. Ce n'est ni la mémoire d'un agent ni une mesure CPU.
