@@ -1,0 +1,14 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "navigation/journey.h"
+namespace rgn::studio {
+JourneySettings defaultJourneySettings(){
+    return {{@walk@},{@dash@},{@jump@},{@walkDuration@,@jumpDuration@,@dashDuration@},
+        {@edgeSpacing@,@projectionDistance@},{@maximumSourceStates@,@maximumSourceBytes@},
+        {@preparationBytes@,@positionTolerance@,@velocityTolerance@},
+        {@maximumSearchStates@,@maximumQueuedEntries@,@maximumSearchBytes@},
+        {@positionTolerance@,@velocityTolerance@,@timeTolerance@,@physicalStep@,@samplingBytes@},
+        {@mass@,@maximumForce@,@maximumImpulseSpeed@,@brakingAcceleration@,@contactTimeTolerance@,@contactPositionTolerance@,@impulseSpeedTolerance@,@samplingBytes@},
+        {@gravityX@,@gravityY@,@gravityZ@},@maximumSubdivision@,@navigationWork@,@physicalWork@,@searchExpansionsPerTick@,
+        @physicalStep@,@playbackRate@,@maximumStepsPerFrame@,@previewSamplesPerAction@,@maximumPreviewBytes@,@maximumPathBytes@};
+}
+} // namespace rgn::studio

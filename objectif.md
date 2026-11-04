@@ -137,17 +137,22 @@ de bindings, multi-agent ou configuration produit pour des décisions déjà pri
 
 ### Prochaine action
 
-La [preview 3D](docs/studio.md#ground-preview) porte caméra, profondeur, boîtes et
-topologie Ground, avec quotas et réglages explicites. Ce rendu ne déplace pas le
-corps : il ne termine pas T10. Prochaine unité : composer le même parcours et
-protocole natifs avec un hôte physique de développement partagé, puis les actions
-de lancement/pas/pause/interruption et les observations inspectées. Examiner
-comment sortir proprement les mécanismes utiles du banc T09 vers le propriétaire
-de développement, sans dépendance Studio→tests ni duplication de physique.
-Préparer aussi le contrat privé des éditions atomiques de scène et leur révision ;
-aucune édition ou relance cachée par image. La navigation native ne doit pas être
-modifiée pour satisfaire une capture. Documenter les résultats dans `docs/`, sans
-remplacer le contexte T10 avant que ses cinq catégories soient qualifiées.
+Le [parcours Ground appliqué](docs/studio.md#ground-journey) dispose de commandes,
+observations, pause/pas/interruption, quotas et profil CPU. Le renderer dessine
+les observations du même hôte que les régressions natives, sans appliquer une
+position prédite. T10 n'est pas terminé : ses éditions/révisions restent à réaliser.
+
+Prochaine unité : définir et réaliser le propriétaire de la scène éditable et
+l'admission atomique d'un candidat de géométrie/configuration. Une édition invalide
+doit conserver la scène publiée ; une édition demandée pendant le mouvement doit
+demander l'arrêt physique, sans détruire son monde ni son propriétaire. Préserver
+position, horloge et observation du corps ; refuser une publication qui demanderait
+un snap ou une capacité hors du premier hôte. Construire explicitement en mode
+développement sous quotas, changer la révision après admission, puis préparer un
+nouveau parcours seulement sur demande. Varier obstacle/plateforme/portée et
+qualifier les catégories restantes, sans rétablir ancien document/runner/runtime.
+Conserver les limites de l'hôte coplanaire ; toute extension de sa physique demande
+ses propres preuves. Documenter dans `docs/` avant de remplacer le contexte T10.
 
 ### Cinq catégories de validation
 

@@ -6,6 +6,7 @@
 
 namespace rgn::studio {
 class PreviewScene;
+struct JourneyView;
 struct ViewportLimits {
     int maximumDimension,maximumVertices,maximumCommands;
     std::size_t maximumTargetBytes;
@@ -18,7 +19,7 @@ std::optional<ViewportSize> admitViewport(int width,int height,ViewportLimits) n
 class IViewportRenderer {
 public:
     virtual ~IViewportRenderer()=default;
-    virtual std::uint64_t render(const PreviewScene&,const CameraMatrices&,ViewportSize,bool showGround)=0;
+    virtual std::uint64_t render(const PreviewScene&,const JourneyView&,const CameraMatrices&,ViewportSize,bool showGround)=0;
     virtual bool flipVertical() const noexcept=0;
 };
 std::unique_ptr<IViewportRenderer> createViewportRenderer(ViewportLimits);

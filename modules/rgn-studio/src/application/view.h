@@ -2,6 +2,7 @@
 #pragma once
 #include <cstdint>
 #include "settings.h"
+#include "navigation/journey.h"
 
 namespace rgn::studio {
 struct Frame {
@@ -23,12 +24,13 @@ public:
 };
 class Workspace final : public IStudioView {
 public:
-    Workspace(const Settings& settings,const PreviewScene& scene):settings_(settings),scene_(scene),camera_(settings.camera) {}
+    Workspace(const Settings& settings,const PreviewScene& scene,IJourneyControl& journey):settings_(settings),scene_(scene),camera_(settings.camera),journey_(journey) {}
     void initializeGraphics() override;
     void releaseGraphics() noexcept override;
     ViewCommand draw(const Frame& frame) override;
 private:
     const Settings& settings_;const PreviewScene& scene_;Camera camera_;
+    IJourneyControl& journey_;
     std::unique_ptr<IViewportRenderer> renderer_;
     bool layoutInitialized_{};
     bool framed_{},showGround_{true};

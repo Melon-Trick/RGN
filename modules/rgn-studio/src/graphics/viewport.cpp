@@ -2,6 +2,7 @@
 #include "viewport.h"
 #include "scene/box_geometry.h"
 #include "scene/preview.h"
+#include "navigation/journey.h"
 #include <imgui.h>
 #include <sokol_app.h>
 #include <sokol_gfx.h>
@@ -29,11 +30,13 @@ public:
     }
     ~Viewport() override{release();}
     bool flipVertical()const noexcept override{return sg_query_backend()==SG_BACKEND_GLCORE;}
-    std::uint64_t render(const PreviewScene& scene,const CameraMatrices& camera,ViewportSize size,bool ground) override {
+    std::uint64_t render(const PreviewScene& scene,const JourneyView& motion,const CameraMatrices& camera,ViewportSize size,bool ground) override {
         if(!admitViewport(size.width,size.height,limits_))throw std::length_error("Viewport target limit");
         const auto triangles=scene.triangles();const auto& mesh=*scene.ground().mesh;
         if(limits_.maximumVertices<36||triangles.size()>(static_cast<std::size_t>(limits_.maximumVertices)-36)/3)throw std::length_error("Viewport vertex limit");
         std::size_t vertices=triangles.size()*3+36; // Body box has twelve triangles.
+        if(motion.prediction.size()>(static_cast<std::size_t>(limits_.maximumVertices)-vertices)/2)throw std::length_error("Prediction vertex limit");
+        vertices+=motion.prediction.size()*2;
         if(ground){if(mesh.corners().size()>(std::numeric_limits<std::size_t>::max()-vertices)/2)throw std::length_error("Viewport vertex range");vertices+=mesh.corners().size()*2;}
         if(vertices>static_cast<std::size_t>(limits_.maximumVertices))throw std::length_error("Viewport vertex limit");
         resize(size);
@@ -45,15 +48,22 @@ public:
         sgl_begin_triangles();
         // Fixed three directional face tints communicate shape without adding
         // a lighting/navigation subsystem. All N triangles are submitted once:
-        // O(N+E) time with Ground edges, O(1) temporary, bounded retained buffers.
+        // O(N+E+M) time with Ground edges and M prediction segments; O(1)
+        // temporary, bounded retained buffers. Driver/callback costs excluded.
         for(const auto& t:triangles){
             const auto normal=cross(t.b-t.a,t.c-t.a).unit();
             const auto shade=normal?static_cast<float>((normal->y+1)/2):0;
             sgl_c3f(.22F+.22F*shade,.29F+.24F*shade,.34F+.24F*shade);vertex(t.a);vertex(t.b);vertex(t.c);
         }
-        const auto& d=scene.definition();const auto body=Aabb::fromCorners(d.spawn-d.bodyHalf,d.spawn+d.bodyHalf);
+        const auto& d=scene.definition();const auto body=Aabb::fromCorners(motion.observation.state.position-d.bodyHalf,motion.observation.state.position+d.bodyHalf);
         if(!body)throw std::runtime_error("Invalid preview body");
-        sgl_c3f(.2F,.8F,.4F);forBoxTriangle(*body,d.origin,[&](const Triangle& t){vertex(t.a);vertex(t.b);vertex(t.c);});sgl_end();
+        sgl_c3f(.2F,.8F,.4F);forBoxTriangle(*body,{},[&](const Triangle& t){vertex(t.a);vertex(t.b);vertex(t.c);});sgl_end();
+        if(!motion.prediction.empty()){
+            constexpr std::array<std::array<float,3>,3> colors{{{.3F,.9F,.5F},{1.F,.65F,.15F},{.75F,.4F,1.F}}};
+            sgl_begin_lines();for(const auto& segment:motion.prediction){
+                const auto color=colors.at(segment.model);sgl_c3f(color[0],color[1],color[2]);vertex(segment.from);vertex(segment.to);
+            }sgl_end();
+        }
         if(ground){
             sgl_begin_lines();sgl_c3f(.25F,.75F,1.F);
             for(const auto& polygon:mesh.polygons())for(std::size_t i=0;i<polygon.cornerCount;++i){

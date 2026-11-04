@@ -34,6 +34,9 @@ int main() {
     if (!accepts({"--yaw","-0.8","--pitch","0.6","--field-of-view","1.1","--target-bytes","80000"})
         ||!refuses({"--pitch","nan"})||!refuses({"--field-of-view","0"})
         ||!refuses({"--render-vertices","0"})||!refuses({"--render-commands","0"}))return 6;
+    if(!accepts({"--scenario","forward","--frames","20","--simulation-delta","0.05"})
+        ||!refuses({"--scenario","forward"})||!refuses({"--simulation-delta","0.05"})
+        ||!refuses({"--scenario","unknown","--frames","20"}))return 7;
     std::puts("5 settings categories passed; parsing performs no IO or graphics initialization.");
     return 0;
 }

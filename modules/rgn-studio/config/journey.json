@@ -1,0 +1,14 @@
+{
+  "walk": {"speed":8,"acceleration":40,"range":2,"duration":5,"costRate":0.5,"fixedCost":0,"priority":0},
+  "jump": {"speed":12,"acceleration":50,"range":3,"launch":12,"landing":12,"duration":5,"costRate":1,"fixedCost":3,"priority":2},
+  "dash": {"speed":30,"acceleration":100,"range":7,"duration":5,"costRate":1,"fixedCost":7,"priority":1},
+  "walkDuration":1,"jumpDuration":1.5,"dashDuration":1,
+  "edgeSpacing":0.75,"projectionDistance":1,"maximumSourceStates":1000,"maximumSourceBytes":4194304,
+  "preparationBytes":1048576,"positionTolerance":0.0000001,"velocityTolerance":0.0000001,"timeTolerance":0.0000001,
+  "maximumSearchStates":2000,"maximumQueuedEntries":20000,"maximumSearchBytes":16777216,
+  "physicalStep":0.05,"samplingBytes":65536,"mass":2,"maximumForce":1000,"maximumImpulseSpeed":20,
+  "brakingAcceleration":20,"contactTimeTolerance":0.0000001,"contactPositionTolerance":0.0000001,"impulseSpeedTolerance":0.0000001,
+  "gravityX":0,"gravityY":-10,"gravityZ":0,"maximumSubdivision":20,
+  "navigationWork":30000000,"physicalWork":30000000,"searchExpansionsPerTick":4,
+  "playbackRate":1,"maximumStepsPerFrame":4,"previewSamplesPerAction":16,"maximumPreviewBytes":131072,"maximumPathBytes":32768
+}

@@ -15,6 +15,7 @@ namespace {
 struct WindowState {
     const Settings& settings;
     IStudioView& view;
+    const std::function<void(double)>& update;
     std::uint64_t frames{};
     bool graphics{};
     bool gui{};
@@ -57,6 +58,7 @@ struct WindowState {
         descriptor.height = sapp_height();
         descriptor.delta_time = sapp_frame_duration();
         descriptor.dpi_scale = sapp_dpi_scale();
+        update(descriptor.delta_time);
         simgui_new_frame(descriptor);
         const auto command = view.draw({descriptor.width, descriptor.height, frames, descriptor.delta_time});
         sg_pass pass{};
@@ -92,9 +94,9 @@ template <void (WindowState::*Operation)()> void invoke(void* data) noexcept {
     catch (...) { owner.fail("Erreur inconnue du Studio"); }
 }
 } // namespace
-int runDesktop(const Settings& settings, IStudioView& view) {
+int runDesktop(const Settings& settings,IStudioView& view,const std::function<void(double)>& update) {
     if (!settings.valid()) return 1;
-    WindowState owner{settings, view};
+    WindowState owner{settings,view,update};
     sapp_desc descriptor{};
     descriptor.user_data = &owner;
     descriptor.init_userdata_cb = invoke<&WindowState::initialize>;

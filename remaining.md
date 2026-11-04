@@ -45,7 +45,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   qualifier ses nouveaux parcours puis l’intégration Minecraft.
   [Première tranche réalisée](docs/studio.md) : fenêtre/docking, inspection et
   capture bornée sous Windows, puis [preview Ground 3D](docs/studio.md#ground-preview)
-  qualifiée en rendu/quotas. Édition, scénarios et parcours appliqués restent ouverts.
+  qualifiée en rendu/quotas et [parcours Ground observé](docs/studio.md#ground-journey)
+  avec aller/retour/interruption, contrôles, profil CPU et ressources qualifiés.
+  Éditions atomiques, parcours sur scène modifiée et autres domaines restent ouverts.
 
 Les actions de conception sont des portes de décision, pas huit fonctionnalités
 équivalentes. Aucun pourcentage de maturité n’est déduit de cette liste.

@@ -10,6 +10,7 @@
 #include "graphics/viewport.h"
 
 namespace rgn::studio {
+enum class Scenario{none,forward,roundtrip,interrupt};
 struct Settings {
     int width{};
     int height{};
@@ -23,6 +24,8 @@ struct Settings {
     std::string capturePath;
     CameraSettings camera;
     ViewportLimits viewport;
+    Scenario scenario{Scenario::none};
+    std::optional<double> simulationDelta;
     [[nodiscard]] bool valid() const noexcept;
 };
 struct ParsedSettings {

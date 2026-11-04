@@ -107,12 +107,21 @@ d’un nouveau moteur. Un skip Windows n’est pas une validation Linux.
 Les futurs scopes seront ajoutés pour les composants effectivement implémentés.
 Pas de sélection `auto`/`full`, pas de campagne des autres composants par défaut.
 
-Studio : `./gradlew :rgn-studio:check` sélectionne ses huit contrats sans
-affichage (cinq catégories preview scène/caméra/précision/admission/ressources,
-réglages, aide, vendors). Son kernel producteur est une dépendance de
+Studio : `./gradlew :rgn-studio:check` sélectionne ses treize contrats sans
+affichage (cinq catégories parcours, cinq preview scène/caméra/précision/admission/
+ressources, réglages, aide, vendors). Son kernel producteur est une dépendance de
 build, sans relancer les tests kernel. Les essais graphiques sont optés : voir
 [la commande et ses limites](../../docs/studio.md#lancer-et-vérifier).
-Pour ce lot rendu seulement, ne pas relancer les tests kernel : ses sources et
-contrats ne changent pas. `desktop_smoke.py` lance dix processus dans cinq
-catégories, incluant deux caméras/layouts et les refus des quotas GPU demandés.
-Ces captures montrent une preview statique, pas encore un déplacement observé.
+Pour un lot rendu seulement, ne pas relancer les tests kernel inchangés.
+`desktop_smoke.py` lance dix processus dans cinq catégories, dont deux layouts
+et les refus des quotas GPU. `journey_desktop.py` est opté et rejoue quatre
+scénarios réels (aller, retour, corps aérien, interruption) dans un dossier neuf
+explicitement choisi ; captures à inspecter. Aucun de ces scripts n'appartient
+au runtime. Sous Linux sans prérequis graphiques, le même CMake accepte
+`-DRGN_STUDIO_BUILD_DESKTOP=OFF` dans l'arbre canonique Studio ; douze contrats
+sans GPU, sans aide d'un binaire non construit. Les lanceurs Gradle forcent `ON`.
+La cible optée `rgn.studio-journey-sanitized` instrumente les mêmes sources du
+modèle Studio et ses cinq catégories ; kernel importé non instrumenté, contrôlé
+séparément par ses catégories ASan/UBSan. Le workload `rgn.studio-journey journeys`
+inclut toute la composition CPU et la physique, sans GPU ; ne pas confondre son
+profil avec celui de la fenêtre. Pas de nouvelle copie de SDK/graphes par essai.

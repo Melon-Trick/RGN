@@ -9,7 +9,9 @@ bool Settings::valid() const noexcept {
     return width > 0 && height > 0 && std::isfinite(fontSize) && fontSize > 0
            && std::isfinite(inspectorShare) && inspectorShare > 0 && inspectorShare < 1
            && maximumCaptureBytes > 0 && (capturePath.empty() || maximumFrames > 0)
-           &&camera.valid()&&viewport.valid();
+           &&camera.valid()&&viewport.valid()
+           &&(scenario==Scenario::none||maximumFrames>0)
+           &&(!simulationDelta||(scenario!=Scenario::none&&std::isfinite(*simulationDelta)&&*simulationDelta>0));
 }
 namespace {
 template <class T> bool parse(std::string_view text, T& output) {
@@ -38,6 +40,16 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
         else if (option == "--target-bytes") accepted = parse(value, settings.viewport.maximumTargetBytes);
         else if (option == "--render-vertices") accepted = parse(value, settings.viewport.maximumVertices);
         else if (option == "--render-commands") accepted = parse(value, settings.viewport.maximumCommands);
+        else if(option=="--simulation-delta"){
+            double delta{};accepted=parse(value,delta);if(accepted)settings.simulationDelta=delta;
+        }
+        else if(option=="--scenario"){
+            accepted=true;
+            if(value=="forward")settings.scenario=Scenario::forward;
+            else if(value=="roundtrip")settings.scenario=Scenario::roundtrip;
+            else if(value=="interrupt")settings.scenario=Scenario::interrupt;
+            else accepted=false;
+        }
         else if (option == "--capture") {
             accepted = !value.empty();
             settings.capturePath = value;

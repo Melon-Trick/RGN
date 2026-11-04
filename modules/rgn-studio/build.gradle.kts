@@ -9,4 +9,7 @@ dependencies.add(kernelPackage.name,
 @Suppress("UNCHECKED_CAST")
 val definitions = extensions.getByName("nativeDefinitions") as MapProperty<String, String>
 definitions.put("RGNKernel_DIR", providers.provider { kernelPackage.singleFile.absolutePath })
+// Product launchers always restore desktop mode, even after an explicitly
+// headless development validation in the same canonical CMake build tree.
+definitions.put("RGN_STUDIO_BUILD_DESKTOP", "ON")
 tasks.named("configureNative") { inputs.files(kernelPackage) }

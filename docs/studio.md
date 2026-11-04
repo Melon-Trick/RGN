@@ -177,6 +177,123 @@ de rendu. Les angles peuvent aussi être saisis dans Inspection, avec refus des
 valeurs invalides ; « Cadrer » recalcule depuis les bornes réelles. Le goal reste
 une donnée de la scène pour le raccord de parcours suivant.
 
-T10 reste ouvert : commandes/appliquées observées dans Studio, édition de scène,
-cycles de parcours et profil de cette composition ne sont pas encore livrés.
-La FlameGraph du parcours natif T09 reste conservée ; pas de profil Studio fictif.
+Le raccord des commandes et observations est réalisé par l'unité suivante.
+
+<a id="ground-journey"></a>
+
+## Parcours Ground appliqué — deuxième unité de T10
+
+**Composition.** `navigation/GroundJourney` compose les contrats publics du kernel
+et l'[hôte de développement partagé](kernel.md#shared-development-host). Les trois
+modèles sont configurés puis enregistrés dans `MovementRegistry`. La source Ground,
+A*, la préparation et `MovementExecution` restent ceux du kernel ; aucune copie
+du solveur dans Studio. Départ et destination sont des ancrages exacts, sans
+téléportation vers une cellule. Chaque jonction est revalidée depuis l'observation.
+Les valeurs et quotas sont générés depuis `config/journey.json`, avec un catalogue
+CMake propriétaire. Alternative : lier une fixture ou écrire les liens de ce décor.
+S02/S03/S40 ; paramètres et ownership S18/S45/S03.
+
+La vue possède seulement `IJourneyControl` : lecture des faits et soumission d'un
+intent dans une case bornée, refusée lorsqu'elle est occupée. La composition traite
+l'intent avant l'image suivante ; la fenêtre appelle un callback standard sans
+connaître la navigation. Les commandes de début/intervalle/interruption passent
+par le même protocole et l'hôte à forces/contacts. Le renderer dessine le corps
+observé ; les segments colorés sont la prédiction préparée avant application,
+jamais des positions copiées dans le corps. S18/S33/S34 et S01/S03/S55.
+
+**Cycle.** Planifier construit un essai, avec deux grants explicites nav/physique.
+Exécuter avance sous le pas et la vitesse de lecture configurés. Pause gèle le
+monde de développement avec vitesse/contrôle conservés ; Pas avance un intervalle.
+Interrompre attend freinage ou atterrissage réel avant libération. Retour planifie
+depuis la position actuelle vers le départ configuré, sans réinitialiser le corps.
+Un nouveau plan est refusé si le contrôle est encore détenu. Les compteurs de
+travail portent sur l'essai courant ; le temps physique continue entre aller/retour.
+Aucun grant renouvelé dans `frame`/`advance`, aucun rejeu/replan implicite.
+
+Le nombre maximal de pas par image borne le travail de la boucle ; le retard
+non traité reste visible. Seul le temps réellement intégré est débité, y compris
+les derniers intervalles courts. Les appels hôtes restent coopératifs, pas
+préemptibles selon un timeout GPU. La recherche terminée libère son workspace,
+y compris après `noPath` ; source et résultats diagnostiques restent bornés par
+leurs quotas. Les sorties de chemin/prédiction ont des limites de payload retenu
+distinctes ; métadonnées et chevauchement d'anciennes/nouvelles allocations lors
+d'une croissance de vecteur sont exclus de ces plafonds retenus.
+Sources : S18/S45/S03, contrôle observé S01/S03/S55, physique S51/S57/S58.
+
+**Qualification ciblée.** [Preuves](evidence/studio-observed-journey.zip) :
+
+1. Parcours : aller/retour, translation et ordre de plateformes inversé ; les
+   trois mouvements sont choisis par la recherche. Planification et prédiction
+   préservent l'observation exacte du corps. Arrivée et libération sont observées.
+2. Commandes : case d'intent bornée, pas, pause avec contrôle conservé, nouveau
+   plan refusé pendant le mouvement, interruption physique sans arrêt instantané.
+3. Horloge : travail par image borné, retard conservé, pause et pas physique
+   de 0,07 s avec images de 0,023 s, sans retard négatif ni perte des fins de mouvements.
+4. Profils/admission : portée du dash insuffisante rend `noPath` dans le modèle
+   fini, sans effets ; réglages invalides refusés. Un allocateur de contrôle
+   vérifie que l'espace de recherche terminé est libéré et que seule la source
+   partagée reste vivante, comme lorsque la recherche est désactivée.
+5. Ressources : crédits nuls, plafond d'ancrages ou de prédiction insuffisant,
+   puis épuisement de navigation après effets : l'arrêt physique aboutit encore,
+   sans remboursement et avec cause `workLimit` conservée.
+
+Treize CTests Windows passent : ces cinq catégories et huit régressions Studio.
+Douze contrats Linux passent en mode développement sans GPU, avec cinq catégories
+ASan/UBSan du modèle Studio. Dans cette cible instrumentée, la bibliothèque kernel
+importée reste non instrumentée ; ses quinze catégories instrumentées séparément
+sont dans l'unité native précédente. Aucun résultat graphique Linux n'est déduit
+de ces passages sans fenêtre. L'option CMake `RGN_STUDIO_BUILD_DESKTOP=OFF` utilise
+le même graphe/sources dans l'arbre canonique Linux ; Gradle force `ON` pour les
+lanceurs produit afin qu'un ancien cache headless ne contourne pas un échec desktop.
+S15/S16/S18 ; pas de SDK ni de programme de benchmark dupliqué.
+
+**Fenêtre réelle.** Quatre scénarios D3D11 du même binaire final, avec images
+inspectées : arrivée à `(16,0,0)` après environ 6,5 s ; retour à `(1,0,0)` à 13 s ;
+état aérien à 2,8 s, contrôle tenu ; interruption terminée après atterrissage à
+3,5 s, position `(5.875,0,1.75)`, vitesse nulle et contrôle libre. Ce sont des temps
+physiques simulés, pas des durées CPU. Dix processus de régression desktop passent
+aussi, couvrant cycle, deux layouts, IO explicite, plafonds et refus. L'inspecteur
+compact retourne les positions à la ligne et défile pour les autres compteurs.
+Le premier ciblage de capture prenait une jonction avant le saut ; le script a
+été corrigé sans changer solveur, physique ou budgets. Un helper de test nommé
+`clock` a aussi été renommé pour éviter l'ambiguïté avec la fonction C.
+
+Les scripts de scénario sont optés et finis, avec delta de test fourni explicitement
+si voulu ; ils utilisent les mêmes intents et observations que l'application.
+Ils ne modifient pas la position, ne renouvellent pas un grant en cas d'échec,
+et ne déclarent pas une arrivée depuis le nombre d'images. Exemple depuis Windows :
+
+```powershell
+.\modules\rgn-studio\run.ps1 -StudioArguments '--scenario','forward','--simulation-delta','0.05','--frames','240'
+```
+
+Les modes sont `forward`, `roundtrip`, `interrupt` ; `--frames` reste obligatoire
+en scénario. Sans scénario, les boutons commandent l'hôte et l'horloge réelle
+alimente le pas de simulation. Capture et quotas suivent toujours les règles du
+shell. Aucun fichier de navigation, rebuild ou rapport implicite en runtime.
+
+**Mesures.** La FlameGraph et trois runs non instrumentés couvrent la même
+composition CPU Studio : construction, génération, recherche, prédiction et
+application physique de quatre trajets translatés/aller-retour/réordonnés. Le GPU,
+la fenêtre et leurs allocations sont exclus. Les valeurs exactes, commande perf,
+SHA des entrées/binaires, piles repliées et SVG/PNG sont archivés ; ce profil
+Debug ne constitue ni un gain avant/après ni une performance Release.
+Sur cet hôte Linux/GCC 13.3, la médiane est **0,709 s pour les quatre trajets**.
+Le profil `cpu-clock:u` à 199 Hz, DWARF 4 KiB, contient 137 samples et un poids
+de périodes de 688 442 125 ns ; des bas de piles restent inconnus. La validation
+des propositions domine ces échantillons ; cela ne prouve pas que toutes les
+boucles coûteuses sont identifiées ou que la fenêtre respecte un budget GPU.
+
+GDB 15.1, lecture des compteurs au premier intervalle : source de 108 états et
+trois options, 9 344 octets résidents et pic de construction 13 952 ; pic de
+recherche enregistré 15 672 octets, puis requête détruite ; chemin 224 octets et
+prédiction 5 376 octets de payload retenu. Les contrôles source/recherche font
+respectivement 208/384 octets, hors ces blocs. Ces mesures ne sont pas le RSS,
+ne comptent pas tous les modèles/allocateurs et n'incluent pas les ressources GPU.
+Le débogueur n'est pas utilisé pour les mesures de temps.
+
+T10 reste ouvert pour les éditions de scène admises atomiquement, les changements
+de révision pendant un parcours et leurs reprises explicites. Cette tranche
+qualifie l'hôte coplanaire/boîtes et les trois modèles natifs ; elle ne certifie
+pas une physique Minecraft, toutes les géométries, la naturalité, steering/smoothing,
+multi-agent, Volume/vol ou longue distance. Ces exigences ne sont pas supprimées.
