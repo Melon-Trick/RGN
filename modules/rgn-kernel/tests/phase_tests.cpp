@@ -136,7 +136,7 @@ Applied integration(bool verbose=true){
     auto controlled=MovementBuilder(demo::walking({10,20,20,10},{1,2,0})).build({72,1}).model;
     const std::array<MovementPhase,2> phases{{{transfer,MovementEndpointQuery{0},2},{controlled,{},2}}};Queries queries;queries.values={middle};Memory memory;WorkBudget navigation(credits);
     auto prepared=MovementSequenceBuilder().phases(phases).checks({1<<18,1e-7,1e-7}).limits(caps).prepare({first,last,{1}},world,&queries,{73,1},navigation,memory);expect(prepared,MovementStatus::ready);
-    ForceHost host(world,world,{1},first,{2,1000,20,20,1e-7,1e-7,1e-7,1<<16});WorkBudget physics(credits);WorkContext physical{physics,memory};bool aerial=false;
+    ForceHost host(world,world,{1},first,{2,1000,20,20,1e-7,1e-7,1e-7,1<<16,ForceConstraint::support,1e-7});WorkBudget physics(credits);WorkContext physical{physics,memory};bool aerial=false;
     // Existing protocol/force integrator, sequentially admitted only at exact
     // stationary junctions. No new atomic multi-phase authority is claimed.
     const MovementExecutionSettings executionSettings{1e-7,1e-7,1e-7,.1,1<<16};

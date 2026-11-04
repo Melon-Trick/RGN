@@ -214,8 +214,8 @@ d’un nouveau moteur. Un skip Windows n’est pas une validation Linux.
 Les futurs scopes seront ajoutés pour les composants effectivement implémentés.
 Pas de sélection `auto`/`full`, pas de campagne des autres composants par défaut.
 
-Studio : `./gradlew :rgn-studio:check` sélectionne ses dix-huit contrats sans
-affichage (cinq catégories éditions, cinq parcours, cinq preview scène/caméra/précision/admission/
+Studio : `./gradlew :rgn-studio:check` sélectionne ses vingt-trois contrats sans
+affichage (cinq catégories forces, cinq éditions, cinq parcours, cinq preview scène/caméra/précision/admission/
 ressources, réglages, aide, vendors). Son kernel producteur est une dépendance de
 build, sans relancer les tests kernel. Les essais graphiques sont optés : voir
 [la commande et ses limites](../../docs/studio.md#lancer-et-vérifier).
@@ -226,7 +226,7 @@ scénarios réels (aller, retour, corps aérien, interruption, édition en atten
 arrivée après édition) dans un dossier neuf
 explicitement choisi ; captures à inspecter. Aucun de ces scripts n'appartient
 au runtime. Sous Linux sans prérequis graphiques, le même CMake accepte
-`-DRGN_STUDIO_BUILD_DESKTOP=OFF` dans l'arbre canonique Studio ; dix-sept contrats
+`-DRGN_STUDIO_BUILD_DESKTOP=OFF` dans l'arbre canonique Studio ; vingt-deux contrats
 sans GPU, sans aide d'un binaire non construit. Les lanceurs Gradle forcent `ON`.
 La cible optée `rgn.studio-journey-sanitized` instrumente les mêmes sources du
 modèle Studio et ses cinq catégories ; kernel importé non instrumenté, contrôlé
@@ -245,3 +245,25 @@ Le pilote `journey_desktop.py` accepte `--case` répétable pour ne rejouer que 
 variantes touchées, et `--width`/`--height` pour le layout. Sans filtre : six
 variantes. `--case edited --case editing` cible l'édition et son arrêt sur l'ancien
 monde ; aucun clic de GUI n'est simulé par ce pilote.
+
+Hôte physique partagé : `-Prgn.testRegex=^rgn[.]studio-force-` sélectionne cinq
+catégories arrêt/maintien/capacités/validité/ressources. Pour le changement du
+vérificateur commun de corps et des paramètres explicites, ses régressions
+directes sont `^rgn[.]studio-[efj]` (quinze forces/parcours/éditions) et, côté
+kernel, `^rgn[.][emnpk]` (vingt-et-un exécution/mouvements/navigation/phases/package)
+puis `^rgn[.]sequence-` (cinq). C'est le lot ciblé, pas une campagne de tous les
+providers, stratégies ou rendus. Après une modification limitée au freinage ou
+au calcul stationnaire, rejouer seulement forces et `^rgn[.]navigation-journeys$`
+si son intégration est touchée, sans répéter tout ce lot.
+
+Sous Linux, la cible optée `rgn.studio-force-sanitized` accepte `stopping
+maintenance capabilities validity resources`, une catégorie par invocation.
+Les dix catégories parcours/éditions restent dans `rgn.studio-journey-sanitized`.
+Kernel importé non instrumenté ; ses cinq catégories par composant exécution,
+mouvements, navigation, phases et séquence utilisent les cibles instrumentées
+existantes (vingt-cinq), sans test package instrumenté artificiel.
+Le CLI `rgn.studio-force profile <répétitions-positives>` joue arrêt et quarante
+ticks explicites par simulation, imprime les compteurs et n'écrit aucun fichier.
+Pilote, limites, versions, mesures et FlameGraph de référence :
+[preuve native](../../docs/studio.md#free-control-native). Aucun de ces tests
+sans GPU ne qualifie la scène Volume visible ou un clic de son interface.

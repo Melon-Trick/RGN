@@ -8,7 +8,7 @@ struct Platform{double x0,x1,z0,z1;};
 // Coplanar horizontal supports, not arbitrary mesh collision physics. IDs are
 // indices of these owned surfaces under the world revision. State generation
 // maps Ground points to body centers; full-body validation remains mandatory.
-struct GroundWorld : GroundStateSampler,MovementWorld,GroundContacts {
+struct GroundWorld : GroundStateSampler,ForceWorld,GroundContacts {
     GroundWorld(BoxBodyWorld body,std::vector<Platform> supports):physics(std::move(body)),platforms(std::move(supports)){}
     BoxBodyWorld physics;std::vector<Platform> platforms;
     SourceRevision revision()const noexcept override{return physics.version;}
@@ -21,6 +21,9 @@ struct GroundWorld : GroundStateSampler,MovementWorld,GroundContacts {
     }
     bool covers(const Aabb& box)const override{
         for(const auto& p:platforms)if(box.minimum().x>=p.x0&&box.maximum().x<=p.x1&&box.minimum().z>=p.z0&&box.maximum().z<=p.z1)return true;return false;
+    }
+    MovementBodyCheck validateActual(MovementBody body,MovementTrajectory& path,WorkContext& context)override{
+        return physics.validateActual(body,path,context);
     }
     SearchSourceStatus sample(const GroundMesh& mesh,std::uint32_t,Vec3 point,GroundStateSink& sink,WorkContext& context)override{
         if(!context.work.consume(1))return SearchSourceStatus::workLimit;

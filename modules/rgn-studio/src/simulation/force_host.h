@@ -12,13 +12,22 @@ public:
     virtual std::optional<MovementSupport> contact(Vec3 position,Vec3 velocity)const=0;
     virtual bool covers(const Aabb&)const=0;
 };
+enum class ForceConstraint { support,freeSpace };
 struct ForceBodySettings {
     ForceBodySettings(double mass,double force,double impulse,double braking,double contactTime,double contactPosition,
-        double impulseError,std::size_t samplingBytes)
+        double impulseError,std::size_t samplingBytes,ForceConstraint constraint,double settlingError)
         :mass(mass),maximumForce(force),maximumImpulseSpeed(impulse),brakingAcceleration(braking),contactTimeTolerance(contactTime),
-          contactPositionTolerance(contactPosition),impulseSpeedTolerance(impulseError),samplingBytes(samplingBytes) {}
+          contactPositionTolerance(contactPosition),impulseSpeedTolerance(impulseError),samplingBytes(samplingBytes),constraint(constraint),settlingSpeedTolerance(settlingError) {}
     double mass,maximumForce,maximumImpulseSpeed,brakingAcceleration,contactTimeTolerance,contactPositionTolerance,impulseSpeedTolerance;
     std::size_t samplingBytes;
+    ForceConstraint constraint;double settlingSpeedTolerance;
+    bool valid()const noexcept{
+        const auto nonnegative=[](double v){return std::isfinite(v)&&v>=0;};
+        return std::isfinite(mass)&&mass>0&&nonnegative(maximumForce)&&nonnegative(maximumImpulseSpeed)
+            &&std::isfinite(brakingAcceleration)&&brakingAcceleration>0&&nonnegative(contactTimeTolerance)
+            &&nonnegative(contactPositionTolerance)&&nonnegative(impulseSpeedTolerance)&&nonnegative(settlingSpeedTolerance)
+            &&(constraint==ForceConstraint::support||constraint==ForceConstraint::freeSpace);
+    }
 };
 // Independent physical trajectory: integrals of actual acceleration/jerk from
 // actual initial state, NEVER model positions/velocities. Bounds use scalar
@@ -50,19 +59,21 @@ struct ForceTrajectory final : MovementTrajectory {
 };
 class ForceHost final : public MovementCommandTarget {
 public:
-    ForceHost(MovementWorld& scene,const GroundContacts& contacts,MovementBody body,MovementState initial,ForceBodySettings settings)
+    ForceHost(ForceWorld& scene,const GroundContacts& contacts,MovementBody body,MovementState initial,ForceBodySettings settings)
         :scene_(scene),contacts_(contacts),identity_(body),body_(initial),settings_(settings) {}
     double horizontalGain{1}; // Explicit test fault injection, not product configuration.
     std::uint64_t appliedCommands{},physicsSteps{},normalContacts{};
     MovementObservation snapshot() const{return {identity_,scene_.revision(),version_,clock_,body_,owner_};}
+    Vec3 appliedForce()const noexcept{return appliedForce_;}
+    ExecutionProblem physicsProblem()const noexcept{return lastPhysicsProblem_;}
     // Owner-thread scene publication only, after independently admitting the
     // unchanged physical body in the replacement world. No pose/time reset and
     // no active command can cross that boundary. Support IDs are world-local.
     bool canPublishScene()const noexcept{
         return !owner_&&!active_&&!stop_&&body_.velocity==Vec3{}&&version_!=std::numeric_limits<std::uint64_t>::max();
     }
-    void publishedScene(MovementSupport support,ForceBodySettings settings)noexcept{
-        body_.support=support;settings_=settings;receipt_.reset();++version_;
+    void publishedScene(std::optional<MovementSupport> support,ForceBodySettings settings)noexcept{
+        body_.support=support;settings_=settings;receipt_.reset();brake_.reset();++version_;
     }
     MovementObservation observe(MovementBody body,WorkContext& context) override {
         requirePhysics(body.value==identity_.value&&context.work.consume(1),"physical observation budget/body");return snapshot();
@@ -119,16 +130,23 @@ public:
         if(!advance(motion_,elapsed_,end,command.candidate(),context))return declined(command,lastPhysicsProblem_);
         elapsed_=command.end();lastSequence_=command.sequence();++appliedCommands;
         if(command.phaseFinal()&&!finishContact(command.candidate()))return appliedProblem(command,{ExecutionIssue::deviation});
-        if(command.final()){owner_.reset();active_.reset();}
+        if(command.final()){
+            if(settings_.constraint==ForceConstraint::freeSpace)appliedForce_=holdingForce();
+            owner_.reset();active_.reset();
+        }
         receipt_=ExecutionReceipt{command.execution(),command.sequence(),ExecutionReceiptStatus::applied,{},snapshot()};return *receipt_;
     }
     // Host-owned physical continuation while cancellation is pending. It may
     // finish an airborne committed primitive, then brake on a supported surface.
     // No kernel grant renewal, target-position snap or instantaneous zero speed.
     void safetyTick(double step,WorkContext& context) {
-        requirePhysics(stop_&&active_&&step>0,"pending physical interruption");
-        requirePhysics(context.work.consume(1),"physical safety budget");
-        if(!body_.support) {
+        lastPhysicsProblem_={};
+        checkPhysical(stop_&&active_&&std::isfinite(step)&&step>0,{ExecutionIssue::invalidInput},"pending physical interruption");
+        checkPhysical(context.work.consume(1),{ExecutionIssue::movementFailure,MovementStatus::workLimit},"physical safety budget");
+        if(settings_.constraint==ForceConstraint::freeSpace){
+            if(body_.velocity!=Vec3{})brakeStep(step,context);
+            else validateRest(context);
+        }else if(!body_.support) {
             auto end=std::min(active_->candidate().request().duration,elapsed_+step);
             const bool final=end==active_->candidate().request().duration;
             if(final)requirePhysics(landingTime(end),"physical interruption landing");
@@ -143,15 +161,114 @@ public:
             requirePhysics(advance(brake,0,time,active_->candidate(),context),"braking collision");
             if(time==speed/settings_.brakingAcceleration)body_.velocity={}; // Analytic zero-speed event, after finite deceleration.
         }
-        if(body_.support&&body_.velocity==Vec3{}) {
+        if((body_.support||settings_.constraint==ForceConstraint::freeSpace)&&body_.velocity==Vec3{}) {
+            if(settings_.constraint==ForceConstraint::freeSpace)appliedForce_=holdingForce();
+            checkPhysical(version_!=std::numeric_limits<std::uint64_t>::max(),{ExecutionIssue::movementFailure,MovementStatus::numericRange},"physical version exhausted");
             owner_.reset();++version_;
             receipt_=ExecutionReceipt{stop_->execution(),stop_->sequence(),ExecutionReceiptStatus::applied,{},snapshot()};
-            stop_.reset();active_.reset();
+            stop_.reset();active_.reset();brake_.reset();
         }
+    }
+    // Explicit host simulation, not a hidden navigation command or timer.
+    // The free actuator stabilizes after arrival/release using bounded real
+    // forces; callers choose every tick and supply the same physical grant.
+    void idleTick(double step,WorkContext& context){
+        lastPhysicsProblem_={};
+        checkPhysical(!owner_&&!active_&&!stop_&&std::isfinite(step)&&step>0,{ExecutionIssue::invalidInput},"idle physical state/step");
+        checkPhysical(settings_.constraint==ForceConstraint::freeSpace&&settings_.valid(),{ExecutionIssue::invalidSettings},"idle actuator capability");
+        checkPhysical(context.work.consume(1),{ExecutionIssue::movementFailure,MovementStatus::workLimit},"physical idle budget");
+        if(body_.velocity!=Vec3{}){brakeStep(step,context);return;}
+        const auto force=holdingForce();
+        ForceMotion hold{body_.position,body_.velocity,(scene_.gravity()*settings_.mass+force)/settings_.mass,{},0};
+        checkPhysical(advance(hold,0,step,nullptr,context),lastPhysicsProblem_,"physical idle collision/coverage");
+        appliedForce_=force;
     }
     void impulse(Vec3 impulse) {body_.velocity=body_.velocity+impulse;++version_;}
     bool stopping() const noexcept{return bool(stop_);}
 private:
+    void checkPhysical(bool value,const ExecutionProblem& problem,const char* message){
+        if(value)return;lastPhysicsProblem_=problem;
+        if(stop_)receipt_=ExecutionReceipt{stop_->execution(),stop_->sequence(),ExecutionReceiptStatus::unknown,problem,{}};
+        throw std::runtime_error(message);
+    }
+    Vec3 holdingForce(){
+        checkPhysical(settings_.valid()&&body_.hostState==0,{ExecutionIssue::invalidSettings},"physical actuator settings/state");
+        const auto force=scene_.gravity()*(-settings_.mass);
+        checkPhysical(force.finite()&&force.length()<=settings_.maximumForce,
+            {ExecutionIssue::movementFailure,MovementStatus::unsupported,MovementRefusal::capability},"gravity hold exceeds actuator");
+        return force;
+    }
+    bool checkTrace(ForceTrajectory& path,const MovementCandidate* candidate,WorkContext& context){
+        const auto source=scene_.revision();const auto version=version_;MovementBodyCheck checked;
+        try{checked=candidate?scene_.validate(*candidate,path,context):scene_.validateActual(identity_,path,context);}
+        catch(const std::bad_alloc&){lastPhysicsProblem_={ExecutionIssue::movementFailure,MovementStatus::allocationFailure};return false;}
+        catch(...){lastPhysicsProblem_={ExecutionIssue::movementFailure,MovementStatus::callbackFailure};return false;}
+        if(context.work.exhausted()){lastPhysicsProblem_={ExecutionIssue::movementFailure,MovementStatus::workLimit};return false;}
+        if(scene_.revision()!=source||checked.source!=source){lastPhysicsProblem_={ExecutionIssue::movementFailure,MovementStatus::stale};return false;}
+        if(version_!=version){lastPhysicsProblem_={ExecutionIssue::staleObservation};return false;}
+        if(checked.status!=MovementStatus::ready){lastPhysicsProblem_={ExecutionIssue::movementFailure,checked.status,checked.refusal};return false;}
+        if(checked.coverage!=MovementCoverage::wholeMovement){lastPhysicsProblem_={ExecutionIssue::movementFailure,MovementStatus::unsupported,MovementRefusal::coverage};return false;}
+        if(checked.refusal!=MovementRefusal::none){lastPhysicsProblem_={ExecutionIssue::invalidInput};return false;}
+        return true;
+    }
+    void validateRest(WorkContext& context){
+        const auto force=holdingForce();ForceMotion hold{body_.position,body_.velocity,{}, {},0};ForceTrajectory actual(hold,0,0);
+        checkPhysical(checkTrace(actual,nullptr,context),lastPhysicsProblem_,"rest body collision/coverage");appliedForce_=force;
+    }
+    struct Brake {ForceMotion motion;double duration,elapsed;SourceRevision source;std::uint64_t version;Vec3 force;};
+    void brakeStep(double step,WorkContext& context){
+        const auto hold=holdingForce();
+        // One cached control profile, O(1) retained state/epoch lookup. Reuse its
+        // complete-sweep proof only while world/body versions stay unchanged;
+        // EVERY published step is still checked. A real perturbation/edition
+        // recomputes from actual state, never from a predicted destination.
+        if(!brake_||brake_->source!=scene_.revision()||brake_->version!=version_){
+            const auto direction=body_.velocity.unit();const auto speed=body_.velocity.length();
+            checkPhysical(direction&&std::isfinite(speed)&&speed>0,{ExecutionIssue::movementFailure,MovementStatus::numericRange},"physical stopping velocity");
+            auto acceleration=settings_.brakingAcceleration;const auto gravity=scene_.gravity();
+            auto force=*direction*(-acceleration*settings_.mass)+hold;
+            // Fixed 3D vectors, O(1) arithmetic/temporary/retained state, no heap.
+            // Constant mass/gravity, isotropic force ball, no jerk/orientation
+            // limits. Solve b^2+2(d.g)b+|g|^2 <= (F/m)^2 for the largest allowed
+            // braking magnitude. Normalize to avoid squared overflow; rationalize
+            // the positive-q root to avoid cancellation near the hover limit.
+            // Geometry validation, allocator and callback costs are excluded.
+            if(!force.finite()||force.length()>settings_.maximumForce){
+                const auto radius=settings_.maximumForce/settings_.mass,g=gravity.length(),q=dot(*direction,gravity);
+                const auto scale=std::max({radius,g,std::abs(q)});
+                checkPhysical(std::isfinite(scale)&&scale>0&&radius>=g,{ExecutionIssue::movementFailure,MovementStatus::unsupported,MovementRefusal::capability},"no free braking force");
+                const auto r=radius/scale,n=g/scale,t=q/scale,product=(r-n)*(r+n),discriminant=t*t+product;
+                checkPhysical(std::isfinite(discriminant)&&discriminant>=0,{ExecutionIssue::movementFailure,MovementStatus::numericRange},"stopping force range");
+                const auto root=std::sqrt(discriminant);
+                const auto limit=scale*(t>0?product/(root+t):root-t);
+                acceleration=std::nextafter(std::min(acceleration,limit),0.);
+                checkPhysical(std::isfinite(acceleration)&&acceleration>0,{ExecutionIssue::movementFailure,MovementStatus::unsupported,MovementRefusal::capability},"no positive stopping force");
+                force=*direction*(-acceleration*settings_.mass)+hold;
+            }
+            checkPhysical(force.finite()&&force.length()<=settings_.maximumForce,{ExecutionIssue::movementFailure,MovementStatus::numericRange},"stopping force bound");
+            const auto duration=speed/acceleration;
+            checkPhysical(std::isfinite(duration)&&duration>0,{ExecutionIssue::movementFailure,MovementStatus::numericRange},"stopping time range");
+            ForceMotion motion{body_.position,body_.velocity,(gravity*settings_.mass+force)/settings_.mass,{},0};
+            const auto last=motion.sample(duration);
+            checkPhysical(last.position.finite()&&last.velocity.finite()&&last.velocity.length()<=settings_.settlingSpeedTolerance,
+                {ExecutionIssue::movementFailure,MovementStatus::numericRange},"stopping event precision");
+            ForceTrajectory whole(motion,0,duration);
+            checkPhysical(checkTrace(whole,nullptr,context),lastPhysicsProblem_,"complete stopping sweep refused");
+            brake_=Brake{motion,duration,0,scene_.revision(),version_,force};
+        }
+        const auto end=std::min(brake_->duration,brake_->elapsed+step);
+        checkPhysical(end>brake_->elapsed,{ExecutionIssue::movementFailure,MovementStatus::numericRange},"stopping step range");
+        checkPhysical(advance(brake_->motion,brake_->elapsed,end,nullptr,context),lastPhysicsProblem_,"stopping physical step");
+        brake_->elapsed=end;brake_->version=version_;appliedForce_=brake_->force;
+        if(end==brake_->duration){
+            // Finite analytic zero-speed event, NOT an instant stop command.
+            // Only roundoff already bounded by the explicit event tolerance is
+            // projected; position remains the independent force integral.
+            checkPhysical(body_.velocity.length()<=settings_.settlingSpeedTolerance,{ExecutionIssue::movementFailure,MovementStatus::numericRange},"stopping event residual");
+            const auto restingSupport=support(body_.position,{});
+            body_.velocity={};body_.support=restingSupport;brake_.reset();
+        }
+    }
     ExecutionReceipt declined(const MovementCommand& c,ExecutionProblem problem) {
         ExecutionReceipt result{c.execution(),c.sequence(),ExecutionReceiptStatus::declined,problem,snapshot()};
         if(!owner_||owner_==c.execution())receipt_=result;
@@ -169,10 +286,13 @@ private:
         if((!transition&&c.sequence()!=1)||c.before().version!=version_||c.candidate().request().initial!=body_)
             return declined(c,{ExecutionIssue::staleObservation});
         if(scene_.revision()!=c.candidate().sourceRevision()||c.model()->revision()!=c.candidate().modelRevision())return declined(c,{ExecutionIssue::movementFailure,MovementStatus::stale});
-        const auto nonnegative=[](double v){return std::isfinite(v)&&v>=0;};
-        if(!std::isfinite(settings_.mass)||settings_.mass<=0||!nonnegative(settings_.maximumForce)||!nonnegative(settings_.maximumImpulseSpeed)
-            ||!std::isfinite(settings_.brakingAcceleration)||settings_.brakingAcceleration<=0||!nonnegative(settings_.contactTimeTolerance)
-            ||!nonnegative(settings_.contactPositionTolerance)||!nonnegative(settings_.impulseSpeedTolerance))return declined(c,{ExecutionIssue::invalidSettings});
+        if(!settings_.valid())return declined(c,{ExecutionIssue::invalidSettings});
+        if(settings_.constraint==ForceConstraint::support&&!c.candidate().request().terminal.support)
+            return declined(c,{ExecutionIssue::movementFailure,MovementStatus::unsupported,MovementRefusal::capability});
+        if(settings_.constraint==ForceConstraint::freeSpace){
+            const auto hold=scene_.gravity()*(-settings_.mass);
+            if(!hold.finite()||hold.length()>settings_.maximumForce)return declined(c,{ExecutionIssue::movementFailure,MovementStatus::unsupported,MovementRefusal::capability});
+        }
         const auto a=sampleMovement(*c.model(),c.candidate(),0,scene_,settings_.samplingBytes,context.work,context.memory);
         const auto b=sampleMovement(*c.model(),c.candidate(),c.candidate().request().duration,scene_,settings_.samplingBytes,context.work,context.memory);
         if(a.status!=MovementStatus::ready||b.status!=MovementStatus::ready)return declined(c,{ExecutionIssue::movementFailure,a.status!=MovementStatus::ready?a.status:b.status});
@@ -188,9 +308,13 @@ private:
         const auto jerk=(f1-f0)/(settings_.mass*c.candidate().request().duration);
         // Integral coefficients come from actual force/mass/gravity and actual
         // body state; model position/velocity samples are deliberately unused.
+        const auto initialSupport=support(body_.position,initial);
+        if(c.before().version!=version_||scene_.revision()!=c.candidate().sourceRevision()||c.model()->revision()!=c.candidate().modelRevision())
+            return declined(c,{ExecutionIssue::staleObservation});
         motion_={body_.position,initial,acceleration,jerk,0};
-        body_.velocity=initial;body_.support=support(body_.position,initial);
-        owner_=c.execution();active_=c;elapsed_=0;lastSequence_=c.sequence();++version_;++appliedCommands;
+        body_.velocity=initial;body_.support=initialSupport;
+        appliedForce_=f0;
+        owner_=c.execution();active_=c;brake_.reset();elapsed_=0;lastSequence_=c.sequence();++version_;++appliedCommands;
         receipt_=ExecutionReceipt{c.execution(),c.sequence(),ExecutionReceiptStatus::applied,{},snapshot()};return *receipt_;
     }
     bool landingTime(double& end) const {
@@ -203,15 +327,23 @@ private:
         end=contact;return true;
     }
     bool advance(const ForceMotion& motion,double begin,double end,const MovementCandidate& candidate,WorkContext& context) {
+        return advance(motion,begin,end,&candidate,context);
+    }
+    bool advance(const ForceMotion& motion,double begin,double end,const MovementCandidate* candidate,WorkContext& context) {
+        const auto source=scene_.revision();const auto version=version_;const auto gravity=scene_.gravity();
         if(!context.work.consume(1)){lastPhysicsProblem_={ExecutionIssue::movementFailure,MovementStatus::workLimit};return false;}
         if(!std::isfinite(begin)||!std::isfinite(end)||end<begin){lastPhysicsProblem_={ExecutionIssue::invalidInput};return false;}
         ForceTrajectory actual(motion,begin,end);
-        const auto checked=scene_.validate(candidate,actual,context);
-        if(checked.status!=MovementStatus::ready){lastPhysicsProblem_={ExecutionIssue::movementFailure,checked.status,checked.refusal};return false;}
+        if(!checkTrace(actual,candidate,context))return false;
         const auto state=motion.sample(end);if(!state.position.finite()||!state.velocity.finite()){lastPhysicsProblem_={ExecutionIssue::movementFailure,MovementStatus::numericRange};return false;}
-        body_.position=state.position;body_.velocity=state.velocity;body_.hostState=state.hostState;
-        body_.support=support(body_.position,body_.velocity);
-        clock_+=end-begin;++version_;++physicsSteps;return true;
+        const auto next=clock_+(end-begin);
+        if(!std::isfinite(next)||(end>begin&&next<=clock_)||version_==std::numeric_limits<std::uint64_t>::max()){
+            lastPhysicsProblem_={ExecutionIssue::movementFailure,MovementStatus::numericRange};return false;
+        }
+        const auto currentSupport=support(state.position,state.velocity);
+        if(scene_.revision()!=source||version_!=version){lastPhysicsProblem_={ExecutionIssue::movementFailure,MovementStatus::stale};return false;}
+        body_={state.position,state.velocity,currentSupport,state.hostState};
+        clock_=next;appliedForce_=(state.acceleration-gravity)*settings_.mass;++version_;++physicsSteps;return true;
     }
     bool finishContact(const MovementCandidate& candidate) {
         if(candidate.program().contact==MovementContact::takeoffAndLanding) {
@@ -225,10 +357,11 @@ private:
         body_.support=support(body_.position,body_.velocity);
         return !candidate.request().terminal.support||body_.support.has_value();
     }
-    MovementWorld& scene_;const GroundContacts& contacts_;MovementBody identity_;MovementState body_;ForceBodySettings settings_;
+    ForceWorld& scene_;const GroundContacts& contacts_;MovementBody identity_;MovementState body_;ForceBodySettings settings_;
     ForceMotion motion_{};std::optional<SourceRevision> owner_;
     std::optional<MovementCommand> active_,stop_;std::optional<ExecutionReceipt> receipt_;
     ExecutionProblem lastPhysicsProblem_{};
+    std::optional<Brake> brake_;Vec3 appliedForce_{};
     double clock_{},elapsed_{};std::uint64_t version_{1},lastSequence_{};
 };
 } // namespace rgn::studio::simulation

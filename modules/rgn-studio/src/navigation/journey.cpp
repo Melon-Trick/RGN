@@ -36,9 +36,7 @@ GroundJourney::Profile GroundJourney::profile(const JourneySettings& settings,st
         ||!nonnegative(settings.checks.positionTolerance)||!nonnegative(settings.checks.velocityTolerance)
         ||!nonnegative(settings.execution.positionTolerance)||!nonnegative(settings.execution.velocityTolerance)
         ||!nonnegative(settings.execution.timeTolerance)||!positive(settings.execution.maximumStep)||settings.physicalStep>settings.execution.maximumStep
-        ||!positive(settings.physics.mass)||!nonnegative(settings.physics.maximumForce)||!nonnegative(settings.physics.maximumImpulseSpeed)
-        ||!positive(settings.physics.brakingAcceleration)||!nonnegative(settings.physics.contactTimeTolerance)
-        ||!nonnegative(settings.physics.contactPositionTolerance)||!nonnegative(settings.physics.impulseSpeedTolerance))
+        ||!settings.physics.valid())
         throw std::invalid_argument("Invalid journey settings");
     for(const auto duration:settings.durations)if(!positive(duration))throw std::invalid_argument("Invalid movement duration");
     const std::array descriptions{settings.walk,settings.jump,settings.dash};

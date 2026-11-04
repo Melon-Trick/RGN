@@ -69,7 +69,9 @@ de cette tâche restent dans la documentation Studio, pas dans le contexte actif
 T11 qualifie le [provider Volume et son graphe relié à A*](kernel.md#volume-search),
 avec ancrages exacts, données manquantes et ressources bornées. T12 passe aux
 mouvements de vol réellement validés et observés avant leur raccord Studio.
-Vol observé et Minecraft restent ouverts ; aucune qualification multi-agent
+Le [parcours natif Volume et son arrêt/maintien](studio.md#free-control-native)
+sont ensuite qualifiés dans leur hôte physique de développement. Scène Volume
+visible et Minecraft restent ouverts ; aucune qualification multi-agent
 n'est déduite de Ground ou d'un graphe de points.
 Le dépôt distant est privé, constaté avec `gh repo view Melon-Trick/RGN
 --json isPrivate,visibility,url`. Ce constat de visibilité ne modifie aucune

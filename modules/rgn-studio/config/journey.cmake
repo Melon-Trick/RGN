@@ -19,9 +19,12 @@ string(JSON jumpDeparture GET "${journeySettings}" jump launch)
 string(JSON jumpArrival GET "${journeySettings}" jump landing)
 foreach(key walkDuration jumpDuration dashDuration edgeSpacing projectionDistance maximumSourceStates maximumSourceBytes
     preparationBytes positionTolerance velocityTolerance timeTolerance maximumSearchStates maximumQueuedEntries maximumSearchBytes
-    physicalStep samplingBytes mass maximumForce maximumImpulseSpeed brakingAcceleration contactTimeTolerance contactPositionTolerance impulseSpeedTolerance
+    physicalStep samplingBytes mass maximumForce maximumImpulseSpeed brakingAcceleration contactTimeTolerance contactPositionTolerance impulseSpeedTolerance settlingSpeedTolerance forceConstraint
     gravityX gravityY gravityZ maximumSubdivision navigationWork physicalWork searchExpansionsPerTick playbackRate maximumStepsPerFrame
     previewSamplesPerAction maximumPreviewBytes maximumPathBytes)
     string(JSON ${key} GET "${journeySettings}" ${key})
 endforeach()
+if(NOT forceConstraint STREQUAL "support" AND NOT forceConstraint STREQUAL "freeSpace")
+    message(FATAL_ERROR "Unknown forceConstraint in the owned Studio journey format")
+endif()
 configure_file(config/journey.cpp.in generated/journey.cpp @ONLY)

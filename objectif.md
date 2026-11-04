@@ -4,7 +4,7 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 [l'organisation](docs/architecture.md) et les [contrats approuvés](docs/navigation.md),
 avec un petit noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 
-## Tâche courante — T12 : frontière déclarative et composition avant la suite du vol
+## Tâche courante — T12 : composition commune et raccord du vol à Studio
 
 ### Contexte et résultat attendu
 
@@ -25,11 +25,13 @@ complètes. L'[autorité d'exécution commune](docs/kernel.md#sequence-authority
 qualifiée avec jonctions observées non stationnaires et interruption sur l'hôte
 supporté. Le [premier builder commun](docs/kernel.md#navigation-composition) compose
 Ground/Volume/recherche/préparation/exécution et une configuration résolue immuable.
-Le parcours volumique natif contourne un obstacle sous gravité ; son arrêt aérien
-et le raccord Studio restent à réaliser. Préserver les mécanismes génériques utiles
+Le parcours volumique natif contourne un obstacle sous gravité ; l'[hôte physique
+de développement](docs/studio.md#free-control-native) qualifie interruption sans
+support, maintien et changements de monde dans ses capacités déclarées. Le raccord
+à l'interface Studio reste à réaliser. Préserver les mécanismes génériques utiles
 (géométrie, ressources, recherche, candidats, révisions, validation/observations),
 pas la forme des factories de test. Le corps réel reste appliqué par l'hôte.
-T12 n'est pas terminé et son vol observé reste à réaliser après ce raccord.
+T12 n'est pas terminé : la scène Volume éditable et son parcours visible restent ouverts.
 
 ### Décisions, raisons, alternatives et sources
 
@@ -202,6 +204,46 @@ T12 n'est pas terminé et son vol observé reste à réaliser après ce raccord.
   des phases modifiées et package, pas de campagne des autres algorithmes.
   S18/S03/S07, trois projets indépendants ; les quotas coopératifs ne préemptent
   pas un callback hôte bloqué. Smoothing/steering/ORCA absents restent au backlog.
+- **D19 — Capacité physique explicite, dans l'hôte.** ForceBodySettings déclare
+  support requis ou contrôle libre, et une tolérance d'événement de vitesse.
+  Modifier les déclarations/appels et le catalogue de configuration Studio ensemble,
+  sans défaut implicite. Un ForceWorld de test étend les requêtes existantes avec
+  validation géométrique d'un mouvement réellement intégré, indépendante d'un
+  candidat périmé ; BoxBodyWorld/GroundWorld partagent leur vérificateur existant.
+  Kernel, ABI et noms de mouvements restent inchangés. Alternatives : FlightHost
+  dupliqué, candidat artificiel pour le stationnaire, ou mode déduit d'un nom.
+  S18/S03/S57, trois projets distincts ; domaine limité du banc explicite.
+- **D20 — Freinage et maintien par forces.** Pour le contrôle libre, choisir une
+  décélération au plus égale au réglage public et réalisable sous la borne de
+  force isotrope, gravité uniforme et masse constante. Déduire la borne positive
+  de |m(-b*d-g)| ≤ F, vérifier la force finale sans relâcher la limite, puis
+  intégrer depuis l'état réel jusqu'à l'événement fini vitesse nulle. Valider la
+  courbe entière et chaque pas avant effets. Projection numérique seulement à
+  cet événement sous la tolérance explicite ; aucune position cible recopiée.
+  Après arrivée/arrêt, idleTick explicite applique -m*g et valide le corps, sans
+  commande de navigation cachée. Alternatives : zéro vitesse instantané,
+  gravité supprimée, état gelé sans tick ou force dépassant sa capacité.
+  S57/S58/S71 : physique et actionnement, pas une preuve de notre implémentation.
+- **D21 — Effets, révisions et qualification.** Même grant/reçu inconnu jusqu'à
+  l'arrêt réellement observé. Budget physique séparé et cumulatif ; refus de
+  force/monde/mémoire conserve l'autorité et ne publie pas de faux arrêt. Contrôler
+  révision, couverture complète et version physique après validation avant effets.
+  Une perturbation ou édition réévalue le freinage depuis le corps réel, sans
+  nouvelle recherche ni renouvellement de grant. Cinq catégories : arrêt physique,
+  maintien/gravité, capacités, monde/observations et ressources/protocole. Rejouer
+  seulement hôte partagé, parcours/éditions Studio et consommateurs natifs directs.
+  S55/S03/S18, trois projets indépendants ; arrêt infaisable reste explicite.
+- **D22 — Borne stationnaire exacte, mesurée.** Le profil réel de 16 384 arrêts
+  suivis de ticks de maintien attribue 58,63 % du poids inclusif à ForceMotion::bounds.
+  Si vitesse, accélération et jerk sont EXACTEMENT nuls, la fonction est constante :
+  retourner sa position/borne ponctuelle après validation des temps, sans calculer
+  des intervalles de puissances inutiles. Aucun seuil de vitesse, aucun skip de
+  validation du corps/monde/versions/budgets, même nombre de ticks. O(1) temps et
+  mémoire, pas d'allocation ; taille du monde et callbacks exclus. Alternatives :
+  gel sans tick ou cache géométrique périmable. S18/S52/S57, trois projets distincts ;
+  l'identité constante est mathématique, pas une approximation de trajectoire.
+  Conserver sources/profil avant, refaire les mêmes compteurs et trois mesures
+  natives après ; aucun gain produit général déduit d'un profil Debug sans obstacles.
 
 Sources et limites : [catalogue](docs/research/refoundation_sources.md).
 Aucune qualification globale, de multi-agent ou de vol observé déduite d'un test
@@ -211,13 +253,13 @@ ces accords, sans imposer un nouveau framework.
 
 ### Prochaine action
 
-Compléter le vol réellement commandé : l'hôte de test applique déjà le détour 3D
-via le builder commun, mais son arrêt actuel dépend d'un support. Définir puis
-qualifier l'interruption aérienne, la stabilité après arrivée et les changements
-de monde sous quotas physiques explicites, avec les mêmes commandes/reçus et
-une physique hôte indépendante des positions prédites. Raccorder ensuite la scène
-Volume éditable à Studio et retirer sa composition dupliquée lorsqu'elle sera
-remplacée. Pas de second moteur, de stop instantané ou de commandes cachées.
+Raccorder la scène Volume éditable à l'interface Studio avec le builder commun
+et l'hôte physique partagé qualifié. Conserver les commandes/reçus, les budgets
+explicites et les observations indépendantes des positions prédites. Retirer la
+composition Ground dupliquée lorsqu'elle sera remplacée par ce même builder.
+Pas de second moteur, de stop instantané ou de commandes cachées. Qualifier le
+parcours visible, ses éditions/interruption/refus et les régressions directes,
+sans annoncer une physique universelle depuis l'hôte analytique de développement.
 Le catalogue des déclarations/capacités communes et les familles de stratégies
 restantes gardent leur périmètre ; les sections de navigation déjà résolues ne
 les rendent pas implicitement disponibles.

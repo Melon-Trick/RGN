@@ -8,6 +8,7 @@
   "maximumSearchStates":2000,"maximumQueuedEntries":20000,"maximumSearchBytes":16777216,
   "physicalStep":0.05,"samplingBytes":65536,"mass":2,"maximumForce":1000,"maximumImpulseSpeed":20,
   "brakingAcceleration":20,"contactTimeTolerance":0.0000001,"contactPositionTolerance":0.0000001,"impulseSpeedTolerance":0.0000001,
+  "forceConstraint":"support","settlingSpeedTolerance":0.0000001,
   "gravityX":0,"gravityY":-10,"gravityZ":0,"maximumSubdivision":20,
   "navigationWork":30000000,"physicalWork":30000000,"searchExpansionsPerTick":4,
   "playbackRate":1,"maximumStepsPerFrame":4,"previewSamplesPerAction":16,"maximumPreviewBytes":131072,"maximumPathBytes":32768

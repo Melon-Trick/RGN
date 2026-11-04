@@ -431,3 +431,110 @@ Les preuves natives des écarts physiques utilisent le même hôte partagé ; le
 scénarios graphiques n'injectent pas de déviation artificielle. Le modèle reste
 coplanaire/boîtes/marche-saut-dash ; Volume/vol, physique Minecraft, naturalité,
 steering/smoothing, multi-agent, longue distance et bindings restent ouverts.
+
+<a id="free-control-native"></a>
+## T12 — Interruption aérienne et maintien natifs
+
+**Contexte et frontière.** U03/U04/U17–U22 demandent des descriptions hôtes et
+une composition commune. Le parcours natif Volume utilise déjà provider sparse,
+recherche réelle, préparation et autorité communes ; cette unité qualifie son
+interruption sans support et sa stabilité. Le code physique appartient au
+consommateur Studio de développement, pas au kernel. Aucun modèle nommé de vol,
+nouveau contrôleur, ABI ou réglage de production n'est ajouté au kernel.
+
+**Capacités explicites.** Le même ForceHost déclare un actionnement sur support
+ou dans l'espace libre. Masse, force maximale, freinage et tolérance de l'événement
+vitesse nulle sont fournis par l'appelant ; le catalogue de configuration Studio
+déclare aussi le mode et cette tolérance. La configuration Ground conserve le mode
+support. Un mode inconnu ou une force incapable d'équilibrer la gravité est refusé.
+Le nouveau contrat local ForceWorld valide le mouvement réellement intégré,
+indépendamment d'un candidat demandé ou devenu périmé. BoxBodyWorld et GroundWorld
+réutilisent leur vérificateur de géométrie, sans deuxième algorithme de collision.
+Alternatives écartées : FlightHost dupliqué, candidat artificiel de maintien ou
+capacité déduite du nom d'un mouvement. Sources indépendantes S18/S03/S57 du
+[catalogue](research/refoundation_sources.md).
+
+**Forces et arrêt fini.** Depuis la vitesse réelle de direction d, choisir une
+décélération positive b au plus égale au réglage public et satisfaisant
+`|m*(-b*d-g)| <= F`. Si nécessaire, résoudre la borne quadratique normalisée,
+avec racine rationalisée près de la limite de maintien ; vérifier ensuite la
+force calculée sans augmenter sa limite. Intégrer les forces depuis l'état réel.
+La courbe entière de freinage puis chaque pas publié passent la validation du
+corps, des obstacles, de la couverture et des révisions. À l'événement fini,
+seul le résidu numérique de vitesse déjà borné par la tolérance publique devient
+zéro ; la position reste l'intégrale physique, jamais la destination recopiée.
+Le contrôle de maintien sélectionne immédiatement `-m*g` à la libération.
+
+Un unique profil de freinage est retenu tant que les versions du monde et du corps
+restent identiques ; chaque pas reste contrôlé. Une perturbation ou édition
+recalcule depuis l'état observé, sans relancer la recherche ni renouveler le grant.
+O(1) calcul et mémoire retenue pour les vecteurs/époques/profil de contrôle, hors
+callbacks, allocations et validation géométrique dépendant du monde. Les limites
+et coûts exclus sont commentés au site de l'implémentation. Alternatives : vitesse
+annulée instantanément, gravité supprimée ou dépassement de force. S57/S58/S71
+fondent la dynamique et l'actionnement ; ils ne prouvent pas notre implémentation.
+
+**Autorité et maintien.** Même commande d'interruption et reçu inconnu jusqu'à
+l'arrêt réellement observé ; un refus physique garde l'autorité. Les ticks de
+maintien sont des appels explicites de simulation hôte, avec le même budget
+physique cumulatif. Le temps avance et le corps complet est revalidé à chaque
+appel, même immobile. Aucun candidat ni modèle terminé n'est requis pour cela.
+Une force infaisable, collision, couverture partielle, révision modifiée pendant
+un callback ou ressource épuisée produit un refus explicite avant publication
+du pas. Ce refus n'est ni une collision résolue ni un arrêt physique garanti.
+Sources S55/S03/S18 ; les effets physiques ne sont pas transactionnels.
+
+**Qualification ciblée.** [Preuves conservées](evidence/free-control.zip).
+Cinq nouvelles catégories natives `rgn.studio-force-*` :
+
+1. Arrêt : plusieurs directions 3D, déplacement/durée analytiques indépendants,
+   validation entière et par pas, maintien sélectionné dès libération.
+2. Maintien : gravités verticales/obliques/nulles, quarante ticks réels après arrêt,
+   modèle détruit, et maintien après arrivée ; temps croissant, pose stable.
+3. Capacités : force marginale en freinage vertical/transverse, maintien impossible,
+   paramètres invalides et mode support refusant une destination sans support.
+4. Validité : obstacle dans le freinage, couverture partielle, modification pendant
+   validation, impulsion et changement de gravité, obstacle ajouté au corps au repos.
+5. Ressources/protocole : budget physique épuisé, allocation refusée, callback
+   ignorant son épuisement, budget navigation épuisé sans renouvellement et doublons.
+
+Le parcours natif Volume autour d'un obstacle est aussi joué jusqu'à arrivée,
+puis interrompu à 0,25 / 4,25 / 10,25 s. L'essai intermédiaire change la révision
+du monde : l'autorité constate l'invalidation et demande l'arrêt physique.
+Chaque interruption termine immobile loin du but demandé, suivie de huit ticks
+de maintien sous le même grant physique. La variante normale inclut désormais
+ces huit ticks : 109 459 crédits navigation, 802 physique, 184 pas. Ground reste
+à 39 850 / 373 / 36 ; les coûts de construction inclus diffèrent entre domaines,
+ce ne sont pas des performances comparables entre Ground et Volume.
+
+Passages initiaux : 26 CTests kernel directs et 15 Studio par OS Windows/Linux ;
+25 catégories kernel et 15 catégories du modèle Studio sous ASan/UBSan Linux.
+Le kernel importé par Studio est non instrumenté, testé séparément. Les corrections
+ultérieures ne rejouent que forces et parcours natifs touchés, sous les mêmes OS
+et sanitizers. L'échec initial de capacités venait du but de fixture demandant
+une accélération au-delà de sa force : but corrigé vers la translation uniforme
+réellement visée, aucune limite de force ou validation relâchée. La fenêtre Windows
+est recompilée ; aucun essai graphique de vol n'est revendiqué ici.
+
+**Profil de référence.** Linux GCC 13.3 Debug, 16 384 simulations indépendantes
+arrêt + 40 ticks de maintien, sans obstacle dans ce workload CPU : trois mesures
+natives 1,860404 / 1,869330 / 1,860188 s, médiane 1,860404 s hors lancement WSL.
+Compteurs identiques : 2 621 440 crédits physiques, 786 432 pas. Le FlameGraph
+inspecté attribue 58,63 % de poids inclusif à ForceMotion::bounds, 60,27 % à
+idleTick ; les parts imbriquées ne s'additionnent pas. 365 samples, poids
+1 834 170 625 ns, brut 1 602 388 octets. Perf 6.8.12 à 199 Hz, DWARF 4096,
+brut plafonné à 8 Mio et fichiers à 16 Mio, FlameGraph épinglé et empreintes des
+sources/binaires conservés. Bruts temporaires supprimés après conversion ; archive
+compacte sans SDK, binaire ni capture brute. Pas de gain global déduit de ce profil.
+
+Sur la fixture de ressources sans obstacle : 1 744 octets pour ForceHost,
+scratch mesuré nul, 13 pas dont huit de maintien coûtant 24 crédits. La validation
+d'obstacles utilise son stockage temporaire borné ; le zéro de cette fixture ne
+promet pas zéro allocation pour toute scène.
+
+**Limites et suite.** Masse constante, gravité uniforme, force isotrope, corps boîte
+sans rotation : ni cône de poussée, ni limite de jerk, ni réponse universelle aux
+collisions. Un freinage infaisable reste refusé. Cette tranche ne qualifie pas
+Minecraft, la naturalité, le multi-agent, les stratégies restantes ou toutes les
+dimensions. T12 continue par la scène Volume éditable et visible de Studio,
+avec le builder et l'hôte partagés ; pas de nouveau moteur par démonstration.

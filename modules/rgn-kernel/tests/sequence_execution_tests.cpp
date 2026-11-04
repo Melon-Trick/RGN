@@ -39,7 +39,7 @@ struct Fixture {
     std::shared_ptr<const MovementModel> model=MovementBuilder(demo::walking({20,40,20,10},{1,2,0})).build({83,1}).model;
     std::shared_ptr<MutableModel> second=std::make_shared<MutableModel>(model);
     WorkBudget preparation{credits},physics{credits};WorkContext physical{physics,memory};
-    ForceHost host{world,world,{1},initial,{2,1000,20,20,1e-7,1e-7,1e-7,1<<16}};
+    ForceHost host{world,world,{1},initial,{2,1000,20,20,1e-7,1e-7,1e-7,1<<16,ForceConstraint::support,1e-7}};
     std::unique_ptr<MovementSequence> prepare(){
         const std::array<MovementPhase,2> phases{{{model,MovementEndpointQuery{0},2},{second,{},2}}};
         auto p=MovementSequenceBuilder().phases(phases).checks({1<<16,1e-7,1e-7}).limits({2,1<<18,1<<18})

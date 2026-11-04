@@ -1678,6 +1678,7 @@ sous 16 Mio ; bruts temporaires supprimés après rendu, preuve compacte retenue
 **Suite et limites.** Première surface commune pour les services réellement
 présents, pas tout le catalogue demandé. Réglages de navigation résolus ; catalogue
 commun des déclarations/capacités et politique de changement restent ouverts.
-Vol normal physiquement appliqué sur ce banc ; arrêt aérien et scène Volume de
-Studio restent à qualifier. Pas de qualification Minecraft, multi-agent, recherche
+Vol normal physiquement appliqué sur ce banc ; l'[arrêt aérien et le maintien](studio.md#free-control-native)
+sont ensuite qualifiés dans l'hôte de développement. La scène Volume de l'interface
+Studio reste à qualifier. Pas de qualification Minecraft, multi-agent, recherche
 incrémentale, smoothing/steering complet, toutes dimensions ou très longue distance.

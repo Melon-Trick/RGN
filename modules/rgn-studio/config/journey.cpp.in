@@ -11,7 +11,7 @@ JourneySettings defaultJourneySettings(){
         {@preparationBytes@,@positionTolerance@,@velocityTolerance@},
         {@maximumSearchStates@,@maximumQueuedEntries@,@maximumSearchBytes@},
         {@positionTolerance@,@velocityTolerance@,@timeTolerance@,@physicalStep@,@samplingBytes@},
-        {@mass@,@maximumForce@,@maximumImpulseSpeed@,@brakingAcceleration@,@contactTimeTolerance@,@contactPositionTolerance@,@impulseSpeedTolerance@,@samplingBytes@},
+        {@mass@,@maximumForce@,@maximumImpulseSpeed@,@brakingAcceleration@,@contactTimeTolerance@,@contactPositionTolerance@,@impulseSpeedTolerance@,@samplingBytes@,simulation::ForceConstraint::@forceConstraint@,@settlingSpeedTolerance@},
         {@gravityX@,@gravityY@,@gravityZ@},@maximumSubdivision@,@navigationWork@,@physicalWork@,@searchExpansionsPerTick@,
         @physicalStep@,@playbackRate@,@maximumStepsPerFrame@,@previewSamplesPerAction@,@maximumPreviewBytes@,@maximumPathBytes@};
 }

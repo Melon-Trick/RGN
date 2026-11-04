@@ -93,27 +93,43 @@ void selection(){
         require(built.plan->report().phase==NavigationPhase::failed&&!built.plan->takeSequence(),"wrong revision/root/cost never becomes an executable result");}
 }
 struct Counts{std::uint64_t navigation,physics,steps;};
-Counts apply(NavigationPlan& plan,ForceHost& host,WorkBudget& work,std::pmr::memory_resource& memory){
+Counts apply(NavigationPlan& plan,ForceHost& host,WorkBudget& work,std::pmr::memory_resource& memory,
+    std::optional<double> stopAt={},std::function<void()> edit={},bool maintain=false){
     ready(plan);auto execution=plan.execution({99,1});require(bool(execution),"same execution authority from builder");
     WorkBudget physics(credits);WorkContext context{physics,memory};
-    for(unsigned tick=0;tick<10000&&execution->report().phase!=ExecutionPhase::completed;++tick){
+    const auto expected=stopAt?ExecutionPhase::interrupted:ExecutionPhase::completed;bool requested=false;
+    for(unsigned tick=0;tick<10000&&execution->report().phase!=expected;++tick){
+        if(execution->pending()){
+            if(host.stopping())host.safetyTick(.125,context);
+            const auto& pending=*execution->pending();execution->acknowledge(host.reconcile(pending.execution(),pending.sequence(),context));continue;
+        }
+        if(stopAt&&!requested&&host.snapshot().time>=*stopAt){
+            if(edit){edit();const auto stale=execution->propose(host.observe({1},context),.125);
+                require(!stale.command&&stale.update.report.problem.movement==MovementStatus::stale,"Volume edit requests physical interruption");}
+            else execution->requestInterruption();requested=true;
+        }
         auto p=execution->propose(host.observe({1},context),.125);require(bool(p.command),"builder execution command");
-        auto receipt=host.submit(*p.command,context);require(receipt.status==ExecutionReceiptStatus::applied,"builder forces applied");execution->acknowledge(receipt);
+        auto receipt=host.submit(*p.command,context);require(receipt.status==ExecutionReceiptStatus::applied||
+            (p.command->kind()==MovementCommandKind::interrupt&&receipt.status==ExecutionReceiptStatus::unknown),"builder forces applied or physical stop pending");execution->acknowledge(receipt);
     }
-    require(execution->report().phase==ExecutionPhase::completed&&!host.snapshot().owner,"builder observed arrival");return {work.used(),physics.used(),host.physicsSteps};
+    require(execution->report().phase==expected&&!host.snapshot().owner,"builder observed arrival/interruption");
+    if(stopAt)require(requested&&host.snapshot().state.velocity==Vec3{},"requested stop actually occurred");
+    if(maintain){const auto actual=host.snapshot();for(unsigned step=0;step<8;++step)host.idleTick(.125,context);
+        require(host.snapshot().state==actual.state&&host.snapshot().time>actual.time,"actual Volume arrival/stop remains stable under the SAME physical grant");}
+    return {work.used(),physics.used(),host.physicsSteps};
 }
 Counts ground(){
     rgn_tests::GroundScene scene;WorkBudget work(credits);auto config=resolved(settings());SearchRegistry registry;
     MovementState initial{{1,0,0},{},MovementSupport{1},0},terminal{{7,0,0},{},MovementSupport{2},0};
     auto built=NavigationBuilder().body({1},scene.host).configuration(config).search(registry).movements(scene.choices)
         .ground(*scene.mesh,scene.host,{.75,1},{1000,1<<22}).build(initial,terminal,{50,1},work,scene.memory);
-    require(bool(built.plan),"Ground provider composed");ForceHost host(scene.host,scene.host,{1},initial,{2,1000,20,20,1e-7,1e-7,1e-7,1<<16});
+    require(bool(built.plan),"Ground provider composed");ForceHost host(scene.host,scene.host,{1},initial,{2,1000,20,20,1e-7,1e-7,1e-7,1<<16,ForceConstraint::support,1e-7});
     auto count=apply(*built.plan,host,work,scene.memory);require((host.snapshot().state.position-terminal.position).length()<=1e-6,"Ground terminal from forces");return count;
 }
 struct NoContacts final:GroundContacts {double plane()const noexcept override{return -100;}
     std::optional<MovementSupport> contact(Vec3,Vec3)const override{return {};}
     bool covers(const Aabb&)const override{return false;}};
-Counts volume(){
+Counts volumeCase(std::optional<double> stopAt,bool edited){
     rgn_tests::TrackingResource memory;rgn_tests::BoxVolumeGeometry geometry;geometry.solids={rgn_tests::box({7,0,0},{9,12,12})};
     WorkBudget work(credits);SparseVolumeBuilder provider;auto built=provider.build(geometry,{rgn_tests::box({0,0,0},{16,16,16}),{}, {60,1}},VolumeSettings(3),{1<<20,1<<22,1<<20},work,memory);
     require(bool(built.volume),"Volume provider");rgn_tests::BoxWorld world;world.field={0,-10,0};world.half={.2,.2,.2};world.obstacles=geometry.solids;
@@ -122,10 +138,16 @@ Counts volume(){
     auto config=resolved(settings());SearchRegistry registry;MovementState initial{{2,4,4},{},{},0},terminal{{14,4,4},{},{},0};
     auto planned=NavigationBuilder().body({1},world).configuration(config).search(registry).movements(choices)
         .volume(*built.volume,variants,{1<<20,1<<20,1024}).build(initial,terminal,{62,1},work,memory);
-    require(bool(planned.plan),"Volume movement provider composed");NoContacts contacts;ForceHost host(world,contacts,{1},initial,{2,1000,20,20,1e-7,1e-7,1e-7,1<<16});
-    auto count=apply(*planned.plan,host,work,memory);require((host.snapshot().state.position-terminal.position).length()<=1e-6,"Volume physical detour, no point teleport");return count;
+    require(bool(planned.plan),"Volume movement provider composed");NoContacts contacts;ForceHost host(world,contacts,{1},initial,{2,1000,20,20,1e-7,1e-7,1e-7,1<<16,ForceConstraint::freeSpace,1e-7});
+    std::function<void()> edit;if(edited)edit=[&world]{world.obstacles.push_back(*Aabb::fromCorners({100,100,100},{101,101,101}));++world.version.revision;};
+    auto count=apply(*planned.plan,host,work,memory,stopAt,edit,true);
+    if(!stopAt)require((host.snapshot().state.position-terminal.position).length()<=1e-6,"Volume physical detour, no point teleport");
+    else require((host.snapshot().state.position-terminal.position).length()>1,"interruption does not claim the destination");
+    return count;
 }
-void journeys(){const auto a=ground(),b=volume();std::printf("navigation ground work=%llu physics=%llu steps=%llu; volume work=%llu physics=%llu steps=%llu\n",
+Counts volume(){return volumeCase({},false);}
+void journeys(){const auto a=ground(),b=volume();for(double time:{.25,4.25,10.25})volumeCase(time,time==4.25);
+    std::printf("navigation ground work=%llu physics=%llu steps=%llu; volume work=%llu physics=%llu steps=%llu\n",
     static_cast<unsigned long long>(a.navigation),static_cast<unsigned long long>(a.physics),static_cast<unsigned long long>(a.steps),
     static_cast<unsigned long long>(b.navigation),static_cast<unsigned long long>(b.physics),static_cast<unsigned long long>(b.steps));}
 void validity(){

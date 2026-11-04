@@ -90,6 +90,7 @@ n'est ajoutée au build) :
 | S68 | MuJoCo, [XML Reference — actuation](https://mujoco.readthedocs.io/en/stable/XMLreference.html#actuator) | Paramètres déclaratifs d'actionnement interprétés par un moteur avec sémantique physique définie ; ne déduit pas un mouvement arbitraire depuis son nom. Même projet que S58, aucune dépendance MuJoCo/XML imposée à RGN. |
 | S69 | Spring Boot, [Externalized Configuration](https://docs.spring.io/spring-boot/reference/features/external-config.html) | Ordre explicite des sources et configuration structurée ; référence de composition, sans dépendance Spring ni import de ses règles de fusion ou formats dans le kernel. |
 | S70 | ROS 2, [Parameter API design](https://design.ros2.org/articles/ros_parameters.html) | Propriété, validation et groupes de paramètres mis à jour atomiquement ; proposition de conception, pas un contrat RGN ou un runtime repris. Même écosystème que S55/S56, à compter une seule fois dans une décision. |
+| S71 | MIT OCW, [8.01SC — Newton's Laws](https://ocw.mit.edu/courses/8-01sc-classical-mechanics-fall-2016/pages/week-2-newtons-laws/) | Somme des forces et accélération, sous hypothèses de mécanique classique ; ne définit pas le contrôleur, le solveur de contact ou la stabilité numérique de RGN. |
 
 S05 et S06 ne comptent donc jamais ensemble comme deux fondements indépendants
 d’une même proposition. Un même résultat mathématique doit être relu au niveau

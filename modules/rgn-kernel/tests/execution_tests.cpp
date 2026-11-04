@@ -13,7 +13,7 @@ using rgn_tests::GroundScene;
 using rgn::studio::simulation::ForceHost;
 void require(bool condition,const char* message){if(!condition)throw std::runtime_error(message);}
 MovementExecutionSettings settings(double step=.05){return {1e-7,1e-7,1e-7,step,1<<16};}
-rgn::studio::simulation::ForceBodySettings physics(double scale=1){return {2,1000*scale,20*scale,20*scale,1e-7,1e-7,1e-7,1<<16};}
+rgn::studio::simulation::ForceBodySettings physics(double scale=1){return {2,1000*scale,20*scale,20*scale,1e-7,1e-7,1e-7,1<<16,rgn::studio::simulation::ForceConstraint::support,1e-7};}
 MovementState initial(){return {{1,0,0},{},MovementSupport{1},0};}
 MovementRequest walking(){return {initial(),{{3,0,0},{},MovementSupport{1},0},{1},1};}
 MovementCandidate candidate(GroundScene& scene,const MovementModel& model,MovementRequest request,WorkBudget& work){

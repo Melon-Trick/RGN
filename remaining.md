@@ -30,8 +30,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   l'[autorité commune des phases](docs/kernel.md#sequence-authority) est qualifiée
   avec jonctions non stationnaires et interruptions sur l'hôte supporté de test.
   Le [premier builder commun](docs/kernel.md#navigation-composition) relie désormais
-  ces services à une autorité native Ground/Volume. Arrêt aérien et raccord du vol
-  à Studio restent ouverts dans T12.
+  ces services à une autorité native Ground/Volume. L'[arrêt aérien et le maintien
+  natifs](docs/studio.md#free-control-native) sont qualifiés dans l'hôte physique
+  de développement ; le raccord du vol à l'interface Studio reste ouvert dans T12.
   Le backend privé de génération Ground et son propriétaire mémoire sont
   [validés dans leur périmètre](docs/kernel.md#ground-backend) ;
   la [façade publique Ground et son adaptation à A*](docs/kernel.md#ground-public-t08)
@@ -50,6 +51,12 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   aller/retour/interruption, édition admise après arrêt et nouvelle demande,
   refus/révisions/quotas et profil conservé. [Fin de T10](docs/studio.md#scene-edits),
   dans l'hôte coplanaire ; pas de qualification Volume/vol, Minecraft ou multi-agent.
+- [x] Qualifier la première tranche native Volume : détour 3D sous gravité,
+  commandes et observations, interruption sans support, maintien après arrivée/
+  arrêt, révisions et quotas. [Composition commune](docs/kernel.md#navigation-composition)
+  et [hôte physique qualifié](docs/studio.md#free-control-native), avec leurs limites
+  de force/gravité/corps explicites. Cette tranche n'est pas la scène Volume visible
+  de Studio, une physique Minecraft ou une qualification multi-agent.
 - [ ] Choisir ensemble le contrat et la génération des bindings, leurs coûts,
   durées de vie, callbacks et garanties de parité.
 - [ ] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
@@ -68,9 +75,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   jonctions complètes, sans duplication de physique ni perte des garanties de corps.
   [Préparation](docs/kernel.md#movement-phases), [autorité d'exécution, jonctions
   non stationnaires et interruption](docs/kernel.md#sequence-authority) qualifiées
-  sur l'hôte supporté de test. L'arrêt aérien et les modèles physiques d'autres
-  hôtes exigent leur propre qualification ; ni vol observé ni Studio multi-phase
-  ne sont annoncés par ce lot.
+  sur l'hôte supporté de test. L'[arrêt aérien](docs/studio.md#free-control-native)
+  dispose ensuite de sa qualification native ; les modèles physiques d'autres
+  hôtes et Studio multi-phase restent à qualifier.
 - [x] Qualifier les builders C++ de composition : corps, géométrie/requêtes hôtes,
   mouvements, configuration et choix des services réels, sans option factice.
   [Première surface native qualifiée](docs/kernel.md#navigation-composition) pour
