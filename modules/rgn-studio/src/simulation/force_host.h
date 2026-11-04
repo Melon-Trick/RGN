@@ -35,12 +35,20 @@ struct ForceBodySettings {
 struct ForceMotion {
     Vec3 position,velocity,acceleration,jerk;
     double originTime{};
+    bool stationary()const noexcept{return velocity==Vec3{}&&acceleration==Vec3{}&&jerk==Vec3{};}
     MovementSample sample(double time) const {
+        // Exact constant polynomial, never a tolerance-based frozen body. Fixed
+        // 3D data: O(1) time/temporary/retained storage, no allocations. World,
+        // body sweep and budget checks still belong to the caller and are not
+        // cached/skipped. Excludes those callback/allocator costs.
+        if(stationary()&&std::isfinite(time)&&std::isfinite(originTime))return {position,{},{},0};
         const auto t=time-originTime,t2=t*t*.5,t3=t*t*t*(1./6);
         return {position+velocity*t+acceleration*t2+jerk*t3,
             velocity+acceleration*t+jerk*(t*t*.5),acceleration+jerk*t,0};
     }
     std::optional<Aabb> bounds(double begin,double end) const {
+        if(!std::isfinite(begin)||!std::isfinite(end)||!std::isfinite(originTime)||begin>end)return {};
+        if(stationary())return Aabb::fromCorners(position,position); // Exact whole-interval bound; body extent is added by geometry queries.
         using namespace rgn::interval_detail;
         const Interval t{down(begin-originTime),up(end-originTime)};
         const auto t2=mul(mul(t,t),{.5,.5}),t3=mul(mul(mul(t,t),t),{1./6,1./6});

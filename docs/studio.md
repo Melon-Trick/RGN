@@ -538,3 +538,36 @@ collisions. Un freinage infaisable reste refusé. Cette tranche ne qualifie pas
 Minecraft, la naturalité, le multi-agent, les stratégies restantes ou toutes les
 dimensions. T12 continue par la scène Volume éditable et visible de Studio,
 avec le builder et l'hôte partagés ; pas de nouveau moteur par démonstration.
+
+### Optimisation de la trajectoire stationnaire exacte
+
+Le profil précédent mène à une identité simple : si vitesse, accélération et
+jerk sont exactement nuls, le polynôme est constant. ForceMotion renvoie alors
+directement son état et sa borne ponctuelle, après vérification des temps finis
+et de l'intervalle valide. Aucun seuil de vitesse ni approximation : une vitesse
+de `1e-12` conserve la voie générale. Les requêtes ajoutent toujours l'étendue du
+corps et contrôlent monde, couverture, révisions et budget à chaque tick.
+O(1) temps et mémoire, sans allocation ; coût des requêtes géométriques/callbacks
+exclu, comme commenté dans le code. Alternatives écartées : geler le corps sans
+tick ou conserver un cache géométrique périmable. S18/S52/S57 sont les trois
+références indépendantes pour interfaces, bornes numériques et dynamique ;
+l'égalité du polynôme constant reste une identité mathématique.
+
+[Comparaison conservée](evidence/free-control-stationary.zip), baseline dans
+l'[archive précédente](evidence/free-control.zip). Même compilateur/configuration,
+kernel importé, 16 384 simulations et compteurs exacts : 2 621 440 crédits,
+786 432 pas. Trois mesures natives après : 1,055180 / 1,039870 / 1,062188 s,
+médiane 1,055180 s contre 1,860404 s avant, soit **43,28 % de temps en moins**
+sur ce workload Debug sans obstacles uniquement. Cela ne mesure pas le gain
+du produit, du renderer ou d'une scène chargée.
+
+FlameGraph après inspecté : 217 samples, poids 1 090 452 125 ns ; bounds 29,95 %
+et idleTick 31,80 % inclusifs. Les parts ne s'additionnent pas et l'absence de
+sample n'est pas un coût nul. Brut 959 452 octets sous les mêmes limites et supprimé
+après conversion ; pilotes, empreintes, piles pliées, SVG/PNG et logs conservés.
+Les sources avant sont archivées, les sources après correspondent aux empreintes
+du profil. Régression ciblée : cinq forces et parcours natif navigation sur
+Windows/Linux, puis les mêmes catégories sous ASan/UBSan Linux. Les tests ajoutent
+borne exacte à grande coordonnée, temps invalides et petite vitesse non nulle ;
+les tests de collisions/éditions/budgets restent passants. Aucun autre composant
+inchangé n'est relancé pour cette seule optimisation.

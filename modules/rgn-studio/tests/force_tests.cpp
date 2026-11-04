@@ -75,6 +75,10 @@ void stopping(){
         require(f.host.appliedForce()==f.world.gravity()*(-f.config.mass),"holding force already selected at interruption release");}
 }
 void maintenance(){
+    {ForceMotion constant{{1e12,-1e12,7},{},{},{},0};const auto box=constant.bounds(-10,1e6);
+        require(box&&box->minimum()==constant.position&&box->maximum()==constant.position&&constant.sample(1e6).position==constant.position,"exact whole-interval stationary bound");
+        require(!constant.bounds(1,0)&&!constant.bounds(0,std::numeric_limits<double>::infinity()),"invalid stationary intervals still refused");
+        constant.velocity={1e-12,0,0};require(!constant.stationary(),"no near-zero approximation or tolerance shortcut");}
     for(Vec3 gravity:std::array{Vec3{0,-10,0},Vec3{2,-6,3},Vec3{}}){Fixture f({3,4,0},gravity);require(f.begin().status==ExecutionReceiptStatus::applied,"free fixture begin");
         f.requestStop();f.finishStop();f.execution.reset();f.model.reset();const auto settled=f.host.snapshot();
         for(unsigned i=0;i<40;++i)f.host.idleTick(.125,f.physical);
