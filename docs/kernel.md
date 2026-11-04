@@ -2481,3 +2481,93 @@ arrêt observé avant remplacement, deltas locaux, remesh et nouveaux ancrages
 gardent leurs contrats/qualifications. Ce test répare avant engagement, il ne
 change pas magiquement le départ fixe de LPA*. D* Lite/D* et le multi-agent
 restent ouverts ; aucune option publique fictive n'est ajoutée à NavigationBuilder.
+
+<a id="volume-incoming-variants"></a>
+## Réutilisation des options entre variantes de départ Volume — T15
+
+**Problème mesuré et décision.** La flamme native précédente révélait un
+accès entrant coûteux : le voisinage et toutes les options étaient réénumérés
+pour chaque variante d'un même prédécesseur géométrique. La source fixe donne
+à ces variantes la même position ; seules vitesse et hostState diffèrent.
+L'ordre des voisins/variantes de destination/choix et les filtres de distance
+ne dépendent pas de ces deux champs de départ. On peut donc générer une fois
+ces options, puis restituer les variantes de départ pour les seules propositions
+visant la cible. Aucun candidat physique ni résultat de validation n'est partagé.
+
+**Invariant et garanties.** Le slot d'une option est identique entre variantes
+de départ. L'action demeure `from*maximumProposalsPerState+slot`, avec le même
+from/target, modèle, durée, corps et états canoniques complets. Une cellule
+reprend la position/support de sa variante 0, et vitesse/hostState de la table
+pour chaque autre variante. L'ancrage conserve son unique requête exacte.
+Les révisions du modèle sont vérifiées après chaque publication ; un changement
+arrête la source avant la variante suivante. Le premier false arrête l'appel.
+La limite de propositions est toujours vérifiée par l'énumérateur original,
+y compris sur les options qui ne ciblent pas l'état demandé. L'ordre entrant
+peut changer (il n'était pas garanti) ; LPA* trie déjà les arcs par identité.
+
+Pour P prédécesseurs, Gᵢ coût de génération sortante d'une variante canonique,
+V variantes et I sorties entrantes réelles : temps propre `O(Σ Gᵢ + I)` au lieu
+de `O(Σ V*Gᵢ)`, génération seulement. Gᵢ conserve ses parcours de faces,
+profondeur, variantes de destination, tris et choix. Scratch `O(P+K+D)`, config
+retenue `O(V+C)` inchangés ; une copie de proposition locale `O(1)` sur la pile.
+Coûts des callbacks/physique/allocateurs exclus de ces coûts propres, sans
+promesse de mémoire totale constante. Aucun cache de cellules/arêtes, nouvel
+index inverse, relance ou augmentation de grant. Les commentaires locaux
+expliquent hypothèses, travail et mémoire.
+
+Alternatives : garder un cache de voisinages/d'arêtes avec résidence et
+invalidations, ou diminuer les variantes déclarées. La première demanderait des
+quotas supplémentaires ; la seconde changerait les possibilités de l'utilisateur.
+Fondements relus : S18 Per.6 pour mesurer les performances, S78 pour incidence
+entrante/coût de stockage, S03 pour la validation physique propre à l'hôte.
+Trois travaux distincts ; aucun ne prouve cet invariant RGN à notre place.
+
+**Qualification et comparaison.** L'oracle est enrichi **avant** la modification
+native : variantes 1/2/4, vitesses et hostState distincts, horizons 0/2/100,
+feuilles inégales, IDs opaques et visites variables. Les propositions entrantes
+sont comparées exhaustivement aux sorties et à leurs descriptions originales.
+Les quatre configurations gardent respectivement 1 352/1 352/600/9 504
+propositions, avec les mêmes IDs, requêtes, modèles et durées. V=1 conserve
+également ses 277 459 crédits dans cet oracle. Le test du modèle modifié
+pendant l'émission confirme stale avant la variante suivante.
+
+Sept CTests passent par OS (trois graphes, trois régressions Volume, package),
+trois catégories ASan/UBSan Linux, deux consommateurs installés et cinq
+contrôles structurels. Pas de campagne des composants inchangés. Arbres/SDK
+existants réutilisés. Les refus de travail/allocation, arrêt sur false et
+révisions restent vérifiés ; aucune assertion de sûreté supprimée.
+
+| Même parcours de réparation natif | Avant | Après |
+| --- | ---: | ---: |
+| Crédits de l'épisode final Volume, préparation/exécution incluses | 3 192 567 | 1 980 109 |
+| Pic PMR demandé du parcours Volume | 31 108 octets | 31 108 octets |
+| Crédits / pas physiques du contrôle Ground | 1 485 / 16 | 1 485 / 16 |
+| Coût / pas physiques Volume | 8 / 64 | 8 / 64 |
+| Médiane native Debug du scénario complet | 2,145 s | 1,550 s |
+
+La comparaison vérifie aussi tous les états/actions/coûts de préfixe du chemin
+et le même pic PMR Ground (39 918 octets). Réduction de crédits Volume 37,98 %,
+temps médian observé du scénario complet −27,75 %. Le contrôle du graphe reste
+120 octets. Ni RSS total, pile, métadonnées d'allocateur ni mémoire de l'hôte
+ne sont confondus avec les octets PMR suivis. Les crédits de l'oracle complet
+incluent également describe() : leur diminution n'est pas la même métrique que
+celle de l'épisode de réparation.
+
+**Protocole de performance.** Même source de fixture compilée, entrées, GCC 13.3,
+flags Debug et outils épinglés ; trois runs natifs non instrumentés par phase,
+puis une capture cpu-clock:u 199 Hz/DWARF 4 096 pour chacune. Un seul fichier
+runtime change, volume_source.cpp. Le test supplémentaire de refus de modèle
+est dans un autre exécutable, pas dans le benchmark. Le comparateur vérifie
+ces empreintes, les sorties exactes hors compteurs de travail, les coûts,
+chemins et pics. Les timings incluent fixtures, trois épisodes, Dijkstra frais,
+préparation et application physique : pas le seul LPA*, pas une preuve statistique
+ou une garantie Release/multi-agent. Les flammes montrent des poids inclusifs,
+pas des pourcentages de gain à additionner.
+
+Deux jeux de sorties possédés, brut temporaire plafonné à 8 Mio puis supprimé
+(1 928 496 / 1 294 148 octets). Aucun SDK/binaire copié. Aperçus/SVG et mesures
+avant/après conservés dans les [preuves bornées : 786 373 octets](evidence/volume-incoming.zip).
+
+**Suite.** Revenir au raccord haut niveau de la session, à ses inputs et à
+l'autorité physique existante. La suppression d'une redondance mesurée ne ferme
+ni T15, ni remesh/deltas locaux/mouvements de départ, D* Lite/D* ou multi-agent.

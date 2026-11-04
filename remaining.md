@@ -114,6 +114,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [Assemblage physique commun](docs/kernel.md#path-preparation) extrait et testé
   avec chemins statiques/réparés, sans recopier leur préparation ou inventer des
   correspondances d'IDs. La qualification native fixe ne ferme pas toute la famille.
+  [Accès entrant Volume optimisé et mesuré](docs/kernel.md#volume-incoming-variants) :
+  suppression d'une réénumération entre variantes, sans cache retenu, mêmes
+  propositions/chemins et physique ; raccord haut niveau toujours ouvert.
 - [ ] Qualifier les mêmes contrats en 2D, 2,5D et 3D, y compris repères, corps,
   relief/niveaux, capacités et transitions de domaine supportées. Les tests Ground
   coplanaires et Volume ne suffisent pas à cocher l'ensemble.

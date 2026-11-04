@@ -351,38 +351,37 @@ reste à approfondir avant de qualifier toute la navigation incrémentale.
 
 ### Prochaine action
 
-**Priorité mesurée — accès entrant Volume.** La capture native retient beaucoup
-de piles Source::incoming et Source::neighbors. Comparer avant/après sur le même
-workload, pas à l'ancien profil statique différent. Examiner la réénumération
-des mêmes voisins pour chaque variante d'un prédécesseur géométrique : ses
-positions/voisins/options de génération ne dépendent pas de la vitesse/hostState
-de départ. Un ordinal dépend des positions/choix et des variantes de destination,
-pas de la variante de départ. Exploiter cet invariant pourrait retirer un
-facteur V de réénumération sans cache d'arêtes ou matrice inverse ; le prouver
-contre les propositions originales et les IDs opaques avant d'annoncer un gain.
+La [redondance entrante Volume](docs/kernel.md#volume-incoming-variants) est
+retirée et mesurée : même fixture compilée avant/après, propositions et chemins
+identiques, même pic PMR ; crédits d'épisode Volume −37,98 %, médiane du scénario
+Debug −27,75 %. Sept tests ciblés par OS, trois catégories instrumentées et les
+consommateurs passent. Ces preuves restent dans docs/, pas une qualification
+universelle ou une raison de repousser indéfiniment le raccord produit.
 
-Conserver les modèles, from/target/action, plafonds de propositions, refus,
-révisions et arrêt au premier false. Les callbacks physiques restent dirigés et
-chaque variante reçoit sa véritable requête initiale. Commenter coûts temps,
-scratch/résidence et exclusions. Fondements S66/S67/S78 pour incidence/identités,
-S18/S03/S74 pour propriété/validation ; l'invariant et les mesures sont RGN,
-aucune documentation externe ne prouve cette optimisation spécifique.
-Scope à fixer avant la modification : volume/repair/resources des graphes,
-génération/validité/ressources volume-movement et package sur deux OS ; les trois
-catégories graphes correspondantes instrumentées Linux. Réutiliser arbres/SDK.
-Les [preuves initiales](docs/kernel.md#movement-graph) gardent le point de comparaison.
+**Priorité — composition haut niveau de la session.** Auditer NavigationBuilder,
+NavigationConfiguration, MovementSearchGraph et l'autorité existante pour
+proposer le raccord C++ concret de P08/U19 : génération native, choix de vraie
+stratégie, grants explicites, réparation puis préparation commune. Éviter que
+l'hôte reconstruise manuellement phases/IDs ou possède les tables du solveur.
+Pas de second moteur, configurateur concurrent ou option factice.
 
-Raccorder P08 dans les propriétaires existants : factoriser l'assemblage et la
-préparation de NavigationPlan sans les copier ; établir les graphes canoniques
-Ground/Volume, leurs IDs/actions sémantiques et les deltas effectivement complets.
-Un ordinal régénéré sans correspondance impose toujours requiresRestart.
-Vérifier les bornes numériques avant toute promesse de généralité. S01/S03/S18
-pour pipeline/validité/ownership, S66/S67/S75 pour graphe et réparations ; comparer
-adaptateurs de vues immuables, index partagé et remplacement explicite.
+Préciser avant codage public la propriété transitive des inputs : mesh/Volume,
+sampler, modèles/programmes, monde et ressources. Une source shared_ptr ne
+possède pas automatiquement ses dépendances empruntées. Distinguer la vue de
+planning immuable nécessaire aux réparations et le monde observé/courant de
+l'autorité ; un ancien snapshot ne peut valider silencieusement le monde réel
+modifié. Comparer aux propriétaires et capacités existants, sans inventer une
+copie générique d'un MovementWorld polymorphe. Sources S18/S03/S74 pour vies et
+physique ; S66/S67/S70 pour mises à jour, versions et limites de publication.
+Si une nouvelle décision majeure sort de P01–P08, préparer une proposition
+sourcée concrète pour revue ; ne pas redemander l'accord déjà acquis.
 
-Définir le scope du seul raccord modifié avant codage ; vérifier revalidation
-du corps/jonctions/révisions, arrêt physique observé avant remplacement engagé,
-et refus sans fallback. Garder les réglages publics et les owners communs.
-Un FlameGraph opté/borné sur le parcours réel éclairera les coûts ; aucune
-campagne de Studio inchangé. Documenter chaque unité dans docs/, commit/push.
-T15 et l'objectif global restent actifs ; pas de journal de tâches closes ici.
+Conserver les limites réelles de LPA* : ancrages fixes, nouvelle source sans
+correspondance = restart ; aucun remplacement implicite d'une action engagée.
+Configurer/qualifier les refus, profils, révisions, quotas et vies avant/pendant
+préparation, puis admission et arrêt observé là où supportés. Définir le scope
+du seul raccord modifié avant codage ; pas de campagne Studio inchangé.
+Conserver FlameGraph pour les parcours réels, sans transformer les pourcentages
+de piles inclusifs en promesses de vitesse. Les limites numériques générales
+et D* Lite/D* restent à traiter dans la famille demandée. Documenter chaque unité
+dans docs/, commit/push ; T15 et l'objectif global restent actifs.

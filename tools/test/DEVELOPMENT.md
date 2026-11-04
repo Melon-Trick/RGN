@@ -386,3 +386,14 @@ package ; soit quinze CTests par OS. Regex direct :
 Linux instrumente les cinq catégories de `rgn.movement-graph-sanitized`.
 Réutiliser SDK/consommateurs/arbres. Les versions partagent une même source
 canonique ; les tests ne prouvent aucune correspondance après remesh.
+
+Optimisation des variantes de prédécesseurs Volume T15 : trois catégories
+graphes `volume repair resources`, trois `volume-movement` `generation validity
+resources` et package, soit sept tests par OS :
+`^rgn\.(movement-graph-(volume|repair|resources)$|volume-movement-(generation|validity|resources)$|kernel-build-contract$)`.
+Linux instrumente les trois catégories graphes correspondantes. Avant mesure,
+enrichir l'oracle de propositions avec V=1/2/4, hostState/vitesses distincts et
+horizons de génération différents ; conserver les mêmes fixtures compilées
+pour les deux captures comparables de `repair`. Pas de nouveau cache retenu,
+de rebuild provider ou de SDK copié. Les sorties exactes/actions/états/coûts,
+mémoire et crédits se comparent séparément du timing Debug et des flammes.

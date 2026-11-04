@@ -172,6 +172,12 @@ void validity(){
     auto model=std::make_shared<Model>(scene.model);const std::array<MovementChoice,1> choices{{{model,100,scene.durations}}};auto source=build(scene.variants,choices);WorkContext context{work,scene.memory};
     struct Change final:MovementTransitionSink{Model& model;explicit Change(Model& model):model(model){}bool offer(const MovementTransition&)override{++model.version.revision;return true;}} change(*model);
     require(source.source->expand({0},change,context)==SearchSourceStatus::stale,"model mutation during emission invalidates source");require(source.source->state({0},context).status==SearchSourceStatus::stale,"obsolete source cannot resume");
+    const std::array<VolumeMovementVariant,2> multiple{{{{},0},{{.25,0,0},1}}};auto incomingModel=std::make_shared<Model>(scene.model);
+    const std::array<MovementChoice,1> incomingChoices{{{incomingModel,100,scene.durations}}};auto incoming=build(multiple,incomingChoices);
+    struct ChangeIncoming final:MovementTransitionSink{Model& model;unsigned cells{};explicit ChangeIncoming(Model& model):model(model){}
+        bool offer(const MovementTransition& row)override{if(row.from.value>=2){++cells;++model.version.revision;}return true;}} incomingChange(*incomingModel);
+    require(incoming.source->incoming({1},incomingChange,context)==SearchSourceStatus::stale&&incomingChange.cells==1
+        &&incoming.source->state({0},context).status==SearchSourceStatus::stale,"incoming model mutation stops before publishing the next departure variant");
     struct Reenter final:MovementTransitionSink{MovementSource& source;WorkContext& context;bool metadata;Reenter(MovementSource& source,WorkContext& context,bool metadata):source(source),context(context),metadata(metadata){}bool offer(const MovementTransition&)override{if(metadata)static_cast<void>(source.exhaustionStatus());else static_cast<void>(source.state({0},context));return true;}};
     for(bool metadata:{false,true}){auto recursive=scene.source(work);Reenter reenter(*recursive.source,context,metadata);
         require(recursive.source->expand({0},reenter,context)==SearchSourceStatus::invalid&&recursive.source->state({0},context).status==SearchSourceStatus::invalid,"ignored recursive source/metadata fault stays latched");}

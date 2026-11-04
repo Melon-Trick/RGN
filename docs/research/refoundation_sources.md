@@ -170,5 +170,12 @@ parmi tous les chemins dont le total arrondi final coïncide. Un test natif
 expose cette différence ; l'oracle entier et ce cas numérique ont des objectifs
 distincts. S77 ne transforme pas ce constat en preuve générale de l'adaptation.
 Les sections de docs/kernel.md distinguent qualification sur graphes,
-contrats hôtes et raccord physique encore absent. Aucun résultat de bibliothèque
+contrats hôtes et raccords physiques dans leur périmètre qualifié. Aucun résultat de bibliothèque
 citée n'est présenté comme mesure de notre implémentation.
+
+Relecture pour l'optimisation des variantes entrantes : S18 Per.6 demande des
+mesures pour les affirmations de performance ; S78 motive la capacité entrante
+distincte et le compromis de stockage, S03 maintient la validation physique.
+La réutilisation du slot entre variantes de même position est un invariant
+analysé/testé dans RGN, pas un théorème emprunté à ces références. Les captures
+Debug comparables ne qualifient ni une Release ni l'ensemble du produit.

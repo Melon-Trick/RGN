@@ -136,20 +136,34 @@ public:
         return run(context,[&](WorkContext& local){
             static_cast<void>(resolve(target,local));if(target.value==0)return;
             const auto predecessors=neighbors(target,local,true);
-            // P predecessor leaves/anchors, V variants, K outgoing neighbors,
-            // C options: sum over P*V of outgoing enumeration O(K*V*(D+C))
-            // plus its sort/faces, O(P+K+D) peak scratch. Replay keeps the EXACT
-            // original action ordinals/caps; no O(all world cells) scan or
-            // retained inverse edge matrix. Physics/sink/allocator costs extra.
+            // P predecessor leaves/anchors, V variants, G the original outgoing
+            // generation O(K*V*(D+C)) plus sorting/faces, I actual emitted rows:
+            // sum over P of O(G+I), removing a V factor from GENERATION only.
+            // A cell's departure variants have identical position/neighbors,
+            // distance filters and target/choice order. Thus the slot is
+            // invariant; only departure ID/velocity/hostState change. Anchors
+            // retain their exact single request. No physical result is reused.
+            // Same O(P+K+D) scratch/retained config, O(1) local row copy, no
+            // inverse matrix/cache. Physics/sink/allocator costs are additional.
             for(const auto geometric:predecessors){
                 const auto count=geometric.value==0?1:variants.size();
-                for(std::size_t variant=0;variant<count;++variant){
-                    const SearchState from=geometric.value==0?SearchState{0}:SearchState{2+(geometric.value-2)*variants.size()+variant};
-                    enumerate(from,local,[&](const MovementTransition& proposal){
-                        if(proposal.target!=target)return;
-                        const auto accepted=sink.offer(proposal);healthy(local);require(accepted,Status::invalid);
-                    });
-                }
+                const SearchState first=geometric.value==0?SearchState{0}:SearchState{2+(geometric.value-2)*variants.size()};
+                enumerate(first,local,[&](const MovementTransition& proposal){
+                    if(proposal.target!=target)return;
+                    const auto revision=proposal.model->revision();
+                    const auto emit=[&](const MovementTransition& row){
+                        const auto accepted=sink.offer(row);healthy(local);require(accepted,Status::invalid);
+                        require(row.model->revision()==revision,Status::stale);
+                    };
+                    emit(proposal);
+                    const auto slot=proposal.action.value-first.value*limits.maximumProposalsPerState;
+                    for(std::size_t variant=1;variant<count;++variant){
+                        require(local.work.consume(1),Status::workLimit);auto row=proposal;
+                        row.from={first.value+variant};row.action={row.from.value*limits.maximumProposalsPerState+slot};
+                        row.request.initial.velocity=variants[variant].velocity;row.request.initial.hostState=variants[variant].hostState;
+                        emit(row);
+                    }
+                });
             }
         });
     }

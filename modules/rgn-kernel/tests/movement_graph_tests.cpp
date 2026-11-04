@@ -83,16 +83,20 @@ struct VolumeFixture {
     Memory memory;RefinedEmpty geometry;std::unique_ptr<Volume> volume;std::unique_ptr<OpaqueVolume> opaque;
     std::shared_ptr<MovementSource> source;std::vector<SearchState> ids;
     const MovementState initial{{1,2,2},{},{},0},terminal{{7,2,2},{},{},0};
-    explicit VolumeFixture(std::uint32_t mask=0){
+    explicit VolumeFixture(std::uint32_t mask=0,std::span<const VolumeMovementVariant> declared={},std::span<const double> horizons={}){
         WorkBudget work(credits);auto built=SparseVolumeBuilder().build(geometry,{*Aabb::fromCorners({0,0,0},{8,8,8}),{}, {31,1}},
             VolumeSettings(2),{1<<20,1<<22,1024},work,memory);require(bool(built.volume),"native sparse Volume");volume=std::move(built.volume);
         opaque=std::make_unique<OpaqueVolume>(*volume,mask);
-        const std::array<VolumeMovementVariant,2> variants{{{{},0},{{.25,0,0},0}}};
-        const std::array<double,2> times{2,3};const std::array<MovementChoice,1> choices{{{model(true),100,times}}};
+        const std::array<VolumeMovementVariant,2> defaults{{{{},0},{{.25,0,0},0}}};
+        const auto variants=declared.empty()?std::span<const VolumeMovementVariant>(defaults):declared;
+        const std::array<double,1> defaultHorizon{100};if(horizons.empty())horizons=defaultHorizon;
+        const std::array<double,2> times{2,3};std::vector<MovementChoice> choices;const auto profile=model(true);
+        for(const auto horizon:horizons)choices.push_back({profile,horizon,times});
         auto generated=buildVolumeMovementSource(*opaque,initial,terminal,variants,choices,{1},{1<<20,1<<20,1024},{32,1},work,memory);
         require(bool(generated.source),"native Volume proposals");source=std::move(generated.source);ids={{0},{1}};
-        struct Collect final:VolumeCellSink{std::vector<SearchState>& ids;explicit Collect(std::vector<SearchState>& ids):ids(ids){}
-            bool offer(const VolumeCell& cell)override{if(cell.region==VolumeRegion::free)for(std::uint64_t v=0;v<2;++v)ids.push_back({2+std::uint64_t(cell.id.value)*2+v});return true;}} collected{ids};
+        struct Collect final:VolumeCellSink{std::vector<SearchState>& ids;std::uint64_t variants;
+            Collect(std::vector<SearchState>& ids,std::uint64_t variants):ids(ids),variants(variants){}
+            bool offer(const VolumeCell& cell)override{if(cell.region==VolumeRegion::free)for(std::uint64_t v=0;v<variants;++v)ids.push_back({2+std::uint64_t(cell.id.value)*variants+v});return true;}} collected{ids,variants.size()};
         WorkContext context{work,memory};require(opaque->visit(opaque->bounds(),collected,1<<20,context).status==VolumeStatus::ready,"fixture canonical Volume IDs");
     }
 };
@@ -115,7 +119,7 @@ void incidence(MovementSource& source,std::span<const SearchState> ids,Memory& m
             const auto decoded=source.describe(e.action,context);require(decoded.transition&&key(*decoded.transition)==key(e),"incoming action reproduces via original describe");}}
     require(actual.size()==expected.size()&&!actual.empty(),"all and only forward proposals appear in reverse incidence");
     require(memory.live==resident,"no retained inverse matrix/cache");
-    std::printf("native incidence states=%zu proposals=%zu work=%llu\n",ids.size(),actual.size(),static_cast<unsigned long long>(work.used()));
+    std::printf("native incidence states=%zu proposals=%zu work=%llu retained=%zu peak=%zu\n",ids.size(),actual.size(),static_cast<unsigned long long>(work.used()),resident,memory.peak);
 }
 std::shared_ptr<rgn_tests::BoxWorld> world(std::uint64_t epoch,bool blocked){
     auto result=std::make_shared<rgn_tests::BoxWorld>();result->version={7,epoch};result->half={.1,.1,.1};
@@ -127,7 +131,11 @@ void volume(){for(auto mask:{0U,0x40000000U}){VolumeFixture fixture(mask);incide
     WorkBudget work(credits);WorkContext context{work,fixture.memory};Proposals empty;
     require(fixture.source->incoming({0},empty,context)==SearchSourceStatus::ready&&empty.values.empty(),"initial anchor has no predecessors");
     require(fixture.source->expand({1},empty,context)==SearchSourceStatus::ready&&empty.values.empty(),"terminal anchor has no successors");
-    if(mask)require(fixture.source->presence({2},context).status==SearchSourceStatus::invalid,"opaque resolution failure is not silently absence");}}
+    if(mask)require(fixture.source->presence({2},context).status==SearchSourceStatus::invalid,"opaque resolution failure is not silently absence");}
+    const std::array<VolumeMovementVariant,4> variants{{{{},0},{{.25,0,0},1},{{0,.5,0},2},{{0,0,-.5},42}}};
+    const std::array<double,3> horizons{0,2,100};
+    for(const auto count:{1U,4U}){VolumeFixture varied(0x40000000U,std::span(variants).first(count),horizons);incidence(*varied.source,varied.ids,varied.memory);}
+}
 struct Contacts final:GroundContacts{
     bool flight;explicit Contacts(bool flight):flight(flight){}double plane()const noexcept override{return flight?-100:0;}
     std::optional<MovementSupport> contact(Vec3,Vec3)const override{return flight?std::nullopt:std::optional(MovementSupport{1});}
@@ -174,8 +182,11 @@ template<class Fixture>void repaired(Fixture& fixture,bool flight){
     }
     require(execution.report().phase==ExecutionPhase::completed&&!host.snapshot().owner
         &&(host.snapshot().state.position-fixture.terminal.position).length()<=1e-6,"repaired native route reaches observed destination");
-    std::printf("native repaired %s states=%zu episode=%llu work=%llu physics_steps=%llu\n",flight?"Volume":"Ground",fixture.ids.size(),
-        static_cast<unsigned long long>(report.episode),static_cast<unsigned long long>(grant->used()),static_cast<unsigned long long>(host.physicsSteps));
+    std::printf("native repaired %s states=%zu episode=%llu work=%llu physics_steps=%llu peak_bytes=%zu cost=%a path=",flight?"Volume":"Ground",fixture.ids.size(),
+        static_cast<unsigned long long>(report.episode),static_cast<unsigned long long>(grant->used()),static_cast<unsigned long long>(host.physicsSteps),fixture.memory.peak,report.search.cost);
+    for(const auto& step:path){std::printf("%llu/",static_cast<unsigned long long>(step.state.value));
+        if(step.action)std::printf("%llu",static_cast<unsigned long long>(step.action->value));else std::printf("root");std::printf("/%a;",step.cost);}
+    std::puts("");
 }
 void repair(){GroundFixture ground;repaired(ground,false);VolumeFixture volume;repaired(volume,true);}
 void resources(){
