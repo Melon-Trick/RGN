@@ -216,11 +216,14 @@ les modifications inconnues et les versions actives ne sont pas mutées.
 
 Fondements : S69/S70/S18 pour la résolution ; S03/S11/S68 pour validité/coût ;
 S18/S55/S03 pour versions et interruption ; S18/S72/S73 pour ownership et mémoire.
-Alternatives et limites restent dans la tâche T13 et le catalogue des sources.
+Alternatives et limites sont conservées dans les propriétaires
+[kernel](kernel.md#movement-profile-resolution),
+[Studio](studio.md#movement-profiles) et le catalogue des sources.
 Cet accord autorise l'implémentation ; il ne qualifie pas le catalogue à lui seul.
 L'utilisateur confirme aussi le contrat détaillé P01–P06 : « Oui, implémente ce
 contrat ». Le [catalogue et la résolution native](kernel.md#movement-profile-resolution)
-ont leur qualification ciblée ; Studio et le retrait du registre restent T13.
+ont leur qualification ciblée ; la consommation Studio et le retrait du registre
+terminent ensuite T13. Les autres familles gardent leurs qualifications propres.
 
 ### Cinq catégories proposées pour la réalisation
 

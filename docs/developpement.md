@@ -74,6 +74,10 @@ sont ensuite qualifiés dans leur hôte physique de développement. T12 termine 
 [raccord au Studio commun](studio.md#volume-studio), avec scène Volume éditable,
 provider substituable et preuves ciblées ; Minecraft reste ouvert. Aucune qualification multi-agent
 n'est déduite de Ground ou d'un graphe de points.
+T13 termine ensuite [catalogue et profils natifs](kernel.md#movement-profile-resolution),
+puis leur [consommation Studio](studio.md#movement-profiles) et le retrait de
+MovementRegistry. Contrats, décisions, preuves et limites restent dans ces deux
+propriétaires ; objectif.md passe à la stratégie statique suivante, sans journal.
 Le dépôt distant est privé, constaté avec `gh repo view Melon-Trick/RGN
 --json isPrivate,visibility,url`. Ce constat de visibilité ne modifie aucune
 licence existante et ne publie pas un nouveau kernel.
