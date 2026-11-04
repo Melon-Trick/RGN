@@ -4,6 +4,12 @@ RGN prépare un petit kernel C++ de navigation multi-agent : mouvements fournis
 par l’hôte, comportements naturels, configuration commune et par profil,
 stratégies enregistrables et faible mémoire, y compris à très longue distance.
 Minecraft sera le premier hôte d’essai ; le noyau restera générique.
+La cible est une API de builders C++ haut niveau : l'hôte décrit corps,
+mouvements et monde 2D/2,5D/3D ; RGN compose recherche, smoothing, steering,
+évitement/ORCA et coordination. Dijkstra, A*, LPA*, D* Lite et D* font partie
+du périmètre demandé. Ces services ne sont pas tous implémentés ; la correction
+des [frontières déclaratives](docs/navigation.md#précision-utilisateur--déclarations-et-builders)
+précède l'extension des démonstrations.
 
 **L’ancien moteur et ses bindings Java sont supprimés. Le socle de build est
 [qualifié dans son périmètre](docs/build.md) ; le [shell Studio](docs/studio.md)

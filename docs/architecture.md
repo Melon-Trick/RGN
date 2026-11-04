@@ -117,6 +117,25 @@ possède son fichier ; ses calculs communs ne sont pas dupliqués. Les modèles
 hôtes sont enregistrés via un contrat de mouvement, pas copiés dans chaque moteur
 de recherche. Aucun enum géant ni orchestrateur avec une branche par algorithme.
 
+**Précision utilisateur du 4 novembre : builders et composition.** La surface
+habituelle est constituée de builders C++ haut niveau : corps/géométrie, requêtes
+hôtes, déclarations de mouvements, configuration et sélection des services.
+Le kernel interprète et compose des primitives, recherche, smoothing, steering,
+évitement/ORCA et coordination selon leurs capacités réelles. Les noms walk/jump/
+dash appartiennent aux déclarations hôtes ; les prototypes nommés actuellement
+exposés par le kernel sont à remplacer, sans conserver leurs factories comme API
+produit. Les callbacks de modèle restent une extension avancée, pas le passage
+obligatoire pour ajouter une déclaration simple. Aucun nouvel orchestrateur
+parallèle : ces builders composent les propriétaires déjà approuvés.
+Exigences utilisateur U19/U20/U22 ; mécanismes et limites S18/S03/S01, données et
+actionnement S68. Une description n'invente pas une physique hors des primitives
+et requêtes disponibles. Contrats détaillés à rendre concrets, puis qualifier.
+
+Les mondes 2D, 2,5D et 3D utilisent le même noyau ; les providers et capacités
+portent les différences de représentation. La recherche opère sur leurs états et
+transitions, sans recopier les algorithmes par dimension. Exigence U21 ; séparation
+S03/S21/S36, sans prétendre que les seuls tests Ground coplanaires prouvent le 2,5D.
+
 **Longue distance.** Résidence et révisions dans `world`, navigation globale
 hiérarchique et réparation dans `planning`, détail utile seulement autour du
 parcours exécutable. Représentation, précision et quotas restent à discuter.

@@ -1,6 +1,6 @@
 # RGN — Cahier des charges de la refonte
 
-Version de travail du **3 novembre 2026**, à construire avec l’utilisateur.
+Version de travail du **4 novembre 2026**, à construire avec l’utilisateur.
 Ce document distingue les exigences décidées des propositions à arbitrer.
 Il ne certifie aucune fonctionnalité du futur moteur.
 
@@ -28,6 +28,8 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
 - **U05 — Familles extensibles.** Conserver le principe des registries pour la
   recherche statique, la recherche/réparation dynamique et incrémentale, le
   smoothing et le steering. Les algorithmes restent natifs, sans copie en Java.
+  La couverture demandée inclut explicitement **Dijkstra, A*, LPA*, D* Lite et
+  D***. Leur présence dans cette exigence ne signifie pas qu'ils sont implémentés.
 - **U06 — Steering complet et composable.** Le [document utilisateur](docs/edgn/steering.txt)
   est une entrée du cahier des charges, pas une implémentation existante.
   Il inventorie 126 entrées et propose des axes combinables, notamment distance,
@@ -82,6 +84,34 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
   unifié : géométrie, ressources, recherche et résultats partagés, adaptations
   de domaine cohésives. Cette approbation autorise la réalisation ; elle ne
   certifie ni les futurs algorithmes ni leurs performances.
+- **U19 — Builders C++ haut niveau.** L'utilisateur décrit le corps de l'agent,
+  ses capacités/mouvements, son objectif, la géométrie/les requêtes hôtes, les
+  configurations communes/profils et les stratégies de recherche, smoothing,
+  steering, évitement/ORCA et coordination. RGN fournit les services et compose
+  ces choix dans un kernel commun. L'utilisateur ne réécrit pas les algorithmes
+  de navigation pour créer un agent ou ajouter une déclaration de mouvement.
+- **U20 — Mouvements déclaratifs, pas comportements nommés du kernel.** Walk,
+  jump, dash, vol ou wall-run sont des descriptions de l'utilisateur/hôte, avec
+  conditions, phases/contrôles, limites et coûts. RGN interprète et compose des
+  primitives génériques, puis interroge la géométrie/les contacts/la physique de
+  l'hôte. L'utilisateur confirme « données + requêtes hôte », avec une extension
+  de prédiction possible si un mouvement dépasse les primitives disponibles.
+  Aucun nom de mouvement ne déclenche une branche dédiée dans le kernel ; retirer
+  ses factories publiques walk/jump/dash/flight et leurs alias devenus inutiles.
+  Studio fournit ses déclarations de démonstration. Une déclaration hors capacités
+  est refusée explicitement ; le nom et quelques paramètres ne suffisent pas à
+  déduire arbitrairement une physique inconnue.
+- **U21 — Mondes 2D, 2,5D et 3D.** Même kernel et services de recherche/mouvement,
+  avec providers et capacités adaptés : plan 2D, surfaces avec relief/niveaux et
+  passages 2,5D, libre espace 3D. Déclarer repère, unités, corps et contraintes ;
+  ne pas confondre dimension du monde, représentation et locomotion. Pas de copie
+  des solveurs par dimension ni de projection implicite supprimant une dimension
+  pertinente. Qualifier ces trois usages, y compris leurs transitions supportées.
+- **U22 — Priorité à la frontière générique.** Le brainstorm global reste
+  l'autorité ; une démonstration ne redéfinit pas le produit. Avant d'étendre les
+  parcours, corriger l'API qui impose des modèles nommés du banc au kernel et
+  matérialiser les builders et contrats de composition. Un service absent ne
+  doit pas apparaître disponible par une option de builder factice.
 
 ## 2. Propositions initiales et périmètre retenu
 
@@ -128,6 +158,14 @@ Les contraintes de sécurité ne deviennent pas négociables par un poids de co�
 Le choix entre score pondéré, priorité stricte et départage reste à arbitrer.
 
 ### Mouvements et exécution hôte
+
+L'entrée habituelle est une déclaration produite par les builders C++, avec
+requêtes hôtes ; un modèle programmé est une extension avancée, pas une obligation
+pour déclarer chaque dash. Les conditions et phases sont explicites : leur
+composition doit conserver l'état complet et la validité entre les jonctions.
+Les noms des mouvements et leurs valeurs appartiennent à l'application. Le kernel
+possède les interpréteurs/primitives et services réutilisables, pas un fichier de
+logique par comportement de démonstration.
 
 Décrire les entrées nécessaires : position, orientation, vitesse, corps, contacts,
 capacités et ressources pertinentes. Une extension déclare préconditions,

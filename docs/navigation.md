@@ -10,6 +10,32 @@ implémentations physiques et performances produit restent à qualifier.
 La [réalisation actuelle du kernel](kernel.md) porte géométrie, A* et Ground ;
 les noms ne figent pas encore une ABI C/Java.
 
+## Précision utilisateur — déclarations et builders
+
+Le 4 novembre, l'utilisateur réaffirme le périmètre global du brainstorm et valide
+« données + requêtes hôte ». Les builders C++ haut niveau décrivent corps,
+géométrie/capacités, mouvements et choix des services ; RGN interprète et compose.
+Les [exigences U19–U22](../cahier_des_charges.md) complètent et précisent D02/D06 :
+un modèle programmé est une extension avancée, pas une implémentation exigée de
+l'utilisateur pour chaque dash. Walk/jump/dash/vol ne sont pas des catégories
+codées en dur du kernel. Studio doit devenir un consommateur de déclarations,
+les primitives et services restant génériques. Les factories publiques nommées
+du prototype sont donc une dette de frontière à retirer avant d'étendre la démo.
+
+Recherche statique/incrémentale : Dijkstra, A*, LPA*, D* Lite et D* figurent
+explicitement dans la cible. Une stratégie conserve ses hypothèses de coûts,
+heuristiques, prédécesseurs, mises à jour et mémoire ; une requête A* fractionnée
+n'est pas une réparation incrémentale. Les builders ne doivent pas afficher un
+service non implémenté comme disponible ni sélectionner silencieusement un autre.
+Exigence U05 précisée ; références S65/S66/S08/S67 et formulation d'état S40.
+LPA* et D* Lite sont liés, pas deux validations indépendantes d'une implémentation.
+
+Les mêmes services doivent fonctionner en 2D, 2,5D et 3D. Plans, surfaces avec
+relief/niveaux et volumes libres déclarent repère et contraintes, sans confondre
+dimension, topologie et locomotion. Les conversions et transitions de domaine
+doivent être explicites. Exigence U21 ; séparation S03/S21/S36. Ces exigences
+ne certifient aucun provider ou algorithme encore absent.
+
 ## Unité du produit
 
 Partager géométrie, ressources, recherche et résultats ; les providers Ground et

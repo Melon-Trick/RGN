@@ -45,6 +45,18 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
 - [ ] Choisir ensemble le contrat et la génération des bindings, leurs coûts,
   durées de vie, callbacks et garanties de parité.
 - [ ] Arbitrer configuration commune/profils/requêtes et mouvements hôtes.
+- [ ] Remplacer les factories publiques walk/jump/dash/flight par les builders
+  et déclarations hôtes, interprétés/composés par des primitives génériques.
+  Corriger les démonstrations pour consommer cette API ; supprimer les alias,
+  fichiers et enregistrements remplacés. [Priorité utilisateur](docs/navigation.md#précision-utilisateur--déclarations-et-builders).
+- [ ] Qualifier les builders C++ de composition : corps, géométrie/requêtes hôtes,
+  mouvements, configuration et choix des services réels, sans option factice.
+- [ ] Livrer et qualifier les stratégies demandées Dijkstra, A*, LPA*, D* Lite,
+  D*, avec contrats de mises à jour et mémoire incrémentale explicites. Seul le
+  service A* est actuellement implémenté/qualifié ; h=0 ne clôt pas le catalogue.
+- [ ] Qualifier les mêmes contrats en 2D, 2,5D et 3D, y compris repères, corps,
+  relief/niveaux, capacités et transitions de domaine supportées. Les tests Ground
+  coplanaires et Volume ne suffisent pas à cocher l'ensemble.
 - [ ] Classer les 126 entrées steering et définir les compositions compatibles.
 - [ ] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
   très longue distance, précision et domaine de la première tranche.

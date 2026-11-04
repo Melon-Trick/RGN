@@ -30,6 +30,15 @@ supersede all previous single-agent retirement and architecture mandates.
   configuration, selectable search/incremental search/smoothing/steering,
   low memory, very long distance, generic C++ with future Java bindings.
   Minecraft is the first host experiment, not a dependency of the kernel.
+- The user reaffirmed the high-level C++ builders and declarative composition
+  boundary (requirements U19-U22): host-owned movement descriptions plus geometry,
+  contact and physics queries, with advanced prediction extensions when needed.
+  Do not add kernel behaviors/factories/registry keys named walk, jump, dash,
+  flight or a host action; migrate those prototypes to host declarations over
+  shared generic primitives. Correct this boundary before extending demos.
+  Builders compose real services, never placeholders for missing algorithms.
+  Preserve explicit Dijkstra/A*/LPA*/D* Lite/D* and 2D/2.5D/3D requirements;
+  do not present the current A* or the two demos as the whole product.
 - Preserve docs/edgn/steering.txt exactly as user-owned material; do not stage
   or modify their current edit. Read its proposals critically: it is not code
   already implemented, and compositions are not all independent algorithms.
