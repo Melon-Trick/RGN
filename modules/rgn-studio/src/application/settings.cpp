@@ -48,6 +48,7 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
             if(value=="forward")settings.scenario=Scenario::forward;
             else if(value=="roundtrip")settings.scenario=Scenario::roundtrip;
             else if(value=="interrupt")settings.scenario=Scenario::interrupt;
+            else if(value=="edit")settings.scenario=Scenario::edit;
             else accepted=false;
         }
         else if (option == "--capture") {

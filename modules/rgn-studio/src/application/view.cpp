@@ -4,12 +4,39 @@
 #include <imgui.h>
 #include <imgui_internal.h>
 #include <rgn/version.h>
+#include <cfloat>
 #include <stdexcept>
 
 namespace rgn::studio {
+namespace {
+bool vectorInput(const char* label,Vec3& value){
+    double components[]{value.x,value.y,value.z};
+    ImGui::TextUnformatted(label);ImGui::PushID(label);ImGui::SetNextItemWidth(-FLT_MIN);
+    const auto changed=ImGui::InputScalarN("##value",ImGuiDataType_Double,components,3,nullptr,nullptr,"%.9g");ImGui::PopID();
+    if(!changed)return false;
+    value={components[0],components[1],components[2]};return true;
+}
+void scalarInput(const char* label,double& value){
+    ImGui::TextUnformatted(label);ImGui::PushID(label);ImGui::SetNextItemWidth(-FLT_MIN);
+    ImGui::InputDouble("##value",&value,0,0,"%.9g");ImGui::PopID();
+}
+void boxesInput(const char* label,std::vector<Aabb>& boxes,bool& invalid){
+    if(!ImGui::TreeNode(label))return;
+    for(std::size_t i=0;i<boxes.size();++i){ImGui::PushID(static_cast<int>(i));
+        if(ImGui::TreeNode("box","Boite %zu",i+1)){
+            auto low=boxes[i].minimum(),high=boxes[i].maximum();
+            const auto lower=vectorInput("Minimum",low),upper=vectorInput("Maximum",high);
+            if(lower||upper){const auto candidate=Aabb::fromCorners(low,high);invalid=!candidate;if(candidate)boxes[i]=*candidate;}
+            ImGui::TreePop();
+        }ImGui::PopID();
+    }ImGui::TreePop();
+}
+}
 void Workspace::initializeGraphics(){renderer_=createViewportRenderer(settings_.viewport);}
 void Workspace::releaseGraphics()noexcept{renderer_.reset();}
 ViewCommand Workspace::draw(const Frame& frame) {
+    const auto revision=scene_.ground().mesh->revision();
+    if(revision!=draftRevision_){draft_=scene_.definition();draftSettings_=journey_.settings();draftRevision_=revision;framed_=false;invalidBox_=false;}
     ViewCommand command = ViewCommand::none;
     if (ImGui::BeginMainMenuBar()) {
         if (ImGui::BeginMenu("Fichier")) {
@@ -60,19 +87,42 @@ ViewCommand Workspace::draw(const Frame& frame) {
     const auto observed=journey_.view().observation;
     ImGui::TextWrapped("Corps vert : observation physique. Lignes colorees : prediction preparee.");
     ImGui::TextUnformatted(journeyPhaseName(report.phase));
-    ImGui::Text("Temps physique : %.3f s",observed.time);
+    ImGui::TextWrapped("Temps physique : %.3f s",observed.time);
     ImGui::TextWrapped("Position : %.3f %.3f %.3f",observed.state.position.x,observed.state.position.y,observed.state.position.z);
     ImGui::Text("Vitesse : %.3f",observed.state.velocity.length());
     ImGui::Text("Controle : %s",observed.owner?"tenu":"libre");
     ImGui::Text("Action : %zu",report.action);
     ImGui::Text("Modele : %.*s",static_cast<int>(report.model.size()),report.model.data()?report.model.data():"");
     ImGui::TextWrapped("Travail nav / hote : %llu / %llu",static_cast<unsigned long long>(report.navigationWork),static_cast<unsigned long long>(report.physicalWork));
-    ImGui::Text("Retard simule : %.4f s",report.backlog);
+    ImGui::TextWrapped("Retard simule : %.4f s",report.backlog);
     if(!report.problem.empty())ImGui::TextWrapped("%.*s",static_cast<int>(report.problem.size()),report.problem.data());
     if(report.execution.issue!=ExecutionIssue::none)ImGui::Text("Cause : %d / mouvement %d",static_cast<int>(report.execution.issue),static_cast<int>(report.execution.movement));
     ImGui::TextWrapped("Pause gele le monde de test. Interrompre attend un freinage ou un atterrissage.");
     ImGui::Separator();
     ImGui::TextWrapped("Bleu : topologie Ground, pas une trajectoire physique.");
+    ImGui::Separator();
+    const auto edit=journey_.editReport();
+    ImGui::Text("Revision scene : %llu",static_cast<unsigned long long>(edit.revision.revision));
+    ImGui::TextWrapped("%s",editPhaseName(edit.phase));
+    if(edit.issue!=EditIssue::none)ImGui::TextWrapped("%s",editIssueName(edit.issue));
+    if(settings_.scenario==Scenario::edit)ImGui::SetNextItemOpen(true,ImGuiCond_Once);
+    if(ImGui::TreeNode("Editer scene / profil")){
+        ImGui::TextWrapped("Brouillon de developpement. Appliquer construit sous quotas, attend l'arret puis admet le corps actuel. Planifier reste explicite.");
+        ImGui::BeginDisabled(settings_.scenario!=Scenario::none||report.pending);
+        vectorInput("Depart",draft_.spawn);vectorInput("Destination",draft_.goal);
+        boxesInput("Plateformes coplanaires",draft_.platforms,invalidBox_);boxesInput("Obstacles",draft_.obstacles,invalidBox_);
+        scalarInput("Portee marche",draftSettings_.walk.maximumRange);
+        scalarInput("Portee saut",draftSettings_.jump.maximumRange);
+        scalarInput("Portee dash",draftSettings_.dash.maximumRange);
+        if(invalidBox_)ImGui::TextWrapped("Bornes refusees : minimum <= maximum et valeurs finies requis. La boite conserve ses dernieres valeurs valides.");
+        ImGui::BeginDisabled(invalidBox_);
+        if(ImGui::Button("Appliquer edition"))journey_.requestEdit(draft_,draftSettings_);
+        ImGui::EndDisabled();
+        if(ImGui::Button("Recharger brouillon")){draft_=scene_.definition();draftSettings_=journey_.settings();invalidBox_=false;}
+        ImGui::EndDisabled();
+        ImGui::TextWrapped("Corps et horloge conserves. Supports horizontaux au meme niveau uniquement.");
+        ImGui::TreePop();
+    }
     ImGui::Separator();
     double yaw=camera_.settings().yaw,pitch=camera_.settings().pitch;
     const auto cameraOpen=ImGui::TreeNode("Camera");

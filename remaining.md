@@ -31,6 +31,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   perturbations/interruption et ressources. [Fin de T09](docs/kernel.md#observed-execution) :
   dix-huit variantes, seize CTests par OS, quinze catégories ASan/UBSan,
   consommateurs installés et profil réel. Physique de test limitée, pas Minecraft/Studio.
+- [x] Qualifier le parcours Ground de Studio : scène 3D, corps observé,
+  aller/retour/interruption, édition admise après arrêt et nouvelle demande,
+  refus/révisions/quotas et profil conservé. [Fin de T10](docs/studio.md#scene-edits),
+  dans l'hôte coplanaire ; pas de qualification Volume/vol, Minecraft ou multi-agent.
 - [ ] Choisir ensemble le contrat et la génération des bindings, leurs coûts,
   durées de vie, callbacks et garanties de parité.
 - [ ] Arbitrer configuration commune/profils/requêtes et mouvements hôtes.
@@ -47,7 +51,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   capture bornée sous Windows, puis [preview Ground 3D](docs/studio.md#ground-preview)
   qualifiée en rendu/quotas et [parcours Ground observé](docs/studio.md#ground-journey)
   avec aller/retour/interruption, contrôles, profil CPU et ressources qualifiés.
-  Éditions atomiques, parcours sur scène modifiée et autres domaines restent ouverts.
+  [Éditions et parcours modifiés qualifiés](docs/studio.md#scene-edits) pour Ground ;
+  Volume/vol et l'intégration Minecraft restent ouverts.
 
 Les actions de conception sont des portes de décision, pas huit fonctionnalités
 équivalentes. Aucun pourcentage de maturité n’est déduit de cette liste.

@@ -368,3 +368,66 @@ de l'éditeur et du parcours édité constituent l'unité graphique suivante.
 Ce modèle ne termine pas T10 à lui seul : l'éditeur visible et sa qualification
 desktop restent à livrer. Les limites de physique et du produit exposées ci-dessus
 restent applicables, notamment Volume/vol et Minecraft non qualifiés.
+
+### Inspecteur et clôture de T10
+
+**Éditeur livré.** L'inspecteur possède un brouillon local : départ/destination,
+bounds des plateformes/obstacles et portées des trois modèles. « Appliquer édition »
+soumet la demande au propriétaire ; « Recharger brouillon » reprend les valeurs
+publiées. Le renderer ne construit ni n'applique le mouvement. Bornes non finies
+ou inversées refusées visiblement, valeurs publiées conservées ; les autres
+admissions suivent le protocole décrit ci-dessus. Les champs restent désactivés
+pendant une demande et dans les scénarios optés. Révision, attente et refus sont
+inspectables. Les libellés sont au-dessus des champs pour rester lisibles en
+colonne étroite ; les panneaux défilent. S18/S33/S34 ; validité S03/S55/S18.
+Ce brouillon de développement ne définit pas la fusion générale commun/profil/
+requête du produit : cet arbitrage reste au backlog.
+
+**Qualification graphique ciblée.** [Preuves](evidence/studio-edited-desktop.zip) :
+aller, retour, état aérien et interruption continuent de fonctionner ; le scénario
+`edit` demande une modification pendant le saut, retire l'obstacle, réordonne les
+supports et prend pour destination le centre du dernier support. Après admission,
+il demande explicitement un nouveau plan. La recherche et l'actionnement ne
+contiennent aucune branche dédiée à ce scénario ni position rejouée.
+
+- Pendant l'arrêt : ancien obstacle et monde en révision 1, temps 2,8 s,
+  position `(4.65604938271605, 2.8, 1.75)`, contrôle tenu ; aucune replanification.
+- Après publication et nouvelle demande : révision 2, arrivée physique à
+  `(15, 0, 0)` à 6,5 s, vitesse nulle et contrôle libre. Le temps n'a pas été remis
+  à zéro ; les compteurs nav/physique portent sur le dernier essai explicite.
+- Captures 1200×850 et 800×500 inspectées ; labels/boutons initialement tronqués
+  corrigés, puis temps/retard mis à la ligne dans la vue compacte. Les commandes
+  du brouillon sont dans le panneau défilant. Les SHA distinguent la campagne
+  large et la dernière correction de deux appels de texte, vérifiée seulement
+  sur les deux variantes compactes affectées, sans répéter les parcours inchangés.
+
+Windows/D3D11 seulement pour ces fenêtres. Réglages/aide ciblés Windows et réglages
+Linux passent après ajout du scénario. Le contrôle de bureau n'a pas obtenu
+l'ouverture de l'application (`Computer Use app approval timed out`) : aucun
+clic manuel de bouton n'est déclaré validé. Les scénarios exécutent réellement
+le même contrat de demande que les boutons, et les captures viennent du renderer
+du Studio. Le modèle CPU, ses refus et ses cinq catégories ASan/UBSan sont
+qualifiés séparément dans l'unité précédente. Les deux appels de texte changés
+ensuite n'affectent pas le modèle. Le profil et les mesures CPU/mémoire du même
+parcours conservés plus haut restent les preuves de T10 ; aucune accélération
+ni performance de l'éditeur n'est revendiquée.
+
+Rejeu ciblé, sortie neuve explicitement choisie :
+
+```powershell
+python modules/rgn-studio/tests/journey_desktop.py --executable build/gradle/products/rgn-studio/native/Windows/rgn.studio.exe --output build/gradle/validation/mon-essai --case edited --case editing --width 800 --height 500
+```
+
+`--case` est répétable ; sans filtre, six variantes sont jouées. Le scénario
+`edit` exige aussi `--frames` ; sans scénario le Studio reste interactif.
+Pas de rapport, rebuild de fichier ou capture implicite. Les archives excluent
+PPM bruts, binaires et SDK ; les captures brutes possédées du lot sont supprimées
+après conservation des PNG/logs.
+
+**T10 terminé dans son périmètre Ground.** Ses cinq catégories sont couvertes :
+scène/rendu, parcours observés et variante éditée, cycle/interruption physique,
+admission/révisions/configuration de démonstration, ressources/régressions/profil.
+Les preuves natives des écarts physiques utilisent le même hôte partagé ; les
+scénarios graphiques n'injectent pas de déviation artificielle. Le modèle reste
+coplanaire/boîtes/marche-saut-dash ; Volume/vol, physique Minecraft, naturalité,
+steering/smoothing, multi-agent, longue distance et bindings restent ouverts.

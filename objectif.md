@@ -153,23 +153,34 @@ de bindings, multi-agent ou configuration produit pour des décisions déjà pri
   plus un brouillon borné par son quota géométrique. L'admission linéaire des
   boîtes/supports est bornée par cette taille ; le quota de travail Ground couvre
   la construction, pas les destructions/allocateurs ni l'interface graphique.
+- **D14 — Brouillon dans l'inspecteur et scénario d'édition explicite.** La vue
+  édite ses valeurs locales (départ/destination, boîtes et portées), puis soumet
+  le même intent borné ; elle ne construit ni n'applique. Les bornes non finies
+  ou inversées sont refusées visiblement, pas corrigées silencieusement. Montrer
+  révision, attente d'arrêt et refus. Un scénario desktop opté retire l'obstacle,
+  réordonne les supports et déplace la destination au centre du dernier support
+  depuis les données de scène, pendant un saut observé ; après publication il
+  demande explicitement un nouveau plan. C'est un script de qualification, pas
+  un choix du solveur ni un comportement automatique de production. Alternatives :
+  mutation directe depuis le GUI, rebuild par image, ou capture d'une scène figée.
+  Séparation S18/S33/S34 ; validité et résultat observé S03/S55/S18.
 
 ### Prochaine action
 
-Le [parcours Ground appliqué](docs/studio.md#ground-journey) dispose de commandes,
-observations, pause/pas/interruption, quotas et profil CPU. Le renderer dessine
-les observations du même hôte que les régressions natives, sans appliquer une
-position prédite. T10 n'est pas terminé : ses éditions/révisions restent à réaliser.
+Les cinq catégories de T10 sont couvertes dans leur périmètre : [parcours observé](docs/studio.md#ground-journey),
+[édition admise et qualification graphique](docs/studio.md#scene-edits).
+Le modèle d'édition et ses parcours directs passent sur Windows/Linux, cinq
+catégories d'édition sous sanitizers ; fenêtres D3D11 qualifiées séparément.
+Pendant l'arrêt le monde reste en révision 1, puis la nouvelle arrivée est
+observée en révision 2, sans remise à zéro du corps ou du temps. Les captures
+compactes corrigées sont inspectées. L'essai de contrôle manuel du GUI a expiré
+dans l'outil ; ne pas annoncer de clic manuel vérifié ni de rendu Linux.
+Conserver les limites de l'hôte coplanaire et les profils CPU/mémoire retenus.
 
-Le [propriétaire d'édition](docs/studio.md#scene-edits) admet maintenant un candidat
-après arrêt réel, sans remplacer l'actionneur ni remettre le corps au départ.
-Ses cinq catégories et les parcours directs sont qualifiés ; une édition seule
-ne renouvelle aucun grant et exige une nouvelle planification explicite.
-Prochaine unité : terminer l'inspecteur de brouillon et qualifier son parcours
-desktop modifié, en montrant les révisions et les refus, puis clôturer T10 seulement
-sur les cinq catégories prévues. Ne pas rétablir ancien document/runner/runtime.
-Conserver les limites de l'hôte coplanaire ; toute extension de sa physique demande
-ses propres preuves. Documenter dans `docs/` avant de remplacer le contexte T10.
+Prochaine action : terminer l'archive légère des preuves, commiter/pousser l'unité
+graphique, puis remplacer entièrement cette tâche par le premier propriétaire
+Volume du socle déjà approuvé. Aucun vol, steering, multi-agent ou binding n'est
+déclaré livré par la clôture du parcours Ground. Ne pas rétablir d'ancien runtime.
 
 ### Cinq catégories de validation
 

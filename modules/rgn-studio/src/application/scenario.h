@@ -2,6 +2,7 @@
 #pragma once
 #include "settings.h"
 #include "navigation/journey.h"
+#include <algorithm>
 #include <cstdio>
 #include <stdexcept>
 
@@ -9,17 +10,25 @@ namespace rgn::studio {
 namespace scenario_format {
 // Owned opt-in stdout record, for the desktop fixture consumer.
 inline constexpr auto summary="RGN Journey: phase=%s time=%.17g position=%.17g,%.17g,%.17g owner=%s nav=%llu host=%llu\n";
+inline constexpr auto editSummary="RGN Edit: phase=%s revision=%llu issue=%u replanned=%s\n";
 }
 class ScenarioDriver {
 public:
-    ScenarioDriver(const Settings& settings,GroundJourney& journey):settings_(settings),journey_(journey){}
+    ScenarioDriver(const Settings& settings,const PreviewScene& scene,GroundJourney& journey):settings_(settings),scene_(scene),journey_(journey){}
     void advance(double elapsed){
         if(settings_.scenario!=Scenario::none){
             const auto phase=journey_.phase();
-            if(phase==JourneyPhase::idle)request(JourneyAction::planForward);
+            if(phase==JourneyPhase::idle){request(JourneyAction::planForward);if(edited_)replanned_=true;}
             else if(phase==JourneyPhase::ready)request(JourneyAction::play);
             else if(settings_.scenario==Scenario::roundtrip&&phase==JourneyPhase::arrived&&!returning_){request(JourneyAction::planReverse);returning_=true;}
             else if(settings_.scenario==Scenario::interrupt&&phase==JourneyPhase::executing&&!journey_.view().observation.state.support&&!interrupted_){request(JourneyAction::interrupt);interrupted_=true;}
+            else if(settings_.scenario==Scenario::edit&&phase==JourneyPhase::executing&&!journey_.view().observation.state.support&&!edited_){
+                auto definition=scene_.definition();const auto& destination=definition.platforms.back();
+                definition.goal={destination.center().x,destination.maximum().y+definition.bodyHalf.y,destination.center().z};
+                definition.obstacles.clear();std::reverse(definition.platforms.begin(),definition.platforms.end());
+                if(!journey_.requestEdit(definition,journey_.settings()))throw std::runtime_error("Scenario edit refused; no implicit retry");
+                edited_=true;
+            }
         }
         journey_.frame(settings_.simulationDelta.value_or(elapsed));
     }
@@ -34,9 +43,12 @@ public:
         }
         std::printf(scenario_format::summary,phase,observation.time,p.x,p.y,p.z,observation.owner?"held":"free",
             static_cast<unsigned long long>(journey_.navigationUsed()),static_cast<unsigned long long>(journey_.physicalUsed()));
+        if(settings_.scenario==Scenario::edit){const auto edit=journey_.editReport();
+            std::printf(scenario_format::editSummary,edit.phase==EditPhase::published?"published":edit.phase==EditPhase::refused?"refused":"pending",
+                static_cast<unsigned long long>(edit.revision.revision),static_cast<unsigned>(edit.issue),replanned_?"yes":"no");}
     }
 private:
     void request(JourneyAction action){if(!journey_.request(action))throw std::runtime_error("Scenario intent refused; no implicit retry");}
-    const Settings& settings_;GroundJourney& journey_;bool returning_{},interrupted_{};
+    const Settings& settings_;const PreviewScene& scene_;GroundJourney& journey_;bool returning_{},interrupted_{},edited_{},replanned_{};
 };
 } // namespace rgn::studio

@@ -12,7 +12,8 @@ sont disponibles, ainsi que les [modèles marche/saut/dash en préparation/valid
 La [recherche mixte depuis Ground](docs/kernel.md#ground-movement-search) et le
 [parcours natif appliqué et observé](docs/kernel.md#observed-execution) sont qualifiés
 dans leurs modèles de test. Studio affiche et [applique le parcours Ground](docs/studio.md#ground-journey),
-avec commandes, observations et interruption ; l'édition de scène reste à raccorder.** Les anciens binaires locaux ne représentent
+avec commandes, observations, interruption et [éditions admises](docs/studio.md#scene-edits) ;
+la tranche Ground de Studio est qualifiée dans son périmètre coplanaire. Volume/vol reste ouvert.** Les anciens binaires locaux ne représentent
 pas un produit reconstruit depuis ces sources. Les anciens builds, ABI, schémas
 et scores de validation ne sont pas reconduits.
 
@@ -34,7 +35,7 @@ ne réutilise aucun ancien pourcentage.
 - [Steering proposé par l’utilisateur](docs/edgn/steering.txt) : catalogue à
   classifier et composer, pas 126 algorithmes déjà implémentés.
 - [Studio](docs/studio.md) : fenêtre/docking, Ground 3D et parcours observés repris ;
-  édition et autres domaines restent à raccorder depuis les [matériaux](reference/studio/README.md).
+  édition Ground reprise ; les autres domaines restent à raccorder depuis les [matériaux](reference/studio/README.md).
 - [FlameGraph et outillage de profilage](tools/profiling/README.md) : versions
   épinglées et installation conservées, sans dépendance du runtime.
 - [Fixtures](test/fixtures/README.md), [preuves retenues](test/benchmarks/README.md)

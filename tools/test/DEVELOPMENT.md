@@ -107,18 +107,19 @@ d’un nouveau moteur. Un skip Windows n’est pas une validation Linux.
 Les futurs scopes seront ajoutés pour les composants effectivement implémentés.
 Pas de sélection `auto`/`full`, pas de campagne des autres composants par défaut.
 
-Studio : `./gradlew :rgn-studio:check` sélectionne ses treize contrats sans
-affichage (cinq catégories parcours, cinq preview scène/caméra/précision/admission/
+Studio : `./gradlew :rgn-studio:check` sélectionne ses dix-huit contrats sans
+affichage (cinq catégories éditions, cinq parcours, cinq preview scène/caméra/précision/admission/
 ressources, réglages, aide, vendors). Son kernel producteur est une dépendance de
 build, sans relancer les tests kernel. Les essais graphiques sont optés : voir
 [la commande et ses limites](../../docs/studio.md#lancer-et-vérifier).
 Pour un lot rendu seulement, ne pas relancer les tests kernel inchangés.
 `desktop_smoke.py` lance dix processus dans cinq catégories, dont deux layouts
-et les refus des quotas GPU. `journey_desktop.py` est opté et rejoue quatre
-scénarios réels (aller, retour, corps aérien, interruption) dans un dossier neuf
+et les refus des quotas GPU. `journey_desktop.py` est opté et rejoue six
+scénarios réels (aller, retour, corps aérien, interruption, édition en attente et
+arrivée après édition) dans un dossier neuf
 explicitement choisi ; captures à inspecter. Aucun de ces scripts n'appartient
 au runtime. Sous Linux sans prérequis graphiques, le même CMake accepte
-`-DRGN_STUDIO_BUILD_DESKTOP=OFF` dans l'arbre canonique Studio ; douze contrats
+`-DRGN_STUDIO_BUILD_DESKTOP=OFF` dans l'arbre canonique Studio ; dix-sept contrats
 sans GPU, sans aide d'un binaire non construit. Les lanceurs Gradle forcent `ON`.
 La cible optée `rgn.studio-journey-sanitized` instrumente les mêmes sources du
 modèle Studio et ses cinq catégories ; kernel importé non instrumenté, contrôlé
@@ -133,3 +134,7 @@ kernel ni les autres contrats Studio. Dans l'arbre Linux headless existant,
 la même cible `rgn.studio-journey-sanitized` accepte `edit-admission`,
 `edit-publication`, `edit-cycle`, `edit-profiles`, `edit-resources`. Ces tests
 qualifient le modèle d'édition ; ils ne constituent pas une inspection graphique.
+Le pilote `journey_desktop.py` accepte `--case` répétable pour ne rejouer que les
+variantes touchées, et `--width`/`--height` pour le layout. Sans filtre : six
+variantes. `--case edited --case editing` cible l'édition et son arrêt sur l'ancien
+monde ; aucun clic de GUI n'est simulé par ce pilote.
