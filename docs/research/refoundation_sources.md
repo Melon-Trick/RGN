@@ -16,7 +16,7 @@ Les références ne constituent pas une décision d’intégration de bibliothè
 | S06 | RVO2, [Parameter Overview](https://gamma-web.iacs.umd.edu/RVO2/documentation/2.0/params.html) | Voisinage, horizons et paramètres par agent ; tronquer trop le voisinage compromet la sécurité. |
 | S07 | Detour, [dtNavMeshQuery](https://recastnav.com/classdtNavMeshQuery.html) | Capacité explicite de nœuds et requêtes fractionnées ; pas une preuve de mémoire constante ni un algorithme incrémental équivalent à D* Lite. |
 | S08 | Koenig, Likhachev, [D* Lite, 2002](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf) | Réutilisation d’informations entre recherches ; état conservé à mesurer et hypothèses de graphe à respecter. |
-| S09 | Botea, Müller, Schaeffer, [Near Optimal Hierarchical Path-Finding, 2004](https://citeseerx.ist.psu.edu/document?doi=b0f0432ba69e4d730b93a75e3d19c8e9d811efac) | Abstraction de régions et réduction de recherche sur grilles ; compromis de qualité et de prétraitement, pas de garantie directement transposable aux mouvements hôtes. |
+| S09 | Botea, Müller, Schaeffer, [Near Optimal Hierarchical Path-Finding, 2004 — copie auteur indexée](https://webdocs.cs.ualberta.ca/~mmueller/ps/hpastar.pdf) | Abstraction de régions et réduction de recherche sur grilles ; compromis de qualité et de prétraitement, pas de garantie directement transposable aux mouvements hôtes. **Accès direct non revalidé : 404 après redirection**, comme l'ancien lien CiteSeerX et les copies auteur essayées. Notice/résumé identifiés dans l'index de recherche, pas de relecture intégrale ; obtenir une copie primaire lisible avant de fonder une nouvelle décision longue distance sur ce papier. |
 | S10 | Dergachev, Yakovlev, [Reciprocal Collision Avoidance and Locally Confined MAPF, 2021](https://arxiv.org/abs/2107.00246) | Met en évidence des blocages locaux et étudie une résolution supplémentaire ; n’impose pas MAPF/CBS à RGN. |
 | S11 | Detour, [dtQueryFilter](https://recastnav.com/classdtQueryFilter.html) | Sépare exclusion et coût ; les conditions du planificateur restent à respecter. |
 | S12 | Detour, [dtNavMesh](https://recastnav.com/classdtNavMesh.html) | Géométrie tuilée avec ajout/retrait ; ne fournit pas à lui seul la recherche hiérarchique globale proposée. |
@@ -42,7 +42,7 @@ Les références ne constituent pas une décision d’intégration de bibliothè
 | S32 | Projet de norme C++, [span.overview](https://eel.is/c++draft/span.overview) | Vue contiguë non propriétaire ; ne remplace pas un contrat de durée de vie ni une limite de mémoire globale. |
 | S33 | Sokol, [sources et documentation](https://github.com/floooh/sokol) | Cycle de fenêtre/graphics ; le contrat exact est relu dans les headers du snapshot local épinglé, sans suivre automatiquement la branche amont. |
 | S34 | Dear ImGui, [sources et documentation](https://github.com/ocornut/imgui) | Interface immédiate et backend distinct ; aucun calcul de navigation. Le port utilise le snapshot déjà conservé. |
-| S35 | Gradle, [Cross-project publications](https://docs.gradle.org/current/userguide/cross_project_publications.html) | Artifacts de projet avec producteur explicite, pour partager un package natif sans copie ni chemin deviné. |
+| S35 | Gradle, [How to Share Outputs Between Projects](https://docs.gradle.org/current/userguide/how_to_share_outputs_between_projects.html) | Artifacts de projet avec producteur explicite, pour partager un package natif sans copie ni chemin deviné. L'ancien chemin cross_project_publications répond encore HTTP 200 mais n'affiche plus le chapitre ; documentation courante à confronter à la distribution locale avant d'utiliser une nouvelle API. Même projet que S15/S29/S30. |
 | S36 | Brewer, [3D Flight Navigation Using Sparse Voxel Octrees, Game AI Pro 3, chap. 21](https://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter21_3D_Flight_Navigation_Using_Sparse_Voxel_Octrees.pdf) | Structure adaptative pour le vol et alternatives ; les heuristiques pondérées décrites peuvent sacrifier l'optimalité. L'article et son application Nav3D ne sont pas deux preuves indépendantes du même résultat. |
 | S37 | OMPL, [StatePropagator](https://ompl.kavrakilab.org/classompl_1_1control_1_1StatePropagator.html) | Prédire l'effet d'un contrôle et d'une durée ; l'intégration des équations appartient à l'implémentation, pas à un simulateur universel implicite. Même projet que S03, pas un fondement indépendant supplémentaire. |
 | S38 | Detour, [dtOffMeshConnection](https://recastnav.com/structdtOffMeshConnection.html) | Endpoints et identité d'un lien ; cette description n'établit pas la validité physique de la trajectoire. Même projet que S07/S12/S21. |
@@ -93,8 +93,8 @@ n'est ajoutée au build) :
 | S71 | MIT OCW, [8.01SC — Newton's Laws](https://ocw.mit.edu/courses/8-01sc-classical-mechanics-fall-2016/pages/week-2-newtons-laws/) | Somme des forces et accélération, sous hypothèses de mécanique classique ; ne définit pas le contrôleur, le solveur de contact ou la stabilité numérique de RGN. |
 | S72 | ROS 2, [Introduction to Real-time Systems](https://design.ros2.org/articles/realtime_background.html) | Séparation préparation/boucle/libération, risques des allocations et intérêt de bornes connues. Synthèse historique ; aucune garantie temps réel dur ni choix d'allocateur pour RGN. Même écosystème que S55/S70, à compter une seule fois par recommandation. |
 | S73 | Protocol Buffers, [C++ Arena Allocation Guide](https://protobuf.dev/reference/cpp/arenas/) | Granularité des allocations et durée de vie de l'arène ; reset à synchroniser avec tous les utilisateurs. Référence d'ownership, pas un quota, une dépendance Protobuf ou une preuve de gain pour RGN. |
-| S74 | WG21, [constructeurs shared_ptr](https://eel.is/c++draft/util.smartptr.shared.const) et [allocate_shared](https://eel.is/c++draft/util.smartptr.shared.create) | Allocateur copié/rebindé et nettoyage lors d'un échec de construction ; deux sections d'un même brouillon normatif comptées comme une seule source complémentaire. Ne fournit pas le quota ni la synchronisation RGN. |
-| S75 | Boost.Graph, [Dijkstra's Shortest Paths](https://www.boost.org/doc/libs/latest/libs/graph/doc/html/graph/algorithms/shortest_paths/dijkstra_shortest_paths.html), [contrat générique compare/combine/zero (version historique)](https://www.boost.org/doc/libs/1_31_0/libs/graph/doc/dijkstra_shortest_paths.html) | Poids non négatifs, relaxation et extraction par distance cumulée ; ordre et addition explicités dans le contrat générique. Deux versions d'une même documentation comptent une seule fois. Pas une preuve de l'adaptation LPA* à une distance composée, dépendance ou implémentation copiée. Sa complexité publiée ne qualifie pas le tas à entrées périmées et la table de hachage de RGN. Même projet que S48/S52, à compter une seule fois par choix. |
+| S74 | WG21, [constructeurs shared_ptr](https://eel.is/c++draft/util.smartptr.shared.const), [allocate_shared](https://eel.is/c++draft/util.smartptr.shared.create) et [constructeurs dans le brouillon C++20 N4861](https://timsong-cpp.github.io/cppwp/n4861/util.smartptr.shared.const) | Allocateur copié/rebindé et nettoyage lors d'un échec de construction. L'alias conserve le groupe propriétaire, pas automatiquement le pointeur stocké ni ses dépendances. Ces sections d'un même travail normatif comptent une seule fois ; le brouillon courant peut décrire des ajouts postérieurs au C++20 ciblé. Ne fournit pas le quota ni la synchronisation RGN. |
+| S75 | Boost.Graph, [Dijkstra's Shortest Paths et contrat compare/combine/zero](https://www.boost.org/doc/libs/latest/libs/graph/doc/html/graph/algorithms/shortest_paths/dijkstra_shortest_paths.html) | Poids non négatifs, relaxation et extraction par distance cumulée ; ordre et addition explicités dans le contrat générique courant, sans ancien miroir redondant. Pas une preuve de l'adaptation LPA* à une distance composée, dépendance ou implémentation copiée. Sa complexité publiée ne qualifie pas le tas à entrées périmées et la table de hachage de RGN. Même projet que S48/S52, à compter une seule fois par choix. |
 | S76 | Boost.Heap, [Concepts and Interface — Mutability](https://www.boost.org/doc/libs/latest/doc/html/heap/concepts.html#heap.concepts.mutability) | Une clé modifiée exige un rétablissement immédiat de l'ordre ; handles/itérateurs ont des invalidations propres à chaque conteneur. Référence pour les futurs tests du tas indexé, sans importer Boost. Même projet que S75, jamais une preuve indépendante supplémentaire dans un même groupe. |
 | S77 | David Goldberg, [What Every Computer Scientist Should Know About Floating-Point Arithmetic](https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html), réimpression autorisée du travail ACM de 1991 | Représentation, arrondis, non-associativité et overflow. Justifie de distinguer opérations double et addition exacte ; aucune preuve de LPA* ou garantie que comparer des clés flottantes conserve un ordre algébrique exact. |
 | S78 | Boost.Graph, [BidirectionalGraph (1.85)](https://www.boost.org/doc/libs/1_85_0/libs/graph/doc/BidirectionalGraph.html) | Capacité entrante distincte de l'incidence sortante et coût de stockage à considérer. Son accès O(1) n'est pas promis par nos énumérateurs implicites ; cette documentation ne prouve pas leurs complexités. Même projet que S75/S76, compté une seule fois par décision. La page latest essayée renvoyait 404 ; version primaire historique relue, pas une dépendance intégrée. |
@@ -179,3 +179,51 @@ distincte et le compromis de stockage, S03 maintient la validation physique.
 La réutilisation du slot entre variantes de même position est un invariant
 analysé/testé dans RGN, pas un théorème emprunté à ces références. Les captures
 Debug comparables ne qualifient ni une Release ni l'ensemble du produit.
+
+### Audit transversal des références avant composition haut niveau — 4 novembre
+
+**Portée vérifiée.** Les 78 entrées S01–S78 et leurs 80 liens ont été inventoriés :
+accessibilité HTTP, destination et titre HTML lorsque disponible. S09 signale
+l'indisponibilité du papier : CiteSeerX et copies auteur essayées sont en erreur.
+S35 remplace un chapitre retiré dont l'URL répondait encore 200 avec la seule
+navigation du site. Au contrôle final, 79 liens répondent 200 et S09 reste en 404 ;
+ce bilan HTTP seul ne démontre pas le contenu ou la qualité de chaque référence.
+Le titre Mercuna a évolué, mais le guide Ground et ses réglages sont toujours là.
+S75 expose désormais aussi compare/combine/zero dans sa page courante : retrait
+du miroir ancien redondant. S74 ajoute N4861 pour distinguer le C++20 ciblé du
+brouillon vivant. Aucun outil ou code tiers n'est mis à jour par cet audit.
+
+Le contrôle des liens n'est pas une relecture intégrale de 78 publications.
+Relecture des passages utiles au lot courant : S01/S03/S05/S08/S18,
+S55/S66/S67/S70/S72/S73/S74/S75/S76/S77/S78 ; contrôle de la page de remplacement
+S35 et de la notice/résumé auteur S09. La preuve bornée conserve méthode,
+constats HTTP et périmètre dans [source-review.zip](../evidence/source-review.zip).
+Les pages courantes décrivent leur version propre, pas nécessairement les outils
+locaux ou les snapshots de sources intégrés. Le PDF HPA* et sa notice auteur
+restent identifiés dans l'index web ; leurs accès directs ont échoué. Aucune
+preuve détaillée n'en est déduite. P06 du cahier des charges reste une proposition
+longue distance : relire ce papier ou substituer un travail primaire pertinent
+avant d'adopter un algorithme hiérarchique, sans compter une référence inaccessible
+comme une nouvelle vérification positive.
+
+| Bonne pratique confrontée aux sources | Conséquence et limite pour la suite RGN |
+| --- | --- |
+| Interfaces et ownership, S18 R.20/R.21/R.30/R.37, S74, S73 | Emprunt pour l'usage local ; propriétaire explicite pour les objets retenus. Le partage du contrôle ne rend ni le pointeur aliasé ni les callbacks sûrs. Le mesh/Volume, sampler, programme hôte et PMR doivent survivre aux vues et résultats qui les empruntent. Un shared_ptr non nul peut même avoir un groupe propriétaire vide ; le type seul n'atteste pas une propriété transitive. |
+| Planning et validité physique, S01/S03/S55 | Un chemin réparable reste une proposition. Une vue immuable de planning ne devient pas le monde observé d'exécution. Ni constructeur de snapshot polymorphe générique ni revalidation du monde réel par sa seule révision. Les propriétaires actuels doivent rendre ces dépendances explicites avant le raccord haut niveau. |
+| Annulation et publication, S55/S03/S18 ; S70 en complément ROS | L'état CANCELING de ROS distingue demande acceptée et terminaison ; ce n'est pas une preuve d'arrêt du corps. Conserver l'autorité existante, ses reçus et l'interruption observée ; une mise à jour du planning ne remplace pas une commande engagée. S70 ne justifie aucun rollback physique. |
+| Hypothèses du solveur, S66/S67/S75, arrondis S77 | Coûts positifs dans les deux papiers incrémentaux ; poids non négatifs dans Dijkstra. Le traitement RGN des cycles nuls et des doubles reste une adaptation avec limites et oracles propres. Ne pas convertir trois citations en preuve de validité générale ou en minimum global de transitions sous arrondis. |
+| Prédécesseurs et file, S66/S67/S75 ; S76/S78 complémentaires Boost | Incidences dirigées originales, sans inverser la physique ; restaurer immédiatement le tas après une modification de clé. L'accès O(1) du concept Boost ne vaut pas pour l'énumération implicite RGN. Un cache inverse augmente la résidence ; sa nécessité se mesure. |
+| Quotas et concurrence, S18/S72/S73 | Scratch/résidence et durée de vie des ressources sont distincts. Les allocations thread-safe d'une arène n'autorisent pas son reset pendant l'usage. Les appels RGN restent sur leur thread propriétaire ; un quota coopératif ne préempte pas un callback bloquant et ne promet pas du temps réel dur. |
+| Multi-agent, S01/S03/S05 | ORCA suppose une réaction réciproque compatible avec son modèle. Il ne certifie ni un acteur inconnu, ni un mouvement hôte arbitraire, ni l'arrivée globale. Aucune coordination n'est déduite d'un catalogue ou d'un graphe partagé. |
+
+**Indépendance.** Compter une seule fois par choix OMPL, Recast/Detour,
+ORCA/RVO2, Gradle, Boost, ROS, MuJoCo et les sections du même travail WG21.
+S08/S66 appartiennent à la même famille de travaux ; S13/S36 ne constituent
+pas deux validations indépendantes du même résultat Nav3D/SVO. Le regroupement
+est conservateur : trois fondements pertinents étayent une synthèse, sans
+remplacer la démonstration de son adaptation, les tests ou les mesures RGN.
+
+**Validation de cette unité documentaire.** Scope foundation uniquement pour
+liens locaux, entrées et préservation ; aucune modification du runtime, campagne
+native, nouveau score de navigation ou case restante cochée. T15 reste ouverte
+sur la composition haut niveau et ses limites déjà déclarées.

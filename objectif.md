@@ -376,6 +376,19 @@ physique ; S66/S67/S70 pour mises à jour, versions et limites de publication.
 Si une nouvelle décision majeure sort de P01–P08, préparer une proposition
 sourcée concrète pour revue ; ne pas redemander l'accord déjà acquis.
 
+**Vérification documentaire demandée.** L'[audit des 78 références](docs/research/refoundation_sources.md#audit-transversal-des-références-avant-composition-haut-niveau--4-novembre)
+sépare contrôle des 80 liens et relecture ciblée des passages pertinents.
+S35 corrigé, S09 signalé indisponible en accès direct, contrat générique S75
+courant et snapshot C++20 S74 identifiés. Le contrôle HTTP final couvre 79/80
+liens ; aucun accès impossible n'est compté comme une relecture positive.
+La relecture confirme que shared_ptr ne possède pas automatiquement les inputs
+empruntés, qu'une vue de planning ne prouve pas l'état courant du corps et qu'une
+annulation acceptée n'est pas un arrêt observé. Ces contraintes se retrouvent
+dans les contrats actuels ; elles ne sélectionnent pas encore une nouvelle API
+publique de session ou une politique de transfert d'autorité. P01–P08 restent
+approuvés ; les réserves sur coûts nuls/doubles et multi-agent restent explicites.
+Validation de cet audit : scope foundation, sans relancer le runtime inchangé.
+
 Conserver les limites réelles de LPA* : ancrages fixes, nouvelle source sans
 correspondance = restart ; aucun remplacement implicite d'une action engagée.
 Configurer/qualifier les refus, profils, révisions, quotas et vies avant/pendant
