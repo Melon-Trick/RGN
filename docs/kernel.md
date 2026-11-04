@@ -1427,3 +1427,116 @@ admission séparée à l'arrêt. Sélection de route avec séquences, builders g
 profils/configuration et vol réellement observé restent dans T12 et le backlog.
 Ce résultat ne clôt ni 2D/2,5D/3D complets, ni services incrémentaux, smoothing,
 steering, ORCA/multi-agent ou très longue distance.
+
+<a id="sequence-authority"></a>
+
+## Une autorité d'exécution pour les phases — jonctions observées dans T12
+
+**Contexte.** La préparation multi-phase ne suffisait pas : les contrôleurs
+indépendants libéraient le propriétaire à chaque candidat et ne qualifiaient
+que des jonctions stationnaires. Le même `MovementExecution` prend maintenant
+possession du résultat préparé. Ses commandes/reçus restent l'unique protocole ;
+ni contrôleur par phase ni second exécuteur. Le constructeur pour un candidat
+reste utile aux consommateurs actuels et partage la même machine d'état.
+
+**Transition et effets.** `phaseFinal()` termine les effets de contact/impulsion
+du candidat courant ; `final()` libère aussi le contrôle à la fin de la séquence.
+À un endpoint intermédiaire, le propriétaire reste présent, même à vitesse non
+nulle. La commande `transition` admet le candidat suivant sous ce même propriétaire,
+avec numéros de commande strictement croissants. L'hôte vérifie avant ses effets
+le propriétaire, l'ordre, la version observée, les révisions et l'état initial
+complet, puis initialise la nouvelle commande physique. Un refus laisse l'ancien
+contrôle et le corps en place. Un reçu appliqué change la phase active même s'il
+porte ensuite une erreur : l'interruption doit viser le mouvement réellement
+commencé. Une issue inconnue reste en attente de réconciliation, sans réémission
+implicite. Seule l'observation finale libérée prouve la fin normale.
+
+**Jonctions réelles.** L'admission initiale vérifie les modèles de toutes les
+phases, leur corps, source et continuité. Ensuite les vérifications portent sur
+le monde, les requêtes et le modèle actif ; le prochain modèle est vérifié avant
+son admission. Une modification future n'est pas présentée comme détectée par
+un rescan de toute la séquence à chaque tick. Aux jonctions, vérifier les écarts
+avec les tolérances publiques puis préparer **une fois** la phase suivante depuis
+l'état réellement observé, vers son but déclaré et sur sa durée déclarée. Ce
+nouveau candidat repasse par le modèle et la validation du corps entier, avec
+`MovementChecks` explicites, le même budget cumulatif et une mémoire temporaire
+bornée. Aucun état prédit n'est écrit dans la physique ; pas de courbe déplacée
+sans validation, de retry ou de nouveau grant caché. Le programme émis porte son
+coût effectif ; l'ancien coût préparé reste une estimation, pas une preuve
+d'optimalité du parcours réadmis. Temps global et temps/index de phase sont exposés.
+
+**Interruption et propriété.** Une demande avant admission ne produit aucun effet.
+Entre deux phases ou après transition, l'interruption utilise le même propriétaire
+et laisse l'hôte freiner physiquement. Si la transition est en attente, réconcilier
+d'abord son résultat ; annuler n'efface pas ses effets possibles. Révisions ou
+crédits périmés n'empêchent pas d'émettre l'intention d'arrêt du contrôle déjà
+détenu ; les crédits physiques appartiennent toujours à l'hôte. Détruire la
+session ne constitue jamais un arrêt ou une libération physique.
+
+**Choix et coûts.** Alternatives : libération/reprise entre phases, contrôleurs
+enveloppés ou réussite déduite de la préparation. S55/S18/S03 motivent la synthèse
+protocole/propriété/revalidation ; S02 précise la continuité d'état. Les travaux
+sont distincts et leurs limites sont dans le [catalogue](research/refoundation_sources.md).
+Leur application ne rend pas la physique transactionnelle. Pour P phases,
+admission O(P), état de contrôle supplémentaire O(1) et vérifications propres
+O(1) par étape ; s'ajoutent préparation, sampling, callbacks, allocateur et
+physique. La séquence conserve ses O(P) candidats, sans recopier la liste par tick
+ni allouer un contrôleur par phase. Le pic de préparation aux jonctions est
+exposé séparément de celui du sampling. Sur les deux ABI testées, session fixe
+1 136 octets ; ce n'est pas une mesure RSS.
+
+**Défaut de réconciliation corrigé.** Le test d'une ancienne transition, rejouée
+après une autre commande, a échoué dans l'hôte Studio : la réponse de refus pouvait
+remplacer le reçu courant. Le cache conserve maintenant un seul reçu ; une ancienne
+commande du contrôle connu, sortie du cache, retourne `unknown` sans effets ni
+remplacement de ce reçu. Temps/mémoire O(1), pas d'historique illimité. Cette règle
+est vérifiée avec le même `ForceHost` que les parcours Studio.
+
+**Qualification ciblée.** [Preuves compactes](evidence/sequence-authority.zip) :
+seize CTests kernel par OS (cinq autorité, cinq exécution, cinq préparation et
+package), dix parcours/éditions Studio par OS, consommateurs des SDK installés
+existants. Quinze catégories kernel ASan/UBSan Linux et dix catégories du modèle
+Studio ; son kernel importé normal est instrumenté séparément par les tests kernel.
+Pas de campagne A*, providers Ground/Volume ou graphique. L'ajout final du cas
+de contact intermédiaire ne relance que `junctions` et son équivalent instrumenté.
+Les erreurs initiales de compilation du banc/package et le nom de catégorie
+Studio incorrect sont conservés avec leurs corrections et les résultats finaux.
+
+1. Protocole : propriétaire continu, temps global/local, transition inconnue,
+   reçus étrangers/dupliqués/tardifs, refus sans effets, erreur après effets,
+   tentative d'un autre écrivain et séquence vide observée sans commande.
+2. Jonctions : pas binaires et décimaux, vitesse non nulle, transfert sous gravité
+   puis courbe sur support avec impact intermédiaire, petit écart réel revalidé.
+   Un obstacle présent dès la préparation n'intercepte que le corps de la courbe
+   perturbée : cette transition est refusée, sans modifier les limites de sécurité.
+3. Observations : futur modèle modifié avant admission ou à la jonction, requêtes/
+   monde périmés, gros écart de vitesse et ancienne version observée ; contrôle
+   conservé jusqu'à l'arrêt observé lorsque nécessaire.
+4. Interruptions : avant départ, à la jonction non stationnaire, pendant le reçu
+   de transition en attente et après sa confirmation ; freinage fini par l'hôte.
+5. Ressources : 213 crédits de protocole dans la fixture isolée, budget exact et
+   un crédit de moins, épuisement à la jonction sans renouvellement, scratch nul,
+   allocation amont refusée, libération de toute la séquence après destruction.
+
+**Profil CPU borné.** Linux/GCC 13.3 Debug : 4 096 simulations indépendantes de la
+fixture à deux phases, à vitesse non nulle entre elles, incluant construction,
+préparation, commandes, forces et observations. Trois runs natifs 1,214 / 1,201 /
+1,189 s, médiane 1,201 s hors démarrage WSL, sorties identiques. Total : 8 192 phases,
+131 072 pas physiques, 872 448 crédits du protocole et 704 512 crédits physiques.
+La préparation possède son compteur distinct dans cette fixture ; les 213 crédits
+par essai ne sont pas le coût total de construction/navigation. Aucune comparaison
+de vitesse avec l'ancien workload, qui utilisait d'autres états et pas physiques.
+FlameGraph inspecté, 199 Hz, 235 samples et poids total 1 180 904 375 ns : proposition
+24,26 %, acquittement 15,32 %, application hôte 46,81 % inclusifs, non additionnables.
+Les cadres inconnus restent dans les comptes. Capture brute 1 037 912 octets sous
+plafond 8 Mio, sorties du pilote sous 16 Mio ; bruts supprimés après rendu, seule
+la preuve compacte est retenue. Aucune écriture implicite du runtime.
+
+**Portée.** Ce lot qualifie des séquences ordonnées et leur autorité générique
+sur l'hôte de test à supports horizontaux, y compris contact/impulsion intermédiaire.
+L'arrêt aérien, d'autres dynamiques ou l'adaptateur Minecraft demandent leurs
+qualifications hôtes ; aucun arrêt universel n'est promis. Studio protège ici ses
+parcours existants, son UI n'expose pas encore cette séquence. Builders globaux,
+résolution des profils, sélection de routes composées et vol observé restent
+ouverts dans T12. Le multi-agent, les autres stratégies et la longue distance
+restent des exigences du même produit.

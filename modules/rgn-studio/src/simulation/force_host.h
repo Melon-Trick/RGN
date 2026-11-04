@@ -86,6 +86,12 @@ public:
     }
     ExecutionReceipt dispatch(const MovementCommand& command,WorkContext& context) {
         if(receipt_&&receipt_->execution==command.execution()&&receipt_->sequence==command.sequence())return *receipt_;
+        // One retained receipt, O(1) time/storage. An older command of this
+        // grant has no cached outcome: report unknown WITHOUT replacing the
+        // current receipt or reapplying effects. No unbounded command history.
+        if((owner_==command.execution()||(receipt_&&receipt_->execution==command.execution()))
+            &&command.sequence()<=lastSequence_)
+            return {command.execution(),command.sequence(),ExecutionReceiptStatus::unknown,{},{}};
         if(command.before().body.value!=identity_.value)return declined(command,{ExecutionIssue::invalidInput});
         if(command.kind()==MovementCommandKind::begin)return begin(command,context);
         if(owner_!=command.execution())return declined(command,{ExecutionIssue::ownership});
@@ -97,16 +103,23 @@ public:
             receipt_=ExecutionReceipt{command.execution(),command.sequence(),ExecutionReceiptStatus::unknown,{},{}};
             return *receipt_;
         }
+        if(command.kind()==MovementCommandKind::transition) {
+            if(!active_||elapsed_!=active_->candidate().request().duration)
+                return declined(command,{ExecutionIssue::invalidInput});
+            return begin(command,context,true);
+        }
+        if(command.kind()!=MovementCommandKind::advance)return declined(command,{ExecutionIssue::invalidInput});
         if(command.before().version!=version_)return declined(command,{ExecutionIssue::staleObservation});
         if(scene_.revision()!=command.candidate().sourceRevision()||command.model()->revision()!=command.candidate().modelRevision())
             return declined(command,{ExecutionIssue::movementFailure,MovementStatus::stale});
         if(!active_||command.begin()!=elapsed_||command.end()<=elapsed_||command.end()>active_->candidate().request().duration)
             return declined(command,{ExecutionIssue::invalidInput});
         auto end=command.end();
-        if(command.final()&&!landingTime(end))return declined(command,{ExecutionIssue::movementFailure,MovementStatus::refused});
+        if(command.phaseFinal()&&!landingTime(end))return declined(command,{ExecutionIssue::movementFailure,MovementStatus::refused});
         if(!advance(motion_,elapsed_,end,command.candidate(),context))return declined(command,lastPhysicsProblem_);
         elapsed_=command.end();lastSequence_=command.sequence();++appliedCommands;
-        if(command.final()) {if(!finishContact(command.candidate()))return appliedProblem(command,{ExecutionIssue::deviation});owner_.reset();active_.reset();}
+        if(command.phaseFinal()&&!finishContact(command.candidate()))return appliedProblem(command,{ExecutionIssue::deviation});
+        if(command.final()){owner_.reset();active_.reset();}
         receipt_=ExecutionReceipt{command.execution(),command.sequence(),ExecutionReceiptStatus::applied,{},snapshot()};return *receipt_;
     }
     // Host-owned physical continuation while cancellation is pending. It may
@@ -150,10 +163,11 @@ private:
     std::optional<MovementSupport> support(Vec3 position,Vec3 velocity) const {
         return contacts_.contact(position,velocity);
     }
-    ExecutionReceipt begin(const MovementCommand& c,WorkContext& context) {
-        if(owner_)return declined(c,{ExecutionIssue::ownership});
-        if(!context.work.consume(1))return declined(c,{ExecutionIssue::movementFailure,MovementStatus::workLimit});
-        if(c.sequence()!=1||c.before().version!=version_||c.candidate().request().initial!=body_)return declined(c,{ExecutionIssue::staleObservation});
+    ExecutionReceipt begin(const MovementCommand& c,WorkContext& context,bool transition=false) {
+        if(transition?owner_!=c.execution():bool(owner_))return declined(c,{ExecutionIssue::ownership});
+        if(!transition&&!context.work.consume(1))return declined(c,{ExecutionIssue::movementFailure,MovementStatus::workLimit});
+        if((!transition&&c.sequence()!=1)||c.before().version!=version_||c.candidate().request().initial!=body_)
+            return declined(c,{ExecutionIssue::staleObservation});
         if(scene_.revision()!=c.candidate().sourceRevision()||c.model()->revision()!=c.candidate().modelRevision())return declined(c,{ExecutionIssue::movementFailure,MovementStatus::stale});
         const auto nonnegative=[](double v){return std::isfinite(v)&&v>=0;};
         if(!std::isfinite(settings_.mass)||settings_.mass<=0||!nonnegative(settings_.maximumForce)||!nonnegative(settings_.maximumImpulseSpeed)

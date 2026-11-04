@@ -21,8 +21,10 @@ l'utilisateur pour chaque dash. Walk/jump/dash/vol ne sont pas des catégories
 codées en dur du kernel. Studio doit devenir un consommateur de déclarations,
 les primitives et services restant génériques. Les factories publiques nommées
 du prototype sont [retirées par le premier builder déclaratif](kernel.md#declarative-movement).
-La composition multi-phase et les builders globaux restent à qualifier avant
-d'annoncer la surface haut niveau complète.
+La [préparation multi-phase](kernel.md#movement-phases) puis son
+[autorité d'exécution commune](kernel.md#sequence-authority) sont qualifiées dans
+leurs périmètres ; les builders globaux restent à réaliser avant d'annoncer la
+surface haut niveau complète.
 
 Recherche statique/incrémentale : Dijkstra, A*, LPA*, D* Lite et D* figurent
 explicitement dans la cible. Une stratégie conserve ses hypothèses de coûts,

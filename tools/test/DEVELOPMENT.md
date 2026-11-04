@@ -92,6 +92,26 @@ qualifie pas une autorité atomique de séquence ou ses interruptions.
 indépendantes de cette fixture à deux phases ; aucun fichier écrit par le binaire,
 ni nouveau grant implicite pour reprendre une requête épuisée. Pilote, mesures et
 FlameGraph bornés sont conservés dans `docs/evidence/movement-phases.zip`.
+
+Autorité multi-phase : `^rgn[.]sequence-` sélectionne ses cinq catégories
+`protocol junctions observations interruptions resources`. Ajouter uniquement
+`^rgn[.][epk]` pour cinq exécutions, cinq préparations de phases et le package,
+soit seize tests kernel sur deux invocations Windows sans pipe batch.
+La cible Linux optée `rgn.sequence-sanitized` utilise les objets instrumentés
+communs ; cinq catégories, avec celles d'exécution et de préparation pour leurs
+régressions directes (quinze). Le consommateur Studio du protocole/hôte partagé
+utilise `^rgn[.]studio-[ej]`, dix parcours/éditions, et les dix mêmes catégories
+du modèle instrumenté. Aucun test des autres algorithmes, providers ou GPU.
+La jonction mélangeant transfert sous gravité/contact et courbe contrôlée est
+dans `sequence-junctions` ; un changement de cette seule fixture ne relance que
+cette catégorie et son équivalent instrumenté. Les SDK installés existants
+exercent les deux constructeurs de la même autorité. Le workload opté
+`rgn.sequence-contracts profile <répétitions>` applique deux phases sous un même
+propriétaire à vitesse de jonction non nulle ; chaque essai est indépendant,
+sans rapport implicite ni reprise d'une requête épuisée. Preuves et pilote :
+`docs/evidence/sequence-authority.zip`. Studio n'utilise pas encore ce parcours
+multi-phase via son UI ; ses tests ci-dessus protègent les consommateurs actuels.
+
 Pour le lot qui extrait la ressource mémoire partagée, utiliser
 `./gradlew :rgn-kernel:check "-Prgn.testRegex=^rgn[.][bks]"` : backend,
 régressions A* et package seulement (onze tests). Ces catégories ne qualifient

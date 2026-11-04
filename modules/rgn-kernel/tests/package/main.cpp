@@ -140,5 +140,9 @@ int main() {
     auto sequence=rgn::MovementSequenceBuilder().phases(phases).checks({4096,1e-8,1e-8}).limits({2,4096,4096})
         .prepare({{{-.5,0,0},{},{},0},{{.5,0,0},{},{},0},{1}},empty,&endpoints,{25,1},flyingWork,*std::pmr::new_delete_resource());
     if(sequence.status!=rgn::MovementStatus::ready||!sequence.sequence||sequence.sequence->phases().size()!=2||sequence.sequence->duration()!=2)return 17;
+    rgn::MovementExecution sequenceExecution(std::move(sequence.sequence),empty,&endpoints,{1e-8,1e-8,1e-8,.25,4096},
+        {4096,1e-8,1e-8},{26,1},flyingWork,*std::pmr::new_delete_resource());
+    const auto admitted=sequenceExecution.propose({{1},empty.revision(),1,0,{{-.5,0,0},{},{},0},{}},.25);
+    if(!admitted.command||admitted.command->kind()!=rgn::MovementCommandKind::begin||admitted.command->final())return 18;
     return std::puts(rgn::version::text) < 0 ? 1 : 0;
 }

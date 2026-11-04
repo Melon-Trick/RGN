@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
-#include <rgn/movement/movement.h>
+#include <rgn/movement/movement_sequence.h>
 #include <memory>
 
 namespace rgn {
@@ -34,10 +34,13 @@ struct ExecutionReport {
     bool interruptionRequested;
     std::uint64_t work;
     std::size_t peakSamplingBytes;
+    std::size_t movementIndex;
+    double movementElapsed;
+    std::size_t peakPreparationBytes;
 };
 enum class ExecutionEvent { none, commandReady, awaitingReceipt, began, advanced, completed, interruptionRequested, interrupted, declined, failed, ignored };
 struct ExecutionUpdate { ExecutionEvent event; ExecutionReport report; };
-enum class MovementCommandKind { begin, advance, interrupt };
+enum class MovementCommandKind { begin, advance, interrupt, transition };
 class MovementExecution;
 // Immutable, bounded value. The host may retain a copy while applying/reconciling
 // this command, keeping its model alive. Referenced host program data and source
@@ -52,15 +55,17 @@ public:
     const std::shared_ptr<const MovementModel>& model() const noexcept {return model_;}
     double begin() const noexcept {return begin_;}
     double end() const noexcept {return end_;}
-    bool final() const noexcept {return kind_==MovementCommandKind::advance&&end_==candidate_.request().duration;}
+    bool phaseFinal() const noexcept {return kind_==MovementCommandKind::advance&&end_==candidate_.request().duration;}
+    bool final() const noexcept {return phaseFinal()&&release_;}
 private:
     friend class MovementExecution;
     MovementCommand(SourceRevision execution,std::uint64_t sequence,MovementCommandKind kind,
-        MovementObservation before,MovementCandidate candidate,std::shared_ptr<const MovementModel> model,double begin,double end)
-        :execution_(execution),sequence_(sequence),kind_(kind),before_(before),candidate_(candidate),model_(std::move(model)),begin_(begin),end_(end) {}
+        MovementObservation before,MovementCandidate candidate,std::shared_ptr<const MovementModel> model,double begin,double end,bool release)
+        :execution_(execution),sequence_(sequence),kind_(kind),before_(before),candidate_(candidate),model_(std::move(model)),begin_(begin),end_(end),release_(release) {}
     SourceRevision execution_;std::uint64_t sequence_;MovementCommandKind kind_;
     MovementObservation before_;MovementCandidate candidate_;std::shared_ptr<const MovementModel> model_;
     double begin_,end_;
+    bool release_;
 };
 enum class ExecutionReceiptStatus { applied, declined, unknown };
 struct ExecutionReceipt {
@@ -90,6 +95,11 @@ struct MovementExecutionSettings {
 // Applied can include a problem AFTER effects; declined promises no NEW effects.
 // Physics/actuation use the HOST's explicit budget, independent of navigation
 // credits. Dropping a kernel session is not a physical stop or grant release.
+// phaseFinal() completes current contact/impulse effects; final() also releases
+// control. At an intermediate endpoint keep control, even with nonzero velocity.
+// transition is admitted under that SAME owner only after the previous endpoint;
+// validate/initialize its candidate atomically before applying initial effects.
+// A declined transition preserves prior control/state. No release/reacquire gap.
 class MovementCommandTarget {
 public:
     virtual ~MovementCommandTarget()=default;
@@ -102,12 +112,20 @@ public:
 // Model/world/program data, work and upstream outlive the session. Composition
 // supplies a unique execution identity for this body. At begin the candidate's
 // initial state must EXACTLY match observation: rebasing requires explicit fresh
-// preparation. Successful terminal receipt includes contact/velocity changes
-// and release; prediction/time alone never establish completion.
+// preparation. Successful phase receipts include contact/velocity changes;
+// only the sequence's final receipt releases control. Prediction/time alone
+// never establish completion. Report elapsed is global, movementElapsed local.
 class MovementExecution {
 public:
     MovementExecution(std::shared_ptr<const MovementModel>,MovementCandidate,MovementWorld&,
         MovementExecutionSettings,SourceRevision execution,WorkBudget&,std::pmr::memory_resource&) noexcept;
+    // Takes ownership of prepared data, never adds a controller per phase.
+    // Query metadata (when captured), world/work/upstream outlive this session.
+    // Explicit checks bound ONE fresh preparation from the observed state at
+    // each junction, using the same cumulative credits. No retry or state snap.
+    MovementExecution(std::unique_ptr<MovementSequence>,MovementWorld&,const MovementEndpointQueries*,
+        MovementExecutionSettings,MovementChecks junctionChecks,SourceRevision execution,
+        WorkBudget&,std::pmr::memory_resource&) noexcept;
     MovementExecution(const MovementExecution&)=delete;
     MovementExecution& operator=(const MovementExecution&)=delete;
     ExecutionReport report() const noexcept;
@@ -120,15 +138,22 @@ public:
 private:
     bool validSettings() const noexcept;
     ExecutionProblem coherent() const noexcept;
+    ExecutionProblem admit();
     ExecutionProblem compare(const MovementObservation&,double elapsed,bool terminal);
     ExecutionUpdate fail(ExecutionProblem) noexcept;
     ExecutionUpdate update(ExecutionEvent event) const noexcept {return {event,report()};}
     ExecutionProposal issue(MovementCommandKind,const MovementObservation&,double end);
-    std::shared_ptr<const MovementModel> model_;MovementCandidate candidate_;MovementWorld& world_;
+    ExecutionProposal issue(MovementCommandKind,const MovementObservation&,double end,
+        std::shared_ptr<const MovementModel>,MovementCandidate);
+    std::shared_ptr<const MovementModel> model_;std::optional<MovementCandidate> candidate_;
+    std::unique_ptr<MovementSequence> movements_;const MovementEndpointQueries* queries_{};
+    std::optional<MovementChecks> junctionChecks_;MovementWorld& world_;
     MovementExecutionSettings settings_;SourceRevision execution_;WorkBudget& work_;std::pmr::memory_resource& upstream_;
     std::optional<MovementCommand> pending_;std::optional<MovementObservation> observed_;
     ExecutionPhase phase_{ExecutionPhase::ready};ExecutionAuthority authority_{ExecutionAuthority::notOwned};
     ExecutionProblem problem_{};double elapsed_{},startTime_{};std::uint64_t sequence_{};
     std::size_t peakSamplingBytes_{};bool interruptRequested_{},interruptIssued_{},busy_{};
+    std::size_t movementIndex_{},peakPreparationBytes_{};double phaseBegin_{};
+    bool admissionChecked_{},phaseFinished_{};
 };
 } // namespace rgn

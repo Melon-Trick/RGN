@@ -27,8 +27,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   qualifié en génération/recherche/validation du corps. La frontière déclarative
   des builders est [corrigée pour les mouvements à une portion](docs/kernel.md#declarative-movement) ;
   la [préparation multi-phase](docs/kernel.md#movement-phases) est qualifiée ;
-  autorité d'exécution des phases/builders globaux puis application/arrêt du vol
-  observés restent ouverts dans T12.
+  l'[autorité commune des phases](docs/kernel.md#sequence-authority) est qualifiée
+  avec jonctions non stationnaires et interruptions sur l'hôte supporté de test.
+  Builders globaux puis application/arrêt du vol observés restent ouverts dans T12.
   Le backend privé de génération Ground et son propriétaire mémoire sont
   [validés dans leur périmètre](docs/kernel.md#ground-backend) ;
   la [façade publique Ground et son adaptation à A*](docs/kernel.md#ground-public-t08)
@@ -49,16 +50,21 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   dans l'hôte coplanaire ; pas de qualification Volume/vol, Minecraft ou multi-agent.
 - [ ] Choisir ensemble le contrat et la génération des bindings, leurs coûts,
   durées de vie, callbacks et garanties de parité.
-- [ ] Arbitrer configuration commune/profils/requêtes et mouvements hôtes.
+- [ ] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
+  hôtes selon l'ordre approuvé dans [D05](docs/navigation.md) ; préciser les champs
+  surchargeables, la fusion et l'application des changements.
 - [x] Remplacer les factories publiques walk/jump/dash/flight par les builders
   et déclarations hôtes, interprétés/composés par des primitives génériques.
   Corriger les démonstrations pour consommer cette API ; supprimer les alias,
   fichiers et enregistrements remplacés. [Preuves et limites](docs/kernel.md#declarative-movement) :
   premier interpréteur à une portion, pas la composition multi-phase complète.
-- [ ] Composer plusieurs phases de mouvement déclarées, leurs conditions et
+- [x] Composer plusieurs phases de mouvement déclarées, leurs conditions et
   jonctions complètes, sans duplication de physique ni perte des garanties de corps.
-  [Préparation et jonctions qualifiées](docs/kernel.md#movement-phases) ; autorité
-  d'exécution, jonctions dynamiques et interruption de séquence restent ouvertes.
+  [Préparation](docs/kernel.md#movement-phases), [autorité d'exécution, jonctions
+  non stationnaires et interruption](docs/kernel.md#sequence-authority) qualifiées
+  sur l'hôte supporté de test. L'arrêt aérien et les modèles physiques d'autres
+  hôtes exigent leur propre qualification ; ni vol observé ni Studio multi-phase
+  ne sont annoncés par ce lot.
 - [ ] Qualifier les builders C++ de composition : corps, géométrie/requêtes hôtes,
   mouvements, configuration et choix des services réels, sans option factice.
 - [ ] Livrer et qualifier les stratégies demandées Dijkstra, A*, LPA*, D* Lite,

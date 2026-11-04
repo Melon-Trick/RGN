@@ -21,8 +21,10 @@ produit et ne demandent pas une nouvelle autorisation des besoins déjà convenu
 Les factories nommées du prototype sont [retirées](docs/kernel.md#declarative-movement).
 Le premier builder compose les données d'une portion de mouvement et la
 [préparation de phases](docs/kernel.md#movement-phases) valide leurs jonctions
-complètes. Leur autorité d'exécution et les builders globaux restent à réaliser. Corriger cette
-surface complète avant d'étendre la démonstration de vol. Préserver les mécanismes génériques utiles
+complètes. L'[autorité d'exécution commune](docs/kernel.md#sequence-authority) est
+qualifiée avec jonctions observées non stationnaires et interruption sur l'hôte
+supporté. Les builders globaux restent à réaliser avant d'étendre la démonstration
+de vol. Préserver les mécanismes génériques utiles
 (géométrie, ressources, recherche, candidats, révisions, validation/observations),
 pas la forme des factories de test. Le corps réel reste appliqué par l'hôte.
 T12 n'est pas terminé et son vol observé reste à réaliser après ce raccord.
@@ -131,6 +133,36 @@ T12 n'est pas terminé et son vol observé reste à réaliser après ce raccord.
   d'engagement/arrêt et des jonctions dynamiques pendant l'exécution reste à qualifier
   avant de clôturer la composition multi-phase. S03/S55/S18, sans second protocole.
   Les builders globaux et la sélection de routes restent au périmètre global.
+- **D13 — Une autorité pour la séquence.** Étendre MovementExecution et ses
+  commandes/reçus existants : la fin d'une phase intermédiaire garde le propriétaire,
+  une commande de transition remplace le candidat sous ce même propriétaire et
+  les numéros de commande restent monotones. Seule la dernière phase libère
+  normalement le contrôle. Refus/issue inconnue/interruption utilisent le même
+  protocole, sans contrôleur enveloppant ni second moteur. Alternatives : libérer
+  puis reprendre à chaque jonction, assembler des exécuteurs indépendants, ou
+  annoncer la réussite de toute la séquence depuis sa seule préparation.
+  Fondements indépendants S55/S18/S03 ; enchaînement d'état S02. Les commandes
+  ne rendent pas la physique transactionnelle : après effets, suivre l'autorité
+  réellement observée et réconcilier avant une autre émission.
+- **D14 — Jonction observée et préparation explicite.** L'admission initiale
+  vérifie toutes les révisions de modèles une fois ; chaque admission ultérieure
+  vérifie le modèle concerné, le monde et les requêtes sous révision. Une jonction
+  acceptée sous les tolérances publiques ne valide pas automatiquement un mouvement
+  depuis son état réel. Préparer une fois la phase suivante depuis cet état complet
+  avec ses limites MovementChecks explicites, son modèle/durée/but déclarés et le
+  même budget cumulatif. Pas de snap, de retry ou de hausse de crédits. Le candidat
+  ainsi revalidé porte son coût effectif ; l'ancienne estimation de séquence n'est
+  pas une nouvelle preuve d'optimalité. Alternatives : exiger l'égalité binaire à
+  chaque jonction, appliquer une courbe décalée sans validation ou rescanner P
+  modèles par tick. S03/S02/S18, séparation résultat/effets S55. Travail propre
+  O(P) à l'admission puis O(1) par étape, hors préparation/sampling/physique hôtes.
+- **D15 — Tests directs de l'autorité composée.** Cinq catégories : protocole,
+  jonctions, observations/révisions, interruptions et ressources. Exercices par
+  forces sur support à vitesse non nulle, perturbation tolérée revalidée, refus
+  de préparation, reçu inconnu/dupliqué, interruption entre phases et épuisements.
+  Rejouer seulement phases/exécution/package et consommateurs Studio directs du
+  protocole modifié. S03/S55/S18 ; le banc ne qualifie pas l'arrêt aérien universel,
+  toutes les requêtes hôtes ou l'intégration Minecraft.
 
 Sources et limites : [catalogue](docs/research/refoundation_sources.md).
 Aucune qualification globale, de multi-agent ou de vol observé déduite d'un test
@@ -140,12 +172,13 @@ ces accords, sans imposer un nouveau framework.
 
 ### Prochaine action
 
-Raccorder la [séquence préparée](docs/kernel.md#movement-phases) au propriétaire
-d'exécution existant : admission sous révisions, observations aux jonctions et
-engagement/arrêt/interruption cohérents, y compris jonctions non stationnaires.
-La préparation seule et deux contrôleurs admis séparément à l'arrêt ne clôturent
-pas cette autorité. Préparer ensuite les builders corps/navigation qui composent
-ces services et les configurations/profils, sans second protocole ou solveur.
+Matérialiser les builders corps/navigation qui composent les services existants :
+corps et requêtes hôtes, déclarations, choix de recherche réellement disponible,
+configuration effective et ressources, puis résultat exécutable par l'autorité
+commune. Appliquer l'ordre commun → profil → surcharges autorisées déjà approuvé
+dans D05 des contrats de navigation, avec provenance observable et capacités
+préservées. Définir les détails de fusion et de modification avant leur réalisation,
+sans réouvrir les besoins du brainstorm ni créer de second protocole ou solveur.
 Le raccord physique de vol reprend après cette correction. Les autres stratégies
 et domaines restent au backlog sans alias ou option factice.
 

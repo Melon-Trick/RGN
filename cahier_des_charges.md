@@ -170,12 +170,15 @@ simplement ; aucun propriétaire, wrapper ou type n’est conservé par son seul
 
 ### Profils et configuration commune
 
-Définir la priorité entre valeurs communes, profil et requête, les règles de
-fusion, les paramètres surchargeables et le moment d’application d’une modification.
+L'ordre commun → profil → surcharges de requête autorisées est approuvé dans
+[D05 des contrats de navigation](docs/navigation.md). Réaliser cette résolution,
+préciser les règles de fusion, les paramètres surchargeables et le moment
+d’application d’une modification.
 Le résultat doit être observable : valeur effective, provenance et révision.
 Deux agents peuvent partager un profil sans partager leur état mutable.
 Les contraintes de sécurité ne deviennent pas négociables par un poids de coût.
-Le choix entre score pondéré, priorité stricte et départage reste à arbitrer.
+Pour la première tranche, D05 retient le coût scalaire additif et la priorité
+comme départage à coût égal. D'autres politiques demandent un arbitrage distinct.
 
 ### Mouvements et exécution hôte
 

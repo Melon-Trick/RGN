@@ -21,7 +21,8 @@ est qualifié avec ancrages exacts. Une [primitive de vol contrôlé](docs/kerne
 est qualifiée en préparation/validation ; le [service générique de mouvements Volume](docs/kernel.md#volume-movement)
 est qualifié en recherche/validation du corps. Les déclarations sont interprétées
 par un noyau commun ; la [préparation multi-phase](docs/kernel.md#movement-phases)
-valide les jonctions complètes sous quotas. Autorité d'exécution multi-phase,
+valide les jonctions complètes sous quotas. L'[autorité d'exécution commune](docs/kernel.md#sequence-authority)
+enchaîne les phases observées avec revalidation des jonctions et interruption ;
 builders globaux et exécution du vol restent à réaliser.
 La [recherche mixte depuis Ground](docs/kernel.md#ground-movement-search) et le
 [parcours natif appliqué et observé](docs/kernel.md#observed-execution) sont qualifiés

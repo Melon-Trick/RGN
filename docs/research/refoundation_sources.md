@@ -98,3 +98,9 @@ ces arbitrages sont dans le cahier des charges, à revoir avant réalisation.
 Aucun outil n’est sélectionné sans comparaison dédiée et trois sources pertinentes.
 Le fichier `docs/edgn/steering.txt` appartient à l’utilisateur ; son inventaire est
 une exigence de discussion, pas une preuve scientifique ni 126 algorithmes livrés.
+
+Relecture du 4 novembre pour l'autorité composée : S02 (continuité d'état),
+S03 (revalidation d'un mouvement), S18 (ownership/contrats) et S55 (progression,
+annulation et résultat) restent quatre travaux distincts. La transition sous
+un même propriétaire et les reçus bornés sont une synthèse RGN, qualifiée par ses
+tests ; ces références ne rendent pas une exécution physique transactionnelle.
