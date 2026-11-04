@@ -71,8 +71,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   surchargeables, la fusion et l'application des changements.
   [Résolution des sections de navigation qualifiée](docs/kernel.md#navigation-composition) :
   remplacement typé, autorisations, provenance et instantanés immuables. Catalogue
-  commun des déclarations/capacités de mouvement et leurs politiques de mise à
-  jour restent à préciser ; ils ne sont pas un property bag de ce premier lot.
+  commun des déclarations/capacités : sélection explicite et principes de
+  surcharge/version/quotas retenus dans T13 ; contrat détaillé, implémentation et
+  qualification restent ouverts. Ce catalogue n'est pas un property bag.
 - [x] Remplacer les factories publiques walk/jump/dash/flight par les builders
   et déclarations hôtes, interprétés/composés par des primitives génériques.
   Corriger les démonstrations pour consommer cette API ; supprimer les alias,

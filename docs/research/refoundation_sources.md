@@ -91,6 +91,8 @@ n'est ajoutée au build) :
 | S69 | Spring Boot, [Externalized Configuration](https://docs.spring.io/spring-boot/reference/features/external-config.html) | Ordre explicite des sources et configuration structurée ; référence de composition, sans dépendance Spring ni import de ses règles de fusion ou formats dans le kernel. |
 | S70 | ROS 2, [Parameter API design](https://design.ros2.org/articles/ros_parameters.html) | Propriété, validation et groupes de paramètres mis à jour atomiquement ; proposition de conception, pas un contrat RGN ou un runtime repris. Même écosystème que S55/S56, à compter une seule fois dans une décision. |
 | S71 | MIT OCW, [8.01SC — Newton's Laws](https://ocw.mit.edu/courses/8-01sc-classical-mechanics-fall-2016/pages/week-2-newtons-laws/) | Somme des forces et accélération, sous hypothèses de mécanique classique ; ne définit pas le contrôleur, le solveur de contact ou la stabilité numérique de RGN. |
+| S72 | ROS 2, [Introduction to Real-time Systems](https://design.ros2.org/articles/realtime_background.html) | Séparation préparation/boucle/libération, risques des allocations et intérêt de bornes connues. Synthèse historique ; aucune garantie temps réel dur ni choix d'allocateur pour RGN. Même écosystème que S55/S70, à compter une seule fois par recommandation. |
+| S73 | Protocol Buffers, [C++ Arena Allocation Guide](https://protobuf.dev/reference/cpp/arenas/) | Granularité des allocations et durée de vie de l'arène ; reset à synchroniser avec tous les utilisateurs. Référence d'ownership, pas un quota, une dépendance Protobuf ou une preuve de gain pour RGN. |
 
 S05 et S06 ne comptent donc jamais ensemble comme deux fondements indépendants
 d’une même proposition. Un même résultat mathématique doit être relu au niveau
@@ -117,3 +119,16 @@ sémantique déclarative connue. Ces cinq travaux appartiennent à des projets
 distincts ; S55 et S70 restent un seul écosystème pour compter les fondements.
 La proposition T13, ses alternatives et sa revue sont dans objectif.md tant que
 la tâche est active ; aucun contrat public de catalogue n'est déclaré implémenté.
+
+Recommandations T13 après accord de principe utilisateur : R1 s'appuie sur
+S69/S70/S18 (collections, validation atomique et interfaces typées) ; R2 sur
+S03/S11/S68 (validité hôte, exclusion/coût et limites d'actionnement) ; R3 sur
+S18/S55/S03 (immutabilité, annulation explicite et validité du monde) ; R4 sur
+S18/S72/S73 (ownership, bornes/préparation et vies des allocations). Chaque groupe
+réunit trois travaux de projets distincts. Les quatre recommandations sont une
+synthèse RGN : aucune source ne prescrit leur combinaison ou ne prouve ses quotas.
+Relecture de S69 : les listes sont remplacées, les maps peuvent fusionner ; ne pas
+attribuer à Spring une règle universelle de remplacement par blocs. S03 souligne
+que des états intermédiaires peuvent échapper à une validation discrète grossière.
+S55 distingue annulation acceptée et terminée, sans garantir un arrêt physique.
+S73 ne rend pas un objet hôte concurrent par le seul partage d'une arène.

@@ -44,8 +44,9 @@ y compris les autres recherches, le motion, le multi-agent et les futurs binding
 - **D03 — Revue avant nouveau contrat.** Comparer remplacement de collections,
   surcharges explicites par entrée et héritage avec sélection/exclusions. Exposer
   clairement effets sur les capacités, identités/révisions, profils partagés,
-  mémoire, erreurs, durées de vie et calculs/exécutions déjà en cours. Aucune de
-  ces politiques n'est approuvée par sa présence ici. Les publications ne doivent
+  mémoire, erreurs, durées de vie et calculs/exécutions déjà en cours. Distinguer
+  les quatre principes retenus ci-dessous des détails encore proposés. Une
+  politique n'est pas approuvée par sa seule présence ici. Les publications ne doivent
   pas muter un modèle actif ni transformer un coût en permission physique.
 - **D04 — Sources avant choix.** Relire les fondements indépendants S69 (Spring
   configuration), S70 (ROS 2 paramètres) et S18 (C++ ownership/contrats), puis S03
@@ -102,7 +103,35 @@ pas cette liste. Une clé sélectionnée absente est refusée, jamais ignorée.
 Cette décision précise U04 ; elle ne valide pas encore toute l'API proposée
 ci-dessous. Aucun défaut de sélection « tous les mouvements » n'est proposé.
 
-### Proposition de contrat — à revoir avant implémentation
+### Accord de principe et recommandations sourcées
+
+L'utilisateur répond **« Cela me paraît bon, quelles sont tes recommandations
+avec des sources »** aux quatre règles proposées : surcharges explicites par blocs,
+requêtes limitées sans capacité physique ajoutée, nouvelles versions immuables
+pour les prochaines demandes et interruption explicite, partage avec quotas et
+refus des incompatibilités. Ces principes ne restent plus en attente de réponse.
+La demande courante est leur justification et les recommandations techniques ;
+elle n'approuve pas automatiquement tous les détails de P01–P06 ou leur syntaxe.
+
+Les recommandations suivantes déclinent ces principes. Les sources établissent
+les faits indiqués ; leur combinaison pour RGN reste notre synthèse, pas une
+architecture imposée par trois documents externes.
+
+| Recommandation | Trois fondements indépendants | Alternative et limite |
+| --- | --- | --- |
+| **R1 — Résolution typée avant publication.** Remplacer explicitement les sections choisies, valider l'ensemble, garder la provenance ; échec sans résultat partiel. | S69 : ordre et remplacement des listes ; S70 : groupes validés atomiquement ; S18 I.4 : interfaces typées. | Une fusion récursive réduit la saisie mais peut mélanger des contraintes physiques. Les blocs demandent parfois plus de données ; atomicité de configuration ne signifie pas atomicité du mouvement. |
+| **R2 — Séparer préférence et permission.** Coûts/priorités orientent les mouvements autorisés ; corps, contacts et commandes restent validés par les services hôtes. Une extension opaque refuse une surcharge inconnue. | S03 : validation d'état/mouvement propre au problème ; S11 : filtres d'exclusion distincts des coûts ; S68 : bornes explicites d'actionnement. | Un grand coût n'interdit pas formellement un mouvement. Aucun de ces documents ne permet de déduire une physique depuis le nom d'une action ; une validation trop discrète peut manquer des collisions. |
+| **R3 — Instantanés immuables et monde révisé.** Une nouvelle configuration sert aux prochaines demandes ; calcul/exécution gardent leurs données. Un changement réel du monde/capacité est traité par les gardes de validité et l'interruption existante. | S18 P.10 : immutabilité ; S55 : annulation acceptée puis terminée ; S03 : validité fournie par l'intégration. | Modifier le modèle en place invalide les calculs en cours. Garder les anciennes données ne prolonge pas leur validité physique ; demander l'annulation ne prouve pas que le corps est arrêté. |
+| **R4 — Partage mesuré et propriétaires bornés.** Partager les modèles stables, garder les données par demande séparées et comptabiliser aussi les versions vivantes, contrôles et scratch. Construire hors de la boucle d'exécution autant que possible. | S18 R.20/R.21 : ownership et partage justifié ; S72 : préparation/allocation/bornes ; S73 : allocations regroupées et vie de l'arène. | Une copie complète simplifie certaines vies mais répète les modèles. Un pointeur partagé ne borne pas les octets, ne rend pas les callbacks thread-safe et ne remplace pas la mesure ; aucune arène/allocateur nouveau n'est sélectionné ici. |
+
+Les références et leurs limites sont dans le [catalogue](docs/research/refoundation_sources.md).
+R4 s'appuie aussi sur l'[inventaire mesuré](docs/kernel.md#movement-source-ownership-inventory)
+du code actuel : les modèles sont partagés, mais chaque source copie encore ses
+options. Ne pas annoncer une mémoire totale par agent en O(1). Les validations
+restent les cinq catégories ci-dessous ; aucune nouvelle qualification produit
+n'est tirée de cette relecture documentaire.
+
+### Déclinaison technique proposée — détails à qualifier
 
 **P01 — Un catalogue et le résolveur de configuration existant.** Ajouter un
 catalogue immuable de définitions nommées par l'hôte et de leurs options de
@@ -210,7 +239,7 @@ Sources S18/S03/S68 ; partage des services approuvés, sans algorithme suppléme
 | --- | --- | --- |
 | Remplacer toute la collection à chaque profil | Règle simple et complète | Répète les déclarations communes ; garder le remplacement entier pour la sélection, pas forcer la recopie des modèles. |
 | Fusion récursive par champ | Petites surcharges | Peut produire un mélange de contacts, contrôles et limites difficile à relire ; écartée. |
-| Sélection explicite + remplacements typés par entrée | Données partagées, changements lisibles, pas d'activation par ajout | Nécessite des règles de conflit et de provenance ; sélection approuvée, autres règles proposées P01–P06. |
+| Sélection explicite + remplacements typés par entrée | Données partagées, changements lisibles, pas d'activation par ajout | Principes retenus par l'utilisateur ; conflits, signatures et coûts réels à qualifier dans P01–P06. |
 | Registre/configuration globale mutable | Accès simple depuis tout agent | Invalidation et durées de vie cachées ; écarté en faveur des instantanés possédés. |
 
 Spring Boot distingue précisément remplacement des listes et fusion des maps
@@ -300,12 +329,13 @@ executionV1.requestInterruption();
 
 ### Prochaine action
 
-La sélection explicite est approuvée. La revue de P01–P06 et des deux exemples
-a été soumise ; sa réponse reste nécessaire, en particulier pour les surcharges
-et l'application d'une nouvelle version. L'audit des propriétaires et l'inventaire
-mémoire sont disponibles ci-dessus. Ne pas coder ces nouveaux contrats publics
-avant cette revue ; ne pas redemander les exigences déjà décidées.
-Après accord, fixer les signatures/quotas et scénarios de refus ici, migrer les
-consommateurs puis qualifier uniquement ces propriétaires et leurs régressions.
+Présenter R1–R4 et leurs sources, alternatives et limites à l'utilisateur, selon
+sa demande. La sélection explicite et les quatre principes ont reçu son accord
+de principe ; ne pas reposer ces mêmes questions. Pour poursuivre leur réalisation,
+fixer les signatures/quotas et scénarios de refus dans ce contexte en réutilisant
+les propriétaires existants. Soumettre seulement un choix majeur qui dépasserait
+ces principes ; une demande de recommandations ne valide pas un nouveau contrat.
+Migrer ensuite les consommateurs puis qualifier uniquement ces propriétaires et
+leurs régressions selon les cinq catégories prévues.
 Après qualification de cette tâche, documenter son résultat dans docs/ et remplacer
 entièrement ce bloc par la suivante ; aucun journal de tâches terminées ici.
