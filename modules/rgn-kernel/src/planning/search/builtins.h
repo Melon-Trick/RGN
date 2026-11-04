@@ -4,4 +4,6 @@
 namespace rgn::search_detail {
 std::unique_ptr<SearchQuery> makeAStar(SearchSpace&, SearchState, WorkBudget&,
                                      SearchLimits, std::pmr::memory_resource&);
+std::unique_ptr<SearchQuery> makeDijkstra(SearchSpace&, SearchState, WorkBudget&,
+                                        SearchLimits, std::pmr::memory_resource&);
 }

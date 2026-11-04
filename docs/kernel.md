@@ -1977,3 +1977,123 @@ natifs passent par OS après retrait : cinq mouvements, cinq profils et package 
 les consommateurs installés existants passent également. SearchRegistry reste
 le contrat de choix des algorithmes ; aucun alias du registre supprimé.
 Aucun multi-agent, algorithme absent ou binding n'est qualifié par T13.
+
+<a id="dijkstra"></a>
+
+## Dijkstra et recherche statique commune — T14
+
+**Contexte.** U05 demande Dijkstra, A*, LPA*, D* Lite et D* via les registries
+et builders du produit. T14 ajoute la première stratégie manquante au service
+statique existant ; une source dont la borne vaut déjà zéro ne constituait pas
+à elle seule une livraison de Dijkstra sélectionnable.
+
+**API et composition.** SearchRegistry installe les clés du catalogue
+`searchAlgorithms::aStar` et `searchAlgorithms::dijkstra`. Choisir la seconde
+dans NavigationSettings.strategy, puis résoudre la configuration et passer ce
+résultat au même NavigationBuilder. SearchSpace, SearchQuery, WorkBudget,
+SearchLimits, PMR, statuts, provenance et copie de chemin sont communs. Pas
+de défaut changé ou d'algorithme choisi silencieusement en cas de clé inconnue.
+Les extensions du registre gardent leur contrat de durée de vie.
+
+```cpp
+auto values = navigationSettings;
+values.strategy = searchAlgorithms::dijkstra;
+auto resolved = NavigationConfigurationBuilder()
+    .common(values, revisions.common)
+    .requestPolicy(requestPolicy)
+    .resolve(revisions.effective, maximumStrategyKeyLength);
+if (!resolved.configuration) return host.report(resolved.status);
+// Composer ensuite les mêmes providers, corps et mouvements déclarés.
+```
+
+La variante de resolve avec ressources reste nécessaire lorsque la configuration
+contient des mouvements. Le consommateur C++ installé exerce Dijkstra avec le
+builder Volume, puis un profil de mouvements résolu ; pas d'exemple substituant
+des réglages physiques ou budgets cachés.
+
+**Un petit moteur.** Le fichier privé a_star.cpp devient best_first.cpp : une
+seule classe de recherche possède records, tas lazy, scratch et gardes. Deux
+factories fixent sa politique immuable : f=g+h pour A*, g pour Dijkstra. Aucun
+second solveur, adaptateur de graphe dupliqué ou interface par helper. Le code
+source et sa registration CMake anciens sont retirés ensemble. SearchRegistry
+reste extensible ; la politique privée fermée ne devient pas un enum public
+limitant les stratégies fournies par l'hôte.
+
+La branche de classement coûte O(1) temps/mémoire par relaxation réussie et
+n'ajoute ni table ni file. Ce commentaire est aussi à l'implémentation ; coûts
+des callbacks, hachage, tas et allocations sont séparés. Dijkstra ne calcule pas
+g+h : une somme inutile débordant ne refuse pas sa distance g finie. Le service
+continue toutefois de valider les métadonnées numériques de SearchSpace : coûts
+et heuristiques finis/non négatifs, h=0 au but. Tous les refus evaluate/expand et
+complétude de source sont propagés. L'admissibilité de h est requise pour A*,
+pas pour Dijkstra ; evaluate est encore appelé et son coût hôte reste à payer.
+
+**Choix, sources et limites.** S65 décrit les distances croissantes et leur
+relaxation ; S40 distingue UCS et recherche guidée ; S75 explicite poids non
+négatifs et stockage des distances/parents ; S18 motive cohésion et ownership.
+Quatre travaux indépendants, relus pour T14, dans
+[le catalogue sourcé](research/refoundation_sources.md). Le partage du petit
+moteur est notre synthèse, pas une architecture imposée par ces références.
+Aucun code Boost ou nouvelle dépendance n'est introduit. L'accès au papier A*
+Stanford a échoué lors de cette relecture : il n'est pas compté comme consulté.
+
+Alternatives : copier Dijkstra duplique gardes/quotas/résultats ; imposer h=0
+à tous les hôtes ne fournit pas un choix autonome ; avancer directement vers
+LPA*/D* Lite/D* demanderait un autre contrat de mises à jour. Dijkstra peut
+explorer plus qu'A* informé, sans plafond universel de temps ou mémoire. Le coût
+optimal concerne le graphe discret stable et l'arithmétique double documentée,
+pas tous les mouvements continus possibles. Les priorités ne départagent que
+des entrées à score égal ; elles ne modifient pas les coûts.
+
+Pour N états et capacités retenues Q de file/D de scratch : mémoire O(N+Q+D),
+plus contrôle fixe, sortie appelant et coûts de source séparés. Pour E émissions
+effectivement traitées, R relaxations réussies et chemin de longueur L : travail
+de conteneurs attendu O(E + R log(Q+1) + L), hors callbacks/allocateurs et avec
+hachage moyen O(1). Une lookup peut coûter O(N) en pire cas, une croissance de
+vecteur copie sa capacité ; entrées périmées comptent aux quotas jusqu'au retrait.
+Ne pas transposer la complexité publiée d'un autre tas à cette représentation.
+Pour A* avec réouvertures, E désigne les émissions réelles, pas seulement les
+arêtes distinctes. Aucun gain CPU global ou mémoire par agent n'est annoncé.
+
+**Cinq catégories qualifiées pour chaque stratégie.**
+
+1. Chemins : 32 mêmes graphes orientés de huit états comparés à Bellman-Ford
+   indépendant, coûts/actions reconstruits, voisins inversés, cycles/coûts nuls,
+   but initial, absence et données manquantes. Dijkstra reçoit aussi des bornes
+   finies surestimées ; varier une borne admissible change la trace A*, pas sa
+   trace Dijkstra. Débordement du score inutile couvert séparément.
+2. Identités/protocole : états sémantiques distincts, actions, provenance,
+   priorité à coût égal puis ordre d'insertion, copie entière sous budget,
+   résultat survivant à sa query ; advance fractionné n'est pas de la réparation.
+3. Ressources : quotas d'états/file/octets, pic exact et une unité manquante,
+   chaque préfixe de travail insuffisant, chaque allocation payload refusée,
+   libération sans remboursement, requêtes intercalées avec mémoires séparées
+   et deux requêtes sous un grant explicitement partagé.
+4. Validité : révisions avant/pendant/après, callbacks/complétude refusés,
+   annulation, réentrance, exceptions, coûts/heuristiques invalides et dépassements.
+   L'hôte ne peut pas masquer un quota épuisé en attrapant son exception.
+5. Composition : factories, absence de fallback, registre détruit avant query,
+   sélection par configuration et vrais parcours Ground/Volume jusqu'à arrivée
+   physique observée, consommateur du package public installé.
+
+Treize CTests par OS passent (dix recherche, sélection/parcours du builder,
+package), douze catégories sous ASan/UBSan Linux. Les deux consommateurs CMake
+installés passent ; Studio compile sur Windows et en modèle CPU Linux, sans
+nouvelle campagne de ses parcours/rendu inchangés. Cinq contrôles structurels
+passent également. [Preuves bornées, 23 684 octets](evidence/dijkstra.zip) :
+commandes, sorties détaillées, versions et empreintes, sans SDK/binaire copié.
+
+Sur le graphe de ressources à trois états : pic payload 368 octets, contrôle
+fixe 392 octets, six allocations PMR, 16 crédits pour les deux stratégies/OS.
+Le contrôle A* de T07 faisait 384 octets : le choix de classement est désormais
+retenu dans ce contrôle, hors quota dynamique. Ces chiffres ne sont pas la
+mémoire totale d'un agent. Les scènes de mouvements avec h=0 donnent les mêmes
+compteurs pour les deux stratégies : Ground 39 850 nav / 373 physiques /
+36 ticks, Volume 109 459 / 802 / 184. Aucune comparaison CPU déduite de ces
+compteurs. Le [FlameGraph Studio conservé](studio.md#movement-profiles) reste
+utile à son workload propre ; il ne qualifie pas une performance Dijkstra.
+
+**Fin de T14.** Dijkstra et A* sont disponibles dans ce noyau statique partagé.
+LPA*, D* Lite et D* restent ouverts, de même que les autres familles du backlog.
+La prochaine tâche doit définir le raccord des mises à jour avant de coder une
+réparation ; aucune ancienne implémentation ou cache opaque ne sera rétabli.

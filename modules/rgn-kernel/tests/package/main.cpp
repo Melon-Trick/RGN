@@ -73,9 +73,10 @@ int main() {
     InitialGoal source;
     rgn::WorkBudget work(32);
     rgn::SearchRegistry registry;
-    auto created = registry.create(rgn::searchAlgorithms::aStar, source, {0}, work,
+    for(const auto strategy:{rgn::searchAlgorithms::aStar,rgn::searchAlgorithms::dijkstra}){
+    auto created = registry.create(strategy, source, {0}, work,
         {1, 1, 4096}, *std::pmr::new_delete_resource());
-    if (!created.query || created.query->advance(1).status != rgn::SearchStatus::found) return 3;
+    if (!created.query || created.query->advance(1).status != rgn::SearchStatus::found) return 3;}
     // Installed-package regression: force linkage of the Ground implementation
     // and its locally integrated backend through the public SDK only.
     const std::array<rgn::Triangle,2> floor{{{{0,0,0},{0,0,10},{10,0,10}},{{0,0,0},{10,0,10},{10,0,0}}}};
@@ -144,7 +145,7 @@ int main() {
         {4096,1e-8,1e-8},{26,1},flyingWork,*std::pmr::new_delete_resource());
     const auto admitted=sequenceExecution.propose({{1},empty.revision(),1,0,{{-.5,0,0},{},{},0},{}},.25);
     if(!admitted.command||admitted.command->kind()!=rgn::MovementCommandKind::begin||admitted.command->final())return 18;
-    rgn::NavigationSettings navigationOptions{std::string(rgn::searchAlgorithms::aStar),{16,16,8192},{4096,1e-8,1e-8},
+    rgn::NavigationSettings navigationOptions{std::string(rgn::searchAlgorithms::dijkstra),{16,16,8192},{4096,1e-8,1e-8},
         {16,8192,8192},{1e-8,1e-8,1e-8,.25,4096},2048};
     auto configuration=rgn::NavigationConfigurationBuilder().common(navigationOptions,{27,1}).requestPolicy({}).resolve({28,1},128);
     if(!configuration.configuration)return 19;

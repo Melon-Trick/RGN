@@ -17,7 +17,7 @@ set_target_properties(rgn_ground_backend PROPERTIES POSITION_INDEPENDENT_CODE ON
 # One native owner for the shared world geometry. Domain builders and consumers
 # link this target; they do not compile their own copies of kernel sources.
 set(kernelSources src/world/geometry.cpp
-    src/planning/search/a_star.cpp src/planning/search/registry.cpp
+    src/planning/search/best_first.cpp src/planning/search/registry.cpp
     src/world/ground/recast_context.cpp src/world/ground/frame.cpp
     src/world/ground/recast_builder.cpp src/planning/search/ground_space.cpp)
 list(APPEND kernelSources src/movement/cubic_motion.cpp src/movement/declaration.cpp src/movement/sequence.cpp
@@ -105,6 +105,7 @@ if(BUILD_TESTING)
     target_link_libraries(rgn.search-contracts PRIVATE RGN::Kernel)
     foreach(category paths identities resources invalidation composition)
         add_test(NAME "rgn.search-${category}" COMMAND rgn.search-contracts "${category}")
+        add_test(NAME "rgn.dijkstra-${category}" COMMAND rgn.search-contracts "${category}" dijkstra)
     endforeach()
     add_executable(rgn.movement-contracts tests/movement_tests.cpp)
     add_executable(rgn.phase-contracts tests/phase_tests.cpp)

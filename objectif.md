@@ -97,6 +97,26 @@ utilisateur, Foxglove ou les licences.
 
 ### Prochaine action
 
+**Audit et choix précis.** a_star.cpp possède déjà relaxation, tas lazy, table
+d'états, scratch, gardes et copie de résultat ; aucune dépendance publique à son
+nom de fichier. Le renommer best_first.cpp et garder une seule classe privée
+avec une politique fermée de classement (distance / estimation totale), fixée
+par les deux factories du registre. Pas d'interface auxiliaire par helper.
+SearchSpace conserve les gardes numériques (heuristique finie/non négative,
+zéro au but) et tous les refus ; seule l'admissibilité est une condition de la
+stratégie A*, pas de Dijkstra. Le score Dijkstra ne calcule pas g+h, évitant un
+dépassement sans rapport avec sa distance. S65/S40/S75, cohésion S18 ; le code
+actuel rend ce choix local plutôt qu'une refonte du graphe.
+
+Réutiliser les cinq catégories du même pilote pour les deux stratégies, avec
+oracle Bellman-Ford indépendant, traces d'expansion et borne variée, injections
+des allocations et de chaque préfixe de travail. Ajouter le choix Dijkstra aux
+parcours natifs Ground/Volume et au package, sans changer leurs capacités.
+Scopes : dix tests recherche, sélection/parcours du builder et package (treize)
+par OS ; mêmes dix catégories recherche et deux builder instrumentées Linux.
+Compilation Studio seulement, pas de campagne de ses parcours/rendu inchangés.
+SDK et arbres réutilisés. Aucun gain de performance revendiqué par ce partage.
+
 Auditer le petit moteur statique actuel, ses validations/coûts réels et les tests
 réutilisables ; inscrire les choix précis de factorisation et scopes, puis
 implémenter Dijkstra dans ce mécanisme partagé. Pas d'autre famille en parallèle.

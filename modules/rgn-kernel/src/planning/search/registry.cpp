@@ -5,7 +5,10 @@
 #include <utility>
 
 namespace rgn {
-SearchRegistry::SearchRegistry() { factories_.emplace(searchAlgorithms::aStar, search_detail::makeAStar); }
+SearchRegistry::SearchRegistry() {
+    factories_.emplace(searchAlgorithms::aStar, search_detail::makeAStar);
+    factories_.emplace(searchAlgorithms::dijkstra, search_detail::makeDijkstra);
+}
 bool SearchRegistry::add(std::string key, SearchFactory factory) {
     if (key.empty() || !factory) return false;
     return factories_.emplace(std::move(key), std::move(factory)).second;

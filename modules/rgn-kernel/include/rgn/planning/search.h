@@ -34,7 +34,10 @@ public:
 // mutate the problem, and do not retain context/sink. ready from expand promises
 // COMPLETE enumeration for the declared discrete model, not a truncated list.
 // Costs/heuristics are finite and nonnegative, goal h=0. The source guarantees
-// admissibility and state identity (position alone may be insufficient).
+// state identity (position alone may be insufficient).
+// Admissibility is required by A* and other heuristic-guided strategies.
+// Dijkstra orders by accumulated cost only, but still validates numeric heuristic
+// metadata and propagates all evaluate/expand refusals; goal h=0 stays common.
 // Its source revision includes geometry, goal, profile, models and cost semantics.
 class SearchSpace {
 public:

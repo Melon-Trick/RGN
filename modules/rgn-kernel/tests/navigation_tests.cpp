@@ -99,6 +99,9 @@ void selection(){
     require(sequence->phases()[0].candidate.request().terminal==sequence->phases()[1].candidate.request().initial,"full canonical junction");
     require(!built.plan->takeSequence()&&!built.plan->execution({20,1}),"one owned output transfer");built.plan.reset();
     require(sequence->phases()[0].model==f.line.model,"result survives plan, shared profile model retained");
+    values=settings();values.strategy=searchAlgorithms::dijkstra;f.config=resolved(values);
+    auto dijkstra=f.build(work);require(bool(dijkstra.plan),"resolved Dijkstra selection reaches registry");ready(*dijkstra.plan);
+    auto selected=dijkstra.plan->takeSequence();require(selected&&selected->cost()==sequence->cost()&&selected->phases().size()==2,"Dijkstra prepares the same valid source cost without fallback");
     for(unsigned mode=0;mode<3;++mode){Fixture invalid;auto values=settings();values.strategy="host.corrupt";invalid.config=resolved(values);
         require(invalid.registry.add("host.corrupt",[&invalid,mode](auto& source,auto start,auto& work,auto limits,auto& memory)->std::unique_ptr<SearchQuery>{
             auto native=invalid.registry.create(searchAlgorithms::aStar,source,start,work,limits,memory);return std::make_unique<Corrupt>(std::move(native.query),mode);}),"extension fixture registration");
@@ -132,24 +135,25 @@ Counts apply(NavigationPlan& plan,ForceHost& host,WorkBudget& work,std::pmr::mem
         require(host.snapshot().state==actual.state&&host.snapshot().time>actual.time,"actual Volume arrival/stop remains stable under the SAME physical grant");}
     return {work.used(),physics.used(),host.physicsSteps};
 }
-Counts ground(){
-    rgn_tests::GroundScene scene;WorkBudget work(credits);auto config=resolved(settings());SearchRegistry registry;
+Counts groundUsing(std::string_view strategy){
+    rgn_tests::GroundScene scene;WorkBudget work(credits);auto values=settings();values.strategy=strategy;auto config=resolved(values);SearchRegistry registry;
     MovementState initial{{1,0,0},{},MovementSupport{1},0},terminal{{7,0,0},{},MovementSupport{2},0};
     auto built=NavigationBuilder().body({1},scene.host).configuration(config).search(registry).movements(scene.choices)
         .ground(*scene.mesh,scene.host,{.75,1},{1000,1<<22}).build(initial,terminal,{50,1},work,scene.memory);
     require(bool(built.plan),"Ground provider composed");ForceHost host(scene.host,scene.host,{1},initial,{2,1000,20,20,1e-7,1e-7,1e-7,1<<16,ForceConstraint::support,1e-7});
     auto count=apply(*built.plan,host,work,scene.memory);require((host.snapshot().state.position-terminal.position).length()<=1e-6,"Ground terminal from forces");return count;
 }
+Counts ground(){return groundUsing(searchAlgorithms::aStar);}
 struct NoContacts final:GroundContacts {double plane()const noexcept override{return -100;}
     std::optional<MovementSupport> contact(Vec3,Vec3)const override{return {};}
     bool covers(const Aabb&)const override{return false;}};
-Counts volumeCase(std::optional<double> stopAt,bool edited){
+Counts volumeCase(std::optional<double> stopAt,bool edited,std::string_view strategy=searchAlgorithms::aStar){
     rgn_tests::TrackingResource memory;rgn_tests::BoxVolumeGeometry geometry;geometry.solids={rgn_tests::box({7,0,0},{9,12,12})};
     WorkBudget work(credits);SparseVolumeBuilder provider;auto built=provider.build(geometry,{rgn_tests::box({0,0,0},{16,16,16}),{}, {60,1}},VolumeSettings(3),{1<<20,1<<22,1<<20},work,memory);
     require(bool(built.volume),"Volume provider");rgn_tests::BoxWorld world;world.field={0,-10,0};world.half={.2,.2,.2};world.obstacles=geometry.solids;
     auto model=MovementBuilder(demo::flying({100,100,100,10},{1,0,0},100)).build({61,1}).model;
     const std::array<double,1> times{2};const std::array<MovementChoice,1> choices{{{model,100,times}}};const std::array<VolumeMovementVariant,1> variants{{{{},0}}};
-    auto config=resolved(settings());SearchRegistry registry;MovementState initial{{2,4,4},{},{},0},terminal{{14,4,4},{},{},0};
+    auto values=settings();values.strategy=strategy;auto config=resolved(values);SearchRegistry registry;MovementState initial{{2,4,4},{},{},0},terminal{{14,4,4},{},{},0};
     auto planned=NavigationBuilder().body({1},world).configuration(config).search(registry).movements(choices)
         .volume(*built.volume,variants,{1<<20,1<<20,1024}).build(initial,terminal,{62,1},work,memory);
     require(bool(planned.plan),"Volume movement provider composed");NoContacts contacts;ForceHost host(world,contacts,{1},initial,{2,1000,20,20,1e-7,1e-7,1e-7,1<<16,ForceConstraint::freeSpace,1e-7});
@@ -160,10 +164,11 @@ Counts volumeCase(std::optional<double> stopAt,bool edited){
     return count;
 }
 Counts volume(){return volumeCase({},false);}
-void journeys(){const auto a=ground(),b=volume();for(double time:{.25,4.25,10.25})volumeCase(time,time==4.25);
-    std::printf("navigation ground work=%llu physics=%llu steps=%llu; volume work=%llu physics=%llu steps=%llu\n",
+void journeys(){for(const auto strategy:{searchAlgorithms::aStar,searchAlgorithms::dijkstra}){const auto a=groundUsing(strategy),b=volumeCase({},false,strategy);
+    std::printf("navigation %.*s ground work=%llu physics=%llu steps=%llu; volume work=%llu physics=%llu steps=%llu\n",static_cast<int>(strategy.size()),strategy.data(),
     static_cast<unsigned long long>(a.navigation),static_cast<unsigned long long>(a.physics),static_cast<unsigned long long>(a.steps),
     static_cast<unsigned long long>(b.navigation),static_cast<unsigned long long>(b.physics),static_cast<unsigned long long>(b.steps));}
+    for(double time:{.25,4.25,10.25})volumeCase(time,time==4.25);}
 void validity(){
     {Fixture f;WorkBudget work(credits);auto built=f.build(work);++f.world.version.revision;built.plan->advance(1);
         require(built.plan->report().problem.issue==NavigationIssue::stale&&!built.plan->takeSequence(),"world invalidation never publishes");}

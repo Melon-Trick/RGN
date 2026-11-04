@@ -24,11 +24,15 @@ struct Later {
         return a.sequence > b.sequence;
     }
 };
-class AStar final : public SearchQuery, private SearchTransitionSink {
+enum class Ranking { distance, estimatedTotal };
+// One static-search owner for A* and Dijkstra: share all resource, callback and
+// result guards rather than a second copy of the solver. Ranking is fixed for
+// the lifetime of the query; no host option can silently switch it mid-search.
+class BestFirst final : public SearchQuery, private SearchTransitionSink {
 public:
-    AStar(SearchSpace& source, SearchState start, WorkBudget& work, SearchLimits limits,
+    BestFirst(Ranking ranking, SearchSpace& source, SearchState start, WorkBudget& work, SearchLimits limits,
           std::pmr::memory_resource& upstream)
-        : source_(source), start_(start), work_(work), limits_(limits),
+        : ranking_(ranking), source_(source), start_(start), work_(work), limits_(limits),
           memory_(limits.maximumBytes, upstream), records_(&memory_),
           frontier_(&memory_), scratch_(&memory_) {
         result_.revision = source_.revision();
@@ -40,7 +44,7 @@ public:
         result.statistics.queued = frontier_.size();
         result.statistics.residentBytes = memory_.resident();
         result.statistics.peakBytes = memory_.peak();
-        result.statistics.controlBytes = sizeof(AStar);
+        result.statistics.controlBytes = sizeof(BestFirst);
         return result;
     }
     void cancel() noexcept override { fail(SearchStatus::cancelled); }
@@ -200,7 +204,11 @@ private:
             || (evaluation.goal && evaluation.heuristic != 0)) {
             fail(SearchStatus::invalidSource); return false;
         }
-        const auto score = cost + evaluation.heuristic;
+        // O(1) time/space per successful relaxation, no extra frontier or
+        // records. Dijkstra never adds the heuristic (even g+h overflow must
+        // not refuse its finite distance). Numeric source checks above remain
+        // common. Heap/hash/callback/allocation costs are separate, below/above.
+        const auto score = ranking_ == Ranking::distance ? cost : cost + evaluation.heuristic;
         if (!std::isfinite(score)) { fail(SearchStatus::numericRange); return false; }
         records_.insert_or_assign(state.value, Record{cost, parent, action, evaluation.goal});
         frontier_.push_back({state, cost, score, priority, sequence_++});
@@ -222,6 +230,7 @@ private:
         result_.cost = records_.find(state.value)->second.cost;
         result_.status = SearchStatus::found;
     }
+    const Ranking ranking_;
     SearchSpace& source_;
     SearchState start_;
     WorkBudget& work_;
@@ -238,6 +247,10 @@ private:
 } // namespace
 std::unique_ptr<SearchQuery> makeAStar(SearchSpace& source, SearchState start,
     WorkBudget& work, SearchLimits limits, std::pmr::memory_resource& upstream) {
-    return std::make_unique<AStar>(source, start, work, limits, upstream);
+    return std::make_unique<BestFirst>(Ranking::estimatedTotal, source, start, work, limits, upstream);
+}
+std::unique_ptr<SearchQuery> makeDijkstra(SearchSpace& source, SearchState start,
+    WorkBudget& work, SearchLimits limits, std::pmr::memory_resource& upstream) {
+    return std::make_unique<BestFirst>(Ranking::distance, source, start, work, limits, upstream);
 }
 } // namespace rgn::search_detail

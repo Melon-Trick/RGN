@@ -17,6 +17,7 @@ using namespace rgn;
 void require(bool value, const char* message) { if (!value) throw std::runtime_error(message); }
 constexpr SearchLimits limits{256, 1024, 1 << 20};
 constexpr std::uint64_t credits = 100000;
+std::string_view algorithm=searchAlgorithms::aStar;
 struct Graph final : SearchSpace {
     std::vector<std::vector<SearchTransition>> edges;
     std::vector<double> heuristic;
@@ -27,6 +28,7 @@ struct Graph final : SearchSpace {
     SearchSourceStatus exhaustedStatus{SearchSourceStatus::ready};
     mutable unsigned exhaustionCalls{};std::function<void()> onExhaustion;
     std::optional<std::uint64_t> otherGoal;
+    std::vector<SearchState> expansionOrder;
     bool inside{}, ignoreStop{};
     explicit Graph(std::size_t states) : edges(states), heuristic(states), goal(states - 1) {}
     void edge(std::uint64_t from, std::uint64_t to, double cost, int priority = 0) {
@@ -43,6 +45,7 @@ struct Graph final : SearchSpace {
     SearchSourceStatus expand(SearchState state, SearchTransitionSink& sink, WorkContext& context) override {
         require(!inside, "source callback nested");
         inside = true;
+        expansionOrder.push_back(state);
         struct Reset { bool& flag; ~Reset() { flag = false; } } reset{inside};
         if (onExpand) onExpand(context);
         for (const auto& edge : edges.at(state.value)) if (!sink.offer(edge) && !ignoreStop) break;
@@ -66,7 +69,7 @@ struct Chain final : SearchSpace {
 std::unique_ptr<SearchQuery> query(SearchSpace& graph, WorkBudget& work,
     SearchLimits cap = limits, std::pmr::memory_resource& memory = *std::pmr::new_delete_resource()) {
     SearchRegistry registry;
-    auto created = registry.create(searchAlgorithms::aStar, graph, {0}, work, cap, memory);
+    auto created = registry.create(algorithm, graph, {0}, work, cap, memory);
     require(created.status == SearchCreationStatus::ready && bool(created.query), "query creation");
     return std::move(created.query); // registry deliberately dies before query
 }
@@ -90,7 +93,19 @@ void paths() {
     auto search = query(graph, work);
     const auto result = finish(*search);
     require(result.status == SearchStatus::found && result.cost == 3.5
-            && result.statistics.expansions == 4, "reopening lost optimum");
+            && result.statistics.expansions == (algorithm==searchAlgorithms::aStar?4:3), "ranking/reopening lost optimum");
+    Graph ordered(4);ordered.edge(0,1,1);ordered.edge(0,2,2);ordered.edge(1,3,10);ordered.edge(2,3,1);
+    WorkBudget zeroWork(credits);auto zero=query(ordered,zeroWork);const auto zeroResult=finish(*zero);
+    const auto zeroOrder=ordered.expansionOrder;ordered.expansionOrder.clear();ordered.heuristic[1]=10;++ordered.version.revision;
+    WorkBudget informedWork(credits);auto informed=query(ordered,informedWork);const auto informedResult=finish(*informed);
+    require(zeroResult.cost==3&&informedResult.cost==3,"admissible heuristic variations preserve optimum");
+    require(algorithm==searchAlgorithms::dijkstra?ordered.expansionOrder==zeroOrder:ordered.expansionOrder!=zeroOrder,
+        "Dijkstra ignores the source bound in ranking while A* uses it");
+    Graph extreme(3);extreme.edge(0,1,std::numeric_limits<double>::max());extreme.edge(1,2,0);
+    extreme.heuristic[1]=std::numeric_limits<double>::max();
+    WorkBudget extremeWork(credits);auto extremeQuery=query(extreme,extremeWork);const auto extremeResult=finish(*extremeQuery);
+    require(algorithm==searchAlgorithms::dijkstra?extremeResult.status==SearchStatus::found&&extremeResult.cost==std::numeric_limits<double>::max()
+        :extremeResult.status==SearchStatus::numericRange,"Dijkstra must not add a numerically valid but unused heuristic");
     Graph cyclic(4);
     cyclic.edge(0, 0, 0); cyclic.edge(0, 1, 5); cyclic.edge(0, 2, 1);
     cyclic.edge(2, 1, 1); cyclic.edge(1, 2, 0);
@@ -113,6 +128,7 @@ void paths() {
         for (unsigned from = 0; from < 8; ++from)
             for (unsigned to = 0; to < 8; ++to)
                 if (random() % 4 == 0) sample.edge(from, to, random() % 8);
+        if(algorithm==searchAlgorithms::dijkstra)for(unsigned i=0;i<7;++i)sample.heuristic[i]=100+i+trial;
         std::array<double, 8> distance; distance.fill(std::numeric_limits<double>::infinity()); distance[0] = 0;
         for (unsigned pass = 1; pass < 8; ++pass)
             for (unsigned from = 0; from < 8; ++from)
@@ -172,6 +188,9 @@ void identities() {
     WorkBudget costWork(credits); auto cheaper = query(ties, costWork); finish(*cheaper);
     require(cheaper->copyPath(tiedPath) == SearchCopyStatus::copied && tiedPath[1].state == SearchState{1},
             "priority overrode cost");
+    ties.edges[0][1].cost=1;ties.edges[0][1].priority=1;
+    WorkBudget fifoWork(credits);auto fifo=query(ties,fifoWork);finish(*fifo);
+    require(fifo->copyPath(tiedPath)==SearchCopyStatus::copied&&tiedPath[1].state==SearchState{1},"equal score/priority retains insertion order");
 }
 using Tracking = rgn_tests::TrackingResource;
 void resources() {
@@ -205,6 +224,18 @@ void resources() {
         report.statistics.states, report.statistics.queued, peak, report.statistics.controlBytes,
         memory.allocations, static_cast<unsigned long long>(consumed));
     expect(graph, SearchStatus::found, {8, 8, peak});
+    expect(graph, SearchStatus::memoryLimit, {8, 8, peak-1});
+    for(std::uint64_t grant=0;grant<consumed;++grant){Tracking local;WorkBudget prefix(grant);auto cut=query(graph,prefix,limits,local);
+        require(finish(*cut).status==SearchStatus::workLimit&&cut->report().pathSize==0&&prefix.used()<=grant,"every insufficient work prefix refuses the entire path");
+        const auto used=prefix.used();cut.reset();require(local.live==0&&prefix.used()==used,"work-prefix refusal cleans memory without refund");}
+    for(std::size_t index=0;index<memory.allocations;++index){Tracking local;local.successfulLimit=index;WorkBudget grant(credits);
+        auto cut=query(graph,grant,limits,local);require(finish(*cut).status==SearchStatus::allocationFailure&&cut->report().pathSize==0,"every payload allocation failure remains terminal");
+        cut.reset();require(local.live==0,"allocation failure releases query workspace");}
+    {Tracking leftMemory,rightMemory;WorkBudget leftWork(credits),rightWork(credits);
+        auto left=query(graph,leftWork,limits,leftMemory),right=query(graph,rightWork,limits,rightMemory);
+        while(left->report().status==SearchStatus::inProgress||right->report().status==SearchStatus::inProgress){left->advance(1);right->advance(1);}
+        require(left->report().cost==found.cost&&right->report().cost==found.cost&&leftWork.used()==rightWork.used(),"interleaved queries preserve independent work/results");
+        right.reset();require(rightMemory.live==0&&leftMemory.live>0,"retiring one query cannot release another's workspace");}
     WorkBudget shared(found.statistics.work * 2 - 1);
     auto ownerA = query(graph, shared); auto ownerB = query(graph, shared);
     require(finish(*ownerA).status == SearchStatus::found
@@ -299,7 +330,7 @@ void composition() {
     require(registry.add("test.alias", [&](SearchSpace& source, SearchState start, WorkBudget& budget,
                                          SearchLimits cap, std::pmr::memory_resource& upstream) {
         selected = true; SearchRegistry local;
-        return std::move(local.create(searchAlgorithms::aStar, source, start, budget, cap, upstream).query);
+        return std::move(local.create(algorithm, source, start, budget, cap, upstream).query);
     }), "extension registration");
     auto extension = registry.create("test.alias", graph, {0}, work, limits, *std::pmr::new_delete_resource());
     require(selected && extension.status == SearchCreationStatus::ready
@@ -316,12 +347,13 @@ void composition() {
 }
 } // namespace
 int main(int argc, char** argv) {
-    if (argc != 2) return 2;
+    if (argc == 3 && std::string_view(argv[2]) == "dijkstra")algorithm=searchAlgorithms::dijkstra;
+    else if (argc != 2) return 2;
     const std::array cases{std::pair{"paths", &paths}, std::pair{"identities", &identities},
         std::pair{"resources", &resources}, std::pair{"invalidation", &invalidation}, std::pair{"composition", &composition}};
     try {
         for (const auto& [name, test] : cases) if (std::string_view(argv[1]) == name) {
-            test(); std::printf("PASS search %s\n", name); return 0;
+            test(); std::printf("PASS %.*s %s\n",static_cast<int>(algorithm.size()),algorithm.data(), name); return 0;
         }
         return 2;
     } catch (const std::exception& error) { std::fprintf(stderr, "%s\n", error.what()); return 1; }

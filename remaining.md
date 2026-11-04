@@ -98,8 +98,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le [consommateur Studio Ground](docs/studio.md#shared-composition) utilise cette
   composition et son autorité de séquence ; son pipeline dupliqué est retiré.
 - [ ] Livrer et qualifier les stratégies demandées Dijkstra, A*, LPA*, D* Lite,
-  D*, avec contrats de mises à jour et mémoire incrémentale explicites. Seul le
-  service A* est actuellement implémenté/qualifié ; h=0 ne clôt pas le catalogue.
+  D*, avec contrats de mises à jour et mémoire incrémentale explicites.
+  [A* et Dijkstra sélectionnables](docs/kernel.md#dijkstra) sont qualifiés dans
+  le noyau statique partagé ; LPA*, D* Lite et D* restent ouverts. Fractionner
+  advance ne qualifie pas une réparation après modification du monde.
 - [ ] Qualifier les mêmes contrats en 2D, 2,5D et 3D, y compris repères, corps,
   relief/niveaux, capacités et transitions de domaine supportées. Les tests Ground
   coplanaires et Volume ne suffisent pas à cocher l'ensemble.

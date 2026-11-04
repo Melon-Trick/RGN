@@ -8,7 +8,10 @@
 #include <unordered_map>
 
 namespace rgn {
-namespace searchAlgorithms { inline constexpr std::string_view aStar = "rgn.astar"; }
+namespace searchAlgorithms {
+inline constexpr std::string_view aStar = "rgn.astar";
+inline constexpr std::string_view dijkstra = "rgn.dijkstra";
+}
 using SearchFactory = std::function<std::unique_ptr<SearchQuery>(
     SearchSpace&, SearchState, WorkBudget&, SearchLimits, std::pmr::memory_resource&)>;
 enum class SearchCreationStatus { ready, unknownStrategy, invalidFactory, allocationFailure, callbackFailure };

@@ -13,7 +13,7 @@ gouvernent leur composition et les démonstrations.
 
 **L’ancien moteur et ses bindings Java sont supprimés.** Le [socle C++/Gradle](docs/build.md)
 et les [services natifs](docs/kernel.md) sont disponibles : géométrie partagée,
-A*, providers Ground/Volume, mouvements déclaratifs, préparation multi-phase,
+A*/Dijkstra, providers Ground/Volume, mouvements déclaratifs, préparation multi-phase,
 autorité observée et [builder commun/configuration résolue](docs/kernel.md#navigation-composition).
 
 [Studio](docs/studio.md#volume-studio) utilise ces services pour ses deux premiers
@@ -29,7 +29,11 @@ et requêtes](docs/kernel.md#movement-profile-resolution) est disponible dans le
 builder commun. [Studio consomme ces profils](docs/studio.md#movement-profiles)
 sans ancien registre parallèle ; T13 est qualifiée dans ce périmètre.
 
-Ce socle reste une refonte en cours. Autres recherches,
+La [sélection Dijkstra](docs/kernel.md#dijkstra) utilise le même noyau statique
+qu'A*, avec ses quotas et contrôles ; les parcours natifs Ground/Volume et le
+package sont qualifiés pour les deux stratégies.
+
+Ce socle reste une refonte en cours. Recherches incrémentales,
 smoothing/steering/ORCA, multi-agent, couverture complète des
 dimensions, très longue distance et bindings restent au [backlog](remaining.md).
 Les anciens binaires, ABI, schémas et scores ne représentent pas ce nouveau produit.

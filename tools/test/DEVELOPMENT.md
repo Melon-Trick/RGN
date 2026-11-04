@@ -214,6 +214,18 @@ d’un nouveau moteur. Un skip Windows n’est pas une validation Linux.
 Les futurs scopes seront ajoutés pour les composants effectivement implémentés.
 Pas de sélection `auto`/`full`, pas de campagne des autres composants par défaut.
 
+Dijkstra T14 : dix tests recherche (cinq A*, cinq Dijkstra), deux intégrations
+builder sélection/parcours et package, soit treize par OS. CTest direct :
+`^rgn\.(search-|dijkstra-|navigation-(selection|journeys)$|kernel-build-contract$)`.
+Via le batch Windows, passer les regex séparés pour éviter les pipes.
+Le même pilote accepte `paths identities resources invalidation composition`,
+une catégorie par appel, et l'argument optionnel `dijkstra` ; la cible Linux
+`rgn.search-sanitized` partage les objets instrumentés existants. Ajouter
+`selection` et `journeys` de `rgn.navigation-sanitized`, sans campagne des autres
+providers, mouvements ou Studio. Compiler Studio et les deux consommateurs SDK
+existants ; aucune copie ou nouveau build tree. Le fractionnement advance
+reste une recherche statique et ne qualifie pas une réparation incrémentale.
+
 Studio : `./gradlew :rgn-studio:check` sélectionne ses vingt-huit contrats sans
 affichage (cinq catégories Volume, cinq forces, cinq éditions, cinq parcours, cinq preview scène/caméra/précision/admission/
 ressources, réglages, aide, vendors). Son kernel producteur est une dépendance de
