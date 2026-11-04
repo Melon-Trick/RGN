@@ -25,7 +25,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   en préparation/validation, avec poussée configurable sous gravité. Le
   [service générique de mouvements Volume](docs/kernel.md#volume-movement) est
   qualifié en génération/recherche/validation du corps. La frontière déclarative
-  des builders puis l'application/arrêt observés restent ouverts dans T12.
+  des builders est [corrigée pour les mouvements à une portion](docs/kernel.md#declarative-movement) ;
+  phases multiples/builders globaux puis application/arrêt observés restent ouverts dans T12.
   Le backend privé de génération Ground et son propriétaire mémoire sont
   [validés dans leur périmètre](docs/kernel.md#ground-backend) ;
   la [façade publique Ground et son adaptation à A*](docs/kernel.md#ground-public-t08)
@@ -47,10 +48,13 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
 - [ ] Choisir ensemble le contrat et la génération des bindings, leurs coûts,
   durées de vie, callbacks et garanties de parité.
 - [ ] Arbitrer configuration commune/profils/requêtes et mouvements hôtes.
-- [ ] Remplacer les factories publiques walk/jump/dash/flight par les builders
+- [x] Remplacer les factories publiques walk/jump/dash/flight par les builders
   et déclarations hôtes, interprétés/composés par des primitives génériques.
   Corriger les démonstrations pour consommer cette API ; supprimer les alias,
-  fichiers et enregistrements remplacés. [Priorité utilisateur](docs/navigation.md#précision-utilisateur--déclarations-et-builders).
+  fichiers et enregistrements remplacés. [Preuves et limites](docs/kernel.md#declarative-movement) :
+  premier interpréteur à une portion, pas la composition multi-phase complète.
+- [ ] Composer plusieurs phases de mouvement déclarées, leurs conditions et
+  jonctions complètes, sans duplication de physique ni perte des garanties de corps.
 - [ ] Qualifier les builders C++ de composition : corps, géométrie/requêtes hôtes,
   mouvements, configuration et choix des services réels, sans option factice.
 - [ ] Livrer et qualifier les stratégies demandées Dijkstra, A*, LPA*, D* Lite,

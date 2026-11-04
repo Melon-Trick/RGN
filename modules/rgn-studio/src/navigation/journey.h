@@ -2,14 +2,14 @@
 #pragma once
 #include "scene/preview.h"
 #include "simulation/ground_world.h"
-#include <rgn/movement/movement_models.h>
+#include <rgn/movement/movement_builder.h>
 #include <rgn/movement/movement_registry.h>
 #include <rgn/planning/search_registry.h>
 #include <array>
 
 namespace rgn::studio {
 struct JourneySettings {
-    TranslationSettings walk,dash;JumpSettings jump;
+    MovementDescription walk,dash,jump;
     std::array<double,3> durations;
     GroundMovementSettings generation;GroundMovementLimits sourceLimits;
     MovementChecks checks;SearchLimits searchLimits;MovementExecutionSettings execution;

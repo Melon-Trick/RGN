@@ -1,8 +1,12 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation/journey.h"
+#include "simulation/movement_descriptions.h"
 namespace rgn::studio {
 JourneySettings defaultJourneySettings(){
-    return {{@walk@},{@dash@},{@jump@},{@walkDuration@,@jumpDuration@,@dashDuration@},
+    return {simulation::demonstration::walking({@walkLimits@},{@walkObjective@}),
+        simulation::demonstration::dashing({@dashLimits@},{@dashObjective@}),
+        simulation::demonstration::jumping({@jumpLimits@},{@jumpObjective@},@jumpDeparture@,@jumpArrival@),
+        {@walkDuration@,@jumpDuration@,@dashDuration@},
         {@edgeSpacing@,@projectionDistance@},{@maximumSourceStates@,@maximumSourceBytes@},
         {@preparationBytes@,@positionTolerance@,@velocityTolerance@},
         {@maximumSearchStates@,@maximumQueuedEntries@,@maximumSearchBytes@},

@@ -111,9 +111,9 @@ ViewCommand Workspace::draw(const Frame& frame) {
         ImGui::BeginDisabled(settings_.scenario!=Scenario::none||report.pending);
         vectorInput("Depart",draft_.spawn);vectorInput("Destination",draft_.goal);
         boxesInput("Plateformes coplanaires",draft_.platforms,invalidBox_);boxesInput("Obstacles",draft_.obstacles,invalidBox_);
-        scalarInput("Portee marche",draftSettings_.walk.maximumRange);
-        scalarInput("Portee saut",draftSettings_.jump.maximumRange);
-        scalarInput("Portee dash",draftSettings_.dash.maximumRange);
+        scalarInput("Portee marche",draftSettings_.walk.limits.maximumRange);
+        scalarInput("Portee saut",draftSettings_.jump.limits.maximumRange);
+        scalarInput("Portee dash",draftSettings_.dash.limits.maximumRange);
         if(invalidBox_)ImGui::TextWrapped("Bornes refusees : minimum <= maximum et valeurs finies requis. La boite conserve ses dernieres valeurs valides.");
         ImGui::BeginDisabled(invalidBox_);
         if(ImGui::Button("Appliquer edition"))journey_.requestEdit(draft_,draftSettings_);

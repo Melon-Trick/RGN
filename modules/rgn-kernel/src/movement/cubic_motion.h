@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
-#include <rgn/movement/movement_models.h>
+#include <rgn/movement/movement.h>
 #include <array>
 
 namespace rgn::movement_detail {
@@ -11,7 +11,4 @@ MovementSampleResult sampleCubic(const MovementCandidate&,double,WorkContext&);
 MovementBoundsResult boundCubic(const MovementCandidate&,double,double,WorkContext&);
 double velocityBound(const Cubic&,double duration,Vec3 projection={}) noexcept;
 double accelerationBound(const Cubic&,double duration,Vec3 projection={},Vec3 offset={}) noexcept;
-bool valid(const TranslationSettings&) noexcept;
-bool valid(const JumpSettings&) noexcept;
-MovementCreation translation(TranslationSettings,SourceRevision,MovementContact) noexcept;
 } // namespace rgn::movement_detail

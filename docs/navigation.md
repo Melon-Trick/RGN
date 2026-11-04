@@ -20,7 +20,9 @@ un modèle programmé est une extension avancée, pas une implémentation exigé
 l'utilisateur pour chaque dash. Walk/jump/dash/vol ne sont pas des catégories
 codées en dur du kernel. Studio doit devenir un consommateur de déclarations,
 les primitives et services restant génériques. Les factories publiques nommées
-du prototype sont donc une dette de frontière à retirer avant d'étendre la démo.
+du prototype sont [retirées par le premier builder déclaratif](kernel.md#declarative-movement).
+La composition multi-phase et les builders globaux restent à qualifier avant
+d'annoncer la surface haut niveau complète.
 
 Recherche statique/incrémentale : Dijkstra, A*, LPA*, D* Lite et D* figurent
 explicitement dans la cible. Une stratégie conserve ses hypothèses de coûts,

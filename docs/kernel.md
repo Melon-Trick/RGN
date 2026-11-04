@@ -398,6 +398,12 @@ la recherche. L'ancien contexte dédié à A* disparaît ; ni mouvement ni monde
 n'a besoin de dépendre d'A*. Aucun nouveau produit, SDK parallèle ou ancien
 contrôleur n'est réinstallé.
 
+**Évolution de la surface publique.** Les factories nommées de cette première
+tranche sont désormais retirées : [les déclarations et leur builder](#declarative-movement)
+composent les mêmes calculs communs. La description et les preuves suivantes
+conservent le contexte de qualification initial ; elles ne prescrivent plus une
+API par comportement de démonstration.
+
 ### Contrats et choix
 
 - **État/requête.** Position, vitesse, support optionnel et identité d'état hôte
@@ -1001,7 +1007,10 @@ bindings ou produit entier ne sont qualifiés par cette clôture.
 modèle de vol réutilise le même propriétaire `movement`, la même translation
 cubique, les mêmes candidats/révisions/quotas et le registre existant. Pas de copie
 de l'algorithme dash, de nouvelle bibliothèque ou de moteur de physique dans le
-kernel. API `createFlightModel(FlightSettings, SourceRevision)`, clé `rgn.flight`.
+kernel. L'ancienne API `createFlightModel(FlightSettings, SourceRevision)` et sa
+clé kernel `rgn.flight` sont désormais retirées au profit des
+[déclarations génériques](#declarative-movement) ; cette section conserve le
+contexte et les preuves de la qualification initiale du contrôle sous gravité.
 
 **Hypothèses et configuration.** Contrôle omnidirectionnel, gravité uniforme sous
 révision, mouvement de translation 3D avec positions et vitesses de jonction
@@ -1114,8 +1123,8 @@ générique `MovementModel`, sans reconnaître un nom walk/jump/dash/flight. Le
 contrat modèle/horizon/durées est désormais `MovementChoice`, partagé avec Ground ;
 l'ancien type spécialisé a été supprimé de tous les consommateurs actifs.
 L'utilisateur a entre-temps réaffirmé U19–U22 : ces mécanismes restent utiles
-derrière les builders déclaratifs, mais les factories nommées du prototype doivent
-être retirées avant d'étendre les démonstrations. Ce lot ne clôt pas cette migration.
+derrière les builders déclaratifs ; les factories nommées sont maintenant
+[retirées](#declarative-movement). Ce lot ne clôt pas les builders globaux.
 
 **Entrées et ownership.** `buildVolumeMovementSource` emprunte un Volume possédé,
 deux états d'ancrage locaux exacts et le corps ; il copie les variantes de
@@ -1206,3 +1215,116 @@ substitue au futur profil de physique réellement appliquée.
 et migrer les consommateurs de test. La source Volume ne réalise ni cette API haut
 niveau, ni application des forces, arrêt aérien, Studio de vol, 2D/2,5D complets,
 multi-agent, réparation incrémentale ou très longue distance. T12 reste ouvert.
+
+<a id="declarative-movement"></a>
+
+## Premier builder de mouvements déclaratifs — frontière corrigée dans T12
+
+**Contexte.** L'utilisateur rappelle que l'hôte fournit les informations de
+mouvement et que RGN fournit des services composables. Les anciennes factories
+walk/jump/dash/flight, leurs types spécialisés et clés réservées sont retirés,
+avec les quatre fichiers `.cpp` correspondants et `movement_models.h`. Aucun shim
+ou second chemin de compatibilité. Le SDK expose `movement_builder.h` ; le même
+interpréteur traite les descriptions, indépendamment de leurs noms applicatifs.
+Les exemples de Studio sont des données sous `simulation/movement_descriptions.h`,
+sans copie des calculs de trajectoire ou de physique.
+
+**Composition de données.** `MovementBuilder` assemble cinq sections explicites :
+limites/métrique, objectif, contact/support, transfert de vitesse aux bornes et
+plafond de contrôle. Une section manquante refuse avant allocation du modèle.
+`std::nullopt` sélectionné explicitement signifie préserver les vitesses sans
+impulsion, ou confier le plafond de contrôle à l'hôte ; il ne supprime jamais
+les autres contraintes ni la validation du corps. Une description complète peut
+aussi initialiser le builder. `description()` restitue les données validées ;
+`build(revision)` en copie une configuration immuable possédée en partage.
+Modifier le builder ou ses entrées ne modifie pas un modèle déjà construit.
+
+```cpp
+auto movement = MovementBuilder()
+    .kinematics(limits, MovementMetric::spatial)
+    .objective(objective)
+    .contacts(MovementContact::endpointSupport, EndpointSupport::forbidden)
+    .velocityTransfer(std::nullopt)
+    .controlAcceleration(controlAcceleration)
+    .build(revision);
+// Le nom fourni par l'application n'est jamais interprété comme une physique.
+registry.add(userMovementName, movement.model);
+```
+
+Les limites de vitesse/accélération concernent la courbe entière selon la métrique
+choisie ; la portée borne la distance entre endpoints, pas tous les points de la
+courbe. Métrique spatiale ou projection dans le plan orthogonal à la gravité,
+durée et coûts sont explicites. Un transfert sous gravité uniforme déclare les
+intervalles signés permis pour vitesses de départ/arrivée et changements de
+vitesse. Les bornes infinies, dans le bon sens, expriment une absence explicite
+de borne ; valeurs observées non finies et intervalles invalides refusent.
+Aucun signe positif de lancement ni absence de support ne découle d'un nom ou
+du seul choix d'un plafond de contrôle. L'hôte garde la validation des contacts,
+impulsions, corps et forces réalisables, puis leur application observée.
+
+**Primitives et limites.** Un seul noyau cubique local commun, avec les mêmes
+échantillons/enveloppes et contrôles de préparation. Les projections, contraintes
+d'axe et de contrôle, conditions de support et objectif se composent sur cette
+courbe. Une description peut donc contrôler l'effort sous gravité sur support,
+ou autoriser des changements de vitesse négatifs sans supports aux endpoints ;
+ce ne sont pas quatre factories renommées. Un modèle hôte non polynomial reste
+une extension possible du même contrat. Alternatives : conserver les presets dans
+le kernel, demander un modèle C++ pour chaque déclaration simple, ou annoncer un
+interpréteur universel de phases non implémenté. Fondements indépendants
+S01/S03/S68 ; courbe/enveloppes S51/S50/S52 ; ownership S18, dans le
+[catalogue](research/refoundation_sources.md). Aucun framework, format persistant
+ou ABI de bindings ajouté. Le présent interpréteur couvre **une portion cubique**,
+gravité uniforme et état hôte opaque constant ; phases multiples et builders
+corps/navigation/stratégies restent ouverts.
+
+**Coûts et propriété.** Données et builder sont des valeurs fixes : O(1)
+temps/mémoire auxiliaire pour assembler/valider, sans allocation. Une construction
+explicite crée le contrôle partagé du modèle, séparé des quotas de préparation.
+Prédiction O(1), sans allocation par candidat ; physique hôte, allocateur et
+contrôle retenu sont exclus de ce coût. Les calculs de courbe sont partagés,
+pas recopiés dans les déclarations. Sur les deux ABI mesurées : description
+160 octets, builder 192 ; ce ne sont ni RSS ni tailles universelles.
+
+**Qualification ciblée.** [Preuves](evidence/declarative-movement.zip) : 21 CTests
+kernel par OS (cinq déclarations/mouvements, cinq graphe Ground, cinq exécution,
+cinq mouvements Volume et package), puis dix parcours/éditions Studio par OS.
+Vingt catégories kernel ASan/UBSan Linux et dix catégories du modèle Studio ;
+son kernel importé non instrumenté est couvert séparément. Consommateurs publics
+des SDK installés sur les deux OS. Pas de campagne A*/backend/Volume/graphique.
+
+1. Builder/données : chacune des cinq sections absente, configuration valide,
+   profil/coût/révision et gel du modèle après modification du builder.
+2. Composition/physique : combinaisons support/contrôle et transferts signés,
+   conservation des tests de corps/collision, gravité tournée/nulle, capacités
+   hôtes et trajectoires entièrement vérifiées.
+3. Numérique/validité : formules analytiques Hermite/balistique, 160 courbes
+   variables, repères éloignés, données non finies, enum/intervalle incohérents,
+   conditions de support contradictoires, callbacks et révisions périmées.
+4. Ressources/protocole : crédits/quotas/refus d'allocation, candidat sans scratch
+   dans le cas simple, recherche sous plafonds, application observée et arrêt
+   physique conservés dans les modèles Ground qualifiés.
+5. Consommateurs/retrait : configurations Studio existantes interprétées comme
+   déclarations hôtes, inspecteur/parcours/éditions migrés, package installé et
+   absence vérifiée des anciens symboles/headers SDK. Seuls leurs deux headers
+   installés, au contenu comparé à Git, et objets de build connus non référencés
+   par Ninja ont été retirés ; 1 804 872 octets d'objets récupérés, pas de clean
+   global ni de SDK supplémentaire. Les erreurs de migration initiales et leurs
+   corrections sont conservées dans l'archive.
+
+**Profil d'exécution réel conservé.** Trois runs Linux/GCC 13.3 Debug de 18
+parcours Ground : 0,748 / 0,749 / 0,737 s, médiane 0,748 s hors démarrage WSL.
+Sorties natives intégralement identiques entre runs et à la capture précédente
+(y compris états, erreurs d'observation et crédits), dont la médiane était
+0,703 s. Ce constat ne démontre ni gain ni équivalence de temps en production.
+FlameGraph CPU 199 Hz, 146 samples, poids total 733 668 250 ns, PNG inspecté.
+`prepareMovement` apparaît dans 92,47 % du poids inclusif, `boundCubic` 67,12 %,
+`Interpreter::predict` 4,79 % ; ces parts ne s'ajoutent pas. Les piles inconnues
+sont conservées ; ce workload inclut construction, validation/recherche, forces
+et observations, pas GPU ou vol contrôlé. Capture brute 651 316 octets sous
+plafond 8 Mio, fichiers du pilote sous 16 Mio, temporaires supprimés après rendu.
+Seule la preuve compacte est retenue ; aucune écriture implicite du runtime.
+
+**Suite.** Le retrait des factories est terminé. La composition de plusieurs
+phases, les builders globaux et les services de recherche/steering/évitement
+restants ne le sont pas. T12 et l'objectif global restent ouverts ; ce lot ne
+qualifie pas toutes les dimensions, ORCA/multi-agent, l'incrémental ou le vol observé.

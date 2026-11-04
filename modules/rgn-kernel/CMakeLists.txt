@@ -20,8 +20,7 @@ set(kernelSources src/world/geometry.cpp
     src/planning/search/a_star.cpp src/planning/search/registry.cpp
     src/world/ground/recast_context.cpp src/world/ground/frame.cpp
     src/world/ground/recast_builder.cpp src/planning/search/ground_space.cpp)
-list(APPEND kernelSources src/movement/cubic_motion.cpp src/movement/translation.cpp
-    src/movement/walk.cpp src/movement/dash.cpp src/movement/jump.cpp
+list(APPEND kernelSources src/movement/cubic_motion.cpp src/movement/declaration.cpp
     src/movement/registry.cpp src/movement/preparation.cpp src/movement/sampling.cpp)
 list(APPEND kernelSources src/planning/movement/space.cpp src/planning/movement/ground_source.cpp src/planning/movement/volume_source.cpp)
 list(APPEND kernelSources src/navigation/execution.cpp)
@@ -59,7 +58,7 @@ install(FILES include/rgn/planning/search.h include/rgn/planning/search_registry
 install(FILES include/rgn/support/work_budget.h include/rgn/support/source_revision.h
     include/rgn/support/work_context.h include/rgn/support/interval_arithmetic.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/support")
-install(FILES include/rgn/movement/movement.h include/rgn/movement/movement_models.h
+install(FILES include/rgn/movement/movement.h include/rgn/movement/movement_builder.h
     include/rgn/movement/movement_registry.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/movement")
 install(FILES include/rgn/navigation/execution.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/navigation")
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/RGNKernelConfig.cmake"

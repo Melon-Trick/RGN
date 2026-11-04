@@ -18,9 +18,10 @@ Dijkstra, A*, LPA*, D* Lite, D* et mondes 2D/2,5D/3D sont explicitement au péri
 Ces précisions sont enregistrées comme exigences U19–U22, pas comme une nouvelle
 réduction du produit aux démonstrations Ground et Volume.
 
-Le prototype expose encore des factories nommées et demande un modèle programmé
-là où la surface habituelle doit être déclarative. Corriger cette frontière avant
-d'étendre la démonstration de vol. Préserver les mécanismes génériques utiles
+Les factories nommées du prototype sont [retirées](docs/kernel.md#declarative-movement).
+Le premier builder compose les données d'une portion de mouvement, tandis que
+les phases multiples et builders globaux restent à réaliser. Corriger cette
+surface complète avant d'étendre la démonstration de vol. Préserver les mécanismes génériques utiles
 (géométrie, ressources, recherche, candidats, révisions, validation/observations),
 pas la forme des factories de test. Le corps réel reste appliqué par l'hôte.
 T12 n'est pas terminé et son vol observé reste à réaliser après ce raccord.
@@ -78,6 +79,30 @@ T12 n'est pas terminé et son vol observé reste à réaliser après ce raccord.
   Tests du composant et régressions directes uniquement, SDK/arbres réutilisés,
   sorties optées bornées. Exigences U09/U10/U12 et mécanismes S18/S15/S16.
 
+- **D08 — Première déclaration composable, sans alias des prototypes.** Un
+  MovementBuilder assemble données de cinématique (limites et métrique spatiale
+  ou plan orthogonal à la gravité), objectif, conditions de support/contact,
+  politique de vitesses aux bornes et plafond de contrôle. Toutes ces sections
+  sont explicites, sans valeurs comportementales implicites. Un transfert sous
+  gravité déclare les intervalles permis de vitesse et de changement de vitesse
+  sur l'axe ; aucun signe de lancement n'est imposé par un nom de comportement.
+  Un interpréteur immuable compose ces contraintes autour du noyau cubique commun,
+  puis le contrat hôte valide le corps. Pas quatre factories rebaptisées, pas de
+  code numérique dupliqué dans Studio. Données/actionnement S68, validité S03,
+  composition S01 ; courbes et enveloppes S51/S50/S52. Limites : une seule portion
+  cubique, gravité uniforme, état hôte opaque constant ; composition multi-phase
+  et builders globaux restent à qualifier, sans options factices pour les annoncer.
+- **D09 — Déclarations hôtes et retrait atomique.** Les noms, clés et valeurs de
+  walk/jump/dash/vol passent dans les déclarations de démonstration Studio. Le SDK
+  n'expose que les données/builder et l'extension MovementModel générique. Retirer
+  movement_models.h, les fichiers walk/dash/jump/translation et leurs anciens
+  symboles/enregistrements, sans shim. Migrer le consommateur public et les tests,
+  préserver les réglages/fixtures et les garanties d'exécution déjà qualifiées.
+  Construction builder sans allocation, modèle possédé partagé à configuration
+  figée ; coûts contrôles/allocateur séparés et mesurés. S18/S03/S68 ; demande
+  utilisateur U19/U20/U22. Les futurs bindings consommeront le contrat retenu,
+  sans figer maintenant un format disque ou une ABI.
+
 Sources et limites : [catalogue](docs/research/refoundation_sources.md).
 Aucune qualification globale, de multi-agent ou de vol observé déduite d'un test
 ciblé. Les demandes de builders et de composition sont approuvées ; ne pas
@@ -86,14 +111,15 @@ ces accords, sans imposer un nouveau framework.
 
 ### Prochaine action
 
-Le [service Volume générique](docs/kernel.md#volume-movement) est qualifié dans sa
-frontière interne. Remplacer les factories nommées par le premier builder
-déclaratif et ses primitives communes.
-Les démonstrations fournissent leurs descriptions ; le kernel les interprète,
-valide et compose. Vérifier les jonctions, capacités et coûts, puis migrer tous
-les consommateurs directs sans vieux chemin conservé. Le raccord physique de vol
-reprend après cette correction. Aucun autre mode/algorithme n'est annoncé disponible
-avant une implémentation et une qualification propres.
+Le [premier builder déclaratif](docs/kernel.md#declarative-movement) et le
+[service Volume générique](docs/kernel.md#volume-movement) sont qualifiés dans leurs
+frontières décrites. Définir maintenant la composition de plusieurs phases et les
+conditions/requêtes hôtes permettant de construire leurs jonctions complètes sous
+quotas, en préparant les builders corps/navigation qui composeront les services
+existants. Réutiliser le même propriétaire de candidats/validation/exécution ;
+ne pas annoncer une séquence complète depuis une liste d'endpoints non validés.
+Le raccord physique de vol reprend après cette correction. Les autres stratégies
+et domaines restent au backlog sans alias ou option factice.
 
 ### Cinq catégories de validation
 

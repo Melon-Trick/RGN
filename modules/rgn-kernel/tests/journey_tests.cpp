@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/planning/ground_movement.h>
 #include <rgn/planning/search_registry.h>
-#include <rgn/movement/movement_models.h>
+#include <rgn/movement/movement_builder.h>
 #include "support/box_world.h"
 #include "support/ground_scene.h"
 #include "support/tracking_resource.h"
@@ -162,7 +162,7 @@ void resources() {
 
 struct LinearSource final : MovementSource {
     std::array<MovementState,3> nodes{{{{0,0,0},{},MovementSupport{1},0},{{0,0,0},{1,0,0},MovementSupport{1},0},{{1,0,0},{},MovementSupport{1},0}}};
-    std::shared_ptr<const MovementModel> model=createDashModel({100,100,10,5,1,0,0},{40,1}).model;
+    std::shared_ptr<const MovementModel> model=MovementBuilder(rgn_tests::demo::dashing({100,100,10,5},{1,0,0})).build({40,1}).model;
     SourceRevision version{41,1};bool connected{true};SearchSourceStatus terminal{SearchSourceStatus::ready};
     mutable unsigned exhaustionCalls{};std::function<void()> onExhaustion;
     SourceRevision revision() const noexcept override {return version;}

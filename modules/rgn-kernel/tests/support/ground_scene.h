@@ -1,14 +1,16 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
-#include <rgn/movement/movement_models.h>
+#include <rgn/movement/movement_builder.h>
 #include "box_world.h"
 #include "tracking_resource.h"
 #include "simulation/ground_world.h"
+#include "simulation/movement_descriptions.h"
 #include <array>
 
 namespace rgn_tests {
 using namespace rgn;
 using rgn::studio::simulation::Platform;
+namespace demo=rgn::studio::simulation::demonstration;
 inline void sceneRequire(bool condition,const char* message){if(!condition)throw std::runtime_error(message);}
 // Fixture configuration and deliberately faulty sampler behavior only.
 struct GroundSceneHost final:rgn::studio::simulation::GroundWorld {
@@ -40,9 +42,9 @@ struct GroundScene {
     std::array<MovementChoice,3> choices;
     double scale;Vec3 origin;
     GroundScene(double scale=1,Vec3 origin={},bool reordered=false):choices{{
-        {createWalkModel({8*scale,40*scale,2*scale,5,.5,0,0},{10,1}).model,2*scale,walkTimes},
-        {createJumpModel({12*scale,50*scale,3*scale,12*scale,12*scale,5,1,3,2},{11,1}).model,3*scale,jumpTimes},
-        {createDashModel({30*scale,100*scale,7*scale,5,1,7,1},{12,1}).model,7*scale,dashTimes}}},scale(scale),origin(origin){
+        {MovementBuilder(demo::walking({8*scale,40*scale,2*scale,5},{.5,0,0})).build({10,1}).model,2*scale,walkTimes},
+        {MovementBuilder(demo::jumping({12*scale,50*scale,3*scale,5},{1,3,2},12*scale,12*scale)).build({11,1}).model,3*scale,jumpTimes},
+        {MovementBuilder(demo::dashing({30*scale,100*scale,7*scale,5},{1,7,1})).build({12,1}).model,7*scale,dashTimes}}},scale(scale),origin(origin){
         host.physics.half=host.physics.half*scale;host.physics.field=host.physics.field*scale;
         for(auto& obstacle:host.physics.obstacles)obstacle=*Aabb::fromCorners(obstacle.minimum()*scale+origin,obstacle.maximum()*scale+origin);
         for(auto& p:host.platforms)p={p.x0*scale+origin.x,p.x1*scale+origin.x,p.z0*scale+origin.z,p.z1*scale+origin.z};

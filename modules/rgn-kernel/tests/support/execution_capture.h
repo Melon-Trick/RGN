@@ -43,7 +43,7 @@ private:
     std::ofstream output_;std::size_t maximumBytes_,used_{};
 };
 inline std::string_view movementLabel(const GroundScene& scene,const MovementModel& model) {
-    const std::array names{movementModels::walk,movementModels::jump,movementModels::dash};
+    const std::array names{demo::keys::walk,demo::keys::jump,demo::keys::dash};
     for(std::size_t i=0;i<scene.choices.size();++i)if(scene.choices[i].model.get()==&model)return names[i];
     throw std::runtime_error("unknown fixture model label");
 }

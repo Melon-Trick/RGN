@@ -63,7 +63,6 @@ template<std::size_t N> double boxNorm(std::array<Vec3,N> values,Vec3 projection
     const auto x=up(largest.x*largest.x),y=up(largest.y*largest.y),z=up(largest.z*largest.z);
     return up(std::sqrt(up(up(x+y)+z)));
 }
-bool nonnegative(double value){return std::isfinite(value)&&value>=0;}
 }
 std::optional<Cubic> controls(const MovementRequest& r,const MovementProgram& p) noexcept {
     const auto initial=r.initial.velocity+p.initialVelocityChange;
@@ -122,14 +121,5 @@ double velocityBound(const Cubic& c,double duration,Vec3 projection) noexcept{re
 double accelerationBound(const Cubic& c,double duration,Vec3 projection,Vec3 offset) noexcept{
     const auto v=velocities(c,duration);
     return boxNorm(std::array{(v[1]-v[0])*(2/duration),(v[2]-v[1])*(2/duration)},projection,offset);
-}
-bool valid(const TranslationSettings& s) noexcept{
-    return nonnegative(s.maximumSpeed)&&nonnegative(s.maximumAcceleration)&&nonnegative(s.maximumRange)
-        &&std::isfinite(s.maximumDuration)&&s.maximumDuration>0&&nonnegative(s.costPerSecond)&&nonnegative(s.fixedCost);
-}
-bool valid(const JumpSettings& s) noexcept{
-    return nonnegative(s.maximumHorizontalSpeed)&&nonnegative(s.maximumHorizontalAcceleration)&&nonnegative(s.maximumRange)
-        &&nonnegative(s.maximumLaunchSpeed)&&nonnegative(s.maximumLandingSpeed)&&std::isfinite(s.maximumDuration)
-        &&s.maximumDuration>0&&nonnegative(s.costPerSecond)&&nonnegative(s.fixedCost);
 }
 } // namespace rgn::movement_detail

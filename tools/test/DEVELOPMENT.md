@@ -62,6 +62,17 @@ collision et poussée sous gravité, courbe 3D, capacités/validité, quotas) et
 package via `-Prgn.testRegex=^rgn[.][mk]`, soit six tests. Aucune recherche ou
 exécution de vol qualifiée par ces seuls tests. Ses régressions marche/saut/dash
 restent dans ces catégories ; ne pas relancer Ground/Studio pour ce modèle seul.
+Le retrait des factories et le builder déclaratif utilisent `^rgn[.][ejmk]`
+(mouvements, graphe Ground, exécution, package : seize tests), puis
+`^rgn[.]volume-movement-` (cinq), soit vingt-et-un. Les quatre cibles optées
+`rgn.movement-sanitized`, `rgn.journey-sanitized`, `rgn.execution-sanitized` et
+`rgn.volume-movement-sanitized` couvrent vingt catégories. Le consommateur Studio
+migré utilise seulement `^rgn[.]studio-[ej]` : dix parcours/éditions ; même scope
+dans son modèle instrumenté Linux, avec kernel instrumenté séparément. Pas de
+campagne des stratégies A*, backend, provider Volume, preview ou GPU inchangés.
+L'ancienne surface `movement_models.h` n'est plus installée. Les SDK existants
+de développement ont été mis à jour et leur seul header retiré vérifié contre
+Git avant suppression ; ne pas créer une copie de SDK pour contourner sa migration.
 La cible Linux optée `rgn.movement-sanitized` réutilise les objets instrumentés
 du kernel ; exécuter `extensions physical numerics validity resources`, sans
 campagne Ground/Studio supplémentaire. Pour WSL, transmettre les arguments

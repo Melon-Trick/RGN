@@ -79,7 +79,7 @@ void simulationClock(){
     require(fractional.phase()==JourneyPhase::arrived&&!fractional.view().observation.owner,"nondividing physical/render steps complete observed route");
 }
 void profiles(){
-    auto geometry=scene();auto settings=defaultJourneySettings();settings.dash.maximumRange=4;
+    auto geometry=scene();auto settings=defaultJourneySettings();settings.dash.limits.maximumRange=4;
     CountedMemory sourceOnlyMemory,terminatedMemory;
     auto disabledSearch=settings;disabledSearch.searchLimits={0,0,0};
     GroundJourney sourceOnly(geometry,builder,disabledSearch,{1},sourceOnlyMemory);sourceOnly.plan();finish(sourceOnly);
@@ -122,7 +122,7 @@ void editAdmission(){
     bad=geometry.definition();bad.platforms[1]=*Aabb::fromCorners({5,-1,-2},{8,-.25,2});refuses(bad,settings,EditIssue::bodyState);
     auto invalid=settings;invalid.physicalStep=0;refuses(geometry.definition(),invalid,EditIssue::settings);
     invalid=settings;invalid.physics.mass=0;refuses(geometry.definition(),invalid,EditIssue::settings);
-    invalid=settings;invalid.dash.maximumRange=std::numeric_limits<double>::quiet_NaN();refuses(geometry.definition(),invalid,EditIssue::settings);
+    invalid=settings;invalid.dash.limits.maximumRange=std::numeric_limits<double>::quiet_NaN();refuses(geometry.definition(),invalid,EditIssue::settings);
     finish(journey);require(journey.phase()==JourneyPhase::arrived,"old valid route remains executable after refusals");
 }
 void editPublication(){
@@ -174,9 +174,9 @@ void editCycle(){
 }
 void editProfiles(){
     auto geometry=scene();auto settings=defaultJourneySettings();GroundJourney journey(geometry,builder,settings,{1},*std::pmr::new_delete_resource());
-    auto reduced=settings;reduced.dash.maximumRange=4;
+    auto reduced=settings;reduced.dash.limits.maximumRange=4;
     require(journey.requestEdit(geometry.definition(),reduced),"reduced capability requested");journey.frame(0);
-    require(journey.settings().dash.maximumRange==4&&journey.editReport().phase==EditPhase::published,"effective edited profile visible");
+    require(journey.settings().dash.limits.maximumRange==4&&journey.editReport().phase==EditPhase::published,"effective edited profile visible");
     require(journey.plan(),"restricted edited plan accepted");finish(journey);
     require(journey.phase()==JourneyPhase::failed&&journey.report().search==SearchStatus::noPath&&journey.view().observation.time==0,"edited range produces finite noPath, no fake execution");
     auto wider=geometry.definition();wider.platforms[2]=*Aabb::fromCorners({12,-1,-2},{17,-.5,2});

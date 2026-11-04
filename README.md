@@ -14,12 +14,13 @@ précède l'extension des démonstrations.
 **L’ancien moteur et ses bindings Java sont supprimés. Le socle de build est
 [qualifié dans son périmètre](docs/build.md) ; le [shell Studio](docs/studio.md)
 est exécutable ; la [géométrie, A* et construction Ground communs](docs/kernel.md)
-sont disponibles, ainsi que les [modèles marche/saut/dash en préparation/validation](docs/kernel.md#movement-models).
+sont disponibles, ainsi que le [premier builder de mouvements déclaratifs](docs/kernel.md#declarative-movement).
 Le [provider Volume sparse](docs/kernel.md#volume-provider) construit et interroge
 des régions 3D connues/inconnues sous quotas ; son [graphe géométrique raccordé à l'A* commun](docs/kernel.md#volume-search)
 est qualifié avec ancrages exacts. Une [primitive de vol contrôlé](docs/kernel.md#flight-model)
 est qualifiée en préparation/validation ; le [service générique de mouvements Volume](docs/kernel.md#volume-movement)
-est qualifié en recherche/validation du corps. Les builders déclaratifs et l'exécution du vol restent à réaliser.
+est qualifié en recherche/validation du corps. Les déclarations sont interprétées
+par un noyau commun ; phases multiples, builders globaux et exécution du vol restent à réaliser.
 La [recherche mixte depuis Ground](docs/kernel.md#ground-movement-search) et le
 [parcours natif appliqué et observé](docs/kernel.md#observed-execution) sont qualifiés
 dans leurs modèles de test. Studio affiche et [applique le parcours Ground](docs/studio.md#ground-journey),

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "journey.h"
+#include "simulation/movement_descriptions.h"
 #include <cmath>
 #include <limits>
 #include <stdexcept>
@@ -7,7 +8,7 @@
 
 namespace rgn::studio {
 namespace {
-constexpr std::array modelKeys{movementModels::walk,movementModels::jump,movementModels::dash};
+constexpr std::array modelKeys{simulation::demonstration::keys::walk,simulation::demonstration::keys::jump,simulation::demonstration::keys::dash};
 MovementState supported(const simulation::GroundWorld& world,Vec3 position){
     const auto support=world.contact(position,{});if(!support)throw std::invalid_argument("Position outside supported development surfaces");
     return {position,{},support,0};
@@ -40,10 +41,11 @@ GroundJourney::Profile GroundJourney::profile(const JourneySettings& settings,st
         ||!nonnegative(settings.physics.contactPositionTolerance)||!nonnegative(settings.physics.impulseSpeedTolerance))
         throw std::invalid_argument("Invalid journey settings");
     for(const auto duration:settings.durations)if(!positive(duration))throw std::invalid_argument("Invalid movement duration");
-    const std::array creations{createWalkModel(settings.walk,{10,revision}),createJumpModel(settings.jump,{11,revision}),createDashModel(settings.dash,{12,revision})};
+    const std::array descriptions{settings.walk,settings.jump,settings.dash};
     Profile result;
-    for(std::size_t i=0;i<creations.size();++i){
-        if(creations[i].status!=MovementStatus::ready||!result.registry.add(std::string(modelKeys[i]),creations[i].model))throw std::invalid_argument("Invalid development movement profile");
+    for(std::size_t i=0;i<descriptions.size();++i){
+        const auto created=MovementBuilder(descriptions[i]).build({10+i,revision});
+        if(created.status!=MovementStatus::ready||!result.registry.add(std::string(modelKeys[i]),created.model))throw std::invalid_argument("Invalid development movement profile");
         result.models[i]=result.registry.find(modelKeys[i]);
     }
     return result;
@@ -145,7 +147,7 @@ bool GroundJourney::plan(bool reverse){
         const auto destination=(reverse?scene_.definition().spawn:scene_.definition().goal)+scene_.definition().origin;
         const auto terminal=supported(world_,destination);
         const std::array anchors{initial,terminal};
-        const std::array horizons{settings_.walk.maximumRange,settings_.jump.maximumRange,settings_.dash.maximumRange};
+        const std::array horizons{settings_.walk.limits.maximumRange,settings_.jump.limits.maximumRange,settings_.dash.limits.maximumRange};
         std::array<MovementChoice,3> choices;
         for(std::size_t i=0;i<choices.size();++i)choices[i]={configured_[i],horizons[i],std::span<const double>(&settings_.durations[i],1)};
         source_=buildGroundMovementSource(*scene_.ground().mesh,world_,choices,body_,settings_.generation,settings_.sourceLimits,

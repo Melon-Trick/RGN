@@ -7,9 +7,6 @@
 #include <string_view>
 
 namespace rgn {
-namespace movementModels {
-inline constexpr std::string_view walk="rgn.walk",jump="rgn.jump",dash="rgn.dash",flight="rgn.flight";
-}
 // Configured models belong to the profile/composition. Starts empty: no hidden
 // behavior defaults. Resolve models before expansion, retain them across queries.
 // Registration/lookup are externally serialized; keys are never replaced.

@@ -6,7 +6,7 @@
 #include <rgn/planning/volume_movement.h>
 #include <rgn/planning/search_registry.h>
 #include <rgn/planning/ground_search.h>
-#include <rgn/movement/movement_models.h>
+#include <rgn/movement/movement_builder.h>
 #include <rgn/movement/movement_registry.h>
 #include <rgn/planning/ground_movement.h>
 #include <rgn/navigation/execution.h>
@@ -82,11 +82,14 @@ int main() {
         {1,1,4096},*std::pmr::new_delete_resource());
     if (!linked.query || linked.query->advance(1).status != rgn::SearchStatus::found) return 5;
     rgn::MovementRegistry movements;
-    auto model=rgn::createDashModel({10,20,10,5,1,0,0},{9,1});
-    if (model.status!=rgn::MovementStatus::ready || !movements.add(std::string(rgn::movementModels::dash),model.model)) return 6;
+    const auto controlled=rgn::MovementBuilder().kinematics({10,20,10,5},rgn::MovementMetric::spatial)
+        .objective({1,0,0}).contacts(rgn::MovementContact::endpointSupport,rgn::EndpointSupport::any)
+        .velocityTransfer(std::nullopt).controlAcceleration(std::nullopt);
+    auto model=controlled.build({9,1});
+    if (model.status!=rgn::MovementStatus::ready || !movements.add("sdk.controlled",model.model)) return 6;
     EmptyWorld empty;
     rgn::WorkBudget movementWork(100);
-    const auto candidate=rgn::prepareMovement(*movements.find(rgn::movementModels::dash),
+    const auto candidate=rgn::prepareMovement(*movements.find("sdk.controlled"),
         {{{0,0,0},{},{},0},{{1,0,0},{},{},0},{1},1},empty,{0,1e-8,1e-8},movementWork,*std::pmr::new_delete_resource());
     if (candidate.status!=rgn::MovementStatus::ready || !candidate.candidate) return 7;
     // Public linkage only: proposing a command is not physical application.
@@ -110,9 +113,10 @@ int main() {
     rgn::VolumeSearchSpace geometric(*volume.volume,{-.5,0,0},{.5,0,0},0,{20,1});
     auto volumeRoute=registry.create(rgn::searchAlgorithms::aStar,geometric,geometric.initialState(),volumeWork,{4,4,4096},*std::pmr::new_delete_resource());
     if(!volumeRoute.query||volumeRoute.query->advance(4).status!=rgn::SearchStatus::found||volumeRoute.query->report().cost!=1)return 12;
-    const auto flight=rgn::createFlightModel({{10,20,10,5,1,0,0},20},{21,1});
-    if(!flight.model||!movements.add(std::string(rgn::movementModels::flight),flight.model))return 13;
-    const auto airborne=rgn::prepareMovement(*movements.find(rgn::movementModels::flight),
+    auto airborneBuilder=controlled;
+    const auto flight=airborneBuilder.contacts(rgn::MovementContact::endpointSupport,rgn::EndpointSupport::forbidden).controlAcceleration(20).build({21,1});
+    if(!flight.model||!movements.add("sdk.airborne",flight.model))return 13;
+    const auto airborne=rgn::prepareMovement(*movements.find("sdk.airborne"),
         {{{0,0,0},{},{},0},{{1,1,1},{},{},0},{1},2},empty,{0,1e-8,1e-8},movementWork,*std::pmr::new_delete_resource());
     if(airborne.status!=rgn::MovementStatus::ready||!airborne.candidate)return 14;
     const std::array<rgn::VolumeMovementVariant,1> flyingStates{{{{},0}}};

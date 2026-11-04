@@ -1,10 +1,11 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/planning/volume_movement.h>
 #include <rgn/planning/search_registry.h>
-#include <rgn/movement/movement_models.h>
+#include <rgn/movement/movement_builder.h>
 #include "support/volume_scene.h"
 #include "support/tracking_resource.h"
 #include "simulation/box_world.h"
+#include "simulation/movement_descriptions.h"
 #include <array>
 #include <algorithm>
 #include <cstdio>
@@ -31,7 +32,7 @@ struct Host final:studio::simulation::BoxBodyWorld{
 };
 struct Scene{
     Memory memory;rgn_tests::BoxVolumeGeometry geometry;Host host;std::unique_ptr<Volume> volume;
-    std::shared_ptr<const MovementModel> model=createFlightModel({{100,100,100,10,1,0,0},100},{23,1}).model;
+    std::shared_ptr<const MovementModel> model=MovementBuilder(studio::simulation::demonstration::flying({100,100,100,10},{1,0,0},100)).build({23,1}).model;
     std::array<double,1> durations{2};std::array<VolumeMovementVariant,1> variants{{{{},0}}};
     std::array<MovementChoice,1> choices{{{model,100,durations}}};
     void build(unsigned depth=3){WorkBudget work(credits);SparseVolumeBuilder builder;

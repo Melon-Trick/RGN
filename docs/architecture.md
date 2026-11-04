@@ -122,9 +122,9 @@ habituelle est constituée de builders C++ haut niveau : corps/géométrie, requ
 hôtes, déclarations de mouvements, configuration et sélection des services.
 Le kernel interprète et compose des primitives, recherche, smoothing, steering,
 évitement/ORCA et coordination selon leurs capacités réelles. Les noms walk/jump/
-dash appartiennent aux déclarations hôtes ; les prototypes nommés actuellement
-exposés par le kernel sont à remplacer, sans conserver leurs factories comme API
-produit. Les callbacks de modèle restent une extension avancée, pas le passage
+dash appartiennent aux déclarations hôtes ; les factories nommées du prototype
+ont été [retirées au profit du premier builder déclaratif](kernel.md#declarative-movement).
+Les callbacks de modèle restent une extension avancée, pas le passage
 obligatoire pour ajouter une déclaration simple. Aucun nouvel orchestrateur
 parallèle : ces builders composent les propriétaires déjà approuvés.
 Exigences utilisateur U19/U20/U22 ; mécanismes et limites S18/S03/S01, données et
