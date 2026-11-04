@@ -107,3 +107,13 @@ S03 (revalidation d'un mouvement), S18 (ownership/contrats) et S55 (progression,
 annulation et résultat) restent quatre travaux distincts. La transition sous
 un même propriétaire et les reçus bornés sont une synthèse RGN, qualifiée par ses
 tests ; ces références ne rendent pas une exécution physique transactionnelle.
+
+Relecture T13 du 4 novembre : S69 distingue remplacement des listes et fusion des
+maps ; ce n'est pas une obligation de fusion pour RGN. S70 propose des groupes de
+paramètres validés atomiquement et une durée de vie possédée ; sa description
+d'implémentation est historique. S18 motive immutabilité et ownership, pas un
+quota mémoire automatique. S03 et S68 rappellent respectivement validité hôte et
+sémantique déclarative connue. Ces cinq travaux appartiennent à des projets
+distincts ; S55 et S70 restent un seul écosystème pour compter les fondements.
+La proposition T13, ses alternatives et sa revue sont dans objectif.md tant que
+la tâche est active ; aucun contrat public de catalogue n'est déclaré implémenté.

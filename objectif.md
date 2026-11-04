@@ -60,6 +60,219 @@ y compris les autres recherches, le motion, le multi-agent et les futurs binding
   avant toute promesse de gain et garder FlameGraph pour les workloads pertinents.
   Ne pas toucher au steering utilisateur, à Foxglove ou aux licences.
 
+### Audit des propriétaires existants
+
+- `movement_builder.h` décrit une primitive sans nom de comportement ; le modèle
+  construit est immuable. `MovementBuilder::build` alloue actuellement son
+  interpréteur par make_shared, hors de la ressource PMR de la requête. Ce coût
+  ne peut pas être annoncé couvert par un simple quota de table de catalogue.
+- `movement_registry.h` / `registry.cpp` fournissent seulement add/find sur une
+  map de modèles, sans remplacement ni quotas de catalogue ; ce n'est pas encore
+  la configuration commune/profil ou une politique de publication.
+- `MovementChoice` sépare modèle et génération (horizon/durées empruntées).
+  Ground/Volume copient leurs options et gardent les modèles partagés. Un horizon
+  de génération n'est pas la limite physique du modèle : leurs métriques peuvent
+  différer, notamment spatial contre projection sur le plan de gravité.
+- `NavigationConfigurationBuilder` résout déjà des sections typées entières,
+  valide toutes les couches et refuse les surcharges interdites. NavigationPlan
+  copie ce résultat ; MovementSequence et MovementExecution gardent leurs modèles
+  et contrôlent leurs révisions. Réutiliser ces propriétaires.
+- Studio assemble encore quatre emplacements nommés, leurs durées et les
+  MovementChoice. Sa recherche reste commune ; ces assemblages et l'indexation
+  d'affichage devront devenir des consommateurs du catalogue après approbation.
+
+### Choix utilisateur acquis — sélection explicite
+
+Réponse reçue dans T13 : **« Catalogue disponible + sélection explicite par
+profil »**. Le catalogue décrit les possibilités disponibles ; un profil indique
+sa liste active, éventuellement vide. Ajouter une entrée au catalogue ne modifie
+pas cette liste. Une clé sélectionnée absente est refusée, jamais ignorée.
+Cette décision précise U04 ; elle ne valide pas encore toute l'API proposée
+ci-dessous. Aucun défaut de sélection « tous les mouvements » n'est proposé.
+
+### Proposition de contrat — à revoir avant implémentation
+
+**P01 — Un catalogue et le résolveur de configuration existant.** Ajouter un
+catalogue immuable de définitions nommées par l'hôte et de leurs options de
+génération. Étendre NavigationConfigurationBuilder avec la sélection et les
+surcharges de mouvements ; son résultat immuable conserve la navigation et
+la table de mouvements résolue. NavigationBuilder consomme ce résultat, avec
+les providers et l'autorité existants. Aucun nouveau gestionnaire d'agents,
+résolveur de recherche ou module Gradle. Les possibilités de configuration
+sont prises dans le même produit, pas dans un catalogue séparé par dimension.
+Sources S69/S70/S18 : collections configurées, validation groupée et ownership.
+Ces sources motivent la séparation ; la forme exacte est une proposition RGN.
+
+**P02 — Surcharges typées et atomiques par entrée.** Pour les clés sélectionnées,
+le profil hérite de la définition commune, puis peut remplacer explicitement :
+la déclaration entière, son objectif coût/priorité, ou ses options de génération.
+Pas de fusion récursive implicite des champs physiques, ni de mélange des
+contacts/impulsions de deux déclarations. Une section absente hérite ; une valeur
+présente, dont zéro si le contrat l'admet, conserve sa signification ordinaire.
+Une liste vide de mouvements est explicite ; une liste de durées ne sert pas
+de code caché pour désactiver une entrée. Toutes les données fournies sont validées,
+y compris celles qu'une surcharge masquerait. Définition et objectif simultanés
+pour la même entrée et dans la même couche d'override doivent être refusés comme
+ambigus, pas dépendre de l'ordre
+des setters. Le coût reste distinct de la validité physique.
+Sources S69/S70/S18 pour les règles d'assemblage ; S68/S03/S18 pour le contrat
+déclaratif et la validation hôte. Aucune dépendance Spring/ROS/MuJoCo n'est ajoutée.
+
+**P03 — Extensions et requêtes.** Accepter la déclaration interprétable et un
+MovementModel avancé sous le même propriétaire. Une extension opaque ne promet
+pas des champs de configuration inconnus : elle accepte les options génériques
+de génération ; modifier ses paramètres/coûts exige un nouveau modèle configuré
+par l'hôte, sinon refus explicite. Pour cette première tranche, les requêtes
+peuvent restreindre la sélection active et ses options de génération déjà résolues,
+et remplacer un objectif déclaratif si la politique explicite l'autorise. Cet
+objectif reste fini/non négatif, la priorité n'agit qu'à coût égal et toute
+validation physique demeure obligatoire. Pour une extension opaque, cette
+surcharge est refusée si son contrat ne la fournit pas, jamais ignorée. Les
+requêtes ne remplacent ni modèle physique, déclaration, corps ou capacité ; les
+surcharges de navigation existantes restent indépendantes. Pas de cache de modèles
+par requête implicite : une variation de coût réellement matérialisée est bornée,
+révisée et comptabilisée. L'heuristique nulle du raccord de mouvements actuel reste
+valide pour ces coûts ; une autre borne doit déclarer ses hypothèses.
+Sources S68/S03/S18 ; limites d'extension réelles, pas introspection arbitraire.
+
+**P04 — Nouvel instantané pour les prochaines demandes.** Résoudre une nouvelle
+version hors du calcul en cours, puis l'application choisit cet instantané pour
+ses prochaines demandes. Un plan ou mouvement engagé conserve sa version et
+ses modèles vivants. Une urgence demande explicitement l'interruption existante ;
+le changement de données ne remplace pas l'arrêt physique. Une capacité réellement
+perdue dans le monde est signalée par sa révision hôte et traitée par les gardes
+existantes ; aucune ancienne validation ne vaut dans ce monde modifié.
+Échec de résolution = ancien instantané conservé, sans publication partielle.
+Pas de watcher de fichiers, cache global, bus par tick ou grant renouvelé.
+Sources S18/S70/S03 ; S55 précise progression et annulation, mais compte avec
+S70 comme un seul écosystème, pas une quatrième preuve indépendante.
+
+**P05 — Partage, identités et ressources observables.** Partager les entrées et
+modèles immuables inchangés ; conserver une table compacte de sélection par profil,
+sans chaîne d'ancêtres qui retiendrait tous les catalogues précédents. Les noms
+extensibles sont résolus à la configuration ; aucun enum de comportements ni
+comparaison de clés dans l'expansion du solveur. Garder SourceRevision, les
+révisions des déclarations/modèles et la provenance commun/profil/requête. Une
+égalité de révision n'est jamais une preuve de validité. Les modèles différents
+ne doivent pas recevoir un identifiant fabriqué par hash tronqué ou packing
+non injectif ; l'identité hôte explicite et son domaine doivent rester cohérents.
+Une extension modifiée sous révision figée viole son contrat, shared_ptr<const>
+ne peut pas empêcher l'hôte de le violer par un autre alias.
+
+Pour C entrées, M mouvements sélectionnés et A agents partageant un profil :
+O(C) répertoire de catalogue, O(M) table par profil, O(1) référence à cette table
+par agent. Ajouter les octets de clés, durées et modèles selon leurs propriétaires.
+Les variantes modifiées ont leur propre stockage ; pas de promesse
+O(1) pour toute la mémoire de l'agent. Les sources actuelles copient encore
+leurs options par demande, la recherche garde ses états/file et la séquence ses
+phases. Avec plusieurs versions vivantes, leurs répertoires/tables occupent de
+la mémoire : un quota amont partagé doit pouvoir refuser la nouvelle construction,
+sans détruire une version encore utilisée. Limites explicites sur entrées,
+clés, durées, scratch et résidence ; allocations/refus et coûts des modèles et
+contrôles affichés ou bornés, jamais implicitement comptés à zéro. Une ressource
+locale au builder ne peut pas être retenue par un modèle qui lui survit.
+Le contrat d'owner-thread/reentrance des modèles et requêtes hôtes reste applicable :
+un profil immuable n'autorise pas à lui seul leur exécution concurrente.
+Sources S18/S70/S69 pour ownership, vie et collections ; ces coûts asymptotiques
+sont une analyse de la représentation proposée, pas des mesures de performance.
+
+**P06 — Raccord et retrait.** NavigationBuilder reçoit les mouvements de la
+configuration résolue ; les entrées brutes MovementChoice restent une composition
+avancée explicite vers les mêmes services. Fournir les deux ensembles en même
+temps est refusé. La provenance des mouvements devient inspectable avec celle de
+la navigation, sans la recopier par nœud. Une source avancée doit consommer la table
+effective et déclarer la révision appliquée ; ses propositions ne peuvent pas
+substituer un autre modèle ou réintroduire une option retirée. Si ce contrat n'est
+pas fourni, refuser ce raccord de profil plutôt que laisser ce réglage sans effet.
+La composition brute avancée reste explicite et ne prétend pas avoir résolu un
+profil de catalogue. Retirer MovementRegistry après migration
+de ses vrais consommateurs vers le catalogue, sans façade de compatibilité morte.
+Studio itère les entrées choisies au lieu d'imposer ses quatre emplacements à
+l'API ; style/rendu restent chez ce consommateur. Un profil sélectionnant plusieurs
+mouvements ne qualifie pas automatiquement une recherche hybride Ground/Volume.
+Sources S18/S03/S68 ; partage des services approuvés, sans algorithme supplémentaire.
+
+### Alternatives comparées
+
+| Assemblage | Avantage | Limite / choix proposé |
+| --- | --- | --- |
+| Remplacer toute la collection à chaque profil | Règle simple et complète | Répète les déclarations communes ; garder le remplacement entier pour la sélection, pas forcer la recopie des modèles. |
+| Fusion récursive par champ | Petites surcharges | Peut produire un mélange de contacts, contrôles et limites difficile à relire ; écartée. |
+| Sélection explicite + remplacements typés par entrée | Données partagées, changements lisibles, pas d'activation par ajout | Nécessite des règles de conflit et de provenance ; sélection approuvée, autres règles proposées P01–P06. |
+| Registre/configuration globale mutable | Accès simple depuis tout agent | Invalidation et durées de vie cachées ; écarté en faveur des instantanés possédés. |
+
+Spring Boot distingue précisément remplacement des listes et fusion des maps
+(S69) ; RGN ne reprend pas automatiquement cette fusion. ROS 2 propose validation
+et groupes atomiques avec propriétaire et durée de vie (S70), sans prouver un
+contrôle physique transactionnel. Les Core Guidelines motivent interfaces,
+immutabilité et ownership (S18), sans garantir les quotas ou performances RGN.
+OMPL laisse la validité du mouvement à l'intégration (S03) ; les données d'actionnement
+MuJoCo ont une sémantique connue (S68), pas une compréhension universelle d'un nom.
+
+### Deux exemples de surface C++ à reviewer
+
+Pseudocode d'API **proposée, non implémentée**. Les descriptions, révisions,
+durées, bornes, politiques et budgets proviennent de l'hôte ; les chaînes sont
+ses noms, sans signification réservée dans le kernel. Les erreurs sont contrôlées
+avant d'utiliser les résultats. La syntaxe exacte reste à arrêter avec la revue.
+
+```cpp
+auto available = MovementCatalogueBuilder(limits.catalogue, buildWork, memory)
+    .add("marche", host.marche, host.marcheGeneration)
+    .add("dash", host.dash, host.dashGeneration)
+    .add("vol", host.vol, host.volGeneration)
+    .build(revisions.catalogueV1);
+if (!available.catalogue) return app.report(available.problem);
+
+const std::array<std::string_view, 2> runnerMoves{"marche", "dash"};
+const std::array<std::string_view, 1> flyerMoves{"vol"};
+auto runner = NavigationConfigurationBuilder()
+    .common(commonNavigation, revisions.common)
+    .profile(runnerNavigation, revisions.runner)
+    .movements(*available.catalogue, runnerMoves, runnerMovementOverrides)
+    .requestPolicy(navigationPolicy)
+    .movementRequestPolicy(movementPolicy)
+    .resolve(revisions.runnerV1, limits.resolution, buildWork, memory);
+auto flyer = NavigationConfigurationBuilder()
+    .common(commonNavigation, revisions.common)
+    .profile(flyerNavigation, revisions.flyer)
+    .movements(*available.catalogue, flyerMoves, flyerMovementOverrides)
+    .requestPolicy(navigationPolicy)
+    .movementRequestPolicy(movementPolicy)
+    .resolve(revisions.flyerV1, limits.resolution, buildWork, memory);
+if (!runner.configuration) return app.report(runner.problem);
+if (!flyer.configuration) return app.report(flyer.problem);
+// Les mêmes NavigationBuilder / services consomment .configuration(...).
+// Fournir corps, monde, provider, recherche et but selon leurs contrats existants.
+```
+
+Dans cet exemple, host.marche/dash/vol contiennent les définitions et révisions
+des modèles ; aucune fabrique de comportement n'est demandée au kernel. Les
+MovementOverrides proposées portent des sections entières, pas un dictionnaire
+de paramètres d'extension inconnus.
+
+```cpp
+auto changed = MovementCatalogueBuilder(*available.catalogue,
+        limits.catalogue, buildWork, memory)
+    .replace("dash", host.updatedDash, host.updatedDashGeneration)
+    .build(revisions.catalogueV2);
+if (!changed.catalogue) return app.report(changed.problem);
+
+auto next = NavigationConfigurationBuilder()
+    .common(commonNavigation, revisions.common)
+    .profile(runnerNavigationV2, revisions.runnerV2)
+    .movements(*changed.catalogue, runnerMoves, runnerMovementOverridesV2)
+    .requestPolicy(navigationPolicy)
+    .movementRequestPolicy(movementPolicy)
+    .resolve(revisions.runnerEffectiveV2, limits.resolution, buildWork, memory);
+if (!next.configuration) return app.report(next.problem);
+// L'application choisit next.configuration pour une PROCHAINE demande.
+// L'exécution V1 garde ses modèles et son grant ; ni snap ni replan implicite.
+// Si une interruption est requise maintenant : API déjà existante.
+executionV1.requestInterruption();
+// L'hôte doit encore effectuer et confirmer l'arrêt avant une autre autorité.
+```
+
 ### Cinq catégories de validation à préciser avec le contrat
 
 1. **Résolution** : commun/profil/requête, absence/zéro explicite, provenance,
@@ -75,9 +288,11 @@ y compris les autres recherches, le motion, le multi-agent et les futurs binding
 
 ### Prochaine action
 
-Lire les API et leurs usages, puis préparer ici une proposition sourcée et
-reviewable avec deux exemples C++ : données communes et profils différents,
-puis modification pendant une exécution. Présenter les arbitrages publics restants
-à l'utilisateur avant leur implémentation, en conservant les exigences du brainstorm.
+La sélection explicite est approuvée. Soumettre maintenant le reste de P01–P06
+et les deux exemples à la revue utilisateur, en précisant la politique de
+remplacement et d'application d'une nouvelle version. Ne pas coder ces nouveaux
+contrats publics avant cette revue ; ne pas redemander les exigences déjà décidées.
+Après accord, fixer les signatures/quotas et scénarios de refus ici, migrer les
+consommateurs puis qualifier uniquement ces propriétaires et leurs régressions.
 Après qualification de cette tâche, documenter son résultat dans docs/ et remplacer
 entièrement ce bloc par la suivante ; aucun journal de tâches terminées ici.

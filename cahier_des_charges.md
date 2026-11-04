@@ -25,6 +25,9 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
   différentes par profil doivent coexister. Aucun profil global imposé à tous.
   Les vitesses, distances, tolérances, poids, horizons et budgets sont publics,
   configurables et validés ; pas de réglages comportementaux cachés.
+  Pour T13, l'utilisateur confirme : le catalogue commun fournit les mouvements
+  disponibles et chaque profil sélectionne explicitement sa liste active. Ajouter
+  un mouvement au catalogue ne l'active pas dans les autres profils.
 - **U05 — Familles extensibles.** Conserver le principe des registries pour la
   recherche statique, la recherche/réparation dynamique et incrémentale, le
   smoothing et le steering. Les algorithmes restent natifs, sans copie en Java.
