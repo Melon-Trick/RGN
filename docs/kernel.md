@@ -2690,3 +2690,72 @@ La [preuve bornée](evidence/informed-rounding.zip) conserve l'échec natif
 initial reproductible, le comparateur h=0, les commandes, empreintes et sorties,
 sans SDK/binaire/cache copié ni nouvelle capture FlameGraph. Ce correctif privé
 ne sélectionne pas P09–P12 ; T15 et le raccord haut niveau restent ouverts.
+
+<a id="static-rounding"></a>
+
+### T15 — Même critère scalaire pour la terminaison A* statique
+
+**Défaut vérifié.** Le témoin de sept états, avec quatre petites arêtes de
+2^-53 après un préfixe 1, donne initialement nextafter(1,2) dans A* et 1 dans
+Dijkstra. La borne fournie est réellement cohérente/admissible ; sa somme
+g+h ne certifie pas la succession d'additions arrondies du chemin. Le critère
+qualifié est ici le coût double publié, accumulé en avant comme dans la
+séquence de mouvements. Il se distingue de la somme réelle exacte des poids :
+aucune optimalité sur cette dernière n'est déduite du résultat scalaire.
+
+**Réalisation.** Le noyau BestFirst reste commun à A*/Dijkstra. Un but extrait
+avec une borne non nulle enregistrée devient candidat ; sa copie/publication
+reste indisponible tant qu'une entrée courante de préfixe moins coûteux subsiste.
+Les entrées périmées du tas lazy ne sont pas des préfixes à traiter. Un autre
+but peut remplacer le candidat, ou le même but recevoir un meilleur coût.
+Frontière vide avec candidat = contrôle du chemin puis found, sans consulter
+la complétude globale pour noPath. Échec, révision périmée ou annulation ne
+restaurent pas l'ancien candidat. Réouvertures et contrôles numériques restent
+présents ; priorité/FIFO ne deviennent pas un objectif global sur tous les buts.
+
+L'ID de but déjà possédé est réutilisé avec deux drapeaux, sans second tas,
+recherche ou cache de monde. Pour Q entrées et N records : scan attendu O(Q),
+pire O(Q×N) avec hachage, O(1) stockage supplémentaire ; F contrôles cumulent
+ces coûts. Les appels de metadata/hôtes ont leur propre coût. La garde peut
+imposer toute la boule de coûts de Dijkstra et donc plus d'états/octets retenus
+sous les mêmes plafonds explicites. Aucun grant/cap n'est augmenté. Dijkstra
+et A* entièrement h=0 gardent leur terminaison directe, sans scan supplémentaire.
+
+**Fondements et alternatives.** S40 pour recherche/but/borne/réouverture, S75
+pour distances/relaxation/stockage, S77 pour arrondis : trois travaux distincts,
+sans preuve automatique de cette adaptation. Même compromis que la garde LPA* :
+un second tas par g consommerait plus de mémoire sans rétablir à lui seul
+l'élagage par h ; des sommes exactes ou une borne dépendant du préfixe changent
+le critère ou le contrat public. Aucun epsilon, fallback de stratégie ou réglage
+comportemental n'est ajouté. L'admissibilité demandée à la source n'est pas
+silencieusement supprimée, même si ce contrôle est plus conservateur.
+
+**Cinq catégories ciblées, pour chaque stratégie.** Chemins (28 témoins sur
+sept échelles et 112 requêtes supplémentaires d'oracle scalaire, avec cycles,
+buts multiples et permutation des voisins, plus les 32 graphes entiers initiaux) ;
+identités (candidat invisible, but de remplacement, entrée périmée, frontière
+vide) ; ressources (chaque préfixe de travail et refus d'allocation, grant exact,
+octets exacts/une unité manquante) ; invalidation (annulation/révision/exception
+pendant la phase candidate) ; composition existante (registre, ressource,
+durée de vie et sources substituables). Chaque chemin copié est vérifié par
+ses actions et préfixes, pas uniquement par son coût final. Le corpus utilise
+binary64 et l'arrondi au plus proche, pas tous les environnements numériques.
+
+Treize CTests passent par OS, dix catégories ASan/UBSan Linux et les deux
+consommateurs installés. Le filtre est contrôlé par une sélection à blanc de
+treize noms ; les cinq tests search-change sont exclus du scope final.
+Le témoin A* demande 49 crédits / 12 allocations / 696 octets de pic, Dijkstra
+43 crédits avec le même pic. Le contrôle privé reste 392 octets sur les deux
+compilateurs. Le contrôle h=0 précédent reste identique pour les deux stratégies :
+16 crédits / 6 allocations / pic 368 octets. Ces tailles excluent le monde hôte,
+la pile et les métadonnées d'allocateur, et ne sont pas des limites universelles.
+
+Les parcours natifs Ground/Volume utilisent h=0. Leurs compteurs avant/après
+sont identiques : 39 854 / 109 470 crédits de navigation, 373 / 802 de physique
+et 36 / 184 pas, pour chacune des stratégies. Les assertions d'arrivée et
+d'interruption restent présentes ; cette comparaison n'enregistre pas toute
+la trajectoire point par point. Les [preuves bornées](evidence/static-rounding.zip)
+conservent échec initial, contrôle Dijkstra, comparaisons, empreintes et commandes.
+Arbres/SDK réutilisés, aucun cache/binaire copié, campagne Studio ou gain CPU
+revendiqué. Ce correctif ne ferme pas la démonstration numérique générale de
+toutes les recherches, ni T15 ou la revue du raccord haut niveau P09–P12.

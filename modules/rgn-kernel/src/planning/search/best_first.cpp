@@ -61,6 +61,13 @@ public:
             }
             std::uint64_t expanded{};
             while (expanded < maximumExpansions && healthy()) {
+                if (candidate_) {
+                    const auto goal = records_.find(goal_.value);
+                    assert(goal != records_.end());
+                    const auto lower = frontierBelow(goal->second.cost);
+                    if (!healthy()) break;
+                    if (!lower) { finish(goal_); break; }
+                }
                 if (frontier_.empty()) { exhausted(); break; }
                 if (!charge()) break;
                 std::pop_heap(frontier_.begin(), frontier_.end(), Later{});
@@ -79,7 +86,11 @@ public:
                 // Reopening an improved state preserves admissible-A* behavior;
                 // no asymptotic speedup over other heap implementations is claimed.
                 if (next.cost != current->second.cost) { ++result_.statistics.staleEntries; continue; }
-                if (current->second.goal) { finish(next.state); break; }
+                if (current->second.goal) {
+                    if (!informed_) { finish(next.state); break; }
+                    if (!candidate_ || next.cost < records_.find(goal_.value)->second.cost) goal_ = next.state;
+                    candidate_ = true; continue;
+                }
                 scratch_.clear();
                 if (!charge()) break;
                 ++result_.statistics.sourceCalls;
@@ -101,7 +112,9 @@ public:
                 }
                 scratch_.clear();
             }
-            if (healthy() && frontier_.empty()) exhausted();
+            if (healthy() && frontier_.empty()) {
+                if (candidate_) finish(goal_); else exhausted();
+            }
         } catch (const std::bad_alloc&) {
             collecting_ = false;
             fail(memory_.exhausted() ? SearchStatus::memoryLimit : SearchStatus::allocationFailure);
@@ -142,6 +155,7 @@ private:
             result_.status = status;
             result_.pathSize = 0;
             result_.cost = 0;
+            candidate_ = false;
         }
     }
     bool healthy() noexcept {
@@ -156,6 +170,23 @@ private:
         if (!healthy()) return false;
         if (!work_.consume(1)) { fail(SearchStatus::workLimit); return false; }
         return true;
+    }
+    bool frontierBelow(double goalCost) {
+        // A real-admissible h need not bound FORWARD-rounded totals. Defer a
+        // popped goal while a current cheaper prefix remains; h still ranks.
+        // Q lazy entries/N records: O(Q) expected charged reads/hash lookups,
+        // O(Q*N) worst-case hash work, O(1) temporary/extra retained storage.
+        // Stale entries are not unsettled prefixes. Repeated candidate checks
+        // sum these costs; they can require the whole Dijkstra cost ball.
+        // No second heap. Dijkstra/all-zero-h A* finish through the old path.
+        // Metadata/callback/allocator costs remain additional.
+        for (const auto& entry : frontier_) {
+            if (!charge()) return false;
+            const auto record = records_.find(entry.state.value);
+            assert(record != records_.end());
+            if (entry.cost == record->second.cost && entry.cost < goalCost) return true;
+        }
+        return false;
     }
     bool accept(SearchSourceStatus status) noexcept {
         if (!healthy()) return false;
@@ -198,6 +229,7 @@ private:
         // common. Heap/hash/callback/allocation costs are separate, below/above.
         const auto score = ranking_ == Ranking::distance ? cost : cost + evaluation.heuristic;
         if (!std::isfinite(score)) { fail(SearchStatus::numericRange); return false; }
+        informed_ = informed_ || (ranking_ == Ranking::estimatedTotal && evaluation.heuristic > 0);
         records_.insert_or_assign(state.value, Record{cost, parent, action, evaluation.goal});
         frontier_.push_back({state, cost, score, priority, sequence_++});
         std::push_heap(frontier_.begin(), frontier_.end(), Later{});
@@ -217,6 +249,7 @@ private:
         result_.pathSize = count;
         result_.cost = records_.find(state.value)->second.cost;
         result_.status = SearchStatus::found;
+        candidate_ = false;
     }
     const Ranking ranking_;
     SearchSpace& source_;
@@ -230,7 +263,7 @@ private:
     SearchReport result_{};
     SearchState goal_{};
     std::uint64_t sequence_{};
-    bool initialized_{}, busy_{}, collecting_{};
+    bool initialized_{}, busy_{}, collecting_{}, informed_{}, candidate_{};
 };
 } // namespace
 std::unique_ptr<SearchQuery> makeAStar(SearchSpace& source, SearchState start,

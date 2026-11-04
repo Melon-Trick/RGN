@@ -461,10 +461,12 @@ autorité existante (recommandation), ou planning seul avec transfert extérieur
 Ce choix nouveau ne rouvre pas P01–P08 déjà approuvés. Aucun contrat public
 correspondant n'est encore implémenté. Continuer les travaux indépendants
 nécessaires sans devancer la réponse sur cette frontière.
-Le défaut numérique reproduit dans LPA* est corrigé et qualifié dans son
-périmètre ; examiner séparément la terminaison A* statique et son coût arrondi
-avant de prétendre que ce contrôle couvre toute la recherche. Reproduire un
-éventuel défaut natif avant modification, puis sélectionner son seul scope.
+Les défauts numériques indépendants reproduits dans LPA* et
+[A* statique](docs/kernel.md#static-rounding) sont corrigés dans leurs périmètres,
+avec preuves ciblées et limites explicites. La garde scalaire ne ferme pas la
+preuve numérique générale ni le raccord public. La prochaine réalisation
+prioritaire exige maintenant la réponse à la revue de propriété P09–P12 ;
+ne pas remplacer ce choix par une succession de lots périphériques.
 
 Après accord, réaliser les surcharges possédées du builder commun et les quotas
 incrémentaux dans le résolveur existant ; composer génération native, registre

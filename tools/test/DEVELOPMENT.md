@@ -416,3 +416,12 @@ du noyau. Régressions directes h=0 : `rgn.movement-graph-repair` et
 Linux instrumente les cinq catégories incremental existantes, sans campagne des
 générateurs/Studio inchangés. Réutiliser SDK/consommateurs seulement si le runtime
 ou ses contrats installés changent ; aucune copie de SDK ou collecte implicite.
+
+Terminaison A* statique sous arrondis T15 : reproduire d'abord le témoin dans
+`rgn.search-paths`, avec Dijkstra comme contrôle. Après correction du noyau
+BestFirst partagé : cinq search, cinq dijkstra, navigation selection/journeys et
+package, soit treize CTests par OS. Les adaptateurs natifs Ground/Volume et les
+graphes de mouvements déclarent h=0 ; pas de campagne de génération ou Studio.
+Linux instrumente les cinq catégories search pour chaque stratégie. Réutiliser
+arbres et SDK/consommateurs installés ; conserver le refus initial et les
+comparaisons h=0 avant/après, sans promesse de performance CPU.

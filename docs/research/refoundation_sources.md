@@ -237,3 +237,12 @@ par additions en avant. La garde de frontière, ses alternatives mémoire et ses
 limites sont documentées dans [le kernel](../kernel.md#informed-rounding).
 Ces trois travaux motivent l'analyse RGN, sans prouver cette réalisation ou
 transformer le corpus d'oracle en démonstration numérique générale.
+
+La relecture statique confronte également S40 (critère du but, A* et
+réouverture), S75 (distances/relaxation) et S77 (arrondis) au noyau partagé
+A*/Dijkstra. Le témoin réel cohérent réussit avec Dijkstra mais expose l'arrêt
+prématuré A* pour le coût double publié. La phase candidate et la garde de
+préfixes sont une adaptation RGN documentée dans [le kernel](../kernel.md#static-rounding),
+sans second solveur ou revendication sur les sommes réelles exactes. Les
+références ne garantissent ni les quotas, ni la qualité ou le coût CPU de cette
+adaptation ; leurs hypothèses ne sont pas remplacées par un simple compte de citations.

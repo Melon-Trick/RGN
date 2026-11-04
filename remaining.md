@@ -123,6 +123,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [Terminaison LPA* informée corrigée](docs/kernel.md#informed-rounding) après
   reproduction d'un surcoût scalaire sous arrondis ; contrôles h=0 inchangés,
   garanties numériques générales et autres familles toujours ouvertes.
+  [Terminaison A* statique corrigée](docs/kernel.md#static-rounding) sur le même
+  critère double publié ; contrôle Dijkstra et compteurs natifs h=0 conservés.
 - [ ] Qualifier les mêmes contrats en 2D, 2,5D et 3D, y compris repères, corps,
   relief/niveaux, capacités et transitions de domaine supportées. Les tests Ground
   coplanaires et Volume ne suffisent pas à cocher l'ensemble.

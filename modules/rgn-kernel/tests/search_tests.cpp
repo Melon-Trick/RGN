@@ -85,7 +85,67 @@ void expect(SearchSpace& graph, SearchStatus expected, SearchLimits cap = limits
     require(report.status == expected, "unexpected refusal/status");
     if (expected != SearchStatus::found) require(report.pathSize == 0 && report.cost == 0, "failed path published");
 }
+Graph roundedGraph(int exponent=0,unsigned smallEdges=4){
+    Graph graph(smallEdges+3);const auto scale=std::ldexp(1.,exponent),tiny=std::ldexp(1.,exponent-53);
+    graph.edge(0,1,scale*.5);graph.edge(1,2,scale*.5);
+    for(unsigned i=2;i<smallEdges+2;++i)graph.edge(i,i+1,tiny);
+    graph.edge(0,graph.goal,std::nextafter(scale,std::numeric_limits<double>::infinity()));
+    graph.heuristic[1]=scale*.5+smallEdges*tiny;
+    for(std::size_t i=2;i<graph.edges.size();++i)graph.heuristic[i]=(graph.goal-i)*tiny;return graph;
+}
+Graph roundedGoals(){
+    auto graph=roundedGraph();graph.edges.emplace_back();graph.heuristic.push_back(0);
+    graph.otherGoal=graph.goal;graph.goal=graph.edges.size()-1;
+    graph.edges[0].back().target={graph.goal};graph.edges[0].back().action={graph.goal};return graph;
+}
+double referenceCost(const Graph& graph){
+    std::vector<double> distance(graph.edges.size(),std::numeric_limits<double>::infinity());distance[0]=0;
+    // Independent Bellman-Ford reference, no production queue or heuristic.
+    for(std::size_t pass=1;pass<distance.size();++pass){const auto old=distance;
+        for(std::size_t from=0;from<graph.edges.size();++from)for(const auto& edge:graph.edges[from])
+            distance[edge.target.value]=std::min(distance[edge.target.value],old[from]+edge.cost);}
+    return graph.otherGoal?std::min(distance[graph.goal],distance[*graph.otherGoal]):distance[graph.goal];
+}
+void verifyPath(const Graph& graph,SearchQuery& query,const SearchReport& report){
+    const auto expected=referenceCost(graph);
+    require(std::isfinite(expected)?report.status==SearchStatus::found&&report.cost==expected:report.status==SearchStatus::noPath,
+        "independent forward-rounded scalar cost/status disagreement");
+    if(report.status!=SearchStatus::found)return;
+    std::vector<SearchPathStep> path(report.pathSize);require(query.copyPath(path)==SearchCopyStatus::copied,"whole reference path copied");
+    require(path.front().state==SearchState{0}&&!path.front().action&&path.front().cost==0
+        &&(path.back().state.value==graph.goal||path.back().state.value==graph.otherGoal),"reference endpoints/root");
+    double sum{};for(std::size_t i=1;i<path.size();++i){const auto& edges=graph.edges[path[i-1].state.value];
+        const auto edge=std::find_if(edges.begin(),edges.end(),[&](const auto& e){return e.target==path[i].state&&path[i].action==e.action;});
+        require(edge!=edges.end(),"reference action has original direction");sum+=edge->cost;
+        require(path[i].cost==sum,"copied prefix matches actual forward additions");}
+    require(sum==report.cost,"published cost matches whole action chain");
+}
+void roundedPaths(){
+    std::size_t witnesses{},oracles{};std::mt19937 random(20261105);
+    for(int exponent:{-1021,-500,-1,0,1,500,1000}){
+        for(unsigned length:{2,4,8,16}){auto graph=roundedGraph(exponent,length);WorkBudget work(credits);auto candidate=query(graph,work);
+            const auto report=finish(*candidate,length%3+1);require(report.cost==std::ldexp(1.,exponent),"static rounded witness cost");
+            verifyPath(graph,*candidate,report);++witnesses;}
+        for(unsigned trial=0;trial<8;++trial){auto graph=roundedGraph(exponent);
+            if(trial%2){graph.otherGoal=graph.goal-1;graph.heuristic[*graph.otherGoal]=0;}
+            const auto scale=std::ldexp(1.,exponent),tiny=std::ldexp(1.,exponent-53);
+            for(unsigned edge=0;edge<20;++edge){const auto from=random()%graph.edges.size(),to=random()%graph.edges.size();
+                const double extras[]{0,tiny,scale*.5,scale,std::nextafter(scale,std::numeric_limits<double>::infinity())};
+                const auto cost=std::max(std::max(0.,graph.heuristic[from]-graph.heuristic[to]),extras[random()%5]);
+                auto& edges=graph.edges[from];const auto old=std::find_if(edges.begin(),edges.end(),[&](const auto& e){return e.target.value==to;});
+                if(old==edges.end())graph.edge(from,to,cost,random()%8);else old->cost=cost;}
+            // Exact dyadic potential differences preserve REAL admissibility,
+            // including when another goal shortens the heuristic target set.
+            for(std::size_t from=0;from<graph.edges.size();++from)for(auto& edge:graph.edges[from])
+                edge.cost=std::max(edge.cost,std::max(0.,graph.heuristic[from]-graph.heuristic[edge.target.value]));
+            for(bool reverse:{false,true}){if(reverse){for(auto& edges:graph.edges)std::reverse(edges.begin(),edges.end());++graph.version.revision;}
+                WorkBudget work(credits);auto candidate=query(graph,work);verifyPath(graph,*candidate,finish(*candidate,reverse?1:3));++oracles;}
+        }
+    }
+    std::printf("rounded static witnesses=%zu scalar_oracle_queries=%zu\n",witnesses,oracles);
+}
 void paths() {
+    roundedPaths();
     Graph graph(4);
     graph.edge(0, 1, 2); graph.edge(0, 2, 1); graph.edge(1, 3, 2); graph.edge(2, 1, .5);
     graph.heuristic = {3.5, 0, 2.5, 0}; // admissible but inconsistent: A must reopen
@@ -129,31 +189,9 @@ void paths() {
             for (unsigned to = 0; to < 8; ++to)
                 if (random() % 4 == 0) sample.edge(from, to, random() % 8);
         if(algorithm==searchAlgorithms::dijkstra)for(unsigned i=0;i<7;++i)sample.heuristic[i]=100+i+trial;
-        std::array<double, 8> distance; distance.fill(std::numeric_limits<double>::infinity()); distance[0] = 0;
-        for (unsigned pass = 1; pass < 8; ++pass)
-            for (unsigned from = 0; from < 8; ++from)
-                for (const auto& edge : sample.edges[from])
-                    distance[edge.target.value] = std::min(distance[edge.target.value], distance[from] + edge.cost);
         WorkBudget sampleWork(credits); auto candidate = query(sample, sampleWork);
         const auto observed = finish(*candidate, trial % 3 + 1);
-        require(std::isfinite(distance[7]) ? observed.status == SearchStatus::found && observed.cost == distance[7]
-                                         : observed.status == SearchStatus::noPath, "reference disagreement");
-        if (observed.status == SearchStatus::found) {
-            std::vector<SearchPathStep> path(observed.pathSize);
-            require(candidate->copyPath(path) == SearchCopyStatus::copied
-                    && path.front().state == SearchState{0} && path.back().state == SearchState{7}, "reference path");
-            double sum{};
-            for (std::size_t i = 1; i < path.size(); ++i) {
-                const auto& options = sample.edges[path[i - 1].state.value];
-                const auto edge = std::find_if(options.begin(), options.end(), [&](const auto& option) {
-                    return option.target == path[i].state && path[i].action == option.action;
-                });
-                require(edge != options.end(), "path used nonexistent action");
-                sum += edge->cost;
-                require(path[i].cost == sum, "path cost inconsistent with actions");
-            }
-            require(sum == observed.cost, "reported cost differs from path");
-        }
+        verifyPath(sample,*candidate,observed);
         for (auto& neighbors : sample.edges) std::reverse(neighbors.begin(), neighbors.end());
         ++sample.version.revision;
         WorkBudget reorderedWork(credits); auto reordered = query(sample, reorderedWork);
@@ -162,6 +200,24 @@ void paths() {
     }
 }
 void identities() {
+    {auto graph=roundedGoals();WorkBudget work(credits);auto candidate=query(graph,work);
+        candidate->advance(1);const auto pending=candidate->advance(1);
+        require(pending.status==SearchStatus::inProgress&&pending.pathSize==0&&pending.cost==0,
+            "popped provisional goal is not an output while a cheaper prefix remains");
+        std::array<SearchPathStep,1> marker{{{{999},{},-1}}};
+        require(candidate->copyPath(marker)==SearchCopyStatus::notReady&&marker[0].cost==-1,"candidate never leaks a partial result");
+        const auto report=finish(*candidate);verifyPath(graph,*candidate,report);std::vector<SearchPathStep> path(report.pathSize);
+        require(candidate->copyPath(path)==SearchCopyStatus::copied&&path.back().state.value==graph.otherGoal,
+            "another goal can replace the first popped goal with a cheaper rounded route");}
+    {Graph graph(2);graph.edge(0,1,1);graph.heuristic[0]=1;graph.exhaustedStatus=SearchSourceStatus::missingData;
+        WorkBudget work(credits);auto candidate=query(graph,work);const auto report=finish(*candidate);
+        require(report.status==SearchStatus::found&&report.cost==1&&graph.exhaustionCalls==0,
+            "empty frontier completes a candidate, never calls noPath completeness metadata");}
+    if(algorithm==searchAlgorithms::aStar){Graph graph(4);graph.edge(0,3,10);graph.edge(0,2,8);graph.edge(0,1,1);graph.edge(1,2,1);
+        graph.heuristic={0,9,100,0};WorkBudget work(credits);auto candidate=query(graph,work);const auto report=finish(*candidate);
+        verifyPath(graph,*candidate,report);
+        require(report.statistics.queued==1&&report.statistics.staleEntries==0,
+            "cheaper but stale lazy entry is not an unsettled prefix and need not be popped");}
     Graph graph(4);
     // States 1 and 2 can denote the same position with spent/ready dash state.
     // The cheap spent state has no continuation; position-only merging fails.
@@ -193,7 +249,26 @@ void identities() {
     require(fifo->copyPath(tiedPath)==SearchCopyStatus::copied&&tiedPath[1].state==SearchState{1},"equal score/priority retains insertion order");
 }
 using Tracking = rgn_tests::TrackingResource;
+void roundedResources(){
+    auto graph=roundedGraph();Tracking memory;WorkBudget work(credits);auto candidate=query(graph,work,limits,memory);
+    const auto report=finish(*candidate);require(report.status==SearchStatus::found&&report.cost==1,"rounded resource baseline");
+    const auto needed=work.used();const auto allocations=memory.allocations,peak=memory.peak;
+    candidate.reset();require(memory.live==0,"rounded baseline cleanup");
+    for(std::uint64_t n=0;n<needed;++n){Tracking local;WorkBudget cut(n);auto stopped=query(graph,cut,limits,local);
+        require(finish(*stopped).status==SearchStatus::workLimit&&stopped->report().pathSize==0&&cut.used()<=n,
+            "each work prefix including deferred completion refuses whole output");
+        const auto used=cut.used();require(stopped->advance(1).status==SearchStatus::workLimit&&cut.used()==used,"deferred goal cannot purchase a new grant");
+        stopped.reset();require(local.live==0,"rounded work refusal cleanup");}
+    for(std::size_t n=0;n<allocations;++n){Tracking local;local.successfulLimit=n;WorkBudget grant(credits);auto stopped=query(graph,grant,limits,local);
+        require(finish(*stopped).status==SearchStatus::allocationFailure&&stopped->report().pathSize==0,"allocation refusal discards provisional goal");
+        stopped.reset();require(local.live==0,"rounded allocation refusal cleanup");}
+    {WorkBudget exact(needed);auto candidate=query(graph,exact);require(finish(*candidate,99).status==SearchStatus::found&&exact.used()==needed,
+        "deferred completion is paid by the exact grant, independent of slicing");}
+    expect(graph,SearchStatus::found,{256,1024,peak});expect(graph,SearchStatus::memoryLimit,{256,1024,peak-1});
+    std::printf("rounded resource work=%llu allocations=%zu peak=%zu control=%zu\n",static_cast<unsigned long long>(needed),allocations,peak,report.statistics.controlBytes);
+}
 void resources() {
+    roundedResources();
     Graph graph(3); graph.edge(0, 1, 1); graph.edge(1, 2, 1);
     expect(graph, SearchStatus::stateLimit, {0, 8, 1 << 20});
     expect(graph, SearchStatus::frontierLimit, {8, 0, 1 << 20});
@@ -262,6 +337,15 @@ void resources() {
     require(slicedEmpty.used()==absentWork.used()&&absent.exhaustionCalls==1,"slicing does not duplicate terminal checks");
 }
 void invalidation() {
+    for(unsigned fault=0;fault<3;++fault){auto graph=roundedGraph();WorkBudget work(credits);auto candidate=query(graph,work);
+        candidate->advance(1);require(candidate->advance(1).status==SearchStatus::inProgress,"candidate remains unpublished before pending failure");
+        const auto calls=graph.expansionOrder.size();
+        if(fault==0)candidate->cancel();
+        if(fault==1)++graph.version.revision;
+        if(fault==2)graph.onExpand=[](WorkContext&){throw std::runtime_error("after provisional goal");};
+        const auto report=finish(*candidate);const SearchStatus expected[]{SearchStatus::cancelled,SearchStatus::stale,SearchStatus::callbackFailure};
+        require(report.status==expected[fault]&&report.cost==0&&report.pathSize==0,"pending cancellation/revision/callback failure cannot restore old goal");
+        if(fault<2)require(graph.expansionOrder.size()==calls,"terminal candidate cannot invoke another source expansion");}
     // Nested feature failures must survive both callback boundaries unchanged.
     const std::array nestedStatuses{
         std::pair{SearchSourceStatus::workLimit,SearchStatus::workLimit},

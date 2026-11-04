@@ -36,6 +36,10 @@ public:
 // Costs/heuristics are finite and nonnegative, goal h=0. The source guarantees
 // state identity (position alone may be insufficient).
 // Admissibility is required by A* and other heuristic-guided strategies.
+// A* keeps h for ranking; with nonzero h, candidate completion also checks
+// current frontier prefixes against the published forward-rounded cost.
+// It can explore the Dijkstra cost ball under the same explicit quotas;
+// no second search workspace is constructed.
 // Dijkstra orders by accumulated cost only, but still validates numeric heuristic
 // metadata and propagates all evaluate/expand refusals; goal h=0 stays common.
 // Its source revision includes geometry, goal, profile, models and cost semantics.
