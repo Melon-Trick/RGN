@@ -57,7 +57,7 @@ public:
             }
             std::uint64_t expanded{};
             while (expanded < maximumExpansions && healthy()) {
-                if (frontier_.empty()) { fail(SearchStatus::noPath); break; }
+                if (frontier_.empty()) { exhausted(); break; }
                 if (!charge()) break;
                 std::pop_heap(frontier_.begin(), frontier_.end(), Later{});
                 const auto next = frontier_.back();
@@ -97,7 +97,7 @@ public:
                 }
                 scratch_.clear();
             }
-            if (healthy() && frontier_.empty()) fail(SearchStatus::noPath);
+            if (healthy() && frontier_.empty()) exhausted();
         } catch (const std::bad_alloc&) {
             collecting_ = false;
             fail(memory_.exhausted() ? SearchStatus::memoryLimit : SearchStatus::allocationFailure);
@@ -125,6 +125,14 @@ public:
         return SearchCopyStatus::copied;
     }
 private:
+    void exhausted() noexcept {
+        // O(1) charged metadata, no retained/temporary storage. Only at complete
+        // frontier exhaustion, so unknown data elsewhere cannot abort a known
+        // found path. Source metadata itself must be constant/non-throwing.
+        if (!charge()) return;
+        ++result_.statistics.sourceCalls;
+        if (accept(source_.exhaustionStatus())) fail(SearchStatus::noPath);
+    }
     void fail(SearchStatus status) noexcept {
         if (result_.status == SearchStatus::inProgress || result_.status == SearchStatus::found) {
             result_.status = status;

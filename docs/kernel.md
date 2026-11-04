@@ -859,3 +859,26 @@ T11 reste ouvert : voisinage et A* commun avec ancrages exacts à raccorder, en
 distinguant espace inconnu, graphes conservatifs et impossibilité physique.
 Le modèle/exécution de vol et leur scène Studio sont les unités suivantes ;
 les exigences multi-agent, très longue distance et bindings restent intactes.
+
+### Épuisement d'une source partielle — recherche commune de T11
+
+`SearchSpace::exhaustionStatus()` est un contrôle de problème constant et sans
+exception : il est consulté seulement après épuisement de la frontière connue.
+`ready` autorise `noPath` dans le modèle discret déclaré ; une source partielle
+peut rendre `missingData` ou un autre refus. Les sources existantes gardent le
+défaut `ready`. Une solution connue n'exige pas la complétude globale du monde.
+Pas de deuxième solveur, retry ou progression de requête stockée dans un monde.
+La révision est vérifiée avant/après ; un crédit et un appel source sont comptés,
+sans allocation ni nouveau grant. Alternatives : arrêter au premier voisin
+inconnu ou annoncer une impossibilité globale depuis le seul graphe connu.
+Fondements indépendants : S40/S62/S03, limites du modèle distinctes de la physique.
+
+[Preuves ciblées](evidence/search-exhaustion.zip) : six CTests par OS, cinq
+catégories recherche ASan/UBSan Linux. Un graphe partiel sans route rend
+`missingData` ; la même source avec une route connue rend `found` sans appeler
+ce contrôle. Statuts imbriqués, révision mutée, statut invalide, crédit manquant
+avant le contrôle et requêtes fractionnées sont vérifiés dans les catégories
+existantes. Les autres contrats de recherche restent couverts : oracle indépendant,
+coûts/identités, annulation et ressources. O(1) temps/mémoire propre au contrôle,
+hors coût metadata du client qui doit rester constant. Cela ne qualifie pas
+encore un graphe Volume ni une exécution de vol.

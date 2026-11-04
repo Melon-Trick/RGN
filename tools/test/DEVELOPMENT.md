@@ -8,6 +8,10 @@ Le kernel compile sa géométrie et sa recherche partagée. Pour un lot recherch
 sélectionner seulement les cinq catégories A* et le contrat de package :
 `./gradlew :rgn-kernel:check "-Prgn.testRegex=^rgn[.][ks]"` (Windows : wrapper `.bat`).
 `^rgn[.]search-` sélectionne seulement les cinq catégories de recherche.
+La cible Linux optée `rgn.search-sanitized` utilise les objets instrumentés
+partagés ; exécuter `paths identities resources invalidation composition`.
+Le contrôle d'épuisement d'une source partielle appartient à ces catégories,
+sans relancer Ground/Volume/Studio pour ce changement du moteur commun.
 Le filtre est transmis à CTest avec refus d'une sélection vide. Éviter `|` dans
 un argument au wrapper batch Windows sans échappement propre au shell.
 Les graphes de contrat ne qualifient pas encore Ground/Volume ni les mouvements.

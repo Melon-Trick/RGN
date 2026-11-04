@@ -24,6 +24,8 @@ struct Graph final : SearchSpace {
     SourceRevision version{17, 1};
     std::function<void(WorkContext&)> onEvaluate, onExpand;
     SearchSourceStatus evaluationStatus{SearchSourceStatus::ready}, expansionStatus{SearchSourceStatus::ready};
+    SearchSourceStatus exhaustedStatus{SearchSourceStatus::ready};
+    mutable unsigned exhaustionCalls{};std::function<void()> onExhaustion;
     std::optional<std::uint64_t> otherGoal;
     bool inside{}, ignoreStop{};
     explicit Graph(std::size_t states) : edges(states), heuristic(states), goal(states - 1) {}
@@ -31,6 +33,7 @@ struct Graph final : SearchSpace {
         edges.at(from).push_back({{to}, {from * 100 + to}, cost, priority});
     }
     SourceRevision revision() const noexcept override { return version; }
+    SearchSourceStatus exhaustionStatus()const noexcept override{++exhaustionCalls;if(onExhaustion)onExhaustion();return exhaustedStatus;}
     SearchEvaluation evaluate(SearchState state, WorkContext& context) override {
         require(!inside, "source callback nested");
         if (onEvaluate) onEvaluate(context);
@@ -95,6 +98,10 @@ void paths() {
     const auto absent = finish(*cycle);
     require(absent.status == SearchStatus::noPath && absent.statistics.staleEntries == 1, "stale queue/no path");
     Graph rootGoal(1); expect(rootGoal, SearchStatus::found);
+    Graph partial(3);partial.edge(0,1,1);partial.exhaustedStatus=SearchSourceStatus::missingData;
+    expect(partial,SearchStatus::missingData);require(partial.exhaustionCalls==1,"exhaustion metadata consulted once");
+    partial.edge(1,2,1);partial.exhaustionCalls=0;expect(partial,SearchStatus::found);
+    require(partial.exhaustionCalls==0,"known route does not require global completeness");
     Chain chain; chain.goal = 12;
     WorkBudget chainWork(credits); auto implicit = query(chain, chainWork);
     const auto implicitResult = finish(*implicit);
@@ -216,6 +223,12 @@ void resources() {
     graph.onEvaluate = {};
     graph.onEvaluate = [](WorkContext& context) { static_cast<void>(context.work.consume(credits)); };
     expect(graph, SearchStatus::workLimit); // callback ignores failed reservation
+    Graph absent(2);WorkBudget absentWork(credits);auto closed=query(absent,absentWork);const auto closedReport=finish(*closed,99);
+    require(closedReport.status==SearchStatus::noPath&&absent.exhaustionCalls==1,"closed model exhausts once");
+    absent.exhaustionCalls=0;WorkBudget oneLess(closedReport.statistics.work-1);auto limited=query(absent,oneLess);
+    require(finish(*limited).status==SearchStatus::workLimit&&absent.exhaustionCalls==0,"terminal completeness check needs its own credit");
+    absent.exhaustionCalls=0;WorkBudget slicedEmpty(credits);auto single=query(absent,slicedEmpty);finish(*single);
+    require(slicedEmpty.used()==absentWork.used()&&absent.exhaustionCalls==1,"slicing does not duplicate terminal checks");
 }
 void invalidation() {
     // Nested feature failures must survive both callback boundaries unchanged.
@@ -231,8 +244,11 @@ void invalidation() {
         Graph source(2);source.edge(0,1,1);
         source.evaluationStatus=sourceStatus;expect(source,queryStatus);
         source.evaluationStatus=SearchSourceStatus::ready;source.expansionStatus=sourceStatus;expect(source,queryStatus);
+        Graph incomplete(2);incomplete.exhaustedStatus=sourceStatus;expect(incomplete,queryStatus);
     }
     Graph graph(2); graph.edge(0, 1, 1);
+    Graph terminal(2);terminal.onExhaustion=[&]{++terminal.version.revision;};expect(terminal,SearchStatus::stale);
+    terminal.onExhaustion={};terminal.exhaustedStatus=static_cast<SearchSourceStatus>(255);expect(terminal,SearchStatus::invalidSource);
     WorkBudget work(credits); auto pending = query(graph, work); ++graph.version.revision;
     require(finish(*pending).status == SearchStatus::stale, "stale before advance");
     graph.onEvaluate = [&](WorkContext&) { ++graph.version.revision; };

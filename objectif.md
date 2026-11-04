@@ -104,6 +104,28 @@ vecteur géométrique, budget ou framework de publication par domaine.
   sous plafond fourni ; coûts allocateur/classificateur/sink exclus et commentés.
   Alternatives : pile native non bornée ou recopier toutes les cellules pour
   interroger une région. S18/S03/S62 ; parcours hiérarchiques S61/S63/S36.
+- **D10 — Complétude à l'épuisement dans la recherche partagée.** Ajouter au
+  contrat SearchSpace un statut final constant/sans exception, consulté une
+  fois seulement lorsque la frontière est épuisée. Le défaut autorise `noPath`
+  dans le modèle déclaré des sources existantes. Une source partielle peut
+  rendre `missingData` à cette étape, sans empêcher une solution déjà connue
+  d'être trouvée. Facturer ce contrôle et vérifier la révision avant/après.
+  Alternatives : arrêter dès qu'un voisin inconnu est vu, second solveur/retry,
+  ou drapeau de visite par requête dans le monde partagé. Modèle de recherche
+  S40, données inconnues S62, séparation validité/planification S03 : trois
+  travaux indépendants. La provenance/résolution fait partie du modèle, pas
+  une garantie d'impossibilité physique. Pas de nouvelle stratégie de recherche.
+- **D11 — Graphe Volume implicite et ancrages exacts.** Deux états d'ancrage
+  locaux plus les centres des feuilles libres ; conserver les positions d'entrée
+  exactes. Même feuille : lien géométrique direct. Sinon entrée/sortie du graphe
+  par les centres, voisins par face d'aire positive, avec tailles différentes.
+  Énumération par visites de faces élaguées, pas une matrice d'arêtes ou une liste
+  de toutes les cellules par agent. Coûts de distance et borne nulle, explicitement
+  topologiques ; aucune locomotion ou traversée de corps certifiée par ce graphe.
+  Alternatives : snap aux centres, voisinage uniforme, diagonales par coin ou
+  heuristique empruntée à une locomotion différente. S36/S63/S40 ; validation de
+  mouvement distincte S03/S02/S01. Cache éventuel limité à la preuve des deux
+  ancrages fixes sous révision, jamais à une progression de recherche dans Volume.
 
 Ces décisions appliquent l'accord existant ; elles ne figent pas une nouvelle
 physique, un format produit de profil ou des bindings. Toute extension majeure

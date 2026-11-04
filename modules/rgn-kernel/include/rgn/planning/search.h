@@ -42,6 +42,12 @@ public:
     virtual SourceRevision revision() const noexcept = 0;
     virtual SearchEvaluation evaluate(SearchState, WorkContext&) = 0;
     virtual SearchSourceStatus expand(SearchState, SearchTransitionSink&, WorkContext&) = 0;
+    // Constant, non-throwing problem metadata, called only when the known graph
+    // is exhausted. ready authorizes noPath IN THE DECLARED DISCRETE MODEL;
+    // missingData/other refusal prevents that conclusion for a partial source.
+    // A known solution does not require global completeness. Covered by the
+    // source revision, with no per-query progression stored in a shared world.
+    virtual SearchSourceStatus exhaustionStatus() const noexcept { return SearchSourceStatus::ready; }
 };
 struct SearchLimits {
     // All capacities are explicit; zero disables the corresponding resource.
