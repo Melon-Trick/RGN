@@ -11,6 +11,7 @@ namespace rgn {
 namespace searchAlgorithms {
 inline constexpr std::string_view aStar = "rgn.astar";
 inline constexpr std::string_view dijkstra = "rgn.dijkstra";
+inline constexpr std::string_view lpaStar = "rgn.lpastar";
 }
 using SearchFactory = std::function<std::unique_ptr<SearchQuery>(
     SearchSpace&, SearchState, WorkBudget&, SearchLimits, std::pmr::memory_resource&)>;

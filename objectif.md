@@ -23,19 +23,18 @@ comparer, annuler et faire admettre des propositions sans entrer dans le solveur
 ni transférer arbitrairement l'autorité physique. Aucun multi-agent déjà qualifié
 n'est déduit des tests de deux requêtes intercalées de T14.
 
-Préparer une proposition concrète des contrats de réparation et de leurs
-raccords aux propriétaires existants, avec exemples C++, coûts, limites et
-sources ; la soumettre à revue avant tout nouveau contrat public. L'objectif
-reste la réalisation des familles demandées, pas la seule écriture d'un plan.
-LPA*, D* Lite et D* ne sont pas trois noms d'un même algorithme. La proposition
-doit identifier une première implémentation et ce qu'elle laisse aux suivantes.
+Réaliser le contrat P01–P08 explicitement approuvé : session LPA* bornée puis
+raccord physique commun. LPA*, D* Lite et D* ne sont pas trois noms d'un même
+algorithme. Leurs capacités et qualifications restent séparées. La session
+de graphe est décrite dans docs/kernel.md ; T15 reste ouverte pour son raccord,
+les limites numériques et les familles suivantes.
 
 ### Autorité et décisions de travail
 
-- **D01 — Besoins acquis, contrat à revoir.** Ne pas redemander si le produit
+- **D01 — Besoins et contrat approuvés.** Ne pas redemander si le produit
   doit être multi-agent ou offrir ces trois algorithmes : c'est demandé.
-  En revanche, ne pas imposer une nouvelle API de session/update par simple
-  recommandation. Respecter le cadre d'organisation déjà approuvé ; aucun nouveau
+  P01–P08 ont reçu « Oui, implémente ce contrat ». Respecter ces limites et
+  le cadre d'organisation déjà approuvé ; aucun nouveau
   module ou moteur, ancienne ABI/session/CBS ou faux réglage de builder.
 - **D02 — Audit avant API.** Examiner SearchSpace/SearchQuery/SearchRegistry,
   les sources Ground/Volume et MovementSource, identités/actions, révisions,
@@ -69,7 +68,7 @@ doit identifier une première implémentation et ce qu'elle laisse aux suivantes
   vrai workload, avec capture optée/bornée. Sources ressources S18/S72/S73 ;
   algorithmes S66/S67/S75, avec limites à expliciter par décision concrète.
 
-### Sources et alternatives à confronter
+### Sources et alternatives retenues pour l'analyse
 
 S66 LPA* et S08 D* Lite relus : réutilisation d'informations et réparations,
 mais même famille de travaux, sans les compter deux fois pour fabriquer une
@@ -77,16 +76,17 @@ validation indépendante. S67 Stentz décrit un autre algorithme D*, S75 une
 référence de recherche statique, S03 la validité spécifique à l'intégration,
 S18 les ressources et interfaces, S01 la séparation choix/steering/locomotion,
 S05 ORCA les hypothèses d'évitement réciproque. Références dans
-[le catalogue](docs/research/refoundation_sources.md). Chaque choix proposé
-recevra au moins trois sources pertinentes indépendantes avec ses limites.
+[le catalogue](docs/research/refoundation_sources.md). Chaque choix garde au
+moins trois sources pertinentes indépendantes avec ses limites ; S76 complète
+le tas, S77 les arrondis. Deux pages Boost ne comptent pas deux fois.
 
-Alternatives à comparer avant sélection : session dédiée par famille contre
+Alternatives comparées : session dédiée par famille contre
 mécanismes communs limités, prédécesseurs calculés contre index conservé,
 deltas complets contre remplacement explicite de source, invalidation totale
 contre réparation effectivement possible. La réutilisation d'anciens résultats
 et le partage de mémoire n'autorisent aucune révision ou validation inventée.
 
-### Cinq catégories de qualification à définir avec la proposition
+### Cinq catégories de qualification
 
 1. **Réparation et coût** : hausses/baisses, ajout/suppression, obstacle découvert,
    séries de changements comparées à un oracle statique indépendant.
@@ -101,8 +101,8 @@ et le partage de mémoire n'autorisent aucune révision ou validation inventée.
    résultat complet revalidé avant exécution ; statique conservé comme alternative
    explicite, pas un fallback caché présenté comme réparation.
 
-La revue documentaire ne qualifie aucun algorithme. Avant implementation,
-fixer les scopes ciblés dans tools/test/DEVELOPMENT.md ; conserver les arbres,
+La revue documentaire ne qualifie aucun algorithme. Les scopes ciblés sont
+dans tools/test/DEVELOPMENT.md ; conserver les arbres,
 SDK, licences et preuves bornées. Aucun test complet du produit par défaut.
 Ne pas modifier le steering utilisateur ou Foxglove.
 
@@ -270,10 +270,10 @@ coordination consomme faits/actions et temps locaux ; calendrier global,
 évitement, réservations et admission multi-agent restent leurs propres contrats.
 S01/S03/S18 pour pipeline/validité/ownership ; S05 pour les limites d'ORCA.
 
-### Forme C++ proposée — aperçu, aucune API codée
+### Forme C++ approuvée — session de graphe disponible
 
 ```cpp
-// Types proposés ; noms et champs détaillés seront fixés sous le contrat revu.
+// Aperçu des types publics de search_graph.h / incremental_search.h.
 struct SearchArc { SearchState from, target; SearchAction action; double cost; int priority; };
 enum class SearchAdjacency { outgoing, incoming };
 // RevisableSearchGraph : revision(), presence(state, context),
@@ -285,7 +285,7 @@ enum class SearchAdjacency { outgoing, incoming };
 auto created = incrementalRegistry.create(
     searchAlgorithms::lpaStar, graphV1, requestV1,
     limits.incremental, initialWork, memory);
-if (!created.session) return host.report(created.problem);
+if (!created.session) return host.report(created.status);
 auto report = created.session->advance(expansionsPerSlice);
 // À poursuivre uniquement pendant inProgress, sous le même initialWork.
 // found/noPath : copie/résultat avant toute décision d'exécution.
@@ -303,7 +303,7 @@ enregistrer avant leur réalisation. Une vue possède ses données requises ;
 le partage standard ne rend pas les callbacks thread-safe. Les ressources amont
 et données hôtes avancées doivent rester vivantes selon leur contrat explicite.
 
-### Validation attendue après accord
+### Qualification courante et limites
 
 P01–P08 sont désormais approuvés. Les réaliser dans leurs propriétaires, sans
 nouveau moteur ni option factice. L'utilisateur demande aussi une vérification
@@ -311,37 +311,54 @@ attentive des sources de bonnes pratiques ; relecture des hypothèses, conteneur
 et durées de vie avant les choix d'implémentation.
 Les cinq catégories ci-dessus restent la cible, enrichies du contre-exemple
 scalaire, partage des lots, échec avant/après acceptation et raccord réel.
-Les scopes natifs seront ajoutés seulement pour les composants effectivement
-codés ; pour ce lot de conception, contrôles documentaires ciblés et expérience
-bornée uniquement. Pas de campagne de navigation/Studio inchangés.
+La [session native et ses preuves](docs/kernel.md#lpa-session) portent sur les
+graphes/packages : cinq catégories, oracles entiers et flottants distingués,
+refus et contrôle des owners. Treize CTests par OS, sept catégories instrumentées
+Linux et consommateurs installés passent ; le seul enrichissement flottant
+rejoue réparation. Pas de campagne des providers/Studio inchangés. Ce résultat
+ne ferme ni P08, ni la famille incrémentale ou le multi-agent physique.
+
+### Décisions de réalisation conservées pour la suite
+
+N records par indexes stables ; tas indexé avec au plus Q≤N entrées. Un
+changement de clé répare immédiatement ses positions (S66/S67/S75/S76).
+Les lots partagent leurs K IDs ; owner/cursor O(1) par session. Tables/file
+O(N+Q), scratch d'adjacences distinct, sans cache inverse par agent. Les records
+retirés restent comptés dans le plafond de session. Réallocations/rehash peuvent
+coûter O(N), hors coûts des sources/allocateurs ; ne pas promettre O(1) CPU.
+Arêtes collectées avant contrôles des voisins : pas de callback imbriqué.
+Alternative : cache entrant par agent ou tas lazy, plus de résidence et des
+compactages à budgéter ; non retenus. Les coûts sont commentés sur place.
+
+Propriété S18/S73/S74 : staging séparé, refus conserve les données anciennes,
+aucun refund ; une acceptation ne restaure jamais une ancienne validité physique.
+La libération du dernier snapshot hôte se fait après cohérence des métadonnées,
+encore sous garde de réentrance, puis contrôle des fautes latentes. Une annulation
+de destructeur ne peut être effacée par l'initialisation du nouvel épisode.
+Réutiliser les mécanismes PMR existants, pas un framework de transactions.
+
+Numérique S66/S67/S75/S77 : l'argument du couple positif/cohérence s'applique à
+l'addition exacte ; l'addition double n'est pas un monoïde ordonné général.
+Le témoin `1` / `nextafter(1,2)` suivi de `2^100` distingue ordre de préfixe et
+minimum global de transitions parmi totaux arrondis égaux. Ce dernier n'est pas
+promis. Conserver coût publié, contrôles stricts et overflow explicite ; aucune
+epsilon ou quantification cachée. L'oracle entier teste coût/transitions, le
+corpus flottant h=0 teste coût scalaire et actions. La preuve numérique générale
+reste à approfondir avant de qualifier toute la navigation incrémentale.
 
 ### Prochaine action
 
-**Unité native initiale.** Réaliser le contrat de graphe et le propriétaire de
-lots avant la session. Un lot copie ses K entrées une seule fois, trie/déduplique
-sous crédits et publie M IDs possédés compacts ; scratch O(K), résidence O(M),
-comparaisons O(K log K), copies/contrôles O(K+M). Zéro ID est ordinaire ; limites
-sur entrées d'origine et octets, pas un plafond après déduplication contournable.
-Même domaine et révision strictement avancée, sans wrap ; aucun contrôle ne
-prétend prouver que le fournisseur a déclaré toutes les arêtes affectées.
-Réutiliser SharedResourceAllocator/QuotaResource existants pour garder leur
-owner vivant jusqu'à la dernière référence, sans nouvel allocateur/framework.
-Fondements S18/S73/S74 pour vie, S66/S67/S75 pour données de changements ;
-aucune dépendance Protobuf/Boost. La session LPA* et le raccord restent T15.
+Raccorder P08 dans les propriétaires existants : factoriser l'assemblage et la
+préparation de NavigationPlan sans les copier ; établir les graphes canoniques
+Ground/Volume, leurs IDs/actions sémantiques et les deltas effectivement complets.
+Un ordinal régénéré sans correspondance impose toujours requiresRestart.
+Vérifier les bornes numériques avant toute promesse de généralité. S01/S03/S18
+pour pipeline/validité/ownership, S66/S67/S75 pour graphe et réparations ; comparer
+adaptateurs de vues immuables, index partagé et remplacement explicite.
 
-Scopes de cette seule unité : cinq catégories lots (canonicalisation,
-révisions, vies, ressources, partage/isolation), package public sur les deux OS,
-puis cinq catégories instrumentées Linux. Pas de campagne des algorithmes,
-providers ou Studio inchangés. SDK/arbres existants et preuves bornées réutilisés.
-Relecture de bonnes pratiques : S18 R.20/R.21/R.30, S74 allocate_shared,
-S73 vies d'arène ; S66/S67 hypothèses de graphe, S75 ordre des distances.
-Boost.Heap (mutabilité) rappelle qu'un changement de clé doit réparer le tas :
-à reprendre dans l'unité de session, sans importer cette bibliothèque.
-
-Le [contrat de graphe et les lots partagés](docs/kernel.md#search-changes) sont
-qualifiés dans leur périmètre. Prochaine unité : session LPA*, tas indexé et
-invariants de la distance coût/transitions, sous le contrat approuvé. Ne pas
-enregistrer de stratégie avant implémentation réelle. Puis raccorder les
-mouvements et la préparation physique commune, avec leurs limites de stabilité.
-Qualifier les composants réellement changés, documenter dans docs/, commit/push,
-puis remplacer entièrement cette tâche. Pas de journal de tâches terminées ici.
+Définir le scope du seul raccord modifié avant codage ; vérifier revalidation
+du corps/jonctions/révisions, arrêt physique observé avant remplacement engagé,
+et refus sans fallback. Garder les réglages publics et les owners communs.
+Un FlameGraph opté/borné sur le parcours réel éclairera les coûts ; aucune
+campagne de Studio inchangé. Documenter chaque unité dans docs/, commit/push.
+T15 et l'objectif global restent actifs ; pas de journal de tâches closes ici.

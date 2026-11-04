@@ -358,3 +358,13 @@ resources isolation`, une catégorie par appel. Réutiliser les arbres et SDK,
 compiler/exécuter les deux consommateurs installés. Pas de campagne recherche,
 providers ou Studio inchangés. Ce scope ne qualifie pas encore LPA* ou la
 coordination ; le prototype Python reste une expérience de conception séparée.
+
+Session LPA* T15 : cinq `^rgn[.]incremental-`, cinq `^rgn[.]search-change-`,
+package et les seules invalidations A*/Dijkstra pour leur map de refus partagée,
+soit treize tests. CTest direct :
+`^rgn\.(incremental-|search-change-|kernel-build-contract$|(search|dijkstra)-invalidation$)`.
+Linux : `rgn.incremental-sanitized` accepte `repair updates resources validity
+composition`, plus `invalidation` de `rgn.search-sanitized` avec/sans `dijkstra`.
+Ne pas qualifier providers/mouvements/Studio par ces tests de planning. Réutiliser
+les SDK et consommateurs installés ; les campagnes des composants inchangés
+restent exclues.

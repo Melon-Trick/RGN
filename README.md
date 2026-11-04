@@ -33,6 +33,11 @@ La [sélection Dijkstra](docs/kernel.md#dijkstra) utilise le même noyau statiqu
 qu'A*, avec ses quotas et contrôles ; les parcours natifs Ground/Volume et le
 package sont qualifiés pour les deux stratégies.
 
+La [première session LPA*](docs/kernel.md#lpa-session) répare des graphes dirigés
+à IDs stables, sous quotas et mises à jour explicites. Les tests de graphe et
+le package passent ; le raccord aux mouvements physiques Ground/Volume reste
+à réaliser. Cela ne qualifie pas encore la navigation incrémentale complète.
+
 Ce socle reste une refonte en cours. Recherches incrémentales,
 smoothing/steering/ORCA, multi-agent, couverture complète des
 dimensions, très longue distance et bindings restent au [backlog](remaining.md).

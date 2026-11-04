@@ -6,6 +6,7 @@
 #include <rgn/planning/volume_movement.h>
 #include <rgn/planning/search_registry.h>
 #include <rgn/planning/search_graph.h>
+#include <rgn/planning/incremental_search.h>
 #include <rgn/planning/ground_search.h>
 #include <rgn/movement/movement_builder.h>
 #include <rgn/movement/movement_sequence.h>
@@ -64,6 +65,28 @@ struct EndpointFixture final:rgn::MovementEndpointQueries{
     rgn::MovementEndpointResult resolve(rgn::MovementEndpointQuery,const rgn::MovementEndpointContext& c,rgn::WorkContext&)override{
         return {rgn::MovementStatus::ready,rgn::MovementRefusal::none,rgn::MovementState{(c.initial.position+c.sequence.terminal.position)*.5,{},{},0}};
     }
+};
+// SDK linkage only: immutable two-state directed graph, no physical claims.
+struct PackageGraph final:rgn::RevisableSearchGraph {
+    rgn::SourceRevision version;double cost;
+    PackageGraph(rgn::SourceRevision v,double c):version(v),cost(c){}
+    rgn::SourceRevision revision()const noexcept override{return version;}
+    rgn::SearchPresence presence(rgn::SearchState state,rgn::WorkContext&)const override{
+        return {rgn::SearchSourceStatus::ready,state.value<2};
+    }
+    rgn::SearchBound estimate(rgn::SearchState,rgn::SearchState,rgn::WorkContext&)const override{
+        return {rgn::SearchSourceStatus::ready,0};
+    }
+    rgn::SearchSourceStatus arcs(rgn::SearchState state,rgn::SearchAdjacency direction,
+        rgn::SearchArcSink& sink,rgn::WorkContext& context)const override{
+        if((direction==rgn::SearchAdjacency::outgoing&&state.value==0)
+            ||(direction==rgn::SearchAdjacency::incoming&&state.value==1)){
+            if(!context.work.consume(1))return rgn::SearchSourceStatus::workLimit;
+            static_cast<void>(sink.offer({{0},{1},{1},cost,0}));
+        }
+        return rgn::SearchSourceStatus::ready;
+    }
+    rgn::SearchSourceStatus exhaustionStatus()const noexcept override{return rgn::SearchSourceStatus::ready;}
 };
 }
 
@@ -174,5 +197,21 @@ int main() {
     rgn::WorkBudget changeWork(1000);const std::array<rgn::SearchState,3> changed{{{2},{0},{2}}};
     auto changes=rgn::SearchChangeSetBuilder().states(changed).build({38,1},{38,2},{3,4096},changeWork,*std::pmr::new_delete_resource());
     if(!changes.changes||changes.changes->states().size()!=2||changes.changes->states().front()!=rgn::SearchState{0})return 26;
+    rgn::IncrementalSearchRegistry incremental;
+    auto graphV1=std::make_shared<PackageGraph>(rgn::SourceRevision{50,1},1);
+    auto graphV2=std::make_shared<PackageGraph>(rgn::SourceRevision{50,2},3);
+    rgn::WorkBudget initialWork(10000),repairWork(10000),batchWork(1000);
+    auto session=incremental.create(rgn::searchAlgorithms::lpaStar,graphV1,{{0},{1},{51,1}},
+        {16,16,16384,8192,16},initialWork,*std::pmr::new_delete_resource());
+    if(!session.session||session.session->advance(16).search.cost!=1
+        ||session.session->report().search.status!=rgn::SearchStatus::found)return 27;
+    const std::array<rgn::SearchState,2> dirty{{{0},{1}}};
+    auto batch=rgn::SearchChangeSetBuilder().states(dirty).build(graphV1->revision(),graphV2->revision(),
+        {2,4096},batchWork,*std::pmr::new_delete_resource());
+    if(!batch.changes||!session.session->update(graphV2,*batch.changes,{{0},{1},{51,2}},repairWork).accepted())return 28;
+    const auto repaired=session.session->advance(16);
+    std::array<rgn::SearchPathStep,2> repairedPath{};
+    if(repaired.search.status!=rgn::SearchStatus::found||repaired.search.cost!=3
+        ||session.session->copyPath(repairedPath)!=rgn::SearchCopyStatus::copied||repairedPath.back().cost!=3)return 29;
     return std::puts(rgn::version::text) < 0 ? 1 : 0;
 }

@@ -96,6 +96,7 @@ n'est ajoutée au build) :
 | S74 | WG21, [constructeurs shared_ptr](https://eel.is/c++draft/util.smartptr.shared.const) et [allocate_shared](https://eel.is/c++draft/util.smartptr.shared.create) | Allocateur copié/rebindé et nettoyage lors d'un échec de construction ; deux sections d'un même brouillon normatif comptées comme une seule source complémentaire. Ne fournit pas le quota ni la synchronisation RGN. |
 | S75 | Boost.Graph, [Dijkstra's Shortest Paths](https://www.boost.org/doc/libs/latest/libs/graph/doc/html/graph/algorithms/shortest_paths/dijkstra_shortest_paths.html), [contrat générique compare/combine/zero (version historique)](https://www.boost.org/doc/libs/1_31_0/libs/graph/doc/dijkstra_shortest_paths.html) | Poids non négatifs, relaxation et extraction par distance cumulée ; ordre et addition explicités dans le contrat générique. Deux versions d'une même documentation comptent une seule fois. Pas une preuve de l'adaptation LPA* à une distance composée, dépendance ou implémentation copiée. Sa complexité publiée ne qualifie pas le tas à entrées périmées et la table de hachage de RGN. Même projet que S48/S52, à compter une seule fois par choix. |
 | S76 | Boost.Heap, [Concepts and Interface — Mutability](https://www.boost.org/doc/libs/latest/doc/html/heap/concepts.html#heap.concepts.mutability) | Une clé modifiée exige un rétablissement immédiat de l'ordre ; handles/itérateurs ont des invalidations propres à chaque conteneur. Référence pour les futurs tests du tas indexé, sans importer Boost. Même projet que S75, jamais une preuve indépendante supplémentaire dans un même groupe. |
+| S77 | David Goldberg, [What Every Computer Scientist Should Know About Floating-Point Arithmetic](https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html), réimpression autorisée du travail ACM de 1991 | Représentation, arrondis, non-associativité et overflow. Justifie de distinguer opérations double et addition exacte ; aucune preuve de LPA* ou garantie que comparer des clés flottantes conserve un ordre algébrique exact. |
 
 S05 et S06 ne comptent donc jamais ensemble comme deux fondements indépendants
 d’une même proposition. Un même résultat mathématique doit être relu au niveau
@@ -156,3 +157,17 @@ revue exhaustive des 76 références du projet ni une certification du futur cod
 Les décisions de propriété du premier lot natif s'appuient sur S18/S73/S74 ;
 les données de changement sur S66/S67/S75. Pas de Protobuf, Boost ou nouvelle
 dépendance de production ; code RGN original et mécanismes standard conservés.
+
+**Relecture pendant la réalisation de la session.** S66 sections 2/4 et
+S75/S76 ont été reconfrontés aux clés/relaxations et au tas indexé, S18/S74
+aux propriétaires et aux refus ; S77 complète l'analyse numérique. La
+propriété exacte requise n'est pas obtenue en citant simplement un contrat
+générique : l'addition flottante peut fusionner deux coûts de préfixe distincts
+après un grand suffixe. Le couple double/transitions n'est donc pas un monoïde
+ordonné isotone général. Il ne garantit pas le minimum global de transitions
+parmi tous les chemins dont le total arrondi final coïncide. Un test natif
+expose cette différence ; l'oracle entier et ce cas numérique ont des objectifs
+distincts. S77 ne transforme pas ce constat en preuve générale de l'adaptation.
+Les sections de docs/kernel.md distinguent qualification sur graphes,
+contrats hôtes et raccord physique encore absent. Aucun résultat de bibliothèque
+citée n'est présenté comme mesure de notre implémentation.

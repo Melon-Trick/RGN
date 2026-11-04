@@ -159,20 +159,8 @@ private:
     }
     bool accept(SearchSourceStatus status) noexcept {
         if (!healthy()) return false;
-        switch (status) {
-            case SearchSourceStatus::ready: return true;
-            case SearchSourceStatus::missingData: fail(SearchStatus::missingData); break;
-            case SearchSourceStatus::unsupported: fail(SearchStatus::unsupported); break;
-            case SearchSourceStatus::invalid: fail(SearchStatus::invalidSource); break;
-            case SearchSourceStatus::workLimit: fail(SearchStatus::workLimit); break;
-            case SearchSourceStatus::memoryLimit: fail(SearchStatus::memoryLimit); break;
-            case SearchSourceStatus::stateLimit: fail(SearchStatus::stateLimit); break;
-            case SearchSourceStatus::stale: fail(SearchStatus::stale); break;
-            case SearchSourceStatus::allocationFailure: fail(SearchStatus::allocationFailure); break;
-            case SearchSourceStatus::callbackFailure: fail(SearchStatus::callbackFailure); break;
-            case SearchSourceStatus::numericRange: fail(SearchStatus::numericRange); break;
-            default: fail(SearchStatus::invalidSource); break;
-        }
+        if(status==SearchSourceStatus::ready)return true;
+        fail(queryStatus(status));
         return false;
     }
     bool offer(const SearchTransition& transition) override {

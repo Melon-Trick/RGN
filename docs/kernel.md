@@ -2107,7 +2107,8 @@ réparation comme un service composable en multi-agent. Audit et proposition
 sont dans la tâche courante ; l'[expérience de conception](evidence/incremental-design.zip)
 reste distincte de la qualification native. La première unité fournit le
 contrat `RevisableSearchGraph` et un propriétaire réel de lots de changements.
-Elle ne fournit pas encore une session LPA* ou un provider incrémental.
+La session ajoutée ensuite est décrite [ci-dessous](#lpa-session) ; aucun
+provider incrémental n'est déduit du contrat seul.
 
 **Graphe.** search_graph.h réutilise états/actions, statuts, WorkContext et
 révisions. Presence distingue une absence d'état d'un refus de requête ; les
@@ -2176,7 +2177,115 @@ Le contrôle du propriétaire de quota et les métadonnées d'allocateur sont
 séparés ; pas une mémoire totale par agent ni une mesure CPU. Les tableaux de
 références des 64 consommateurs appartiennent au banc, pas à ces métriques.
 
-**Suite de T15.** Implémenter la session LPA* et son tas indexé, qualifier
-l'adaptation aux cycles de coût nul, puis raccorder les mouvements/providers
-et leur préparation physique existante. Aucun symbole de stratégie ou option
-de builder factice n'est enregistré dans cette première unité.
+**Suite de T15.** La session suivante utilise ce propriétaire de lots ; cette
+première unité seule n'enregistrait aucun algorithme ou builder factice.
+
+<a id="lpa-session"></a>
+## Session LPA* native — T15 encore ouverte
+
+**Contexte et portée.** U05 demande une vraie réparation, U07/U18–U22 son état
+borné et sa composition future. Le contrat T15 P01–P08 est approuvé. Le registre
+`IncrementalSearchRegistry` crée maintenant `rgn.lpastar` sur
+`RevisableSearchGraph`, sans modifier le registre statique ou annoncer D*/D* Lite.
+Le contrat public est dans incremental_search.h ; une implémentation privée
+possède tables g/rhs, parents et tas indexé. Aucune copie du monde ou des deltas
+par agent, aucun nouveau moteur/module, bus ou écriture runtime.
+
+**Épisodes et propriété.** Départ/but fixes ; autre domaine ou ancrage demande
+requiresRestart avant mutation. Révision composite de requête et révision du
+graphe restent séparées. Après found/noPath seulement, update prévalide une
+nouvelle vue et un lot complet sous un grant explicitement fourni. Refus
+préalable : anciennes données conservées, dépense visible et non remboursée ;
+aucune validité physique restaurée. Acceptation invalide l'ancien résultat.
+Une faute de réparation/copie ou annulation est terminale, sans retry implicite.
+busy ne cache pas une file de mises à jour. La libération du dernier snapshot
+hôte après acceptation garde un état cohérent ; sa réentrance/annulation est
+détectée, jamais effacée par la remise à zéro des compteurs d'épisode.
+
+Sessions sur leur thread propriétaire, non réentrantes. Les vues/lots sont des
+owners immuables partagés ; l'amont PMR et le grant courant ont leurs vies
+explicites. Les compteurs se règlent aux frontières des appels ; travail par
+épisode distinct du total qui inclut les prévalidations refusées. Les tableaux
+et parents sont privés, leur copie de chemin complète réserve tous ses crédits
+avant écriture, sans callback ou tampon inverse. Aucun calendrier, admission,
+réservation ou autorité de mouvement ne découle du chemin trouvé.
+
+**Distances et limites numériques.** Comparaison lexicographique locale des
+préfixes `(coût double, transitions)`, zéro admis sans epsilon ; infini distinct
+du double fini maximal. Overflow = numericRange. Le tas utilise la clé LPA*,
+puis priorité et ID stable ; pas une promesse FIFO. Avant found, contrôle de la
+chaîne, des coûts de parents et de la décroissance stricte des transitions.
+
+En arithmétique exacte, le couple coût non négatif/transitions ajoute `(c,1)`
+strictement positif ; l'addition préserve l'ordre lexicographique et une borne
+scalaire cohérente étendue en `(h,0)` reste cohérente. C'est le raisonnement qui
+motive l'adaptation des invariants du papier aux cycles nuls, distinct de sa
+preuve originale à coûts positifs. Les tests d'oracle entier vérifient cette
+réalisation ; ils ne sont pas une démonstration générale du programme C++.
+
+Les doubles ne sont pas cette arithmétique exacte. Un suffixe `2^100` fusionne
+les totaux issus de préfixes `1` et `nextafter(1,2)` : RGN conserve le préfixe
+scalaire inférieur, même s'il a plus de transitions. Aucun minimum global de
+transitions parmi tous les totaux finaux arrondis égaux n'est promis. Ce témoin
+est testé séparément : lui appliquer l'oracle global coût/transitions avait
+initialement produit un échec de test ; la distinction est désormais explicite,
+sans suppression du témoin ou modification des coûts. Les 528 épisodes
+flottants h=0 comparent le **coût scalaire** et les actions au même oracle frais.
+La preuve générale avec arrondis et bornes non nulles reste ouverte ; aucune
+optimalité réelle exacte ou couverture universelle n'est déduite de ces essais.
+
+**Mémoire et travail.** N records conservés, même après disparition d'états,
+Q≤N entrées indexées, une seule par record incohérent ; pas de tas de versions
+périmées. Limites publiques sur états, file, résidence, scratch et taille du lot.
+Un lot partagé garde un owner/cursor O(1) par session ; mémoire de records et
+file O(N+Q), graphe/lots séparés. Au-delà du plafond, refus explicite, sans
+compactage ou relance cachée. Croissances simultanées comptées dans le pic.
+
+Tas : O(log Q) ajustement/retrait, O(1) scratch. Index de hachage : accès attendu
+O(1), pire O(N) ; insertions/réallocations peuvent aussi coûter O(N). D arêtes
+incidentes sont collectées puis triées O(D log D), avec scratch O(D), pour
+détecter doublons et éviter des callbacks hôtes imbriqués. Une expansion rescane
+les prédécesseurs de ses successeurs : somme de leurs degrés, pas seulement
+le degré sortant. Scratch O(degré sortant + plus grand degré entrant traité).
+Ces coûts sont commentés sur place ; coûts des sources et allocateurs s'ajoutent.
+Les quotas coopératifs ne préemptent pas un callback hôte bloqué.
+
+Sur la seule chaîne de trois états, les deux OS observent 84 crédits, 13
+allocations amont, pic retenu 976 octets, scratch 80 et contrôle 496 ; prévalidation
+de mise à jour 12 crédits. Ce n'est ni une mesure CPU, ni le RSS ou la mémoire
+totale d'un agent. Les allocations de source, registre et owners partagés sont
+distinctes. Aucune promesse de gain sur A*/Dijkstra n'est faite ici.
+
+**Sources et alternatives.** S66/S67/S75 pour les mises à jour/ordres de
+distance, S18/S73/S74 pour propriété/ressources, S01/S03/S18 pour frontières de
+planning/physique. S76 complète la revue du tas (même projet que S75, compté une
+seule fois) ; S77 explicite les arrondis. Sources et limites relues dans le
+[catalogue](research/refoundation_sources.md#relecture-t15-demandée-par-lutilisateur).
+Alternatives : tas lazy avec compactages à budgéter, cache d'arêtes par agent,
+copie des lots, ou reset sous un nouveau grant ; non retenues pour leurs coûts
+ou leur sémantique. Ni Boost ni Protobuf ajouté comme dépendance.
+
+**Cinq catégories ciblées.** Réparations : 2 080 épisodes entiers comparés à
+Bellman-Ford frais, 528 flottants avec objectif scalaire, cycles nuls coupés puis
+reliés, borne non nulle cohérente, large frontière de 80 états et ancrages égaux.
+Updates : suppressions, domaines/révisions, busy, replay et invalidation de copie.
+Ressources : chaque préfixe de travail/allocation initiale, plafonds exacts,
+prévalidation refusée et ledger, aucune écriture partielle. Validité : refus
+imbriqués, callbacks ignorants, coûts/bornes/orientations, overflow, réentrance et
+destruction d'owner. Composition : sessions intercalées, profils et vies isolés,
+fabriques réelles/refusées ; aucun multi-agent physique déduit.
+
+Treize CTests passent par OS (cinq session, cinq lots, package et les deux
+invalidations statiques touchées) ; sept catégories sous ASan/UBSan Linux et
+deux consommateurs de SDK installés passent. Le seul enrichissement des coûts
+flottants entraîne ensuite le rejeu de la catégorie réparation normal des deux
+OS et instrumenté Linux. Arbres/SDK existants réutilisés.
+[Preuves bornées : 13 780 octets](evidence/incremental-session.zip), commandes,
+sorties et empreintes, sans copie de SDK/binaire.
+
+**Ce qui reste.** Raccord des providers et préparation physique commune, stabilité
+réelle des identités, qualification Ground/Volume de bout en bout, analyse
+numérique générale et D*/D* Lite. Ne pas cocher la famille entière ou exposer
+une option LPA* du NavigationBuilder sans ce raccord. Les profils FlameGraph
+restent prévus sur le vrai parcours raccordé ; aucun profil de graphe seul
+n'est présenté comme une mesure du mouvement ou de la coordination.
