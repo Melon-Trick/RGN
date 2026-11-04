@@ -17,6 +17,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [Contrats approuvés](docs/navigation.md), [premières valeurs communes qualifiées](docs/kernel.md).
   [Recherche A*/ressources partagées qualifiées sur graphes](docs/kernel.md#recherche-et-ressources-communes-t07).
   Volume et parcours Studio complets restent à réaliser.
+  Le [provider Volume sparse](docs/kernel.md#volume-provider) est qualifié pour
+  construction/localisation/enveloppes, révisions et ressources ; voisinage/A*
+  et mouvements de vol ne sont pas qualifiés par ce lot.
   Le backend privé de génération Ground et son propriétaire mémoire sont
   [validés dans leur périmètre](docs/kernel.md#ground-backend) ;
   la [façade publique Ground et son adaptation à A*](docs/kernel.md#ground-public-t08)

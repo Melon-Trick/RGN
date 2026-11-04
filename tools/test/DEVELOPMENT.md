@@ -78,6 +78,17 @@ de contrat de développement et inclut parsing, builds, oracle et A*.
 sur demande. Le rendu utilise `tools/visualization/render_ground_topology.py`,
 avec chemin de sortie, taille d'entrée maximale et contexte de run explicites.
 
+Provider Volume : `./gradlew :rgn-kernel:check "-Prgn.testRegex=^rgn[.][vk]"`
+sélectionne cinq catégories construction/requêtes/précision/validité/ressources
+et le consommateur de package modifié. Aucun parcours Ground ou Studio relancé.
+Le filtre `^rgn[.]volume-` limite aux cinq catégories du provider. La cible optée
+Linux `rgn.volume-sanitized` partage les objets instrumentés du kernel ; exécuter
+`construction queries precision validity resources`. Ces tests ne qualifient
+ni une recherche Volume, ni un mouvement de vol ou son application physique.
+Le workload opté `rgn.volume-contracts profile <répétitions>` construit trois
+fixtures et exerce localisation/identité/enveloppes ; aucune écriture de fichier
+du binaire. Distinguer son profil de construction de celui d'un monde déjà résident.
+
 Vérification ciblée de cette suppression, sans build, réseau ni rapport implicite :
 
 ```text

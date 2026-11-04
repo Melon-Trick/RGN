@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/version.h>
 #include <rgn/world/geometry.h>
+#include <rgn/world/volume.h>
 #include <rgn/planning/search_registry.h>
 #include <rgn/planning/ground_search.h>
 #include <rgn/movement/movement_models.h>
@@ -49,6 +50,10 @@ struct MeshSampler final : rgn::GroundStateSampler {
         return sink.offer({*position,{},rgn::MovementSupport{polygon},0})?rgn::SearchSourceStatus::ready:rgn::SearchSourceStatus::invalid;
     }
 };
+struct FreeVolume final:rgn::VolumeGeometry{
+    rgn::SourceRevision revision()const noexcept override{return {18,1};}
+    rgn::VolumeCheck classify(const rgn::Aabb&,rgn::WorkContext&)override{return {rgn::VolumeStatus::ready,rgn::VolumeRegion::free};}
+};
 }
 
 int main() {
@@ -96,5 +101,9 @@ int main() {
     rgn::MovementSearchSpace physical(*nodes.source,empty,{0},{0,1e-8,1e-8},{12,1});
     auto composed=registry.create(rgn::searchAlgorithms::aStar,physical,{0},groundWork,{1,1,4096},*std::pmr::new_delete_resource());
     if (!composed.query || composed.query->advance(1).status!=rgn::SearchStatus::found) return 9;
+    FreeVolume geometry;rgn::SparseVolumeBuilder volumes;rgn::WorkBudget volumeWork(32);
+    auto volume=volumes.build(geometry,{*bounds,{},{19,1}},rgn::VolumeSettings(4),{0,0,1},volumeWork,*std::pmr::new_delete_resource());
+    rgn::WorkContext volumeContext{volumeWork,*std::pmr::new_delete_resource()};
+    if(volume.status!=rgn::VolumeStatus::ready||!volume.volume||volume.volume->locate({},volumeContext).cell->region!=rgn::VolumeRegion::free)return 11;
     return std::puts(rgn::version::text) < 0 ? 1 : 0;
 }

@@ -9,6 +9,8 @@ Minecraft sera le premier hôte d’essai ; le noyau restera générique.
 [qualifié dans son périmètre](docs/build.md) ; le [shell Studio](docs/studio.md)
 est exécutable ; la [géométrie, A* et construction Ground communs](docs/kernel.md)
 sont disponibles, ainsi que les [modèles marche/saut/dash en préparation/validation](docs/kernel.md#movement-models).
+Le [provider Volume sparse](docs/kernel.md#volume-provider) construit et interroge
+des régions 3D connues/inconnues sous quotas ; son raccord à la recherche et le vol restent à réaliser.
 La [recherche mixte depuis Ground](docs/kernel.md#ground-movement-search) et le
 [parcours natif appliqué et observé](docs/kernel.md#observed-execution) sont qualifiés
 dans leurs modèles de test. Studio affiche et [applique le parcours Ground](docs/studio.md#ground-journey),

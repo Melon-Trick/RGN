@@ -8,11 +8,12 @@ public `rgn/world/geometry.h` et son implémentation sous `src/world`.
 `RGN::Kernel` est désormais une bibliothèque statique C++20 réelle, partagée par
 ses consommateurs ; aucune bibliothèque par helper ou copie dans Studio.
 
-T06 livre les **valeurs et enveloppes**, T07 ajoute ci-dessous la recherche
-partagée sur transitions, T08 ajoute la construction Ground ci-dessous.
-Collision continue, Volume/SVO, mouvements,
-steering et coordination restent à raccorder : aucun parcours physique Studio
-n'est encore qualifié.
+T06 livre les **valeurs et enveloppes**, T07 ajoute la recherche partagée,
+T08 Ground et T09 les mouvements/parcours observés décrits ci-dessous.
+La [tranche Ground de Studio](studio.md#scene-edits) est qualifiée dans son hôte
+coplanaire. T11 ajoute le [provider Volume](#volume-provider) ; sa recherche et
+le vol restent à raccorder. Collision/physique génériques, steering, coordination
+et longue distance ne sont pas déclarés qualifiés par ces tranches.
 
 ## Contrats des valeurs
 
@@ -744,3 +745,117 @@ Le nouveau test a trouvé une lecture possible de `sink.status()` avant
 séquencées. Le rouge est conservé ; aucune source partielle n'est publiée sous
 statut `ready`. Cette erreur était introduite pendant l'ajout, pas une régression
 silencieuse déclarée dans les lots antérieurs.
+
+<a id="volume-provider"></a>
+
+## Provider Volume sparse — première unité de T11
+
+**Contexte.** Le parcours de vol demandé a besoin de libre espace 3D, pas de
+navmeshes superposés. Cette unité fournit la représentation ; elle ne prétend
+pas encore fournir une recherche Volume, un modèle de vol ou son application.
+Elle partage géométrie double, `WorkBudget`, contextes et ressource PMR du kernel.
+API dans `rgn/world/volume.h`, code original sous `src/world/volume`, sans nouvelle
+dépendance ou arbre vendor. Le build et les SDK existants sont réutilisés.
+
+**Entrée et propriété.** `VolumeGeometry` est le contrat de l'hôte pour classifier
+une AABB locale entière : libre/occupé sont des garanties sur toute la région
+fermée ; mixte connu et données absentes restent distincts. Le cas mixte avec
+inconnu permet de raffiner une disponibilité partielle. Pas de solide inféré
+depuis des triangles ouverts ni de copie de carte par agent/profil. Cette promesse
+de classification appartient à l'hôte ; le kernel ne découvre pas un mensonge
+géométrique de son callback. Corps et mouvements sont des consommateurs séparés.
+Alternative : coupler le builder à une physique Minecraft ou à une forme de corps.
+Fondements indépendants S03/S36/S62 ([catalogue](research/refoundation_sources.md)).
+
+`SparseVolumeBuilder` construit un candidat synchrone possédé, sans garder le
+classificateur. Révision changée pendant un callback : `stale`, aucun candidat
+publié. Un ancien Volume possédé reste son instantané cohérent après modification
+de la source ; la publication/invalidation appartient à l'application. Les lectures
+ne conservent aucun workspace mutable dans l'arbre ; contextes, ressources et
+callbacks restent sous la responsabilité de leur propriétaire. Aucun thread caché,
+transport Java, IO ou reconstruction de fichiers. La concurrence n'est pas qualifiée
+par les tests séquentiels de ce lot.
+
+**Structure et compromis.** Un descripteur par région subdivisée : premier enfant
+interne, parent et mot de classifications/masque d'enfants. Les huit feuilles sont
+implicites ; les seuls enfants internes sont contigus, accessibles par rang
+`popcount`. Pas d'AABB, pointeur, objet virtuel ou six voisins par cellule.
+Identités de cellule sous révision ; bornes reconstruites depuis le domaine et
+les parents. Alternatives : grille dense, AABB/descripteur par feuille, liens
+voisins pré-calculés. Ce choix échange du calcul de parcours contre du stockage ;
+il ne reprend pas le format GPU, l'encodage Morton ou les briques d'une référence.
+Structure/compromis S61/S36/S62, parents/voisinage S63 ; aucun code de ces projets
+n'est intégré. Dans les deux ABI testées, un descripteur fait 12 octets ; cela
+ne garantit pas une taille universelle ni une mémoire O(1) du monde.
+
+Le domaine est une AABB non dégénérée, éventuellement rectangulaire : chaque axe
+est divisé en deux, sans isotropie implicite. Origine double, profondeur maximale,
+nombre de cellules adressables et plafonds sont explicites ; pas de niveau 21/53
+caché. Une subdivision nécessaire devenue non représentable refuse numériquement.
+À la résolution choisie, une cellule mixte reste mixte, et une cellule partiellement
+inconnue devient inconnue ; aucune des deux n'est libre. Les opérations sont
+**locales** : ajouter/soustraire l'origine et qualifier l'erreur d'un état hôte
+absolu relève du consommateur. Mode round-to-nearest exigé et contrôlé, sans
+modifier le mode du client ; pas de fast-math. Sources numériques S43/S52/S64,
+précision de repère S41. Une profondeur de 1 000 dans un domaine local n'est pas
+une qualification d'une distance de navigation arbitraire.
+
+**Requêtes et ressources.** Localiser un point prend O(D) temps et O(1) mémoire
+temporaire pour une profondeur D. Lire une cellule par identité reconstruit ses
+ancêtres en O(D) temps/scratch ; visiter ou classifier une enveloppe inspecte V
+cellules en O(V) temps et O(D) scratch sous plafond, avec élagage spatial. La pile
+est explicite, pas une récursion native. Visite complète des feuilles touchées,
+y compris aux frontières ; arrêt du sink explicitement `stopped`. Région hors
+domaine refusée, pas clippée. Une classification interrompue ne retourne pas un
+certificat partiel libre. L'enveloppe d'un corps peut être non libre alors que son
+centre est libre ; ce contrôle ne remplace pas encore la validation d'un mouvement.
+S18/S03/S62 ; parcours hiérarchiques S61/S63/S36.
+
+Travail cumulé sans reset implicite, scratch et stockage retenu séparés ; les
+pics de croissance des vecteurs sont compris dans leurs quotas. Contrôle fixe
+et métadonnées allocateur sont séparés. La ressource amont vit plus longtemps que l'arbre ; le callback
+géométrique n'est emprunté que pendant le build. Un mode numérique changé ou un
+budget épuisé dans un callback refuse même s'il retourne/masque l'erreur. Pas de
+candidat partiel `ready` après une limite ou une allocation refusée.
+
+**Qualification ciblée.** [Preuves](evidence/volume-provider.zip) : six CTests
+Windows/Linux (les cinq catégories ci-dessous et package), cinq catégories
+ASan/UBSan du kernel réel, consommateurs CMake autonomes des SDK installés :
+
+1. Construction : régions homogènes sans descripteurs dynamiques, subdivision
+   adaptative, propriété après destruction du classificateur, partition entière
+   et cohérence des cellules/identités avec un oracle de boîtes indépendant.
+2. Requêtes : visite régionale comparée à l'ensemble des feuilles, faces touchées,
+   centre/enveloppe du corps, disponibilité partielle, domaine et refus de sink.
+3. Précision : repère translaté, profondeur 1 000, doubles adjacents qui ne se
+   subdivisent plus, domaine extrême sans débordement de milieu et refus d'arrondi.
+4. Validité : entrées dégénérées/non finies, mutation de révision, callbacks
+   fautifs, classe invalide, épuisement masqué, nouvel instantané après édition.
+5. Ressources : plafonds séparés, un crédit sous la fin, toutes les neuf allocations
+   du cas de référence injectées en échec, localisation sans allocation, query
+   scratch refusé et libération vérifiée après chaque refus/destruction.
+
+Cas de contrôle sur les deux OS : 585 cellules logiques, 73 descripteurs, 512
+feuilles ; 1 584 octets retenus, pic retenu 2 400, contrôle fixe 312 et pic scratch
+384. Les capacités de vecteur expliquent la différence avec 73×12 octets utiles.
+Ces compteurs ne sont pas un RSS et excluent géométrie source, allocateurs et
+autres composants.
+
+**Profil réel du provider.** Trois fixtures (ouvert, encombré, données partielles),
+20 répétitions : 60 builds et 12 000 triplets localisation/identité/enveloppe,
+compteurs/checksum égaux sur les runs et sur le sanity check des deux OS.
+Sous Linux/GCC 13.3 Debug, médiane de trois runs natifs **0,790 s** ; le plus grand
+arbre compte 26 601 cellules logiques, 48 240 octets retenus, 72 896 de pic upstream
+suivi, contrôle 312 et scratch 768. FlameGraph CPU optée à 199 Hz, 153 samples,
+poids total 768 844 125 ns, image inspectée. La construction apparaît dans 87,58 %
+du poids inclusif, `Aabb::classify` dans 22,88 % ; ces pourcentages ne s'ajoutent
+pas. Le workload reconstruit volontairement les scènes et inclut le classificateur
+de boîtes hôte ; ce n'est pas un profil de suivi avec monde déjà résident. Les piles inconnues
+restent incluses. Aucun gain avant/après, performance Release ou budget d'une
+application de vol revendiqué. Les données perf brutes étaient plafonnées à 8 Mio,
+les fichiers du pilote à 16 Mio ; temporaires supprimés après folding/rendu.
+
+T11 reste ouvert : voisinage et A* commun avec ancrages exacts à raccorder, en
+distinguant espace inconnu, graphes conservatifs et impossibilité physique.
+Le modèle/exécution de vol et leur scène Studio sont les unités suivantes ;
+les exigences multi-agent, très longue distance et bindings restent intactes.

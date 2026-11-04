@@ -60,6 +60,50 @@ vecteur géométrique, budget ou framework de publication par domaine.
   entrées/résultats comparables ; conserver FlameGraph et les preuves précédentes.
   Aucune dépendance distante, rapport automatique ou SDK par essai.
   Exigences U09/U10/U12 ; mécanismes S18/S15/S16.
+- **D06 — Classification locale d'une région entière.** Un contrat hôte classe
+  des AABB locales fermées : libre/occupé garantissent toute la région ; mixte
+  signifie géométrie connue mais non homogène, inconnu signifie données absentes,
+  et mixte avec inconnu permet de raffiner une disponibilité partielle. À la
+  résolution choisie, le mixte connu reste mixte, le mixte avec inconnu devient
+  inconnu ; ni l'un ni l'autre ne devient libre. Le builder possède le résultat
+  immuable et ne garde pas le classificateur. La géométrie est indépendante du
+  corps ; clairance/enveloppes et mouvements sont des consommateurs distincts.
+  Alternatives : inférer des solides depuis des triangles ouverts, ou recopier
+  un arbre par profil. S03/S36/S62, trois travaux indépendants.
+- **D07 — Feuilles implicites et descripteurs compacts.** Stocker un descripteur
+  par région subdivisée : indice uint32 du premier enfant interne, identité du
+  parent et un mot de 24 bits de classes + 8 bits d'enfants internes. Les feuilles
+  n'ont pas d'objet alloué ; chaque groupe de huit a ses identités implicites.
+  Rang par popcount vers les seuls enfants internes contigus. Pas d'AABB, agent,
+  pointeur ou six liens voisins par cellule. La taille effective sera mesurée,
+  pas promise pour toute ABI. Reconstruction des bornes par subdivision ; pile
+  temporaire bornée, sans récursion de profondeur hôte. Alternatives : grille
+  dense, AABB par cellule, huit descripteurs explicites par branche, liens voisins
+  pré-calculés. Ces derniers économisent du parcours mais coûtent du stockage.
+  Structure/compromis S61/S36/S62 ; parents/voisins S63 en complément. L'encodage
+  est original, pas une reprise de code, format disque ou licence de ces projets.
+- **D08 — Résolution et arrondis explicites.** Domaine AABB non dégénéré,
+  origine double déclarée et profondeur maximale fournie. Pas de profondeur
+  comportementale cachée ; l'indice uint32 limite structurellement le nombre
+  adressable de nœuds. Une subdivision nécessaire dont le milieu n'est plus
+  strictement intérieur refuse numériquement, sans cellule dégénérée ni epsilon
+  inventé. Les requêtes sont locales ; convertir des positions hôtes absolues
+  reste une opération explicite, pas une garantie de précision infinie.
+  Alternatives : quantifier silencieusement en float ou fixer 21 niveaux pour
+  un Morton 64 bits. Précision S41/S43/S52 ; regroupement d'indices S61/S36/S62.
+  Exiger le mode round-to-nearest et l'absence de fast-math, sans changer le mode
+  du client ; vérifier le mode aux opérations et après callbacks. Alternative :
+  supposer que des flags de compilation rendent tout mode dynamique fiable.
+  Contrat numérique S43/S52/S64, trois travaux indépendants.
+- **D09 — Construction et requêtes bornées.** Reprendre la ressource de quota
+  PMR et les crédits cumulés existants. Séparer scratch, stockage retenu et
+  contrôle fixe ; compter la croissance transitoire de vecteur, pas seulement
+  sa taille finale. Refus de callback/révision/allocation/travail distincts,
+  candidat partiel jamais publié. Localisation O(profondeur), visite avec
+  élagage et classification d'enveloppe O(nœuds visités), scratch O(profondeur)
+  sous plafond fourni ; coûts allocateur/classificateur/sink exclus et commentés.
+  Alternatives : pile native non bornée ou recopier toutes les cellules pour
+  interroger une région. S18/S03/S62 ; parcours hiérarchiques S61/S63/S36.
 
 Ces décisions appliquent l'accord existant ; elles ne figent pas une nouvelle
 physique, un format produit de profil ou des bindings. Toute extension majeure
@@ -69,13 +113,23 @@ Préserver le steering utilisateur, les licences et Foxglove.
 
 ### Prochaine action
 
-Relire les références primaires Volume et les contrats actuels de géométrie,
-recherche et ressources. Préparer dans cette tâche les contrats concrets et les
-règles de classification/corps/inconnu, comparer stockage et voisinage, obtenir
-trois sources indépendantes pertinentes pour chaque nouveau choix d'algorithme.
-Puis implémenter une première tranche du provider et son consommateur A* commun
-dans l'accord déjà donné. Ne pas commencer les bindings, le multi-agent ou une
-physique de vol non définie pour contourner cette étape.
+Le [provider](docs/kernel.md#volume-provider) est qualifié : cinq catégories,
+package et consommateurs installés Windows/Linux, cinq catégories ASan/UBSan,
+profil CPU réel et allocations. Une classification seule n'est pas un parcours.
+Raccorder maintenant son voisinage au même A*, en préservant les ancrages exacts
+au lieu de les remplacer par le centre d'une cellule. Définir les identités et
+actions sans allocation d'une arête par paire de cellules ; comparer les voisins
+de tailles différentes par faces, sans supposer une grille uniforme.
+
+Point de contrat à résoudre dans le même propriétaire : une route connue doit
+rester trouvable malgré de l'inconnu ailleurs ; après épuisement du graphe connu,
+des données absentes doivent rendre `missingData`, pas un faux `noPath`. Distinguer
+ce besoin d'un graphe conservatif à résolution choisie et d'une preuve d'impossibilité
+physique. Examiner le traitement de fin d'énumération du contrat de recherche
+partagé, sans second solveur/retry ni drapeau mutable par recherche dans le monde.
+Préserver les plafonds de scratch, la révision et les refus lors des callbacks.
+Ne pas commencer les bindings, le multi-agent ou une physique de vol non définie
+pour contourner cette étape. T11 reste ouvert jusqu'à sa recherche commune qualifiée.
 
 ### Cinq catégories de validation
 
