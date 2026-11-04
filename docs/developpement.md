@@ -54,7 +54,14 @@ trois corpus et leurs éditions. La [fermeture des grands contours](kernel.md#fe
 et les refus sont qualifiés : T08 est terminé. T09 qualifie ensuite le
 [premier parcours natif observé](kernel.md#observed-execution), avec ses modèles,
 génération Ground, recherche commune et application physique par un hôte de test.
-Volume/vol et intégration 3D de ces parcours à Studio restent ouverts.
+T10 qualifie la [tranche Ground de Studio](studio.md#scene-edits) : scène 3D,
+corps appliqué et observé, commandes/interruption, éditions admises après arrêt,
+révisions/refus et parcours modifié. Ses preuves CPU/mémoire/FlameGraph et fenêtres
+D3D11 sont conservées dans le propriétaire Studio ; les limites coplanaires et
+l'absence de clic manuel automatisé sont explicites. Le contexte et les décisions
+de cette tâche restent dans la documentation Studio, pas dans le contexte actif.
+T11 passe au provider Volume et à la recherche commune. Volume/vol observé et
+Minecraft restent ouverts ; aucune qualification multi-agent n'est déduite de Ground.
 Le dépôt distant est privé, constaté avec `gh repo view Melon-Trick/RGN
 --json isPrivate,visibility,url`. Ce constat de visibilité ne modifie aucune
 licence existante et ne publie pas un nouveau kernel.
