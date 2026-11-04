@@ -2097,3 +2097,86 @@ utile à son workload propre ; il ne qualifie pas une performance Dijkstra.
 LPA*, D* Lite et D* restent ouverts, de même que les autres familles du backlog.
 La prochaine tâche doit définir le raccord des mises à jour avant de coder une
 réparation ; aucune ancienne implémentation ou cache opaque ne sera rétabli.
+
+<a id="search-changes"></a>
+
+## Graphe révisable et changements partagés — première unité T15
+
+**Contexte et accord.** L'utilisateur approuve T15 P01–P08 : préparer la
+réparation comme un service composable en multi-agent. Audit et proposition
+sont dans la tâche courante ; l'[expérience de conception](evidence/incremental-design.zip)
+reste distincte de la qualification native. La première unité fournit le
+contrat `RevisableSearchGraph` et un propriétaire réel de lots de changements.
+Elle ne fournit pas encore une session LPA* ou un provider incrémental.
+
+**Graphe.** search_graph.h réutilise états/actions, statuts, WorkContext et
+révisions. Presence distingue une absence d'état d'un refus de requête ; les
+arêtes exposent from/target/action/coût/priorité, avec le même sens original
+pour leur énumération entrante. La borne entre deux états a des unités de coût
+et des hypothèses explicites. La vue doit garantir stabilité des IDs dans son
+domaine, exhaustivité et cohérence ; aucun matching automatique des anciens
+indices de polygones/cellules/ordinaux. Ce header est un contrat compilable,
+pas une preuve que les providers actuels ont déjà ces capacités.
+
+**Lots possédés.** SearchChangeSetBuilder emprunte l'entrée pendant build,
+vérifie même domaine et version strictement avancée sans wrap, borne son nombre
+de K entrées avant copie/déduplication, puis publie M IDs triés uniques.
+Zéro et uint64 maximal sont des IDs ordinaires. Le publisher déclare tous les
+états affectés, dont les deux endpoints d'arêtes supprimées ; le builder ne
+prétend pas détecter une omission sans lire le graphe. Un lot vide entre deux
+versions est explicite ; des versions coalescées sont possibles sous cette
+garantie de complétude.
+
+Le résultat possède ses IDs, origine/destination et statistiques. Les copies
+partagent son stockage immuable sans retenir un lot parent, un graphe ou les
+entrées empruntées. Ainsi A consommateurs ne multiplient pas la liste par A.
+L'amont PMR reste vivant jusqu'au dernier owner ; copie ne signifie pas accès
+concurrent autorisé. Aucun fichier, bus, publication physique ou nouveau grant.
+
+**Ressources et choix.** Limites publiques sur nombre d'entrées originales et
+octets ; le travail de copie/comparaison/déduplication est cumulatif. Scratch
+O(K), résidence O(M), O(K log K + K + M) travail de préparation hors allocateurs
+et librairie. Sortie compacte distincte du scratch : les doublons ne laissent
+pas la grande capacité d'entrée retenue par chaque version. Les commentaires
+d'implémentation exposent ces coûts et exclusions. Aucune promesse de vitesse
+globale n'en est déduite.
+
+Réutilisation de QuotaResource et SharedResourceAllocator : contrôles de quota
+amont séparés et reportés, données/control partagé/scratch sous le plafond
+d'octets du lot. Le pic inclut buffers d'entrée triée et de sortie simultanés.
+Échec = aucun résultat partiel, mémoire récupérée et travail non remboursé.
+bad_alloc amont, limite locale et autre exception de ressource restent distincts.
+Un amont commun borné peut refuser le lot suivant sans détruire l'ancien.
+
+Fondements : S18/S73/S74 pour ownership et durée de vie, S66/S67/S75 pour les
+changements du graphe. Alternatives : emprunter une liste temporaire, la copier
+par consommateur ou garder sa capacité pleine de doublons. Les faits et limites
+des sources, ainsi que la relecture demandée par l'utilisateur, sont conservés
+dans le [catalogue](research/refoundation_sources.md#relecture-t15-demandée-par-lutilisateur).
+Pas de dépendance ou code Boost/Protobuf introduit, ni nouvel allocateur.
+
+**Cinq catégories qualifiées.** Canonicalisation (dupes, ordre, IDs extrêmes,
+vide), révisions (replay/domaines/recul/wrap/coalescence), vies (entrée mutée ou
+détruite, copie puis dernier owner), ressources (chaque préfixe de travail,
+chaque allocation refusée, octets exacts/une unité manquante, exceptions de
+ressource), isolation (amont plein, ancien lot conservé, 64 consommateurs sans
+copie de liste, versions indépendantes sans chaîne d'ancêtres).
+
+Six CTests passent par OS, cinq catégories sous ASan/UBSan Linux et les deux
+consommateurs C++ installés passent. L'enrichissement des exceptions autres que
+bad_alloc est suivi du seul rejeu ressources normal Windows/Linux et instrumenté
+Linux. Les cinq contrôles structurels passent ; aucune campagne des algorithmes,
+providers ou Studio inchangés. Arbres et SDK existants réutilisés.
+[Preuves bornées : 11 830 octets](evidence/search-changes.zip), commandes, sorties
+et empreintes, sans SDK/binaire copié.
+
+Sur la seule entrée de sept IDs dont quatre uniques : 39 crédits, 176 octets
+locaux retenus, pic 232 octets et quatre allocations amont, sur les deux OS.
+Le contrôle du propriétaire de quota et les métadonnées d'allocateur sont
+séparés ; pas une mémoire totale par agent ni une mesure CPU. Les tableaux de
+références des 64 consommateurs appartiennent au banc, pas à ces métriques.
+
+**Suite de T15.** Implémenter la session LPA* et son tas indexé, qualifier
+l'adaptation aux cycles de coût nul, puis raccorder les mouvements/providers
+et leur préparation physique existante. Aucun symbole de stratégie ou option
+de builder factice n'est enregistré dans cette première unité.

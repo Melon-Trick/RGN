@@ -5,6 +5,7 @@
 #include <rgn/planning/volume_search.h>
 #include <rgn/planning/volume_movement.h>
 #include <rgn/planning/search_registry.h>
+#include <rgn/planning/search_graph.h>
 #include <rgn/planning/ground_search.h>
 #include <rgn/movement/movement_builder.h>
 #include <rgn/movement/movement_sequence.h>
@@ -170,5 +171,8 @@ int main() {
         .volume(*volume.volume,flyingStates,{4096,4096,16})
         .build({{-.5,0,0},{},{},0},{{.5,0,0},{},{},0},{37,1},profileWork,*std::pmr::new_delete_resource());
     if(!profilePlan.plan||profilePlan.plan->advance(16).phase!=rgn::NavigationPhase::ready)return 25;
+    rgn::WorkBudget changeWork(1000);const std::array<rgn::SearchState,3> changed{{{2},{0},{2}}};
+    auto changes=rgn::SearchChangeSetBuilder().states(changed).build({38,1},{38,2},{3,4096},changeWork,*std::pmr::new_delete_resource());
+    if(!changes.changes||changes.changes->states().size()!=2||changes.changes->states().front()!=rgn::SearchState{0})return 26;
     return std::puts(rgn::version::text) < 0 ? 1 : 0;
 }

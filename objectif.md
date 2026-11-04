@@ -317,7 +317,31 @@ bornée uniquement. Pas de campagne de navigation/Studio inchangés.
 
 ### Prochaine action
 
-Implémenter une tranche réelle de P01–P08 : capacité de graphe stable, lots
-partagés, sessions isolées, coûts nuls conservés, grants et raccord physique.
+**Unité native initiale.** Réaliser le contrat de graphe et le propriétaire de
+lots avant la session. Un lot copie ses K entrées une seule fois, trie/déduplique
+sous crédits et publie M IDs possédés compacts ; scratch O(K), résidence O(M),
+comparaisons O(K log K), copies/contrôles O(K+M). Zéro ID est ordinaire ; limites
+sur entrées d'origine et octets, pas un plafond après déduplication contournable.
+Même domaine et révision strictement avancée, sans wrap ; aucun contrôle ne
+prétend prouver que le fournisseur a déclaré toutes les arêtes affectées.
+Réutiliser SharedResourceAllocator/QuotaResource existants pour garder leur
+owner vivant jusqu'à la dernière référence, sans nouvel allocateur/framework.
+Fondements S18/S73/S74 pour vie, S66/S67/S75 pour données de changements ;
+aucune dépendance Protobuf/Boost. La session LPA* et le raccord restent T15.
+
+Scopes de cette seule unité : cinq catégories lots (canonicalisation,
+révisions, vies, ressources, partage/isolation), package public sur les deux OS,
+puis cinq catégories instrumentées Linux. Pas de campagne des algorithmes,
+providers ou Studio inchangés. SDK/arbres existants et preuves bornées réutilisés.
+Relecture de bonnes pratiques : S18 R.20/R.21/R.30, S74 allocate_shared,
+S73 vies d'arène ; S66/S67 hypothèses de graphe, S75 ordre des distances.
+Boost.Heap (mutabilité) rappelle qu'un changement de clé doit réparer le tas :
+à reprendre dans l'unité de session, sans importer cette bibliothèque.
+
+Le [contrat de graphe et les lots partagés](docs/kernel.md#search-changes) sont
+qualifiés dans leur périmètre. Prochaine unité : session LPA*, tas indexé et
+invariants de la distance coût/transitions, sous le contrat approuvé. Ne pas
+enregistrer de stratégie avant implémentation réelle. Puis raccorder les
+mouvements et la préparation physique commune, avec leurs limites de stabilité.
 Qualifier les composants réellement changés, documenter dans docs/, commit/push,
 puis remplacer entièrement cette tâche. Pas de journal de tâches terminées ici.

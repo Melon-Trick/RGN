@@ -95,6 +95,7 @@ n'est ajoutée au build) :
 | S73 | Protocol Buffers, [C++ Arena Allocation Guide](https://protobuf.dev/reference/cpp/arenas/) | Granularité des allocations et durée de vie de l'arène ; reset à synchroniser avec tous les utilisateurs. Référence d'ownership, pas un quota, une dépendance Protobuf ou une preuve de gain pour RGN. |
 | S74 | WG21, [constructeurs shared_ptr](https://eel.is/c++draft/util.smartptr.shared.const) et [allocate_shared](https://eel.is/c++draft/util.smartptr.shared.create) | Allocateur copié/rebindé et nettoyage lors d'un échec de construction ; deux sections d'un même brouillon normatif comptées comme une seule source complémentaire. Ne fournit pas le quota ni la synchronisation RGN. |
 | S75 | Boost.Graph, [Dijkstra's Shortest Paths](https://www.boost.org/doc/libs/latest/libs/graph/doc/html/graph/algorithms/shortest_paths/dijkstra_shortest_paths.html), [contrat générique compare/combine/zero (version historique)](https://www.boost.org/doc/libs/1_31_0/libs/graph/doc/dijkstra_shortest_paths.html) | Poids non négatifs, relaxation et extraction par distance cumulée ; ordre et addition explicités dans le contrat générique. Deux versions d'une même documentation comptent une seule fois. Pas une preuve de l'adaptation LPA* à une distance composée, dépendance ou implémentation copiée. Sa complexité publiée ne qualifie pas le tas à entrées périmées et la table de hachage de RGN. Même projet que S48/S52, à compter une seule fois par choix. |
+| S76 | Boost.Heap, [Concepts and Interface — Mutability](https://www.boost.org/doc/libs/latest/doc/html/heap/concepts.html#heap.concepts.mutability) | Une clé modifiée exige un rétablissement immédiat de l'ordre ; handles/itérateurs ont des invalidations propres à chaque conteneur. Référence pour les futurs tests du tas indexé, sans importer Boost. Même projet que S75, jamais une preuve indépendante supplémentaire dans un même groupe. |
 
 S05 et S06 ne comptent donc jamais ensemble comme deux fondements indépendants
 d’une même proposition. Un même résultat mathématique doit être relu au niveau
@@ -135,3 +136,23 @@ attribuer à Spring une règle universelle de remplacement par blocs. S03 soulig
 que des états intermédiaires peuvent échapper à une validation discrète grossière.
 S55 distingue annulation acceptée et terminée, sans garantir un arrêt physique.
 S73 ne rend pas un objet hôte concurrent par le seul partage d'une arène.
+
+### Relecture T15 demandée par l'utilisateur
+
+Relecture primaire des fondements P01–P08 avant leur réalisation. Les sources
+suivantes ont été rouvertes et leurs passages pertinents confrontés au contrat :
+S01/S03/S05, S08/S18, S66/S67, S70/S72/S73/S74/S75 et S76. Ce n'est pas une
+revue exhaustive des 76 références du projet ni une certification du futur code.
+
+| Sujet | Vérification et conséquence pour RGN |
+| --- | --- |
+| Hypothèses algorithmiques | S66 section 2 : coûts strictement positifs ; section 4 : borne cohérente. S67 suppose aussi des coûts positifs. S08 est différent de D* et lié à LPA*, compté avec S66. A* supportant une borne admissible incohérente ne permet pas de promettre la même chose pour LPA*. Le couple coût/transitions reste une adaptation RGN à prouver et qualifier, pas une garantie citée du papier. |
+| Propriété et erreurs | S18 R.20/R.21/R.30 : propriétaire explicite, partage seulement quand il est utile. S74 : allocateur copié/rebindé, nettoyage en cas d'échec ; ne pas supposer une allocation unique comme garantie normative. S73 : libération d'arène à synchroniser avec tous ses utilisateurs. Le lot immuable partage ses données ; aucune PMR locale au builder ne peut lui survivre par pointeur nu. |
+| File mutable | S66 demande mise à jour/retrait de file ; S76 avertit qu'une clé modifiée sans rétablir l'ordre corrompt le tas. Les futures positions/index, augmentations et diminutions seront testés ; la complexité d'une autre bibliothèque n'est pas une preuve pour RGN. S75/S76 restent un seul projet pour compter les sources. |
+| Validité et concurrence | S03 distingue état et mouvement, dépendants de l'intégration. OMPL exige ses validateurs thread-safe et possède un défaut AllValid : aucun de ces deux choix n'est importé silencieusement dans RGN. Les callbacks RGN restent sur leur thread propriétaire ; une validation absente ne devient pas un succès physique. |
+| Publication et temps réel | S70 décrit validation atomique de paramètres, sans promettre rollback de l'exécution physique. S72 est une synthèse historique, sans garantir notre temps réel dur. Les quotas restent coopératifs ; un appel hôte bloqué n'est pas préempté. Avant/après acceptation d'un update sont des phases aux garanties différentes. |
+| Composition multi-agent | S01 sépare choix/steering/locomotion ; S05 repose sur la réciprocité des acteurs et ses contraintes de mouvement. Un agent inconnu ou non coopératif ne justifie pas d'appliquer aveuglément une demi-responsabilité ORCA, ni de déformer un saut/dash engagé. Aucun évitement ou multi-agent qualifié n'est déduit du partage d'un lot de données. |
+
+Les décisions de propriété du premier lot natif s'appuient sur S18/S73/S74 ;
+les données de changement sur S66/S67/S75. Pas de Protobuf, Boost ou nouvelle
+dépendance de production ; code RGN original et mécanismes standard conservés.

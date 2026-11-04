@@ -18,6 +18,7 @@ set_target_properties(rgn_ground_backend PROPERTIES POSITION_INDEPENDENT_CODE ON
 # link this target; they do not compile their own copies of kernel sources.
 set(kernelSources src/world/geometry.cpp
     src/planning/search/best_first.cpp src/planning/search/registry.cpp
+    src/planning/search/changes.cpp
     src/world/ground/recast_context.cpp src/world/ground/frame.cpp
     src/world/ground/recast_builder.cpp src/planning/search/ground_space.cpp)
 list(APPEND kernelSources src/movement/cubic_motion.cpp src/movement/declaration.cpp src/movement/sequence.cpp
@@ -52,7 +53,7 @@ install(FILES include/rgn/world/ground.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR
 install(FILES include/rgn/world/volume.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/world")
 install(FILES include/rgn/planning/ground_search.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
 install(FILES include/rgn/planning/volume_search.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
-install(FILES include/rgn/planning/search.h include/rgn/planning/search_registry.h
+install(FILES include/rgn/planning/search.h include/rgn/planning/search_registry.h include/rgn/planning/search_graph.h
     include/rgn/planning/movement_search.h include/rgn/planning/ground_movement.h include/rgn/planning/volume_movement.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
 install(FILES include/rgn/support/work_budget.h include/rgn/support/source_revision.h
@@ -102,6 +103,12 @@ if(BUILD_TESTING)
         add_test(NAME "rgn.geometry-${category}" COMMAND rgn.geometry-contracts "${category}")
     endforeach()
     add_executable(rgn.search-contracts tests/search_tests.cpp)
+    add_executable(rgn.search-change-contracts tests/search_change_tests.cpp)
+    target_link_libraries(rgn.search-change-contracts PRIVATE RGN::Kernel)
+    foreach(category canonical revisions lifetime resources isolation)
+        add_test(NAME "rgn.search-change-${category}" COMMAND rgn.search-change-contracts "${category}")
+        set_tests_properties("rgn.search-change-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
     target_link_libraries(rgn.search-contracts PRIVATE RGN::Kernel)
     foreach(category paths identities resources invalidation composition)
         add_test(NAME "rgn.search-${category}" COMMAND rgn.search-contracts "${category}")
@@ -221,7 +228,9 @@ if(BUILD_TESTING)
             $<TARGET_OBJECTS:rgn.sanitized-kernel>)
         add_executable(rgn.profile-sanitized EXCLUDE_FROM_ALL tests/profile_tests.cpp
             $<TARGET_OBJECTS:rgn.sanitized-kernel>)
-        foreach(target rgn.backend-sanitized rgn.ground-sanitized rgn.movement-sanitized rgn.journey-sanitized rgn.execution-sanitized rgn.volume-sanitized rgn.search-sanitized rgn.volume-search-sanitized rgn.volume-movement-sanitized rgn.phase-sanitized rgn.sequence-sanitized rgn.navigation-sanitized rgn.catalogue-sanitized rgn.profile-sanitized)
+        add_executable(rgn.search-change-sanitized EXCLUDE_FROM_ALL tests/search_change_tests.cpp
+            $<TARGET_OBJECTS:rgn.sanitized-kernel>)
+        foreach(target rgn.backend-sanitized rgn.ground-sanitized rgn.movement-sanitized rgn.journey-sanitized rgn.execution-sanitized rgn.volume-sanitized rgn.search-sanitized rgn.volume-search-sanitized rgn.volume-movement-sanitized rgn.phase-sanitized rgn.sequence-sanitized rgn.navigation-sanitized rgn.catalogue-sanitized rgn.profile-sanitized rgn.search-change-sanitized)
             target_compile_features(${target} PRIVATE cxx_std_20)
             target_include_directories(${target} PRIVATE include src/world/ground/recast src/world/ground)
             target_compile_options(${target} PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)

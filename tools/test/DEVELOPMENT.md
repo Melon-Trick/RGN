@@ -349,3 +349,12 @@ Les allocations du profil persistent jusqu'à sa retraite ; les tests de refus
 du planner comparent au stockage de ce profil, puis vérifient la libération à
 la destruction de son propriétaire. Le grant de préparation du profil est public
 et distinct du grant physique ; une édition ne renouvelle jamais ce dernier.
+
+Première unité T15, contrats de graphe et lots immuables :
+`^rgn\.(search-change-|kernel-build-contract$)` en CTest direct (six tests :
+cinq canonicalisation/révisions/vies/ressources/isolation et package). La cible
+Linux optée `rgn.search-change-sanitized` accepte `canonical revisions lifetime
+resources isolation`, une catégorie par appel. Réutiliser les arbres et SDK,
+compiler/exécuter les deux consommateurs installés. Pas de campagne recherche,
+providers ou Studio inchangés. Ce scope ne qualifie pas encore LPA* ou la
+coordination ; le prototype Python reste une expérience de conception séparée.
