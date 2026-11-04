@@ -37,7 +37,7 @@ struct GroundScene {
     GroundSceneHost host;
     std::unique_ptr<GroundMesh> mesh;
     std::array<double,1> walkTimes{1},jumpTimes{1.5},dashTimes{1};
-    std::array<GroundMovementChoice,3> choices;
+    std::array<MovementChoice,3> choices;
     double scale;Vec3 origin;
     GroundScene(double scale=1,Vec3 origin={},bool reordered=false):choices{{
         {createWalkModel({8*scale,40*scale,2*scale,5,.5,0,0},{10,1}).model,2*scale,walkTimes},

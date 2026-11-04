@@ -24,6 +24,12 @@ public:
     SourceRevision revision()const noexcept override;
     SearchEvaluation evaluate(SearchState,WorkContext&)override;
     SearchSourceStatus expand(SearchState,SearchTransitionSink&,WorkContext&)override;
+    // Full topological connections for consumers with dynamic states: retain
+    // center entry beside a same-leaf direct goal edge, even at equal anchor
+    // positions. No body validation. expand() keeps the pure-point shortcut;
+    // this method shares the face kernel without imposing that shortcut on a
+    // movement graph whose endpoint velocities/host states can differ.
+    SearchSourceStatus connections(SearchState,SearchTransitionSink&,WorkContext&);
     SearchSourceStatus exhaustionStatus()const noexcept override;
     // Recover exact anchors or the center of a graph leaf, never physical state.
     VolumeSearchPosition position(SearchState,WorkContext&);
@@ -34,6 +40,7 @@ private:
     void prepare(WorkContext&);
     Resolved resolve(SearchState,WorkContext&);
     void emit(SearchState,Vec3 target,Vec3 from,SearchTransitionSink&,WorkContext&);
+    SearchSourceStatus enumerate(SearchState,SearchTransitionSink&,WorkContext&,bool directShortcut);
     const Volume& volume_;Vec3 start_,goal_;std::size_t maximumScratch_;
     SourceRevision revision_,volumeRevision_;std::optional<Anchors> anchors_;
 };

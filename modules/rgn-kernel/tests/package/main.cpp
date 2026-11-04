@@ -3,6 +3,7 @@
 #include <rgn/world/geometry.h>
 #include <rgn/world/volume.h>
 #include <rgn/planning/volume_search.h>
+#include <rgn/planning/volume_movement.h>
 #include <rgn/planning/search_registry.h>
 #include <rgn/planning/ground_search.h>
 #include <rgn/movement/movement_models.h>
@@ -96,7 +97,7 @@ int main() {
         || command.update.report.phase!=rgn::ExecutionPhase::awaitingReceipt) return 10;
     MeshSampler sampler;
     const std::array<double,1> durations{1};
-    const std::array<rgn::GroundMovementChoice,1> options{{{model.model,10,durations}}};
+    const std::array<rgn::MovementChoice,1> options{{{model.model,10,durations}}};
     auto nodes=rgn::buildGroundMovementSource(*ground.mesh,sampler,options,{1},{5,0},{100,1<<16},{11,1},groundWork,*std::pmr::new_delete_resource());
     if (nodes.status!=rgn::SearchSourceStatus::ready || !nodes.source) return 8;
     rgn::MovementSearchSpace physical(*nodes.source,empty,{0},{0,1e-8,1e-8},{12,1});
@@ -114,5 +115,15 @@ int main() {
     const auto airborne=rgn::prepareMovement(*movements.find(rgn::movementModels::flight),
         {{{0,0,0},{},{},0},{{1,1,1},{},{},0},{1},2},empty,{0,1e-8,1e-8},movementWork,*std::pmr::new_delete_resource());
     if(airborne.status!=rgn::MovementStatus::ready||!airborne.candidate)return 14;
+    const std::array<rgn::VolumeMovementVariant,1> flyingStates{{{{},0}}};
+    const std::array<double,1> flyingDurations{2};
+    const std::array<rgn::MovementChoice,1> flyingChoices{{{flight.model,10,flyingDurations}}};
+    rgn::WorkBudget flyingWork(1000);
+    auto possibilities=rgn::buildVolumeMovementSource(*volume.volume,{{-.5,0,0},{},{},0},{{.5,0,0},{},{},0},
+        flyingStates,flyingChoices,{1},{4096,4096,16},{22,1},flyingWork,*std::pmr::new_delete_resource());
+    if(possibilities.status!=rgn::SearchSourceStatus::ready||!possibilities.source)return 15;
+    rgn::MovementSearchSpace flyingSpace(*possibilities.source,empty,possibilities.goalState,{4096,1e-8,1e-8},{23,1});
+    auto flyingRoute=registry.create(rgn::searchAlgorithms::aStar,flyingSpace,possibilities.initialState,flyingWork,{16,16,16384},*std::pmr::new_delete_resource());
+    if(!flyingRoute.query||flyingRoute.query->advance(8).status!=rgn::SearchStatus::found)return 16;
     return std::puts(rgn::version::text) < 0 ? 1 : 0;
 }

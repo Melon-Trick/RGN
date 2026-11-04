@@ -86,8 +86,9 @@ ces accords, sans imposer un nouveau framework.
 
 ### Prochaine action
 
-Terminer l'archivage/commit du service Volume générique déjà qualifié, puis remplacer
-les factories nommées par le premier builder déclaratif et ses primitives communes.
+Le [service Volume générique](docs/kernel.md#volume-movement) est qualifié dans sa
+frontière interne. Remplacer les factories nommées par le premier builder
+déclaratif et ses primitives communes.
 Les démonstrations fournissent leurs descriptions ; le kernel les interprète,
 valide et compose. Vérifier les jonctions, capacités et coûts, puis migrer tous
 les consommateurs directs sans vieux chemin conservé. Le raccord physique de vol

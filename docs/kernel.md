@@ -1102,3 +1102,107 @@ Les autres catégories préservent la génération Ground, les états dynamiques
 les extensions non Ground ; leur passage qualifie ces régressions, pas une source
 Volume de mouvements encore à réaliser. T12 reste ouvert : génération et recherche
 validée, hôte physique et arrêt aérien puis observations restent à raccorder.
+
+<a id="volume-movement"></a>
+
+## Service générique de mouvements Volume — T12
+
+**Contexte et frontière.** Le service relie les possibilités Volume au même
+`MovementSearchSpace` et A* que Ground ; la validation du corps intervient pendant
+la recherche, pas comme filtre final d'un chemin de points. Il consomme le contrat
+générique `MovementModel`, sans reconnaître un nom walk/jump/dash/flight. Le
+contrat modèle/horizon/durées est désormais `MovementChoice`, partagé avec Ground ;
+l'ancien type spécialisé a été supprimé de tous les consommateurs actifs.
+L'utilisateur a entre-temps réaffirmé U19–U22 : ces mécanismes restent utiles
+derrière les builders déclaratifs, mais les factories nommées du prototype doivent
+être retirées avant d'étendre les démonstrations. Ce lot ne clôt pas cette migration.
+
+**Entrées et ownership.** `buildVolumeMovementSource` emprunte un Volume possédé,
+deux états d'ancrage locaux exacts et le corps ; il copie les variantes de
+vitesse/état hôte ainsi que les choix de modèles/durées du profil. Les modèles sont
+partagés et immuables, leurs révisions actives vérifiées avant/après émission.
+Le Volume et la ressource amont vivent plus longtemps que la source et ses requêtes.
+Une variante par feuille libre représente une identité complète, sans support
+inféré ; plusieurs variantes ne sont pas fusionnées par position. Les deux états
+d'ancrage restent distincts lorsque vitesse/état hôte diffèrent. Le résultat indique
+un départ déjà au but seulement si les états complets sont égaux.
+
+Tous les choix/durées dans l'horizon configuré sont proposés, puis les modèles
+et le monde valident leurs corps/trajectoires. Une impossibilité concerne ce
+graphe fini : pas tous les mouvements ou points de passage possibles en continu.
+Alternatives : un modèle imposé, vitesse nulle obligatoire, copie des états du
+monde par agent ou absence de validation durant A*. Fondements S02/S03/S36 ;
+identités/recherche S40, dans le [catalogue](research/refoundation_sources.md).
+
+**Connexions partagées.** `VolumeSearchSpace::connections` réutilise le même
+parcours de faces et les mêmes ancrages que la recherche géométrique. Cette
+opération propose le centre d'entrée et les voisins même lorsque le but est dans
+la même feuille, en plus de l'arête directe : la dynamique peut refuser cette
+dernière. `expand` conserve son raccourci de points, y compris le coût de travail
+des consommateurs existants. Une première tentative d'appliquer le graphe enrichi
+au consommateur de points a épuisé son budget de 32 crédits ; le graphe de points
+a été conservé et aucun budget augmenté. Les chemins/filtres de face ne sont pas
+dupliqués. Fondements indépendants S02/S03/S40, voisinage S63/S36.
+
+**Actions et ressources.** Identité d'état : deux ancrages, puis cellule uint32
+opaque × variante. Seuls les voisins de l'expansion sont collectés et triés par
+identité ; le provider peut varier leur ordre de visite. Les variantes et options
+suivent ensuite l'ordre configuré. Identité d'action : état source × plafond public
+de propositions par état + ordinal. Les propositions hors horizon ne consomment
+pas de slot d'identité, mais leur inspection consomme du travail. Produits uint64
+vérifiés à la construction pour tout ID uint32 possible ; pas de dépendance aux
+compteurs diagnostiques ou à une hypothèse de numérotation contiguë.
+`describe` réénumère sous les mêmes révisions et refuse toute identité non émise.
+Ni table persistante d'arêtes, ni cache de candidats par recherche.
+
+Pour K voisins, D profondeur, V variantes et C options : parcours de faces partagé
+puis O(K log K) tri et O(K×V×C) inspection des propositions, O(K+D) scratch propre
+hors validation physique/sink/allocateur. Chaque comparaison et option facture le
+travail cumulé ; le tri s'interrompt sur crédit épuisé. Config retenue O(V+C),
+sans stockage par cellule. Les coûts des résolutions de cellules sous-jacentes
+restent ceux du provider, notamment O(D) par lecture ; ils s'ajoutent au travail
+de proposition indiqué. Plafonds distincts config/scratch/propositions : une limite
+ne devient ni énumération complète ni `noPath`. L'A* conserve aussi son plafond
+de requête, couvrant les allocations imbriquées. Alternatives : matrice d'arêtes,
+ordre supposé du provider, pack de deux IDs qui déborde ou table de toutes les
+cellules. S18/S40/S63, compromis spatiaux S36/S03/S62. Aucun gain revendiqué.
+
+**Preuves ciblées.** [Archive](evidence/volume-movement.zip) : seize CTests
+Windows/Linux (cinq source Volume, cinq voisinage, cinq graphe de mouvements Ground,
+package), quinze catégories ASan/UBSan Linux correspondantes, consommateurs des
+SDK installés sur les deux OS. Le modèle Studio Linux et l'exécutable Windows sont
+compilés avec le contrat commun ; pas de campagne Studio ou graphique. Après le
+dernier contrôle de réentrance, seules les cinq catégories source sont rejouées
+sur les deux OS et sous sanitizers, puis les consommateurs et Studio reliés au
+kernel final. Les erreurs initiales sont conservées avec leurs corrections.
+
+1. Génération : deux variantes, plusieurs durées, propriété après destruction
+   des entrées, actions reproductibles, identités uint32 maximales et ordre de
+   visite volontairement variable ; pas d'alias d'identités ou de merge par position.
+2. Routes : quatre détours horizontaux/verticaux et aller/retour, chemin de
+   mouvements revalidé, optimum comparé à un BFS indépendant sur boîtes gonflées
+   et test segment/boîte continu. Un passage de points trop étroit pour le corps
+   rend `noPath` avec des transitions physiques refusées.
+3. Disponibilité : barrière connue contre inconnue, route connue avec absence
+   ailleurs, départ physiquement identique déjà au but et positions égales avec
+   vitesses différentes. Aucune reconstruction ou tentative implicite.
+4. Validité : variantes/durées invalides, produit d'identité non représentable,
+   modèle modifié pendant émission, source et metadata réentrantes dont l'erreur
+   est ignorée, Volume périmé et action invalide sans payload publié.
+5. Ressources : propriété/libération des configs et du workspace, construction
+   et recherche un crédit sous la fin, caps config/scratch/propositions et allocation
+   amont refusée. Le test de crédit a été corrigé pour soustraire le travail de
+   construction du compteur cumulatif, sans modifier le contrat ou financer un retry.
+
+Sur les deux ABI : cas ressources monde 216 octets, config 80, contrôle fixe
+576, pic requête 6 200, 58 états ; 30 166 crédits cumulatifs incluant construction,
+recherche, copie et revalidation des actions. Les quatre détours produisent chacun
+10 états et coût 18 ; pics requête 6 872, 207 propositions. Ces chiffres décrivent
+les fixtures et allocations demandées, pas RSS ou performance universelle.
+Les profils précédents sont conservés ; aucun profil de cette validation ne se
+substitue au futur profil de physique réellement appliquée.
+
+**Suite prioritaire.** Remplacer les factories nommées par les déclarations/builder
+et migrer les consommateurs de test. La source Volume ne réalise ni cette API haut
+niveau, ni application des forces, arrêt aérien, Studio de vol, 2D/2,5D complets,
+multi-agent, réparation incrémentale ou très longue distance. T12 reste ouvert.

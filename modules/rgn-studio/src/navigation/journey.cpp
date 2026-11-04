@@ -146,7 +146,7 @@ bool GroundJourney::plan(bool reverse){
         const auto terminal=supported(world_,destination);
         const std::array anchors{initial,terminal};
         const std::array horizons{settings_.walk.maximumRange,settings_.jump.maximumRange,settings_.dash.maximumRange};
-        std::array<GroundMovementChoice,3> choices;
+        std::array<MovementChoice,3> choices;
         for(std::size_t i=0;i<choices.size();++i)choices[i]={configured_[i],horizons[i],std::span<const double>(&settings_.durations[i],1)};
         source_=buildGroundMovementSource(*scene_.ground().mesh,world_,choices,body_,settings_.generation,settings_.sourceLimits,
             {attempt_,1},*navigation_,memory_,anchors);

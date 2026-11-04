@@ -22,13 +22,6 @@ public:
     virtual SearchSourceStatus sample(const GroundMesh&,std::uint32_t polygon,Vec3 local,
         GroundStateSink&,WorkContext&) = 0;
 };
-struct GroundMovementChoice {
-    std::shared_ptr<const MovementModel> model;
-    // Euclidean generation horizon, NOT a substitute for the model's physics.
-    // These finite durations define which model proposals the graph contains.
-    double maximumDistance;
-    std::span<const double> durations;
-};
 struct GroundMovementSettings {
     GroundMovementSettings(double edgeSpacing,double projectionDistance) noexcept
         : edgeSpacing(edgeSpacing),maximumProjectionDistance(projectionDistance) {}
@@ -67,6 +60,6 @@ struct GroundMovementBuild {
 // anchors are not snapped/projected or declared reachable by insertion. Normal
 // movement validation still proves every offered transition. No state merging.
 GroundMovementBuild buildGroundMovementSource(const GroundMesh&,GroundStateSampler&,
-    std::span<const GroundMovementChoice>,MovementBody,GroundMovementSettings,GroundMovementLimits,
+    std::span<const MovementChoice>,MovementBody,GroundMovementSettings,GroundMovementLimits,
     SourceRevision,WorkBudget&,std::pmr::memory_resource&,std::span<const MovementState> anchors={});
 } // namespace rgn

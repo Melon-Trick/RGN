@@ -22,8 +22,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [voisinage et raccord à A*](docs/kernel.md#volume-search) sont qualifiés dans le
   graphe conservatif déclaré (fin de T11). Cela ne qualifie pas les mouvements de vol.
   La [première primitive de vol contrôlé](docs/kernel.md#flight-model) est qualifiée
-  en préparation/validation, avec poussée configurable sous gravité. Génération,
-  recherche des mouvements et application/arrêt observés restent ouverts dans T12.
+  en préparation/validation, avec poussée configurable sous gravité. Le
+  [service générique de mouvements Volume](docs/kernel.md#volume-movement) est
+  qualifié en génération/recherche/validation du corps. La frontière déclarative
+  des builders puis l'application/arrêt observés restent ouverts dans T12.
   Le backend privé de génération Ground et son propriétaire mémoire sont
   [validés dans leur périmètre](docs/kernel.md#ground-backend) ;
   la [façade publique Ground et son adaptation à A*](docs/kernel.md#ground-public-t08)

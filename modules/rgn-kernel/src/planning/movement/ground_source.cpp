@@ -107,7 +107,7 @@ void healthy(const Source& source,const WorkBudget& work) {
 }
 }
 GroundMovementBuild buildGroundMovementSource(const GroundMesh& mesh,GroundStateSampler& sampler,
-    std::span<const GroundMovementChoice> choices,MovementBody body,GroundMovementSettings settings,
+    std::span<const MovementChoice> choices,MovementBody body,GroundMovementSettings settings,
     GroundMovementLimits limits,SourceRevision revision,WorkBudget& work,std::pmr::memory_resource& upstream,
     std::span<const MovementState> anchors) {
     GroundMovementBuild result{SearchSourceStatus::invalid,{}, {}};

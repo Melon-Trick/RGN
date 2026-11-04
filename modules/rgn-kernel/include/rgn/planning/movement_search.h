@@ -5,6 +5,14 @@
 #include <memory>
 
 namespace rgn {
+// Finite model/duration generation choices, independent of Ground/Volume.
+// Generation horizon is not a substitute for physical model/body validation.
+// Builders copy choices/durations; configured models stay immutable while used.
+struct MovementChoice {
+    std::shared_ptr<const MovementModel> model;
+    double maximumDistance;
+    std::span<const double> durations;
+};
 struct MovementNodeResult { SearchSourceStatus status; std::optional<MovementState> state; };
 struct MovementTransition {
     SearchState from, target;

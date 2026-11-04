@@ -102,12 +102,20 @@ void VolumeSearchSpace::emit(SearchState target,Vec3 position,Vec3 from,SearchTr
     const auto accepted=sink.offer({target,{target.value},cost,0});guard(context);require(accepted,Status::invalid);
 }
 SearchSourceStatus VolumeSearchSpace::expand(SearchState identity,SearchTransitionSink& output,WorkContext& context){
+    return enumerate(identity,output,context,true);
+}
+SearchSourceStatus VolumeSearchSpace::connections(SearchState identity,SearchTransitionSink& output,WorkContext& context){
+    return enumerate(identity,output,context,false);
+}
+SearchSourceStatus VolumeSearchSpace::enumerate(SearchState identity,SearchTransitionSink& output,WorkContext& context,bool directShortcut){
     return attempt(context,[&]{
         const auto current=resolve(identity,context);
-        if(identity.value==1||(identity.value==0&&start_==goal_))return;
+        if(identity.value==1||(directShortcut&&identity.value==0&&start_==goal_))return;
         if(identity.value==0){
-            if(anchors_->from.id==anchors_->to.id)emit(goalState(),goal_,start_,output,context);
-            else emit(state(anchors_->from.id),anchors_->from.bounds.center(),start_,output,context);
+            if(anchors_->from.id==anchors_->to.id){
+                emit(goalState(),goal_,start_,output,context);if(directShortcut)return;
+            }
+            emit(state(anchors_->from.id),anchors_->from.bounds.center(),start_,output,context);
             return;
         }
         if(current.cell.id==anchors_->to.id)emit(goalState(),goal_,current.position,output,context);

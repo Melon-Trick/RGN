@@ -106,6 +106,19 @@ ni une recherche Volume, ni un mouvement de vol ou son application physique.
 du graphe. La cible `rgn.volume-search-sanitized` utilise les mêmes objets
 instrumentés, catégories `routes anchors availability validity resources`.
 La topologie de points n'est pas une qualification du vol d'un corps.
+La source générique de mouvements Volume utilise cinq catégories
+`^rgn[.]volume-movement-` : génération, routes, disponibilité, validité, ressources.
+Son lot direct utilise `^rgn[.]volume-[sm]` (dix tests source + voisinage), puis
+`^rgn[.][jk]` (cinq régressions du contrat commun Ground et package), soit seize
+sur deux invocations Windows sans échappement de pipe. Sous Linux, le même scope
+est `^rgn\.(volume-(search|movement)|journey|kernel)` en argument direct de CTest.
+Les cibles optées `rgn.volume-movement-sanitized`, `rgn.volume-search-sanitized`
+et `rgn.journey-sanitized` réutilisent les objets instrumentés : cinq catégories
+de chaque, sans campagne des autres composants. Le renommage vers `MovementChoice`
+requiert aussi la compilation du consommateur Studio existant, pas sa campagne.
+La source consomme un contrat de modèle générique ; la migration des déclarations
+du banc vers les builders haut niveau reste la priorité U19–U22. Ces tests ne
+qualifient pas l'application des forces, le vol observé ou cette API haut niveau.
 Le workload opté `rgn.volume-contracts profile <répétitions>` construit trois
 fixtures et exerce localisation/identité/enveloppes ; aucune écriture de fichier
 du binaire. Distinguer son profil de construction de celui d'un monde déjà résident.

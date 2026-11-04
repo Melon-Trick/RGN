@@ -1,0 +1,178 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include <rgn/planning/volume_movement.h>
+#include <rgn/planning/volume_search.h>
+#include "../../support/quota_resource.h"
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <vector>
+
+namespace rgn {
+namespace {
+using Status=SearchSourceStatus;
+struct Failure{Status status;};
+void require(bool value,Status status){if(!value)throw Failure{status};}
+struct Choice{std::shared_ptr<const MovementModel> model;SourceRevision revision;double distance,duration;};
+struct Leave{bool& busy;~Leave(){busy=false;}};
+class Source final:public MovementSource {
+public:
+    Source(const Volume& volume,MovementState initial,MovementState terminal,MovementBody body,
+        VolumeMovementLimits limits,SourceRevision revision,std::pmr::memory_resource& upstream)
+        :geometry(volume,initial.position,terminal.position,limits.maximumScratchBytes,revision),
+         initial(initial),terminal(terminal),body(body),limits(limits),identity(revision),
+         memory(limits.maximumRetainedBytes,upstream),variants(&memory),choices(&memory){}
+    SourceRevision revision()const noexcept override{
+        return fault==Status::ready&&geometry.revision()==identity?identity:SourceRevision{identity.identity,identity.revision^1};
+    }
+    Status exhaustionStatus()const noexcept override{
+        if(busy){fault=Status::invalid;return fault;}
+        busy=true;Leave leave{busy};
+        if(fault!=Status::ready)return fault;
+        const auto status=geometry.exhaustionStatus();
+        if(geometry.revision()!=identity)return Status::stale;
+        return fault==Status::ready?status:fault;
+    }
+    void healthy(WorkContext& context)const{
+        require(!context.work.exhausted(),Status::workLimit);require(fault==Status::ready,fault);
+        require(geometry.revision()==identity,Status::stale);
+    }
+    template<class F>Status run(WorkContext& context,F&& callback){
+        if(busy){fault=Status::invalid;return fault;}
+        busy=true;Leave leave{busy};detail::QuotaResource scratch(limits.maximumScratchBytes,context.memory);
+        WorkContext local{context.work,scratch};auto status=Status::ready;
+        try{healthy(local);callback(local);healthy(local);}
+        catch(Failure failure){status=failure.status;}
+        catch(const std::bad_alloc&){status=Status::allocationFailure;}
+        catch(...){status=Status::callbackFailure;}
+        if(context.work.exhausted())status=Status::workLimit;
+        else if(scratch.exhausted())status=Status::memoryLimit;
+        else if(scratch.allocationFailed())status=Status::allocationFailure;
+        else if(fault!=Status::ready)status=fault;
+        else if(geometry.revision()!=identity)status=Status::stale;
+        if(status==Status::stale)fault=status;
+        return status;
+    }
+    MovementState resolve(SearchState id,WorkContext& context){
+        require(context.work.consume(1),Status::workLimit);
+        SearchState geometric=id;std::size_t variant{};
+        if(id.value>=2){
+            const auto cell=(id.value-2)/variants.size();variant=static_cast<std::size_t>((id.value-2)%variants.size());
+            require(cell<=std::numeric_limits<std::uint32_t>::max(),Status::invalid);geometric={cell+2};
+        }
+        const auto point=geometry.position(geometric,context);healthy(context);require(point.status==Status::ready,point.status);
+        require(bool(point.position),Status::invalid);
+        if(id.value==0)return initial;if(id.value==1)return terminal;
+        return {*point.position,variants[variant].velocity,{},variants[variant].hostState};
+    }
+    MovementNodeResult state(SearchState id,WorkContext& context)override{
+        std::optional<MovementState> result;const auto status=run(context,[&](WorkContext& local){result=resolve(id,local);});
+        return {status,status==Status::ready?result:std::nullopt};
+    }
+    std::pmr::vector<SearchState> neighbors(SearchState from,WorkContext& context){
+        std::pmr::vector<SearchState> targets(&context.memory);
+        struct Collect final:SearchTransitionSink{
+            WorkContext& context;std::pmr::vector<SearchState>& targets;Status status{Status::ready};
+            Collect(WorkContext& context,std::pmr::vector<SearchState>& targets):context(context),targets(targets){}
+            bool offer(const SearchTransition& edge)override{
+                if(status!=Status::ready)return false;
+                if(!context.work.consume(1)){status=Status::workLimit;return false;}
+                if(edge.target.value==0){status=Status::invalid;return false;}
+                targets.push_back(edge.target);return true;
+            }
+        } collected{context,targets};
+        const SearchState geometric=from.value<2?from:SearchState{(from.value-2)/variants.size()+2};
+        const auto status=geometry.connections(geometric,collected,context);healthy(context);
+        require(collected.status==Status::ready,collected.status);require(status==Status::ready,status);
+        // K geometric neighbors only: O(K log K) order, O(K) bounded scratch;
+        // action identities never depend on provider visitation order. Sorting
+        // costs are cooperatively charged O(K log K), not an implicit grant.
+        std::sort(targets.begin(),targets.end(),[&](SearchState a,SearchState b){require(context.work.consume(1),Status::workLimit);return a.value<b.value;});
+        for(std::size_t i=1;i<targets.size();++i){require(context.work.consume(1),Status::workLimit);require(targets[i]!=targets[i-1],Status::invalid);}
+        return targets;
+    }
+    template<class F>void enumerate(SearchState from,WorkContext& context,F&& output){
+        const auto first=resolve(from,context);
+        if(from.value==1||choices.empty())return;
+        const auto targets=neighbors(from,context);std::uint64_t ordinal{};
+        // K geometric neighbors, V variants, C choices, depth D: O(K*V*(D+C))
+        // for cell resolution/proposals, plus face traversal and O(K log K)
+        // sorting; O(K+D) scratch. Retained
+        // O(V+C) config ONLY, no per-cell state or edge cache. Physics, sink,
+        // allocator costs excluded; every option has a cumulative work credit.
+        for(const auto geometric:targets){
+            const auto count=geometric.value==1?1:variants.size();
+            for(std::size_t variant=0;variant<count;++variant){
+                const SearchState target=geometric.value==1?SearchState{1}:SearchState{2+(geometric.value-2)*variants.size()+variant};
+                const auto last=resolve(target,context);const auto distance=(last.position-first.position).length();
+                require(std::isfinite(distance),Status::numericRange);
+                for(const auto& choice:choices){
+                    require(context.work.consume(1),Status::workLimit);
+                    require(choice.model->revision()==choice.revision,Status::stale);
+                    if(distance>choice.distance)continue;
+                    require(ordinal<limits.maximumProposalsPerState,Status::stateLimit);const auto slot=ordinal++;
+                    const SearchAction action{from.value*limits.maximumProposalsPerState+slot};
+                    output(MovementTransition{from,target,action,choice.model,{first,last,body,choice.duration}});
+                    healthy(context);require(choice.model->revision()==choice.revision,Status::stale);
+                }
+            }
+        }
+    }
+    Status expand(SearchState from,MovementTransitionSink& sink,WorkContext& context)override{
+        return run(context,[&](WorkContext& local){enumerate(from,local,[&](const MovementTransition& proposal){
+            const auto accepted=sink.offer(proposal);healthy(local);require(accepted,Status::invalid);
+        });});
+    }
+    MovementLookup describe(SearchAction action,WorkContext& context)override{
+        std::optional<MovementTransition> result;
+        const auto status=run(context,[&](WorkContext& local){
+            const SearchState from{action.value/limits.maximumProposalsPerState};
+            enumerate(from,local,[&](const MovementTransition& proposal){if(proposal.action==action)result=proposal;});
+            require(bool(result),Status::invalid);
+        });
+        return {status,status==Status::ready?result:std::nullopt};
+    }
+    VolumeMovementStatistics statistics(std::uint64_t work)const{return {work,variants.size(),choices.size(),memory.resident(),memory.peak(),sizeof(Source)};}
+    VolumeSearchSpace geometry;MovementState initial,terminal;MovementBody body;VolumeMovementLimits limits;SourceRevision identity;
+    detail::QuotaResource memory;std::pmr::vector<VolumeMovementVariant> variants;std::pmr::vector<Choice> choices;
+    mutable bool busy{};mutable Status fault{Status::ready};
+};
+} // namespace
+VolumeMovementBuild buildVolumeMovementSource(const Volume& volume,MovementState initial,MovementState terminal,
+    std::span<const VolumeMovementVariant> variants,std::span<const MovementChoice> choices,MovementBody body,
+    VolumeMovementLimits limits,SourceRevision revision,WorkBudget& work,std::pmr::memory_resource& upstream){
+    VolumeMovementBuild result{Status::invalid,{},initial==terminal?SearchState{1}:SearchState{0},{1},{}};
+    const auto before=work.used();std::unique_ptr<Source> source;
+    try{
+        require(!variants.empty()&&limits.maximumProposalsPerState>0,Status::invalid);
+        require(initial.position.finite()&&initial.velocity.finite()&&terminal.position.finite()&&terminal.velocity.finite()
+            &&!initial.support&&!terminal.support,Status::invalid);
+        source=std::make_unique<Source>(volume,initial,terminal,body,limits,revision,upstream);
+        for(const auto variant:variants){require(work.consume(1),Status::workLimit);require(variant.velocity.finite(),Status::invalid);source->variants.push_back(variant);}
+        for(const auto& choice:choices){
+            require(work.consume(1),Status::workLimit);require(choice.model&&std::isfinite(choice.maximumDistance)&&choice.maximumDistance>=0,Status::invalid);
+            const auto version=choice.model->revision();
+            for(const auto duration:choice.durations){require(work.consume(1),Status::workLimit);require(std::isfinite(duration)&&duration>0,Status::invalid);
+                source->choices.push_back({choice.model,version,choice.maximumDistance,duration});}
+            require(choice.model->revision()==version,Status::stale);
+        }
+        // Structural capacity for ALL opaque uint32 IDs, V variants and two
+        // anchors. No inference from diagnostic cell counts or truncation.
+        constexpr auto maximum=std::numeric_limits<std::uint64_t>::max();constexpr auto cells=std::uint64_t{1}<<32;
+        const auto v=static_cast<std::uint64_t>(source->variants.size()),c=static_cast<std::uint64_t>(source->choices.size());
+        require(v<=(maximum-2)/cells,Status::numericRange);const auto last=cells*v+1;
+        require(last<=(maximum-(limits.maximumProposalsPerState-1))/limits.maximumProposalsPerState,Status::numericRange);
+        require(c==0||v<=maximum/c,Status::numericRange);
+        WorkContext context{work,upstream};source->healthy(context);result.status=Status::ready;
+    }catch(Failure failure){result.status=failure.status;}
+    catch(const std::bad_alloc&){result.status=source&&source->memory.exhausted()?Status::memoryLimit:Status::allocationFailure;}
+    catch(...){result.status=Status::callbackFailure;}
+    if(work.exhausted())result.status=Status::workLimit;
+    if(source){
+        if(source->geometry.revision()!=revision)result.status=Status::stale;
+        result.statistics=source->statistics(work.used()-before);
+    }else result.statistics.work=work.used()-before;
+    if(result.status==Status::ready)result.source=std::move(source);
+    else{result.statistics.residentBytes=0;result.statistics.controlBytes=0;}
+    return result;
+}
+} // namespace rgn
