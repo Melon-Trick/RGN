@@ -113,7 +113,9 @@ entre recherche et steering. Le graphe d’objets précis reste à définir avec
 
 **Extensibilité.** Les familles recherche/incrémental/smoothing/steering/évitement
 ont chacune un contrat propriétaire et un registre de stratégies. Une stratégie
-possède son fichier ; ses calculs communs ne sont pas dupliqués. Les modèles
+garde un propriétaire cohésif ; ses calculs communs ne sont pas dupliqués.
+Les politiques A*/Dijkstra partagent ainsi une seule implémentation statique
+privée, plutôt que des fichiers alias sans responsabilité propre. Les modèles
 hôtes sont enregistrés via un contrat de mouvement, pas copiés dans chaque moteur
 de recherche. Aucun enum géant ni orchestrateur avec une branche par algorithme.
 
@@ -141,6 +143,26 @@ hiérarchique et réparation dans `planning`, détail utile seulement autour du
 parcours exécutable. Représentation, précision et quotas restent à discuter.
 Le multi-agent compose ces services et les observations locales ; aucun dossier
 CBS ou nouvelle stratégie de coordination exacte n’est créé par anticipation.
+
+**Préparation multi-agent réaffirmée par l'utilisateur.** Chaque tranche est
+évaluée aussi comme un service composable par une coordination supérieure :
+monde/profils immuables partagés, espace de recherche possédé par demande ou
+future session, résultats et refus révisionnés, capacités physiques explicites,
+commandes sous une seule autorité par corps. La coordination ne doit pas être
+recopiée dans Ground, Volume ou chaque algorithme. S18/S03/S01 pour ownership,
+validité et séparation choix/locomotion ; S05 complète l'évitement local et ses
+hypothèses. Ces fondements motivent la frontière, pas une API de coordination
+déjà approuvée ou implémentée.
+
+Le futur raccord doit traiter corps/observations, temps et durée de validité,
+vies/révisions des résultats, annulation et limites par agent et partagées.
+Une réparation incrémentale ne doit pas partager accidentellement son état entre
+deux agents ; une stratégie immuable ne rend pas ses callbacks réentrants.
+Intercaler deux requêtes sur le thread propriétaire est déjà testable ; cela ne
+qualifie ni une simulation multi-agent, ni des callbacks parallèles. ORCA ne
+remplace pas la validation des mouvements arbitraires ou une admission coordonnée.
+Les nouveaux contrats de ces familles seront proposés et qualifiés avant
+utilisation, sans bus global, modules vides ou retour de l'ancien CBS.
 
 **Alternative écartée dans la proposition.** Modules Gradle par fonctionnalité
 ou trois arbres publics/privés/implémentation miroirs : davantage de frontières

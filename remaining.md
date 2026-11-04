@@ -106,6 +106,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   relief/niveaux, capacités et transitions de domaine supportées. Les tests Ground
   coplanaires et Volume ne suffisent pas à cocher l'ensemble.
 - [ ] Classer les 126 entrées steering et définir les compositions compatibles.
+- [ ] Préparer et qualifier la composition multi-agent : observations/corps,
+  résultats/validité temporelle, limites individuelles et partagées, état isolé,
+  évitement et admission des commandes sous une autorité par corps. Cette cible
+  réaffirmée guide les tranches actuelles ; les tests de requêtes intercalées
+  ne sont pas une qualification de coordination. Pas de moteur par provider.
 - [ ] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
   très longue distance, précision et domaine de la première tranche.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,

@@ -18,6 +18,9 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
 - **U02 — Multi-agent.** Choisir des déplacements cohérents et naturels, avec
   une approche traditionnelle aussi simple que possible. Ce besoin ne désigne
   pas un éditeur d’arbres de comportement ni une IA de jeu générale.
+  L'utilisateur réaffirme que chaque tranche doit préparer un multi-agent
+  possible et facile à intégrer. La simplicité de composition future est un
+  critère de conception immédiat, sans annoncer une coordination encore absente.
 - **U03 — Mouvements hôtes.** Accepter des mouvements fournis par l’utilisateur :
   marche, saut, dash, wall-run ou autres modèles, avec coûts/priorités proposés.
   Leur faisabilité dépend du corps, de l’état, des capacités et de la géométrie.

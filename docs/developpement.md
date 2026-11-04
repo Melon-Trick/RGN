@@ -78,6 +78,10 @@ T13 termine ensuite [catalogue et profils natifs](kernel.md#movement-profile-res
 puis leur [consommation Studio](studio.md#movement-profiles) et le retrait de
 MovementRegistry. Contrats, décisions, preuves et limites restent dans ces deux
 propriétaires ; objectif.md passe à la stratégie statique suivante, sans journal.
+T14 ajoute ensuite [Dijkstra dans le même noyau statique qu'A*](kernel.md#dijkstra),
+avec cinq catégories par stratégie, parcours natifs et packages qualifiés.
+La tâche suivante prépare le contrat de réparation et sa composition future
+multi-agent ; elle ne réintroduit pas des sessions ou un CBS par anticipation.
 Le dépôt distant est privé, constaté avec `gh repo view Melon-Trick/RGN
 --json isPrivate,visibility,url`. Ce constat de visibilité ne modifie aucune
 licence existante et ne publie pas un nouveau kernel.

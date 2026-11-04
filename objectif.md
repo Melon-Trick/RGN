@@ -4,121 +4,114 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 [l'organisation](docs/architecture.md) et les [contrats approuvés](docs/navigation.md),
 avec un petit noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 
-## Tâche courante — T14 : Dijkstra sélectionnable, recherche statique commune
+## Tâche courante — T15 : contrat de réparation et composition multi-agent
 
 ### Contexte et résultat attendu
 
-U05/U19–U22 demandent des services natifs sélectionnables par les builders et
-registries, dont Dijkstra, A*, LPA*, D* Lite et D*. A* est actuellement le seul
-algorithme livré. Les [profils résolus et leur consommation Studio](docs/studio.md#movement-profiles)
-sont qualifiés ; réutiliser cette composition plutôt qu'ajouter un moteur par
-provider. La suite porte sur la première stratégie statique manquante. La
-réparation incrémentale garde son besoin distinct de mises à jour/état conservé.
+U05 demande encore LPA*, D* Lite et D*, après les
+[recherches statiques A*/Dijkstra qualifiées](docs/kernel.md#dijkstra).
+SearchQuery.advance fractionne une recherche mais ne répare pas un monde modifié.
+Le service courant invalide la requête sur changement de révision. Les providers
+Ground/Volume, mouvements et séquences ont leurs propres identités et durées de
+vie ; ils ne deviennent pas un graphe dynamique stable par une simple interface.
 
-Livrer Dijkstra explicitement sélectionnable par le SearchRegistry existant,
-avec SearchQuery/SearchSpace, résultats, quotas et erreurs communs. Le coût
-trouvé doit être vérifié sur graphes puis par le builder existant. L'existence
-d'une heuristique nulle chez un consommateur ne suffit pas à livrer ce service.
-Ne pas modifier la physique, les budgets par défaut ou les scènes pour le faire
-passer. Le périmètre multi-agent, les autres recherches et les bindings restent
-celui du backlog ; aucun de ces services ne devient factice pour clore une case.
+L'utilisateur réaffirme la priorité à un terrain rendant le multi-agent facile.
+U02/U07/U18/U19 demandent que cette réparation reste un service de planning
+composable : données communes partagées, état de session isolé, résultats et
+ressources observables. Une coordination supérieure doit pouvoir demander,
+comparer, annuler et faire admettre des propositions sans entrer dans le solveur,
+ni transférer arbitrairement l'autorité physique. Aucun multi-agent déjà qualifié
+n'est déduit des tests de deux requêtes intercalées de T14.
+
+Préparer une proposition concrète des contrats de réparation et de leurs
+raccords aux propriétaires existants, avec exemples C++, coûts, limites et
+sources ; la soumettre à revue avant tout nouveau contrat public. L'objectif
+reste la réalisation des familles demandées, pas la seule écriture d'un plan.
+LPA*, D* Lite et D* ne sont pas trois noms d'un même algorithme. La proposition
+doit identifier une première implémentation et ce qu'elle laisse aux suivantes.
 
 ### Autorité et décisions de travail
 
-- **D01 — Besoin acquis.** Dijkstra et le registre de stratégies sont explicitement
-  demandés par U05. Ajouter cette stratégie dans les propriétaires existants,
-  sans module Gradle, nouvelle architecture ou dépendance distante. Les noms des
-  algorithmes appartiennent au catalogue de stratégies, pas à un enum universel.
-- **D02 — Petit moteur partagé.** Auditer a_star.cpp, builtins.h, SearchRegistry
-  et leurs vrais consommateurs. Préférer une politique interne de classement
-  distance cumulée contre distance + borne, en conservant les contrôles communs
-  et la vie de la source. Ne pas copier le solveur ou un graphe de providers.
-  S65 décrit la relaxation par distances ; S40 distingue UCS et A* ; S75 expose
-  la séparation graphe/distances/parents. S18 motive cohésion/ownership.
-  Ces sources motivent notre synthèse, elles ne prescrivent pas un nom de fichier.
-- **D03 — Hypothèses explicites.** Coûts finis/non négatifs, identité sémantique
-  des états, source stable/versionnée et énumération complète. La distance seule
-  classe Dijkstra ; une heuristique fournie ne doit pas orienter son classement.
-  Auditer le contrat actuel de validation de cette métadonnée avant implémentation ;
-  ne pas élargir silencieusement les sources acceptées ni ignorer leurs refus.
-  Départage à coût égal, sortie complète, données manquantes, stale, annulation
-  et dépassement numérique doivent garder leur signification. S65/S40/S75,
-  contrôles typés S18 ; aucune garantie sur un graphe continu ou une physique
-  universelle n'est déduite de l'optimalité dans le modèle discret.
-- **D04 — Ressources et comparaison.** Garder WorkBudget et quotas PMR par requête,
-  sans remboursement, retries ou croissance cachée. Documenter les vrais coûts
-  du tas lazy, entrées périmées, hachage et callbacks ; ne pas reprendre la
-  complexité d'une implémentation différente. S65/S75 pour états/frontière,
-  S18 pour ressources, S40 pour modèle de recherche. Conserver des mesures
-  comparables seulement si un gain est annoncé ; FlameGraph reste opté pour
-  un workload utile, pas une campagne ou un objectif d'optimisation nouveau.
+- **D01 — Besoins acquis, contrat à revoir.** Ne pas redemander si le produit
+  doit être multi-agent ou offrir ces trois algorithmes : c'est demandé.
+  En revanche, ne pas imposer une nouvelle API de session/update par simple
+  recommandation. Respecter le cadre d'organisation déjà approuvé ; aucun nouveau
+  module ou moteur, ancienne ABI/session/CBS ou faux réglage de builder.
+- **D02 — Audit avant API.** Examiner SearchSpace/SearchQuery/SearchRegistry,
+  les sources Ground/Volume et MovementSource, identités/actions, révisions,
+  construction/destruction et préparation de séquences. Relever précisément ce
+  qui est stable entre deux versions et ce qui ne l'est pas. Ne pas prétendre
+  réparer des IDs régénérés sans correspondance explicite. Localiser les coûts
+  de prédécesseurs/successeurs, filtres et revalidation physique. Sources à
+  confronter : S66/S08 (famille LPA*), S67 (D*), S03 (validité hôte) et S18
+  (ownership), sans compter deux travaux liés comme deux preuves indépendantes.
+- **D03 — Mise à jour explicite, sans reconstruire en cachette.** Comparer
+  deltas complets révisionnés, source fournissant les changements et remise à
+  zéro explicite. Définir suppressions/ajouts/coûts, déplacement départ/but,
+  changement de profil/mouvement et données absentes. Échec/refus conserve une
+  signification observable ; ni plan périmé publié, ni rebuild/retry implicite
+  sous un nouveau grant. Les sources algorithmiques établissent des hypothèses
+  différentes : documenter les alternatives, ne pas les fusionner par slogan.
+- **D04 — Préparer réellement le multi-agent.** Données monde/profils partagées,
+  état de recherche/réparation possédé par demande/session, quotas individuels et
+  amont partagé explicitement. Résultat exploitable indépendamment du solveur,
+  avec provenance, actions/états complets et sens temporel explicite. La future
+  coordination consomme ces faits, pas un accès mutable aux tables internes.
+  L'exécution engagée garde une seule autorité par corps ; changer une session
+  ne remplace pas une interruption physique observée. S18/S03/S01 ; S05 précise
+  que l'évitement local réciproque a ses propres hypothèses et ne remplace pas
+  la validité physique ou l'admission de mouvements arbitraires.
+- **D05 — Sobriété et preuves.** Pas d'interface par helper, dispatcher global,
+  copie du monde par agent ou choix présenté comme performant sans mesure.
+  Chiffrer mémoire retenue/scratch, coûts de mise à jour/parents/file et vie des
+  versions. Comparer à des recherches statiques depuis zéro sur les mêmes
+  changements/résultats seulement lorsque pertinent. Garder FlameGraph pour un
+  vrai workload, avec capture optée/bornée. Sources ressources S18/S72/S73 ;
+  algorithmes S66/S67/S75, avec limites à expliciter par décision concrète.
 
-### Alternatives et limites sourcées
+### Sources et alternatives à confronter
 
-1. **Dupliquer Dijkstra** rend son code localement indépendant mais duplique
-   invalidation, quotas, parents et erreurs. Le noyau statique partagé est préféré
-   pour cette frontière déjà commune ; substituabilité à qualifier (S65/S40/S75/S18).
-2. **Demander h=0 à chaque hôte** ne fournit pas une stratégie indépendante de sa
-   borne. Classer par coût dans la stratégie donne un vrai choix public. A* reste
-   utile avec une borne admissible ; Dijkstra peut explorer davantage, sans borne
-   universelle de mémoire ou de temps (S65/S40/S75).
-3. **Passer tout de suite à une réparation incrémentale** réclame d'autres
-   observations des modifications, prédécesseurs et mémoire inter-requêtes.
-   Ne pas présenter des appels advance fractionnés comme LPA*/D* Lite/D*.
-   S66/S08/S67 exposent ces différences ; ces travaux ne constituent pas trois
-   expériences indépendantes de performance RGN. Cette tâche ne les implémente pas.
+S66 LPA* et S08 D* Lite relus : réutilisation d'informations et réparations,
+mais même famille de travaux, sans les compter deux fois pour fabriquer une
+validation indépendante. S67 Stentz décrit un autre algorithme D*, S75 une
+référence de recherche statique, S03 la validité spécifique à l'intégration,
+S18 les ressources et interfaces, S01 la séparation choix/steering/locomotion,
+S05 ORCA les hypothèses d'évitement réciproque. Références dans
+[le catalogue](docs/research/refoundation_sources.md). Chaque choix proposé
+recevra au moins trois sources pertinentes indépendantes avec ses limites.
 
-Références et limites : [catalogue sourcé](docs/research/refoundation_sources.md).
-S65, S40, S75 et S18 relus pour ce lot : quatre travaux indépendants. Aucune
-source Boost n'est intégrée au produit. Le papier A* Stanford n'a pas pu être
-récupéré lors de cette relecture ; il ne compte pas comme source consultée.
+Alternatives à comparer avant sélection : session dédiée par famille contre
+mécanismes communs limités, prédécesseurs calculés contre index conservé,
+deltas complets contre remplacement explicite de source, invalidation totale
+contre réparation effectivement possible. La réutilisation d'anciens résultats
+et le partage de mémoire n'autorisent aucune révision ou validation inventée.
 
-### Cinq catégories de validation prévues
+### Cinq catégories de qualification à définir avec la proposition
 
-1. **Chemins et coût** : graphe pondéré orienté, coût nul/cycles, départ-but,
-   impossible, distance/parents et comparaison à un oracle indépendant ;
-   ordre d'expansion indépendant de la borne pour Dijkstra.
-2. **Identités et protocole** : états distincts au même endroit, départages,
-   fractionnement advance, résultats/copieurs et annulation, sans faux incrémental.
-3. **Ressources** : limites états/frontière/octets/travail, allocations refusées,
-   nettoyage, intercalage de requêtes sans grant partagé implicitement.
-4. **Validité** : source révisée/incomplète, callbacks refusés, coût négatif ou
-   non fini, dépassements numériques ; noPath seulement si la source le permet.
-5. **Composition** : sélection par SearchRegistry et configuration/builder existants,
-   Ground/Volume directement touchés, consommateur du package installé ; aucun
-   choix inconnu remplacé silencieusement par A*.
+1. **Réparation et coût** : hausses/baisses, ajout/suppression, obstacle découvert,
+   séries de changements comparées à un oracle statique indépendant.
+2. **Identités et mises à jour** : états/actions conservés ou retirés, départ/but,
+   révisions/deltas incomplets, profils et capacités ; refus explicites.
+3. **Ressources et vies** : état retenu borné, scratch/allocation/refus, chaque
+   étape sous grant explicite, nettoyage sans chaîne de versions illimitée.
+4. **Composition future multi-agent** : deux sessions intercalées sur données
+   communes, profils différents, arrêt/replan sans contaminer l'autre demande.
+   Déclarer si l'essai ne porte que sur le planning ; pas de fausse coordination.
+5. **Raccord réel** : builders/package et providers effectivement supportés,
+   résultat complet revalidé avant exécution ; statique conservé comme alternative
+   explicite, pas un fallback caché présenté comme réparation.
 
-Avant code, préciser les scopes dans tools/test/DEVELOPMENT.md. Réutiliser les
-cinq catégories recherche existantes et leurs versions instrumentées, package
-et intégration de sélection réellement touchée. Ne pas relancer les campagnes
-providers, mouvements, Studio ou rendu inchangés. Réutiliser arbres et deux SDK,
-preuves bornées sans binaire/SDK supplémentaire. Ne pas modifier le steering
-utilisateur, Foxglove ou les licences.
+La revue documentaire ne qualifie aucun algorithme. Avant implementation,
+fixer les scopes ciblés dans tools/test/DEVELOPMENT.md ; conserver les arbres,
+SDK, licences et preuves bornées. Aucun test complet du produit par défaut.
+Ne pas modifier le steering utilisateur ou Foxglove.
 
 ### Prochaine action
 
-**Audit et choix précis.** a_star.cpp possède déjà relaxation, tas lazy, table
-d'états, scratch, gardes et copie de résultat ; aucune dépendance publique à son
-nom de fichier. Le renommer best_first.cpp et garder une seule classe privée
-avec une politique fermée de classement (distance / estimation totale), fixée
-par les deux factories du registre. Pas d'interface auxiliaire par helper.
-SearchSpace conserve les gardes numériques (heuristique finie/non négative,
-zéro au but) et tous les refus ; seule l'admissibilité est une condition de la
-stratégie A*, pas de Dijkstra. Le score Dijkstra ne calcule pas g+h, évitant un
-dépassement sans rapport avec sa distance. S65/S40/S75, cohésion S18 ; le code
-actuel rend ce choix local plutôt qu'une refonte du graphe.
-
-Réutiliser les cinq catégories du même pilote pour les deux stratégies, avec
-oracle Bellman-Ford indépendant, traces d'expansion et borne variée, injections
-des allocations et de chaque préfixe de travail. Ajouter le choix Dijkstra aux
-parcours natifs Ground/Volume et au package, sans changer leurs capacités.
-Scopes : dix tests recherche, sélection/parcours du builder et package (treize)
-par OS ; mêmes dix catégories recherche et deux builder instrumentées Linux.
-Compilation Studio seulement, pas de campagne de ses parcours/rendu inchangés.
-SDK et arbres réutilisés. Aucun gain de performance revendiqué par ce partage.
-
-Auditer le petit moteur statique actuel, ses validations/coûts réels et les tests
-réutilisables ; inscrire les choix précis de factorisation et scopes, puis
-implémenter Dijkstra dans ce mécanisme partagé. Pas d'autre famille en parallèle.
-À qualification complète, conserver résultats/contexte dans docs/kernel.md,
-commit et push, puis remplacer entièrement ce bloc par la tâche suivante.
+Auditer les propriétaires et établir une matrice des invariants disponibles /
+manquants pour réparation et consommation multi-agent. Comparer les mécanismes
+avec trois sources indépendantes par choix, écrire dans ce fichier la proposition
+C++ concrète et la question de revue nécessaire. Poursuivre les travaux de
+conception autorisés sans coder le contrat encore non approuvé. Après accord,
+implémenter une tranche réelle, qualifier, documenter dans docs/, commit/push,
+puis remplacer entièrement cette tâche. Pas de journal de tâches terminées ici.
