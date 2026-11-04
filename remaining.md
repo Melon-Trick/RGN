@@ -109,6 +109,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Ground/Volume et qualification incrémentale de bout en bout restent ouverts ;
   D* Lite/D* ne sont pas enregistrés. Les preuves flottantes générales ne sont
   pas déduites des oracles finis.
+  [Assemblage physique commun](docs/kernel.md#path-preparation) extrait et testé
+  avec un chemin LPA* réparé de fixture ; les providers révisables réels restent
+  ouverts, sans recopier leur préparation ou inventer des correspondances d'IDs.
 - [ ] Qualifier les mêmes contrats en 2D, 2,5D et 3D, y compris repères, corps,
   relief/niveaux, capacités et transitions de domaine supportées. Les tests Ground
   coplanaires et Volume ne suffisent pas à cocher l'ensemble.

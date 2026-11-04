@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/navigation.h>
-#include "../support/quota_resource.h"
+#include "path_preparation.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -8,9 +8,7 @@
 
 namespace rgn {
 namespace {
-struct Failure {NavigationProblem problem;};
-void require(bool value,NavigationIssue issue){if(!value)throw Failure{{issue}};}
-void sourceStatus(SearchSourceStatus status){if(status!=SearchSourceStatus::ready)throw Failure{{NavigationIssue::source,status}};}
+using navigation_detail::Failure;using navigation_detail::require;using navigation_detail::sourceStatus;
 struct Leave {bool& busy;~Leave(){busy=false;}};
 class Plan final:public NavigationPlan {
 public:
@@ -63,48 +61,16 @@ public:
     }
     void assemble() {
         const auto& settings=configuration_.values();
-        require(report_.search.pathSize>0&&report_.search.pathSize<=path_.max_size(),NavigationIssue::path);
-        require(report_.search.pathSize<=settings.maximumPathBytes/sizeof(SearchPathStep),NavigationIssue::memoryLimit);
-        const auto count=report_.search.pathSize-1;require(count<=settings.sequence.maximumPhases,NavigationIssue::memoryLimit);
+        static_cast<void>(navigation_detail::pathTransitions(report_.search.pathSize,settings));
+        require(report_.search.pathSize<=path_.max_size(),NavigationIssue::path);
         path_.resize(report_.search.pathSize);
         const auto copied=query_->copyPath(path_);health();
         require(copied==SearchCopyStatus::copied,NavigationIssue::path);query_.reset();
-        require(path_.front().state==start_&&path_.back().state==goal_&&!path_.front().action
-            &&path_.front().cost==0,NavigationIssue::path);
-        detail::QuotaResource scratch(settings.sequence.maximumScratchBytes,upstream_);
-        try {
-            std::pmr::vector<MovementPhase> phases(&scratch);phases.reserve(count);WorkContext context{work_,scratch};
-            auto initial=request_.initial;
-            // A selected actions: O(A) descriptions/copies, O(A) scratch phases
-            // and O(A) retained path before preparation. No geometry/edge cache.
-            // Reuse common validators/search; callback, allocator and candidate
-            // preparation costs are additional, never assumed O(1).
-            for(std::size_t index=1;index<path_.size();++index) {
-                require(path_[index].action.has_value(),NavigationIssue::invalidInput);
-                auto lookup=space_->describe(*path_[index].action,context);health();sourceStatus(lookup.status);
-                require(bool(lookup.transition),NavigationIssue::invalidInput);const auto& edge=*lookup.transition;
-                require(edge.from==path_[index-1].state&&edge.target==path_[index].state
-                    &&edge.request.initial==initial&&edge.request.body.value==request_.body.value,NavigationIssue::invalidInput);
-                phases.push_back({edge.model,{},edge.request.duration,edge.request.terminal});initial=edge.request.terminal;
-            }
-            require(initial==request_.terminal,NavigationIssue::invalidInput);
-            require(!scratch.exhausted(),NavigationIssue::memoryLimit);require(!scratch.allocationFailed(),NavigationIssue::allocationFailure);
-            auto limits=settings.sequence;
-            // Existing phase array stays live while the sequence prepares.
-            // Subtract its LIVE bytes from the same scratch cap; pass the REAL
-            // upstream so retained output never points at this temporary arena.
-            limits.maximumScratchBytes-=scratch.resident();
-            auto prepared=MovementSequenceBuilder().phases(phases).checks(settings.checks).limits(limits)
-                .prepare(request_,world_,nullptr,revision_,work_,upstream_);
-            report_.sequence=prepared.statistics;
-            report_.peakAssemblyBytes=std::max(scratch.peak(),scratch.resident()+prepared.statistics.peakScratchBytes);
-            health();if(prepared.status!=MovementStatus::ready)throw Failure{{NavigationIssue::movement,SearchSourceStatus::ready,
-                SearchCreationStatus::ready,prepared.status,prepared.refusal}};
-            require(prepared.sequence&&prepared.sequence->cost()==report_.search.cost,NavigationIssue::path);
-            sequence_=std::move(prepared.sequence);report_.phase=NavigationPhase::ready;
-        }catch(...) {report_.peakAssemblyBytes=std::max(report_.peakAssemblyBytes,scratch.peak());
-            if(scratch.exhausted())throw Failure{{NavigationIssue::memoryLimit}};
-            if(scratch.allocationFailed())throw Failure{{NavigationIssue::allocationFailure}};throw;}
+        auto prepared=navigation_detail::preparePath(path_,report_.search,start_,goal_,*space_,world_,request_,revision_,settings,
+            work_,upstream_,[this]{health();});
+        report_.sequence=prepared.statistics;report_.peakAssemblyBytes=prepared.peakScratchBytes;health();
+        if(prepared.problem.issue!=NavigationIssue::none)throw Failure{prepared.problem};
+        sequence_=std::move(prepared.sequence);report_.phase=NavigationPhase::ready;
     }
     NavigationConfiguration configuration_;MovementWorld& world_;MovementSequenceRequest request_;
     SourceRevision revision_,worldRevision_,sourceRevision_{};SearchState start_{},goal_{};

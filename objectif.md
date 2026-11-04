@@ -348,6 +348,13 @@ reste à approfondir avant de qualifier toute la navigation incrémentale.
 
 ### Prochaine action
 
+La [préparation physique commune](docs/kernel.md#path-preparation) est extraite
+et utilisée par le plan statique et un chemin LPA* réparé de fixture. Six tests
+ciblés par OS, cinq catégories instrumentées Linux et les consommateurs passent.
+La capture FlameGraph du pipeline réel est conservée avec ses limites ; aucun
+gain comparatif ou provider révisable n'en est déduit. Conserver ce seul
+assemblage et ses contrôles de tous les coûts de préfixe pour le prochain raccord.
+
 Raccorder P08 dans les propriétaires existants : factoriser l'assemblage et la
 préparation de NavigationPlan sans les copier ; établir les graphes canoniques
 Ground/Volume, leurs IDs/actions sémantiques et les deltas effectivement complets.

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/navigation.h>
 #include <rgn/movement/movement_builder.h>
+#include <rgn/planning/incremental_search.h>
+#include "../src/navigation/path_preparation.h"
 #include "support/ground_scene.h"
 #include "support/volume_scene.h"
 #include <charconv>
@@ -69,7 +71,9 @@ struct Corrupt final:SearchQuery {
     SearchReport report()const noexcept override{return changed(inner->report());}
     void cancel()noexcept override{inner->cancel();}
     SearchCopyStatus copyPath(std::span<SearchPathStep> output)noexcept override{
-        const auto copied=inner->copyPath(output);if(mode==1&&copied==SearchCopyStatus::copied)output.front().state={99};return copied;
+        const auto copied=inner->copyPath(output);if(copied==SearchCopyStatus::copied){
+            if(mode==1)output.front().state={99};if(mode==3&&output.size()>2)output[1].cost+=1;}
+        return copied;
     }
 };
 void ready(NavigationPlan& plan){for(unsigned i=0;i<10000&&plan.report().phase==NavigationPhase::planning;++i)plan.advance(64);
@@ -102,12 +106,78 @@ void selection(){
     values=settings();values.strategy=searchAlgorithms::dijkstra;f.config=resolved(values);
     auto dijkstra=f.build(work);require(bool(dijkstra.plan),"resolved Dijkstra selection reaches registry");ready(*dijkstra.plan);
     auto selected=dijkstra.plan->takeSequence();require(selected&&selected->cost()==sequence->cost()&&selected->phases().size()==2,"Dijkstra prepares the same valid source cost without fallback");
-    for(unsigned mode=0;mode<3;++mode){Fixture invalid;auto values=settings();values.strategy="host.corrupt";invalid.config=resolved(values);
+    for(unsigned mode=0;mode<4;++mode){Fixture invalid;auto values=settings();values.strategy="host.corrupt";invalid.config=resolved(values);
         require(invalid.registry.add("host.corrupt",[&invalid,mode](auto& source,auto start,auto& work,auto limits,auto& memory)->std::unique_ptr<SearchQuery>{
             auto native=invalid.registry.create(searchAlgorithms::aStar,source,start,work,limits,memory);return std::make_unique<Corrupt>(std::move(native.query),mode);}),"extension fixture registration");
         WorkBudget budget(credits);auto built=invalid.build(budget);require(bool(built.plan),"factory constructed");
         for(unsigned i=0;i<100&&built.plan->report().phase==NavigationPhase::planning;++i)built.plan->advance(64);
-        require(built.plan->report().phase==NavigationPhase::failed&&!built.plan->takeSequence(),"wrong revision/root/cost never becomes an executable result");}
+        require(built.plan->report().phase==NavigationPhase::failed&&!built.plan->takeSequence(),"wrong revision/root/final or intermediate cost never becomes an executable result");}
+}
+// Test-only three-state topology. Stable IDs/actions are defined explicitly;
+// incoming enumeration reuses ORIGINAL physical proposals, never reversed
+// movement. This fixture is not a production Ground/Volume revision adapter.
+struct PhysicalLineGraph final:RevisableSearchGraph {
+    SourceRevision version;mutable Line source;mutable rgn_tests::BoxWorld world;
+    mutable std::optional<MovementSearchSpace> space;
+    PhysicalLineGraph(std::uint64_t epoch,const Line& base,bool blocked):version{80,epoch},source(base){
+        source.version={10,epoch};world.version={7,epoch};
+        if(blocked)world.obstacles.push_back(*Aabb::fromCorners({.8,-1,-1},{1.2,1,1}));
+        space.emplace(source,world,SearchState{2},settings().checks,SourceRevision{81,epoch});
+    }
+    SourceRevision revision()const noexcept override{return version;}
+    SearchPresence presence(SearchState state,WorkContext& context)const override{
+        if(state.value>=source.states.size())return {SearchSourceStatus::ready,false};
+        const auto result=source.state(state,context);return {result.status,bool(result.state)};
+    }
+    SearchBound estimate(SearchState,SearchState,WorkContext&)const override{return {SearchSourceStatus::ready,0};}
+    SearchSourceStatus arcs(SearchState state,SearchAdjacency direction,SearchArcSink& sink,WorkContext& context)const override{
+        if(direction==SearchAdjacency::incoming&&state.value==0)return SearchSourceStatus::ready;
+        const auto from=direction==SearchAdjacency::outgoing?state:SearchState{state.value-1};
+        struct Forward final:SearchTransitionSink {
+            SearchState from;SearchArcSink& sink;
+            Forward(SearchState f,SearchArcSink& s):from(f),sink(s){}
+            bool offer(const SearchTransition& edge)override{return sink.offer({from,edge.target,edge.action,edge.cost,edge.priority});}
+        } forward{from,sink};
+        return space->expand(from,forward,context);
+    }
+    SearchSourceStatus exhaustionStatus()const noexcept override{return space->exhaustionStatus();}
+};
+void repairedPreparation(){
+    rgn_tests::TrackingResource memory;Line base;IncrementalSearchRegistry registry;
+    auto graph=std::make_shared<PhysicalLineGraph>(1,base,false);auto work=std::make_unique<WorkBudget>(credits);
+    auto made=registry.create(searchAlgorithms::lpaStar,graph,{{0},{2},{81,1}},{64,64,1<<20,1<<20,3},*work,memory);
+    require(bool(made.session),"physical fixture LPA* session");
+    const auto finish=[&]{for(unsigned i=0;i<1000;++i){const auto report=made.session->advance(1);
+        if(report.search.status!=SearchStatus::inProgress)return report;}throw std::runtime_error("physical repair did not finish");};
+    const auto prepare=[&](const auto& view,const SearchReport& search){
+        std::vector<SearchPathStep> path(search.pathSize);require(made.session->copyPath(path)==SearchCopyStatus::copied,"repaired whole path copied");
+        return navigation_detail::preparePath(path,search,{0},{2},*view->space,view->world,
+            MovementSequenceRequest{base.states.front(),base.states.back(),{1}},search.revision,settings(),*work,memory,[&]{
+                navigation_detail::require(!work->exhausted(),NavigationIssue::workLimit);
+                navigation_detail::require(view->revision()==made.session->report().graph,NavigationIssue::stale);
+            });
+    };
+    const auto initial=finish();require(initial.search.status==SearchStatus::found,"initial physically valid graph");
+    auto prepared=prepare(graph,initial.search);require(prepared.sequence&&prepared.sequence->phases().size()==2
+        &&prepared.sequence->cost()==4,"same physical assembler prepares LPA* actions");
+    const auto update=[&](bool blocked){auto next=std::make_shared<PhysicalLineGraph>(graph->version.revision+1,base,blocked);
+        WorkBudget producer(1000);const std::array<SearchState,3> dirty{{{0},{1},{2}}};
+        auto batch=SearchChangeSetBuilder().states(dirty).build(graph->version,next->version,{3,4096},producer,memory);
+        auto nextWork=std::make_unique<WorkBudget>(credits);require(batch.changes&&made.session->update(next,*batch.changes,
+            {{0},{2},{81,next->version.revision}},*nextWork).accepted(),"explicit complete physical fixture update");
+        work=std::move(nextWork);graph=next;return finish();};
+    require(update(true).search.status==SearchStatus::noPath,"collision removes a forward physical edge, including incoming view");
+    const auto rejectedWorld=graph; // Borrowed world outlives its authority.
+    WorkBudget authority(credits);MovementExecution obsolete(std::move(prepared.sequence),rejectedWorld->world,nullptr,
+        settings().execution,settings().checks,{82,1},authority,memory);
+    const auto refused=obsolete.propose({{1},graph->world.revision(),1,0,base.states.front(),{}},.125);
+    require(!refused.command&&refused.update.report.problem.movement==MovementStatus::stale,"old prepared route cannot be admitted in revised world");
+    const auto repaired=update(false);require(repaired.search.status==SearchStatus::found&&repaired.episode==3,"same session repairs reconnected physical edge");
+    auto current=prepare(graph,repaired.search);require(current.sequence&&current.sequence->sourceRevision()==graph->world.revision(),"repaired result physically revalidated in new world");
+    MovementExecution executable(std::move(current.sequence),graph->world,nullptr,settings().execution,settings().checks,{82,2},authority,memory);
+    const auto admitted=executable.propose({{1},graph->world.revision(),1,0,base.states.front(),{}},.125);
+    require(admitted.command&&admitted.command->kind()==MovementCommandKind::begin,"existing authority admits revalidated repaired proposal");
+    // Proposal only: no host application or physical stop is inferred here.
 }
 struct Counts{std::uint64_t navigation,physics,steps;};
 Counts apply(NavigationPlan& plan,ForceHost& host,WorkBudget& work,std::pmr::memory_resource& memory,
@@ -212,6 +282,6 @@ void profile(unsigned count){require(count>0,"positive independent trials");std:
 int main(int argc,char** argv){try{require(argc>=2,"navigation category");const std::string_view category=argv[1];
     if(category=="profile"){require(argc==3,"profile repetitions");unsigned count{};const std::string_view text=argv[2];const auto parsed=std::from_chars(text.data(),text.data()+text.size(),count);
         require(parsed.ec==std::errc{}&&parsed.ptr==text.data()+text.size(),"profile count syntax");profile(count);return 0;}
-    require(argc==2,"one category");if(category=="configuration")configuration();else if(category=="selection")selection();else if(category=="journeys")journeys();else if(category=="validity")validity();else if(category=="resources")resources();else throw std::runtime_error("unknown category");
+    require(argc==2,"one category");if(category=="configuration")configuration();else if(category=="selection")selection();else if(category=="journeys")journeys();else if(category=="validity")validity();else if(category=="resources")resources();else if(category=="repaired-preparation")repairedPreparation();else throw std::runtime_error("unknown category");
     std::printf("navigation %s: passed\n",argv[1]);return 0;
 }catch(const std::exception& error){std::fprintf(stderr,"navigation: %s\n",error.what());return 1;}}

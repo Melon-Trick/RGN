@@ -2289,3 +2289,83 @@ numérique générale et D*/D* Lite. Ne pas cocher la famille entière ou expose
 une option LPA* du NavigationBuilder sans ce raccord. Les profils FlameGraph
 restent prévus sur le vrai parcours raccordé ; aucun profil de graphe seul
 n'est présenté comme une mesure du mouvement ou de la coordination.
+
+<a id="path-preparation"></a>
+## Préparation physique commune — raccord T15 en cours
+
+**Contexte et décision.** P08 impose au résultat réparé le même assemblage que
+la navigation statique. Celui de NavigationPlan est maintenant extrait dans
+une fonction privée de navigation, path_preparation.h, puis appelé par le plan
+existant. Pas de nouveau contrat public, orchestrateur ou deuxième pipeline.
+MovementSearchSpace décrit les propositions canoniques et MovementSequenceBuilder
+les prépare à nouveau ; physique, modèles, contrôles du corps et autorité restent
+dans leurs propriétaires. Fondements S01/S03/S18 relus : séparation
+choix/locomotion, validité des mouvements propre à l'hôte, ownership/contrats.
+Ils motivent cette composition sans prouver la stabilité des futurs providers.
+Alternative écartée : recopier assemble() dans un planner incrémental.
+
+**Précision et ressources.** Le préparateur contrôle found, révision composite,
+taille, racine/endpoints/actions et leurs états complets, corps et jonctions.
+Après préparation physique, chaque coût de préfixe est confronté aux additions
+des actions réellement retenues. Le seul contrôle du total permettait à une
+extension de recherche de publier un coût intermédiaire erroné ; une factory
+de test le corrompt en conservant le total, et le résultat est désormais refusé.
+Aucune tolérance de coût, quantification ou relâchement physique ajouté.
+
+Pour A actions, assemblage et contrôle des préfixes O(A), phases temporaires
+O(A), contrôle supplémentaire O(1) de scratch ; coûts de description,
+préparation et allocateurs exclus de ces seuls coûts propres. Chaque nouveau
+contrôle de préfixe consomme un crédit. La même limite de scratch couvre phases
+vivantes et préparation ; les données retenues utilisent le véritable amont,
+jamais une ressource locale détruite au retour. La garde du propriétaire vérifie
+révisions/annulation/refus aux frontières, sans allocation de std::function.
+Le plan garde la copie bornée du chemin et retire ensuite son workspace de
+recherche comme avant ; la fonction commune n'en possède pas un autre.
+
+Sur la chaîne de trois états : 98 crédits, dix allocations, 96 octets de chemin,
+272 de pic d'assemblage et 592 retenus par la séquence, contrôle du plan 1 200.
+Compteurs des deux OS, pas une mesure de RSS par agent ou une promesse de vitesse.
+Les deux crédits de vérification de préfixes sont explicites, sans hausse cachée
+du grant. Modèles/profils, monde et allocateur conservent leurs propres coûts.
+
+**Qualification ciblée.** Six CTests passent par OS : sélection (dont mauvaise
+révision/racine/coûts final et intermédiaire), parcours Ground/Volume A*/Dijkstra
+physiquement appliqués/observés, invalidations, ressources, préparation réparée
+et package. Les cinq catégories navigation passent sous ASan/UBSan Linux ; les
+deux consommateurs installés et les cinq contrôles structurels passent.
+Arbres et SDK réutilisés ; aucune campagne des composants inchangés.
+
+L'essai réparé utilise une **fixture** à trois IDs/actions explicitement fixes.
+Les arêtes entrantes énumèrent les propositions physiques originales, jamais
+leur mouvement inverse. LPA* trouve un trajet, une collision rend noPath, puis
+la réouverture est réparée par la même session. Les chemins trouvés utilisent
+le même préparateur que NavigationPlan. Une ancienne séquence est refusée à
+l'admission dans le nouveau monde ; la séquence revalidée permet un nouveau
+begin par l'autorité existante. Ce test ne soumet pas ce begin à un hôte et ne
+prouve aucun arrêt observé, remesh stable ou provider révisable de production.
+Les parcours statiques appliqués/observés sont leurs régressions, pas une telle
+preuve incrémentale. Aucun faux réglage LPA* dans NavigationBuilder.
+
+**FlameGraph conservé.** Capture optée Linux Debug du pipeline existant :
+32 paires Ground/Volume indépendantes, trois mesures natives non instrumentées,
+médiane 2,208 s. Même sortie pour les trois mesures et la capture ; pas de gain
+comparatif revendiqué. perf cpu-clock:u 199 Hz, DWARF 4 096, brut plafonné à
+8 Mio : 1 893 908 octets temporaires supprimés après export. Un seul jeu de
+sorties possédé pour ce lot, outils épinglés réutilisés, aucun SDK copié.
+Piles pondérées par période (2 170 854 000 ns), SVG interactif et aperçu vérifié.
+
+Sur cette capture, 3,01 % du poids de piles contient preparePath et 65,97 %
+prepareMovement. Valeurs **inclusives, recouvrantes**, dépendantes du déroulage
+DWARF et du build Debug ; aucune addition de ces pourcentages ni transposition
+à la Release, aux réparations LPA* ou au multi-agent. Les validations physiques
+pendant la recherche occupent une grande part observable du travail ; ne pas
+optimiser le seul petit assemblage final sans mesure.
+[Preuves et limites : 318 129 octets](evidence/path-preparation.zip) ;
+le profil ne modifie aucun budget runtime.
+
+**Suite.** Construire les adaptateurs natifs révisables pour les graphes
+canoniques Ground/Volume, leurs owners et changements complets. Monde modifié
+et remesh ne sont pas la même opération : sans correspondance sémantique,
+restart explicite. Puis qualifier la réparation jusqu'au corps réellement
+appliqué/observé, sans changer de propriétaire de mouvement en cours d'action.
+T15 et le backlog incrémental restent ouverts.

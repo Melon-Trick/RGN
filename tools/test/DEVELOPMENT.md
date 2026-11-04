@@ -368,3 +368,11 @@ composition`, plus `invalidation` de `rgn.search-sanitized` avec/sans `dijkstra`
 Ne pas qualifier providers/mouvements/Studio par ces tests de planning. Réutiliser
 les SDK et consommateurs installés ; les campagnes des composants inchangés
 restent exclues.
+
+Préparation commune T15 :
+`^rgn\.(navigation-(selection|journeys|validity|resources|repaired-preparation)$|kernel-build-contract$)`
+en CTest direct (six tests). Linux instrumente ces cinq catégories navigation
+avec `rgn.navigation-sanitized`. Le cas réparé exerce LPA* puis le même
+préparateur physique sur une fixture à IDs fixes ; pas une qualification des
+adaptateurs révisables Ground/Volume. Recompiler les consommateurs installés
+dans leurs SDK/arbres existants. Pas de campagne des composants inchangés.
