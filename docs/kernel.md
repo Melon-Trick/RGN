@@ -1760,3 +1760,95 @@ partagé supposé rendre les callbacks hôtes thread-safe.
 
 [Preuve reproductible](evidence/profile-ownership-inventory.zip) : sonde, commandes,
 résultats et empreintes des sources/bibliothèques, sans binaire ou SDK dupliqué.
+
+<a id="movement-catalogue"></a>
+
+### Catalogue immuable de mouvements — première unité T13
+
+**Contexte et autorisation.** L'utilisateur approuve R1–R4 et demande leur
+inscription puis la reprise de l'objectif. `movement_catalogue.h` matérialise
+la disponibilité commune, distincte de la sélection explicite par profil.
+Le raccord au résolveur et la migration Studio ne sont pas encore effectués.
+
+**Composition.** `MovementCatalogueBuilder::entries(span)` ajoute des clés
+extensibles ; `base(catalogue).replace(span)` construit une nouvelle version.
+Les entrées possèdent clé, durées, révision et modèle. Une définition est une
+déclaration interprétable par MovementBuilder ou un modèle opaque fourni par
+l'hôte. Le catalogue ne reconnaît pas de nom de comportement. Les entrées
+inchangées sont partagées sans retenir le répertoire de la version précédente.
+Une entrée peut vivre après son catalogue ; le modèle peut vivre après l'entrée.
+Le span de durées rendu par `choice()` exige encore la vie de son entrée jusqu'à
+sa copie par le générateur Ground/Volume, comme le contrat MovementChoice existant.
+
+Un ajout sur une clé existante, un remplacement inconnu, une modification sous
+la même révision de catalogue, un doublon ou deux modèles différents sous le même
+couple identité/révision sont refusés. Le contrôle d'identité comprend les modèles
+de la base, même remplacés, car les deux versions peuvent rester utilisées.
+Les descriptions sont validées par le validateur existant ; durées finies
+strictement positives et horizon fini/non négatif restent des réglages hôtes.
+Une liste vide de catalogue signifie aucune disponibilité ; une liste de durées
+vide est invalide, sans signification cachée de désactivation.
+
+**Ressources et vies.** Quotas publics d'entrées, somme des octets de clés,
+somme des durées et octets locaux vivants ; travail cumulé sans renouvellement.
+Les octets incluent modèle déclaratif, objets, contrôles partagés, répertoires,
+durées et scratch, avec leur croissance transitoire. L'allocateur standard
+rebindable retient le propriétaire PMR jusqu'au dernier contrôle partagé,
+références faibles comprises. Le quota lui-même est alloué dans l'amont fourni :
+sa taille objet est affichée séparément, son contrôle standard aussi passe dans
+l'amont mais n'est pas inclus dans cette seule taille objet. Les modèles opaques
+restent à la charge de l'hôte, avec un compteur d'entrées externes.
+
+Les statistiques d'octets locaux ne comprennent pas les entrées héritées,
+toujours détenues par leur propriétaire d'allocation. Un amont commun borné couvre
+les versions simultanées, y compris les objets de quota. L'amont doit vivre
+jusqu'au dernier utilisateur fort/faible ; allocation/libération sur le thread
+propriétaire. Aucun pointeur partagé ne rend les callbacks ou l'amont concurrents.
+Ces exigences sont explicites, sans nouvelle arène globale ou allocateur métier.
+
+Pour C entrées, R changements, K longueur maximale de clé et D durées admises :
+O(K × (C log C + R log C) + D) en construction, O(C+R) références temporaires,
+O(C) répertoire et O(somme clés + D + R) nouveau stockage d'entrées, plus modèles.
+Lookup O(K log C), sans nouvelle allocation ; callbacks, allocations amont et
+coûts de contrôle/libération s'ajoutent. Pas de graphe ou cache par agent ici.
+Alternatives : registre mutable global, recopie de tout le catalogue à chaque
+profil ou fusion récursive des champs. Les instantanés partagés retiennent des
+anciennes allocations tant qu'elles servent : les quotas doivent couvrir cette vie.
+Fondements : R1/S69/S70/S18 pour composition, R2/S03/S11/S68 pour validité/coût,
+R3/S18/S55/S03 pour versions et R4/S18/S72/S73 pour ownership/ressources ; S74
+complète les garanties des opérations standard. Aucune dépendance externe ajoutée.
+
+**Qualification ciblée.** Cinq catégories :
+
+1. Composition : clés triées/possédées, durées copiées, catalogue vide, doublons
+   et données invalides, absence de comportements enregistrés implicitement.
+2. Révisions : ajout/remplacement, entrée inchangée partagée, ancienne version
+   intacte, conflits d'identité et extension devenue obsolète refusés.
+3. Vies : catalogue/entrée détruits avant utilisation du modèle, contrôle faible
+   gardant l'allocateur vivant, libération complète, constructions répétées.
+4. Ressources : frontières exactes de travail/octets, une unité manquante,
+   limites de collections, chacune des allocations refusée et deux versions
+   sous un amont borné ; échec sans détruire la version existante.
+5. Intégration : préparation physique commune et coût réel, collision du corps
+   refusée, options consommées par une vraie source Volume qui garde seule son
+   modèle après destruction du catalogue et des entrées d'appel.
+
+Onze CTests par OS passent (cinq catalogue, cinq mouvements et package), sous
+Windows/GCC 13.1 et Linux/GCC 13.3. Les cinq catégories catalogue passent sous
+ASan/UBSan Linux ; après enrichissement, seules ressources/intégration sont
+rejouées sur les deux OS et instrumentées. Les SDK installés existants sont mis
+à jour et leurs consommateurs CMake compilés/exécutés sur les deux OS.
+Sur le banc Linux à deux entrées/quatre durées : 42 crédits, 1 320 o locaux
+retenus, pic local 1 368 o, 48 o d'objet quota séparé, 1 392 o amont retenus,
+14 allocations amont. Ce n'est ni la mémoire d'un agent ni une mesure CPU.
+[Preuves bornées](evidence/movement-catalogue.zip) : commandes, logs et empreintes ;
+pas de binaire, SDK ou capture volumineuse dans l'archive. Une première commande
+Windows contenant un pipe dans son regex échoue dans le lanceur batch avant
+compilation ; le scope portable documenté `^rgn[.][cmk]` corrige cet appel.
+
+**Suite T13.** Étendre NavigationConfigurationBuilder pour sélectionner les
+entrées, résoudre les surcharges autorisées et leur provenance ; raccorder le
+builder commun et Studio puis retirer MovementRegistry avec ses consommateurs.
+Il est encore utilisé par Studio et des tests : aucun retrait prématuré ou alias
+de compatibilité. Ce lot ne qualifie pas les profils/requêtes, le multi-agent,
+les recherches restantes ou de nouveaux parcours Studio.

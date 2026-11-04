@@ -304,3 +304,9 @@ utiliser `^rgn[.]navigation-selection$` et `^rgn[.]kernel-build-contract$` si le
 est clarifié. La même catégorie `selection` de `rgn.navigation-sanitized` couvre
 les deux ordres de setters et les choix vides/non vides ; aucun parcours ou
 provider inchangé n'est relancé pour ce contrôle d'entrée.
+
+Catalogue immuable T13 : `^rgn[.][cmk]`
+sélectionne cinq catégories catalogue, cinq régressions de l'interpréteur et le
+package (onze CTests). Les cinq catégories de `rgn.catalogue-sanitized` sont
+optées sous Linux. Réutiliser les arbres Windows/Linux et SDK configurés ; aucun
+parcours Studio ou campagne Ground/Volume complète pour ce propriétaire ajouté.

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/movement/movement_builder.h>
 #include "cubic_motion.h"
+#include "declaration.h"
+#include "../support/shared_resource_allocator.h"
 #include <cmath>
 #include <limits>
 
@@ -99,5 +101,9 @@ MovementCreation MovementBuilder::build(SourceRevision revision)const noexcept{
     const auto d=description();if(!d)return {MovementStatus::invalidSettings,{}};
     try{return {MovementStatus::ready,std::make_shared<Interpreter>(*d,revision)};}
     catch(const std::bad_alloc&){return {MovementStatus::allocationFailure,{}};}
+}
+std::shared_ptr<const MovementModel> movement_detail::allocateDeclaration(const MovementDescription& description,
+    SourceRevision revision,const std::shared_ptr<detail::QuotaResource>& memory){
+    return std::allocate_shared<Interpreter>(detail::SharedResourceAllocator<Interpreter>(memory),description,revision);
 }
 } // namespace rgn

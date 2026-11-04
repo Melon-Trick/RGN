@@ -23,7 +23,11 @@ Commandes, corps réellement observé, interruption, maintien sous gravité,
 Fenêtres Windows/D3D11 vérifiées ; modèles CPU Windows/Linux, sans qualification
 du desktop Linux ou de la physique Minecraft.
 
-Ce socle reste une refonte en cours. Catalogue commun des mouvements/profils,
+Le [catalogue immuable de mouvements](docs/kernel.md#movement-catalogue) possède
+les clés/durées et partage les modèles sous quotas ; sa résolution par profil
+et sa migration dans Studio restent la tâche T13.
+
+Ce socle reste une refonte en cours. Résolution des mouvements par profil,
 autres recherches, smoothing/steering/ORCA, multi-agent, couverture complète des
 dimensions, très longue distance et bindings restent au [backlog](remaining.md).
 Les anciens binaires, ABI, schémas et scores ne représentent pas ce nouveau produit.
@@ -45,8 +49,8 @@ ne réutilise aucun ancien pourcentage.
 
 - [Steering proposé par l’utilisateur](docs/edgn/steering.txt) : catalogue à
   classifier et composer, pas 126 algorithmes déjà implémentés.
-- [Studio](docs/studio.md) : fenêtre/docking, Ground 3D et parcours observés repris ;
-  édition Ground reprise ; les autres domaines restent à raccorder depuis les [matériaux](reference/studio/README.md).
+- [Studio](docs/studio.md) : fenêtre/docking, parcours observés et édition
+  Ground/Volume repris ; les autres matériaux restent des [références](reference/studio/README.md).
 - [FlameGraph et outillage de profilage](tools/profiling/README.md) : versions
   épinglées et installation conservées, sans dépendance du runtime.
 - [Fixtures](test/fixtures/README.md), [preuves retenues](test/benchmarks/README.md)

@@ -9,6 +9,7 @@
 #include <rgn/movement/movement_builder.h>
 #include <rgn/movement/movement_sequence.h>
 #include <rgn/movement/movement_registry.h>
+#include <rgn/movement/movement_catalogue.h>
 #include <rgn/planning/ground_movement.h>
 #include <rgn/navigation/execution.h>
 #include <rgn/navigation/navigation.h>
@@ -154,5 +155,8 @@ int main() {
         .volume(*volume.volume,flyingStates,{4096,4096,16}).build({{-.5,0,0},{},{},0},{{.5,0,0},{},{},0},{29,1},compositionWork,*std::pmr::new_delete_resource());
     if(!navigation.plan||navigation.plan->advance(16).phase!=rgn::NavigationPhase::ready)return 20;
     auto authority=navigation.plan->execution({30,1});if(!authority)return 21;
+    const std::array<rgn::MovementCatalogueInput,0> noEntries{};
+    auto catalogue=rgn::MovementCatalogueBuilder().entries(noEntries).build({31,1},{0,0,0,4096},compositionWork,*std::pmr::new_delete_resource());
+    if(!catalogue.catalogue||!catalogue.catalogue->entries().empty())return 22;
     return std::puts(rgn::version::text) < 0 ? 1 : 0;
 }

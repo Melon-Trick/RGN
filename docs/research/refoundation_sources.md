@@ -93,6 +93,7 @@ n'est ajoutée au build) :
 | S71 | MIT OCW, [8.01SC — Newton's Laws](https://ocw.mit.edu/courses/8-01sc-classical-mechanics-fall-2016/pages/week-2-newtons-laws/) | Somme des forces et accélération, sous hypothèses de mécanique classique ; ne définit pas le contrôleur, le solveur de contact ou la stabilité numérique de RGN. |
 | S72 | ROS 2, [Introduction to Real-time Systems](https://design.ros2.org/articles/realtime_background.html) | Séparation préparation/boucle/libération, risques des allocations et intérêt de bornes connues. Synthèse historique ; aucune garantie temps réel dur ni choix d'allocateur pour RGN. Même écosystème que S55/S70, à compter une seule fois par recommandation. |
 | S73 | Protocol Buffers, [C++ Arena Allocation Guide](https://protobuf.dev/reference/cpp/arenas/) | Granularité des allocations et durée de vie de l'arène ; reset à synchroniser avec tous les utilisateurs. Référence d'ownership, pas un quota, une dépendance Protobuf ou une preuve de gain pour RGN. |
+| S74 | WG21, [constructeurs shared_ptr](https://eel.is/c++draft/util.smartptr.shared.const) et [allocate_shared](https://eel.is/c++draft/util.smartptr.shared.create) | Allocateur copié/rebindé et nettoyage lors d'un échec de construction ; deux sections d'un même brouillon normatif comptées comme une seule source complémentaire. Ne fournit pas le quota ni la synchronisation RGN. |
 
 S05 et S06 ne comptent donc jamais ensemble comme deux fondements indépendants
 d’une même proposition. Un même résultat mathématique doit être relu au niveau

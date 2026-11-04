@@ -13,8 +13,8 @@ mouvements déclaratifs, le builder commun et une autorité de séquence. Le
 [résolveur existant](docs/kernel.md#navigation-composition) couvre les sections
 navigation commun → profil → requête autorisée, avec provenance et révisions.
 Les déclarations/capacités de mouvement restent assemblées séparément par le
-consommateur : leur catalogue partagé, les différences entre profils et la
-politique de publication/modification n'ont pas encore de contrat qualifié.
+consommateur : leur catalogue immuable est maintenant qualifié ; les différences entre profils
+et leur résolution/politique de publication restent à réaliser.
 
 U03/U04/U19/U20 demandent que l'hôte décrive corps, mouvements et requêtes, puis
 que RGN compose les services. Définir ce catalogue pour les mêmes services
@@ -140,38 +140,17 @@ explicite, sans nouvelle demande d'approbation de leurs principes. Les contrats
 ci-dessous deviennent le cadre de réalisation ; qualifier leurs détails et ne
 proposer de nouveau qu'un choix majeur sortant de ce cadre.
 
-**Première unité de réalisation : catalogue immuable.** Un header/source dans
-movement, avec entrées descriptives ou modèles hôtes opaques, noms extensibles,
-durées possédées et révisions explicites. Le builder emprunte des spans d'entrées
-et remplacements jusqu'à build ; pas de map de réglages globale. Une nouvelle
-version reprend les entrées inchangées par référence, sans retenir l'ancien
-répertoire. Lookup ordonné à la configuration, pas de noms dans l'expansion.
-Le résolveur commun puis Studio consommeront ce propriétaire dans la même T13 ;
-ce premier commit ne suffit pas à clore la tâche ou à retirer leurs anciens
-consommateurs du registre avant migration.
+**Propriétaire disponible pour la suite.** Le [catalogue immuable](docs/kernel.md#movement-catalogue)
+possède les entrées et modèles déclaratifs sous quota ; les cinq catégories,
+les régressions directes et consommateurs installés sont qualifiés dans ce
+périmètre. Réutiliser ce propriétaire pour le résolveur, sans second registre.
+Les entrées héritées gardent leur propriétaire d'allocation : l'amont commun
+borne les versions vivantes, les octets locaux ne sont pas une mémoire totale.
+L'ancien MovementRegistry reste utilisé jusqu'à migration de ses consommateurs.
 
-**Ressources et vies de cette unité.** Limites publiques d'entrées, octets de clés,
-durées et octets vivants, travail cumulé ; les copies et allocations transitoires
-comptent. Les nouveaux modèles déclaratifs et leur contrôle partagé passent par
-la ressource bornée. Un allocateur standard rebindable retient le propriétaire
-du quota jusqu'à la destruction du dernier contrôle partagé, références faibles
-comprises ; pas de pointeur sur un quota local détruit au retour du builder.
-L'amont PMR fourni doit vivre jusqu'au dernier utilisateur. Les modèles opaques
-restent possédés/comptabilisés par l'hôte ; leur nombre est inspectable. Les
-entrées héritées restent à la charge de leur propriétaire d'allocation : un
-amont borné commun couvre plusieurs versions, sans fausse somme des octets
-locaux comme mémoire totale. Fondements R4/S18/S72/S73 ; pas de nouvel allocateur
-de production ni de promesse de temps réel.
-
-**Scopes de cette unité.** Cinq catégories catalogue : composition/lookup,
-révisions/remplacement, vie/partage, refus/quotas, raccord aux services physiques.
-Ajouter le consommateur de package et les cinq régressions mouvements puisque
-l'allocation de l'interpréteur est réutilisée. Windows/Linux, mêmes cinq catégories
-catalogue ASan/UBSan sous Linux ; aucun parcours Studio inchangé à relancer.
-
-**P01 — Un catalogue et le résolveur de configuration existant.** Ajouter un
+**P01 — Un catalogue et le résolveur de configuration existant.** Réutiliser le
 catalogue immuable de définitions nommées par l'hôte et de leurs options de
-génération. Étendre NavigationConfigurationBuilder avec la sélection et les
+génération désormais disponible. Étendre NavigationConfigurationBuilder avec la sélection et les
 surcharges de mouvements ; son résultat immuable conserve la navigation et
 la table de mouvements résolue. NavigationBuilder consomme ce résultat, avec
 les providers et l'autorité existants. Aucun nouveau gestionnaire d'agents,
@@ -286,19 +265,23 @@ immutabilité et ownership (S18), sans garantir les quotas ou performances RGN.
 OMPL laisse la validité du mouvement à l'intégration (S03) ; les données d'actionnement
 MuJoCo ont une sémantique connue (S68), pas une compréhension universelle d'un nom.
 
-### Deux exemples de surface C++ à reviewer
+### Composition C++ : catalogue disponible et raccord à réaliser
 
-Pseudocode d'API **proposée, non implémentée**. Les descriptions, révisions,
+Le catalogue utilise l'API disponible ; le raccord de profils au résolveur
+ci-dessous reste un pseudocode **à implémenter**, pas une capacité disponible.
+Les descriptions, révisions,
 durées, bornes, politiques et budgets proviennent de l'hôte ; les chaînes sont
 ses noms, sans signification réservée dans le kernel. Les erreurs sont contrôlées
 avant d'utiliser les résultats. La syntaxe exacte reste à arrêter avec la revue.
 
 ```cpp
-auto available = MovementCatalogueBuilder(limits.catalogue, buildWork, memory)
-    .add("marche", host.marche, host.marcheGeneration)
-    .add("dash", host.dash, host.dashGeneration)
-    .add("vol", host.vol, host.volGeneration)
-    .build(revisions.catalogueV1);
+const std::array declarations{
+    MovementCatalogueInput{"marche", revisions.marche, host.marche, host.marcheGeneration},
+    MovementCatalogueInput{"dash", revisions.dash, host.dash, host.dashGeneration},
+    MovementCatalogueInput{"vol", revisions.vol, host.vol, host.volGeneration}
+};
+auto available = MovementCatalogueBuilder().entries(declarations)
+    .build(revisions.catalogueV1, limits.catalogue, buildWork, memory);
 if (!available.catalogue) return app.report(available.problem);
 
 const std::array<std::string_view, 2> runnerMoves{"marche", "dash"};
@@ -323,16 +306,17 @@ if (!flyer.configuration) return app.report(flyer.problem);
 // Fournir corps, monde, provider, recherche et but selon leurs contrats existants.
 ```
 
-Dans cet exemple, host.marche/dash/vol contiennent les définitions et révisions
-des modèles ; aucune fabrique de comportement n'est demandée au kernel. Les
+Dans cet exemple, host.marche/dash/vol contiennent les définitions
+(descriptions ou modèles opaques) ; les révisions sont fournies séparément ; aucune fabrique de comportement n'est demandée au kernel. Les
 MovementOverrides proposées portent des sections entières, pas un dictionnaire
 de paramètres d'extension inconnus.
 
 ```cpp
-auto changed = MovementCatalogueBuilder(*available.catalogue,
-        limits.catalogue, buildWork, memory)
-    .replace("dash", host.updatedDash, host.updatedDashGeneration)
-    .build(revisions.catalogueV2);
+const std::array replacements{
+    MovementCatalogueInput{"dash", revisions.updatedDash, host.updatedDash, host.updatedDashGeneration}
+};
+auto changed = MovementCatalogueBuilder().base(*available.catalogue).replace(replacements)
+    .build(revisions.catalogueV2, limits.catalogue, buildWork, memory);
 if (!changed.catalogue) return app.report(changed.problem);
 
 auto next = NavigationConfigurationBuilder()
@@ -365,8 +349,9 @@ executionV1.requestInterruption();
 
 ### Prochaine action
 
-Réaliser et qualifier le catalogue immuable décrit ci-dessus, puis le raccorder
-au résolveur commun et migrer les consommateurs. L'accord R1–R4 est acquis ; ne
+Raccorder le catalogue qualifié au résolveur commun : sélection explicite,
+surcharges par blocs et politiques de requête, provenance et quotas. Migrer les
+consommateurs et retirer les assemblages remplacés. L'accord R1–R4 est acquis ; ne
 pas reposer ces questions. Garder T13 ouverte jusqu'à la résolution des profils,
 des requêtes et la migration réelle, avec retrait des chemins remplacés.
 Après qualification de cette tâche, documenter son résultat dans docs/ et remplacer
