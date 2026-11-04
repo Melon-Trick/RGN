@@ -16,8 +16,11 @@ supersede all previous single-agent retirement and architecture mandates.
   registries' implementation, ABI, module graph or support classes.
   The user approved [the C++/Gradle organisation](docs/architecture.md) and
   authorized implementation. Apply it without repeatedly asking to proceed.
-  New major choices outside that agreement still require an explicit proposal;
-  a request for a recommendation alone is not approval of new public contracts.
+  The user subsequently delegated architecture decisions within the agreed
+  product: document rationale, alternatives, limitations and at least three
+  independent relevant sources, then implement without step-by-step approval.
+  Ask only when missing product intent or a genuine scope change needs a user
+  decision; architecture/API work alone is not a new approval gate.
   The user subsequently approved [the navigation contracts](docs/navigation.md)
   (Recast-style Ground, sparse Volume, shared A*, host movement models, double
   coordinates, public configuration/quotas), asking for one unified product.
@@ -34,6 +37,11 @@ supersede all previous single-agent retirement and architecture mandates.
   Implement without reopening that agreement. Remesh without identity mapping
   requires explicit restart; do not silently reuse ordinal IDs or reset budgets.
   Recheck primary sources for implementation practices, as explicitly requested.
+- The user approved T15 P09-P12: NavigationSession retains planning and at most
+  one existing MovementExecution, composed by the common builder with owned
+  inputs, distinct planning/current worlds and common/profile incremental quotas.
+  Implement this agreement without another ownership review. Planning repair
+  never replaces an engaged authority or silently renews its grant.
 - Reuse the old test Studio's useful window, rendering, editing and inspection
   foundations for the new product. Port one working slice at a time; never
   reconnect its removed navigation/CBS runners merely to restore compilation.
@@ -124,5 +132,5 @@ supersede all previous single-agent retirement and architecture mandates.
   Do not recreate parallel ticket/debt/strategy/handoff documents. Check only
   evidenced work; old code deletion is not a solved algorithm.
 - Communicate briefly in French. Continue authorized work without repeated
-  permission questions. Ask substantive architecture questions as part of the
-  current collaborative design, without implementing unapproved answers.
+  architecture validation requests. Research and record decisions rigorously;
+  ask only for missing product intent or changes to the agreed scope.

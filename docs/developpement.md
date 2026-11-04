@@ -18,10 +18,14 @@ demander un arbitrage seulement pour un choix majeur réellement nouveau.
 Les choix techniques ont au moins trois sources solides, sans compter plusieurs
 pages d’un même travail comme des preuves indépendantes.
 
-Une proposition d’architecture est soumise à la revue de l’utilisateur avant
-création de ses dossiers, contrats, modules ou bindings. Préparer une proposition
-ne vaut pas approbation ni implémentation. Continuer les travaux indépendants
-autorisés sans implémenter le choix encore en revue.
+Le 5 novembre, l'utilisateur délègue les choix d'architecture dans le produit
+convenu : ne plus demander une validation à chaque étape. Documenter le contexte,
+la décision, au moins trois sources indépendantes pertinentes, les alternatives,
+les limites et la qualification, puis réaliser. Une nouvelle API ou un choix
+d'ownership n'est pas à lui seul une porte d'approbation. Demander un arbitrage
+seulement si l'intention produit manque ou si le périmètre convenu doit changer.
+Cette délégation ne transforme ni une source en preuve du code ni un test ciblé
+en qualification de tout le produit. Elle remplace la revue systématique préalable.
 
 À la fin d’une tâche validée : conserver dans `docs/` son contexte, ses décisions,
 résultats, preuves et limites ; commiter l’unité ; puis remplacer entièrement

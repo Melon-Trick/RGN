@@ -23,8 +23,8 @@ comparer, annuler et faire admettre des propositions sans entrer dans le solveur
 ni transférer arbitrairement l'autorité physique. Aucun multi-agent déjà qualifié
 n'est déduit des tests de deux requêtes intercalées de T14.
 
-Réaliser le contrat P01–P08 explicitement approuvé : session LPA* bornée puis
-raccord physique commun. LPA*, D* Lite et D* ne sont pas trois noms d'un même
+Réaliser les contrats P01–P12 explicitement approuvés : session LPA* bornée puis
+raccord physique commun et composition haut niveau. LPA*, D* Lite et D* ne sont pas trois noms d'un même
 algorithme. Leurs capacités et qualifications restent séparées. La session
 de graphe est décrite dans docs/kernel.md ; T15 reste ouverte pour son raccord,
 les limites numériques et les familles suivantes.
@@ -355,18 +355,20 @@ un surcoût scalaire reproduit sous arrondis : garde des préfixes O(Q) sous gra
 aucun second tas, chemin h=0 inchangé. Témoins, alternatives, sources et limites
 restent dans docs/ ; cette correction ne sélectionne pas le propriétaire public.
 
-### Raccord haut niveau — P09–P12 proposés, pas encore approuvés
+### Raccord haut niveau — P09–P12 approuvés le 5 novembre
 
-**Contexte de revue.** P01–P08 autorisent solveur et préparation commune. Le
-propriétaire haut niveau de l'autorité, la propriété des inputs natifs et la
-configuration des quotas supplémentaires n'ont pas encore leur contrat public.
+**Autorité.** L'utilisateur choisit « Session conservant planning + autorité
+existante ». Cet accord autorise P09–P12, y compris propriété des inputs natifs
+et configuration des quotas supplémentaires. Il délègue ensuite les décisions
+d'architecture dans le périmètre convenu : les documenter et les sourcer
+rigoureusement, sans validation répétée. L'implémentation reste à qualifier.
 L'audit relève deux mondes de rôles différents : snapshots stables nécessaires
 aux réparations, et requêtes/observations actuelles nécessaires à l'exécution.
 Une unique instance hôte mutable ne peut fournir rétroactivement V1 après sa
 mutation en V2. MovementSearchGraph possède ses source/world, mais les inputs
 mesh/Volume/sampler/PMR/programmes de ces objets conservent leurs emprunts.
 
-**P09 — Une composition dans NavigationBuilder.** Proposer buildSession à côté
+**P09 — Une composition dans NavigationBuilder.** Réaliser buildSession à côté
 du build d'une tentative ; surcharge search prenant le registre incrémental
 réel, même configuration résolue et mêmes générateurs Ground/Volume. Le produit
 NavigationSession conserve la session de planning et prépare son résultat par
@@ -378,7 +380,7 @@ Alternative : laisser le consommateur reconstruire générations/IDs/phases ;
 écartée pour U19. S18/S03/S21 pour composition/propriété/validité ; les capacités
 de réparation restent celles de S66/S67/S75 et de l'adaptation qualifiée RGN.
 
-**P10 — Propriété des inputs et deux rôles du monde.** Proposer des surcharges
+**P10 — Propriété des inputs et deux rôles du monde.** Réaliser des surcharges
 possédées shared_ptr pour monde courant, snapshot de planning et inputs natifs
 retenus (Ground mesh/sampler, Volume). Le builder reste une configuration
 empruntée jusqu'au build ; la session conserve les owners nécessaires, pas le
@@ -395,7 +397,7 @@ Alternatives : clone polymorphe implicite impossible en général ; doubles
 géométries par session coûteuses ; emprunts partout plus faciles à mal composer.
 S18/S73/S74 ; validité physique S03. Aucun partage ne rend les callbacks concurrents.
 
-**P11 — Une autorité existante, admission explicite.** Recommander que la
+**P11 — Une autorité existante, admission explicite.** L'accord retient que la
 NavigationSession conserve au plus un MovementExecution existant en place.
 Elle expose ses propositions/reçus/interruption en délégation, avec rapports
 de planning et d'exécution distincts ; aucun nouveau contrôleur. Après found,
@@ -410,14 +412,14 @@ explicite ; ce raccord ne le transforme pas en D* Lite.
 Annuler le planning et demander l'interruption restent deux actes explicites.
 Destruction/annulation ne sont jamais une preuve de freinage ou de libération
 du corps ; l'hôte doit conserver et conduire l'autorité jusqu'au résultat observé.
-Alternative à arbitrer : session exclusivement planning, transfert explicite
+Alternative écartée par l'accord : session exclusivement planning, transfert explicite
 du plan/owners vers une autorité extérieure. Plus découplée pour la coordination,
 mais nécessite de définir aussi le propriétaire complet du transfert et expose
 plus de montage à l'hôte. S01/S03/S55 et ownership S18 ; ROS n'est compté qu'une
-fois. Ce choix de propriétaire, au-delà du solveur approuvé, demande revue.
+fois. L'accord de propriété ne dispense pas de vérifier l'autorité observée.
 
 **P12 — Quotas dans la configuration existante.** Réutiliser les trois limites
-SearchLimits communes pour états/file/octets retenus. Proposer une section typée
+SearchLimits communes pour états/file/octets retenus. Ajouter une section typée
 optionnelle pour maximumScratchBytes et maximumChangedStates incrémentaux,
 résolue par les mêmes couches commun/profil/requête, autorisations et provenance.
 Absente pour une session incrémentale = configuration manquante, jamais défaut
@@ -445,30 +447,24 @@ propose → application/reçu hôte → acknowledge → arrivée ou arrêt obser
 **Qualification prévue.** Génération/réparation Ground et Volume ; profils et
 choix de stratégie ; ownership/quotas/refus ; révisions avant admission et pendant
 action/reçu inconnu ; deux sessions sur inputs communs sans coordination prétendue.
-Avant l'accord sur P09–P12, caractériser les frontières déjà approuvées avec les
-APIs existantes, sans ajouter d'API publique ou de politique d'admission nouvelle.
 Les [cinq catégories de frontières](docs/kernel.md#snapshot-authority) passent
 désormais sur Windows/Linux et sous ASan/UBSan Linux : admission périmée,
 interruption, reçus, isolation et vies. Elles caractérisent le socle existant,
-pas le propriétaire haut niveau proposé, qui attend toujours la revue utilisateur.
+pas le propriétaire haut niveau désormais approuvé.
 
 ### Prochaine action
 
-**Priorité — réaliser le raccord haut niveau après revue de P09–P12.** La
-proposition ci-dessus est prête et la question de propriété a été soumise à
-l'utilisateur. Il reste à choisir entre session conservant planning et unique
-autorité existante (recommandation), ou planning seul avec transfert extérieur.
-Ce choix nouveau ne rouvre pas P01–P08 déjà approuvés. Aucun contrat public
-correspondant n'est encore implémenté. Continuer les travaux indépendants
-nécessaires sans devancer la réponse sur cette frontière.
+**Priorité — réaliser le raccord haut niveau P09–P12 approuvé.** Commencer par
+la section de ressources incrémentales dans le résolveur existant (P12), puis
+les inputs possédés et NavigationSession dans le builder commun. Ne plus
+subordonner ce travail à une revue d'architecture supplémentaire.
 Les défauts numériques indépendants reproduits dans LPA* et
 [A* statique](docs/kernel.md#static-rounding) sont corrigés dans leurs périmètres,
 avec preuves ciblées et limites explicites. La garde scalaire ne ferme pas la
-preuve numérique générale ni le raccord public. La prochaine réalisation
-prioritaire exige maintenant la réponse à la revue de propriété P09–P12 ;
-ne pas remplacer ce choix par une succession de lots périphériques.
+preuve numérique générale ni le raccord public. Ne pas remplacer le raccord
+par une succession de lots périphériques.
 
-Après accord, réaliser les surcharges possédées du builder commun et les quotas
+Réaliser les surcharges possédées du builder commun et les quotas
 incrémentaux dans le résolveur existant ; composer génération native, registre
 réel, réparation et préparation commune, puis la politique d'autorité retenue.
 Conserver les grants distincts, les révisions vérifiées et les vies transitives

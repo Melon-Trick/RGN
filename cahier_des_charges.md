@@ -1,6 +1,6 @@
 # RGN — Cahier des charges de la refonte
 
-Version de travail du **4 novembre 2026**, à construire avec l’utilisateur.
+Version de travail du **5 novembre 2026**, à construire avec l’utilisateur.
 Ce document distingue les exigences décidées des propositions à arbitrer.
 Il ne certifie aucune fonctionnalité du futur moteur.
 
@@ -49,6 +49,9 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
   coûts nuls conservés avec départage structurel par nombre de transitions et
   raccord physique commun. Un remesh sans correspondance exige une nouvelle
   recherche explicite. Il demande de revérifier les sources de bonnes pratiques.
+  Il approuve ensuite T15 P09–P12 : session possédant planning et unique autorité
+  existante, composition dans le builder commun, snapshots possédés distincts du
+  monde courant et quotas incrémentaux dans la configuration commune/profils.
 - **U06 — Steering complet et composable.** Le [document utilisateur](docs/edgn/steering.txt)
   est une entrée du cahier des charges, pas une implémentation existante.
   Il inventorie 126 entrées et propose des axes combinables, notamment distance,
@@ -80,6 +83,10 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
   avant de la réaliser. La préférence pour des sous-projets Gradle est confirmée ;
   [l’organisation détaillée](docs/architecture.md) a ensuite été approuvée et sa
   réalisation autorisée. Les choix d’API et de bindings restent à qualifier.
+  Le 5 novembre, il demande de ne plus solliciter une validation à chaque étape
+  d'architecture : les décisions dans le périmètre convenu sont déléguées,
+  fortement sourcées selon U11, expliquées et testées. Solliciter seulement une
+  intention produit manquante ou un changement réel du périmètre.
 - **U15 — Sources et diffusion.** Pas de dépendance de production à un projet
   GitHub externe, de sous-module ou de récupération de sources tierces pendant
   le build/runtime. Du code sélectionné peut être intégré et maintenu dans le

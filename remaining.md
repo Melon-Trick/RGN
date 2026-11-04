@@ -1,6 +1,6 @@
 # Travail restant — refonte depuis zéro
 
-État du 4 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).
+État du 5 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).
 Les anciens compteurs 128/222 et 95 actions ne décrivent plus le périmètre.
 Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
 
@@ -119,7 +119,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   propositions/chemins et physique ; raccord haut niveau toujours ouvert.
   [Frontières snapshots/autorité caractérisées](docs/kernel.md#snapshot-authority) :
   admission périmée, interruption observée, reçus, isolation et vies sur graphe
-  physique de test. Le propriétaire public haut niveau reste en revue dans T15.
+  physique de test. Le propriétaire public haut niveau P09–P12 est approuvé dans
+  T15 ; son implémentation et sa qualification restent ouvertes.
   [Terminaison LPA* informée corrigée](docs/kernel.md#informed-rounding) après
   reproduction d'un surcoût scalaire sous arrondis ; contrôles h=0 inchangés,
   garanties numériques générales et autres familles toujours ouvertes.
