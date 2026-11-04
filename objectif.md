@@ -23,8 +23,10 @@ Le premier builder compose les données d'une portion de mouvement et la
 [préparation de phases](docs/kernel.md#movement-phases) valide leurs jonctions
 complètes. L'[autorité d'exécution commune](docs/kernel.md#sequence-authority) est
 qualifiée avec jonctions observées non stationnaires et interruption sur l'hôte
-supporté. Les builders globaux restent à réaliser avant d'étendre la démonstration
-de vol. Préserver les mécanismes génériques utiles
+supporté. Le [premier builder commun](docs/kernel.md#navigation-composition) compose
+Ground/Volume/recherche/préparation/exécution et une configuration résolue immuable.
+Le parcours volumique natif contourne un obstacle sous gravité ; son arrêt aérien
+et le raccord Studio restent à réaliser. Préserver les mécanismes génériques utiles
 (géométrie, ressources, recherche, candidats, révisions, validation/observations),
 pas la forme des factories de test. Le corps réel reste appliqué par l'hôte.
 T12 n'est pas terminé et son vol observé reste à réaliser après ce raccord.
@@ -163,6 +165,43 @@ T12 n'est pas terminé et son vol observé reste à réaliser après ce raccord.
   Rejouer seulement phases/exécution/package et consommateurs Studio directs du
   protocole modifié. S03/S55/S18 ; le banc ne qualifie pas l'arrêt aérien universel,
   toutes les requêtes hôtes ou l'intégration Minecraft.
+- **D16 — Résolution typée et possédée.** Appliquer commun → profil → requête
+  par remplacement explicite de sections cohérentes : stratégie, limites recherche,
+  vérifications de mouvement, quotas de séquence, exécution et sortie du chemin.
+  Une option absente hérite ; zéro reste une valeur, jamais un code d'héritage.
+  La politique de surcharges de requête est explicite par section, sans droit de
+  changer corps/modèles/capacités via un réglage. Chaque section conserve son
+  origine, les trois révisions d'entrée et la révision effective. Résultat possédé
+  immuable ; changement ultérieur = nouvelle résolution pour une nouvelle demande,
+  sans mutation d'un calcul/contrôle existant. Valider chaque couche fournie,
+  refuser les surcharges interdites même égales ; pas de merge caché de champs.
+  Alternatives : property bag/enum géant, fusion récursive implicite, valeurs par
+  défaut cachées ou mutation globale. S69/S70/S18, trois projets indépendants.
+  La longueur de clé de stratégie est bornée explicitement ; son stockage de
+  configuration et le contrôle fixe restent distincts des quotas d'algorithme.
+- **D17 — Builder de navigation, services existants.** Assembler corps/requêtes
+  physiques hôtes, configurations résolues, choix de mouvements et provider Ground,
+  Volume ou source avancée. Le plan possède ses sources générées, l'adaptateur
+  commun et la requête réelle du registre ; aucun choix de service absent ni
+  fallback silencieux. Après recherche : copie entière bornée, description des
+  actions et préparation de la séquence, puis transfert vers MovementExecution.
+  Préserver les états complets et les modèles ; permettre des endpoints déclarés
+  directement dans les phases pour ne pas fabriquer de requêtes hôtes pour des
+  états déjà connus. La géométrie du corps reste fournie par MovementWorld, sans
+  approximation de forme imposée par le builder. Alternatives : autre solveur,
+  façade qui oblige encore l'utilisateur à réassembler la pipeline ou source
+  gardée vivante par des pointeurs dans le résultat. S18/S03/S21 ; continuité S02.
+- **D18 — Ressources et qualification de la composition.** Conserver le budget
+  cumulatif fourni par l'appelant, les caps des sources, recherche, chemin,
+  assemblage et séquence. Mémoire de contrôle/configuration et monde séparés.
+  Libérer les emprunteurs avant leurs propriétaires ; un résultat préparé survit
+  au plan sans retenir une ressource temporaire. Un advance appelle la recherche
+  une fois puis prépare le résultat sous quota, pas de retry ou renouvellement.
+  Cinq catégories : couches/provenance, sélection/capacités, parcours physiques
+  Ground/Volume, invalidation/annulation et ressources/propriété. Tests directs
+  des phases modifiées et package, pas de campagne des autres algorithmes.
+  S18/S03/S07, trois projets indépendants ; les quotas coopératifs ne préemptent
+  pas un callback hôte bloqué. Smoothing/steering/ORCA absents restent au backlog.
 
 Sources et limites : [catalogue](docs/research/refoundation_sources.md).
 Aucune qualification globale, de multi-agent ou de vol observé déduite d'un test
@@ -172,15 +211,16 @@ ces accords, sans imposer un nouveau framework.
 
 ### Prochaine action
 
-Matérialiser les builders corps/navigation qui composent les services existants :
-corps et requêtes hôtes, déclarations, choix de recherche réellement disponible,
-configuration effective et ressources, puis résultat exécutable par l'autorité
-commune. Appliquer l'ordre commun → profil → surcharges autorisées déjà approuvé
-dans D05 des contrats de navigation, avec provenance observable et capacités
-préservées. Définir les détails de fusion et de modification avant leur réalisation,
-sans réouvrir les besoins du brainstorm ni créer de second protocole ou solveur.
-Le raccord physique de vol reprend après cette correction. Les autres stratégies
-et domaines restent au backlog sans alias ou option factice.
+Compléter le vol réellement commandé : l'hôte de test applique déjà le détour 3D
+via le builder commun, mais son arrêt actuel dépend d'un support. Définir puis
+qualifier l'interruption aérienne, la stabilité après arrivée et les changements
+de monde sous quotas physiques explicites, avec les mêmes commandes/reçus et
+une physique hôte indépendante des positions prédites. Raccorder ensuite la scène
+Volume éditable à Studio et retirer sa composition dupliquée lorsqu'elle sera
+remplacée. Pas de second moteur, de stop instantané ou de commandes cachées.
+Le catalogue des déclarations/capacités communes et les familles de stratégies
+restantes gardent leur périmètre ; les sections de navigation déjà résolues ne
+les rendent pas implicitement disponibles.
 
 ### Cinq catégories de validation
 

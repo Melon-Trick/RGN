@@ -11,6 +11,7 @@
 #include <rgn/movement/movement_registry.h>
 #include <rgn/planning/ground_movement.h>
 #include <rgn/navigation/execution.h>
+#include <rgn/navigation/navigation.h>
 #include <rgn/support/interval_arithmetic.h>
 
 #include <cstdio>
@@ -144,5 +145,14 @@ int main() {
         {4096,1e-8,1e-8},{26,1},flyingWork,*std::pmr::new_delete_resource());
     const auto admitted=sequenceExecution.propose({{1},empty.revision(),1,0,{{-.5,0,0},{},{},0},{}},.25);
     if(!admitted.command||admitted.command->kind()!=rgn::MovementCommandKind::begin||admitted.command->final())return 18;
+    rgn::NavigationSettings navigationOptions{std::string(rgn::searchAlgorithms::aStar),{16,16,8192},{4096,1e-8,1e-8},
+        {16,8192,8192},{1e-8,1e-8,1e-8,.25,4096},2048};
+    auto configuration=rgn::NavigationConfigurationBuilder().common(navigationOptions,{27,1}).requestPolicy({}).resolve({28,1},128);
+    if(!configuration.configuration)return 19;
+    rgn::WorkBudget compositionWork(10000);
+    auto navigation=rgn::NavigationBuilder().body({1},empty).configuration(*configuration.configuration).search(registry).movements(flyingChoices)
+        .volume(*volume.volume,flyingStates,{4096,4096,16}).build({{-.5,0,0},{},{},0},{{.5,0,0},{},{},0},{29,1},compositionWork,*std::pmr::new_delete_resource());
+    if(!navigation.plan||navigation.plan->advance(16).phase!=rgn::NavigationPhase::ready)return 20;
+    auto authority=navigation.plan->execution({30,1});if(!authority)return 21;
     return std::puts(rgn::version::text) < 0 ? 1 : 0;
 }

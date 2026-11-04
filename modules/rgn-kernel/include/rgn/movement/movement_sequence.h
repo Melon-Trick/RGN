@@ -28,6 +28,10 @@ struct MovementPhase {
     std::shared_ptr<const MovementModel> model;
     std::optional<MovementEndpointQuery> target; // explicit nullopt = overall goal
     double duration;
+    // Known data endpoint avoids manufacturing a host query for an already
+    // described transition. Select at most one of target/endpoint; selecting
+    // neither uses the overall goal. Body/model validation remains required.
+    std::optional<MovementState> endpoint;
 };
 struct PreparedMovementPhase {
     std::shared_ptr<const MovementModel> model;MovementCandidate candidate;

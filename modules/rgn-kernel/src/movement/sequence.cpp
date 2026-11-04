@@ -74,6 +74,8 @@ MovementSequencePreparation MovementSequenceBuilder::prepare(MovementSequenceReq
         for(const auto& phase:phases_){
             require(work.consume(1),MovementStatus::workLimit);require(bool(phase.model),MovementStatus::invalidSettings);
             require(std::isfinite(phase.duration)&&phase.duration>0,MovementStatus::invalidSettings);
+            require(!(phase.target&&phase.endpoint),MovementStatus::invalidSettings);
+            require(!phase.endpoint||finite(*phase.endpoint),MovementStatus::invalidInput);
             models.push_back(phase.model->revision());healthy();
         }
         auto initial=request.initial;
@@ -82,7 +84,7 @@ MovementSequencePreparation MovementSequenceBuilder::prepare(MovementSequenceReq
             require(phase.model->revision()==models[index],MovementStatus::stale);
             const auto end=sequence->time+phase.duration;
             require(std::isfinite(end)&&end>sequence->time,MovementStatus::numericRange);
-            auto terminal=request.terminal;
+            auto terminal=phase.endpoint.value_or(request.terminal);
             if(phase.target){
                 if(!queries)throw Failure{MovementStatus::unsupported,MovementRefusal::capability};
                 const MovementEndpointContext endpoint{request,initial,index,sequence->time,phase.duration};

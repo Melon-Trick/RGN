@@ -1,0 +1,176 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include <rgn/navigation/navigation.h>
+#include <rgn/movement/movement_builder.h>
+#include "support/ground_scene.h"
+#include "support/volume_scene.h"
+#include <charconv>
+#include <cstdio>
+#include <string_view>
+
+namespace {
+using namespace rgn;using namespace rgn::studio::simulation;
+namespace demo=rgn::studio::simulation::demonstration;
+constexpr std::uint64_t credits=100000000;
+constexpr NavigationOverridePolicy allow{true,true,true,true,true,true};
+void require(bool value,const char* text){if(!value)throw std::runtime_error(text);}
+NavigationSettings settings(){return {std::string(searchAlgorithms::aStar),{10000,20000,4<<20},{1<<20,1e-7,1e-7},
+    {256,4<<20,1<<20},{1e-6,1e-6,1e-6,.125,1<<16},1<<20};}
+NavigationConfiguration resolved(const NavigationSettings& value){auto built=NavigationConfigurationBuilder().common(value,{40,1}).requestPolicy(allow).resolve({41,1},256);
+    require(built.configuration.has_value(),"configuration resolved");return std::move(*built.configuration);}
+void configuration(){
+    auto common=settings();NavigationOverrides profile,request;profile.search=SearchLimits{12,24,4096};profile.execution=MovementExecutionSettings{.1,.2,.3,.25,8192};
+    request.search=SearchLimits{4,8,2048};request.maximumPathBytes=0;
+    auto builder=NavigationConfigurationBuilder().common(common,{1,1}).profile(profile,{2,1}).request(request,{3,1}).requestPolicy(allow);
+    auto result=builder.resolve({4,1},256);require(result.status==ConfigurationStatus::ready&&result.configuration,"all layers resolve");
+    const auto& c=*result.configuration;require(c.values().search.maximumStates==4&&c.values().maximumPathBytes==0,"order and explicit zero");
+    require(c.origins().search==ConfigurationOrigin::request&&c.origins().execution==ConfigurationOrigin::profile&&c.origins().checks==ConfigurationOrigin::common,"section provenance");
+    require(c.provenance().common==SourceRevision{1,1}&&c.provenance().profile==SourceRevision{2,1}&&c.provenance().request==SourceRevision{3,1},"all source revisions");
+    common.strategy="changed";profile.execution->maximumStep=9;request.search=SearchLimits{99,99,99};
+    require(c.values().strategy==searchAlgorithms::aStar&&c.values().execution.maximumStep==.25&&c.values().search.maximumStates==4,"owned frozen values");
+    require(NavigationConfigurationBuilder().resolve({0,0},256).status==ConfigurationStatus::invalidSettings,"required common/policy");
+    common=settings();NavigationOverrides equal;equal.maximumPathBytes=common.maximumPathBytes;
+    require(NavigationConfigurationBuilder().common(common,{1,1}).request(equal,{2,1}).requestPolicy({}).resolve({3,1},256).status==ConfigurationStatus::forbiddenOverride,"forbidden even equal");
+    require(NavigationConfigurationBuilder().common(common,{1,1}).requestPolicy(allow).resolve({2,1},0).status==ConfigurationStatus::keyLimit,"explicit key bound");
+    common.execution.maximumStep=0;
+    require(builder.resolve({4,2},256).status==ConfigurationStatus::invalidSettings,"invalid common not masked by valid later layer");
+}
+struct Line final:MovementSource {
+    SourceRevision version{10,1};std::array<MovementState,3> states{{{{0,0,0},{},{},0},{{2,0,0},{},{},0},{{4,0,0},{},{},0}}};
+    std::shared_ptr<const MovementModel> model=MovementBuilder(demo::dashing({20,40,20,10},{1,0,0})).build({11,1}).model;
+    std::function<void(WorkContext&)> callback,stateCallback;
+    SourceRevision revision()const noexcept override{return version;}
+    MovementNodeResult state(SearchState id,WorkContext& c)override{
+        if(stateCallback)stateCallback(c);
+        if(!c.work.consume(1))return {SearchSourceStatus::workLimit,{}};
+        return id.value<states.size()?MovementNodeResult{SearchSourceStatus::ready,states[id.value]}:MovementNodeResult{SearchSourceStatus::invalid,{}};
+    }
+    MovementLookup describe(SearchAction id,WorkContext& c)override{
+        if(!c.work.consume(1))return {SearchSourceStatus::workLimit,{}};
+        if(id.value>=2)return {SearchSourceStatus::invalid,{}};
+        return {SearchSourceStatus::ready,MovementTransition{{id.value},{id.value+1},id,model,{states[id.value],states[id.value+1],{1},2}}};
+    }
+    SearchSourceStatus expand(SearchState id,MovementTransitionSink& sink,WorkContext& c)override{
+        if(callback)callback(c);if(id.value>=2)return SearchSourceStatus::ready;auto edge=describe({id.value},c);
+        if(edge.status!=SearchSourceStatus::ready)return edge.status;
+        return sink.offer(*edge.transition)?SearchSourceStatus::ready:SearchSourceStatus::invalid;
+    }
+};
+struct Fixture {
+    rgn_tests::TrackingResource memory;rgn_tests::BoxWorld world;Line line;SearchRegistry registry;
+    NavigationConfiguration config=resolved(settings());
+    NavigationBuilder builder(){return NavigationBuilder().body({1},world).configuration(config).search(registry).source(line,{0},{2});}
+    NavigationBuild build(WorkBudget& work){return builder().build(line.states.front(),line.states.back(),{12,1},work,memory);}
+};
+struct Corrupt final:SearchQuery {
+    std::unique_ptr<SearchQuery> inner;unsigned mode;
+    Corrupt(std::unique_ptr<SearchQuery> inner,unsigned mode):inner(std::move(inner)),mode(mode){}
+    SearchReport changed(SearchReport report)const{if(mode==0)++report.revision.revision;if(mode==2)report.cost+=1;return report;}
+    SearchReport advance(std::uint64_t n)override{return changed(inner->advance(n));}
+    SearchReport report()const noexcept override{return changed(inner->report());}
+    void cancel()noexcept override{inner->cancel();}
+    SearchCopyStatus copyPath(std::span<SearchPathStep> output)noexcept override{
+        const auto copied=inner->copyPath(output);if(mode==1&&copied==SearchCopyStatus::copied)output.front().state={99};return copied;
+    }
+};
+void ready(NavigationPlan& plan){for(unsigned i=0;i<10000&&plan.report().phase==NavigationPhase::planning;++i)plan.advance(64);
+    if(plan.report().phase!=NavigationPhase::ready)std::fprintf(stderr,"navigation failed issue=%d source=%d search=%d movement=%d refusal=%d\n",int(plan.report().problem.issue),int(plan.report().problem.source),int(plan.report().search.status),int(plan.report().problem.movement),int(plan.report().problem.refusal));
+    require(plan.report().phase==NavigationPhase::ready,"whole path prepared");}
+void selection(){
+    Fixture f;WorkBudget work(credits);auto values=settings();values.strategy="host.missing";f.config=resolved(values);
+    auto unknown=f.build(work);require(!unknown.plan&&unknown.problem.issue==NavigationIssue::strategy&&unknown.problem.strategy==SearchCreationStatus::unknownStrategy,"no strategy fallback");
+    values.strategy="host.empty";f.config=resolved(values);require(f.registry.add("host.empty",[](auto&,auto,auto&,auto,auto&)->std::unique_ptr<SearchQuery>{return {};}),"custom factory");
+    require(f.build(work).problem.strategy==SearchCreationStatus::invalidFactory,"invalid extension not success");
+    f.config=resolved(settings());auto built=f.build(work);require(bool(built.plan),"common source composition");ready(*built.plan);
+    auto sequence=built.plan->takeSequence();require(sequence&&sequence->phases().size()==2&&sequence->cost()==4,"real registry search and prepared transitions");
+    require(sequence->phases()[0].candidate.request().terminal==sequence->phases()[1].candidate.request().initial,"full canonical junction");
+    require(!built.plan->takeSequence()&&!built.plan->execution({20,1}),"one owned output transfer");built.plan.reset();
+    require(sequence->phases()[0].model==f.line.model,"result survives plan, shared profile model retained");
+    for(unsigned mode=0;mode<3;++mode){Fixture invalid;auto values=settings();values.strategy="host.corrupt";invalid.config=resolved(values);
+        require(invalid.registry.add("host.corrupt",[&invalid,mode](auto& source,auto start,auto& work,auto limits,auto& memory)->std::unique_ptr<SearchQuery>{
+            auto native=invalid.registry.create(searchAlgorithms::aStar,source,start,work,limits,memory);return std::make_unique<Corrupt>(std::move(native.query),mode);}),"extension fixture registration");
+        WorkBudget budget(credits);auto built=invalid.build(budget);require(bool(built.plan),"factory constructed");
+        for(unsigned i=0;i<100&&built.plan->report().phase==NavigationPhase::planning;++i)built.plan->advance(64);
+        require(built.plan->report().phase==NavigationPhase::failed&&!built.plan->takeSequence(),"wrong revision/root/cost never becomes an executable result");}
+}
+struct Counts{std::uint64_t navigation,physics,steps;};
+Counts apply(NavigationPlan& plan,ForceHost& host,WorkBudget& work,std::pmr::memory_resource& memory){
+    ready(plan);auto execution=plan.execution({99,1});require(bool(execution),"same execution authority from builder");
+    WorkBudget physics(credits);WorkContext context{physics,memory};
+    for(unsigned tick=0;tick<10000&&execution->report().phase!=ExecutionPhase::completed;++tick){
+        auto p=execution->propose(host.observe({1},context),.125);require(bool(p.command),"builder execution command");
+        auto receipt=host.submit(*p.command,context);require(receipt.status==ExecutionReceiptStatus::applied,"builder forces applied");execution->acknowledge(receipt);
+    }
+    require(execution->report().phase==ExecutionPhase::completed&&!host.snapshot().owner,"builder observed arrival");return {work.used(),physics.used(),host.physicsSteps};
+}
+Counts ground(){
+    rgn_tests::GroundScene scene;WorkBudget work(credits);auto config=resolved(settings());SearchRegistry registry;
+    MovementState initial{{1,0,0},{},MovementSupport{1},0},terminal{{7,0,0},{},MovementSupport{2},0};
+    auto built=NavigationBuilder().body({1},scene.host).configuration(config).search(registry).movements(scene.choices)
+        .ground(*scene.mesh,scene.host,{.75,1},{1000,1<<22}).build(initial,terminal,{50,1},work,scene.memory);
+    require(bool(built.plan),"Ground provider composed");ForceHost host(scene.host,scene.host,{1},initial,{2,1000,20,20,1e-7,1e-7,1e-7,1<<16});
+    auto count=apply(*built.plan,host,work,scene.memory);require((host.snapshot().state.position-terminal.position).length()<=1e-6,"Ground terminal from forces");return count;
+}
+struct NoContacts final:GroundContacts {double plane()const noexcept override{return -100;}
+    std::optional<MovementSupport> contact(Vec3,Vec3)const override{return {};}
+    bool covers(const Aabb&)const override{return false;}};
+Counts volume(){
+    rgn_tests::TrackingResource memory;rgn_tests::BoxVolumeGeometry geometry;geometry.solids={rgn_tests::box({7,0,0},{9,12,12})};
+    WorkBudget work(credits);SparseVolumeBuilder provider;auto built=provider.build(geometry,{rgn_tests::box({0,0,0},{16,16,16}),{}, {60,1}},VolumeSettings(3),{1<<20,1<<22,1<<20},work,memory);
+    require(bool(built.volume),"Volume provider");rgn_tests::BoxWorld world;world.field={0,-10,0};world.half={.2,.2,.2};world.obstacles=geometry.solids;
+    auto model=MovementBuilder(demo::flying({100,100,100,10},{1,0,0},100)).build({61,1}).model;
+    const std::array<double,1> times{2};const std::array<MovementChoice,1> choices{{{model,100,times}}};const std::array<VolumeMovementVariant,1> variants{{{{},0}}};
+    auto config=resolved(settings());SearchRegistry registry;MovementState initial{{2,4,4},{},{},0},terminal{{14,4,4},{},{},0};
+    auto planned=NavigationBuilder().body({1},world).configuration(config).search(registry).movements(choices)
+        .volume(*built.volume,variants,{1<<20,1<<20,1024}).build(initial,terminal,{62,1},work,memory);
+    require(bool(planned.plan),"Volume movement provider composed");NoContacts contacts;ForceHost host(world,contacts,{1},initial,{2,1000,20,20,1e-7,1e-7,1e-7,1<<16});
+    auto count=apply(*planned.plan,host,work,memory);require((host.snapshot().state.position-terminal.position).length()<=1e-6,"Volume physical detour, no point teleport");return count;
+}
+void journeys(){const auto a=ground(),b=volume();std::printf("navigation ground work=%llu physics=%llu steps=%llu; volume work=%llu physics=%llu steps=%llu\n",
+    static_cast<unsigned long long>(a.navigation),static_cast<unsigned long long>(a.physics),static_cast<unsigned long long>(a.steps),
+    static_cast<unsigned long long>(b.navigation),static_cast<unsigned long long>(b.physics),static_cast<unsigned long long>(b.steps));}
+void validity(){
+    {Fixture f;WorkBudget work(credits);auto built=f.build(work);++f.world.version.revision;built.plan->advance(1);
+        require(built.plan->report().problem.issue==NavigationIssue::stale&&!built.plan->takeSequence(),"world invalidation never publishes");}
+    {Fixture f;WorkBudget work(credits);auto built=f.build(work);++f.line.version.revision;built.plan->advance(1);require(built.plan->report().problem.issue==NavigationIssue::stale,"source invalidation");}
+    {Fixture f;WorkBudget work(credits);auto built=f.build(work);const auto before=work.used();built.plan->cancel();
+        require(built.plan->advance(1).phase==NavigationPhase::cancelled&&work.used()==before&&!built.plan->execution({1,1}),"cancel never actuates or renews work");}
+    {Fixture f;WorkBudget work(credits);auto built=f.build(work);f.line.callback=[&](auto&){built.plan->advance(1);};built.plan->advance(64);
+        require(built.plan->report().problem.issue==NavigationIssue::invalidInput&&!built.plan->takeSequence(),"ignored reentrance latched without deleting a live callback");}
+    {Fixture f;WorkBudget work(credits);auto changed=f.line.states.back();changed.velocity.x=1;
+        require(f.builder().build(f.line.states.front(),changed,{12,1},work,f.memory).problem.issue==NavigationIssue::invalidInput,"exact complete source anchors");}
+}
+struct Measure {std::uint64_t work;std::size_t allocations,path,assembly,retained,control;};
+Measure measured(){Fixture f;WorkBudget work(credits);auto built=f.build(work);ready(*built.plan);const auto r=built.plan->report();
+    require(r.peakPathBytes<=f.config.values().maximumPathBytes&&r.peakAssemblyBytes<=f.config.values().sequence.maximumScratchBytes
+        &&r.sequence.residentBytes<=f.config.values().sequence.maximumRetainedBytes,"all component memory caps observable and respected");
+    require(f.memory.live==r.sequence.residentBytes,"planning workspace and source borrowers retired before ready");
+    return {work.used(),f.memory.allocations,r.peakPathBytes,r.peakAssemblyBytes,r.sequence.residentBytes,r.controlBytes};}
+void resources(){
+    const auto needed=measured();
+    {Fixture f;WorkBudget work(needed.work);auto built=f.build(work);ready(*built.plan);require(work.used()==needed.work,"exact cumulative composition grant");}
+    {Fixture f;WorkBudget work(needed.work-1);auto built=f.build(work);require(bool(built.plan),"one-less builds before exhaustion");
+        for(unsigned i=0;i<100&&built.plan->report().phase==NavigationPhase::planning;++i)built.plan->advance(64);
+        require(built.plan->report().phase==NavigationPhase::failed&&!built.plan->takeSequence(),"no partial sequence when one credit short");}
+    for(unsigned cap=0;cap<3;++cap){Fixture f;auto values=settings();if(cap==0)values.maximumPathBytes=0;if(cap==1)values.sequence.maximumScratchBytes=0;if(cap==2)values.sequence.maximumRetainedBytes=0;
+        f.config=resolved(values);WorkBudget work(credits);auto built=f.build(work);require(bool(built.plan),"source state access needs no scratch");
+        for(unsigned i=0;i<100&&built.plan->report().phase==NavigationPhase::planning;++i)built.plan->advance(64);
+        require(built.plan->report().phase==NavigationPhase::failed&&!built.plan->takeSequence(),"path/assembly/result caps do not silently grow");built.plan.reset();require(f.memory.live==0,"failed attempt releases workspace");}
+    for(std::size_t index=0;index<needed.allocations;++index){Fixture f;f.memory.successfulLimit=index;WorkBudget work(credits);auto built=f.build(work);
+        if(built.plan){for(unsigned i=0;i<100&&built.plan->report().phase==NavigationPhase::planning;++i)built.plan->advance(64);
+            require(built.plan->report().phase==NavigationPhase::failed&&!built.plan->takeSequence(),"allocation failure never retries");}
+        built.plan.reset();require(f.memory.live==0,"every allocator failure releases borrowers and owners");}
+    {Fixture f;WorkBudget work(credits);f.line.stateCallback=[](auto& context){try{std::pmr::vector<int> temporary(&context.memory);temporary.resize(2<<20);}catch(const std::bad_alloc&) {}};
+        auto built=f.build(work);require(!built.plan&&built.problem.issue==NavigationIssue::memoryLimit&&f.memory.live==0,"source cannot hide exhausted temporary memory during admission");}
+    std::printf("navigation composed work=%llu allocations=%zu configuration_bytes=%zu path=%zu assembly=%zu retained=%zu control=%zu\n",
+        static_cast<unsigned long long>(needed.work),needed.allocations,sizeof(NavigationConfiguration),needed.path,needed.assembly,needed.retained,needed.control);
+}
+void profile(unsigned count){require(count>0,"positive independent trials");std::uint64_t nav{},physics{},steps{};
+    for(unsigned i=0;i<count;++i)for(auto run:{ground,volume}){const auto c=run();nav+=c.navigation;physics+=c.physics;steps+=c.steps;}
+    std::printf("navigation profile pairs=%u navigation=%llu physics=%llu steps=%llu\n",count,static_cast<unsigned long long>(nav),static_cast<unsigned long long>(physics),static_cast<unsigned long long>(steps));}
+}
+int main(int argc,char** argv){try{require(argc>=2,"navigation category");const std::string_view category=argv[1];
+    if(category=="profile"){require(argc==3,"profile repetitions");unsigned count{};const std::string_view text=argv[2];const auto parsed=std::from_chars(text.data(),text.data()+text.size(),count);
+        require(parsed.ec==std::errc{}&&parsed.ptr==text.data()+text.size(),"profile count syntax");profile(count);return 0;}
+    require(argc==2,"one category");if(category=="configuration")configuration();else if(category=="selection")selection();else if(category=="journeys")journeys();else if(category=="validity")validity();else if(category=="resources")resources();else throw std::runtime_error("unknown category");
+    std::printf("navigation %s: passed\n",argv[1]);return 0;
+}catch(const std::exception& error){std::fprintf(stderr,"navigation: %s\n",error.what());return 1;}}

@@ -1,6 +1,6 @@
 # Sources du cahier des charges
 
-Consultation du 3 novembre 2026. Les groupes P01–P06 du
+Consultations des 3 et 4 novembre 2026. Les groupes P01–P06 du
 [cahier des charges](../../cahier_des_charges.md) sont des propositions de synthèse ;
 le périmètre retenu est dans [les contrats approuvés](../navigation.md).
 Une source prouve seulement les faits indiqués.
@@ -88,6 +88,8 @@ n'est ajoutée au build) :
 | S66 | Koenig, Likhachev, Furcy, [Lifelong Planning A*](https://idm-lab.org/bib/abstracts/papers/aij04.pdf) | Réparation après changements de coûts/sommets, réutilisation d'état et limites selon les modifications. Travail lié à S08, pas une expérience indépendante supplémentaire pour garantir les performances de RGN. |
 | S67 | Stentz, [Optimal and Efficient Path Planning for Partially-Known Environments, 1994](https://publications.ri.cmu.edu/storage/publications/pub_files/pub1/stentz_anthony__tony__1994_1/stentz_anthony__tony__1994_1.pdf) | Algorithme D*, mises à jour lors de découverte de terrain ; distinct de D* Lite. Ni implémentation intégrée ni preuve qu'il convient sans adaptation à tous les modèles de mouvement. |
 | S68 | MuJoCo, [XML Reference — actuation](https://mujoco.readthedocs.io/en/stable/XMLreference.html#actuator) | Paramètres déclaratifs d'actionnement interprétés par un moteur avec sémantique physique définie ; ne déduit pas un mouvement arbitraire depuis son nom. Même projet que S58, aucune dépendance MuJoCo/XML imposée à RGN. |
+| S69 | Spring Boot, [Externalized Configuration](https://docs.spring.io/spring-boot/reference/features/external-config.html) | Ordre explicite des sources et configuration structurée ; référence de composition, sans dépendance Spring ni import de ses règles de fusion ou formats dans le kernel. |
+| S70 | ROS 2, [Parameter API design](https://design.ros2.org/articles/ros_parameters.html) | Propriété, validation et groupes de paramètres mis à jour atomiquement ; proposition de conception, pas un contrat RGN ou un runtime repris. Même écosystème que S55/S56, à compter une seule fois dans une décision. |
 
 S05 et S06 ne comptent donc jamais ensemble comme deux fondements indépendants
 d’une même proposition. Un même résultat mathématique doit être relu au niveau

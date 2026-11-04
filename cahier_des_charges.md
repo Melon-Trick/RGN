@@ -179,6 +179,9 @@ Deux agents peuvent partager un profil sans partager leur état mutable.
 Les contraintes de sécurité ne deviennent pas négociables par un poids de coût.
 Pour la première tranche, D05 retient le coût scalaire additif et la priorité
 comme départage à coût égal. D'autres politiques demandent un arbitrage distinct.
+Le [premier résolveur natif](docs/kernel.md#navigation-composition) qualifie les
+sections de navigation et leur provenance ; le catalogue commun des déclarations
+de mouvements/capacités et sa politique de changement restent à préciser.
 
 ### Mouvements et exécution hôte
 

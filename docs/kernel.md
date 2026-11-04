@@ -1540,3 +1540,144 @@ parcours existants, son UI n'expose pas encore cette séquence. Builders globaux
 résolution des profils, sélection de routes composées et vol observé restent
 ouverts dans T12. Le multi-agent, les autres stratégies et la longue distance
 restent des exigences du même produit.
+
+<a id="navigation-composition"></a>
+
+## Builder commun et configuration effective — composition native dans T12
+
+**Contexte.** U04/U19/U20/U22 demandent un kernel composable avec une surface C++
+haut niveau. Les services qualifiés existaient séparément ; leur assemblage ne
+doit plus être réécrit dans chaque consommateur. `navigation.h` ajoute un builder
+et un propriétaire de demande qui composent ces mêmes services, sans solveur ou
+exécuteur nouveau. `configuration.h` matérialise l'ordre approuvé dans D05.
+
+**Résolution.** Commun → profil → requête autorisée, par remplacement de sections
+typées : stratégie, limites de recherche, vérifications du mouvement, quotas de
+séquence, exécution et stockage du chemin. Absence = héritage ; zéro est une valeur
+explicite. Chaque couche fournie est validée, même si une couche suivante remplace
+sa valeur. La politique de surcharges est obligatoire et une surcharge interdite
+refuse même si sa valeur est égale. Pas de fusion récursive de champs implicite,
+property bag ou défaut comportemental. Ces sections ne donnent aucun droit
+d'ajouter un mouvement, de remplacer un corps ou de contourner le validateur.
+
+La configuration résultante possède ses valeurs et sa clé, avec révisions des
+couches/effectives et origine de chaque section. Un changement exige une nouvelle
+résolution pour une nouvelle demande ; le plan copie son instantané. Registres,
+modèles et données hôtes gardent leurs contrats d'immuabilité et de durée de vie.
+La longueur admise de clé est explicitement bornée ; ce cap de caractères n'est
+pas un quota d'octets de l'allocateur. Stockage de configuration/contrôle séparé
+des quotas de recherche. Pour K caractères, O(K) temps/stockage plus O(1) sections,
+sans fichiers ou surveillance implicite. Alternatives : fusion automatique par
+champ, valeurs sentinelles ou configuration globale mutable. Trois fondements
+distincts S69/S70/S18 ; ROS n'est compté qu'une fois, aucun framework repris.
+
+**Pipeline réelle.** Le builder reçoit corps + `MovementWorld`, configuration
+résolue, registre de recherche et choix de mouvements du profil. Ground fournit
+maillage/sampler/réglages de génération ; Volume fournit son provider/variantes/
+limites ; une source avancée peut fournir directement ses identités de départ/but.
+Entrées du builder et registres restent immuables pendant `build` et ses callbacks.
+Les deux providers générés sont possédés par le plan. La géométrie complète du
+corps appartient aux requêtes hôtes : aucune sphère ou corps ponctuel de remplacement.
+Repères/unités doivent être compatibles explicitement, sans projection implicite.
+
+```cpp
+auto configured = NavigationConfigurationBuilder()
+    .common(commonSettings, commonRevision)
+    .profile(profileOverrides, profileRevision)
+    .request(requestOverrides, requestRevision)
+    .requestPolicy(allowedSections)
+    .resolve(effectiveRevision, maximumStrategyKeyLength);
+// Vérifier configured.status avant consommation.
+auto attempt = NavigationBuilder()
+    .body(bodyIdentity, hostQueries)
+    .configuration(*configured.configuration)
+    .search(searchRegistry)
+    .movements(profileChoices)
+    .ground(mesh, hostSampler, generationSettings, generationLimits)
+    .build(observedState, destination, attemptRevision, work, memory);
+// Vérifier attempt.problem ; le consommateur choisit le rythme d'advance.
+auto progress = attempt.plan->advance(frameExpansions);
+if (progress.phase == NavigationPhase::ready) {
+    auto authority = attempt.plan->execution(uniqueExecutionIdentity);
+    // authority consomme les mêmes observations/commandes/reçus existants.
+}
+```
+
+Le plan possède l'adaptateur `MovementSearchSpace` et la requête réelle du registre.
+Une clé inconnue ou une factory invalide refuse, sans choisir A* silencieusement.
+Un `advance` appelle une tranche de recherche puis, si elle trouve, copie le
+chemin entier, décrit les actions et prépare toutes les phases sous quotas.
+Révision/racine/but/continuité/corps et coût préparé sont vérifiés avant résultat.
+Les endpoints déjà décrits deviennent des données de `MovementPhase`, sans
+fabriquer une requête hôte à conserver ; déclarer endpoint et requête ensemble
+refuse. La validation modèle/corps reste la même pour données et requêtes.
+
+**Résultat et propriété.** Publication seulement après préparation complète,
+avec causes imbriquées conservées (source, stratégie, recherche, mouvement).
+La séquence ou l'autorité est transférée une fois ; elle survit au plan sans
+retenir ses sources, IDs de graphe ou arènes temporaires. Modèles et programmes
+hôtes référencés gardent leurs durées de vie explicites. Annuler ou détruire le
+plan n'est jamais un arrêt physique. Source/monde modifiés, réentrance ignorée
+ou quota masqué pendant un callback empêchent la publication. La séquence vide
+ne commande aucun mouvement et nécessite l'observation exacte à son admission.
+Alternatives : résultat de points présumé sûr, callbacks artificiels d'endpoints,
+second moteur ou façade laissant toute la pipeline au consommateur. S18/S03/S21,
+avec continuité S02 ; aucune dépendance distante intégrée.
+
+**Ressources.** Pour A actions sélectionnées, assemblage propre O(A), chemin et
+phases temporaires O(A), sans copie du monde ni cache d'arêtes. Source/recherche/
+validation/sampling/allocateur s'ajoutent. Les octets de phases encore vivants sont
+soustraits du cap scratch avant la préparation imbriquée ; la séquence retenue
+utilise l'amont réel, jamais cette arène temporaire. Emprunteurs retirés avant
+sources, buffers et ressources. Le budget fourni reste cumulatif jusqu'à
+l'exécution ; pas de grant ajouté par le builder. Contrôles/configuration, monde,
+sources, recherche, chemin et résultat ont des comptes séparés. Les métriques de
+stages conservées après leur retrait ne sont pas un total RSS courant.
+
+Fixture avancée à deux actions : 96 crédits de construction/recherche/préparation,
+dix allocations amont, configuration fixe 256 octets, contrôle plan 1 016, chemin
+pic 96, assemblage pic 272 et résultat retenu 592. Après `ready`, seul le résultat
+reste vivant dans la ressource mesurée ; tous les dix points d'allocation sont
+injectés en échec, sans fuite ni retry. Valeurs identiques sur les deux ABI testées,
+hors contrôles fixes et allocations propres aux modèles/configurations.
+
+**Qualification ciblée.** [Preuves](evidence/navigation-composition.zip) : seize
+CTest par OS (cinq navigation, cinq phases, cinq autorité, package), quinze
+catégories ASan/UBSan Linux, consommateurs des deux SDK installés existants.
+Après ajout du parcours sous gravité/package/métriques, seules leurs catégories
+modifiées sont rejouées. Studio est recompilé, sans campagne de ses composants
+inchangés ou du backend/A*/providers/rendu.
+
+1. Configuration : ordre, provenance, valeurs égales interdites, absence de
+   sections, valeurs invalides non masquées, zéro explicite, clé bornée et gel
+   après modification des entrées.
+2. Sélection : registre réel et source avancée, clé absente/factory vide,
+   extension à mauvaise révision/racine/coût refusée, résultat transféré une fois
+   et valable après destruction du plan.
+3. Parcours : plateformes Ground avec obstacle/transfert, Volume sparse avec
+   détour 3D sous gravité ; mêmes validations, autorité et forces appliquées.
+   Comptes Ground : 39 850 crédits navigation, 373 physique, 36 pas ; Volume :
+   109 459 / 770 / 176. Les compteurs excluent le build Recast de la fixture Ground,
+   mais incluent le build Volume de sa fixture ; ce ne sont pas des coûts comparables.
+4. Validité : monde/source modifiés, annulation sans effet, callback réentrant,
+   état complet d'ancrage erroné ; jamais d'output partiel annoncé prêt.
+5. Ressources : budget exact/un crédit de moins, caps chemin/scratch/résidence,
+   chaque allocation refusée et source masquant son épuisement temporaire.
+
+**Profil conservé.** Linux/GCC 13.3 Debug, 32 paires indépendantes des deux parcours,
+mondes/configuration/source/recherche/préparation/forces/observations inclus :
+trois runs natifs 1,945 / 1,929 / 1,890 s, médiane 1,929 s hors lancement WSL,
+sorties identiques. Total : 4 777 888 crédits navigation, 36 576 physique et
+6 784 pas. FlameGraph inspecté, CPU 199 Hz, 373 samples, poids 1 874 371 625 ns.
+`prepareMovement` 65,15 % et `boundCubic` 47,18 % inclusifs ; ce ne sont pas des
+parts additionnables. Captures des cadres inconnus conservées ; absence de sample
+dans une petite fonction ne prouve pas un coût nul. Aucun gain annoncé contre
+les autres workloads. Brut 1 637 604 octets sous plafond 8 Mio, fichiers du pilote
+sous 16 Mio ; bruts temporaires supprimés après rendu, preuve compacte retenue.
+
+**Suite et limites.** Première surface commune pour les services réellement
+présents, pas tout le catalogue demandé. Réglages de navigation résolus ; catalogue
+commun des déclarations/capacités et politique de changement restent ouverts.
+Vol normal physiquement appliqué sur ce banc ; arrêt aérien et scène Volume de
+Studio restent à qualifier. Pas de qualification Minecraft, multi-agent, recherche
+incrémentale, smoothing/steering complet, toutes dimensions ou très longue distance.

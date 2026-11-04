@@ -34,7 +34,7 @@ struct MovementCreation {MovementStatus status;std::shared_ptr<const MovementMod
 // First declarative interpreter: one cubic segment, uniform gravity and constant
 // opaque hostState. The host retains body/geometry/contact/actuation semantics.
 // No takeoff/locomotion type is inferred from a registry key. Complex movement
-// may still supply MovementModel; multi-phase interpretation is not implemented.
+// may still supply MovementModel; movement_sequence composes validated phases.
 // Missing sections fail explicitly. Builder/data are fixed-size values with no
 // allocation/IO; build copies an immutable configured model into shared ownership.
 class MovementBuilder {

@@ -112,6 +112,19 @@ sans rapport implicite ni reprise d'une requête épuisée. Preuves et pilote :
 `docs/evidence/sequence-authority.zip`. Studio n'utilise pas encore ce parcours
 multi-phase via son UI ; ses tests ci-dessus protègent les consommateurs actuels.
 
+Builder commun/configuration : `^rgn[.][npk]` sélectionne cinq navigation,
+cinq phases et le package ; ajouter `^rgn[.]sequence-` pour cinq régressions
+directes d'autorité, soit seize. Linux utilise les mêmes catégories des cibles
+optées `rgn.navigation-sanitized`, `rgn.phase-sanitized`, `rgn.sequence-sanitized`
+(quinze). La seule modification d'un test de parcours ou de métrique du builder
+ne relance que ses cinq catégories et le package si ses headers ont changé.
+Consommateurs des deux SDK existants et compilation Studio seulement ; pas de
+campagne Studio, recherche A*, providers, rendu ou des anciens modèles inchangés.
+`rgn.navigation-contracts profile <paires>` répète explicitement un parcours
+Ground et un détour Volume 3D sous gravité, avec recherche et forces réelles.
+Ce n'est ni une interruption aérienne ni un test d'UI. Pilote, compteurs et
+FlameGraph bornés : `docs/evidence/navigation-composition.zip`.
+
 Pour le lot qui extrait la ressource mémoire partagée, utiliser
 `./gradlew :rgn-kernel:check "-Prgn.testRegex=^rgn[.][bks]"` : backend,
 régressions A* et package seulement (onze tests). Ces catégories ne qualifient

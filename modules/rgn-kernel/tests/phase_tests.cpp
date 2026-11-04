@@ -61,6 +61,12 @@ void composition(){
     expect(MovementSequenceBuilder().prepare(f.request,f.world,nullptr,{54,3},work,f.memory),MovementStatus::invalidSettings);
 }
 void queries(){
+    {Fixture direct;WorkBudget budget(credits);direct.phases[0].target.reset();direct.phases[0].endpoint=direct.queries.values[0];
+        direct.phases[1].target.reset();direct.phases[1].endpoint=direct.queries.values[1];
+        auto prepared=direct.builder().prepare(direct.request,direct.world,nullptr,{55,0},budget,direct.memory);expect(prepared,MovementStatus::ready);
+        require(!prepared.sequence->queryRevision(),"known endpoint data needs no artificial host query lifetime");
+        direct.phases[0].target=MovementEndpointQuery{0};expect(direct.prepare(budget),MovementStatus::invalidSettings);
+        direct.phases[0].target.reset();direct.phases[0].endpoint->position.x=std::numeric_limits<double>::infinity();expect(direct.prepare(budget),MovementStatus::invalidInput);}
     Fixture f;WorkBudget work(credits);auto builder=f.builder();expect(builder.prepare(f.request,f.world,nullptr,{55,1},work,f.memory),MovementStatus::unsupported,MovementRefusal::capability);
     f.queries.hook=[](auto,const auto&,auto&)->std::optional<MovementEndpointResult>{return MovementEndpointResult{MovementStatus::missingData,MovementRefusal::none,state({99,99,99})};};
     expect(f.prepare(work),MovementStatus::missingData);

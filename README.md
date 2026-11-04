@@ -23,7 +23,9 @@ est qualifié en recherche/validation du corps. Les déclarations sont interpré
 par un noyau commun ; la [préparation multi-phase](docs/kernel.md#movement-phases)
 valide les jonctions complètes sous quotas. L'[autorité d'exécution commune](docs/kernel.md#sequence-authority)
 enchaîne les phases observées avec revalidation des jonctions et interruption ;
-builders globaux et exécution du vol restent à réaliser.
+Le [premier builder de navigation et la configuration résolue](docs/kernel.md#navigation-composition)
+composent ces services jusqu'à l'exécution native Ground/Volume. Arrêt aérien,
+intégration du vol dans Studio et familles de stratégies restantes demeurent ouverts.
 La [recherche mixte depuis Ground](docs/kernel.md#ground-movement-search) et le
 [parcours natif appliqué et observé](docs/kernel.md#observed-execution) sont qualifiés
 dans leurs modèles de test. Studio affiche et [applique le parcours Ground](docs/studio.md#ground-journey),

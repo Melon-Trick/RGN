@@ -23,8 +23,9 @@ les primitives et services restant génériques. Les factories publiques nommée
 du prototype sont [retirées par le premier builder déclaratif](kernel.md#declarative-movement).
 La [préparation multi-phase](kernel.md#movement-phases) puis son
 [autorité d'exécution commune](kernel.md#sequence-authority) sont qualifiées dans
-leurs périmètres ; les builders globaux restent à réaliser avant d'annoncer la
-surface haut niveau complète.
+leurs périmètres. Le [premier builder de navigation](kernel.md#navigation-composition)
+compose les services existants jusqu'à l'autorité native ; les familles restantes
+ne sont pas encore une surface haut niveau complète.
 
 Recherche statique/incrémentale : Dijkstra, A*, LPA*, D* Lite et D* figurent
 explicitement dans la cible. Une stratégie conserve ses hypothèses de coûts,

@@ -29,7 +29,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   la [préparation multi-phase](docs/kernel.md#movement-phases) est qualifiée ;
   l'[autorité commune des phases](docs/kernel.md#sequence-authority) est qualifiée
   avec jonctions non stationnaires et interruptions sur l'hôte supporté de test.
-  Builders globaux puis application/arrêt du vol observés restent ouverts dans T12.
+  Le [premier builder commun](docs/kernel.md#navigation-composition) relie désormais
+  ces services à une autorité native Ground/Volume. Arrêt aérien et raccord du vol
+  à Studio restent ouverts dans T12.
   Le backend privé de génération Ground et son propriétaire mémoire sont
   [validés dans leur périmètre](docs/kernel.md#ground-backend) ;
   la [façade publique Ground et son adaptation à A*](docs/kernel.md#ground-public-t08)
@@ -53,6 +55,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
 - [ ] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
   hôtes selon l'ordre approuvé dans [D05](docs/navigation.md) ; préciser les champs
   surchargeables, la fusion et l'application des changements.
+  [Résolution des sections de navigation qualifiée](docs/kernel.md#navigation-composition) :
+  remplacement typé, autorisations, provenance et instantanés immuables. Catalogue
+  commun des déclarations/capacités de mouvement et leurs politiques de mise à
+  jour restent à préciser ; ils ne sont pas un property bag de ce premier lot.
 - [x] Remplacer les factories publiques walk/jump/dash/flight par les builders
   et déclarations hôtes, interprétés/composés par des primitives génériques.
   Corriger les démonstrations pour consommer cette API ; supprimer les alias,
@@ -65,8 +71,12 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   sur l'hôte supporté de test. L'arrêt aérien et les modèles physiques d'autres
   hôtes exigent leur propre qualification ; ni vol observé ni Studio multi-phase
   ne sont annoncés par ce lot.
-- [ ] Qualifier les builders C++ de composition : corps, géométrie/requêtes hôtes,
+- [x] Qualifier les builders C++ de composition : corps, géométrie/requêtes hôtes,
   mouvements, configuration et choix des services réels, sans option factice.
+  [Première surface native qualifiée](docs/kernel.md#navigation-composition) pour
+  les services Ground/Volume/A* existants et sources avancées. Les futurs services
+  de smoothing/steering/évitement et les autres recherches gardent leurs propres
+  contrats/qualifications ; ils ne sont pas annoncés disponibles par ce builder.
 - [ ] Livrer et qualifier les stratégies demandées Dijkstra, A*, LPA*, D* Lite,
   D*, avec contrats de mises à jour et mémoire incrémentale explicites. Seul le
   service A* est actuellement implémenté/qualifié ; h=0 ne clôt pas le catalogue.
