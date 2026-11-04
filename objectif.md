@@ -85,6 +85,13 @@ y compris les autres recherches, le motion, le multi-agent et les futurs binding
   modèles, même une sélection séparée vide ne peut pas la reconfigurer. P06 doit
   préserver ce refus et définir explicitement le raccord à une table résolue ;
   cette correction existante n'implémente pas le nouveau catalogue.
+- L'[inventaire des sources actuelles](docs/kernel.md#movement-source-ownership-inventory)
+  mesure leur partage de modèles et leur copie des options : avec A sources,
+  V variantes et F couples modèle/durée, Volume retient O(A × (V + F)) options,
+  en plus des modèles et du contrôle fixe. Les futurs quotas doivent distinguer
+  ce coût des tables communes ; partager un profil ne l'efface pas. Le banc
+  confirme les durées de vie et la préservation d'une source lors d'un échec de
+  construction sœur, sans qualifier le catalogue ni la concurrence.
 
 ### Choix utilisateur acquis — sélection explicite
 
@@ -293,10 +300,11 @@ executionV1.requestInterruption();
 
 ### Prochaine action
 
-La sélection explicite est approuvée. Soumettre maintenant le reste de P01–P06
-et les deux exemples à la revue utilisateur, en précisant la politique de
-remplacement et d'application d'une nouvelle version. Ne pas coder ces nouveaux
-contrats publics avant cette revue ; ne pas redemander les exigences déjà décidées.
+La sélection explicite est approuvée. La revue de P01–P06 et des deux exemples
+a été soumise ; sa réponse reste nécessaire, en particulier pour les surcharges
+et l'application d'une nouvelle version. L'audit des propriétaires et l'inventaire
+mémoire sont disponibles ci-dessus. Ne pas coder ces nouveaux contrats publics
+avant cette revue ; ne pas redemander les exigences déjà décidées.
 Après accord, fixer les signatures/quotas et scénarios de refus ici, migrer les
 consommateurs puis qualifier uniquement ces propriétaires et leurs régressions.
 Après qualification de cette tâche, documenter son résultat dans docs/ et remplacer

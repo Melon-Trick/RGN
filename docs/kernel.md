@@ -1717,3 +1717,46 @@ d'exception du runtime C++. Aucun gain de performance n'est annoncé.
 
 Ce contrôle d'entrée ne qualifie pas de nouveau parcours. Le catalogue commun
 et ses surcharges de profils restent la tâche T13 en revue dans objectif.md.
+
+<a id="movement-source-ownership-inventory"></a>
+
+### Inventaire mémoire avant le catalogue de profils
+
+**But T13.** Distinguer le partage des modèles du coût des sources existantes
+avant de fixer les quotas proposés. Sonde de développement optée, sur un Volume
+libre, une variante et un modèle déclaratif commun ; aucune recherche ou physique.
+Windows/GCC 13.1 et Linux/GCC 13.3 donnent les mêmes valeurs sur ce banc 64 bits :
+
+| Durées par modèle | Sources vivantes | Résidence PMR totale | Pic PMR total | Contrôle fixe total |
+| --- | --- | --- | --- | --- |
+| 1 | 1 | 80 o | 80 o | 576 o |
+| 1 | 8 | 640 o | 640 o | 4 608 o |
+| 4 | 1 | 224 o | 320 o | 576 o |
+| 4 | 8 | 1 792 o | 1 888 o | 4 608 o |
+| 16 | 1 | 800 o | 1 184 o | 576 o |
+| 16 | 8 | 6 400 o | 6 784 o | 4 608 o |
+
+Les constructions sont séquentielles : le pic total n'est pas la somme des pics
+individuels. Le contrôle fixe est `statistics.controlBytes`, séparé du PMR ;
+métadonnées d'allocateur, modèle et bloc de contrôle partagé, géométrie, entrées,
+conteneur de la sonde, recherche et validation sont exclus. `sizeof` public sur
+ces deux builds : description 160 o, référence partagée 16 o, choix 40 o,
+variante 32 o ; ce ne sont pas des tailles portables ou le coût total d'un modèle.
+
+**Ownership vérifié.** Les sources utilisent le même modèle, restent utilisables
+après destruction des tableaux d'entrée et de leur propriétaire du modèle, puis
+libèrent leur stockage et leur dernière référence. Une construction sœur refusée
+par l'allocateur laisse la source existante utilisable et sa résidence intacte.
+Cela ne qualifie ni exécution concurrente, catalogue, profils ou multi-agent.
+
+**Conséquence de conception, encore en revue.** Pour A sources, V variantes et
+F options modèle/durée aplaties, le stockage actuel de configuration Volume est
+O(A × (V + F)), en plus des modèles partagés ; la source Ground conserve aussi
+ses états. Une référence au futur profil en O(1) par agent ne supprime pas ces
+coûts. P05 doit les garder distincts des futurs quotas de catalogue/résolution ;
+aucun partage supplémentaire ni gain n'est revendiqué. Les garanties de vie
+restent celles des contrats existants et de S18/S03/S21, pas celles d'un pointeur
+partagé supposé rendre les callbacks hôtes thread-safe.
+
+[Preuve reproductible](evidence/profile-ownership-inventory.zip) : sonde, commandes,
+résultats et empreintes des sources/bibliothèques, sans binaire ou SDK dupliqué.
