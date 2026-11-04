@@ -113,6 +113,26 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
   matérialiser les builders et contrats de composition. Un service absent ne
   doit pas apparaître disponible par une option de builder factice.
 
+### Portée du brainstorm conservée
+
+Les rappels de l'utilisateur sur les builders, les mouvements déclaratifs et les
+dimensions précisent le brainstorm commun ; ils ne constituent pas un nouveau
+produit à faire approuver à chaque tranche. Les exigences restent applicables
+même quand un exemple Studio n'en exerce qu'une partie.
+
+| Besoin convenu | Conséquence pour les réalisations | Exigences |
+| --- | --- | --- |
+| Un kernel qui compose les services | Builders haut niveau, contrats substituables et registries ; pas de moteur ou de solveur recopié par domaine. | U05, U18, U19 |
+| L'hôte décrit les mouvements qu'il sait exécuter | Données et requêtes géométrie/contacts/physique ; pas de comportement réservé walk/jump/dash dans le kernel. Extension explicite si les primitives ne suffisent pas. | U03, U20 |
+| Des déplacements naturels et configurables | Profils communs et particuliers ; recherche, réparation, smoothing, steering et évitement compatibles avec les capacités physiques. | U02, U04–U06, U19 |
+| Plans, surfaces et espace libre | 2D, 2,5D et 3D partagent les services ; corps, repères et transitions supportées sont explicites. | U18, U21 |
+| Un produit utilisable au-delà des démonstrations | Multi-agent, faible mémoire, très longue distance, Studio/profilage et futurs bindings demeurent au périmètre. | U02, U07–U10, U16–U19 |
+
+Cette table relie les demandes ; elle ne déclare aucune capacité implémentée.
+[remaining.md](remaining.md) porte leur avancement et [objectif.md](objectif.md)
+la tranche en cours. Un nouveau choix technique majeur peut demander un arbitrage,
+mais il ne remet pas en discussion ces besoins déjà convenus.
+
 ## 2. Propositions initiales et périmètre retenu
 
 Les propositions suivantes synthétisent les sources. L'organisation T02 et les

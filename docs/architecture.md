@@ -117,7 +117,7 @@ possède son fichier ; ses calculs communs ne sont pas dupliqués. Les modèles
 hôtes sont enregistrés via un contrat de mouvement, pas copiés dans chaque moteur
 de recherche. Aucun enum géant ni orchestrateur avec une branche par algorithme.
 
-**Précision utilisateur du 4 novembre : builders et composition.** La surface
+**Rappel du brainstorm le 4 novembre : builders et composition.** La surface
 habituelle est constituée de builders C++ haut niveau : corps/géométrie, requêtes
 hôtes, déclarations de mouvements, configuration et sélection des services.
 Le kernel interprète et compose des primitives, recherche, smoothing, steering,

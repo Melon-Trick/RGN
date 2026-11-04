@@ -39,6 +39,10 @@ supersede all previous single-agent retirement and architecture mandates.
   Builders compose real services, never placeholders for missing algorithms.
   Preserve explicit Dijkstra/A*/LPA*/D* Lite/D* and 2D/2.5D/3D requirements;
   do not present the current A* or the two demos as the whole product.
+  The brainstorm applies across slices. Trace each slice to its requirements;
+  user reminders clarify that agreement rather than reopen its authorization.
+  Check the agreed boundary before adding APIs or behaviors and correct drift
+  in code and consumers instead of narrowing requirements to the prototype.
 - Preserve docs/edgn/steering.txt exactly as user-owned material; do not stage
   or modify their current edit. Read its proposals critically: it is not code
   already implemented, and compositions are not all independent algorithms.

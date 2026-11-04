@@ -9,6 +9,12 @@ et [remaining.md](../remaining.md) reste le backlog global.
 Chaque tâche décrit son contexte, son périmètre, ses décisions et leurs raisons,
 les alternatives, sources, validations attendues et prochaine action.
 Identifier exigences utilisateur, recommandations et décisions approuvées.
+Le brainstorm reste applicable dans son ensemble : chaque tranche indique les
+exigences qu'elle matérialise et les limites encore ouvertes. Une démo ne réduit
+pas le périmètre ; un rappel utilisateur ne devient pas une nouvelle demande
+d'autorisation. Vérifier la frontière convenue avant d'ajouter une API ou un
+comportement. Si le code s'en écarte, corriger ce portage et ses consommateurs ;
+demander un arbitrage seulement pour un choix majeur réellement nouveau.
 Les choix techniques ont au moins trois sources solides, sans compter plusieurs
 pages d’un même travail comme des preuves indépendantes.
 

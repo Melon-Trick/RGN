@@ -10,7 +10,7 @@ implémentations physiques et performances produit restent à qualifier.
 La [réalisation actuelle du kernel](kernel.md) porte géométrie, A* et Ground ;
 les noms ne figent pas encore une ABI C/Java.
 
-## Précision utilisateur — déclarations et builders
+## Rappel du brainstorm — déclarations et builders
 
 Le 4 novembre, l'utilisateur réaffirme le périmètre global du brainstorm et valide
 « données + requêtes hôte ». Les builders C++ haut niveau décrivent corps,
